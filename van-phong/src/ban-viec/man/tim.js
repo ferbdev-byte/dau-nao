@@ -1,5 +1,5 @@
-/* M12 ô tìm ở đầu trang: mẫu combobox (ARIA APG, danh sách tự gợi ý). Tìm trong hồ sơ, file của tôi và kệ đã duyệt ngay trên máy (không dấu,
-   mọi từ phải khớp), tối đa 7 dòng, dòng cuối luôn là tìm trong kho công ty. Kết quả dựng bằng textContent (F8): tên file không bao giờ thành mã.
+/* M12 ô tìm ở đầu trang: mẫu combobox (ARIA APG, danh sách tự gợi ý). Tìm trong hồ sơ, file của tôi, kệ đã duyệt, file đã gửi và đã lấy về ngay
+   trên máy (không dấu, mọi từ phải khớp, tên tắt quen dùng), tối đa 7 dòng, dòng cuối luôn là tìm trong kho công ty. Kết quả dựng bằng textContent (F8): tên file không bao giờ thành mã.
    Ô tìm cũng là bảng lệnh của bàn (một lối vào duy nhất: nút Tìm, Ctrl K, phím /): ô trống thì liệt kê hành động rồi mọi màn; gõ thì tài liệu,
    hành động, màn trùng tên cùng một danh sách. */
 (function () {
@@ -8,6 +8,23 @@
   var form = document.querySelector('[data-o="tim"]'), o = form.querySelector('[role="combobox"]'), ds = form.querySelector('[role="listbox"]');
   var viec = [], dang = -1;
   var kd = function (s) { return String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'd').toLowerCase(); };
+  /* review UX 18:41 (C3): gõ như nói. Bỏ dấu cả hai phía; gạch ngang, gạch dưới, dấu chấm và dấu cách như nhau; khớp từng từ, không cần liền
+     nhau; tên viết tắt quen dùng trong tên file (HD_KhachA...) khớp cả khi gõ đủ chữ và ngược lại. */
+  var TAT = [['hop dong', 'hd'], ['bao gia', 'bg'], ['phieu can', 'pc']];
+  var gon = function (s) { return ' ' + kd(s).replace(/[-_.\s]+/g, ' ').trim() + ' '; };
+  var chuan = function (s) { return gon(String(s).replace(/(\p{Ll})(\p{Lu})/gu, '$1 $2')) + gon(s).slice(1); };   // BaoGia: khớp cả "bao gia" lẫn "baogia"
+  /* câu gõ thành các nhóm; một nhóm khớp khi chuỗi có một trong các cách viết của nó (tên tắt chỉ khớp ở đầu một chữ: " hd") */
+  function nhom(q) {
+    var c = gon(q), ds = [];
+    TAT.forEach(function (x) {
+      var du = ' ' + x[0] + ' ', tat = ' ' + x[1] + ' ';
+      while (c.indexOf(du) >= 0 || c.indexOf(tat) >= 0) {
+        c = c.replace(c.indexOf(du) >= 0 ? du : tat, ' ');
+        ds.push([x[0], ' ' + x[1]]);
+      }
+    });
+    return ds.concat(c.split(' ').filter(Boolean).map(function (w) { return [w]; }));
+  }
 
   function dong() {
     ds.hidden = true;
@@ -66,7 +83,7 @@
     }).concat([{ ten: 'Mở thư mục của tôi', phu: 'Mở thư mục Drive của bạn trên máy này', v: { lenh: 'mo-thu-muc', hd: 1 } }]);
   }
   function tim(tatCa) {
-    var q = o.value.trim(), tu = kd(q).split(/\s+/).filter(Boolean);
+    var q = o.value.trim(), tu = nhom(q);
     BV.lai(ds);
     viec = [];
     dang = -1;
@@ -79,7 +96,8 @@
       o.setAttribute('aria-expanded', 'true');
       return;
     }
-    var x = BV.hs.H(), hs = BV.hs, khop = function (s) { var k = kd(s); return tu.every(function (w) { return k.indexOf(w) >= 0; }); }, kq = [];
+    var x = BV.hs.H(), hs = BV.hs, kq = [];
+    var khop = function (s) { var k = chuan(s); return tu.every(function (g) { return g.some(function (w) { return k.indexOf(w) >= 0; }); }); };
     var b = function (chu) { return el('b', null, chu); };
     /* thứ tự: hồ sơ, bản đã duyệt trong hồ sơ, file chưa vào hồ sơ, kệ đã duyệt, file trong hồ sơ; mỗi loại có mặt trước khi cắt ở 7 */
     x.ho.forEach(function (h) {
@@ -89,6 +107,15 @@
     });
     x.le.forEach(function (t) { if (khop(t.ten)) kq.push([2, b(t.ten), 'Chưa vào hồ sơ nào. Bấm để mở trên Drive', hs.nhan(t.o), { lenh: 'mo-drive', tep: t.ma }]); });
     x.ke.forEach(function (t) { if (khop(t.ten)) kq.push([3, b(t.ten), 'Kệ đã duyệt, từ ' + G.ngay(t.tu) + '. Bấm để lấy về máy', hs.nhan('duyet'), { lenh: 'lay', tep: t.ma }]); });
+    /* file đã gửi lên (kể cả vừa gửi, còn chờ) mở màn Gửi file; file đã lấy về mở màn Tìm trong kho, nơi có danh sách đã lấy */
+    var t0 = (BV.ui.s && BV.ui.s.tram) || {}, hg = t0.hop_gui || {}, daCo = {};
+    [[t0.gui, 'Đã gửi lên', 'gui'], [hg.da_gui, 'Đã gửi lên', 'gui'], [hg.cho, 'Đang chờ gửi', 'gui'], [t0.nhan, 'Đã lấy về máy này', 'kho']].forEach(function (n) {
+      (n[0] || []).forEach(function (f) {
+        if (!f || !f.ten || daCo[n[2] + f.ten] || !khop(f.ten)) return;
+        daCo[n[2] + f.ten] = 1;
+        kq.push([5, b(f.ten), n[1] + (f.luc ? ', ' + G.truoc(f.luc) : ''), null, { man: n[2] }]);
+      });
+    });
     kq.sort(function (a, c) { return a[0] - c[0]; }).slice(0, 7).forEach(function (r) { them(r[1], r[2], r[3], r[4]); });
     if (!kq.length) { var p = el('li', 'phu', 'Không thấy trong hồ sơ, file của bạn và kệ đã duyệt.'); p.setAttribute('role', 'presentation'); ds.appendChild(p); }
     hanhDong().filter(function (h) { return khop(h.ten); }).forEach(function (h) { them(el('b', null, h.ten), h.phu, null, h.v); });

@@ -276,3 +276,7 @@ tường lửa cho Syncthing (phần đồng bộ đi kèm Bàn Việc)	tờ g�
 xoá file %LOCALAPPDATA%\BanViec\tram.json, rồi bấm đúp lối tắt Bàn Việc (máy cài kiểu cũ: bấm đúp BanViec.exe)	tờ gửi kèm tệp cài (H-093): cài lại là xoá đúng tệp cấu hình này; máy cài kiểu cũ không có lối tắt, mở bằng tên chương trình (FR-017)	B24-7
 giao-dien: thiếu tệp giao diện	dòng tram.log của _thieu (tram/giao_dien.py) khi thiếu tệp giao diện, cho người gỡ lỗi; người dùng thấy màn M24	B24-7
 =không có thư mục nào mang trang mới	dòng tram.log của _thieu (tram/giao_dien.py) khi thiếu tệp giao diện, cho người gỡ lỗi; người dùng thấy màn M24	B24-7
+=hop dong	chữ đủ của tên tắt HD trong ô tìm (bảng so khớp), không hiện ra	B24-UX3
+=bao gia	chữ đủ của tên tắt BG trong ô tìm (bảng so khớp), không hiện ra	B24-UX3
+=phieu can	chữ đủ của tên tắt PC trong ô tìm (bảng so khớp), không hiện ra	B24-UX3
+re:\b(rows|placeholder|maxlength)="	phần thuộc tính của mã HTML ghép trong chuỗi JS (agThe, ô nhập An Giang của trang điều hành), không hiện ra	B24-7

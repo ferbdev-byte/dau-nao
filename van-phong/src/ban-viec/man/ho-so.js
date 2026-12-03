@@ -4,7 +4,7 @@
 (function () {
   'use strict';
   var BV = window.BV, el = BV.el, G = BV.gio;
-  var TRAM = { lam: ['Đang làm', '1_DangLam'], cho: ['Chờ duyệt', '2_ChoDuyet'], xong: ['Đã xong', '3_DaXong'] };
+  var TRAM = { lam: ['Đang làm'], cho: ['Chờ duyệt'], xong: ['Đã xong'] };   // tên ngăn cho người đọc, không in mã thư mục 2_ChoDuyet (review N5)
   var NHAC = { cho: 'Chờ duyệt quá 3 ngày', ten: 'Chưa đặt tên đúng luật', ngan: 'Nằm ngoài ba ngăn' };
   var H = function () { var h = (BV.ui.s && BV.ui.s.tram && BV.ui.s.tram.ho_so) || {}; return { ho: h.ho || [], le: h.le || [], ke: h.ke || [], nhac: h.nhac || [], co_drive: !!h.co_drive }; };
   var tenGon = function (ten) { return String(ten).replace(/\.[0-9a-z]{1,6}$/i, ''); };
@@ -82,7 +82,7 @@
     '<div class="doi"><h2></h2><ol data-o="doi"></ol></div></aside></div>' +
     '<div class="the goi-y" data-o="goi-y" hidden></div></div>';
   var $ = function (o) { return sec.querySelector('[data-o="' + o + '"]'); };
-  $('ds-panel').querySelector('h1').textContent = 'Hồ sơ của tôi';
+  $('ds-panel').querySelector('h1').textContent = 'Giấy tờ của tôi';   // tên mục ở cột lối đi (review N3)
   $('ds-gioi').textContent = 'Mỗi hồ sơ có mã riêng và do bạn mở. Bàn Việc không tự gộp file theo tên đối tác: file chỉ vào hồ sơ khi bạn gắn.';
   var form = $('hs-moi');
   form.querySelector('h2').textContent = 'Mở hồ sơ mới';
@@ -101,7 +101,7 @@
   var ct = $('ct-panel');
   ct.querySelector('nav').setAttribute('aria-label', 'Đường dẫn');
   ct.querySelector('nav>a').textContent = 'Hôm nay';
-  ct.querySelector('nav>button').textContent = 'Hồ sơ';
+  ct.querySelector('nav>button').textContent = 'Giấy tờ của tôi';
   ct.querySelector('[data-lam="hoi-ho"]').textContent = 'Hồ sơ này đang vướng ở đâu?';
   ct.querySelector('aside>h2').textContent = 'Tất cả trong hồ sơ';
   ct.querySelector('.doi h2').textContent = 'Dòng đời hồ sơ';
@@ -131,7 +131,7 @@
   });
   BV.lam['ve-ds'] = function () { dang = ''; khoa = ''; ve(BV.ui.s); hien(true); };
   document.addEventListener('click', function (e) {          // bấm "Hồ sơ" ở thanh trái khi đang xem một hồ sơ: về danh sách
-    if (dang && e.target.closest('[data-o="moi-man"] a[data-den="ho-so"]')) BV.lam['ve-ds']();
+    if (dang && e.target.closest('a[data-den="ho-so"]')) BV.lam['ve-ds']();
   });
 
   form.addEventListener('submit', function (e) {
@@ -151,13 +151,13 @@
     if (!h) return;
     var cho = h.tep.filter(function (t) { return t.o === 'cho'; }).sort(function (a, c) { return a.tu - c.tu; })[0];
     if (b.dataset.hoi === 'nhac') {
-      chu = !cho ? 'Hồ sơ này không có file nào đang ở ngăn 2_ChoDuyet.' : 'Tin nhắn soạn sẵn, bạn tự gửi qua Zalo hoặc email: Anh/chị xem giúp em ' + tenGon(cho.ten) +
-        ' của hồ sơ ' + h.ten + ' (' + h.ma + '). File ' + cho.ten + ' em để trong ngăn 2_ChoDuyet từ ngày ' + G.ngay(cho.tu) + '. Em cảm ơn.';
+      chu = !cho ? 'Hồ sơ này không có file nào đang ở ngăn Chờ duyệt.' : 'Tin nhắn soạn sẵn, bạn tự gửi qua Zalo hoặc email: Anh/chị xem giúp em ' + tenGon(cho.ten) +
+        ' của hồ sơ ' + h.ten + ' (' + h.ma + '). File ' + cho.ten + ' em để trong ngăn Chờ duyệt từ ngày ' + G.ngay(cho.tu) + '. Em cảm ơn.';
     } else {
       var l = h.tep.filter(function (t) { return t.o === 'lam'; }), x = h.tep.filter(function (t) { return t.o === '' || t.o === 'mat'; });
-      if (x.length) chu = x[0].ten + ' ' + (x[0].o === 'mat' ? 'không còn thấy trên Drive.' : 'đang nằm ngoài ba ngăn. Kéo nó vào 1_DangLam, 2_ChoDuyet hay 3_DaXong.');
-      else if (cho) chu = cho.ten + ' ở ngăn 2_ChoDuyet từ ' + G.ngay(cho.tu) + (G.soNgay(cho.tu) > 0 ? ', đã ' + G.soNgay(cho.tu) + ' ngày' : '') + '. Bước kế là chờ, hoặc nhắc người duyệt.';
-      else if (l.length) chu = l.length + ' file còn ở ngăn 1_DangLam, chưa đưa sang Chờ duyệt: ' + l.slice(0, 3).map(function (t) { return t.ten; }).join(', ') + '.';
+      if (x.length) chu = x[0].ten + ' ' + (x[0].o === 'mat' ? 'không còn thấy trên Drive.' : 'đang nằm ngoài ba ngăn. Kéo nó vào một trong ba ngăn Đang làm, Chờ duyệt, Đã xong.');
+      else if (cho) chu = cho.ten + ' ở ngăn Chờ duyệt từ ' + G.ngay(cho.tu) + (G.soNgay(cho.tu) > 0 ? ', đã ' + G.soNgay(cho.tu) + ' ngày' : '') + '. Bước kế là chờ, hoặc nhắc người duyệt.';
+      else if (l.length) chu = l.length + ' file còn ở ngăn Đang làm, chưa đưa sang Chờ duyệt: ' + l.slice(0, 3).map(function (t) { return t.ten; }).join(', ') + '.';
       else if (!h.tep.length) chu = 'Hồ sơ chưa có file nào của bạn. Gắn file ở mục “Gắn thêm file”.';
       else if (h.kieu !== 'duyet') chu = 'Các file của hồ sơ đều đã xong.';
       else chu = h.duyet.length ? 'Các file của bạn đều đã xong, và hồ sơ đã gắn ' + h.duyet.length + ' bản trong kệ đã duyệt.' : 'Các file của bạn đều đã xong, nhưng hồ sơ chưa gắn bản nào trong kệ đã duyệt.';
@@ -208,7 +208,7 @@
     c.appendChild(el('h2', null, 'File của tôi'));
     c.appendChild(el('p', 'ten', t.ten));
     q.appendChild(nhan(t.o));
-    q.appendChild(el('span', 'phu', ' ' + (TRAM[t.o] ? 'trong ngăn ' + TRAM[t.o][1] + ' từ ' + G.ngay(t.tu) + (t.o === 'cho' && n > 0 ? ', đã ' + n + ' ngày' : '')
+    q.appendChild(el('span', 'phu', ' ' + (TRAM[t.o] ? 'trong ngăn ' + TRAM[t.o][0] + ' từ ' + G.ngay(t.tu) + (t.o === 'cho' && n > 0 ? ', đã ' + n + ' ngày' : '')
       : t.o === 'mat' ? 'lượt lấy Drive gần nhất không thấy file này' : 'kéo vào một trong ba ngăn trên Drive')));
     c.appendChild(q);
     if (t.kq) c.appendChild(el('p', 'ghi', (t.kq.q === 'duyet' ? 'Bản ' + t.kq.n + ' đã được ' + t.kq.ai + ' duyệt ' : 'Bản ' + t.kq.n + ' bị ' + t.kq.ai + ' trả lại ')
@@ -253,7 +253,7 @@
       var d = el('div', 'dong'), nd = el('span', 'nd'), b = BV.nut('Gắn', 'gan', { tep: t.ma }, 'nho');
       nd.id = 'bv-gan-' + i;
       nd.appendChild(el('b', null, tenGon(t.ten)));
-      nd.appendChild(el('small', null, (t.o === 'ke' ? 'Kệ đã duyệt' + (t.nhom ? ', ' + t.nhom : '') : TRAM[t.o] ? 'Ngăn ' + TRAM[t.o][1] : 'Ngoài ba ngăn') + ', từ ' + G.ngay(t.tu)));
+      nd.appendChild(el('small', null, (t.o === 'ke' ? 'Kệ đã duyệt' + (t.nhom ? ', ' + t.nhom : '') : TRAM[t.o] ? 'Ngăn ' + TRAM[t.o][0] : 'Ngoài ba ngăn') + ', từ ' + G.ngay(t.tu)));
       b.setAttribute('aria-describedby', nd.id);
       d.appendChild(nd);
       d.appendChild(b);
@@ -271,7 +271,7 @@
     if (go) {
       var p = el('p'), hg = el('div', 'hang');
       p.appendChild(el('b', null, go.ten));
-      p.appendChild(document.createTextNode(' ' + (go.o === 'ke' ? 'trong kệ đã duyệt' : TRAM[go.o] ? 'trong ngăn ' + TRAM[go.o][1] : 'trên Drive của bạn') + ' có tên gần giống.'));
+      p.appendChild(document.createTextNode(' ' + (go.o === 'ke' ? 'trong kệ đã duyệt' : TRAM[go.o] ? 'trong ngăn ' + TRAM[go.o][0] : 'trên Drive của bạn') + ' có tên gần giống.'));
       gy.appendChild(p);
       gy.appendChild(el('p', 'phu', 'Bàn Việc chỉ gợi ý, không tự gắn. File này có thuộc hồ sơ ' + h.ma + ' không?'));
       hg.appendChild(BV.nut('Gắn vào hồ sơ', 'gan', { tep: go.ma }, ['nho', 'chinh']));

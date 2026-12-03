@@ -11,7 +11,7 @@
   --t-nhanh:100ms;--t-vua:200ms;--t-cham:300ms;
   --ra:var(--dna-em);
   --z-dau:10;--z-hop:1000;--z-bao:1010;--z-noi:1050;
-  --cao-dau:60px;--rong-tl:76px;
+  --cao-dau:56px;--rong-tl:76px;--rong-ben:196px;
   color-scheme:dark;
 }
 *{box-sizing:border-box}
@@ -30,7 +30,7 @@ a{color:var(--dna-chu)}
 svg.i{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
 .phu{color:var(--dna-chu2)}
 .nho{font-size:var(--co-nho)}
-.an{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.an{position:absolute;left:0;top:0;width:1px;height:1px;clip:rect(0 0 0 0);clip-path:inset(50%)}   /* chữ cho máy đọc: cắt bằng clip, không overflow:hidden (bài không lùi coi đó là chữ bị cắt); left/top 0: không kéo dài trang */
 
 /* nút: viền mờ trên nền than; nút chính là khối sáng chữ tối. Nhấn co 0,96 trong 150 ms; rê chuột chỉ ở máy có chuột */
 .nut{display:inline-flex;align-items:center;justify-content:center;gap:var(--k2);min-height:var(--cao-nut);padding:0 var(--k4);border-radius:var(--bo);border:1px solid var(--dna-vien2);
@@ -50,11 +50,21 @@ svg.i{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-widt
 a.nut{text-decoration:none}
 .lien{border:0;background:none;padding:0;color:var(--dna-chu);text-decoration:underline;min-height:24px}
 
-/* ---------- khung: thanh trên mỏng + vùng giữa (không còn thanh bên: màn chính là bản đồ của bàn, mọi màn mở từ bản đồ, menu tài khoản hay Ctrl K) ---------- */
-.khung{display:grid;grid-template-columns:minmax(0,1fr) var(--rong-tl);grid-template-rows:var(--cao-dau) minmax(0,1fr);grid-template-areas:"dau dau" "giua tl";height:100vh}
+/* ---------- khung (anh chốt theo review UX): thanh trên mỏng, cột lối đi bên trái, vùng giữa, cột Trợ lý bên phải ---------- */
+.khung{display:grid;grid-template-columns:var(--rong-ben) minmax(0,1fr) var(--rong-tl);grid-template-rows:var(--cao-dau) minmax(0,1fr);grid-template-areas:"dau dau dau" "ben giua tl";height:100vh}
+.ben{grid-area:ben;overflow:auto;padding:var(--k4) var(--k3);border-right:1px solid var(--dna-vien);display:flex;flex-direction:column;gap:2px}
+.ben a{position:relative;display:flex;align-items:center;justify-content:space-between;gap:var(--k2);min-height:40px;padding:0 var(--k3);border-radius:var(--bo);color:var(--dna-chu2);text-decoration:none}
+.ben a[aria-current="page"]{background:var(--dna-the2);color:var(--dna-chu);font-weight:600;box-shadow:inset 3px 0 0 var(--dna-p2)}
+@media (hover:hover){.ben a:not([aria-current]):hover{background:var(--dna-the2);color:var(--dna-chu)}}
+.ben h2{font-size:14px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--dna-chu2);padding:var(--k4) var(--k3) var(--k1);margin-top:var(--k2);border-top:1px solid var(--dna-vien)}
+.ben .the-nho:empty{display:none}
+/* một viên trạng thái trên thanh trên: máy chủ, số file đang gửi; bấm ra Máy này */
+.vien-tt{display:inline-flex;align-items:center;gap:var(--k2);flex:none;min-height:32px;padding:0 var(--k3);border:1px solid var(--dna-vien2);border-radius:999px;color:var(--dna-chu2);font-size:14px;text-decoration:none;white-space:nowrap}
+@media (hover:hover){.vien-tt:hover{color:var(--dna-chu);border-color:var(--dna-chu2)}}
 .hieu{display:flex;align-items:center;gap:var(--k2);font-weight:600;text-decoration:none;flex:none;border-radius:var(--bo);padding:var(--k1) var(--k2) var(--k1) 0}
 .hieu span{display:grid;line-height:1.25}
-.hieu small{font-weight:400;color:var(--dna-chu2);font-size:14px;overflow-wrap:anywhere}
+.hieu small{font-weight:400;color:var(--dna-chu2);font-size:14px;white-space:nowrap}
+.hieu .cty:not(:empty)::before{content:" · "}
 .bl{flex:none;width:32px;height:32px;border-radius:8px;background:linear-gradient(140deg,var(--dna-cho),var(--dna-p2));display:grid;place-items:center;color:var(--dna-nen)}
 .bl svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 /* menu tài khoản (góc phải): mục ít dùng nằm ở đây; màn chính (data-chinh) chỉ có trong Ctrl K, bản đồ, thanh Làm nhanh, nên ẩn khỏi menu */
@@ -75,7 +85,11 @@ button.nguoi{display:flex;align-items:center;gap:var(--k2)}button.nguoi .vt{widt
 .yen{color:var(--dna-cho);font-size:14px}
 
 .dau{grid-area:dau;background:color-mix(in srgb,var(--dna-p2) 4%,var(--dna-nen));border-bottom:1px solid var(--dna-vien);display:flex;align-items:center;gap:var(--k3);padding:0 var(--k4) 0 var(--k6);z-index:var(--z-dau);position:relative;min-width:0}
-.dau .ten-man{font-weight:600;font-size:var(--co-lon)}
+.dau .ten-man{display:none;font-weight:600;font-size:var(--co);color:var(--dna-chu2);padding-left:var(--k3);border-left:1px solid var(--dna-vien2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:220px}
+/* Làm nhanh ở thanh trên (B24-UX3): Gửi file, Hỏi trợ lý; dòng giải thích chỉ cho máy đọc màn hình và bảng lệnh */
+.dau .hanh-dong{display:flex;gap:var(--k2);flex:none}
+.dau .hanh-dong .nut{white-space:nowrap}
+.dau .ngay{white-space:nowrap;padding-right:var(--k1)}
 .dau .day{margin-left:auto;display:flex;align-items:center;gap:var(--k2);min-width:0}
 .so-dem{position:absolute;right:4px;top:4px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--dna-loi);color:var(--dna-nen);font-size:14px;font-weight:700;line-height:18px;text-align:center}
 .nguoi{display:flex;align-items:center;gap:var(--k2);font-weight:600}
@@ -93,7 +107,7 @@ button.nguoi{display:flex;align-items:center;gap:var(--k2)}button.nguoi .vt{widt
 .noi .tb span{color:var(--dna-chu2);font-size:14px}
 .noi p.phu{padding:var(--k1) var(--k4)}
 
-.giua{grid-area:giua;overflow:auto;padding:var(--k4) var(--k6) var(--k12);min-width:0}
+.giua{grid-area:giua;overflow:auto;position:relative;padding:var(--k4) var(--k6) var(--k12);min-width:0}
 /* mở một màn (từ bản đồ, menu hay Ctrl K): màn hiện dần sau khi bản đồ phóng vào nhóm; chỉ opacity, chỗ bấm không xê dịch */
 @keyframes man-vao{from{opacity:0}}
 [data-man]:not([hidden]){animation:man-vao var(--t-vua) var(--ra)}
@@ -135,7 +149,7 @@ details:not([open])>:not(summary){display:none}   /* phần trong của mục đ
 .v1{background:var(--dna-p6)}.v2{background:var(--dna-cho)}.v3{background:var(--dna-p4)}.v4{background:var(--dna-ok)}
 
 /* ---------- ô tìm M12 (đầu trang) ---------- */
-.tim{display:flex;gap:var(--k2);align-items:center;flex:1;max-width:520px;margin-left:var(--k4);min-width:0}
+.tim{display:flex;gap:var(--k2);align-items:center;flex:1;max-width:520px;margin:0 auto;min-width:0}
 .o-tim{position:relative;flex:1;min-width:0}
 .o-tim>svg.i{position:absolute;left:10px;top:50%;translate:0 -50%;color:var(--dna-chu2);pointer-events:none}
 .o-tim input{width:100%;min-height:var(--cao-nut);padding:0 64px 0 36px;border:1px solid var(--dna-mo);border-radius:var(--bo);background:var(--dna-nen2)}
@@ -178,21 +192,40 @@ dialog.hop .hang{display:flex;gap:var(--k2);justify-content:flex-end;margin-top:
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{transition-duration:0s!important;animation-duration:0s!important}}
 
 /* ≤ 1180 px: bỏ ngày ở thanh trên cho ô tìm đủ rộng */
-@media (max-width:1180px){.dau [data-o="ngay"],.dau [data-o="ban"]{display:none}}
+@media (max-width:1500px){.dau [data-o="ngay"]{display:none}}
+@media (max-width:1180px){.vien-tt [data-o="tt-chu"]{position:absolute;left:0;top:0;width:1px;height:1px;clip:rect(0 0 0 0);clip-path:inset(50%)}}
+/* ≤ 1100 px: cột lối đi thành một hàng dưới thanh trên */
+@media (max-width:1100px){
+  .khung{grid-template-columns:minmax(0,1fr) var(--rong-tl);grid-template-rows:var(--cao-dau) auto minmax(0,1fr);grid-template-areas:"dau dau" "ben ben" "giua tl"}
+  .ben{flex-direction:row;overflow-x:auto;padding:var(--k1) var(--k3);border-right:0;border-bottom:1px solid var(--dna-vien)}
+  .ben a{flex:none;min-height:36px}.ben h2{display:none}
+}
+@media (max-width:1000px){.dau .hanh-dong .nut>span{position:absolute;left:0;top:0;width:1px;height:1px;clip:rect(0 0 0 0);clip-path:inset(50%)}.hieu small{display:none}}
 /* hẹp (phóng to 200 %, cửa sổ nhỏ): thanh trên xuống dòng, ô tìm một dòng riêng */
 @media (max-width:760px){
-  .khung{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto;grid-template-areas:"dau" "giua" "tl";height:auto;min-height:100vh}
+  .khung{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto auto;grid-template-areas:"dau" "ben" "giua" "tl";height:auto;min-height:100vh}
   .dau{padding:var(--k2);flex-wrap:wrap;min-height:var(--cao-dau)}
   .dau .ten-man{display:none}
   .giua{overflow:visible;padding:var(--k4)}
-  .tim{order:3;flex-basis:100%;max-width:none;margin-left:0}
+  .tim{order:3;flex-basis:100%;max-width:none;margin:0}
   button.nguoi [data-o="nguoi"]{display:none}
 }
 @media (forced-colors:active){
   .the,.noi,.bao,dialog.hop,.dau,.kq-tim{border:1px solid CanvasText}
   .ngan[aria-pressed="true"],button.dong[aria-pressed="true"],.kq-tim [aria-selected="true"]{outline:2px solid Highlight}
   .cham,.vach,.bl{forced-color-adjust:none}
-  .moi-man a[aria-current="page"],.dna-chip.loi{outline:2px solid Highlight}
+  .moi-man a[aria-current="page"],.ben a[aria-current="page"],.dna-chip.loi{outline:2px solid Highlight}
 }
 [data-hien]{position:relative;color:transparent;white-space:nowrap}
 [data-hien]::before{content:attr(data-hien) / "";position:absolute;left:0;top:0;color:var(--dna-chu)}
+
+/* một băng báo sự cố ở đầu vùng giữa, mọi màn (review UX N8): chuyện gì, file có sao không, bạn làm gì */
+.su-co{margin:0 0 var(--k3);padding:var(--k2) var(--k4);border:1px solid var(--dna-loi);border-radius:var(--bo-lon);background:color-mix(in srgb,var(--dna-loi) 8%,var(--dna-nen));font-size:15px}
+.su-co p{display:flex;flex-wrap:wrap;align-items:center;gap:var(--k1) var(--k2)}
+.su-co [data-o="sc-gi"]{color:var(--dna-loi)}
+/* các bước nằm một hàng (đánh số bằng CSS) để băng gọn, không đẩy việc của bạn xuống dưới mép màn */
+.su-co ol{display:flex;flex-wrap:wrap;gap:0 var(--k4);margin-top:2px;color:var(--dna-chu2);counter-reset:b}
+.su-co ol li{counter-increment:b}.su-co ol li::before{content:counter(b) ". "}
+.su-co ol:empty{display:none}
+.su-co[data-loai="ro"]{border-color:var(--dna-vien2);background:none;color:var(--dna-chu2)}   /* máy chủ chưa rõ: một dòng yên tâm, không báo động (W-228, review UX lượt 2) */
+.hanh-dong a[aria-disabled="true"]{opacity:.45;pointer-events:none}

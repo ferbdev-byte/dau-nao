@@ -1761,7 +1761,105 @@ Bộ đồng bộ trên máy này không chạy, nên file không lên được 
 Logo công ty (chữ BL trên nền cam) ở góc trên bên trái và trên thẻ trình duyệt.
 Bấm vào biểu tượng Bàn Việc (hay bấm đúp lối tắt Bàn Việc trên Desktop) khi cửa sổ đang mở: đưa đúng cửa sổ đó lên trước, không mở thêm cửa sổ thứ hai.
 Máy mới nối vào kho: thư mục làm việc nằm trong thư mục riêng của bạn, không còn nằm trong chỗ cài phần đồng bộ.
-Bàn Việc có giao diện mới: màn Hôm nay có bản đồ bàn làm việc của bạn; các màn khác mở khi bấm tên bạn ở góc trên bên phải.
+Bàn Việc có giao diện mới: cột bên trái dẫn tới các màn chính, màn Hôm nay bày những việc cần bạn làm trước.
+Số liệu của bạn
+Đã giao
+Trợ lý làm
+Việc đang chờ tới lượt. Trợ lý làm xong việc trước thì tự nhận việc này, bạn không cần bấm gì.
+Trợ lý đang làm việc này. Xong sẽ báo ở đây, bạn không cần bấm gì.
+Trợ lý đã làm xong. Đọc kết quả bên dưới.
+Việc đang xem
+Bấm một việc bên trái để xem việc đó.
+Người điều hành giao ·
+Các bước của việc
+Trợ lý trên máy này đang dừng nên việc chưa chạy. Mở mục Máy này để bật lại trợ lý.
+Trợ lý không ghi kết quả cho việc này.
+Chưa có kết quả. Việc xong thì kết quả hiện ở đây.
+Trong thư mục … của thư mục làm việc
+Trong thư mục làm việc của bạn
+Trợ lý 1
+làm theo vai riêng
+Câu hỏi thường gặp
+Về việc của bạn
+Người mới hay hỏi
+Bấm một câu để xem trả lời, lấy từ dữ liệu của bàn này. Chưa gõ câu hỏi riêng được.
+Đặt tên file thế nào cho đúng?
+File tôi vừa gửi đã tới máy chủ chưa?
+Để hợp đồng ở thư mục nào?
+: HD là hợp đồng, BG là báo giá, PC là phiếu cân; tiếp theo là tên đối tác, rồi ngày.
+Máy này chưa gửi file nào lên máy chủ.
+xem dòng của file này ở mục Gửi file lên máy chủ
+đã gửi đi từ máy này
+chưa tới, đang chờ máy chủ nhận
+đã tới máy chủ
+đã tới, nhưng máy chủ đang giữ một bản khác bản này
+Đang soạn thì để trong ngăn Đang làm, ở thư mục bàn của bạn trên Drive công ty. Soạn xong, cần người duyệt xem thì kéo sang ngăn Chờ duyệt.
+Bản đã duyệt do người duyệt chép vào kệ đã duyệt, nhóm HopDong.
+Tên theo mẫu Loai_DoiTac_Ngay chỉ cần cho file trong Drive công ty; file gửi lên máy chủ thì không cần đặt tên.
+Dùng cho file nằm trên máy này, ngoài Drive công ty. File trong Drive công ty thì không cần gửi: máy chủ tự lấy về. Tên theo mẫu Loai_DoiTac_Ngay chỉ cần cho file trong Drive công ty; file gửi lên máy chủ thì không cần đặt tên.
+. Tên theo mẫu Loai_DoiTac_Ngay chỉ cần cho file trong Drive công ty; file gửi lên máy chủ thì không cần đặt tên.
+Tên theo mẫu Loai_DoiTac_Ngay chỉ cần cho file trong Drive công ty; file gửi lên máy chủ thì không cần đặt tên. Ví dụ
+đang nằm ngoài ba ngăn. Kéo nó vào một trong ba ngăn Đang làm, Chờ duyệt, Đã xong.
+ở ngăn Chờ duyệt từ
+file còn ở ngăn Đang làm, chưa đưa sang Chờ duyệt:
+Hồ sơ này không có file nào đang ở ngăn Chờ duyệt.
+em để trong ngăn Chờ duyệt từ ngày
+, vào ngăn Chờ duyệt
+Bạn không có file nào trong ngăn Chờ duyệt.
+Tài liệu các bàn đặt trong ngăn Chờ duyệt trên Drive. Duyệt hay trả lại chỉ ghi vào sổ của máy chủ; file trên Drive không đổi chỗ.
+Mọi ngày
+file
+tệp
+Lọc theo tên file
+Không xem trước được loại file này; mở bản trên Drive để xem.
+Đã lấy về (
+Chưa lấy file nào về máy này.
+Ba thư mục khác nhau: thư mục của bạn trên Google Drive là nơi làm việc; thư mục đồng bộ với máy chủ nhận file máy chủ gửi về; Tài liệu nhận chứa file bạn lấy từ kho công ty.
+Thư mục dưới đây là chỗ nhận file từ máy chủ, không phải nơi làm việc. File làm việc để trong thư mục của bạn trên Google Drive:
+Máy này chưa có trợ lý nên việc nằm chờ. Có trợ lý là việc tự chạy, bạn không cần bấm gì.
+Trợ lý trên máy này đang dừng nên việc chưa chạy. Thoát Bàn Việc rồi mở lại bằng lối tắt trên Desktop: trợ lý vào ca lại ngay.
+vừa giao
+vừa nhận
+Bàn Việc chỉ hiện đoạn đầu của kết quả.
+Kết quả có nhắc tới file
+ngăn Đang làm: đang soạn, còn sửa
+ngăn Chờ duyệt: đã xong phần mình, chờ người duyệt xem
+ngăn Đã xong: việc của bạn đã xong. Chưa phải đã duyệt
+Tên file theo mẫu
+đã gửi đi từ máy này. Bàn Việc chưa có tin máy chủ báo đã nhận file này
+Bản đã duyệt do người duyệt chép vào kệ đã duyệt, nhóm Hợp đồng (thư mục HopDong).
+Vừa xong
+Đang chờ tới lượt
+Trợ lý đang làm
+Lối đi chính
+Giấy tờ của tôi
+Tài liệu đã duyệt
+Trợ giúp
+Ít dùng
+Thả phiếu cân, hoá đơn, hợp đồng vào đây
+Thả nhiều file một lúc được. File trong Drive công ty thì đặt tên theo mẫu; file thả vào đây thì không cần.
+Chọn file
+Xem bản đồ
+file đang gửi
+Báo sự cố
+Cứ làm việc bình thường, không cần bấm gì.
+Quá 30 phút chưa nối lại: kiểm tra mạng của máy này.
+Mạng vẫn có mà chưa nối: báo người điều hành.
+Đang hỏi máy chủ.
+Bàn Việc trên máy này không trả lời.
+Đóng cửa sổ này rồi mở lại Bàn Việc.
+Vẫn vậy: khởi động lại máy, rồi báo người điều hành.
+file sẽ tự gửi khi nối lại.
+Máy chủ không có lời nhắc mới. Cần bạn làm còn
+việc ở màn Hôm nay.
+Trợ lý đang làm giúp bạn
+Đang chờ gửi
+Đã lấy về máy này
+Đang hỏi máy chủ
+Gõ tên khách, số hợp đồng hoặc địa chỉ vào mục Tài liệu đã duyệt. File tự về máy này.
+Tài liệu công ty đã chuyển hết từ Drive lên máy chủ. Bàn Việc thôi lấy từ Drive; tìm tài liệu trên máy chủ ở mục Tài liệu đã duyệt.
+Bàn Việc không trả lời
+Máy chủ: không rõ
 Điểm tốt phải giữ
 trước
 hội ý

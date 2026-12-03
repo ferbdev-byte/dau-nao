@@ -272,11 +272,11 @@
     var lan = ++lanTai;            // chỉ lời của lần hỏi sau cùng được vẽ: lời cũ về muộn không đè lời mới
     return fetch('/api/ke-toan', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (d) {
       if (lan !== lanTai) return;
-      var l = $('kt-loi'), so = document.querySelector('.moi-man [data-dem="viec-ban"]');
+      var l = $('kt-loi');
       // W-197: số trên Việc của bàn = sổ tháng chưa tạo + khoản chờ giải trình, như trang bản 60
       var qt = d && !d.loi ? (d.quy_trinh || []).filter(function (q) { return q.so && !q.co; }) : [];
       var n = d && !d.loi ? qt.length + (d.ngan_hang && d.ngan_hang.co ? d.ngan_hang.so_cho || 0 : 0) : 0;
-      if (so) so.textContent = n ? String(n) : '';
+      BV.dem('viec-ban', n ? String(n) : '');
       // nút "Việc của bàn" trên bản đồ đọc cùng số này (lệnh 07:17 mục 3: menu và bản đồ một nguồn)
       BV.viecBan = { so: n, ds: qt.map(function (q) { return String(q.ten || q.ma || ''); }) };
       if (BV.man['ban-do'] && BV.ui.s) BV.man['ban-do'](BV.ui.s);
