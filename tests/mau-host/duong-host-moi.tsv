@@ -37,3 +37,4 @@ H2-863	phong-ban	lệnh sao lưu, nối cloud: phòng Sao Lưu
 H2-864	phong-ban	lệnh sao lưu, nối cloud: phòng Sao Lưu
 H2-865	phong-ban	lệnh sao lưu, nối cloud: phòng Sao Lưu
 H2-823	ban-do	cho: hỏi đáp Claude (/api/ask, askBrain) chưa có trong app mới; vỏ và bản đồ (c4e12571) làm
+H2-1498	bo	chỉ Bàn Việc (tramPost tới tram.py); trang máy chủ sửa xã bằng do:ag_sua

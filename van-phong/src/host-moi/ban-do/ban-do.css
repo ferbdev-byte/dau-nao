@@ -102,3 +102,4 @@
 @media (max-width:760px){.bd{padding:10px 12px 20px}.bd-giua{grid-template-columns:1fr}.bd-sao-o{order:-1;height:min(60vh,480px);min-height:300px}
   .bd-ten{display:none}.bd-duoi{grid-template-columns:1fr}}
 @media print{.bd-sao-o,.bd-mui{display:none}}
+.bd-mo-them{display:flex;flex-wrap:wrap;gap:8px;margin:var(--dna-k3) 0 0}
