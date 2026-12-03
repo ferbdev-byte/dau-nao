@@ -16,7 +16,8 @@
   transition:border-color var(--t-cham) var(--ra),opacity var(--t-cham) var(--ra),box-shadow var(--t-cham) var(--ra)}
 .bd-dau{display:flex;align-items:center;gap:var(--k2);white-space:nowrap;min-width:0;font-size:14px;font-weight:600;letter-spacing:.08em;color:var(--dna-chu2)}
 .bd-dau::before{content:"";width:7px;height:7px;border-radius:50%;flex:none;background:var(--dna-chu2)}
-.bd-dau b{margin-left:auto;font-family:var(--dna-mono);font-size:16px;letter-spacing:0;color:var(--dna-chu);font-variant-numeric:tabular-nums}
+.bd-ten{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.bd-dau b{flex:none;margin-left:auto;font-family:var(--dna-mono);font-size:16px;letter-spacing:0;color:var(--dna-chu);font-variant-numeric:tabular-nums}
 .bd-ds{display:grid;font-size:14px;line-height:1.45;color:var(--dna-chu2)}
 .bd-ds li{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:1;overflow:hidden;overflow-wrap:anywhere;padding:1px var(--k2);border:1px solid transparent;border-radius:6px;transition:color var(--t-cham) var(--ra),border-color var(--t-cham) var(--ra)}
 li.sang .bd-the{background:var(--dna-the2)}
@@ -74,6 +75,8 @@ li.mo .bd-the{opacity:.7}
 .bd-cay .cay-ho{color:var(--dna-chu);font-size:15px;margin-top:var(--k1)}
 .bd-cay .cay-ho::before{content:"";display:inline-block;width:7px;height:7px;margin-right:var(--k2);border-radius:2px;background:var(--dna-p6)}
 .bd-cay .cay-tep{padding-left:var(--k2)}
+/* màn laptop (1366): cột thẻ hẹp lại cho cột giữa đủ chỗ vòng nút và tên nhóm (review B24-DNA 2) */
+@media (max-width:1400px){.bd-san{grid-template-columns:minmax(0,190px) minmax(0,1fr) minmax(0,190px)}}
 @media (max-width:1100px){.bd-san{grid-template-columns:minmax(0,180px) minmax(0,1fr) minmax(0,180px);flex:none;min-height:380px}.bd-duoi{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:760px){
   .bd-san{grid-template-columns:minmax(0,1fr) minmax(0,1fr);min-height:0;padding-top:220px}
