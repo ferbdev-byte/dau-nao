@@ -1385,6 +1385,12 @@ class LoDrive:
         bn = doc_ban_nay(self.thu_muc)
         return ten_bls(bn, (doc_thu_muc_drive(bn) or {}).get('ten', ''))
 
+    def thu_muc_lam(self, tk):
+        """B49-2: chỗ duy nhất cổng /api/up-drive được chép file vào: ngăn làm việc của thư mục bàn trên Drive mà lượt kiểm đã nhận ra
+        (như lệnh mo-thu-muc), chỉ khi bước Drive đã xong (đúng tài khoản bls.). None khi chưa."""
+        b = self.ban
+        return b['lam'] if b and self.xong(tk) else None
+
     def xong(self, tk):
         """Bước Google Drive của màn Chuẩn bị máy đã xong chưa (cổng chặn B46 phần B). None: bàn này không có bước Drive."""
         if not self.du(tk):
