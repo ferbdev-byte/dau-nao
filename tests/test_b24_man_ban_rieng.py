@@ -133,6 +133,39 @@ def test_W_014_W_252_W_255_so_sach(t):
         bo(t)
 
 
+def test_W_014_hoi_ke_toan_dung_luc(t):
+    """Review B24-5 PHẢI SỬA 1: /api/ke-toan chỉ hỏi ở bàn có quyền ke-toan. Mỗi lần đọc trạng thái t.noi.luc đổi (Bàn Việc làm mới nó 15 giây
+    một lần, tram/suc_khoe.py). Bàn thường: không hỏi lần nào, kể cả khi gõ thẳng #man=so-sach. Bàn kế toán, màn Sổ sách ẩn: một lần khi quyền
+    đổi (để có số W-197), các lần đọc trạng thái sau đó trong 60 giây không hỏi lại."""
+    nhip = ("(function(i){var n=window.__st.tram.noi=Object.assign({},window.__st.tram.noi);n.luc=Math.floor(Date.now()/1000)+i;"
+            "return BV.ui.tai()})(%d)")
+    try:
+        mau(t, CHUNG + "t.khoa.quyen=[];", GIA_KT)          # bộ du-man là bàn kế toán: bỏ quyền cho thành bàn thường
+        mo(t, 'hom-nay')
+        for i in range(4):
+            t.tinh(nhip % i)
+            cho(t, 30)
+        mo(t, 'so-sach')
+        for i in range(2):
+            t.tinh(nhip % (10 + i))
+            cho(t, 30)
+        cho(t, 100)
+        n = len(goi(t, '/api/ke-toan'))
+        kiem(n == 0, 'bàn không có quyền ke-toan vẫn hỏi /api/ke-toan %d lần' % n)
+        mo(t, 'hom-nay')
+        mau(t, KE_TOAN, GIA_KT)                             # quyền đổi: hỏi một lần (cả màn Hôm nay hỏi số của nó), số W-197 lên thanh bên
+        doi(t, "document.querySelector('aside.ben [data-dem=\"viec-ban\"]').textContent==='2'", loi='W-197: số trên Việc của bàn sau khi quyền đổi')
+        t.tinh("window.__goi=[]")
+        for i in range(4):
+            t.tinh(nhip % (20 + i))
+            cho(t, 30)
+        cho(t, 100)
+        n = len(goi(t, '/api/ke-toan'))
+        kiem(n == 0, 'bàn kế toán, màn ẩn: %d lần hỏi /api/ke-toan khi chỉ noi.luc đổi (tối đa 1 lần mỗi 60 giây)' % n)
+    finally:
+        bo(t)
+
+
 def test_W_256_W_261_giai_trinh(t):
     """W-256 thẻ Việc của bàn này; W-257 đến W-261 tiền qua ngân hàng chờ giải trình; nhãn "Thu" theo P19, giá trị gửi đi vẫn Thu."""
     try:
@@ -870,7 +903,7 @@ def test_W_315_W_319_vp_giam(t):
 # ---------------- đăng ký ca ----------------
 BA, THUONG, PHANG_CD, BA_CHIEU, GIAM = K.CHE_DO, ('thuong',), ('khong-webgl',), ('thuong', 'giam'), ('giam',)
 _DK = [
-    ('W-014', test_W_014_W_252_W_255_so_sach, THUONG), ('W-252..W-255', test_W_014_W_252_W_255_so_sach, THUONG),
+    ('W-014', test_W_014_W_252_W_255_so_sach, THUONG), ('W-014', test_W_014_hoi_ke_toan_dung_luc, THUONG), ('W-252..W-255', test_W_014_W_252_W_255_so_sach, THUONG),
     ('W-256..W-261', test_W_256_W_261_giai_trinh, THUONG), ('W-262..W-264', test_W_262_W_264_quy_trinh, THUONG),
     ('W-015', test_W_015_W_244_W_247_chia_se, THUONG), ('W-244..W-247', test_W_015_W_244_W_247_chia_se, THUONG),
     ('W-265..W-268', test_W_265_W_268_viec_giao, THUONG),
