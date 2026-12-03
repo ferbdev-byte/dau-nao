@@ -161,7 +161,7 @@ class BanViecKhongGuiFile(unittest.TestCase):
             with open(os.path.join(HERE, 'src', 'ban-viec', *ten), encoding='utf-8') as f:
                 return f.read()
         chinh, api = doc('man', 'chinh.js'), doc('api.js')
-        self.assertIn('Hệ thống chỉ lấy file bạn tự bỏ vào đây.', chinh)
+        self.assertIn('File đi thẳng vào Drive của bạn. Hệ thống không tự lấy file.', chinh)   # B50: thêm nút Chọn file, file vào thẳng thư mục Drive của bạn
         self.assertEqual(chinh.count("HM.lam(b,'mo-drive',{},"), 1)
         cong = re.findall(r"'([a-z/-]+)'", api.split('const CONG=[', 1)[1].split('];', 1)[0])
         self.assertIn('mo-drive', cong)

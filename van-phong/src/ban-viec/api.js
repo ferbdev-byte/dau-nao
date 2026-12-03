@@ -1,6 +1,7 @@
 /* ================= ban-viec/api.js: chỗ duy nhất của trang Bàn Việc gọi Bàn Việc trên máy này (B45) =================
    Cùng hợp đồng với host-moi/api.js: HM.api.trang(), nghe(f), mat(), lam(...), doc(...). Hỏi /api/state 5 giây một lần, báo cho mọi màn đang nghe.
-   Lệnh chỉ gửi tới các cổng kể trong CONG (trang không gọi được địa chỉ tự do); trả {ok, ...} hay {loi}, không ném lỗi. Màn không tự gọi fetch. */
+   Lệnh chỉ gửi tới các cổng kể trong CONG (trang không gọi được địa chỉ tự do); trả {ok, ...} hay {loi}, không ném lỗi. Màn không tự gọi fetch.
+   Ngoài CONG chỉ có một cổng viết sẵn: up-drive (HM.api.up), nhận file người dùng tự chọn. */
 HM.api=(()=>{
   let S=null,lan=0,mat=false,hen=0,truoc=null;const nghe=new Set();
   /* cổng ghi (POST) và cổng đọc (GET) mà trang được gọi; cổng khác bị từ chối ngay ở trang */
@@ -34,6 +35,17 @@ HM.api=(()=>{
         if(j&&j.khoa){location.reload();return j}
         await A.hoiNgay();return j||{loi:'Chưa làm được. Thử lại sau vài giây.'}}
       catch(e){return{loi:'Không gọi được Bàn Việc trên máy này. Thử lại sau vài giây.'}}},
+    /* B50: đưa một file người dùng vừa tự chọn hay kéo thả vào thư mục Drive của họ trên máy này. Trang không biết đường dẫn trên máy nên thân
+       là chính file đó, tên ở X-Ten. tien(p) nhận phần đã gửi 0..1 (XMLHttpRequest vì fetch không báo tiến trình gửi).
+       Trả {ok, ten, tt: 'dang'|'xong'} hay {loi}, không ném lỗi. Máy chưa có cổng này (mã khác 200) thì là {loi}: không bao giờ giả vờ đã xong. */
+    up(tep,tien){const HONG={loi:'Chưa đưa được file vào Drive. Bấm "Mở Drive của tôi" rồi kéo file vào đó.'};
+      return new Promise(xong=>{const x=new XMLHttpRequest();x.open('POST','/api/up-drive');
+        x.setRequestHeader('X-Tram','1');x.setRequestHeader('X-Ten',encodeURIComponent(tep.name));x.setRequestHeader('Content-Type','application/octet-stream');
+        x.upload.onprogress=e=>{if(tien&&e.lengthComputable)tien(e.loaded/e.total)};
+        x.onload=()=>{let j=null;try{j=JSON.parse(x.responseText)}catch(e){}
+          if(j&&j.khoa){location.reload();return xong(j)}
+          A.hoiNgay();xong(x.status===200&&j&&(j.ok||j.loi)?j:HONG)};
+        x.onerror=x.onabort=()=>xong(HONG);x.send(tep)})},
     /* hỏi một cổng đọc (GET) kể trong DOC, kèm ?ma= nếu có; trả JSON hay null (không gọi được, không có quyền) */
     async doc(cong,ma){if(DOC.indexOf(cong)<0)return null;
       try{const r=await fetch(TINH[cong]||'/api/'+cong+(ma!=null?'?ma='+encodeURIComponent(ma):''),TINH[cong]?{}:{cache:'no-store'});return r.ok?await r.json():null}catch(e){return null}}
