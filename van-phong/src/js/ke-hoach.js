@@ -19,7 +19,7 @@ function claudeDong(c){c=c||{tt:'khong-ro'};const cb=c.canh_bao||[];
     +(cb.indexOf('lech-gmail')>=0?' · <span class="tk-cb">⚠ email khác Gmail chuẩn của bàn</span>':'')+(cb.indexOf('khong-phai-tai-khoan-claude')>=0?' · <span class="tk-cb">⚠ không dùng tài khoản Claude</span>':'')
     +' · '+(c.da_cap?'Đã cấp tài khoản Claude':'Chưa cấp tài khoản Claude')}
 function renderTk(){
-  const el=$('tk-hop');if(!el)return;if(!live||tramOn){el.hidden=true;return}
+  const el=$('tk-hop');if(!el)return;if(!live){el.hidden=true;return}
   const dm=(LIVE.doi_may||{}).nguoi,ds=(LIVE.staff||[]).filter(u=>u.name!==dm),k=JSON.stringify([ds.map(u=>[u.name,u.tai_khoan,u.gmail,u.claude,(u.devices||[]).map(d=>d.name)]),Object.keys(tkTam),Math.floor((LIVE.now||0)/60)]);el.hidden=false;if(k===tkKey)return;tkKey=k;
   const co=ds.filter(u=>(u.tai_khoan||{}).co).length;$('tk-dem').textContent=ds.length?'('+co+'/'+ds.length+' bàn đã có)':'';
   $('tk-ds').innerHTML=ds.map(u=>{const t=u.tai_khoan||{},g=u.gmail||{},kt=(t.quyen||[]).indexOf('ke-toan')>=0,n=esc(u.name),may=(u.devices||[]).map(d=>d.name).filter(Boolean).join(', ');
@@ -35,7 +35,7 @@ function renderTk(){
     ||'<li class="none">Chưa có bàn nhân viên nào trong kho.</li>';
 }
 function renderKn(){
-  const el=$('kn-hop');if(!el)return;if(!live||tramOn){el.hidden=true;return}
+  const el=$('kn-hop');if(!el)return;if(!live){el.hidden=true;return}
   const kn=LIVE.kinh_nghiem||{},ds=kn.ds||[],k=JSON.stringify([kn.bat,ds.map(x=>[x.id,x.dat,x.dung]),Math.floor((LIVE.now||0)/60)]);if(k===knKey)return;knKey=k;
   el.hidden=false;$('kn-dem').textContent=ds.length?'('+ds.length+')':'';
   $('kn-ds').innerHTML=ds.map(x=>'<li><b>Bàn '+esc(x.ban)+(x.vai?', vai '+esc(x.vai):'')+'</b>Việc “'+esc(short(x.viec||'',80))+'”: '+esc(x.chu)
@@ -67,7 +67,7 @@ async function tlTim(){
     ||'<li class="none">Không thấy tài liệu nào khớp. Thử ít chữ hơn, hoặc bỏ chọn loại.</li>';
 }
 function renderTl(){
-  const el=$('khotl');if(!el)return;if(!live||tramOn){el.hidden=true;return}el.hidden=false;
+  const el=$('khotl');if(!el)return;if(!live){el.hidden=true;return}el.hidden=false;
   const m=LIVE.muc_luc||{},k=JSON.stringify([m,tlLoai]);if(k===tlKey)return;tlKey=k;
   /* tiến độ đặt tên: máy chủ chỉ gửi số đo thật (dat_ten.con_phut null khi chưa đo được lần gọi nào) */
   {const d=m.dat_ten,p=d&&d.con_phut,da=d&&(d.xong+'/'+d.tong+' tệp');
@@ -137,7 +137,7 @@ $('board').addEventListener('input',ev=>{const o=ev.target;if(o.dataset&&o.datas
 /* việc định kỳ: danh sách, lần chạy tới, và số lần máy chủ đã gọi AI hôm nay so với trần */
 var lichKey='';
 function renderLich(){
-  const el=$('lich');if(!el)return;if(!live||tramOn){el.hidden=true;return}el.hidden=false;
+  const el=$('lich');if(!el)return;if(!live){el.hidden=true;return}el.hidden=false;
   const ds=LIVE.lich||[],ai=LIVE.goi_ai||{},vs=(LIVE.vai||[]).map(v=>v.name),ng=ROOMS.map(r=>r.staff);
   const dm=LIVE.doi_may||{};const k=JSON.stringify([ds.map(l=>[l.id,l.bat,l.toi,l.so_lan,l.loi]),ai.so,ai.tran,vs,ng,dm]);if(k===lichKey)return;lichKey=k;
   $('doi-may').textContent=dm.bat?'Đội máy chủ đang bật: '+((dm.vai||[]).length?(dm.vai||[]).length+' trợ lý giữ các vai '+dm.vai.join(', ')+', làm việc trong Nhan-vien\\'+dm.nguoi+'.':'đang mở trợ lý.')+((dm.thieu||[]).length?' Vai chưa ghi kỹ năng nên chưa có trợ lý: '+dm.thieu.join(', ')+'.':''):'Đội máy chủ đang tắt. Bật lên thì mỗi vai có một trợ lý chạy ngay trên máy chủ, nhận việc như một nhân viên.';

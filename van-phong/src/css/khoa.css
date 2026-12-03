@@ -24,8 +24,6 @@
   .kt-tuan .cot{animation:cot-len .9s var(--ease) both}
   .kt-tuan li:nth-child(2) .cot{animation-delay:.04s}.kt-tuan li:nth-child(3) .cot{animation-delay:.08s}.kt-tuan li:nth-child(4) .cot{animation-delay:.12s}.kt-tuan li:nth-child(5) .cot{animation-delay:.16s}.kt-tuan li:nth-child(6) .cot{animation-delay:.2s}.kt-tuan li:nth-child(7) .cot{animation-delay:.24s}
   @keyframes cot-len{from{transform:scaleY(0)}}
-  #tram-log li.moi{animation:log-vao .6s var(--ease) both}
-  #tram-log li.moi::after{content:"";position:absolute;inset:0;border-radius:8px;background:color-mix(in srgb,var(--accent) 12%,transparent);pointer-events:none;animation:log-sang 2.6s ease-out forwards}
   .ban-so .v.doi{animation:so-doi 1.4s var(--ease)}
   .ban-cot>.dap:not([hidden]){animation:bang-mo .4s var(--ease)}
 }
