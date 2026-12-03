@@ -406,12 +406,31 @@ def trang_thai():
     return {'thu_muc': S['thu_muc'], 'ten': S.get('ten') or os.path.basename(S['thu_muc'].rstrip('\\/')), 'phien_ban': tram.PHIEN_BAN, 'now': time.time(),
             'bat_dau': S['bat_dau'], 'song': song, 'gop_y': gop_y.xem(S['thu_muc']), 'an_giang': an_giang.xem(S['thu_muc']), 'lay_lai': ll, 'drive': S['drive'].xem() if S.get('drive') else None, 'hop_gui': S['hop_gui'].xem() if S.get('hop_gui') else None, 'van_de': S.get('van_de') or [], 'chung': thu_muc_chung.tom(S['thu_muc']), 'tro_ly': S.get('tro_ly') is not False, 'ban_moi': bool(S.get('ban_moi')),
             'ban_moi_gi': list(S.get('ban_moi_gi') or []), 'thay_doi': tram.thay_doi_gan(), 'ban_da_xem': S.get('ban_da_xem') or tram.PHIEN_BAN,
-            'tac_nhan': [dict(t, viec=VIEC.get(t['ten'], 'Đang chờ việc')) for t in S['tac_nhan']],
+            'tac_nhan': [dict(t, viec=VIEC.get(t['ten'], 'Đang chờ việc'), **({'vai_ten': ten_vai(S['chung'], t.get('vai'))} if kieu_moi.BAT else {}))
+                         for t in S['tac_nhan']],
             'ho_so': ho_so.xem(S['thu_muc'], drive_cua_ban(bn), time.time()), 'giao_dien': 'moi' if giao_dien_moi(bn) else '',
             'duyet': _duyet_xem(),
             'may_chu_luc': int((bn or {}).get('luc') or 0),
             'viec': viec, 'nhan': nhan[:12], 'so_nhan': len(nhan), 'gui': gui[:5], 'so_gui': len(gui),
             'nhat_ky': [{'luc': a, 'ai': b, 'loi': c} for a, b, c in list(NHAT)[-40:]][::-1]}
+
+
+def ten_vai(chung, vai):
+    """B24 P18: tên vai cho người đọc là tiêu đề đầu của Chung\\Claude\\vai\\<vai>\\VAI.md khi tiêu đề có dấu; không thì '' (trang ghi mã vai như
+    trước). Chỉ đọc 4 KB đầu; tên vai sai dạng hay thiếu tệp thì ''. Chữ này là dữ liệu do công ty soạn, trang chỉ đặt qua textContent."""
+    if not chung or not isinstance(vai, str) or not tram._TEN_KN.match(vai):
+        return ''
+    try:
+        with open(os.path.join(chung, tram.VAI, vai, 'VAI.md'), encoding='utf-8-sig', errors='replace') as f:
+            _, than = tram.tach(f.read(4096))
+    except OSError:
+        return ''
+    for d in than.splitlines():
+        m = re.match(r'#{1,6}\s+(.*\S)', d.strip())
+        if m:
+            ten = ' '.join(m.group(1).split())[:60]
+            return ten if any(ord(c) > 127 for c in ten) else ''
+    return ''
 
 
 def _duyet_xem():
@@ -1028,18 +1047,19 @@ def dua_len(h):
         return False
 
 
-def mo_cua_so(cong=CONG):
+def mo_cua_so(cong=CONG, man=''):
     """Mở giao diện trong cửa sổ riêng của Edge hoặc Chrome (không thanh địa chỉ); không có thì mở bằng trình duyệt mặc định.
     Cửa sổ Bàn Việc đã mở rồi thì đưa cửa sổ đó lên trước, không mở thêm một cửa sổ nữa.
     B34: tiến trình khác (bấm đúp lần nữa, tệp cài) nhờ Bàn Việc đang chạy tự mở cửa sổ của nó, vì chỉ nó giữ phiên nhớ.
     B37: bấm 2-3 lần liền khi cửa sổ chưa kịp hiện (máy chậm, Edge mất vài giây) chỉ ra một cửa sổ: các lượt mở xếp hàng qua _MO_KHOA,
-    lượt đến trong CHO_CUA_SO giây sau lần mở trước thì chờ cửa sổ đó lên rồi đưa lên, không gọi Edge/Chrome thêm lần nữa."""
+    lượt đến trong CHO_CUA_SO giây sau lần mở trước thì chờ cửa sổ đó lên rồi đưa lên, không gọi Edge/Chrome thêm lần nữa.
+    man: màn mở khi bấm thông báo khay (B24 FR-030), chỉ một trong MAN_KHAY; cửa sổ đã mở thì chỉ đưa lên."""
     h = tim_cua_so()
     if h:
         dua_len(h)
         return True
     if S.get('sv'):
-        return _mo_o_day()
+        return _mo_o_day(man)
     try:
         req = urllib.request.Request('http://127.0.0.1:%d/api/mo-cua-so' % cong, data=b'{}', method='POST',
                                      headers={'X-Tram': '1', 'Content-Type': 'application/json'})
@@ -1051,7 +1071,7 @@ def mo_cua_so(cong=CONG):
     return _mo_url('http://127.0.0.1:%d/' % cong)
 
 
-def _mo_o_day():
+def _mo_o_day(man=''):
     """B37: tiến trình đang phục vụ mở (hay đưa lên) cửa sổ của nó. Các lượt xếp hàng; lượt đến trong CHO_CUA_SO giây sau lần mở trước
     thì chờ cửa sổ đó hiện rồi đưa lên, không gọi Edge/Chrome thêm lần nữa. Quá CHO_CUA_SO mà cửa sổ vẫn chưa có thì lượt sau mở lại."""
     with _MO_KHOA:
@@ -1062,7 +1082,7 @@ def _mo_o_day():
             return True
         if 0 < con <= CHO_CUA_SO:
             return True
-        return mo_tai_day()
+        return mo_tai_day(man)
 
 
 def cho_cua_so(giay, buoc=0.25):
@@ -1075,10 +1095,14 @@ def cho_cua_so(giay, buoc=0.25):
         time.sleep(buoc)
 
 
-def mo_tai_day():
-    """Tiến trình đang phục vụ mở cửa sổ của nó: kèm mã vào dùng một lần khi máy có phiên nhớ, để cửa sổ vào thẳng không hỏi mật khẩu."""
+MAN_KHAY = ('may-nay', 'viec-giao')     # màn thông báo khay được mở (contracts/trang-va-may-chu-ban-viec.md); tên khác thì mở trang đầu
+
+
+def mo_tai_day(man=''):
+    """Tiến trình đang phục vụ mở cửa sổ của nó: kèm mã vào dùng một lần khi máy có phiên nhớ, để cửa sổ vào thẳng không hỏi mật khẩu.
+    man: mở thẳng màn đó (#man=, trang mới đọc khi tải), chỉ khi nằm trong MAN_KHAY."""
     vao = khoa.ma_vao()
-    ok = _mo_url('http://127.0.0.1:%d/%s' % (S['cong'], '?vao=' + vao if vao else ''))
+    ok = _mo_url('http://127.0.0.1:%d/%s%s' % (S['cong'], '?vao=' + vao if vao else '', '#man=' + man if man in MAN_KHAY else ''))
     if ok:
         _MO['luc'] = time.time()
     return ok

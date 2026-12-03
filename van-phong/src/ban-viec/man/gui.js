@@ -76,12 +76,7 @@
     e.preventDefault();
     tha.classList.remove('tren');
     if (sec.hidden) { banDo.classList.remove('tha-vao'); location.hash = '#man=gui'; }
-    var dt = e.dataTransfer, en = dt.items ? [].map.call(dt.items, function (i) { return i.webkitGetAsEntry ? i.webkitGetAsEntry() : null; }).filter(Boolean) : [];
-    if (!en.length) return guiTha([].map.call(dt.files || [], function (f) { return { f: f, duong: '' }; }));
-    var ra = [], rong = [];
-    en.reduce(function (p, x) {
-      return p.then(function () { return moTha(x, ra, 0).then(function (n) { if (x.isDirectory && !n) rong.push({ ten: x.name, loi: 'Thư mục không có file nào.' }); }); });
-    }, Promise.resolve()).then(function () { guiTha(ra, rong); });
+    gom(e.dataTransfer).then(function (g) { guiTha(g[0], g[1]); });
   });
 
   /* lỗi biết trước khi gửi: file rỗng, lối tắt, quá 300 MB */
@@ -130,7 +125,16 @@
       BV.ui.tai();
     });
   }
-  BV.gui = { tha: function (ds, rong) { guiTha(ds, rong); } };   // không trả Promise: người gọi không phải chờ gửi xong
+  /* gom: các mục vừa thả (file, thư mục) thành [ds {f, duong}, rong]; Sổ sách (M17) dùng chung với loiTruoc */
+  function gom(dt) {
+    var en = dt.items ? [].map.call(dt.items, function (i) { return i.webkitGetAsEntry ? i.webkitGetAsEntry() : null; }).filter(Boolean) : [];
+    if (!en.length) return Promise.resolve([[].map.call(dt.files || [], function (f) { return { f: f, duong: '' }; }), []]);
+    var ra = [], rong = [];
+    return en.reduce(function (p, x) {
+      return p.then(function () { return moTha(x, ra, 0).then(function (n) { if (x.isDirectory && !n) rong.push({ ten: x.name, loi: 'Thư mục không có file nào.' }); }); });
+    }, Promise.resolve()).then(function () { return [ra, rong]; });
+  }
+  BV.gui = { tha: function (ds, rong) { guiTha(ds, rong); }, gom: gom, loiTruoc: loiTruoc, MAX: THA_MAX, SONG: THA_SONG };   // tha không trả Promise: người gọi không phải chờ gửi xong
 
   function dong(ten, phu, nut, phuLoi) {
     var d = el('div', 'dong'), nd = el('span', 'nd');

@@ -9,7 +9,7 @@ Lớp B24ManKhung mở thêm MỘT trình duyệt trên trang thật, KHÔNG mó
 org của bản chung (cong_khai), văn phòng trống thì không tên nào (FR-035; R-02; analyze-3 E32); trang không chờ 3D (FR-012); tiêu đề (FR-036).
 
 Hợp đồng trang dùng ở đây (van-phong/src/ban-viec): window.BV với ui.tai() (hỏi /api/state một lần), ui.ve(s) (vẽ một trạng thái), ui.lanVe,
-ui.chuKy, bao(chu, loi), hop({tieu, loi}) → Promise đúng/sai, post(đường, thân), canh.p8(dãy, hz), canh.p8Moi(hz), canh.phanMem(tên),
+ui.chuKy, bao(chu, loi), hop({tieu, loi}) → Promise đúng/sai, post(đường, thân), canh.p8(dãy, hz), canh.p8Moi(hz), canh.p8Lai(), canh.phanMem(tên),
 canh.tt(); các chỗ [data-o="…"] của khung; [data-o3d="tu"] là ô cảnh tủ, svg.du-phong là hình tĩnh.
 """
 import json
@@ -84,7 +84,7 @@ def khi_mat_ket_noi(t, lam):
 def test_W_019_W_023_khung_va_tieu_de(t):
     """W-019, W-020, W-022, W-023: khung đủ phần, tiêu đề "Bàn Việc", trang ở 127.0.0.1, không số cổng; dòng "Bàn <tên> · bản <N>";
     văn phòng trống (bản chung không cong_khai, khung mặc định) thì không tên công ty nào, kể cả tên viết sẵn ở van_phong_trong()."""
-    for chon, ten in (('a.hieu', 'tên Bàn Việc'), ('header.dau', 'đầu trang'), ('[data-o="mo-man"]', 'nút Mọi màn'), ('[data-o="may-chu"]', 'trạng thái máy chủ'),
+    for chon, ten in (('a.hieu', 'tên Bàn Việc'), ('header.dau', 'đầu trang'), ('[data-o="nut-nguoi"]', 'nút tài khoản'), ('[data-o="may-chu"]', 'trạng thái máy chủ'),
                       ('[data-o="drive"]', 'trạng thái Drive'), ('[data-o="ban"]', 'dòng bàn và bản')):
         kiem(hien(t, chon), 'khung thiếu %s (%s)' % (ten, chon))
     kiem(t.tinh("document.title") == 'Bàn Việc', 'văn phòng trống: tiêu đề chỉ là "Bàn Việc", có %r' % t.tinh("document.title"))
@@ -408,15 +408,15 @@ def test_W_194_W_198_thanh_ben_ban_van_phong(t):
 
 
 def test_W_200_phim_mui_ten(t):
-    t.tinh("document.querySelector('[data-o=\"mo-man\"]').click()")      # menu Mọi màn mở thì tiêu điểm vào mục đang mở
+    t.tinh("document.querySelector('[data-o=\"nut-nguoi\"]').click()")      # menu tài khoản mở thì tiêu điểm vào mục đầu
     a = t.tinh("document.activeElement.textContent.trim()")
     t.phim('ArrowDown')
     b = t.tinh("document.activeElement.textContent.trim()")
-    kiem(a != b and t.tinh("!!document.activeElement.closest('[data-o=\"moi-man\"]')"), 'mũi tên xuống không sang mục kế: %r → %r' % (a, b))
+    kiem(a != b and t.tinh("!!document.activeElement.closest('[data-o=\"bang-nguoi\"]')"), 'mũi tên xuống không sang mục kế: %r → %r' % (a, b))
     t.phim('ArrowUp')
     kiem(t.tinh("document.activeElement.textContent.trim()") == a, 'mũi tên lên không về mục trước')
     t.phim('Escape')
-    kiem(t.tinh("document.activeElement.dataset.o") == 'mo-man', 'Esc phải đóng menu Mọi màn, tiêu điểm về nút')
+    kiem(t.tinh("document.activeElement.dataset.o") == 'nut-nguoi', 'Esc phải đóng menu tài khoản, tiêu điểm về nút')
 
 
 def test_W_010_W_203_W_204_hoi_lai(t):
@@ -539,7 +539,10 @@ class B24ManKhung(unittest.TestCase):
         self.assertTrue(td.tinh("BV.canh.phanMem('Microsoft Basic Render Driver')"))
         self.assertFalse(td.tinh("BV.canh.phanMem('ANGLE (Intel, Intel(R) UHD Graphics 620 Direct3D11 vs_5_0 ps_5_0, D3D11)')"))
         if tt['gpu'] and td.tinh("BV.canh.phanMem(%s)" % json.dumps(tt['gpu'])) or tt['tat'] in ('phan-mem', 'khong-webgl'):
-            self.assertEqual(td.tinh("document.querySelectorAll('canvas').length"), 0, 'bộ vẽ phần mềm mà vẫn có canvas: %r' % tt)
+            # Chỉ cảnh 3D (canh.js, [data-o3d]) tắt theo P8; bản đồ của bàn B24-DNA vẫn chạy bằng canvas 2D khi không WebGL (plan.md, mục P8 giữ)
+            self.assertEqual(td.tinh("document.querySelectorAll('[data-o3d] canvas').length"), 0, 'bộ vẽ phần mềm mà cảnh 3D vẫn có canvas: %r' % tt)
+            self.assertTrue(td.tinh("[].every.call(document.querySelectorAll('canvas'),function(c){return !c.closest('[data-o3d]')&&!!c.getContext('2d')})"),
+                            'bộ vẽ phần mềm: canvas ngoài cảnh 3D phải là canvas 2D, không dùng WebGL: %r' % tt)
             self.assertIn(tt['tat'], ('phan-mem', 'khong-webgl'))
             self.assertNotEqual(td.tinh("getComputedStyle(document.querySelector('[data-o3d=\"tu\"] svg.du-phong')).display"), 'none')
         else:

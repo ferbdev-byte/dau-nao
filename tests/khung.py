@@ -280,7 +280,7 @@ def mot_lan(ham):
             return
         da.add(ham)
         return ham(t)
-    chay.__name__, chay.__doc__ = ham.__name__, ham.__doc__
+    chay.__name__, chay.__doc__, chay.__wrapped__ = ham.__name__, ham.__doc__, ham   # __wrapped__: khung chia ca theo hàm gốc (chay_khung)
     return chay
 
 
@@ -496,7 +496,7 @@ class TrinhDuyet:
                         raise OSError('trình duyệt không cho trang qua /json/list sau 30 giây (lỗi cuối: %s)' % (loi or 'chưa có trang'))
                     time.sleep(0.05)
             self.ws = _Ws(trang['webSocketDebuggerUrl'])
-            self.state_cho, self.state_xong = set(), 0         # lời hỏi /api/state đang chờ, số lời đã về (sau lần tải gần nhất)
+            self.state_cho, self.state_xong, self.tai = {}, 0, None   # lời hỏi /api/state đang chờ {id: loaderId}, số lời đã về, tài liệu đang mở
             self.gui('Page.enable')
             self.gui('Runtime.enable')
             self.gui('Network.enable')
@@ -529,10 +529,15 @@ class TrinhDuyet:
         elif p == 'Runtime.consoleAPICalled' and ph.get('type') == 'error':
             self.loi.append(' '.join(str(a.get('value', a.get('description', ''))) for a in ph.get('args', [])))
         elif p == 'Network.requestWillBeSent' and urllib.parse.urlsplit(ph['request']['url']).path == '/api/state':
-            self.state_cho.add(ph['requestId'])
+            if self.tai is None or ph.get('loaderId') == self.tai:
+                self.state_cho[ph['requestId']] = ph.get('loaderId')
         elif p in ('Network.loadingFinished', 'Network.loadingFailed') and ph.get('requestId') in self.state_cho:
-            self.state_cho.discard(ph['requestId'])
+            del self.state_cho[ph['requestId']]
             self.state_xong += 1
+        elif p == 'Page.frameNavigated' and not ph['frame'].get('parentId'):
+            # lời hỏi trang cũ gửi đúng lúc tải lại không bao giờ có loadingFinished/Failed: bỏ, chỉ chờ lời của tài liệu mới
+            self.tai, self.state_xong = ph['frame'].get('loaderId'), 0
+            self.state_cho = {i: l for i, l in self.state_cho.items() if l == self.tai}
 
     def cho_ve(self, han=15, cho_hoi=0.7):
         """Sau một lần tải: chờ mọi lời hỏi /api/state đã gửi trả lời xong (trang chưa hỏi thì chờ tối đa cho_hoi giây xem nó có hỏi không),
@@ -554,14 +559,19 @@ class TrinhDuyet:
         return r.get('result', {}).get('value')
 
     def den(self, url):
-        self.state_cho, self.state_xong = set(), 0
+        self.state_cho, self.state_xong = {}, 0
         self.gui('Page.navigate', cho='Page.loadEventFired', url=url)
         self.cho_ve()
 
     def tai_lai(self):
-        self.state_cho, self.state_xong = set(), 0
+        self.state_cho, self.state_xong = {}, 0
         self.gui('Page.reload', cho='Page.loadEventFired')
         self.cho_ve()
+
+    def doi_co(self, co):
+        """Đổi cỡ màn trong cùng lần mở (khung chạy vài cỡ 'thuong' trên một trình duyệt); gọi den() sau đó để trang dựng lại ở cỡ mới."""
+        w, h, ty = self.CO_PX[co]
+        self.gui('Emulation.setDeviceMetricsOverride', width=w, height=h, deviceScaleFactor=ty, mobile=False)
 
     def phim(self, ten):
         ma = self.PHIM[ten]

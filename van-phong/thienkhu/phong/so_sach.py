@@ -147,6 +147,7 @@ def dua_quy_trinh(kn, hop):
 class SoSach(Phong):
     ma, ten, mau, nhip = 'sosach', 'Sổ Sách', '#0f9d7a', 30
     vai_tro = 'Sổ sách kế toán: kế toán làm số liệu như thường, cuối ngày bỏ file vào thư mục Ke-toan, máy tự đồng bộ về đây và công ty giữ bản riêng'
+    icon = 'sach'
 
     def __init__(self, kho, ban=lambda: [], mo=None, kn=None, cai=None):
         self.kho, self.ban, self.mo = kho, ban, mo         # ban(): tên các bàn có tài khoản kế toán; mo(đường dẫn): mở thư mục hay file trên màn hình máy chủ

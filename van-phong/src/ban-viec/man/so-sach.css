@@ -1,0 +1,18 @@
+/* ---------- Sổ sách và Việc của bàn M17 ---------- */
+.ss-hang{margin-bottom:var(--k4)}
+.ss-tuan{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:var(--k2);align-items:end;margin:var(--k3) 0;padding:0;list-style:none}
+.ss-tuan li{display:grid;justify-items:center;gap:4px;font-size:14px;color:var(--dna-chu2)}
+.ss-tuan .cot{display:block;width:100%;max-width:28px;border-radius:var(--bo-nho) var(--bo-nho) 0 0;background:var(--dna-vien2)}
+.ss-tuan li.co .cot{background:var(--dna-p6)}
+.ss-tuan li.nay{color:var(--dna-chu);font-weight:600}
+.ss-ds li,.nh-ds .nh,.nh-ds .nh-x,.kt-q{padding:var(--k2) 0;border-top:1px solid var(--dna-vien);overflow-wrap:anywhere}
+.ss-ds li:first-child,.nh-ds .nh:first-child,.kt-q:first-child{border-top:0}
+.ss-loi,.ss-hong{color:var(--dna-loi)}
+.nh-tien{font-family:var(--dna-mono);font-variant-numeric:tabular-nums}
+.nh-tien.vao{color:var(--dna-ok)}
+.nh-o{gap:var(--k2);flex-wrap:wrap;margin-top:var(--k2)}
+.nh-o .o{flex:1 1 180px;min-width:0}
+.kt-hd{margin-top:var(--k2);padding:var(--k3);border-radius:var(--bo);background:var(--dna-nen2);border:1px solid var(--dna-vien);overflow-wrap:anywhere}
+.kt-hd h3,.kt-hd h4{font-weight:600;margin:var(--k2) 0 var(--k1)}
+.kt-hd code{font-family:var(--dna-mono);font-size:.92em}
+.kt-hd ol,.kt-hd ul{padding-left:1.4em}

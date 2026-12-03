@@ -13,6 +13,7 @@ from . import Phong
 class TayMay(Phong):
     ma, ten, mau, nhip = 'screen', 'Tự Động', '#a98bff', 6
     vai_tro = 'Phòng Tự Động: điều khiển màn hình các app'
+    icon = 'tay'
 
     def __init__(self, goi_ds=(), nha=''):
         self.goi_ds, self.nha, self._bao = list(goi_ds), nha, 0.0

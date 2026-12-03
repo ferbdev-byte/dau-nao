@@ -257,7 +257,7 @@ class B24BanDo(unittest.TestCase):
 # Mục của thanh bên cũ và màn của nó (than.html trước lượt 2): bàn văn phòng, bàn kế toán, An Giang. Mọi mục phải có đường tới qua thẻ nhóm
 # trên bản đồ, menu Mọi màn hay bảng lệnh Ctrl K (ô tìm), theo đúng quyền như cũ.
 CU_CHUNG = {'Hôm nay': 'hom-nay', 'Hồ sơ': 'ho-so', 'Để file ở đâu': 'de-file', 'Tìm trong kho công ty': 'kho', 'Gửi file lên máy chủ': 'gui',
-            'File đã xoá': 'xoa', 'Máy này': 'may-nay', 'Trợ lý': 'tro-ly', 'Gặp chuyện thì làm gì': 'gap-chuyen', 'Văn phòng': 'van-phong'}
+            'File đã xoá': 'xoa', 'Máy này': 'may-nay', 'Trợ lý': 'tro-ly', 'Gặp chuyện thì làm gì': 'gap-chuyen', 'Sơ đồ văn phòng': 'van-phong'}
 CU_VAN_PHONG = dict(CU_CHUNG, **{'Việc được giao': 'viec-giao'})
 CU_KE_TOAN = dict(CU_CHUNG, **{'Sổ sách': 'so-sach', 'Việc của bàn': 'so-sach'})
 # tên và màn của mọi đường tới: thẻ nhóm trên bản đồ, mục menu Mọi màn, dòng bảng lệnh (Ctrl K, ô trống)
@@ -289,7 +289,7 @@ class B24BanDoManChinh(unittest.TestCase):
 
     def test_man_chinh_khong_thanh_ben(self):
         t = self.mo('giam', sua=SUA + ";t.noi={tt:'noi'}")
-        kiem(not t.tinh("!!document.querySelector('.khung>aside,aside.ben,.ben-chan')"), 'còn thanh bên cũ')
+        kiem(not t.tinh("!!document.querySelector('aside.ben,.ben-chan')"), 'còn thanh bên cũ')
         kiem(hien(t, '[data-man="hom-nay"]') and hien(t, 'header.dau') and hien(t, '[data-o="ban-do"] canvas'), 'không #man= mà màn chính không có bản đồ')
         kiem(hien(t, '[data-o="bd-vao"]'), 'màn chính thiếu dải Đầu vào')
         hd = t.tinh("[].map.call(document.querySelectorAll('.hanh-dong .nut.lon span'),function(e){return e.firstChild.textContent.trim()})")
@@ -318,11 +318,11 @@ class B24BanDoManChinh(unittest.TestCase):
         dat(t, SUA + ";t.noi={tt:'mat'}")
         kiem(t.tinh("(function(a){return a&&a.textContent.indexOf('!')>=0})(document.querySelector('[data-o=\"moi-man\"] a[href=\"#man=may-nay\"]'))"), 'Máy này thiếu dấu !')
         # menu Mọi màn mở bằng nút, Esc đóng và trả tiêu điểm về nút
-        t.tinh("document.querySelector('[data-o=\"mo-man\"]').click()")
-        kiem(t.tinh("document.querySelector('[data-o=\"moi-man\"]').classList.contains('mo')") and t.tinh("document.activeElement.closest('[data-o=\"moi-man\"]')!==null"),
-             'bấm Mọi màn mà menu không mở hay tiêu điểm không vào menu')
+        t.tinh("document.querySelector('[data-o=\"nut-nguoi\"]').click()")
+        kiem(t.tinh("document.querySelector('[data-o=\"bang-nguoi\"]').classList.contains('mo')") and t.tinh("document.activeElement.closest('[data-o=\"bang-nguoi\"]')!==null"),
+             'bấm nút tài khoản mà menu không mở hay tiêu điểm không vào menu')
         t.phim('Escape')
-        kiem(not t.tinh("document.querySelector('[data-o=\"moi-man\"]').classList.contains('mo')") and t.tinh("document.activeElement.dataset.o") == 'mo-man', 'Esc không đóng menu Mọi màn')
+        kiem(not t.tinh("document.querySelector('[data-o=\"bang-nguoi\"]').classList.contains('mo')") and t.tinh("document.activeElement.dataset.o") == 'nut-nguoi', 'Esc không đóng menu tài khoản')
         self.assertEqual(t.loi, [], 'lỗi JavaScript')
 
     def test_khai_mot_dong_co_nut_va_lenh(self):
@@ -547,20 +547,20 @@ class B24BanDoLuot3(unittest.TestCase):
         t.tinh("['may-nay','gap-chuyen','van-phong'].forEach(function(m){if(!document.querySelector('[data-man=\"'+m+'\"]')){var s=document.createElement('section');"
                "s.dataset.man=m;s.hidden=true;s.innerHTML='<h1>'+m+'</h1>';document.querySelector('main.giua').appendChild(s)}});BV.ui.ve(BV.ui.s)")
         nut = t.tinh("""(function(b){var r=b.getBoundingClientRect();return {ten:b.textContent.replace(/\s+/g,' ').trim(),phai:innerWidth-r.right,
-          vt:!!b.querySelector('[data-o="vt"]'),nguoi:!!b.querySelector('[data-o="nguoi"]')}})(document.querySelector('[data-o="mo-man"]'))""")
+          vt:!!b.querySelector('[data-o="vt"]'),nguoi:!!b.querySelector('[data-o="nguoi"]')}})(document.querySelector('[data-o="nut-nguoi"]'))""")
         kiem(nut['vt'] and nut['nguoi'] and 'Lan' in nut['ten'] and nut['phai'] < 60, 'nút tài khoản phải mang tên người dùng, ở góc phải: %r' % nut)
         kiem('Mọi màn' not in (t.tinh("document.querySelector('header.dau').innerText") or ''), 'đầu trang còn nút Mọi màn')
-        t.tinh("document.querySelector('[data-o=\"mo-man\"]').click()")
-        thay = t.tinh("""[].filter.call(document.querySelectorAll('[data-o="moi-man"] a'),function(a){return a.getClientRects().length})
+        t.tinh("document.querySelector('[data-o=\"nut-nguoi\"]').click()")
+        thay = t.tinh("""[].filter.call(document.querySelectorAll('[data-o="bang-nguoi"] a,[data-o="bang-nguoi"] .muc button'),function(a){return a.getClientRects().length})
           .map(function(a){return a.firstChild.textContent.trim()})""")
-        for c in ('Để file ở đâu', 'File đã xoá', 'Máy này', 'Gặp chuyện thì làm gì', 'Văn phòng', 'Tìm trong kho công ty'):
+        for c in ('Để file ở đâu', 'File đã xoá', 'Máy này', 'Gặp chuyện thì làm gì', 'Sơ đồ văn phòng', 'Tìm trong kho công ty', 'Đăng xuất'):
             kiem(c in thay, 'menu tài khoản thiếu %s: %r' % (c, thay))
         for c in ('Hôm nay', 'Hồ sơ', 'Việc được giao', 'Trợ lý'):
             kiem(c not in thay, 'menu tài khoản lặp màn chính %s: %r' % (c, thay))
-        kiem(t.tinh("!!document.activeElement.closest('[data-o=\"moi-man\"]') && document.activeElement.getClientRects().length>0"), 'mở menu mà tiêu điểm không vào mục thấy được')
+        kiem(t.tinh("!!document.activeElement.closest('[data-o=\"bang-nguoi\"]') && document.activeElement.getClientRects().length>0"), 'mở menu mà tiêu điểm không vào mục thấy được')
         t.phim('Escape')
         o = t.tinh(DUONG)
-        for ten, man in (('File đã xoá', 'xoa'), ('Máy này', 'may-nay'), ('Gặp chuyện thì làm gì', 'gap-chuyen'), ('Để file ở đâu', 'de-file'), ('Văn phòng', 'van-phong'), ('Hồ sơ', 'ho-so')):
+        for ten, man in (('File đã xoá', 'xoa'), ('Máy này', 'may-nay'), ('Gặp chuyện thì làm gì', 'gap-chuyen'), ('Để file ở đâu', 'de-file'), ('Sơ đồ văn phòng', 'van-phong'), ('Hồ sơ', 'ho-so')):
             kiem(man in o.get(ten, []), 'Ctrl K thiếu %s: %r' % (ten, o))
         self.assertEqual(t.loi, [], 'lỗi JavaScript')
 

@@ -1,0 +1,15 @@
+/* màn Tổng quan (B38-3 nhóm B): bốn số liệu trên, bốn khối dưới; chỉ token --dna-* */
+.m-tong-quan{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--dna-k3)}
+.m-tong-quan .tq-so{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:var(--dna-k3)}
+.m-tong-quan .hm-so b{font-size:26px;font-weight:600;color:var(--dna-chu)}
+.m-tong-quan .hm-so em{font-style:normal;font-size:12px;color:var(--dna-mo)}
+.m-tong-quan .tq-tt{display:flex;flex-wrap:wrap;gap:8px}
+.m-tong-quan .tq-dong{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.m-tong-quan .hm-the-dau .dna-nut{padding:4px 10px;font-size:12px}
+.m-tong-quan .hm-the-dau .dna-nut:first-of-type{margin-left:auto}
+.m-tong-quan .tq-truc{margin-left:auto;font-style:normal;font-size:11px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--dna-ok)}
+.m-tong-quan .tq-truc::before{content:"";display:inline-block;width:7px;height:7px;margin-right:6px;border-radius:50%;background:var(--dna-ok);animation:tq-nhip 2s ease-in-out infinite}
+@keyframes tq-nhip{50%{opacity:.35}}
+@media (prefers-reduced-motion:reduce){.m-tong-quan .tq-truc::before{animation:none}}
+@media (max-width:760px){.m-tong-quan{grid-template-columns:minmax(0,1fr)}}
+.m-tong-quan .tq-truc.mat{color:var(--dna-loi)}.m-tong-quan .tq-truc.mat::before{background:var(--dna-loi);animation:none}

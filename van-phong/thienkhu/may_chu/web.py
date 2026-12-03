@@ -9,12 +9,13 @@ from thienkhu import may_chu as mc  # noqa: E402  (phần khác của máy chủ
 
 ALLOWED_HOSTS = {'127.0.0.1:%d' % PORT, 'localhost:%d' % PORT}
 ALLOWED_ORIGINS = {'http://' + h for h in ALLOWED_HOSTS}
-STATIC = {'/': ('index.html', 'text/html; charset=utf-8'), '/index.html': ('index.html', 'text/html; charset=utf-8'),
+STATIC = {'/': ('host-moi.html', 'text/html; charset=utf-8'), '/index.html': ('host-moi.html', 'text/html; charset=utf-8'),   # B38-4: máy chủ mở app Host mới; index.html (giao diện cũ) chỉ còn để Bàn Việc đóng gói (tram/dong_goi.py)
           '/three.min.js': ('vendor/three.min.js', 'application/javascript'), '/OrbitControls.js': ('vendor/OrbitControls.js', 'application/javascript'),
           '/gsap.min.js': ('vendor/gsap.min.js', 'application/javascript'), '/lenis.min.js': ('vendor/lenis.min.js', 'application/javascript'),
           '/an-giang.json': ('vendor/an-giang.json', 'application/json; charset=utf-8'),
           '/thu-3d': ('thu-3d.html', 'text/html; charset=utf-8'),                # bản thử sân khấu 3D, trang đứng riêng, chỉ đọc /api/state   # thư viện nằm trong van-phong/vendor
-          '/dang-nhap': ('dang-nhap.html', 'text/html; charset=utf-8')}          # đặt mật khẩu, đăng nhập, đổi mật khẩu, đăng xuất (may_chu/dang_nhap.py)
+          '/dang-nhap': ('dang-nhap.html', 'text/html; charset=utf-8'),
+          '/host-moi': ('host-moi.html', 'text/html; charset=utf-8')}           # app Host mới (B38-3), giữ cho liên kết cũ; chỉ đọc /api/state và gửi /api/act          # đặt mật khẩu, đăng nhập, đổi mật khẩu, đăng xuất (may_chu/dang_nhap.py)
 
 
 def act(b):
@@ -158,6 +159,8 @@ def act(b):
         except Exception:
             logerr()
             return {'error': 'Syncthing trên máy chủ không làm được việc này. Kiểm tra Syncthing đang chạy.'}
+    if do in ('tdk_khoa', 'tdk_mo'):    # B36: gỡ và khoá, hay mở khoá, một bàn tự đăng ký bằng Gmail
+        return mc.ban.tdk_act(do, b)
     if do == 'update':
         return mc.cap_nhat.update_apply()
     if do == 'skill_share':
@@ -283,6 +286,7 @@ def snapshot(since):
     try:
         s['watch'] += mc.dang_nhap.can_de_y()
         s['watch'] += mc.ban.may_can_de_y()
+        s['watch'] += mc.ban.tdk_can_de_y()
         s['watch'] += mc.quan_ly.ql_can_de_y()
         s['watch'] += mc.quan_ly.bt_can_de_y()
         if mc.tro_ly.AI_TRAN and s['goi_ai']['so'] >= mc.tro_ly.AI_TRAN:
@@ -301,7 +305,7 @@ def snapshot(since):
     staff, tasks = s.pop('staff_base', []), []
     for u in staff:
         u['devices'] = by.get(u['name'].lower(), [])
-        u['tai_khoan'] = tai_khoan.xem(KHO, u['name'])
+        u['tai_khoan'] = mc.ban.tk_xem(u['name'])          # B36 F1: quyền theo máy chủ, không theo tệp máy ghi được
         try:
             u['gmail'] = mc.ban.gmail_ban(u['name'])      # spec 018: Gmail chuẩn của bàn, chỉ trên trang điều hành
         except Exception:
@@ -451,7 +455,7 @@ class H(http.server.BaseHTTPRequestHandler):
             try:
                 res = act(body)
                 do = str(body.get('do', ''))[:20]
-                if do in ('assign', 'task', 'task_lai', 'kn_xoa', 'tk_cap', 'tk_khoa', 'tk_quyen', 'backup', 'backup_thu', 'backup_tu_dong', 'cloud_noi', 'cloud_ngat', 'update', 'report', 'rescan', 'skill_share', 'phong', 'plan_ok', 'plan_drop', 'doc_ok', 'doc_no', 'dev_ok', 'dev_no'):
+                if do in ('assign', 'task', 'task_lai', 'kn_xoa', 'tk_cap', 'tk_khoa', 'tk_quyen', 'backup', 'backup_thu', 'backup_tu_dong', 'cloud_noi', 'cloud_ngat', 'update', 'report', 'rescan', 'skill_share', 'phong', 'plan_ok', 'plan_drop', 'doc_ok', 'doc_no', 'dev_ok', 'dev_no', 'tdk_khoa', 'tdk_mo'):
                     emit('act', 'Lệnh từ trang: %s → %s' % (do, str(res.get('msg') or res.get('error') or '')[:160]),
                          do=do, ok='msg' in res, staff=str(body.get('staff', ''))[:40], model=str(body.get('model', ''))[:30])
                 return self._json(200, res)
