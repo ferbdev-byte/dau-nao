@@ -5,9 +5,9 @@ Làm như GiaoDien.ban_viec của tests/test_giao_dien.py: thư mục làm việ
 127.0.0.1, một phiên đã đăng nhập bằng mật khẩu mẫu. Không chạy BanViec.exe, không đọc Syncthing, Startup hay Desktop của máy, không trỏ
 vào kho thật: mọi thứ nằm trong --goc, APPDATA và LOCALAPPDATA trỏ vào đó.
 
-  python ban_viec_tam.py --goc <thư mục tạm> [--lon] [--moi] [--khoa]
+  python ban_viec_tam.py --goc <thư mục tạm> [--lon] [--khoa]
     --lon  bộ hộp thư lớn của FR-033 CHK021: 5.000 phiếu viec-xong, 200 dang-lam, 50 viec-moi; bảng Drive 4.000 file; 20 hồ sơ × 200 file.
-    --moi  bật giao diện bản 60 (ban-viec.html) cho bàn này, như máy chủ ghi giao_dien: moi trong ban-nay.json.
+    --khoa chưa đăng nhập: trang dừng ở màn khoá. Từ B24-7 mọi bàn dùng một trang (ban-viec.html), không còn cờ chọn giao diện.
 
 In một dòng JSON {url, bo} khi sẵn sàng. Mỗi dòng "cpu" vào stdin thì in {"cpu": giây CPU của tiến trình này}. Đóng stdin là thoát.
 """
@@ -70,7 +70,6 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--goc', required=True)
     ap.add_argument('--lon', action='store_true')
-    ap.add_argument('--moi', action='store_true')
     ap.add_argument('--khoa', action='store_true', help='chưa đăng nhập: trang dừng ở màn khoá')
     a = ap.parse_args()
     goc = os.path.abspath(a.goc)
@@ -84,12 +83,12 @@ def main():
     import webbrowser
     webbrowser.open = webbrowser.open_new = webbrowser.open_new_tab = lambda *x, **k: True
     sys.path.insert(0, os.path.join(GOC, 'van-phong'))
+    sys.path.insert(0, os.path.join(GOC, 'tram'))     # tram.py nạp các tệp cạnh nó (ghi_an_toan...) ngay khi chạy
     import importlib.util
     spec = importlib.util.spec_from_file_location('tram', os.path.join(GOC, 'tram', 'tram.py'))
     tram = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(tram)
     sys.modules['tram'] = tram
-    sys.path.insert(0, os.path.join(GOC, 'tram'))
     import giao_dien
     import khoa
     from thienkhu import tai_khoan
@@ -105,12 +104,6 @@ def main():
     bo = {'ten': 'lon' if a.lon else 'mau'}
     if a.lon:
         bo.update(sinh_lon(nha, now))
-    if a.moi:
-        p = os.path.join(nha, '_hop-thu', 'ban-nay.json')
-        with open(p, encoding='utf-8') as f:
-            bn = json.load(f)
-        bn['giao_dien'] = 'moi'
-        viet(p, json.dumps(bn, ensure_ascii=False, separators=(',', ':')))
     chung = os.path.join(kho, 'Chung', 'Claude')
     giao_dien.S.update(thu_muc=nha, chung=chung, tac_nhan=[{'ten': 'claude-1', 'vai': '', 'nguon': 'claude'}, {'ten': 'claude-2', 'vai': 'doi-chieu', 'nguon': 'claude'}],
                        luong=[], ten='Lan', ban_moi=False, bat_dau=now)

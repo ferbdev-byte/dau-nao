@@ -2,7 +2,7 @@
 // test_server.py, khi giữ khoá bộ kiểm C:\Orca\BaoLong\khoa-bo-kiem.txt; một trình duyệt một lúc. Node thuần, Edge có sẵn không giao diện.
 //
 //   node cong-cu/do-b24/do.mjs [--luot gpu-intel,may-yeu,gpu-yeu,swiftshader,khong-3d,giam-chuyen-dong,chan-mang]
-//        [--giao-dien cu,moi] [--hop-thu-lon] [--man <màn,...>] [--ra <tệp.json>] [--tam <thư mục tạm>]
+//        [--giao-dien moi,khoa] [--hop-thu-lon] [--man <màn,...>] [--ra <tệp.json>] [--tam <thư mục tạm>]
 //        [--tai 10] [--api 100] [--cuon 10] [--giay 30] [--lap 5] [--ranh 300] [--ranh-luot gpu-intel] [--luid 0,79402] [--giu]
 //   node cong-cu/do-b24/do.mjs --tu-kiem      (tự kiểm phần tính số và phần đọc LUID, không mở trình duyệt)
 //
@@ -65,17 +65,20 @@ const LUOT = {
   'giam-chuyen-dong': { intel: true, co: ['--force-prefers-reduced-motion'], gia_lap: 'giảm chuyển động (--force-prefers-reduced-motion) trên GPU Intel' },
   'chan-mang': { intel: true, mang: true, gia_lap: 'chặn mọi tên miền trừ 127.0.0.1 (--host-resolver-rules), ghi mọi yêu cầu trang gửi khi bộ đệm trống' },
 };
-// Giao diện đo. cu: trang chung index.html (bàn thường); moi: trang bản 60 ban-viec.html (bàn máy chủ bật giao_dien: moi).
-// dung: phần tử của thao tác chính đầu tiên (FR-012); cuon: danh sách dài để cuộn (FR-033), vung là chỗ đặt con trỏ chuột khi lăn.
+// Giao diện đo. Từ B24-7 Bàn Việc chỉ còn một trang (ban-viec.html, màn đầu Hôm nay); số của trang cũ (cu) và bản 60 nằm ở bao-cao-do-b24-1.md.
+// moi: bàn đã đăng nhập; khoa: bàn chưa đăng nhập, trang dừng ở màn khoá (ô mật khẩu). Màn mở bằng #man=<tên> như mục trình đơn của trang.
+// dung: phần tử của thao tác chính đầu tiên (FR-012): nút đầu tiên của "Cần bạn làm", có sau lời /api/state đầu;
+// cuon: danh sách dài để cuộn (FR-033), vung là chỗ đặt con trỏ chuột khi lăn.
+const MO_HO = "location.hash='#man=hom-nay'; await new Promise(r=>setTimeout(r,300)); location.hash='#man=ho-so'; await new Promise(r=>setTimeout(r,400));";
 const GIAO_DIEN = {
-  cu: { moi: false, dung: '#xin-in', cuon: [{ ten: 'viec-duoc-giao (danh sach phieu)', mo: "document.querySelector('#cb [data-the=\"tv\"]').click()", vung: '#tv' }] },
-  khoa: { khoa: true, dung: '#khoa-mk', cuon: [] },     // bàn chưa đăng nhập: màn khoá (ô mật khẩu), trang nào cũng mở màn khoá của trang chung
-  moi: { moi: true, dung: '#m-nay button', cuon: [
-    { ten: 'ho-so-200-file', mo: "document.querySelector('[data-man=\"hs\"]').click(); await new Promise(r=>setTimeout(r,400)); document.querySelector('#m-hs [data-ho=\"HS-0001\"]').click()", vung: '#m-ho' },
-    { ten: 'danh-sach-ho-so', mo: "document.querySelector('[data-man=\"hs\"]').click()", vung: '#m-hs' }] },
+  moi: { dung: '[data-man="hom-nay"] [data-o="ds-viec"] button', cuon: [
+    { ten: 'ho-so-200-file', mo: MO_HO + " document.querySelector('[data-man=\"ho-so\"] [data-ho=\"HS-0001\"]').click()", vung: '[data-man="ho-so"]' },
+    { ten: 'danh-sach-ho-so', mo: MO_HO, vung: '[data-man="ho-so"]' },
+    { ten: 'viec-duoc-giao (danh sach phieu)', mo: "location.hash='#man=viec-giao'", vung: '[data-man="viec-giao"]' }] },
+  khoa: { khoa: true, dung: '#bv-khoa-mk', cuon: [] },
 };
 const luotChon = ds('luot', 'gpu-intel');
-const gdChon = ds('giao-dien', 'cu');
+const gdChon = ds('giao-dien', 'moi');
 for (const l of luotChon) if (!LUOT[l]) throw new Error('lượt lạ: ' + l + ' (có: ' + Object.keys(LUOT).join(', ') + ')');
 for (const g of gdChon) if (!GIAO_DIEN[g]) throw new Error('giao diện lạ: ' + g + ' (có: ' + Object.keys(GIAO_DIEN).join(', ') + ')');
 const manChon = ds('man', '');
@@ -151,8 +154,7 @@ async function doCuon(b, c) {
 }
 
 async function veMan(b, man) {
-  return b.tinh(`(()=>{const m=${JSON.stringify(man)};const n=document.querySelector('#cb [data-the="'+m+'"]')||document.querySelector('[data-man="'+m+'"]');
-    if(n){n.click();return'bam'}location.hash='man='+m;return'hash'})()`, false);
+  return b.tinh(`(()=>{location.hash='#man='+${JSON.stringify(man)};return'hash'})()`, false);
 }
 
 async function doTre(b) {   // phím Tab 20 lần; Event Timing ghi mọi sự kiện ≥ 16 ms (kiểu INP, FR-014 CHK008)
@@ -224,7 +226,7 @@ const ghi = () => { fs.mkdirSync(path.dirname(RA), { recursive: true }); fs.writ
 for (const gd of gdChon) {
   const G = GIAO_DIEN[gd];
   const thu = path.join(TAM, `ban-${gd}-${A['hop-thu-lon'] ? 'lon' : 'mau'}-${Date.now()}`);
-  const ban = await dungBan(thu, G.moi, !!A['hop-thu-lon'], G.khoa);
+  const ban = await dungBan(thu, !!A['hop-thu-lon'], G.khoa);
   ketQua.bo_du_lieu = ban.bo;
   try {
     const api = await doApi(ban.url);
