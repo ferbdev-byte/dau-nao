@@ -663,6 +663,7 @@ def test_W_316_vp_tham_quan(t):
     """"Tham quan": aria-pressed, chữ "Dừng tham quan", đổi mục mỗi 6,5 giây; bấm lại thì dừng."""
     try:
         _vp_mo(t)
+        _muc(t, 'ban:Cuc')   # không phải mục đầu: ca trước trên cùng trang có thể để lại mục đầu đang chọn
         c0 = vp(t)['chon']
         _bam_vp(t, 'vp-tq')
         b = "document.querySelector('[data-lam=\"vp-tq\"]')"
