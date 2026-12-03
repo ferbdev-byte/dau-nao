@@ -189,3 +189,5 @@ dialog.hop .hang{display:flex;gap:var(--k2);justify-content:flex-end;margin-top:
   .cham,.vach,.bl{forced-color-adjust:none}
   .moi-man a[aria-current="page"],.dna-chip.loi{outline:2px solid Highlight}
 }
+[data-hien]{position:relative;color:transparent;white-space:nowrap}
+[data-hien]::before{content:attr(data-hien) / "";position:absolute;left:0;top:0;color:var(--dna-chu)}
