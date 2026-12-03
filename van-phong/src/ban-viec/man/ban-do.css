@@ -16,7 +16,7 @@
 .bd-dau::before{content:"";width:7px;height:7px;border-radius:50%;flex:none;background:var(--dna-chu2)}
 .bd-dau b{margin-left:auto;font-family:var(--dna-mono);font-size:16px;letter-spacing:0;color:var(--dna-chu);font-variant-numeric:tabular-nums}
 .bd-ds{display:grid;font-size:14px;line-height:1.45;color:var(--dna-chu2)}
-.bd-ds li{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:1px var(--k2);border:1px solid transparent;border-radius:6px;transition:color var(--t-cham) var(--ra),border-color var(--t-cham) var(--ra)}
+.bd-ds li{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:1;overflow:hidden;overflow-wrap:anywhere;padding:1px var(--k2);border:1px solid transparent;border-radius:6px;transition:color var(--t-cham) var(--ra),border-color var(--t-cham) var(--ra)}
 li.sang .bd-the{background:var(--dna-the2)}
 li.sang .bd-ds li.sang{color:var(--dna-chu)}
 /* màu nhấn của từng nhóm (canvas đọc lại màu chấm ở đầu thẻ) */

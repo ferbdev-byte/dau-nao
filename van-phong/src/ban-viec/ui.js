@@ -39,6 +39,13 @@
   };
   /* Bàn đã lên Drive (luồng Drive sẵn sàng, có nơi làm việc): trả đường thư mục của bàn trên Google Drive, không thì '' (FR-043). */
   BV.noiLam = function (t) { var d = t && t.lo_drive; return d && typeof d === 'object' && d.tt === 'san-sang' && d.noi_lam ? String(d.noi_lam) : ''; };
+  /* một nguồn số cho menu, nút bản đồ, ô số (lượt 3): việc còn mở = chờ + đang làm; file đã gửi lên; file chờ gửi.
+     /api/state chỉ gửi đoạn đầu danh sách, tổng nằm ở viec.*.so, so_gui, hop_gui.so_cho; số nào thiếu thì đếm danh sách */
+  BV.so = function (t) {
+    var v = t.viec || {}, hg = t.hop_gui || {}, n = function (so, ds) { var d = (ds || []).length; return typeof so === 'number' && so > d ? so : d; };
+    var c = function (k) { var o = v[k] || {}; return n(o.so, o.ds); }, cho = c('cho'), lam = c('lam');
+    return { cho: cho, lam: lam, xong: c('xong'), mo: cho + lam, gui: n(t.so_gui, t.gui), choGui: n(hg.so_cho, hg.cho) };
+  };
   BV.lai = function (cha) { var c = [].slice.call(arguments, 1); cha.textContent = ''; c.forEach(function (x) { if (x) cha.appendChild(x); }); return cha; };
   document.addEventListener('click', function (e) {
     var b = e.target.closest('[data-lam]');
@@ -173,7 +180,7 @@
   function ve(s) {
     var t = (s && s.tram) || {}, hs = t.ho_so || {}, noi = t.noi || {}, ld = t.lo_drive && DRIVE[t.lo_drive.tt] ? t.lo_drive : null;
     var quyen = (t.khoa && t.khoa.quyen) || [], keToan = quyen.indexOf('ke-toan') >= 0, nhac = hs.nhac || [];
-    var viec = t.viec || {}, soViec = ((viec.cho || {}).so || 0) + ((viec.lam || {}).so || 0), hom = new Date();
+    var soViec = BV.so(t).mo, hom = new Date();
     BV.ui.s = s;
     BV.ui.moc.forEach(function (f) { try { f(s); } catch (e) { /* một màn hỏng không chặn khung */ } });   // màn khoá, cập nhật, Chuẩn bị máy: mỗi màn tự so khoá vẽ của nó
     Object.keys(BV.man).forEach(function (m) {
@@ -210,7 +217,7 @@
       var c = a.dataset.chi;
       a.hidden = c === 'ke-toan' ? !keToan : c === 'van-phong' ? keToan : !(t.an_giang && t.an_giang.duoc);
     });
-    nav.querySelector('[data-dem="viec-giao"]').textContent = soViec ? String(soViec) : '';
+    [].forEach.call(nav.querySelectorAll('[data-dem="viec-giao"],[data-dem="viec-ban"]'), function (e) { e.textContent = soViec ? String(soViec) : ''; });
     nav.querySelector('[data-dem="may"]').textContent = noi.tt !== 'noi' || (t.van_de || []).length ? '!' : '';
 
     var so = $('so-nhac');

@@ -22,12 +22,12 @@ from test_b24_man_hang_ngay import dat, goi
 
 GUI = r'C:\Orca\_tam\gui'
 # HO, HG của MAU (test_b24_man_hang_ngay) cộng gui, nhan, viec dưới đây. Số việc thật của từng nhóm:
-# ho: 2 hồ sơ; drive: 5 tệp khác mã (f1 f2 f3 trong HS-0001, f9 f8 rời); gui: 2 tệp đã gửi + 2 tệp chờ gửi; nhan: 1; viec: 1 việc chờ;
+# ho: 2 hồ sơ; drive: 5 tệp khác mã (f1 f2 f3 trong HS-0001, f9 f8 rời); gui: 2 tệp đã gửi (lượt 3: tệp chờ gửi ở chip, không cộng vào nút); nhan: 1; viec: 1 việc chờ;
 # duyet: 1 bản trên kệ + 1 bản duyệt trong hồ sơ.
 SUA = ("t.ho_so=HO;t.hop_gui=HG;t.gui=[{ten:'PhieuCan_PC0456.pdf',kb:20,luc:N-900},{ten:'HoaDon_0457.pdf',kb:30,luc:N-1200}];t.so_gui=2;"
        "t.nhan=[{ten:'HopDong_Mau.docx',kb:40,luc:N-120}];t.so_nhan=1;"
        "t.viec={cho:{so:1,ds:[{ten:'Soạn báo giá khách D',luc:N-300}]},lam:{so:0,ds:[]},xong:{so:0,ds:[]}}")
-SO = {'ho': 2, 'drive': 5, 'gui': 4, 'nhan': 1, 'viec': 1, 'duyet': 2}
+SO = {'ho': 2, 'drive': 5, 'gui': 2, 'nhan': 1, 'viec': 1, 'duyet': 2}
 TRAN = 24
 
 
@@ -190,9 +190,10 @@ class B24BanDo(unittest.TestCase):
         dat(t, SUA + ";t.so_gui=30;t.so_nhan=20;t.hop_gui.so_cho=9;t.viec.cho.so=7;t.viec.xong.so=3")
         r = tt(t)
         so = {g['ma']: g['so'] for g in r['nhom']}
-        kiem(so['gui'] == 39 and so['nhan'] == 20 and so['viec'] == 10, 'số trên nút phải là tổng thật (so_gui, so_nhan, so_cho, viec.*.so): %r' % so)
+        # lượt 3, một nguồn số (BV.so): gửi = đã gửi lên (so_gui), việc = còn mở (chờ + đang làm, không tính đã xong); chờ gửi ở chip
+        kiem(so['gui'] == 30 and so['nhan'] == 20 and so['viec'] == 7, 'số trên nút phải là tổng thật (so_gui, so_nhan, viec.*.so): %r' % so)
         b = t.tinh("(function(){var o={};[].forEach.call(document.querySelectorAll('[data-bd-nhom] .bd-dau b'),function(e){o[e.closest('[data-bd-nhom]').dataset.bdNhom]=e.textContent});return o})()")
-        kiem(b['gui'] == '39' and b['nhan'] == '20', 'số trên thẻ nhóm phải là tổng thật: %r' % b)
+        kiem(b['gui'] == '30' and b['nhan'] == '20', 'số trên thẻ nhóm phải là tổng thật: %r' % b)
         kiem(all(g['tia'] == min(g['so'], TRAN) for g in r['nhom']), 'số tia = min(tổng thật, trần): %r' % r['nhom'])
         self.assertEqual(t.loi, [], 'lỗi JavaScript')
 
@@ -479,4 +480,24 @@ class B24BanDoLuot3(unittest.TestCase):
         dat(t, SUA + ";t.viec={cho:{so:1,ds:[{ten:'---',luc:N-300}]},lam:{so:0,ds:[]},xong:{so:0,ds:[]}}")
         c = chu(t, 'can-lam') or ''
         kiem('---' not in c and '(Việc chưa đặt tên)' in c, 'FR-024: việc được giao tên "---" trong Cần bạn làm: %r' % c)
+        self.assertEqual(t.loi, [], 'lỗi JavaScript')
+
+    def test_so_khop_menu_ban_do_o_so(self):
+        """Lệnh 07:17 + tự duyệt: một nguồn số. Việc được giao: số trên menu, nút bản đồ, ô số đều là việc còn mở (chờ + đang làm), không lẫn việc
+        đã xong; Gửi: nút bản đồ = ô "Đã gửi lên"; Chờ gửi: chip, dòng đếm và danh sách cùng một số (danh sách cắt thì nói còn mấy file)."""
+        cho5 = ','.join("{ten:'Cho_%d.pdf',kb:10}" % i for i in range(5))
+        sua = (SUA + ";t.khoa=Object.assign({},t.khoa,{quyen:[]});t.so_gui=18;t.viec={cho:{so:2,ds:[{ten:'Soạn báo giá khách D',luc:N-300}]},"
+               "lam:{so:1,ds:[{ten:'Viết biên bản kho',luc:N-100}]},xong:{so:4,ds:[{ten:'Xong A',luc:N-900}]}};"
+               "t.hop_gui=Object.assign({},HG,{so_cho:6,cho:[%s]})" % cho5)
+        t = self.mo('giam', sua=sua)
+        nhom = {g['ma']: g['so'] for g in tt(t)['nhom']}
+        menu = t.tinh("document.querySelector('[data-dem=\"viec-giao\"]').textContent")
+        o = t.tinh("[].map.call(document.querySelectorAll('[data-o=\"so\"]>div'),function(d){return [d.querySelector('dt').textContent,d.querySelector('dd.v').textContent]})")
+        o = {k: int(re.match(r'\d+', v).group()) for k, v in o}
+        kiem(menu == '3' and nhom['viec'] == 3 and o['Việc được giao'] == 3, 'Việc được giao: menu %r, bản đồ %r, ô số %r (phải cùng 3 việc còn mở)' % (menu, nhom['viec'], o))
+        kiem(nhom['gui'] == 18 and o['Đã gửi lên'] == 18, 'Gửi: bản đồ %r, ô số %r (phải cùng 18)' % (nhom['gui'], o))
+        chip = t.tinh("document.querySelector('[data-vao=\"gui\"] small').textContent")
+        the = chu(t, 'cho-gui-ds') or ''
+        kiem(chip.startswith('6 ') and '6 file đang chờ' in the and t.tinh("document.querySelectorAll('[data-o=\"cho-gui-ds\"] .ds-cho li').length") == 6,
+             'Chờ gửi: chip %r, thẻ %r (5 dòng tên + 1 dòng còn lại)' % (chip, the))
         self.assertEqual(t.loi, [], 'lỗi JavaScript')

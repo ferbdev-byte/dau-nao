@@ -155,6 +155,8 @@
       li.appendChild(el('small', null, Number(x.kb) + ' KB'));
       ul.appendChild(li);
     });
+    var con = BV.so(t).choGui - Math.min(5, (h.cho || []).length);    // danh sách cắt ở 5 dòng: nói còn mấy file, số khớp dòng đếm và chip
+    if (con > 0) ul.appendChild(el('li', 'phu', '+' + con + ' file nữa'));
     o.appendChild(ul);
     var hg = el('div', 'hang'), gui = BV.nut('Gửi ngay', 'hg', { hg: 'gui', giu: h.giu || '' }, ['nho', 'chinh']);
     gui.disabled = !h.so_cho;
@@ -164,13 +166,13 @@
   }
 
   function veSo(t, keToan) {
-    var v = t.viec || {}, so = function (k) { return (v[k] || {}).so || 0; }, cho = so('cho'), lam = so('lam'), xong = so('xong');
+    var s = BV.so(t), cho = s.cho, lam = s.lam, xong = s.xong;          // cùng nguồn với menu và nút bản đồ
     var o = keToan ? [['Sổ hôm nay', kt ? kt.nay + ' file' : '…', kt && kt.nay ? 'đã bỏ vào thư mục Ke-toan' : 'chưa có file nào'],
       ['Bảy ngày qua', kt ? kt.tuan + ' file' : '…', 'sổ sách đã nộp'],
       ['Chờ giải trình', kt ? kt.cho + ' khoản' : '…', kt && kt.cho ? 'tiền qua ngân hàng' : 'không còn khoản nào']]
       : [['Đã gửi lên', (t.so_gui || 0) + ' file', t.gui && t.gui[0] ? 'gần nhất ' + G.truoc(t.gui[0].luc) : 'chưa gửi file nào'],
         ['Đã lấy về', (t.so_nhan || 0) + ' file', t.nhan && t.nhan[0] ? 'gần nhất ' + G.truoc(t.nhan[0].luc) : 'kệ còn trống'],
-        ['Việc được giao', lam ? lam + ' đang làm' : cho ? cho + ' đang chờ' : '0 việc', (cho && lam ? cho + ' chờ, ' : '') + xong + ' việc đã xong']];
+        ['Việc được giao', s.mo ? s.mo + ' việc' : '0 việc', [lam && lam + ' đang làm', cho && cho + ' chờ'].filter(Boolean).concat(xong + ' việc đã xong').join(', ')]];
     var dl = BV.lai($('so'));
     o.forEach(function (x) {
       var d = el('div');
