@@ -43,7 +43,7 @@ async function nap(){
   g.toiDa=j.toi_da_chon||4;const ai=j.ai||{};
   if(!j.tri_thuc){khoa('Kho tri thức đang tắt (tri_thuc_hoi trong cau-hinh.json) nên chưa hỏi, so sánh hay xem lịch sử tài liệu được. '+(j.du_lieu||''));return}
   $('ai-tt').textContent='Đã đăng nhập quản trị. '+(j.claude?'':'Chưa thấy Claude CLI trên máy host: chỉ có kết quả máy lập. ')+'Hôm nay đã gọi AI '+(ai.so||0)+(ai.tran?'/'+ai.tran:'')+' lần. '+(j.du_lieu||'');
-  ban(false);danhMuc();
+  g.san=true;ban(false);danhMuc();   /* san: lần mở này đã đọc trạng thái được, mới bật nút */
 }
 async function danhMuc(){
   const g=G;$('ai-ds').replaceChildren(h('li.cv-mo','Đang đọc sổ phiên bản Drive…'));
@@ -69,7 +69,7 @@ async function hoi(b,tieu){
   const g=G;if(DANG)return;DANG=true;ban(true);
   const kq=$('ai-kq');kq.hidden=false;kq.replaceChildren(h('h3.dna-nhan',tieu),h('p.cv-giai.chay','Đang xét tài liệu và kiểm câu trả lời… Có thể mất vài phút.'));
   CV.cuon(kq);
-  const j=await g.post(b);DANG=false;if(G)ban(false);if(G!==g)return;veKq(j,tieu);
+  const j=await g.post(b);DANG=false;if(G&&G.san)ban(false);if(G!==g)return;veKq(j,tieu);
 }
 function veKq(j,tieu){
   const kq=$('ai-kq'),t=j.tri_thuc||{},ra=[h('h3.dna-nhan',tieu)];

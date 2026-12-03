@@ -31,7 +31,7 @@ function mount(goc,apiVo,dh,ts){   /* ts: tham số sau #/man/giao-viec/: kh, gi
   o.msgs=h('div.cv-msgs',{'aria-live':'polite'});o.dap=h('section.dna-the.cv-dap',{hidden:true},h('h3.dna-nhan','Toà Điều hành trả lời'),o.msgs);
   o.kh=h('section.dna-the.cv-kh',{hidden:true,onclick:bamKh,onchange:doiKh},h('h3.dna-nhan','Quản lý đang chia việc',o.khN=h('b.cv-dem')),o.khDs=h('ul.cv-kh-ds'));
   o.so={};o.ds={};
-  const cot=COT.map(c=>h('section.cv-cot-viec',{dataset:{cot:c[0]}},h('header',o.so[c[0]]=h('b.cv-so-lon','0'),h('h3.dna-nhan',c[1])),o.ds[c[0]]=h('ul.cv-viec')));
+  const cot=COT.map(c=>h('section.cv-cot-viec',{dataset:{cot:c[0]}},h('header',o.so[c[0]]=h('b.cv-so-lon',''),h('h3.dna-nhan',c[1])),o.ds[c[0]]=h('ul.cv-viec')));
   o.them=h('button.dna-nut.cv-them',{type:'button',hidden:true,onclick:()=>{G.xongHet=!G.xongHet;G.khoa='';ve()}});cot[2].append(o.them);
   o.rong=h('p.cv-mo');
   const bang=h('div.cv-bang',{'aria-label':'Đường việc',onclick:bamViec,oninput:ev=>{const t=ev.target;if(t.dataset.laiChu)G.laiChu[t.dataset.laiChu]=t.value}},cot);
