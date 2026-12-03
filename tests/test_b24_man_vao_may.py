@@ -21,7 +21,7 @@ import re
 
 from khung import *  # noqa: F401,F403
 import khung as K
-from test_b24_man_khung import CHO, LAI_FETCH, bao_sau, cho, chu, hien, khi_mat_ket_noi, kiem, tai
+from test_b24_man_khung import CHO, LAI_FETCH, bao_sau, cho, cho_khi, chu, HEN_CHAY, hen_chay, hen_giu, hen_tra, hien, khi_mat_ket_noi, kiem, tai
 
 import lo_drive  # noqa: E402
 import khoi_dong  # noqa: E402
@@ -275,6 +275,19 @@ def test_W_214_W_218_dat_mat_khau(t):
 
 
 # ---------------- M04 cập nhật, Vừa lên bản ----------------
+def qua_150_giay(t, giua=None):
+    """Bấm Cập nhật (lời /api/cap-nhat, /api/ping đã giả sẵn) rồi cho trang thấy đã quá 150 giây: hẹn hỏi lại 2 giây (rồi 1,5 giây) của màn
+    cập nhật do ca giữ và bấm, đồng hồ trang tiến 151 giây, thay ngủ thật 2,2 giây. giua: phép kiểm lúc vừa bấm. Ca gọi hen_tra(t) khi xong."""
+    hen_giu(t, 2000, 1500)
+    bam(t, '[data-o="cn-nut"]')
+    cho_khi(t, "(window.__hen||[]).some(function(h){return h.ms===2000})", 5000)
+    if giua:
+        giua()
+    t.tinh("(function(){var g=Date.now;Date.now=function(){return g()+151000}})()")
+    kiem(hen_chay(t, 2000) == 1, 'màn cập nhật không hẹn hỏi lại Bàn Việc sau 2 giây')
+    cho_khi(t, "document.querySelector('[data-o=\"cn-ten\"]').textContent.indexOf('Chưa thấy')>=0", 3000)
+
+
 def test_W_219_W_222_H_051_H_052_H_056_cap_nhat(t):
     """W-219, H-051: màn "Có bản Bàn Việc mới" phủ trang (alertdialog), danh sách cuộn được, MỘT nút, không ô mật khẩu, dòng chờ quá 1 phút
     (điểm tốt W-219, W-220, H-051, H-056; FR-029), kể cả khi đang ở màn khoá. W-221, H-052: lời của /api/cap-nhat thật. W-220: bấm thì "Đang cập
@@ -307,17 +320,23 @@ def test_W_219_W_222_H_051_H_052_H_056_cap_nhat(t):
         ban = t.tinh("BV.ui.s.tram.phien_ban")
         if t.che_do == 'thuong':
             gia(t, "t.ban_moi=true;t.ban_moi_gi=[]", {'/api/cap-nhat': {'ok': True}, '/api/ping': {'tram': True, 'phien_ban': ban}})
-            bam(t, '[data-o="cn-nut"]')
-            kiem(chu(t, 'cn-ten') == 'Đang cập nhật Bàn Việc' and chu(t, 'cn-dan') == 'Chờ chừng nửa phút. Trang này tự mở lại khi bản mới chạy lên.'
-                 and not hien(t, '[data-o="cn-nut"]') and hien(t, '[data-o="cn-cho"]'), 'W-220: đang cập nhật: %r' % chu(t, 'cn-dan'))
-            t.tinh("(function(){var g=Date.now;Date.now=function(){return g()+151000}})()")
-            time.sleep(2.2)
-            kiem(chu(t, 'cn-ten') == 'Chưa thấy Bàn Việc chạy lại' and chu(t, 'cn-dan') == MO_LAI,
-                 'W-222, W-335: %r' % chu(t, 'cn-dan'))
+            try:
+                qua_150_giay(t, lambda: kiem(
+                    chu(t, 'cn-ten') == 'Đang cập nhật Bàn Việc' and chu(t, 'cn-dan') == 'Chờ chừng nửa phút. Trang này tự mở lại khi bản mới chạy lên.'
+                    and not hien(t, '[data-o="cn-nut"]') and hien(t, '[data-o="cn-cho"]'), 'W-220: đang cập nhật: %r' % chu(t, 'cn-dan')))
+                kiem(chu(t, 'cn-ten') == 'Chưa thấy Bàn Việc chạy lại' and chu(t, 'cn-dan') == MO_LAI,
+                     'W-222, W-335: %r' % chu(t, 'cn-dan'))
+            finally:
+                hen_tra(t)
             t.td.tai_lai()
             cho(t, 200)
             gia(t, "t.ban_moi=true;t.ban_moi_gi=[]", {'/api/cap-nhat': {'ok': True}, '/api/ping': {'tram': True, 'phien_ban': ban + 1}})
-            p = cho_tai_lai(t, "document.querySelector('[data-o=\"cn-nut\"]').click()")
+            hen_giu(t, 2000, 1500)        # hẹn hỏi lại do ca bấm, đồng hồ trang tiến quá 3 giây: thấy bản mới thì trang tự tải lại, không chờ thật 3,5 giây
+            try:
+                p = cho_tai_lai(t, "document.querySelector('[data-o=\"cn-nut\"]').click();(function h(){if(!(window.__hen||[]).some(function(x){return x.ms===2000}))"
+                                   "return window.__henGoc.st.call(window,h,16);var g=Date.now;Date.now=function(){return g()+3100};" + HEN_CHAY % 2000 + "})()")
+            finally:
+                hen_tra(t)
             kiem(p == '/' and t.tinh("!!document.querySelector('header.dau a.hieu')"), 'W-220: cập nhật xong tải lại phải vẫn ở giao diện mới: %r' % p)
         # H-056: Bàn Việc cất phiên trước khi thay bản, bản mới nhận lại: không phải đăng nhập lại
         f = os.path.join(TMP, 'phien-thu-%d.tam' % os.getpid())
@@ -370,11 +389,10 @@ def test_W_333_W_335_chu_b34(t):
     try:
         ban = t.tinh("BV.ui.s.tram.phien_ban")
         gia(t, "t.ban_moi=true;t.ban_moi_gi=[]", {'/api/cap-nhat': {'ok': True}, '/api/ping': {'tram': True, 'phien_ban': ban}})
-        bam(t, '[data-o="cn-nut"]')
-        t.tinh("(function(){var g=Date.now;Date.now=function(){return g()+151000}})()")
-        time.sleep(2.2)
+        qua_150_giay(t)
         kiem(chu(t, 'cn-dan') == MO_LAI, 'W-335: %r' % chu(t, 'cn-dan'))
     finally:
+        hen_tra(t)
         t.td.tai_lai()
         cho(t, 200)
 

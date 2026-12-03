@@ -21,7 +21,7 @@ import re
 
 from khung import *  # noqa: F401,F403
 import khung as K
-from test_b24_man_khung import kiem, chu, hien
+from test_b24_man_khung import kiem, chu, hien, hen_chay, hen_giu, hen_tra
 from test_b24_man_hang_ngay import dat, bo, chu_o, man_chu, goi, co_trong, bao
 from test_b24_man_may_tro_ly import bam, cho
 
@@ -675,16 +675,20 @@ def test_W_316_vp_tham_quan(t):
         _vp_mo(t)
         _muc(t, 'ban:Cuc')   # không phải mục đầu: ca trước trên cùng trang có thể để lại mục đầu đang chọn
         c0 = vp(t)['chon']
+        hen_giu(t, 6500)        # hẹn lặp 6,5 giây của Tham quan do ca bấm, không chờ thật
         _bam_vp(t, 'vp-tq')
         b = "document.querySelector('[data-lam=\"vp-tq\"]')"
         kiem(t.tinh(b + ".getAttribute('aria-pressed')") == 'true' and t.tinh(b + ".textContent.trim()") == 'Dừng tham quan' and vp(t)['tham_quan'],
              'W-316 Tham quan bật')
         c1 = vp(t)['chon']
         kiem(c1 and c1 != c0, 'W-316: Tham quan bắt đầu từ mục đầu: %r -> %r' % (c0, c1))
-        doi(t, "window.__bvThu.vp.chon!==%s" % json.dumps(c1), han=7500, loi='W-316: tham quan đổi mục trong 6,5 giây')
+        kiem(hen_chay(t, 6500) == 1, 'W-316: Tham quan không hẹn đổi mục mỗi 6,5 giây')
+        doi(t, "window.__bvThu.vp.chon!==%s" % json.dumps(c1), han=2000, loi='W-316: tham quan đổi mục sau 6,5 giây')
         _bam_vp(t, 'vp-tq')
         kiem(t.tinh(b + ".getAttribute('aria-pressed')") == 'false' and t.tinh(b + ".textContent.trim()") == 'Tham quan' and not vp(t)['tham_quan'], 'W-316 Tham quan dừng')
+        kiem(not t.tinh("(window.__hen||[]).length"), 'W-316: dừng tham quan mà hẹn đổi mục còn chạy')
     finally:
+        hen_tra(t)
         bo(t)
 
 
@@ -693,14 +697,20 @@ def test_W_316_vp_tu_xoay(t):
         _vp_mo(t)
         _cho_yen(t)
         g0 = vp(t)['goc']
+        if t.che_do == 'giam':
+            hen_giu(t, 3000)    # giảm chuyển động: hẹn bước 45 độ mỗi 3 giây do ca bấm, không chờ thật
         _bam_vp(t, 'vp-xoay')
         kiem(t.tinh("document.querySelector('[data-lam=\"vp-xoay\"]').getAttribute('aria-pressed')") == 'true' and vp(t)['tu_xoay'], 'W-316 Tự xoay bật')
-        doi(t, "Math.abs(window.__bvThu.vp.goc-(%r))>0.05" % g0, han=3800 if t.che_do == 'giam' else 2500, loi='W-316: Tự xoay đổi góc theo thời gian')
+        if t.che_do == 'giam':
+            kiem(hen_chay(t, 3000) == 1, 'giảm chuyển động: Tự xoay không hẹn bước mỗi 3 giây')
+        doi(t, "Math.abs(window.__bvThu.vp.goc-(%r))>0.05" % g0, han=2500, loi='W-316: Tự xoay đổi góc theo thời gian')
         if t.che_do == 'giam':
             kiem(abs(abs(vp(t)['goc'] - g0) - 0.7854) < 0.02, 'giảm chuyển động: Tự xoay đổi 45 độ một bước: %r -> %r' % (g0, vp(t)['goc']))
         _bam_vp(t, 'vp-xoay')
         kiem(not vp(t)['tu_xoay'], 'W-316 Tự xoay tắt')
+        kiem(not t.tinh("(window.__hen||[]).length"), 'W-316: tắt Tự xoay mà hẹn bước còn chạy')
     finally:
+        hen_tra(t)
         bo(t)
 
 

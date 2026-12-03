@@ -37,13 +37,51 @@ def chu(t, o):
     return t.tinh("(function(e){return e?e.textContent.replace(/\\s+/g,' ').trim():null})(document.querySelector('[data-o=\"%s\"]'))" % o)
 
 
+HIEN = ("(function(e){if(!e||e.closest('[hidden]'))return false;var s=getComputedStyle(e);return e.getClientRects().length>0&&s.visibility!=='hidden'"
+        "&&s.display!=='none'})(document.querySelector(%s))")
+
+
 def hien(t, chon):
-    return t.tinh("(function(e){if(!e||e.closest('[hidden]'))return false;var s=getComputedStyle(e);return e.getClientRects().length>0&&s.visibility!=='hidden'"
-                  "&&s.display!=='none'})(document.querySelector(%s))" % json.dumps(chon))
+    return t.tinh(HIEN % json.dumps(chon))
 
 
 def cho(t, ms=60):
     t.tinh(CHO % ms)
+
+
+def cho_khi(t, js, han=3000):
+    """Chờ biểu thức js (trong trang) đúng, hỏi mỗi 16 ms, tối đa han ms, rồi thêm hai khung; không kiểm: phép kiểm sau đó vẫn như cũ.
+    Thay chờ cố định: máy nhanh khỏi chờ thừa, máy chậm (CI) vẫn đợi tới hạn."""
+    # đếm lượt hỏi chứ không đọc Date.now: ca có thể đã giả đồng hồ của trang
+    t.tinh("new Promise(function(r){var n=0;(function h(){var v;try{v=(%s)}catch(e){v=false}if(!v&&n++<%d)return setTimeout(h,16);"
+           "requestAnimationFrame(function(){requestAnimationFrame(function(){r()})})})()})" % (js, han // 16))
+
+
+# Hẹn giờ của trang do ca bấm (thay ngủ thật chờ hẹn 2 đến 6,5 giây): hen_giu(t, 4200) giữ lại mọi setTimeout/setInterval đúng độ dài đó (ghi độ dài,
+# không chạy); hen_chay(t, 4200) chạy các hẹn đang giữ có độ dài đó, trả số hẹn đã chạy (ca kiểm độ dài hẹn bằng số này); hen_tra(t) trả hàm gốc.
+# clearTimeout/clearInterval vẫn huỷ được hẹn đang giữ. Hẹn độ dài khác chạy như thường.
+HEN_GIU = """(function(ds){var g=window.__henGoc=window.__henGoc||{st:setTimeout,si:setInterval,ct:clearTimeout,ci:clearInterval},n=0;window.__hen=[];
+  function bat(lap){return function(f,ms){if(ds.indexOf(ms)<0)return (lap?g.si:g.st).apply(window,arguments);
+    var h={id:'hen'+(++n),f:f,ms:ms,lap:lap,a:[].slice.call(arguments,2)};window.__hen.push(h);return h.id}}
+  function huy(goc){return function(id){if(typeof id==='string'&&id.slice(0,3)==='hen'){window.__hen=window.__hen.filter(function(h){return h.id!==id});return}
+    return goc.apply(window,arguments)}}
+  window.setTimeout=bat(false);window.setInterval=bat(true);window.clearTimeout=huy(g.ct);window.clearInterval=huy(g.ci)})(%s)"""
+HEN_CHAY = """(function(ms){var ds=(window.__hen||[]).filter(function(h){return h.ms===ms});
+  ds.forEach(function(h){if(!h.lap)window.__hen.splice(window.__hen.indexOf(h),1);h.f.apply(window,h.a)});return ds.length})(%d)"""
+HEN_TRA = ("(function(g){if(!g)return;window.setTimeout=g.st;window.setInterval=g.si;window.clearTimeout=g.ct;window.clearInterval=g.ci;"
+           "delete window.__henGoc;delete window.__hen})(window.__henGoc)")
+
+
+def hen_giu(t, *ms):
+    t.tinh(HEN_GIU % json.dumps(list(ms)))
+
+
+def hen_chay(t, ms):
+    return t.tinh(HEN_CHAY % ms)
+
+
+def hen_tra(t):
+    t.tinh(HEN_TRA)
 
 
 def tai(t):
@@ -135,12 +173,18 @@ def test_W_017_W_018_loi_may_chu_len_dong_bao(t):
 
 def test_W_042_W_043_dong_bao(t):
     kiem(t.tinh("document.querySelector('[data-o=\"bao\"]').getAttribute('role')") == 'status', 'dòng báo thiếu role=status')
-    t.tinh("BV.bao('Đã gửi')")
-    cho(t)
-    kiem(hien(t, '[data-o="bao"]') and chu(t, 'bao') == 'Đã gửi', 'dòng báo không hiện')
-    if t.che_do == 'thuong':           # đợi một lần là đủ: tự tắt sau 4,2 giây
-        time.sleep(4.5)
-        kiem(not hien(t, '[data-o="bao"]'), 'dòng báo không tự tắt sau 4,2 giây')
+    if t.che_do == 'thuong':           # một lần mở là đủ: hẹn tự tắt 4,2 giây do ca giữ rồi bấm, không ngủ thật 4,5 giây
+        hen_giu(t, 4200)
+    try:
+        t.tinh("BV.bao('Đã gửi')")
+        cho(t)
+        kiem(hien(t, '[data-o="bao"]') and chu(t, 'bao') == 'Đã gửi', 'dòng báo không hiện')
+        if t.che_do == 'thuong':
+            kiem(hen_chay(t, 4200) == 1, 'dòng báo không hẹn tự tắt sau 4,2 giây')
+            cho_khi(t, '!' + HIEN % json.dumps('[data-o="bao"]'), 1500)
+            kiem(not hien(t, '[data-o="bao"]'), 'dòng báo không tự tắt sau 4,2 giây')
+    finally:
+        hen_tra(t)
     x = khi_mat_ket_noi(t, lambda: bao_sau(t, "BV.post('/api/mo',{})"))
     kiem(x == 'Không gọi được Bàn Việc trên máy này. Thử lại sau vài giây.', 'W-043: %r' % x)
 
