@@ -570,7 +570,7 @@ def test_W_024_W_029_W_035_nguoi_dung(t):
         kiem(t.tinh("document.querySelector('%s').getAttribute('aria-expanded')" % n) == 'false', 'bấm ra ngoài đóng bảng tên')
         kiem(t.tinh("[].map.call(document.querySelectorAll('[data-o=\"moi-man\"] h2'),function(h){return h.textContent}).join('|')") == 'Công cụ khác',
              'W-030: "Những thứ dùng thưa hơn" đổi thành "Công cụ khác"')
-        for den, ten in (('de-file', 'Để file ở đâu'), ('kho', 'Tìm trong kho công ty'), ('gui', 'Gửi file lên máy chủ'), ('xoa', 'File đã xoá'), ('may-nay', 'Máy này')):
+        for den, ten in (('de-file', 'Để file ở đâu'), ('kho', 'Tài liệu đã duyệt'), ('gui', 'Gửi file lên máy chủ'), ('xoa', 'File đã xoá'), ('may-nay', 'Máy này')):
             t.tinh("(function(b){if(b.getAttribute('aria-expanded')!=='true')b.click()})(document.querySelector('[data-o=\"nut-nguoi\"]'))")
             bam(t, ten, '[data-o="bang-nguoi"]', dung=False)
             kiem(t.tinh("location.hash") == '#man=' + den, 'W-031 đến W-035: %s mở %s' % (ten, den))
