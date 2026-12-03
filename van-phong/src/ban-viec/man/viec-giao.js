@@ -6,8 +6,9 @@
 (function () {
   'use strict';
   var BV = window.BV, el = BV.el;
-  var COT = [['xong', 'Xong rồi', 'Việc xong về đây, kèm kết quả.'], ['lam', 'Đang làm', 'Trợ lý đang làm việc nào thì phiếu nằm ở đây.'],
-    ['cho', 'Đang chờ', 'Chưa có việc nào chờ. Thảnh thơi!']];
+  /* nhóm theo phác thảo đã chốt (ux-phac-thao-2-viec): một thẻ danh sách, việc vừa xong lên đầu */
+  var COT = [['xong', 'Vừa xong', 'Việc xong về đây, kèm kết quả.'], ['lam', 'Trợ lý đang làm', 'Trợ lý đang làm việc nào thì phiếu nằm ở đây.'],
+    ['cho', 'Đang chờ tới lượt', 'Chưa có việc nào chờ. Thảnh thơi!']];
   var BUOC = ['Đã giao', 'Trợ lý làm', 'Xong'], SO_BUOC = { cho: 0, lam: 1, xong: 2 };
   var LOI = {
     cho: 'Việc đang chờ tới lượt. Trợ lý làm xong việc trước thì tự nhận việc này, bạn không cần bấm gì.',
@@ -27,15 +28,15 @@
   sec.setAttribute('aria-labelledby', 'bv-t-vg');
   sec.hidden = true;
   sec.innerHTML = '<div class="chao"><h1 id="bv-t-vg" tabindex="-1"></h1></div><p class="phu dan" data-o="vg-ghi"></p>' +
-    '<section class="the" aria-labelledby="bv-t-vgtl"><h2 id="bv-t-vgtl"></h2><ul class="vg-tl" data-o="vg-tl"></ul></section>' +
-    '<div class="vg-hai"><div class="vg-duong" data-o="vg-duong" role="group"></div><section class="the vg-ct" data-o="vg-ct"></section></div>';
+    '<div class="vg-hai"><div class="the vg-duong" data-o="vg-duong" role="group"></div><section class="the vg-ct" data-o="vg-ct"></section></div>' +
+    '<section class="the" aria-labelledby="bv-t-vgtl"><h2 id="bv-t-vgtl"></h2><ul class="vg-tl" data-o="vg-tl"></ul></section>';
   var $ = function (o) { return sec.querySelector('[data-o="' + o + '"]'); };
   sec.querySelector('h1').textContent = 'Việc được giao';
   sec.querySelector('h2').textContent = 'Trợ lý của bàn';
   $('vg-duong').setAttribute('aria-label', 'Đường việc');
   $('vg-ct').setAttribute('aria-label', 'Việc đang xem');
   COT.forEach(function (c) {
-    var s = el('section', ['the', 'vg-cot']), ul = el('ul', 'vg-ds');
+    var s = el('section', 'vg-cot'), ul = el('ul', 'vg-ds');
     s.dataset.cot = c[0];
     s.appendChild(el('h2'));
     ul.dataset.o = 'vg-' + c[0];
@@ -86,6 +87,16 @@
     var li = e.target.closest('li.vg-phieu');
     if (li && !e.target.closest('button')) chonPhieu(li);
   });
+  /* màn khác (Hôm nay, chuông) mở thẳng một việc: nhóm cho, lam hay xong, tên việc như /api/state, lúc (không bắt buộc) */
+  BV.moViec = function (cot, ten, luc) {
+    var ds = ((((BV.ui.s || {}).tram || {}).viec || {})[cot] || {}).ds || [];
+    var v = ds.filter(function (x) { return String(x.ten || '') === String(ten) && (luc == null || x.luc === luc); })[0];
+    chon = v ? [cot, String(v.ten || ''), v.luc] : null;
+    khoa = '';
+    location.hash = '#man=viec-giao';
+    BV.man['viec-giao'](BV.ui.s);
+  };
+
   /* nút Mở việc trên một dòng việc ở Hôm nay (hom-nay.js, dòng li.viec-giao có tên việc trong <b>): mở đúng việc đó, không chỉ danh sách
      (review C1). Bắt ở pha capture, trước khi hash đổi; tên "(Việc chưa đặt tên)" khớp việc tên rỗng hay toàn gạch. Dòng phụ "đang chờ" thì tìm ở
      nhóm chờ trước, kẻo hai việc trùng tên ở hai nhóm mở nhầm. */
@@ -174,7 +185,7 @@
     fl = null;
     COT.forEach(function (c) {
       var o = viec[c[0]] || { so: 0, ds: [] }, cot = $('vg-duong').querySelector('[data-cot="' + c[0] + '"]'), ul = BV.lai($('vg-' + c[0]));
-      cot.querySelector('h2').textContent = c[1] + ' (' + (o.so || 0) + ')';
+      cot.querySelector('h2').textContent = c[1] + ' · ' + (o.so || 0);
       cot.classList.toggle('co', (o.so || 0) > 0);
       (o.ds || []).forEach(function (v) {
         var li = el('li', 'vg-phieu'), nut = BV.nut(null, 'vg-chon', null, 'vg-chon');

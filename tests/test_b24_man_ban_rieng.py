@@ -301,7 +301,7 @@ def test_W_265_W_268_viec_giao(t):
         cho(t, 120)
         kiem((chu_o(t, '[data-o="vg-ct"] h2') or '') == 'Soạn báo giá khách A', 'C1: Mở việc ở Hôm nay mở đúng việc: %r' % chu_o(t, '[data-o="vg-ct"] h2'))
         duong = chu_o(t, '[data-o="vg-duong"][aria-label="Đường việc"]')
-        co_trong(duong, 'Đang chờ (1)', 'Đang làm (0)', 'Xong rồi (2)', 'Soạn báo giá khách A', '(Việc chưa đặt tên)',
+        co_trong(duong, 'Đang chờ tới lượt · 1', 'Trợ lý đang làm · 0', 'Vừa xong · 2', 'Soạn báo giá khách A', '(Việc chưa đặt tên)',
                  'Trợ lý đang làm việc nào thì phiếu nằm ở đây.', 'Không làm: việc này ngoài vai "ke-toan".', 'Đã lấy về: HD_A.docx')
         kiem('việc không có tiêu đề' not in duong, 'việc không tên dùng chữ mới')
         n = t.tinh("[].filter.call(document.querySelectorAll('[data-o=\"vg-tl\"] button[aria-expanded]'),function(b){return !b.hidden&&b.getClientRects().length}).length")
@@ -487,7 +487,7 @@ def test_M17_M35_hai_che_do_phu(t):
     try:
         mau(t, KE_TOAN + "t.chung={so_muc:2,so_tep:5};t.viec=VG;t.duyet=DV;t.an_giang=AGT;", GIA_KT + ",'/api/thu-muc-chung':CTM")
         for man, chon, cau in (('so-sach', '[data-o="kt-ds"] li', 'Bảy ngày qua'), ('chia-se', '[data-o="ctm-ds"] button', 'Thư mục được chia sẻ'),
-                               ('viec-giao', '[data-o="vg-duong"]', 'Xong rồi (2)'), ('an-giang', 'svg path[data-ag-ma]', 'Xuất CSV'),
+                               ('viec-giao', '[data-o="vg-duong"]', 'Vừa xong · 2'), ('an-giang', 'svg path[data-ag-ma]', 'Xuất CSV'),
                                ('duyet', '[data-dv]', 'Chờ duyệt (2)')):
             mo(t, man)
             doi(t, "document.querySelector(%s)" % json.dumps('[data-man="%s"] %s' % (man, chon)), han=8000, loi='%s (%s)' % (man, t.che_do))
