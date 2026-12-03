@@ -28,6 +28,8 @@ GUI = r'C:\Orca\_tam\gui'
 SUA = ("t.ho_so=HO;t.hop_gui=HG;t.gui=[{ten:'PhieuCan_PC0456.pdf',kb:20,luc:N-900},{ten:'HoaDon_0457.pdf',kb:30,luc:N-1200}];t.so_gui=2;"
        "t.nhan=[{ten:'HopDong_Mau.docx',kb:40,luc:N-120}];t.so_nhan=1;"
        "t.viec={cho:{so:1,ds:[{ten:'Soạn báo giá khách D',luc:N-300}]},lam:{so:0,ds:[]},xong:{so:0,ds:[]}}")
+# bàn văn phòng (bộ du-man là bàn kế toán): nút 'viec' là Việc được giao, đếm việc được giao; bàn kế toán đếm sổ (W-197, test_viec_cua_ban_mot_nguon)
+VAN_PHONG = ";t.khoa=Object.assign({},t.khoa,{quyen:[]})"
 SO = {'ho': 2, 'drive': 5, 'gui': 2, 'nhan': 1, 'viec': 1, 'duyet': 2}
 TRAN = 24
 
@@ -105,7 +107,7 @@ class B24BanDo(unittest.TestCase):
     def test_ban_do_viec_that_chuyen_dong_tu_ha(self):
         t = self.mo('thuong', dong_ho=True)
         chup(t, 'b24-dna-m06-hom-nay.png')
-        dat(t, SUA)
+        dat(t, SUA + VAN_PHONG)
         toi_ban_do(t)
         tua(t, 800)                                          # số trong thẻ đếm xong (0,6 giây) rồi mới đọc, mới chụp
         r = tt(t)
@@ -188,7 +190,7 @@ class B24BanDo(unittest.TestCase):
     def test_so_that_khi_api_cat_danh_sach(self):
         """Review B24-DNA PHẢI SỬA 1: Trạm chỉ gửi đoạn đầu danh sách (gui[:5], nhan[:12], cho[:20], viec.*.ds); số trên nút và thẻ là tổng thật."""
         t = self.mo('giam')
-        dat(t, SUA + ";t.so_gui=30;t.so_nhan=20;t.hop_gui.so_cho=9;t.viec.cho.so=7;t.viec.xong.so=3")
+        dat(t, SUA + VAN_PHONG + ";t.so_gui=30;t.so_nhan=20;t.hop_gui.so_cho=9;t.viec.cho.so=7;t.viec.xong.so=3")
         r = tt(t)
         so = {g['ma']: g['so'] for g in r['nhom']}
         # lượt 3, một nguồn số (BV.so): gửi = đã gửi lên (so_gui), việc = còn mở (chờ + đang làm, không tính đã xong); chờ gửi ở chip
@@ -567,6 +569,18 @@ class B24BanDoLuot3(unittest.TestCase):
         o = t.tinh(DUONG)
         for ten, man in (('File đã xoá', 'xoa'), ('Máy này', 'may-nay'), ('Gặp chuyện thì làm gì', 'gap-chuyen'), ('Để file ở đâu', 'de-file'), ('Sơ đồ văn phòng', 'van-phong'), ('Hồ sơ', 'ho-so')):
             kiem(man in o.get(ten, []), 'Ctrl K thiếu %s: %r' % (ten, o))
+        self.assertEqual(t.loi, [], 'lỗi JavaScript')
+
+    def test_viec_cua_ban_mot_nguon(self):
+        """Lệnh 07:17 mục 3 ở bàn kế toán: mục menu và nút bản đồ cùng tên "Việc của bàn" phải cùng một nguồn, cùng một số:
+        số sổ kế toán của W-197 (sổ tháng chưa tạo + khoản chờ giải trình), không phải số việc được giao."""
+        import test_b24_man_ban_rieng as BR
+        t = self.mo('giam')
+        BR.mau(t, BR.KE_TOAN, BR.GIA_KT)
+        BR.doi(t, "document.querySelector('.moi-man [data-dem=\"viec-ban\"]').textContent==='2'", loi='W-197: số trên Việc của bàn')
+        cho(t, 100)
+        g = [x for x in t.tinh("BV.banDo.tt().nhom") if x['ma'] == 'viec'][0]
+        kiem(g['ten'] == 'Việc của bàn' and g['so'] == 2, 'nút bản đồ "Việc của bàn" phải cùng số với menu (2): %r' % g)
         self.assertEqual(t.loi, [], 'lỗi JavaScript')
 
     def test_tro_ly_dung_moi_cho_mot_y(self):

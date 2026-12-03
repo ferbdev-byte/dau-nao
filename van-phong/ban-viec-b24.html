@@ -2526,8 +2526,10 @@ button.nguoi{border:0;background:transparent;border-radius:var(--bo);min-height:
     var t = (s && s.tram) || {}, x = BV.hs.H(), ds = gom(t, x), so = tong(t, ds), nk = nhatKy(t);
     so.choGui = BV.so(t).choGui;
     var keToan = ((t.khoa && t.khoa.quyen) || []).indexOf('ke-toan') >= 0;
+    // bàn kế toán: nút "Việc của bàn" cùng nguồn với mục menu cùng tên (W-197, so-sach.js đặt BV.viecBan từ /api/ke-toan)
+    if (keToan) { var vb = BV.viecBan || { so: 0, ds: [] }; ds.viec = vb.ds; so.viec = vb.so; }
     // việc đang chờ bạn của từng nhóm (nút nhấp nháy nhẹ): file chờ gửi, việc chờ hay đang làm, file Drive cần sửa
-    var can = { gui: so.choGui, viec: so.mo, drive: x.nhac.length };
+    var can = { gui: so.choGui, viec: keToan ? so.viec : so.mo, drive: x.nhac.length };
     /* khu do màn khác khai (BV.khai, noi 'ban-do') theo quyền: số và tên việc thật lấy từ dem(t) của màn đó */
     var khu = (BV.khu || []).filter(function (k) { return k.noi === 'ban-do' && BV.duoc(k.chi, t) && BV.coMan(k.man); }).map(function (k) {
       var d = {};
@@ -5154,8 +5156,12 @@ button.nguoi{border:0;background:transparent;border-radius:var(--bo);min-height:
       if (lan !== lanTai) return;
       var l = $('kt-loi'), so = document.querySelector('.moi-man [data-dem="viec-ban"]');
       // W-197: số trên Việc của bàn = sổ tháng chưa tạo + khoản chờ giải trình, như trang bản 60
-      if (so) so.textContent = d && !d.loi ? String(((d.quy_trinh || []).filter(function (q) { return q.so && !q.co; }).length +
-        (d.ngan_hang && d.ngan_hang.co ? d.ngan_hang.so_cho || 0 : 0)) || '') : '';
+      var qt = d && !d.loi ? (d.quy_trinh || []).filter(function (q) { return q.so && !q.co; }) : [];
+      var n = d && !d.loi ? qt.length + (d.ngan_hang && d.ngan_hang.co ? d.ngan_hang.so_cho || 0 : 0) : 0;
+      if (so) so.textContent = n ? String(n) : '';
+      // nút "Việc của bàn" trên bản đồ đọc cùng số này (lệnh 07:17 mục 3: menu và bản đồ một nguồn)
+      BV.viecBan = { so: n, ds: qt.map(function (q) { return String(q.ten || q.ma || ''); }) };
+      if (BV.man['ban-do'] && BV.ui.s) BV.man['ban-do'](BV.ui.s);
       if (!d || d.loi || !d.hom_nay) {
         l.textContent = d && d.loi ? String(d.loi) : 'Bàn Việc chưa trả lời. Thử lại sau vài giây.';
         l.hidden = false;
