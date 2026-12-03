@@ -138,7 +138,8 @@
     if (loai === 'noi') return tu == null ? { st: 'loi', gia: 'Đã kết nối', phu: 'chưa có thư mục Chung', viec: chung }
       : tu > 600 ? { st: 'canh', gia: 'Đã kết nối', phu: cn, viec: ['canh', 'Máy chủ im lặng ' + Math.round(tu / 60) + ' phút.', 'Máy này vẫn nối được máy chủ nhưng máy chủ chưa ghi trạng thái mới. Báo người điều hành xem máy chủ.'] }
         : { st: 'tot', gia: 'Đã kết nối', phu: cn, viec: null };
-    if (tu == null) return { st: 'loi', gia: 'Chưa kết nối', phu: '', viec: ['loi', 'Chưa thấy máy chủ.', chung[2]] };
+    if (tu == null) return { st: 'loi', gia: 'Chưa kết nối', phu: '', viec: ['loi', 'Chưa kết nối được máy chủ.',
+      'Máy này chưa tìm thấy máy chủ trong mạng nội bộ. Kiểm tra máy đang nối mạng của công ty; vẫn vậy thì báo người điều hành.'] };
     return { st: 'canh', gia: 'Không rõ', phu: cn, viec: ['canh', 'Không rõ máy chủ còn kết nối không.', 'Bản trạng thái máy chủ ' + cn +   // 'ro': bản đã quá năm phút
       ', đã quá năm phút, và Bàn Việc chưa hỏi được đường đồng bộ trên máy này. Kiểm tra máy có mạng. File vẫn nằm trên máy này, không mất.'] };
   }

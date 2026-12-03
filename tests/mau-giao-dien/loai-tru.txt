@@ -281,3 +281,13 @@ giao-dien: thiếu tệp giao diện	dòng tram.log của _thieu (tram/giao_dien
 =phieu can	chữ đủ của tên tắt PC trong ô tìm (bảng so khớp), không hiện ra	B24-UX3
 re:\b(rows|placeholder|maxlength)="	phần thuộc tính của mã HTML ghép trong chuỗi JS (agThe, ô nhập An Giang của trang điều hành), không hiện ra	B24-7
 re:^\$n=0; Get-CimInstance Win32_Process -Filter "Name='syncthing\.exe'"	lệnh PowerShell của may_cai.LENH_DUNG (gỡ Syncthing cũ do Bàn Việc cài, B43), không hiện ra	B43
+=Chưa kết nối được máy chủ.	thẻ Máy chủ ở Máy này khi kênh mạng nội bộ chưa nối được lần nào (brief B44 mục 4: "Chưa kết nối được máy chủ")	B44
+=Máy này chưa tìm thấy máy chủ trong mạng nội bộ. Kiểm tra máy đang nối mạng của công ty; vẫn vậy thì báo người điều hành.	thẻ Máy chủ ở Máy này khi kênh mạng nội bộ chưa nối được lần nào (brief B44 mục 4: "Chưa kết nối được máy chủ")	B44
+=Mã chứng chỉ của máy chủ không khớp.	lỗi của kênh mạng nội bộ (tram/kenh.py): chỉ vào tram.log và trạng thái kênh, không hiện trên trang	B44
+=Không tìm thấy máy chủ trong mạng nội bộ.	lỗi của kênh mạng nội bộ (tram/kenh.py): chỉ vào tram.log và trạng thái kênh, không hiện trên trang	B44
+=Không tìm thấy máy chủ có đúng mã chứng chỉ đã ghim.	lỗi của kênh mạng nội bộ (tram/kenh.py): chỉ vào tram.log và trạng thái kênh, không hiện trên trang	B44
+=Bàn này chưa biết tên bàn của mình trên máy chủ.	lỗi của kênh mạng nội bộ (tram/kenh.py): chỉ vào tram.log và trạng thái kênh, không hiện trên trang	B44
+=Chưa có thẻ máy: đăng nhập Bàn Việc một lần để nối với máy chủ.	lỗi của kênh mạng nội bộ (tram/kenh.py): chỉ vào tram.log và trạng thái kênh, không hiện trên trang	B44
+=Máy chủ không cho vào.	lỗi của kênh mạng nội bộ (tram/kenh.py): chỉ vào tram.log và trạng thái kênh, không hiện trên trang	B44
+=Máy chủ không nhận.	lỗi của kênh mạng nội bộ (tram/kenh.py): chỉ vào tram.log và trạng thái kênh, không hiện trên trang	B44
+=Máy chủ không trả bản kê.	lỗi của kênh mạng nội bộ (tram/kenh.py): chỉ vào tram.log và trạng thái kênh, không hiện trên trang	B44
