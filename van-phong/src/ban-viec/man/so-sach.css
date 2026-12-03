@@ -1,18 +1,23 @@
-/* ---------- Sổ sách và Việc của bàn M17 ---------- */
-.ss-hang{margin-bottom:var(--k4)}
-.ss-tuan{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:var(--k2);align-items:end;margin:var(--k3) 0;padding:0;list-style:none}
-.ss-tuan li{display:grid;justify-items:center;gap:4px;font-size:14px;color:var(--dna-chu2)}
-.ss-tuan .cot{display:block;width:100%;max-width:28px;border-radius:var(--bo-nho) var(--bo-nho) 0 0;background:var(--dna-vien2)}
-.ss-tuan li.co .cot{background:var(--dna-p6)}
-.ss-tuan li.nay,.ss-tuan li.nay small{color:var(--dna-chu);font-weight:600;font-size:15px}
-.ss-ds li,.nh-ds .nh,.nh-ds .nh-x,.kt-q{padding:var(--k2) 0;border-top:1px solid var(--dna-vien);overflow-wrap:anywhere}
-.ss-ds li:first-child,.nh-ds .nh:first-child,.kt-q:first-child{border-top:0}
-.ss-loi,.ss-hong{color:var(--dna-loi)}
-.nh-tien{font-family:var(--dna-mono);font-variant-numeric:tabular-nums}
-.nh-tien.vao{color:var(--dna-ok)}
-.nh-o{gap:var(--k2);flex-wrap:wrap;margin-top:var(--k2)}
-.nh-o .o{flex:1 1 180px;min-width:0}
-.kt-hd{margin-top:var(--k2);padding:var(--k3);border-radius:var(--bo);background:var(--dna-nen2);border:1px solid var(--dna-vien);overflow-wrap:anywhere}
-.kt-hd h3,.kt-hd h4{font-weight:600;margin:var(--k2) 0 var(--k1)}
-.kt-hd code{font-family:var(--dna-mono);font-size:.92em}
-.kt-hd ol,.kt-hd ul{padding-left:1.4em}
+/* ---------- màn Sổ sách: ba thẻ xếp dọc, mỗi thẻ một việc ---------- */
+.m-so-sach .dna-the{display:flex;flex-direction:column;gap:12px}
+.m-so-sach .dna-the>.hm-nut-chinh{align-self:flex-start}
+.m-so-sach .hm-rong{font-size:16px;color:var(--dna-chu2)}
+/* bảy ngày qua: bảy ô, ô hôm nay viền sáng */
+.m-so-sach-tuan{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}
+.m-so-sach-tuan li{display:grid;justify-items:center;gap:2px;padding:8px 0;border:1px solid var(--dna-vien);border-radius:var(--dna-r2);background:var(--dna-nen2);color:var(--dna-chu2)}
+.m-so-sach-tuan b{font-size:20px;color:var(--dna-chu);font-variant-numeric:tabular-nums}
+.m-so-sach-tuan .nay{border-color:var(--dna-chu);color:var(--dna-chu);font-weight:600}
+/* dòng bấm để mở danh sách phụ: cao 44 px */
+.m-so-sach summary{padding:10px 0;line-height:24px;cursor:pointer;border-radius:6px;text-decoration:underline;text-underline-offset:4px}
+.m-so-sach summary:focus-visible{outline:2px solid var(--dna-chu);outline-offset:2px}
+/* khoản đang mở phần nhập, việc đang mở tờ hướng dẫn: phần mở ra nằm trọn một hàng bên dưới câu */
+.m-so-sach .bv-ds li.mo{flex-wrap:wrap}
+.m-so-sach .bv-ds b{font-variant-numeric:tabular-nums}
+.m-so-sach-f{flex:1 1 100%;display:grid;gap:12px;max-width:560px}
+.m-so-sach-f option{background:var(--dna-nen2);color:var(--dna-chu)}
+.m-so-sach-hd{flex:1 1 100%;display:grid;gap:8px;padding:16px;border:1px solid var(--dna-vien);border-radius:12px;background:var(--dna-nen2);overflow-wrap:anywhere}
+.m-so-sach-hd h3{font-size:18px;font-weight:650;margin-top:8px}
+.m-so-sach-hd ol{list-style:decimal;padding-left:1.6em}
+.m-so-sach-hd ul{list-style:disc;padding-left:1.6em}
+.m-so-sach-hd code{font-family:var(--dna-mono);font-size:16px}
+@media (max-width:760px){.m-so-sach-tuan{gap:4px}}

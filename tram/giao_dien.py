@@ -55,8 +55,7 @@ DA_KE = set()                             # file máy chủ vừa lấy lại đ
 S = {'thu_muc': '', 'chung': '', 'tac_nhan': [], 'luong': [], 'bat_dau': time.time(), 'cong': CONG}
 TRANG = 'ban-viec.html'                   # trang duy nhất của Bàn Việc (B24-7): giao diện mới cho mọi ca, không đường về trang cũ
 TEP = {'/': (TRANG, 'text/html; charset=utf-8'), '/index.html': (TRANG, 'text/html; charset=utf-8'),
-       '/three.min.js': ('vendor/three.min.js', 'application/javascript'), '/OrbitControls.js': ('vendor/OrbitControls.js', 'application/javascript'),
-       '/an-giang.json': ('vendor/an-giang.json', 'application/json; charset=utf-8')}   # thư viện nằm trong thư mục vendor cạnh trang
+       '/an-giang.json': ('vendor/an-giang.json', 'application/json; charset=utf-8')}   # danh sách xã nằm trong thư mục vendor cạnh trang; trang không còn cảnh 3D (B45)
 DAU_TRANG = b'name="ban-viec-giao-dien"'   # dấu build_b24 đặt trong <head> của trang mới (P4)
 
 
