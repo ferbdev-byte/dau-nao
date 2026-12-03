@@ -2368,3 +2368,17 @@ Chỉ có ở giao diện CŨ (B24 gỡ). Trang MỚI hôm nay có mục tương
 Chưa làm được
 : trả việc về hàng chờ.
 Người điều hành chưa duyệt máy này. Cứ để máy bật và cửa sổ này mở; được duyệt là Bàn Việc tự chạy tiếp. Mã máy này: %s Nhắn người điều hành mở trang điều hành, mục Cần để ý, rồi bấm
+Báo sự cố
+Cứ làm việc bình thường, không cần bấm gì.
+Quá 30 phút chưa nối lại: kiểm tra mạng của máy này.
+Mạng vẫn có mà chưa nối: báo người điều hành.
+Đang hỏi máy chủ.
+Bàn Việc trên máy này không trả lời.
+Đóng cửa sổ này rồi mở lại Bàn Việc.
+Vẫn vậy: khởi động lại máy, rồi báo người điều hành.
+file sẽ tự gửi khi nối lại.
+Máy chủ không có lời nhắc mới. Cần bạn làm còn
+việc ở màn Hôm nay.
+Trợ lý đang làm giúp bạn
+Đang chờ gửi
+Đã lấy về máy này

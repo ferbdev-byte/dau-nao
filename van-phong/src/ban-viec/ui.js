@@ -166,6 +166,25 @@
     if (ld) return { sang: ld.tt === 'san-sang', chu: ld.buoc === 'chua-du-ngan' ? 'thư mục bàn chưa đủ ngăn' : DRIVE[ld.tt], loi: ld.tt !== 'san-sang' && ld.tt !== 'dang' };
     return (t.ho_so || {}).co_drive ? { sang: true, chu: 'máy chủ đã gửi' } : { sang: false, chu: 'chưa có dữ liệu' };
   };
+  /* một băng báo sự cố ở đầu vùng giữa, mọi màn (review UX 18:41, N8): chuyện gì, file có sao không, bạn làm gì. Bàn Việc trên máy này không
+     trả lời thì nút Gửi file tắt (không gửi được). Các chỗ khác (chip Máy chủ, dòng chấm) chỉ đổi màu, không nói lại. */
+  var SU_CO = {
+    mat: ['', ['Cứ làm việc bình thường, không cần bấm gì.', 'Quá 30 phút chưa nối lại: kiểm tra mạng của máy này.', 'Mạng vẫn có mà chưa nối: báo người điều hành.']],
+    tam: ['Máy chủ đang khởi động lại.', ['Cứ làm việc bình thường, không cần bấm gì.']],
+    ro: ['Đang hỏi máy chủ.', []],
+    chet: ['Bàn Việc trên máy này không trả lời.', ['Đóng cửa sổ này rồi mở lại Bàn Việc.', 'Vẫn vậy: khởi động lại máy, rồi báo người điều hành.']]
+  };
+  function suCo(loai, cho) {
+    var c = SU_CO[loai], gui = $('hd-gui');
+    $('su-co').hidden = !c;
+    if (loai === 'chet') gui.setAttribute('aria-disabled', 'true'); else gui.removeAttribute('aria-disabled');
+    if (!c) return;
+    $('vien-may-chu').hidden = loai !== 'mat';
+    dat('sc-gi', c[0]).hidden = !c[0];
+    dat('sc-cho', cho && loai !== 'chet' ? cho + ' file sẽ tự gửi khi nối lại.' : '');
+    var ol = $('sc-lam');
+    if (ol.textContent !== c[1].join('')) BV.lai.apply(null, [ol].concat(c[1].map(function (x) { return BV.el('li', null, x); })));
+  }
   var hai = function (n) { return (n < 10 ? '0' : '') + n; };
   var dat = function (o, chu) { var e = $(o); if (e.textContent !== chu) e.textContent = chu; return e; };
   var khoaVe = '';
@@ -220,6 +239,7 @@
     dat('may-chu', 'Máy chủ: ' + mc[0]);
     $('cham-may-chu').className = 'cham ' + mc[1];
     $('may-chu-yen').hidden = vang === 'noi';
+    suCo(vang === 'mat' ? 'mat' : vang === 'noi' ? '' : vang === 'tam' ? 'tam' : 'ro', BV.so(t).choGui);
     var dr = BV.drive(t);
     dat('drive', 'Drive: ' + dr.chu);
     $('cham-drive').className = 'cham ' + (dr.sang ? 'tot' : dr.loi ? 'canh' : '');
@@ -250,6 +270,7 @@
       dat('may-chu', 'Bàn Việc trên máy này không trả lời');
       $('cham-may-chu').className = 'cham loi';
       $('may-chu-yen').hidden = true;
+      suCo('chet', 0);
       khoaVe = '';
     });
     return taiMoi;
