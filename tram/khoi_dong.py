@@ -35,6 +35,7 @@ import khay
 import hop_gui
 import lo_claude
 import lo_drive
+import luat_ky_nang
 import mot_tien_trinh
 import suc_khoe
 import ngoai
@@ -231,9 +232,43 @@ def gop_van_de(vd):
     """Gộp mã vấn đề của luồng tự lo Drive vào danh sách của lượt tự kiểm mỗi phút (cùng dạng ma, text, lam, so của suc_khoe)."""
     ld = giao_dien.S.get('lo_drive')
     try:
-        return list(vd) + (ld.van_de() if ld else [])
+        vd = list(vd) + (ld.van_de() if ld else [])
     except Exception:
-        return list(vd)
+        vd = list(vd)
+    lk = giao_dien.S.get('luat_ky_nang')            # B46 phần B: tệp luật công ty bị sửa
+    try:
+        ma = lk.van_de() if lk else []
+    except Exception:
+        ma = []
+    return vd + [{'ma': m, 'text': suc_khoe.LOI[m][0], 'lam': suc_khoe.LOI[m][1], 'so': 1, 'ten': []} for m in ma if m in suc_khoe.LOI]
+
+
+def bat_luat_ky_nang(thu_muc, dat, vong=True, **k):
+    """B46 phần B: luật và kỹ năng công ty từ máy chủ. Mỗi phút kiểm tệp luật được quản lý (bị sửa thì ghi lại); khi đủ Chuẩn bị máy
+    (giao_dien.chuan_bi với phiên đang mở) thì 15 phút đồng bộ một lần rồi gọi dat() để khối quy tắc và .claude/skills theo bản mới."""
+    lk = luat_ky_nang.LuatKyNang(thu_muc, ghi=lambda s: giao_dien.ghi('tram', s), **k)
+    giao_dien.S['luat_ky_nang'] = lk
+    tram.CONG_TY = lk
+    if vong:
+        threading.Thread(target=vong_luat_ky_nang, args=(lk, dat), daemon=True).start()
+    return lk
+
+
+def vong_luat_ky_nang(lk, dat, ngu=time.sleep, gio=time.time, mot_lan=False):
+    lan_sau = 0
+    while True:
+        try:
+            doi = lk.ap()
+            if gio() >= lan_sau and giao_dien.chuan_bi(giao_dien.phien_hop_le())['du']:
+                lan_sau = gio() + luat_ky_nang.DONG_BO
+                doi = lk.dong_bo() or doi
+            if doi:
+                dat()
+        except Exception:
+            pass
+        if mot_lan:
+            return
+        ngu(60)
 
 
 def mo_lai():
@@ -1563,6 +1598,10 @@ def chay_ca(c, nen=False, vua_cai=False, luot=None):
     luong, vao = st['luong'], st['vao']
     vai_ds = sorted({t['vai'] for t in ds if t['vai']})
     nha = tram.nha_may()
+    try:
+        bat_luat_ky_nang(c['thu_muc'], lambda: tram.dat_khoi_dau(c['thu_muc'], chung, vai_ds, nha))
+    except Exception as e:
+        print('Không bật được phần luật và kỹ năng công ty: %s' % e, flush=True)
     try:   # đặt ngay khi đăng nhập, trước cả khi tác nhân vào ca: mọi trợ lý mở trên máy đều đọc quy tắc công ty trước
         if tram.dat_khoi_dau(c['thu_muc'], chung, vai_ds, nha):
             print('Đã đặt quy tắc công ty cho mọi trợ lý trên máy này (Claude, Codex, Gemini).', flush=True)

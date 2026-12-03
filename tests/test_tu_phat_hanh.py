@@ -2302,7 +2302,8 @@ class LuotThuQuyTac(unittest.TestCase):
             l = luot_thu(tt, ly_do='ban-thu-bao-loi' if tt == 'dung-loi' else '', ma_loi=['gui-ket'] if tt == 'dung-loi' else [])
             self.assertEqual(self.buoc(l, dict(qs(2000, ban=63), quay_ve_tu=64), 2000), self.buoc(l, qs(2000, ban=63), 2000), tt)
         self.assertEqual(sorted(mien.VAN_DE), ['cho-lau', 'dong-bo-loi', 'dong-bo-ngoai', 'dong-bo-tat', 'drive-bo-cai-hong', 'drive-can-quan-tri',
-                                               'drive-chua-thay-ban', 'drive-loi-tat-lap', 'drive-tai-hong', 'gui-ket', 'o-day', 'trung-sua'])   # FR-022
+                                               'drive-chua-thay-ban', 'drive-loi-tat-lap', 'drive-sai-tai-khoan', 'drive-tai-hong', 'gui-ket', 'o-day',
+                                               'quy-tac-bi-sua', 'trung-sua'])   # FR-022; B46 phần B thêm hai mã của trạm
 
     def test_quay_ve_mot_muc_can_de_y_cua_luot_va_loi_tren_the(self):
         L, _ = self.buoc(luot_thu('dang-thu', dat_luc=1.0), dict(qs(2000, ban=63), quay_ve_tu=64), 2000)

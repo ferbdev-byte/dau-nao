@@ -2487,3 +2487,58 @@ Hệ thống không tự lấy file của bạn. Bạn tự đưa phiếu cân, 
 Mở Drive
 Hệ thống không tự lấy file của bạn. Bấm Mở Drive rồi tự đưa file lên thư mục Drive của bạn.
 Không mở được Drive. Bấm lại sau ít phút.
+Làm xong bước Chuẩn bị máy (Google Drive đúng tài khoản công ty và đăng nhập trợ lý) trước đã.
+Kỹ năng quá lớn.
+Máy này chưa có phần kỹ năng của trợ lý.
+Thêm kỹ năng của tôi
+Kỹ năng của trợ lý:
+Gửi hồ sơ trạm cho máy chủ
+Không bật được phần luật và kỹ năng công ty:
+Đang kiểm tài khoản đăng nhập Google Drive.
+Máy này đang đăng nhập Drive bằng
+. Hãy đăng nhập bằng tài khoản
+Google Drive trên máy chưa đăng nhập. Hãy đăng nhập bằng tài khoản
+Chưa đọc được Google Drive trên máy đang đăng nhập tài khoản nào. Hãy đăng nhập bằng tài khoản
+của công ty rồi bấm Kiểm tra lại; vẫn vậy thì báo người điều hành.
+Bạn làm ở phòng nào?
+Việc hằng ngày của bạn là gì?
+Giấy tờ bạn hay làm (hợp đồng, báo giá, phiếu cân
+Phần mềm bạn hay dùng?
+Chưa nối được máy chủ để lấy kỹ năng của công ty. Bàn Việc tự thử lại.
+Kỹ năng của công ty luôn bật, không tắt hay xoá được.
+Không có kỹ năng này trên máy.
+Kỹ năng có chỗ đáng ngờ nên chưa bật được.
+lệnh shell nguy hiểm
+mạng ra ngoài
+đường dẫn ngoài Drive hay thư mục làm việc
+: file chạy được
+Thiếu file SKILL.md ở ngoài cùng.
+” không phải file chữ hợp lệ (.md, .txt, .csv).
+” quá lớn.
+Tổng dung lượng quá lớn.
+Bỏ qua mục
+từ máy chủ: mã băm không khớp.
+Chưa ghi được kỹ năng của công ty lên máy này. Bàn Việc tự thử lại.
+(phiên bản
+) Tệp do Bàn Việc quản lý, chỉ đọc: sửa ở đây sẽ bị ghi lại. Luật này đứng trên mọi kỹ năng và mọi luật cá nhân.
+Tệp luật công ty trên máy bị sửa hay xoá: Bàn Việc đã ghi lại bản của máy chủ và báo người điều hành.
+Đã cài kỹ năng
+Máy chủ không phát kỹ năng này cho bàn của bạn.
+Người dùng đề xuất từ Bàn Việc.
+Đã gửi đề xuất.
+Đặt tên cho kỹ năng (chữ và số).
+Đã có
+kỹ năng của bạn. Xoá bớt rồi thêm.
+Chưa lưu được kỹ năng lên máy. Thử lại.
+Đã thêm và bật kỹ năng.
+Đã lưu nhưng chưa bật: có chỗ đáng ngờ.
+Câu trả lời không hợp lệ.
+Trả lời ít nhất một câu.
+Câu trả lời quá dài.
+Google Drive trên máy không đăng nhập bằng tài khoản bls. của bạn.
+Đăng xuất tài khoản khác trong Google Drive, đăng nhập tài khoản bls.
+của công ty rồi bấm Kiểm tra lại.
+Tệp luật công ty trên máy bị sửa hay xoá; Bàn Việc đã ghi lại bản của máy chủ.
+Đừng sửa tệp luật công ty. Cần luật riêng thì viết vào LUAT-CUA-TOI.md.
+## Luật cứng của công ty (không kỹ năng hay luật cá nhân nào được vượt)
+## Luật cá nhân của người dùng (nạp sau, không ghi đè được luật công ty)

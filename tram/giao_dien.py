@@ -217,6 +217,42 @@ def _claude(tk):
         return None
 
 
+CLAUDE_XONG = ('san-sang', 'tro-ly-nghi', 'chua-kiem-duoc', 'khong-ho-tro')   # như trang (man/cai-dat.js): người dùng không tự sửa được thì không chặn
+CHUA_CHUAN_BI = 'Làm xong bước Chuẩn bị máy (Google Drive đúng tài khoản công ty và đăng nhập trợ lý) trước đã.'
+
+
+def chuan_bi(tk):
+    """B46 phần B: màn Chuẩn bị máy xong chưa. {'du', 'thieu': ['drive', 'claude']}. Chưa có phiên thì chưa đủ. Bước nào máy không có
+    (bàn kế toán, máy không tự lo Claude) thì không chặn vì bước đó. Luật và kỹ năng công ty chỉ nạp khi đủ."""
+    if not tk:
+        return {'du': False, 'thieu': ['phien']}
+    thieu = []
+    ld = S.get('lo_drive')
+    try:
+        if ld is not None and ld.xong(tk) is False:
+            thieu.append('drive')
+    except Exception:
+        thieu.append('drive')
+    c = _claude(tk)
+    if c and c.get('buoc') and c['buoc'] not in CLAUDE_XONG:
+        thieu.append('claude')
+    return {'du': not thieu, 'thieu': thieu}
+
+
+def _ky_nang(cb):
+    """Khoá tram.ky_nang (hợp đồng B45); chưa xong Chuẩn bị máy thì danh sách trống kèm câu vì sao."""
+    lk = S.get('luat_ky_nang')
+    if lk is None:
+        return None
+    try:
+        t = lk.trang_thai()
+    except Exception:
+        return None
+    if not cb['du']:
+        t.update(dang=[], kho=[], cau=CHUA_CHUAN_BI)
+    return t
+
+
 # Lệnh POST vẫn qua khi đang ở màn chờ cài hay màn Đăng nhập Claude (Q3: thẻ Chuẩn bị máy làm việc và Google Drive)
 MIEN_CHAN = ('/api/claude', '/api/cap-nhat', '/api/dang-nhap', '/api/doi-mat-khau', '/api/dang-xuat', '/api/dung', '/api/da-hieu',
              '/api/lo-drive', '/api/drive', '/api/mo-drive')
@@ -251,6 +287,8 @@ def trang_thai_chung(tk=None, doi=False):
             t['lo_drive'] = S['lo_drive'].trang_thai(tk) if S.get('lo_drive') else None
         except Exception:
             t['lo_drive'] = None
+        t['chuan_bi'] = chuan_bi(tk)                     # B46 phần B: khoá màn chính tới khi Drive đúng tài khoản và Claude đã đăng nhập
+        t['ky_nang'] = _ky_nang(t['chuan_bi'])
     else:
         rong = {'so': 0, 'ds': []}
         t = {'thu_muc': '', 'ten': S.get('ten') or os.path.basename(S['thu_muc'].rstrip('\\/')), 'phien_ban': tram.PHIEN_BAN, 'now': time.time(), 'bat_dau': S['bat_dau'],
@@ -649,8 +687,12 @@ class H(http.server.BaseHTTPRequestHandler):
                 self._bo_than()
                 return self._json(403, KHONG_KT)
             return self._gui(os.path.join(ke_toan.THU_MUC, time.strftime('%Y-%m-%d')), 'Bỏ vào sổ sách kế toán: ')
+        tran = 1200000 if self.path == '/api/ky-nang-them' else 4000     # kỹ năng của tôi: chữ tới 400 KB, JSON thoát chữ có dấu thì dài hơn
         try:
-            b = json.loads(self.rfile.read(min(int(self.headers.get('Content-Length') or 0), 4000)).decode('utf-8') or '{}')
+            if int(self.headers.get('Content-Length') or 0) > tran > 4000:
+                self._bo_than()
+                return self._json(413, {'loi': 'Kỹ năng quá lớn.'})
+            b = json.loads(self.rfile.read(min(int(self.headers.get('Content-Length') or 0), tran)).decode('utf-8') or '{}')
         except ValueError:
             return self._json(400, {'loi': 'Yêu cầu không đọc được.'})
         if not isinstance(b, dict):
@@ -700,6 +742,21 @@ class H(http.server.BaseHTTPRequestHandler):
                 ghi('tram', ld.ghi_lenh(lenh))
                 return self._json(200, {'ok': True})
             return self._json(200, {'loi': str(r.get('loi') or 'Chưa làm được.')})
+        if self.path in ('/api/ky-nang', '/api/ky-nang-them', '/api/ho-so-tram'):    # B46 phần B: kỹ năng và hồ sơ trạm, chỉ khi đủ Chuẩn bị máy
+            lk = S.get('luat_ky_nang')
+            if lk is None:
+                return self._json(200, {'loi': 'Máy này chưa có phần kỹ năng của trợ lý.'})
+            if not chuan_bi(self._tk())['du']:
+                return self._json(200, {'loi': CHUA_CHUAN_BI})
+            try:
+                r = (lk.lenh(b.get('lenh'), b.get('ma')) if self.path == '/api/ky-nang' else
+                     lk.them(b.get('ten'), b.get('tep')) if self.path == '/api/ky-nang-them' else lk.ho_so(b.get('tra_loi')))
+            except Exception:
+                r = {'loi': 'Chưa làm được. Bấm lại sau ít phút.'}
+            if r.get('ok'):
+                ghi('tram', {'/api/ky-nang': 'Kỹ năng của trợ lý: %s' % b.get('lenh'), '/api/ky-nang-them': 'Thêm kỹ năng của tôi',
+                             '/api/ho-so-tram': 'Gửi hồ sơ trạm cho máy chủ'}[self.path])
+            return self._json(200, r)
         if self.path == '/api/dang-xuat':
             khoa.dang_xuat(self._ma_phien())
             ghi('tram', 'Đăng xuất khỏi Bàn Việc')
