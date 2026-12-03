@@ -40,6 +40,7 @@
     sv.setAttribute('class', 'i');
     sv.setAttribute('viewBox', '0 0 24 24');
     d.setAttribute('d', HINH[loai]);
+    chinh.title = chinh.textContent;                            // tên đủ khi ô hẹp cắt bằng dấu ba chấm
     nd.appendChild(chinh);
     [].concat(phu).forEach(function (p) { if (p) nd.appendChild(el('span', 'phu', p)); });
     li.appendChild(nd);
