@@ -70,9 +70,9 @@ def tu_dau(last_id):
     return i if 0 <= i <= so else so
 
 
-def phuc_vu(viet, id_cu, song=SONG, nhip=NHIP):
+def phuc_vu(viet, id_cu, song=None, nhip=NHIP):
     """Gửi sự kiện sau id_cu cho một người nghe tới khi hết hạn hay người nghe đóng (viet ném OSError). Người gọi đã giữ chỗ (nhan_cho)."""
-    het = time.monotonic() + song
+    het = time.monotonic() + (SONG if song is None else song)     # đọc SONG lúc gọi: kiểm thử đặt 0 để trình duyệt không cửa sổ không chờ mãi
     viet(b'retry: 3000\n\n')
     while time.monotonic() < het:
         moi = sau(id_cu)
