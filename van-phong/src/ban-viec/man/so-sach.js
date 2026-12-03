@@ -63,7 +63,7 @@
     (d.hom_nay || []).forEach(function (x) {
       var li = el('li'), ten = String(x.ten).split('/').pop(), g = new Date(x.luc * 1000);
       li.appendChild(el('b', null, ten.replace(/\.[0-9a-z]+$/i, '')));
-      li.appendChild(el('small', 'phu', 'lúc ' + hai(g.getHours()) + ':' + hai(g.getMinutes()) + ', ' + Number(x.kb).toLocaleString('vi-VN') + ' KB'));
+      li.appendChild(el('small', 'phu', ' lúc ' + hai(g.getHours()) + ':' + hai(g.getMinutes()) + ', ' + Number(x.kb).toLocaleString('vi-VN') + ' KB'));
       ds.appendChild(li);
     });
     if (!ds.childElementCount) ds.appendChild(el('li', 'rong', 'Hôm nay chưa có file nào. Làm xong sổ sách thì thả vào ô ở trên.'));

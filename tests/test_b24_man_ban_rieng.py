@@ -161,7 +161,8 @@ def test_W_256_W_261_giai_trinh(t):
         co_trong(chu_o(t, '[data-o="nh-xong"]'), '−200.000 đ', 'Chi hoạt động', 'mua giấy')
         bam(t, 'Sửa', '[data-o="nh-xong"]')
         doi(t, "document.querySelector('[data-o=\"nh-ds\"] li[data-nh=\"k2\"]')", loi='W-261: Sửa đưa khoản lên lại')
-        mau(t, KE_TOAN, "'/api/ke-toan':Object.assign({},KT,{ngan_hang:Object.assign({},KT.ngan_hang,{cho:[],so_cho:0})})")
+        # khoản đang Sửa vẫn hiện khi còn trong danh sách đã giải trình (không mất dòng đang sửa): mẫu rỗng cả hai
+        mau(t, KE_TOAN, "'/api/ke-toan':Object.assign({},KT,{ngan_hang:Object.assign({},KT.ngan_hang,{cho:[],so_cho:0,xong:[]})})")
         t.tinh("BV.soSach.tai()")
         co_man(t, 'so-sach', 'Mọi khoản đã được giải trình. Có khoản mới là nó hiện ở đây.')
         mau(t, KE_TOAN, "'/api/ke-toan':KT_RONG")
