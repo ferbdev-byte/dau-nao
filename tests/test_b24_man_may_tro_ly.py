@@ -383,8 +383,8 @@ def test_W_028_W_163_W_172_W_231_tro_ly(t):
         cho(t, 80)
         kiem(t.tinh("location.hash") == '#man=tro-ly' and hien(t, TL), 'W-028: mục Trợ lý mở cột Trợ lý')
         kiem(t.tinh("document.querySelector('[data-o=\"tl-nut\"]').getAttribute('aria-expanded')") == 'true', 'W-164: cột đang rộng')
-        kiem((chu_o(t, TL + ' h2') or '').startswith('Trợ lý'), 'W-163: tiêu đề cột')
-        kiem(chu_o(t, TL + ' [data-o="tl-ghi"]') == 'Trợ lý trả lời từ dữ liệu của bàn này. Chọn một câu gợi ý bên dưới, chưa gõ câu hỏi riêng được.',
+        kiem(chu_o(t, TL + ' h2') == 'Câu hỏi thường gặp', 'W-163, review C4: tiêu đề cột')
+        kiem(chu_o(t, TL + ' [data-o="tl-ghi"]') == 'Bấm một câu để xem trả lời, lấy từ dữ liệu của bàn này. Chưa gõ câu hỏi riêng được.',
              'FR-028: lời dưới tiêu đề: %r' % chu_o(t, TL + ' [data-o="tl-ghi"]'))
         kiem((chu_o(t, '[data-o="tl-nc"]') or '').startswith('Đang xem: HS-0001'), 'W-163: ngữ cảnh: %r' % chu_o(t, '[data-o="tl-nc"]'))
         for g in ('Hồ sơ này đang vướng ở đâu?', 'Bản nào đang có hiệu lực?', 'Soạn tin nhắc người duyệt', 'Tóm tắt hồ sơ này',
@@ -405,16 +405,23 @@ def test_W_028_W_163_W_172_W_231_tro_ly(t):
         bam(t, 'Tóm tắt hồ sơ này', '[data-o="tl-goi"]')
         kiem('Hồ sơ HS-0001' in (chu_o(t, '[data-o="tl-ds"]') or ''), 'W-171')
         bam(t, 'File nào chờ duyệt lâu nhất?', '[data-o="tl-goi"]')
-        kiem('HD_KhachA_PL01_2026-11-16.docx, vào ngăn 2_ChoDuyet' in (chu_o(t, '[data-o="tl-ds"]') or ''), 'W-172')
+        kiem('HD_KhachA_PL01_2026-11-16.docx, vào ngăn Chờ duyệt' in (chu_o(t, '[data-o="tl-ds"]') or ''), 'W-172')
         bam(t, 'Hôm nay tôi nên làm gì trước?', '[data-o="tl-goi"]')
         kiem('File chờ duyệt đã quá 3 ngày.' in (chu_o(t, '[data-o="tl-ds"]') or '') and tim_nut(t, 'Mở file trên Drive', '[data-o="tl-ds"]'), 'W-172: làm gì trước')
+        for g in ('Đặt tên file thế nào cho đúng?', 'File tôi vừa gửi đã tới máy chủ chưa?', 'Để hợp đồng ở thư mục nào?'):
+            kiem(tim_nut(t, g, '[data-o="tl-moi"]'), 'review C4: thiếu câu người mới "%s"' % g)
+        bam(t, 'Đặt tên file thế nào cho đúng?', '[data-o="tl-moi"]')
+        kiem('chỉ cần cho file trong Drive công ty; file gửi lên máy chủ thì không cần đặt tên.' in (chu_o(t, '[data-o="tl-ds"]') or '')
+             and tim_nut(t, 'Để file ở đâu', '[data-o="tl-ds"]'), 'review C4, N6: câu đặt tên file')
+        bam(t, 'Để hợp đồng ở thư mục nào?', '[data-o="tl-moi"]')
+        kiem('ngăn Chờ duyệt' in (chu_o(t, '[data-o="tl-ds"]') or ''), 'review C4: để hợp đồng ở đâu')
         bam(t, 'File nào chờ duyệt lâu nhất?', '[data-o="tl-goi"]')
         bam(t, 'Mở HS-0001', TL)
         kiem(t.tinh("location.hash") == '#man=ho-so', 'W-172: nút Mở <mã> mở hồ sơ')
         # W-231: trợ lý đang làm việc; trợ lý dừng thì có khung đã dừng ở đầu cột và nhãn "đã dừng" ở mục Trợ lý của thanh bên
         mo_tl(t)
         mau(t, "t.ho_so=HO;t.tac_nhan=[{ten:'claude-1',vai:'',nguon:'claude',viec:'Đang làm: Soạn báo giá'},{ten:'claude-2',vai:'',nguon:'claude',viec:'Đang chờ việc'}]")
-        co_trong(chu_o(t, '[data-o="tl-tt"]') or '', 'claude-1', 'và 1 trợ lý nữa', 'Đang làm “Soạn báo giá”')
+        co_trong(chu_o(t, '[data-o="tl-tt"]') or '', 'Trợ lý 1', 'và 1 trợ lý nữa', 'Đang làm “Soạn báo giá”')
         mau(t, "t.ho_so=HO;t.song=0")
         kiem('Trợ lý đã dừng' in (chu_o(t, '[data-o="tl-dung"]') or '') and tim_nut(t, 'Cách bật lại trợ lý', '[data-o="tl-dung"]'), 'khung Trợ lý đã dừng')
         kiem(t.tinh("document.querySelector('[data-dem=\"tro-ly\"]').textContent") == 'đã dừng', 'nhãn đã dừng ở thanh bên')

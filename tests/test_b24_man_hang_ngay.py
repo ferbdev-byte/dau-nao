@@ -370,7 +370,7 @@ def test_W_083_W_087_file_trong_ho_so(t):
     try:
         _mo_ho(t)
         ct = chu_o(t, '[data-o="ct-ho"]') or ''
-        co_trong(ct, 'File của tôi', 'HD_KhachA_PL01_2026-11-16.docx', 'Chờ duyệt', 'trong ngăn 2_ChoDuyet từ', 'đã 4 ngày', 'Mở trên Drive',
+        co_trong(ct, 'File của tôi', 'HD_KhachA_PL01_2026-11-16.docx', 'Chờ duyệt', 'trong ngăn Chờ duyệt từ', 'đã 4 ngày', 'Mở trên Drive',
                  'Soạn tin nhắc người duyệt', 'Gỡ khỏi hồ sơ', 'Muốn đổi trạng thái thì kéo file sang ngăn khác trên Drive.')
         bam(t, 'Mở trên Drive', '[data-o="ct-ho"]')
         kiem(goi(t, '/api/ho-so')[-1]['b'] == {'lenh': 'mo-drive', 'tep': 'f1'} and bao(t) == 'Đã mở file trong trình duyệt.', 'W-084: %r' % bao(t))
@@ -432,7 +432,7 @@ def test_W_091_W_094_gan_file(t):
         kiem(not t.tinh("document.querySelector('[data-o=\"gan\"]').open"), 'hồ sơ có file thì mục gập đóng')
         t.tinh("document.querySelector('[data-o=\"gan\"] summary').click()")
         g = chu_o(t, '[data-o="gan"]') or ''
-        co_trong(g, 'Gắn thêm file (3 file chưa vào hồ sơ nào)', 'HD_KhachA_PL02_2026-11-28', 'Ngăn 1_DangLam', 'Ngoài ba ngăn', 'Kệ đã duyệt, BaoGia')
+        co_trong(g, 'Gắn thêm file (3 file chưa vào hồ sơ nào)', 'HD_KhachA_PL02_2026-11-28', 'Ngăn Đang làm', 'Ngoài ba ngăn', 'Kệ đã duyệt, BaoGia')
         bam(t, 'Gắn', '[data-o="gan"]')
         kiem(goi(t, '/api/ho-so')[-1]['b'] == {'lenh': 'gan', 'hs': 'HS-0001', 'tep': 'f9'}, 'W-093: %r' % goi(t))
         kiem(bao(t) == 'Đã gắn vào hồ sơ HS-0001.', 'W-093: %r' % bao(t))
@@ -450,7 +450,7 @@ def test_W_095_W_097_doi_goi_y(t):
         _mo_ho(t)
         co_trong(man_chu(t, 'ho-so'), 'Dòng đời hồ sơ', 'Bạn mở hồ sơ.', 'Bạn gắn BaoGia_KhachB_2026-11-20.xlsx.')
         g = chu_o(t, '[data-o="goi-y"]') or ''
-        co_trong(g, 'HD_KhachA_PL02_2026-11-28.docx', 'trong ngăn 1_DangLam', 'có tên gần giống', 'Bàn Việc chỉ gợi ý, không tự gắn.',
+        co_trong(g, 'HD_KhachA_PL02_2026-11-28.docx', 'trong ngăn Đang làm', 'có tên gần giống', 'Bàn Việc chỉ gợi ý, không tự gắn.',
                  'File này có thuộc hồ sơ HS-0001 không?', 'Gắn vào hồ sơ', 'Không phải')
         bam(t, 'Không phải', '[data-o="goi-y"]')
         kiem(goi(t, '/api/ho-so')[-1]['b'] == {'lenh': 'bo-goi', 'hs': 'HS-0001', 'tep': 'f9'}, 'W-096: %r' % goi(t))
