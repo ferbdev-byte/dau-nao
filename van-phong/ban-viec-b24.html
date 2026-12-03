@@ -4837,16 +4837,19 @@ button.nguoi{border:0;background:transparent;border-radius:var(--bo);min-height:
     BV.gui.gom(e.dataTransfer).then(function (g) { guiDi(g[0], g[1]); });
   });
 
-  window.addEventListener('hashchange', function () { if (!sec.hidden) tai(); });
+  var coQuyen = false;            // bàn có quyền ke-toan (như ktBan của trang cũ): bàn khác không hỏi /api/ke-toan (máy chủ trả 403)
+  window.addEventListener('hashchange', function () { if (!sec.hidden && coQuyen) tai(); });
   BV.man['so-sach'] = function (s) {
     var t = (s && s.tram) || {}, loi = mayChu(t), n = $('kt-noi');
     n.hidden = !loi;
     if (loi) n.textContent = loi + ' File bạn bỏ vào vẫn nằm yên trong thư mục và tự về máy chủ khi nối được.' + (t.tuoi == null ? ' Mở mục Máy này để chỉ chỗ thư mục Chung.' : '');
-    var k = JSON.stringify([(t.khoa || {}).quyen, t.noi, t.tuoi == null]);      // quyền hay chỗ nối đổi: hỏi lại ngay
-    // màn mở: 15 giây một lần; màn ẩn: chỉ để đếm số của Việc của bàn, 60 giây một lần và chỉ khi lần trước là bàn kế toán
-    var han = sec.hidden ? (d0 ? 60000 : Infinity) : 15000;
-    if (k !== khoaTt || Date.now() - lucTai > han) tai();
+    coQuyen = ((t.khoa || {}).quyen || []).indexOf('ke-toan') >= 0;
+    // quyền hay tình trạng nối đổi: hỏi lại ngay. Chỉ lấy noi.tt: noi.luc đổi 15 giây một lần (tram/suc_khoe.py)
+    var k = JSON.stringify([coQuyen, (t.noi || {}).tt, t.tuoi == null]), doi = k !== khoaTt;
     khoaTt = k;
+    if (!coQuyen) { d0 = null; return; }
+    // màn mở: 15 giây một lần; màn ẩn: chỉ để đếm số của Việc của bàn (W-197), 60 giây một lần
+    if (doi || Date.now() - lucTai > (sec.hidden ? 60000 : 15000)) tai();
   };
   BV.soSach = { tai: tai, tha: function (files) { return guiDi([].map.call(files, function (f) { return { f: f, duong: '' }; })); } };
 })();
