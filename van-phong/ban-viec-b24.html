@@ -337,7 +337,7 @@ dialog.hop .hang{display:flex;gap:var(--k2);justify-content:flex-end;margin-top:
 [data-o="ban-do"]>*{flex:none}
 .bd-loi{color:var(--dna-loi);border:1px solid var(--dna-loi);border-radius:var(--bo);padding:var(--k2) var(--k3);margin-bottom:var(--k2)}
 .bd-san{position:relative;display:grid;grid-template-columns:minmax(0,260px) minmax(0,1fr) minmax(0,260px);grid-template-rows:minmax(0,1fr);
-  height:clamp(330px,calc(100vh - var(--cao-dau) - 300px),680px);margin:0 calc(-1 * var(--k2))}
+  height:clamp(480px,calc(100vh - var(--cao-dau) - 110px),680px);margin:0 calc(-1 * var(--k2))}
 .bd-ghi{grid-column:2;grid-row:1;align-self:end;justify-self:center;position:relative;z-index:1;font-size:14px;pointer-events:none;padding-bottom:var(--k1)}
 .bd-san>canvas{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
 .bd-cot{grid-row:1;position:relative;z-index:1;display:grid;align-content:safe center;gap:var(--k2);padding:var(--k2);min-height:0;overflow:hidden}
@@ -423,8 +423,6 @@ li.mo .bd-the{opacity:.7}
   .bd-ghi{display:none}
   .bd-duoi{grid-template-columns:minmax(0,1fr)}
 }
-/* băng báo sự cố đang hiện (kieu.css .su-co): bản đồ nhường đúng chỗ của băng, việc của bạn và nút Rút lại vẫn trong màn đầu ở 1366x690 */
-.giua:has(>.su-co:is([data-loai="mat"],[data-loai="chet"]):not([hidden])) .bd-san{height:clamp(280px,calc(100vh - var(--cao-dau) - 360px),680px)}
 /* ---------- Thư mục được chia sẻ M18 ---------- */
 .ctm-ds{display:grid;gap:var(--k2);grid-template-columns:repeat(auto-fill,minmax(220px,1fr));padding:0;list-style:none}
 .ctm-muc{display:grid;gap:2px;width:100%;padding:var(--k3);border-radius:var(--bo);border:1px solid var(--dna-vien2);background:var(--dna-the);color:var(--dna-chu);text-align:left}
@@ -559,7 +557,6 @@ details[data-o="gan"]{margin-top:var(--k3)}
 .can-ngay .viec>div>.phu{grid-column:2;grid-row:2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .can-ngay .viec>div>.phu~.phu{grid-column:2/4;grid-row:auto}           /* dòng phụ thêm (hồ sơ: tài liệu, chờ duyệt) mỗi dòng một hàng dưới */
 .can-ngay .viec>:last-child:not(div):not(.bieu){grid-column:3;grid-row:2}
-.cot-can:has(>[data-o="cho-gui"]:not([hidden])) .viec>div>b{display:block;white-space:nowrap;text-overflow:ellipsis}
 .hai-cot{display:flex;gap:var(--k4);align-items:flex-start;margin-bottom:var(--k4)}
 .hai-cot>.tu{flex:0 0 280px}
 .hai-cot>section:not(.tu){flex:1 1 0;min-width:0}
@@ -623,6 +620,7 @@ details[data-o="gan"]{margin-top:var(--k3)}
 .cau-ds{display:grid;gap:var(--k2)}
 .cau-ds .nut{justify-content:flex-start;text-align:left;white-space:normal;padding:var(--k2) var(--k3)}
 @media (max-width:1250px){.hom{grid-template-columns:minmax(0,1fr)}.hom-phai{position:static;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}}
+.hom-phai>[data-o="cho-gui"]{margin:0}
 /* ---------- Kho M09, Gửi file M10, File đã xoá M11 ---------- */
 .tim-kho{display:flex;gap:var(--k2);max-width:640px;margin-bottom:var(--k2)}
 .tim-kho .o-nhap{flex:1;min-width:0}
@@ -2709,7 +2707,8 @@ button.nguoi{border:0;background:transparent;border-radius:var(--bo);min-height:
   window.addEventListener('hashchange', function () {        // quay về Hôm nay từ màn của một nhóm: bản đồ thu từ nhóm đó ra toàn cảnh
     if (khoi.closest('[hidden]') || !zDen && !st.zoom) return;
     zDi = ''; zDen = 0; zT0 = null;
-    if (tinh() || zNhom < 0) { st.zoom = 0; zNhom = -1; } else zTu = st.zoom = 1;   // thu ra khi vòng chạy lại (khối hiện, IntersectionObserver gọi chay)
+    // thu ra khi vòng chạy lại (khối hiện, IntersectionObserver gọi chay); bản đồ ngoài màn (nằm dưới danh sách Hôm nay) thì về toàn cảnh ngay
+    if (tinh() || zNhom < 0 || !du) { st.zoom = 0; zNhom = -1; } else zTu = st.zoom = 1;
     if (!window.IntersectionObserver) chay();
   });
   san.addEventListener('pointermove', function (e) {
@@ -4428,9 +4427,9 @@ button.nguoi{border:0;background:transparent;border-radius:var(--bo);min-height:
   function veChoGui(t) {
     var h = t.hop_gui, c = $('cho-gui'), mat = (t.noi || {}).tt === 'mat';
     c.hidden = !h;
-    /* mất kết nối: thẻ Chờ gửi lên đầu cột Cần bạn làm trong màn đầu (Rút lại thấy ngay ở 1366x690, design-decision mục 8); nối lại thì về chỗ cũ.
-       Review UX N8 muốn thẻ không chen lên Cần bạn làm: hai điều này chờ chốt bố cục màn chính (danh sách hay bản đồ) */
-    var cho = document.querySelector(mat ? '[data-man="hom-nay"] .cot-can' : '[data-man="hom-nay"] .hai-cot');
+    /* mất kết nối: thẻ Chờ gửi lên đầu cột phải: Rút lại thấy ngay ở 1366x690 (design-decision mục 8) mà không đẩy Cần bạn làm xuống (review UX
+       N8, bố cục anh chốt: hai việc đầu trong màn đầu); nối lại thì thẻ về chỗ cũ cạnh File của tôi */
+    var cho = sec.querySelector(mat ? '.hom-phai' : '.hai-cot');
     if (mat && c.parentNode !== cho) cho.prepend(c); else if (!mat && c.parentNode !== cho) cho.appendChild(c);
     if (!h) return;
     var o = BV.lai($('cho-gui-ds'));

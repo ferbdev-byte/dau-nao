@@ -555,7 +555,8 @@
   window.addEventListener('hashchange', function () {        // quay về Hôm nay từ màn của một nhóm: bản đồ thu từ nhóm đó ra toàn cảnh
     if (khoi.closest('[hidden]') || !zDen && !st.zoom) return;
     zDi = ''; zDen = 0; zT0 = null;
-    if (tinh() || zNhom < 0) { st.zoom = 0; zNhom = -1; } else zTu = st.zoom = 1;   // thu ra khi vòng chạy lại (khối hiện, IntersectionObserver gọi chay)
+    // thu ra khi vòng chạy lại (khối hiện, IntersectionObserver gọi chay); bản đồ ngoài màn (nằm dưới danh sách Hôm nay) thì về toàn cảnh ngay
+    if (tinh() || zNhom < 0 || !du) { st.zoom = 0; zNhom = -1; } else zTu = st.zoom = 1;
     if (!window.IntersectionObserver) chay();
   });
   san.addEventListener('pointermove', function (e) {

@@ -176,9 +176,9 @@
   function veChoGui(t) {
     var h = t.hop_gui, c = $('cho-gui'), mat = (t.noi || {}).tt === 'mat';
     c.hidden = !h;
-    /* mất kết nối: thẻ Chờ gửi lên đầu cột Cần bạn làm trong màn đầu (Rút lại thấy ngay ở 1366x690, design-decision mục 8); nối lại thì về chỗ cũ.
-       Review UX N8 muốn thẻ không chen lên Cần bạn làm: hai điều này chờ chốt bố cục màn chính (danh sách hay bản đồ) */
-    var cho = document.querySelector(mat ? '[data-man="hom-nay"] .cot-can' : '[data-man="hom-nay"] .hai-cot');
+    /* mất kết nối: thẻ Chờ gửi lên đầu cột phải: Rút lại thấy ngay ở 1366x690 (design-decision mục 8) mà không đẩy Cần bạn làm xuống (review UX
+       N8, bố cục anh chốt: hai việc đầu trong màn đầu); nối lại thì thẻ về chỗ cũ cạnh File của tôi */
+    var cho = sec.querySelector(mat ? '.hom-phai' : '.hai-cot');
     if (mat && c.parentNode !== cho) cho.prepend(c); else if (!mat && c.parentNode !== cho) cho.appendChild(c);
     if (!h) return;
     var o = BV.lai($('cho-gui-ds'));

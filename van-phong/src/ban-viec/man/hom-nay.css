@@ -20,7 +20,6 @@
 .can-ngay .viec>div>.phu{grid-column:2;grid-row:2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .can-ngay .viec>div>.phu~.phu{grid-column:2/4;grid-row:auto}           /* dòng phụ thêm (hồ sơ: tài liệu, chờ duyệt) mỗi dòng một hàng dưới */
 .can-ngay .viec>:last-child:not(div):not(.bieu){grid-column:3;grid-row:2}
-.cot-can:has(>[data-o="cho-gui"]:not([hidden])) .viec>div>b{display:block;white-space:nowrap;text-overflow:ellipsis}
 .hai-cot{display:flex;gap:var(--k4);align-items:flex-start;margin-bottom:var(--k4)}
 .hai-cot>.tu{flex:0 0 280px}
 .hai-cot>section:not(.tu){flex:1 1 0;min-width:0}
@@ -84,3 +83,4 @@
 .cau-ds{display:grid;gap:var(--k2)}
 .cau-ds .nut{justify-content:flex-start;text-align:left;white-space:normal;padding:var(--k2) var(--k3)}
 @media (max-width:1250px){.hom{grid-template-columns:minmax(0,1fr)}.hom-phai{position:static;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}}
+.hom-phai>[data-o="cho-gui"]{margin:0}
