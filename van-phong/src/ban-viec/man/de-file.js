@@ -31,7 +31,7 @@
   ol.appendChild(li);
   ol.appendChild(el('li', null, 'Chỉ file trong 02_BaoCao_DaDuyet mới là bản đã duyệt, do người duyệt tạo bản sao vào. Bàn Việc chỉ ghi ngày duyệt, không kết luận bản nào đang có hiệu lực.'));
   ba.appendChild(ol);
-  var hs = el('a', ['nut', 'nho'], 'Hồ sơ của tôi');   // tên nút là tên màn (review N3)
+  var hs = el('a', ['nut', 'nho'], 'Giấy tờ của tôi');   // tên nút là tên màn (review N3)
   hs.href = '#man=ho-so';
   ba.appendChild(hs);
   document.querySelector('main.giua').appendChild(sec);

@@ -289,12 +289,6 @@ dialog.hop .hang{display:flex;gap:var(--k2);justify-content:flex-end;margin-top:
 [data-man]:not([data-man="hom-nay"],[data-man="khoa"],[data-man="tro-ly"]) .chao h1{font-size:17px;font-weight:700;line-height:1.2;letter-spacing:.01em;
   padding:5px 8px;border:1.5px solid var(--dna-chu);border-radius:3px;color:var(--dna-chu);overflow-wrap:anywhere;outline:none}
 [data-man]:not([data-man="hom-nay"],[data-man="khoa"],[data-man="tro-ly"]) .chao small{font-size:14px}
-/* nút về bản đồ: viên thuốc viền mờ như "← Bản đồ" của Host */
-.ve-ban-do{display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:0 14px 0 10px;border:1px solid var(--dna-vien2);border-radius:999px;
-  color:var(--dna-chu);font-size:14px;font-weight:600;text-decoration:none;flex:none;transition:background-color var(--t-nhanh) var(--ra),border-color var(--t-nhanh) var(--ra)}
-.ve-ban-do svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-@media (hover:hover){.ve-ban-do:hover{background:var(--dna-the2);border-color:var(--dna-chu2)}}
-[data-man="ho-so"] .dau-ho .ve-ban-do{align-self:center}
 /* thẻ: nền than trung tính như thẻ Host (không pha cam), tiêu đề thẻ thành nhãn */
 [data-man]:not([data-man="hom-nay"],[data-man="khoa"],[data-man="tro-ly"]) .the{background:var(--dna-the);border-color:var(--dna-vien);border-radius:var(--dna-r)}
 [data-man]:not([data-man="hom-nay"],[data-man="khoa"],[data-man="tro-ly"]) .the>h2,
@@ -1830,31 +1824,19 @@ button.nguoi{border:0;background:transparent;border-radius:var(--bo);min-height:
 })();
 </script>
 <script>
-/* Màn con của Bàn Việc (B24-UX3B): khuôn màn Host đã duyệt (B38-3) cho mọi màn mở từ bản đồ. Kiểu ở man/_man-con.css.
-   1. Đầu mỗi màn con có nút "← Hôm nay" (liên kết #man=hom-nay, như Esc; tên nút là tên màn, review N3) đứng trước tên màn.
+/* Màn con của Bàn Việc (B24-UX3B): khuôn màn Host đã duyệt (B38-3) cho mọi màn mở từ cột lối đi hay bản đồ. Kiểu ở man/_man-con.css.
+   1. Không có nút quay về riêng: cột lối đi bên trái luôn hiện (bố cục anh chốt 03/12), Esc vẫn về Hôm nay.
    2. Mở một màn: một tấm mờ bay từ nút vừa bấm (nút bản đồ, mục menu) tới vùng màn rồi tan, như khung phủ phóng ra của Host. Tấm nằm riêng,
       không đụng nội dung màn: chỗ bấm không xê dịch, chữ đọc được ngay. Xin bớt chuyển động hay máy yếu (data-giam, data-khong3d): không bay. */
 (function () {
   'use strict';
   var BV = window.BV, goc = document.documentElement;
   var KHONG = { 'hom-nay': 1, khoa: 1, 'tro-ly': 1 };
-  var MUI = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>';
-
   var LEN = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>';
 
   function gan() {
     [].forEach.call(document.querySelectorAll('label.tha'), function (o) {   // ô thả file (Gửi file, Sổ sách): hình tải lên trên chữ
       if (!o.querySelector('svg')) o.insertAdjacentHTML('afterbegin', LEN);
-    });
-    [].forEach.call(document.querySelectorAll('section[data-man]'), function (sec) {
-      if (KHONG[sec.dataset.man] || sec.querySelector('.ve-ban-do')) return;
-      [].forEach.call(sec.querySelectorAll('.chao,.dau-ho'), function (dau) {
-        var a = BV.el('a', 've-ban-do');
-        a.href = '#man=hom-nay';
-        a.innerHTML = MUI;
-        a.appendChild(document.createTextNode('Hôm nay'));
-        dau.insertBefore(a, dau.firstChild);
-      });
     });
   }
 
@@ -3613,7 +3595,7 @@ button.nguoi{border:0;background:transparent;border-radius:var(--bo);min-height:
   ol.appendChild(li);
   ol.appendChild(el('li', null, 'Chỉ file trong 02_BaoCao_DaDuyet mới là bản đã duyệt, do người duyệt tạo bản sao vào. Bàn Việc chỉ ghi ngày duyệt, không kết luận bản nào đang có hiệu lực.'));
   ba.appendChild(ol);
-  var hs = el('a', ['nut', 'nho'], 'Hồ sơ của tôi');   // tên nút là tên màn (review N3)
+  var hs = el('a', ['nut', 'nho'], 'Giấy tờ của tôi');   // tên nút là tên màn (review N3)
   hs.href = '#man=ho-so';
   ba.appendChild(hs);
   document.querySelector('main.giua').appendChild(sec);
@@ -3821,7 +3803,7 @@ button.nguoi{border:0;background:transparent;border-radius:var(--bo);min-height:
   sec.setAttribute('aria-labelledby', 'bv-t-gc');
   sec.hidden = true;
   sec.innerHTML = '<div class="chao"><h1 id="bv-t-gc" tabindex="-1"></h1></div><div class="gc-ds"></div><div class="hang"></div>';
-  sec.querySelector('h1').textContent = 'Gặp chuyện thì làm gì';
+  sec.querySelector('h1').textContent = 'Trợ giúp';   // tên mục ở cột lối đi (review N3)
   var xoaNham = null;
   NHOM.forEach(function (n) {
     var d = el('details', ['the', 'nhom']), s = el('summary');
@@ -4181,7 +4163,7 @@ button.nguoi{border:0;background:transparent;border-radius:var(--bo);min-height:
     '<div class="doi"><h2></h2><ol data-o="doi"></ol></div></aside></div>' +
     '<div class="the goi-y" data-o="goi-y" hidden></div></div>';
   var $ = function (o) { return sec.querySelector('[data-o="' + o + '"]'); };
-  $('ds-panel').querySelector('h1').textContent = 'Hồ sơ của tôi';
+  $('ds-panel').querySelector('h1').textContent = 'Giấy tờ của tôi';   // tên mục ở cột lối đi (review N3)
   $('ds-gioi').textContent = 'Mỗi hồ sơ có mã riêng và do bạn mở. Bàn Việc không tự gộp file theo tên đối tác: file chỉ vào hồ sơ khi bạn gắn.';
   var form = $('hs-moi');
   form.querySelector('h2').textContent = 'Mở hồ sơ mới';
@@ -4684,7 +4666,7 @@ button.nguoi{border:0;background:transparent;border-radius:var(--bo);min-height:
     '<section class="the" data-o="kho-nhan"></section>';
   var $ = function (o) { return sec.querySelector('[data-o="' + o + '"]'); };
   var form = $('kho-f'), o = form.querySelector('input'), nut = form.querySelector('button');
-  sec.querySelector('h1').textContent = 'Tìm trong kho công ty';
+  sec.querySelector('h1').textContent = 'Tài liệu đã duyệt';   // tên mục ở cột lối đi (review N3)
   $('kho-dan').textContent = 'Máy chủ tìm trong những tài liệu bàn của bạn được xem. Gõ tên khách, số hợp đồng, tên file, hoặc dán link Google Drive.';
   o.placeholder = 'Ví dụ: hợp đồng khách A tháng 11';
   o.setAttribute('aria-label', 'Tài liệu cần tìm trong kho công ty');
@@ -5853,7 +5835,7 @@ button.nguoi{border:0;background:transparent;border-radius:var(--bo);min-height:
     nut.setAttribute('aria-label', b ? 'Thu gọn trợ lý' : 'Mở rộng trợ lý');
     if (b) { khoaNc = ''; ve(BV.ui.s); if (tieuDiem) sec.querySelector('h2').focus(); }
   }
-  BV.tl = { mo: mo, cau: function () { return GOI.ds.slice(); } };   // câu chung: thẻ Câu hỏi thường gặp ở Hôm nay đọc
+  BV.tl = { mo: mo, cau: function () { return GOI.ds.concat(GOI.moi); } };   // câu chung và câu người mới (review C4): thẻ Câu hỏi thường gặp ở Hôm nay đọc
   nut.addEventListener('click', function () { mo(!rong(), false); });
   /* Esc thu cột khi không còn gì nổi hơn đang mở (hộp hỏi, bảng chuông, bảng tên, kết quả tìm, màn Claude): bắt ở pha capture để biết trạng
      thái trước khi các bảng đó tự đóng. */

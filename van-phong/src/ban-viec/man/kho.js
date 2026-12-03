@@ -15,7 +15,7 @@
     '<section class="the" data-o="kho-nhan"></section>';
   var $ = function (o) { return sec.querySelector('[data-o="' + o + '"]'); };
   var form = $('kho-f'), o = form.querySelector('input'), nut = form.querySelector('button');
-  sec.querySelector('h1').textContent = 'Tìm trong kho công ty';
+  sec.querySelector('h1').textContent = 'Tài liệu đã duyệt';   // tên mục ở cột lối đi (review N3)
   $('kho-dan').textContent = 'Máy chủ tìm trong những tài liệu bàn của bạn được xem. Gõ tên khách, số hợp đồng, tên file, hoặc dán link Google Drive.';
   o.placeholder = 'Ví dụ: hợp đồng khách A tháng 11';
   o.setAttribute('aria-label', 'Tài liệu cần tìm trong kho công ty');

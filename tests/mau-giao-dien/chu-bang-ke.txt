@@ -1,18 +1,4 @@
 # goc 2169f3f4caa33112297e5971ba597ea7746db90e
-Báo sự cố
-Cứ làm việc bình thường, không cần bấm gì.
-Quá 30 phút chưa nối lại: kiểm tra mạng của máy này.
-Mạng vẫn có mà chưa nối: báo người điều hành.
-Đang hỏi máy chủ.
-Bàn Việc trên máy này không trả lời.
-Đóng cửa sổ này rồi mở lại Bàn Việc.
-Vẫn vậy: khởi động lại máy, rồi báo người điều hành.
-file sẽ tự gửi khi nối lại.
-Máy chủ không có lời nhắc mới. Cần bạn làm còn
-việc ở màn Hôm nay.
-Trợ lý đang làm giúp bạn
-Đang chờ gửi
-Đã lấy về máy này
 Màn mới
 Kiểm
 Phủ B25
@@ -1845,6 +1831,31 @@ Bản đã duyệt do người duyệt chép vào kệ đã duyệt, nhóm Hợp
 Vừa xong
 Đang chờ tới lượt
 Trợ lý đang làm
+Lối đi chính
+Giấy tờ của tôi
+Tài liệu đã duyệt
+Trợ giúp
+Ít dùng
+Thả phiếu cân, hoá đơn, hợp đồng vào đây
+Thả nhiều file một lúc được. File trong Drive công ty thì đặt tên theo mẫu; file thả vào đây thì không cần.
+Chọn file
+Xem bản đồ
+file đang gửi
+Báo sự cố
+Cứ làm việc bình thường, không cần bấm gì.
+Quá 30 phút chưa nối lại: kiểm tra mạng của máy này.
+Mạng vẫn có mà chưa nối: báo người điều hành.
+Đang hỏi máy chủ.
+Bàn Việc trên máy này không trả lời.
+Đóng cửa sổ này rồi mở lại Bàn Việc.
+Vẫn vậy: khởi động lại máy, rồi báo người điều hành.
+file sẽ tự gửi khi nối lại.
+Máy chủ không có lời nhắc mới. Cần bạn làm còn
+việc ở màn Hôm nay.
+Trợ lý đang làm giúp bạn
+Đang chờ gửi
+Đã lấy về máy này
+Đang hỏi máy chủ
 Điểm tốt phải giữ
 trước
 hội ý

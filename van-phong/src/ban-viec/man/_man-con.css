@@ -7,12 +7,6 @@
 [data-man]:not([data-man="hom-nay"],[data-man="khoa"],[data-man="tro-ly"]) .chao h1{font-size:17px;font-weight:700;line-height:1.2;letter-spacing:.01em;
   padding:5px 8px;border:1.5px solid var(--dna-chu);border-radius:3px;color:var(--dna-chu);overflow-wrap:anywhere;outline:none}
 [data-man]:not([data-man="hom-nay"],[data-man="khoa"],[data-man="tro-ly"]) .chao small{font-size:14px}
-/* nút về bản đồ: viên thuốc viền mờ như "← Bản đồ" của Host */
-.ve-ban-do{display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:0 14px 0 10px;border:1px solid var(--dna-vien2);border-radius:999px;
-  color:var(--dna-chu);font-size:14px;font-weight:600;text-decoration:none;flex:none;transition:background-color var(--t-nhanh) var(--ra),border-color var(--t-nhanh) var(--ra)}
-.ve-ban-do svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-@media (hover:hover){.ve-ban-do:hover{background:var(--dna-the2);border-color:var(--dna-chu2)}}
-[data-man="ho-so"] .dau-ho .ve-ban-do{align-self:center}
 /* thẻ: nền than trung tính như thẻ Host (không pha cam), tiêu đề thẻ thành nhãn */
 [data-man]:not([data-man="hom-nay"],[data-man="khoa"],[data-man="tro-ly"]) .the{background:var(--dna-the);border-color:var(--dna-vien);border-radius:var(--dna-r)}
 [data-man]:not([data-man="hom-nay"],[data-man="khoa"],[data-man="tro-ly"]) .the>h2,

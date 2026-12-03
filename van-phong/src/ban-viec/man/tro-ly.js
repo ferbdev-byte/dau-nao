@@ -35,7 +35,7 @@
     nut.setAttribute('aria-label', b ? 'Thu gọn trợ lý' : 'Mở rộng trợ lý');
     if (b) { khoaNc = ''; ve(BV.ui.s); if (tieuDiem) sec.querySelector('h2').focus(); }
   }
-  BV.tl = { mo: mo, cau: function () { return GOI.ds.slice(); } };   // câu chung: thẻ Câu hỏi thường gặp ở Hôm nay đọc
+  BV.tl = { mo: mo, cau: function () { return GOI.ds.concat(GOI.moi); } };   // câu chung và câu người mới (review C4): thẻ Câu hỏi thường gặp ở Hôm nay đọc
   nut.addEventListener('click', function () { mo(!rong(), false); });
   /* Esc thu cột khi không còn gì nổi hơn đang mở (hộp hỏi, bảng chuông, bảng tên, kết quả tìm, màn Claude): bắt ở pha capture để biết trạng
      thái trước khi các bảng đó tự đóng. */
