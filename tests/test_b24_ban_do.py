@@ -617,6 +617,13 @@ class B24BanDoLuot3(unittest.TestCase):
                   return b.height&&b.top>=k.top-0.5&&b.bottom<=k.bottom+0.5&&b.bottom<=innerHeight})
                   .length})(document.querySelector('[data-o="ds-viec"]'))""")
                 kiem(tron >= 1, '1366x%d%s: Cần bạn làm không còn dòng nào thấy trọn' % (h, ' mất máy chủ' if 'mat' in sua else ''))
+                # review delta B24-DNA 2, NÊN SỬA 1: tên việc không bị cắt còn chừng 12 ký tự: lúc thường tên xuống tối đa hai dòng, tên mẫu (như
+                # "Hợp đồng khách A HS-0001") thấy đủ; lúc mất máy chủ mới ép một dòng. Lúc nào cũng có title mang tên đủ.
+                ten = t.tinh("""[].map.call(document.querySelectorAll('[data-o="ds-viec"]>li.viec>div>b'),function(b){
+                  return [b.textContent,b.title===b.textContent,b.scrollHeight<=b.clientHeight+1&&b.scrollWidth<=b.clientWidth+1]})""")
+                kiem(ten and all(x[1] for x in ten), '1366x%d: tên việc thiếu title đủ chữ: %r' % (h, [x[0] for x in ten if not x[1]]))
+                if 'mat' not in sua:
+                    kiem(all(x[2] for x in ten), '1366x%d: tên việc bị cắt: %r' % (h, [x[0] for x in ten if not x[2]]))
                 # mọi thẻ nhóm trên bản đồ nằm trọn trong cột của nó: không thẻ nào bị cắt mép (thẻ "Đã lấy về" cuối cột trái, ảnh b24-ux-0)
                 cat = t.tinh("""[].concat.apply([],[].map.call(document.querySelectorAll('.bd-cot'),function(c){var k=c.getBoundingClientRect();
                   return [].filter.call(c.querySelectorAll('.bd-the'),function(e){var b=e.getBoundingClientRect();return b.height&&(b.top<k.top-0.5||b.bottom>k.bottom+0.5)})
