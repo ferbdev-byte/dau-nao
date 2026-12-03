@@ -89,11 +89,16 @@
   };
 
   /* ---------- mở màn theo #man= ---------- */
-  var nav = $('moi-man');   // danh sách mọi màn: bảng lệnh Ctrl K đọc hết, menu tài khoản chỉ hiện mục ít dùng; màn chính là bản đồ của bàn
+  var nav = $('moi-man');   // danh sách mọi màn: bảng lệnh Ctrl K đọc hết, menu tài khoản chỉ hiện mục ít dùng
+  /* cột lối đi bên trái (anh chốt bố cục theo review UX, N1): năm mục chính và nhóm Ít dùng, luôn thấy. Cùng quy tắc ẩn (màn có trên nhánh,
+     quyền data-chi) và cùng dấu mục đang mở với danh sách màn. "Bản đồ của bàn" là một cách xem của Hôm nay: mở Hôm nay rồi cuộn tới bản đồ. */
+  var ben = $('ben'), LOI = '[data-o="moi-man"] a[data-den],[data-o="ben"] a[data-den]';
   var manDang = '';
   function mo(ten, doiTieuDiem) {
     var khoa = goc.dataset.khoa !== undefined;      // chưa đăng nhập: chỉ có màn khoá; đã vào thì không mở được màn khoá
     ten = khoa ? 'khoa' : ten || manTrenDuong();
+    var banDo = ten === 'ban-do';
+    if (banDo) ten = 'hom-nay';
     if (!khoa && ten === 'khoa') ten = 'hom-nay';
     if (!khoa && BV.tl) {          // cột Trợ lý (M14) nằm cạnh màn đang mở: mục Trợ lý mở rộng cột, chọn mục khác thì thu lại
       if (ten === 'tro-ly') { BV.tl.mo(true, doiTieuDiem); ten = manDang || 'hom-nay'; doiTieuDiem = false; } else if (doiTieuDiem) BV.tl.mo(false);
@@ -101,12 +106,13 @@
     var sec = document.querySelector('[data-man="' + ten + '"]') || document.querySelector('[data-man="hom-nay"]');
     ten = sec.dataset.man;
     [].forEach.call(document.querySelectorAll('[data-man]'), function (m) { if (m.dataset.man !== 'tro-ly') m.hidden = m !== sec; });
-    [].forEach.call(nav.querySelectorAll('a[data-den]'), function (a) {
-      if (a.dataset.den === ten && !a.hidden) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+    [].forEach.call(document.querySelectorAll(LOI), function (a) {
+      if (a.dataset.den === (banDo ? 'ban-do' : ten) && !a.hidden) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
     });
     var h = [].find.call(sec.querySelectorAll('h1'), function (x) { return !x.closest('[hidden]'); });
     $('ten-man').textContent = h ? h.textContent : '';
     if (doiTieuDiem && h) h.focus();
+    if (banDo && doiTieuDiem) document.querySelector('[data-o="ban-do"]').scrollIntoView({ block: 'start' });
     if (ten !== manDang && BV.canh && BV.canh.datMan) BV.canh.datMan(ten);
     manDang = ten;
   }
@@ -133,9 +139,11 @@
     if (document.querySelector('dialog[open],.noi.mo,.kq-tim:not([hidden])') || e.target.closest && e.target.closest('input,textarea,select,[contenteditable]')) return;
     location.hash = '#man=hom-nay';
   });
-  nav.addEventListener('click', function (e) {
-    var a = e.target.closest('a[data-den]');
-    if (a && a.getAttribute('href') === location.hash) mo(manTrenDuong(), true);   // bấm lại mục đang mở: không có hashchange
+  [nav, ben].forEach(function (n) {
+    n.addEventListener('click', function (e) {
+      var a = e.target.closest('a[data-den]');
+      if (a && a.getAttribute('href') === location.hash) mo(manTrenDuong(), true);   // bấm lại mục đang mở: không có hashchange
+    });
   });
   /* ---------- bảng chuông (menu tài khoản ở man/nguoi-dung.js) ---------- */
   function bangNoi(nut, bang) {
@@ -186,12 +194,21 @@
     var ol = $('sc-lam');
     if (ol.textContent !== c[1].join('')) BV.lai.apply(null, [ol].concat(c[1].map(function (x) { return BV.el('li', null, x); })));
   }
+  /* một viên trạng thái trên thanh trên (anh chốt theo review UX): máy chủ và số file đang gửi; có sự cố thì băng báo ở trên nói rõ */
+  var VIEN = { noi: ['Đã nối máy chủ', 'tot'], mat: ['Mất kết nối máy chủ', 'loi'], tam: ['Máy chủ đang khởi động lại', 'canh'], chet: ['Bàn Việc không trả lời', 'loi'] };
+  function vien(loai, cho) {
+    var v = VIEN[loai] || ['Đang hỏi máy chủ', 'canh'];
+    dat('tt-chu', v[0] + (cho && loai === 'noi' ? ' · ' + cho + ' file đang gửi' : ''));
+    $('tt-cham').className = 'cham ' + v[1];
+  }
+  /* số trên mục của danh sách màn và cột lối đi: mọi chỗ cùng một số */
+  BV.dem = function (k, so) { [].forEach.call(document.querySelectorAll('[data-dem="' + k + '"]'), function (e) { e.textContent = so; }); };
   var hai = function (n) { return (n < 10 ? '0' : '') + n; };
   var dat = function (o, chu) { var e = $(o); if (e.textContent !== chu) e.textContent = chu; return e; };
   var khoaVe = '';
   /* lượt 3 mục 8: màn chưa có trên nhánh (B24-4/5/6 khai sau bằng BV.khai hay khối [data-man]) thì chưa có nút tới nó, không đưa về Hôm nay giả.
      Mục menu và nút (Hỏi trợ lý, Mở việc, Xem việc) ẩn; thẻ, chip vẫn hiện số thật nhưng không là liên kết. Khối màn vào nhánh thì tự hiện lại. */
-  BV.coMan = function (m) { return !!document.querySelector('[data-man="' + m + '"]'); };
+  BV.coMan = function (m) { return !!document.querySelector(m === 'ban-do' ? '[data-o="ban-do"]' : '[data-man="' + m + '"]'); };
   /* một quy tắc quyền cho mục menu và nút bản đồ (data-chi, BV.khai chi): bàn này có được thấy màn đó không */
   BV.duoc = function (chi, t) {
     var keToan = ((t.khoa && t.khoa.quyen) || []).indexOf('ke-toan') >= 0;
@@ -199,9 +216,9 @@
       : chi === 'duyet' ? !!t.duyet : !!(t.an_giang && t.an_giang.duoc));
   };
   function locMan(t) {
-    [].forEach.call(nav.querySelectorAll('a[data-den]'), function (a) { a.hidden = !BV.coMan(a.getAttribute('href').slice(5)) || !BV.duoc(a.dataset.chi, t); });
+    [].forEach.call(document.querySelectorAll(LOI), function (a) { a.hidden = !BV.coMan(a.getAttribute('href').slice(5)) || !BV.duoc(a.dataset.chi, t); });
     [].forEach.call(document.querySelectorAll('a[href^="#man="],a[data-cho-man]'), function (a) {
-      if (nav.contains(a)) return;
+      if (nav.contains(a) || ben.contains(a)) return;
       var h = a.getAttribute('href'), m = h ? h.slice(5) : a.dataset.choMan, co = BV.coMan(m);
       if (a.classList.contains('nut')) a.hidden = !co;
       else if (!co && h) { a.dataset.choMan = m; a.removeAttribute('href'); }
@@ -249,8 +266,9 @@
     dat('may-chu-luc', luc ? (noi.tt === 'mat' ? 'Máy chủ ghi lần cuối lúc ' : 'Máy chủ ghi lúc ') + hai(dl.getHours()) + ':' + hai(dl.getMinutes()) + ' ' +
       (dl.toDateString() === hom.toDateString() ? 'hôm nay' : hai(dl.getDate()) + '/' + hai(dl.getMonth() + 1)) : '').hidden = !luc;
 
-    nav.querySelector('[data-dem="viec-giao"]').textContent = soViec ? String(soViec) : '';   // viec-ban: so-sach.js đặt theo sổ kế toán (W-197)
-    nav.querySelector('[data-dem="may"]').textContent = noi.tt !== 'noi' || (t.van_de || []).length ? '!' : '';
+    BV.dem('viec-giao', soViec ? String(soViec) : '');   // viec-ban: so-sach.js đặt theo sổ kế toán (W-197)
+    BV.dem('may', noi.tt !== 'noi' || (t.van_de || []).length ? '!' : '');
+    vien(vang, BV.so(t).choGui);
 
     mo(manDang || manTrenDuong(), false);
   }
@@ -272,6 +290,7 @@
       $('cham-may-chu').className = 'cham loi';
       $('may-chu-yen').hidden = true;
       suCo('chet', 0);
+      vien('chet', 0);
       khoaVe = '';
     });
     return taiMoi;
