@@ -520,8 +520,10 @@
     var t = (s && s.tram) || {}, x = BV.hs.H(), ds = gom(t, x), so = tong(t, ds), nk = nhatKy(t);
     so.choGui = BV.so(t).choGui;
     var keToan = ((t.khoa && t.khoa.quyen) || []).indexOf('ke-toan') >= 0;
+    // bàn kế toán: nút "Việc của bàn" cùng nguồn với mục menu cùng tên (W-197, so-sach.js đặt BV.viecBan từ /api/ke-toan)
+    if (keToan) { var vb = BV.viecBan || { so: 0, ds: [] }; ds.viec = vb.ds; so.viec = vb.so; }
     // việc đang chờ bạn của từng nhóm (nút nhấp nháy nhẹ): file chờ gửi, việc chờ hay đang làm, file Drive cần sửa
-    var can = { gui: so.choGui, viec: so.mo, drive: x.nhac.length };
+    var can = { gui: so.choGui, viec: keToan ? so.viec : so.mo, drive: x.nhac.length };
     /* khu do màn khác khai (BV.khai, noi 'ban-do') theo quyền: số và tên việc thật lấy từ dem(t) của màn đó */
     var khu = (BV.khu || []).filter(function (k) { return k.noi === 'ban-do' && BV.duoc(k.chi, t) && BV.coMan(k.man); }).map(function (k) {
       var d = {};
