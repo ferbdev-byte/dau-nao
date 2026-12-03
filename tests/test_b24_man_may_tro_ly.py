@@ -127,9 +127,23 @@ def test_W_139_W_143_W_277_W_280_W_336_dau_may_nay(t):
 
 
 def test_W_141_khong_ro_mat_mang(t):
-    """Ca "Không rõ" của trạng thái máy chủ (chưa hỏi được đường đồng bộ, bản trạng thái cũ quá năm phút) vẫn có câu file vẫn nằm trên máy này."""
+    """Ca "Không rõ" của trạng thái máy chủ (chưa hỏi được đường đồng bộ, bản trạng thái cũ quá năm phút) vẫn có câu file vẫn nằm trên máy này.
+    B24-7b: một nguồn trạng thái máy chủ (BV.mayChu) cho thanh trên, băng báo, dấu ở Máy này và thẻ Máy chủ: bàn chỉ dùng Drive hay Syncthing
+    tắt (noi.tt rỗng) mà bản trạng thái máy chủ còn mới thì mọi chỗ cùng nói đã nối; mất máy chủ thật thì mọi chỗ cùng báo mất."""
     try:
+        for sua, mc, vien, bao, the in (("t.noi={};t.tuoi=30;t.van_de=[]", 'Máy chủ: đang nối', 'Đã nối máy chủ', False, 'Đã kết nối'),
+                                         ("t.noi={tt:'mat',lien_lac:N-600};t.tuoi=30", 'Máy chủ: mất kết nối', 'Mất kết nối máy chủ', True, 'Mất kết nối')):
+            mau(t, sua)
+            t.man('hom-nay')
+            kiem(chu(t, 'may-chu') == mc and (chu(t, 'tt-chu') or '').startswith(vien), '%s: thanh trên %r / %r' % (sua, chu(t, 'may-chu'), chu(t, 'tt-chu')))
+            kiem(hien(t, '[data-o="su-co"]') == bao and hien(t, '[data-o="may-chu-yen"]') == bao, '%s: băng báo phải %s' % (sua, 'hiện' if bao else 'ẩn'))
+            kiem(bool((chu_o(t, '[data-dem="may"]') or '').strip()) == bao, '%s: dấu ở Máy này %r' % (sua, chu_o(t, '[data-dem="may"]')))
+            t.man('may-nay')
+            so = chu_o(t, '[data-o="may-so"]') or ''
+            kiem(so.startswith('Máy chủ ' + the), '%s: thẻ Máy chủ ở Máy này %r' % (sua, so))
         mau(t, "t.noi={};t.tuoi=900")
+        cau = hien(t, '[data-o="may-chu-yen"]') and 'file vẫn nằm trên máy này' in (chu(t, 'may-chu-yen') or '').lower()
+        kiem(chu(t, 'may-chu') == 'Máy chủ: không rõ' and cau, 'W-228: không rõ thật (bản cũ quá năm phút): %r, câu %r' % (chu(t, 'may-chu'), cau))
         t.man('may-nay')
         so = chu_o(t, '[data-o="may-so"]') or ''
         kiem('Không rõ' in so, 'W-141: ô Máy chủ "Không rõ": %r' % so)
