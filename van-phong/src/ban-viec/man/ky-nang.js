@@ -38,22 +38,40 @@ async function gom(ds){let cap=[],ten='';
   if(tong>TRAN)throw new Error('Kỹ năng này dài quá (hơn 300 KB chữ). Bỏ bớt tệp không cần rồi thử lại.');
   ten=HM.bv.kd(dau.replace(/\/$/,'').split('/').pop()||ten).replace(/ /g,'-').slice(0,40)||'ky-nang';
   return{ten,tep}}
+/* bản đồ nhỏ đầu màn, cùng bộ vẽ và cùng cảnh với trang chính: lõi là trợ lý, ba vòng là ba nguồn kỹ năng (số trong vòng là số kỹ năng),
+   mỗi kỹ năng một tia (xanh: đang bật). Cài hay bật thêm một kỹ năng thì một loạt hạt chạy từ vòng đó về trợ lý. */
+const KB={W:660,H:320,CX:330,CY:150},VT=[['cong-ty',130,110,'CÔNG TY'],['vai',530,110,'THEO VIỆC'],['toi',330,262,'CỦA TÔI']];
 HM.dangKy({ten:'ky-nang',nhan:'Kỹ năng của trợ lý',them:true,thu:30,
-  mount(goc,api){let the='dang';
+  mount(goc,api){let the='dang',truoc=null;
+    const B={pos:VT.map(v=>[v[1],v[2]]),nut:[],tia:[],lech:[],loe:{},tieu:-1,muc:(navigator.hardwareConcurrency||4)<=2?1:3,chu:[],ban:[]};
+    const vt=i=>i<0?{x:KB.CX,y:KB.CY+38}:{x:VT[i][1],y:VT[i][2]+30};
     goc.innerHTML='<div class="bv-cot m-kn"><p class="bv-phu">Kỹ năng là lời dặn để trợ lý làm tốt một loại việc, ví dụ soạn báo giá.</p>'
+      +'<div id="kn-canh" hidden><div class="bd m-kn-bd"><div class="bd-sao-o"><div class="bd-zoom"><canvas class="bd-hat" aria-hidden="true"></canvas>'
+        +'<svg class="bd-sao" viewBox="0 0 '+KB.W+' '+KB.H+'" role="img" aria-label="Trợ lý ở giữa; ba vòng là kỹ năng của công ty, kỹ năng theo việc của bạn và kỹ năng của riêng bạn. Số trong vòng là số kỹ năng."></svg>'
+        +VT.map((v,i)=>'<span class="m-chinh-nhan" data-i="'+i+'" style="--mau:var(--dna-'+NGUON[v[0]][1]+')" aria-hidden="true">'+v[3]+'</span>').join('')
+        +'<span class="m-chinh-nhan tam" data-i="-1" aria-hidden="true">TRỢ LÝ</span></div></div></div></div>'
       +'<div class="bv-hang" role="tablist" aria-label="Xem kỹ năng nào"><button type="button" class="dna-chip" role="tab" id="kn-t-dang" data-lam="the" data-the="dang"></button><button type="button" class="dna-chip" role="tab" id="kn-t-kho" data-lam="the" data-the="kho"></button></div>'
       +'<div class="bv-cot" id="kn-noi" role="tabpanel"></div>'
       +'<section class="dna-the bd-pb" style="--mau:var(--dna-p3)" id="kn-them" hidden><span class="bd-pb-dau"><i class="dna-cham" aria-hidden="true"></i><h2 class="dna-nhan">Thêm kỹ năng của tôi</h2></span>'
         +'<p>Kéo thư mục kỹ năng (hay tệp .zip) có tệp SKILL.md thả vào ô dưới, hoặc bấm chọn. Bàn Việc rà trước; không có gì lạ thì bật cho riêng bạn.</p>'
         +'<div class="m-kn-tha" id="kn-tha"><span>Thả thư mục kỹ năng vào đây</span><div class="bv-hang"><button type="button" class="dna-nut" data-lam="chon" data-o="kn-o-muc">Chọn thư mục</button><button type="button" class="dna-nut" data-lam="chon" data-o="kn-o-zip">Chọn tệp .zip</button></div>'
         +'<input type="file" id="kn-o-muc" webkitdirectory hidden><input type="file" id="kn-o-zip" accept=".zip" hidden></div><div id="kn-kq" role="status"></div></section></div>';
-    const $=id=>goc.querySelector('#'+id),e=HM.esc;
+    const $=id=>goc.querySelector('#'+id),e=HM.esc,canh=$('kn-canh'),C=this.canh=HM.bv.canh(canh,B,KB);
+    const veBanDo=D=>{const n=VT.map(v=>D.filter(x=>x.nguon===v[0])),svg=canh.querySelector('svg');
+      let o='<defs><radialGradient id="kn-tam"><stop offset="0" stop-color="#fff" stop-opacity=".85"/><stop offset=".3" stop-color="#ffd9a8" stop-opacity=".28"/><stop offset="1" stop-color="#ff9f43" stop-opacity="0"/></radialGradient></defs>'
+        +'<g class="bd-troi"><circle cx="'+KB.CX+'" cy="'+KB.CY+'" r="56" fill="url(#kn-tam)"/>';
+      n.forEach((ds,i)=>{const v=VT[i];o+=HM.cd.svgNut({i,a:Math.atan2(v[2]-KB.CY,v[1]-KB.CX),x:v[1],y:v[2],cx:KB.CX,cy:KB.CY,mau:'var(--dna-'+NGUON[v[0]][1]+')',r:24,dai:.8,
+        tia:ds.slice(0,12).map(x=>({lop:x.bat===false?'tat':'ok',r:3,ten:x.ten||x.ma})),chu:String(ds.length)})});
+      if(HM.dat(svg,o+'</g>'))HM.cd.gan(B,svg);
+      const nay=n.map(ds=>ds.filter(x=>x.bat!==false).length);if(truoc)nay.forEach((x,i)=>{if(x>truoc[i])HM.cd.ban(B,i,-1,null,12)});truoc=nay;
+      HM.bv.datNhan(canh,KB,vt);C.chay()};
+    this.khiDoi=()=>{HM.bv.datNhan(canh,KB,vt);C.chay()};addEventListener('resize',this.khiDoi);
     const dong=(x,phai)=>'<li><span>'+e(x.ten||x.ma)+(x.mo_ta?'<small>'+e(x.mo_ta)+'</small>':'')+(x.ly_do?'<small>Hợp với bạn vì: '+e(x.ly_do)+'</small>':'')+'</span>'+phai+'</li>';
     const N=(lenh,ma,chu,chinh)=>'<button type="button" class="dna-nut'+(chinh?' hm-nut-chinh':'')+'" data-lam="lenh" data-lenh="'+lenh+'" data-ma="'+e(ma)+'">'+chu+'</button>';
     const ve=s=>{const K=((s&&s.tram)||{}).ky_nang,co=!!K&&typeof K==='object',D=co?(K.dang||[]).filter(x=>x&&x.ma):[],kho=co?(K.kho||[]).filter(x=>x&&x.ma):[];
       $('kn-t-dang').textContent='Đang dùng ('+D.length+')';$('kn-t-kho').textContent='Lấy từ công ty ('+kho.filter(x=>!x.da_cai).length+')';
       ['dang','kho'].forEach(k=>{$('kn-t-'+k).setAttribute('aria-selected',String(the===k));$('kn-t-'+k).classList.toggle('dang',the===k)});
-      $('kn-them').hidden=!co;
+      $('kn-them').hidden=!co;canh.hidden=!co;if(co)veBanDo(D);
       if(!co)return HM.dat($('kn-noi'),'<section class="dna-the"><p class="bv-phu">Chưa có. Máy này chưa nhận được danh sách kỹ năng từ công ty.</p></section>');
       HM.dat($('kn-noi'),the==='kho'?'<section class="dna-the bd-pb" style="--mau:var(--dna-p2)"><span class="bd-pb-dau"><i class="dna-cham" aria-hidden="true"></i><h2 class="dna-nhan">Thư viện của công ty</h2></span>'
           +(kho.length?'<ul class="bv-ds">'+kho.map(x=>dong(x,x.da_cai?'<em class="bv-tot">Đã cài</em>':N('cai',x.ma,'Cài',true))).join('')+'</ul>':'<p class="bv-phu">Chưa có kỹ năng nào của công ty hợp với việc của bạn.</p>')+'</section>'
@@ -82,5 +100,5 @@ HM.dangKy({ten:'ky-nang',nhan:'Kỹ năng của trợ lý',them:true,thu:30,
       for(const en of muc)await docMuc(en,'',ra);if(ra.length)gui(ra)});
     this.bo=api.nghe(ve);
   },
-  unmount(){this.bo&&this.bo()}
+  unmount(){this.bo&&this.bo();removeEventListener('resize',this.khiDoi);if(this.canh)this.canh.huy();this.canh=null}
 });

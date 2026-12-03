@@ -26,5 +26,17 @@ HM.bv={
   khop(q,ten){const B=HM.bv,t=' '+B.kd(ten)+' ';let c=' '+B.kd(q)+' ',co=false;
     [['hop dong','hd'],['bao gia','bg'],['phieu can','pc']].forEach(x=>{if(c.indexOf(' '+x[0]+' ')>=0&&t.indexOf(' '+x[1])>=0){c=c.replace(' '+x[0]+' ',' ');co=true}});
     const tu=c.split(' ').filter(w=>w&&!/^(o|dau|thang|nam|ngay|cua|la|nao|tim|file|giay|to|tai|lieu|cho|toi|lay|xem|co|khong|voi|cai|nam o)$/.test(w));
-    return(co||tu.length>0)&&tu.every(w=>t.indexOf(w)>=0)}
+    return(co||tu.length>0)&&tu.every(w=>t.indexOf(w)>=0)},
+  /* cảnh bản đồ của một màn (trang chính, màn Chuẩn bị máy): một vòng vẽ chừng 30 khung/giây bằng bộ vẽ dùng chung HM.cd. Đứng yên (một khung
+     tĩnh) khi cửa sổ ẩn, khi người dùng đã tắt hiệu ứng, khi nghi() đúng. k: {W, H, CX, CY} của khung vẽ. goc.dataset.chuyenDong: chay | dung. */
+  canh(goc,D,k,nghi){let id=0,luc=0;const hat=()=>goc.querySelector('#bd-hat,.bd-hat'),yen=()=>(nghi&&nghi())||document.hidden||!HM.cd.bat();
+    const vong=t=>{id=0;if(!goc.isConnected)return;if(yen()||!goc.offsetParent){goc.dataset.chuyenDong='dung';return}
+      if(t-luc>=33){luc=t;HM.cd.tho(D,t,k.CX,k.CY);HM.cd.veHat(D,hat(),t,k.W,k.H,k.CX,k.CY)}id=requestAnimationFrame(vong)};
+    return{chay(){if(id||!goc.isConnected)return;goc.firstElementChild.classList.toggle('bat-tay',HM.cd.bat());
+        if(yen()){HM.cd.veHat(D,hat(),0,k.W,k.H,k.CX,k.CY);goc.dataset.chuyenDong='dung';return}
+        goc.dataset.chuyenDong='chay';id=requestAnimationFrame(vong)},
+      huy(){if(id)cancelAnimationFrame(id);id=0}}},
+  /* dòng chữ dưới mỗi nút là HTML (chữ 16 px dù đồ thị co giãn): đặt theo toạ độ nút mỗi khi khung đổi cỡ. vt(i) trả {x, y} trong khung vẽ */
+  datNhan(goc,k,vt){const z=goc&&goc.querySelector('.bd-zoom');if(!z||!z.clientWidth)return;const K=HM.cd.vua(z.clientWidth,z.clientHeight,k.W,k.H);
+    z.querySelectorAll('.m-chinh-nhan').forEach(e=>{const p=vt(+e.dataset.i);e.style.left=(K.ox+p.x*K.k).toFixed(1)+'px';e.style.top=(K.oy+p.y*K.k).toFixed(1)+'px'})}
 };

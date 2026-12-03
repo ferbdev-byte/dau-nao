@@ -14,7 +14,7 @@ const NUT=[{ma:'drive',ten:'Bỏ file vào Drive',mau:'var(--dna-p2)',x:158,y:21
   {ma:'tim',ten:'Tìm tài liệu',mau:'var(--dna-p6)',x:158,y:426,r:30,icon:'tim'},
   {ma:'viec',ten:'Việc của tôi',mau:'var(--dna-p8)',x:502,y:320,r:30},
   {ma:'cty',ten:'Công ty',mau:'var(--dna-chu2)',x:330,y:64,r:13}];
-const C={goc:null,api:null,dh:null,s:null,id:0,ve:0,dung:false,truoc:null,tra:null,hen:0,can:null,khiDoi:null,
+const C={goc:null,api:null,dh:null,s:null,canh:null,dung:false,truoc:null,tra:null,hen:0,can:null,khiDoi:null,
   D:{pos:NUT.map(n=>[n.x,n.y]),nut:[],tia:[],lech:[],loe:{},tieu:-1,muc:(navigator.hardwareConcurrency||4)<=2?1:3,chu:[],ban:[]}};
 const $=id=>C.goc.querySelector('#'+id);
 const GOI=[['truoc','Hôm nay tôi nên làm gì trước?'],['ten','Đặt tên file thế nào cho đúng?'],['de','Để hợp đồng ở thư mục nào?']];
@@ -66,19 +66,9 @@ function sao(t){const B=HM.bv,v=B.viec(t),cho=!!(C.tra&&C.tra.cho);
   (t.tac_nhan||[]).forEach((a,i,A)=>{const g=i*2*Math.PI/Math.max(1,A.length)+.4,r=26+(i%2)*12;      /* trợ lý của bàn: chấm nhỏ quanh lõi */
     o+='<circle class="bd-diem ok" cx="'+(CX+r*Math.cos(g)).toFixed(1)+'" cy="'+(CY+r*Math.sin(g)).toFixed(1)+'" r="4.2"><title>'+HM.esc('Trợ lý '+(i+1)+(a&&a.viec?': '+a.viec:''))+'</title></circle>'});
   return o+'</g>'}
-/* dòng chữ dưới mỗi nút là HTML (chữ 16 px dù đồ thị co giãn): đặt theo toạ độ nút mỗi khi khung đổi cỡ */
-function datNhan(){const z=C.goc&&C.goc.querySelector('.bd-zoom');if(!z||!z.clientWidth)return;const K=HM.cd.vua(z.clientWidth,z.clientHeight,W,H);
-  z.querySelectorAll('.m-chinh-nhan').forEach(e=>{const i=+e.dataset.i,n=i<0?{x:CX,y:CY,r:72}:NUT[i];
-    e.style.left=(K.ox+n.x*K.k).toFixed(1)+'px';e.style.top=(K.oy+(n.y+(i===3?0:n.r+10))*K.k).toFixed(1)+'px'})}
-/* ---------- vòng vẽ ---------- */
-const hat=()=>C.goc&&C.goc.querySelector('#bd-hat');
-function vong(t){C.id=0;const g=C.goc;if(!g||!g.isConnected)return;
-  if(C.dung||document.hidden||!HM.cd.bat()||!g.offsetParent){g.dataset.chuyenDong='dung';return}
-  if(t-C.ve>=33){C.ve=t;HM.cd.tho(C.D,t,CX,CY);HM.cd.veHat(C.D,hat(),t,W,H,CX,CY)}
-  C.id=requestAnimationFrame(vong)}
-function chay(){const g=C.goc;if(C.id||!g)return;g.firstElementChild.classList.toggle('bat-tay',HM.cd.bat());
-  if(C.dung||document.hidden||!HM.cd.bat()){HM.cd.veHat(C.D,hat(),0,W,H,CX,CY);g.dataset.chuyenDong='dung';return}      /* đứng yên: một khung tĩnh */
-  g.dataset.chuyenDong='chay';C.id=requestAnimationFrame(vong)}
+/* dòng chữ dưới mỗi nút và vòng vẽ: cảnh dùng chung của Bàn Việc (HM.bv.canh, HM.bv.datNhan trong _chung.js) */
+const datNhan=()=>HM.bv.datNhan(C.goc,{W,H},i=>i<0?{x:CX,y:CY+82}:{x:NUT[i].x,y:NUT[i].y+(i===3?0:NUT[i].r+10)});
+const chay=()=>{if(C.canh)C.canh.chay()};
 /* rê chuột hay Tab tới nút, dòng chữ, thẻ: cả bộ ba cùng sáng */
 function soi(i){C.D.tieu=i;C.goc.querySelectorAll('.tieu').forEach(n=>n.classList.remove('tieu'));if(i>=0)C.goc.querySelectorAll('[data-i="'+i+'"]').forEach(n=>n.classList.add('tieu'))}
 /* thẻ của nút i lóe sáng một nhịp (vừa có tin về nút đó) */
@@ -137,7 +127,7 @@ function hoi(q,ma,kieu){const t=C.api.ban();clearTimeout(C.hen);C.tra={q,kieu:ki
   if(ma&&TRA[ma]){C.tra.tl=TRA[ma](t);veTra(true);return}
   C.tra.tai=HM.bv.tep(t).filter(f=>HM.bv.khop(q,f.ten)).slice(0,5);veTra(true);xin({hoi:q})}
 HM.dangKy({ten:'chinh',nhan:'Trang chính',goc:true,
-  mount(goc,api,dh){C.goc=goc;C.api=api;C.dh=dh;C.truoc=null;C.can=null;C.tra=null;C.dung=false;goc.innerHTML=KHUNG();const bd=goc.firstElementChild;
+  mount(goc,api,dh){C.goc=goc;C.api=api;C.dh=dh;C.truoc=null;C.can=null;C.tra=null;C.dung=false;goc.innerHTML=KHUNG();C.canh=HM.bv.canh(goc,C.D,{W,H,CX,CY},()=>C.dung);const bd=goc.firstElementChild;
     const moDrive=b=>{HM.cd.ban(C.D,0,1);HM.lam(b,'lo-drive',{lenh:'mo-trang-ban'},'Đã mở Drive của bạn trong trình duyệt. Kéo file vào đó là xong.')};
     /* việc của một nút: bấm nút tròn, dòng chữ dưới nút hay thẻ đều tới đây */
     const lamNut=i=>{if(i===0)moDrive(bd.querySelector('[data-lam="mo-drive"]'));else if(i===1)$('c-tim-o').focus();else if(i===2)dh.mo('viec');
@@ -165,7 +155,7 @@ HM.dangKy({ten:'chinh',nhan:'Trang chính',goc:true,
     if(HM.nho.doc('bv-hd')!=='1')HM.huongDan();
   },
   unmount(){this.bo&&this.bo();clearTimeout(C.hen);removeEventListener('resize',C.khiDoi);document.removeEventListener('visibilitychange',C.khiDoi);
-    if(C.id)cancelAnimationFrame(C.id);C.id=0;C.goc=null;C.tra=null;HM.hoiTroLy=null;HM.goiY=null;HM.$('bv-hoi').classList.remove('dang')},
+    if(C.canh)C.canh.huy();C.canh=null;C.goc=null;C.tra=null;HM.hoiTroLy=null;HM.goiY=null;HM.$('bv-hoi').classList.remove('dang')},
   dung(){C.dung=true},      /* có màn khác phủ lên: vòng tự dừng ở khung kế */
   tiep(){C.dung=false;chay()}
 });

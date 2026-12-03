@@ -122,6 +122,16 @@ function bdVeTin(s){const t=bdTin(s),muc=(ten,n,ds,rong)=>'<section><h4>'+HM.esc
     +muc('Ai lấy tài liệu nào',t.lay,t.layDs.slice(0,8).map(d=>HM.esc(d.ban)+' lấy '+HM.esc(d.ten)+' lúc '+HM.gio(d.luc)),t.layThieu?'Máy chủ chỉ còn giữ 500 lần lấy gần nhất, không đủ để đếm khung giờ này.':'Không ai lấy tài liệu.')
     +muc('Sự cố đang mở',t.loi,t.loiDs.slice(0,6).map(w=>HM.esc(w.text)),'Không có sự cố mức cao.')+'</div>'}
 /* ---------- chuyển động ---------- */
+/* trạm tương tác (B45): nút của nhóm có bàn đó lóe sáng, một loạt hạt chạy từ nút về đầu não (trạm gửi) hay từ đầu não ra nút (máy chủ gửi),
+   kèm một dòng chữ ngắn tự mờ cạnh nút. Chỉ vẽ: chữ của sự kiện ghi bằng textContent, không mở gì, không gửi gì. */
+const BD_VIEC={hoi:'hỏi trợ lý',tim:'tìm tài liệu',drive:'mở Drive','phan-hoi':'báo chưa đúng','ky-nang':'cài kỹ năng','giao-viec':'nhận việc','tra-loi':'nhận câu trả lời'};
+function bdTram(e){const goc=BD.goc,i=BD.G.findIndex(g=>g.ban.indexOf(e.ban)>=0),z=goc&&goc.querySelector('.bd-zoom'),p=BD.pos[i];if(!z||!p||BD.dung)return;
+  const ra=e.loai==='host-gui';BD.loe[i]=performance.now();HM.cd.ban(BD,i,ra?1:-1);bdChay();
+  if(bdBot()||document.hidden)return;
+  const K=bdKhung(z.clientWidth,z.clientHeight),c=document.createElement('span'),cu=z.querySelector('.bd-su[data-i="'+i+'"]');if(cu)cu.remove();
+  c.className='bd-su'+(ra?' ra':'');c.dataset.i=i;c.setAttribute('aria-hidden','true');c.style.setProperty('--mau',HM.mau(i));
+  c.textContent=HM.ngan(bdTenBan(HM.api.trang()||{},e.ban),18)+' · '+HM.ngan(String(e.nhan||BD_VIEC[e.viec]||'vừa làm việc'),34);
+  c.style.left=(K.ox+p[0]*K.k).toFixed(1)+'px';c.style.top=(K.oy+p[1]*K.k).toFixed(1)+'px';c.addEventListener('animationend',()=>c.remove());z.appendChild(c)}
 const bdKhung=(w,h)=>HM.cd.vua(w,h,BD_W,BD_H);      /* bộ vẽ (đám hạt, nút thở, chốt sáng, gợn sóng) dùng chung với trang Bàn Việc: chuyen-dong.js */
 function bdVeHat(t){const c=BD.goc&&BD.goc.querySelector('#bd-hat');if(c)HM.cd.veHat(BD,c,t,BD_W,BD_H,BD_CX,BD_CY)}
 const bdGan=()=>HM.cd.gan(BD,BD.goc&&BD.goc.querySelector('#bd-sao'));
@@ -206,8 +216,9 @@ HM.dangKy({ten:'ban-do',nhan:'Bản đồ công ty',goc:true,
     HM.$('bd-hu-doi').addEventListener('click',()=>{BD.tay=!BD.tay;try{BD.tay?localStorage.removeItem('hm-hieu-ung'):localStorage.setItem('hm-hieu-ung','tat')}catch(e){}bdChip();bdChay()});
     bdMuc(BD.muc,0);
     if(HM.botCD.addEventListener)HM.botCD.addEventListener('change',()=>{bdChip();bdChay()});
+    BD.boTram=api.ngheTram(bdTram);
     BD.bo=api.nghe(s=>{try{bdVeTrang(s)}catch(e){HM.baoLoi(e,'Bản đồ công ty')}})},
-  unmount(){if(BD.bo)BD.bo();BD.bo=null},
+  unmount(){if(BD.bo)BD.bo();BD.bo=null;if(BD.boTram)BD.boTram();BD.boTram=null},
   dung(){BD.dung=true},      /* có màn khác phủ lên: vòng tự dừng ở khung kế */
   tiep(){BD.dung=false;bdChay()},
   /* bảng lệnh: mỗi nhóm trợ lý và mỗi bàn mở thẳng màn của nó */

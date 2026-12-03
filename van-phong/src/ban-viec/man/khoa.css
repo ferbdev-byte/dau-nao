@@ -4,7 +4,14 @@
   background-image:linear-gradient(var(--dna-vien) 1px,transparent 1px),linear-gradient(90deg,var(--dna-vien) 1px,transparent 1px);background-size:44px 44px;background-position:-1px -1px}
 .m-khoa>.dna-the{--mau:var(--dna-p2);box-sizing:border-box;width:min(520px,100%);display:flex;flex-direction:column;gap:14px;padding:28px;border-left:3px solid var(--mau);
   box-shadow:0 0 70px -34px var(--mau);animation:bv-mo .4s var(--dna-em) both}
-.m-cai>.dna-the{width:min(680px,100%)}
+/* màn Chuẩn bị máy vẽ như trang chính (lớp .m-chinh): thẻ không phải chỗ bấm, vòng xong thì sáng xanh */
+.m-chinh.m-cai .bd-cot>li[data-i] .bd-pb,.m-chinh.m-cai .bd-cot>li[data-i] .bd-pb:hover,.m-chinh.m-cai .bd-cot>li[data-i] .bd-pb:active{cursor:default;transform:none;background:var(--dna-the)}
+.m-cai .m-chinh-dau{display:grid;justify-items:center;gap:8px}
+.m-cai .m-chinh-dau h1{outline:none}
+.m-cai .bd-sao-o{height:max(400px,calc(100vh - 64px - 190px))}
+.m-cai .m-chinh-nhan{cursor:default}
+.m-cai .bd-nut{transition:filter .6s}
+.m-cai .bd-nut.xong .bd-vong{fill:color-mix(in srgb,var(--dna-ok) 16%,var(--dna-nen));filter:drop-shadow(0 0 12px var(--dna-ok))}
 .m-khoa h1{font-size:24px;font-weight:650;outline:none}
 .m-khoa form{display:flex;flex-direction:column;gap:10px}
 .m-khoa-mk{display:flex;gap:8px}

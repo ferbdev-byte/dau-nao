@@ -2,7 +2,7 @@
    Hỏi /api/state mỗi 2 giây (6 giây khi trang bị ẩn), gom sự kiện qua các lượt (mỗi lượt máy chủ chỉ gửi sự kiện mới sau ?since=),
    báo cho mọi màn đang nghe. Lệnh gửi qua POST /api/act cùng khuôn với trang cũ (X-DauNao). Màn không tự gọi fetch. */
 HM.api=(()=>{
-  let S=null,since=0,lan=0,mat=false,hen=0;const ev=[],nghe=new Set();
+  let S=null,since=0,lan=0,mat=false,hen=0,dong=null;const ev=[],nghe=new Set(),ngheT=new Set();
   const bao=()=>nghe.forEach(f=>{try{f(S)}catch(e){HM.baoLoi(e,'màn đang mở')}});
   async function hoi(){
     try{const mp=HM.moPhong&&HM.moPhong.bat,r=mp?null:await fetch('/api/state?since='+since,{cache:'no-store'});if(r&&!r.ok)throw new Error('máy chủ trả mã '+r.status);
@@ -20,6 +20,13 @@ HM.api=(()=>{
     mat:()=>mat,                 /* mất kết nối sau 3 lượt hỏi hỏng liền */
     nghe(f){nghe.add(f);if(S)try{f(S)}catch(e){HM.baoLoi(e,'màn đang mở')}return()=>nghe.delete(f)},   /* trả hàm bỏ nghe; gọi trong unmount */
     hoiNgay(){clearTimeout(hen);return hoi()},
+    /* trạm tương tác (B45): {loai:'tram-gui'|'host-gui', ban, viec, nhan, luc}. Nguồn là dòng sự kiện GET /api/su-kien-tram của máy chủ (SSE);
+       bản mô phỏng tự gọi baoTram. Sự kiện là dữ liệu từ ngoài: dòng không đúng khuôn thì bỏ, màn chỉ được vẽ, không làm theo.
+       shortcut: máy chủ chưa có cổng này (hay trả mã khác 200) thì trình duyệt thôi hẳn cho tới lần tải trang sau; cần nối lại thì mở lại ở hoi(). */
+    baoTram(e){if(!e||typeof e.ban!=='string'||(e.loai!=='tram-gui'&&e.loai!=='host-gui'))return;ngheT.forEach(f=>{try{f(e)}catch(x){HM.baoLoi(x,'màn đang mở')}})},
+    ngheTram(f){ngheT.add(f);
+      if(!dong&&window.EventSource&&!(HM.moPhong&&HM.moPhong.bat)){dong=new EventSource('/api/su-kien-tram');dong.onmessage=m=>{try{A.baoTram(JSON.parse(m.data))}catch(x){}}}
+      return()=>ngheT.delete(f)},
     /* gửi lệnh: body như /api/act của máy chủ ({do:'...', ...}); trả {msg} hay {error}, không ném lỗi */
     async lam(body){if(HM.moPhong&&HM.moPhong.bat){const j=HM.moPhong.lam(body);await A.hoiNgay();return j}
       try{const r=await fetch('/api/act',{method:'POST',headers:{'Content-Type':'application/json','X-DauNao':'1'},body:JSON.stringify(body)});

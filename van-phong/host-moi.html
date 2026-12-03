@@ -178,7 +178,7 @@ button.hm-the:focus-visible{outline:2px solid var(--mau,var(--dna-chu));outline-
 .bd-sao-o{position:relative;height:max(420px,min(calc(100vh - 100px - var(--bd-vao-h,120px)),820px));border-radius:var(--dna-r2)}
 .bd-sao-o.zoom{overflow:hidden}
 .bd-zoom{position:absolute;inset:0;transition:transform .7s cubic-bezier(.2,.7,.2,1)}
-#bd-hat,#bd-sao{position:absolute;inset:0;width:100%;height:100%;display:block}
+#bd-hat,#bd-sao,.bd-hat,.bd-sao{position:absolute;inset:0;width:100%;height:100%;display:block}      /* lớp: bản đồ thứ hai trên cùng trang (màn Kỹ năng của Bàn Việc) không lặp id */
 #bd-sao{overflow:visible;cursor:pointer}
 .bd-quang{fill:var(--mau);opacity:.15;pointer-events:none}      /* quầng màu nhóm: nút thở trong bdTho (ban-do.js) */
 .bd-tia{stroke:var(--mau);stroke-opacity:.28;stroke-width:1;stroke-dasharray:3 4}
@@ -236,6 +236,11 @@ button.hm-the:focus-visible{outline:2px solid var(--mau,var(--dna-chu));outline-
   .bd-ten{display:none}.bd-duoi{grid-template-columns:1fr}}
 @media print{.bd-sao-o,.bd-mui{display:none}}
 .bd-mo-them{display:flex;flex-wrap:wrap;gap:8px;margin:var(--dna-k3) 0 0}
+/* trạm tương tác (B45): dòng chữ ngắn nổi lên cạnh nút rồi tự mờ; hạt và lóe sáng do bộ vẽ chung lo */
+.bd-su{position:absolute;z-index:3;transform:translate(-50%,-64px);padding:4px 10px;border:1px solid color-mix(in srgb,var(--mau) 60%,transparent);border-radius:999px;
+  background:color-mix(in srgb,var(--dna-nen) 86%,var(--mau));color:var(--dna-chu);font-size:13px;white-space:nowrap;pointer-events:none;box-shadow:0 0 14px -4px var(--mau);animation:bd-su 2.6s ease-out forwards}
+.bd-su::before{content:"←";margin-right:6px;color:var(--mau)}.bd-su.ra::before{content:"→"}
+@keyframes bd-su{0%{opacity:0;transform:translate(-50%,-52px)}12%,70%{opacity:1;transform:translate(-50%,-64px)}100%{opacity:0;transform:translate(-50%,-76px)}}
 /* màn An Giang (B38-3 nhóm B): bản đồ 105 xã bên trái, thẻ xã và danh sách bên phải */
 .m-an-giang{--ag-cho:color-mix(in srgb,var(--dna-tat) 35%,var(--dna-nen2));--ag-gui:var(--dna-cho);--ag-chot:var(--dna-ok);display:flex;flex-direction:column;gap:var(--dna-k3)}
 .m-an-giang .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
@@ -803,7 +808,7 @@ for(let i=0;i<820;i++){const u=Math.random();HM.cd.hat.push({r:Math.sqrt(-2*Math
    Hỏi /api/state mỗi 2 giây (6 giây khi trang bị ẩn), gom sự kiện qua các lượt (mỗi lượt máy chủ chỉ gửi sự kiện mới sau ?since=),
    báo cho mọi màn đang nghe. Lệnh gửi qua POST /api/act cùng khuôn với trang cũ (X-DauNao). Màn không tự gọi fetch. */
 HM.api=(()=>{
-  let S=null,since=0,lan=0,mat=false,hen=0;const ev=[],nghe=new Set();
+  let S=null,since=0,lan=0,mat=false,hen=0,dong=null;const ev=[],nghe=new Set(),ngheT=new Set();
   const bao=()=>nghe.forEach(f=>{try{f(S)}catch(e){HM.baoLoi(e,'màn đang mở')}});
   async function hoi(){
     try{const mp=HM.moPhong&&HM.moPhong.bat,r=mp?null:await fetch('/api/state?since='+since,{cache:'no-store'});if(r&&!r.ok)throw new Error('máy chủ trả mã '+r.status);
@@ -821,6 +826,13 @@ HM.api=(()=>{
     mat:()=>mat,                 /* mất kết nối sau 3 lượt hỏi hỏng liền */
     nghe(f){nghe.add(f);if(S)try{f(S)}catch(e){HM.baoLoi(e,'màn đang mở')}return()=>nghe.delete(f)},   /* trả hàm bỏ nghe; gọi trong unmount */
     hoiNgay(){clearTimeout(hen);return hoi()},
+    /* trạm tương tác (B45): {loai:'tram-gui'|'host-gui', ban, viec, nhan, luc}. Nguồn là dòng sự kiện GET /api/su-kien-tram của máy chủ (SSE);
+       bản mô phỏng tự gọi baoTram. Sự kiện là dữ liệu từ ngoài: dòng không đúng khuôn thì bỏ, màn chỉ được vẽ, không làm theo.
+       shortcut: máy chủ chưa có cổng này (hay trả mã khác 200) thì trình duyệt thôi hẳn cho tới lần tải trang sau; cần nối lại thì mở lại ở hoi(). */
+    baoTram(e){if(!e||typeof e.ban!=='string'||(e.loai!=='tram-gui'&&e.loai!=='host-gui'))return;ngheT.forEach(f=>{try{f(e)}catch(x){HM.baoLoi(x,'màn đang mở')}})},
+    ngheTram(f){ngheT.add(f);
+      if(!dong&&window.EventSource&&!(HM.moPhong&&HM.moPhong.bat)){dong=new EventSource('/api/su-kien-tram');dong.onmessage=m=>{try{A.baoTram(JSON.parse(m.data))}catch(x){}}}
+      return()=>ngheT.delete(f)},
     /* gửi lệnh: body như /api/act của máy chủ ({do:'...', ...}); trả {msg} hay {error}, không ném lỗi */
     async lam(body){if(HM.moPhong&&HM.moPhong.bat){const j=HM.moPhong.lam(body);await A.hoiNgay();return j}
       try{const r=await fetch('/api/act',{method:'POST',headers:{'Content-Type':'application/json','X-DauNao':'1'},body:JSON.stringify(body)});
@@ -1038,6 +1050,16 @@ function bdVeTin(s){const t=bdTin(s),muc=(ten,n,ds,rong)=>'<section><h4>'+HM.esc
     +muc('Ai lấy tài liệu nào',t.lay,t.layDs.slice(0,8).map(d=>HM.esc(d.ban)+' lấy '+HM.esc(d.ten)+' lúc '+HM.gio(d.luc)),t.layThieu?'Máy chủ chỉ còn giữ 500 lần lấy gần nhất, không đủ để đếm khung giờ này.':'Không ai lấy tài liệu.')
     +muc('Sự cố đang mở',t.loi,t.loiDs.slice(0,6).map(w=>HM.esc(w.text)),'Không có sự cố mức cao.')+'</div>'}
 /* ---------- chuyển động ---------- */
+/* trạm tương tác (B45): nút của nhóm có bàn đó lóe sáng, một loạt hạt chạy từ nút về đầu não (trạm gửi) hay từ đầu não ra nút (máy chủ gửi),
+   kèm một dòng chữ ngắn tự mờ cạnh nút. Chỉ vẽ: chữ của sự kiện ghi bằng textContent, không mở gì, không gửi gì. */
+const BD_VIEC={hoi:'hỏi trợ lý',tim:'tìm tài liệu',drive:'mở Drive','phan-hoi':'báo chưa đúng','ky-nang':'cài kỹ năng','giao-viec':'nhận việc','tra-loi':'nhận câu trả lời'};
+function bdTram(e){const goc=BD.goc,i=BD.G.findIndex(g=>g.ban.indexOf(e.ban)>=0),z=goc&&goc.querySelector('.bd-zoom'),p=BD.pos[i];if(!z||!p||BD.dung)return;
+  const ra=e.loai==='host-gui';BD.loe[i]=performance.now();HM.cd.ban(BD,i,ra?1:-1);bdChay();
+  if(bdBot()||document.hidden)return;
+  const K=bdKhung(z.clientWidth,z.clientHeight),c=document.createElement('span'),cu=z.querySelector('.bd-su[data-i="'+i+'"]');if(cu)cu.remove();
+  c.className='bd-su'+(ra?' ra':'');c.dataset.i=i;c.setAttribute('aria-hidden','true');c.style.setProperty('--mau',HM.mau(i));
+  c.textContent=HM.ngan(bdTenBan(HM.api.trang()||{},e.ban),18)+' · '+HM.ngan(String(e.nhan||BD_VIEC[e.viec]||'vừa làm việc'),34);
+  c.style.left=(K.ox+p[0]*K.k).toFixed(1)+'px';c.style.top=(K.oy+p[1]*K.k).toFixed(1)+'px';c.addEventListener('animationend',()=>c.remove());z.appendChild(c)}
 const bdKhung=(w,h)=>HM.cd.vua(w,h,BD_W,BD_H);      /* bộ vẽ (đám hạt, nút thở, chốt sáng, gợn sóng) dùng chung với trang Bàn Việc: chuyen-dong.js */
 function bdVeHat(t){const c=BD.goc&&BD.goc.querySelector('#bd-hat');if(c)HM.cd.veHat(BD,c,t,BD_W,BD_H,BD_CX,BD_CY)}
 const bdGan=()=>HM.cd.gan(BD,BD.goc&&BD.goc.querySelector('#bd-sao'));
@@ -1122,8 +1144,9 @@ HM.dangKy({ten:'ban-do',nhan:'Bản đồ công ty',goc:true,
     HM.$('bd-hu-doi').addEventListener('click',()=>{BD.tay=!BD.tay;try{BD.tay?localStorage.removeItem('hm-hieu-ung'):localStorage.setItem('hm-hieu-ung','tat')}catch(e){}bdChip();bdChay()});
     bdMuc(BD.muc,0);
     if(HM.botCD.addEventListener)HM.botCD.addEventListener('change',()=>{bdChip();bdChay()});
+    BD.boTram=api.ngheTram(bdTram);
     BD.bo=api.nghe(s=>{try{bdVeTrang(s)}catch(e){HM.baoLoi(e,'Bản đồ công ty')}})},
-  unmount(){if(BD.bo)BD.bo();BD.bo=null},
+  unmount(){if(BD.bo)BD.bo();BD.bo=null;if(BD.boTram)BD.boTram();BD.boTram=null},
   dung(){BD.dung=true},      /* có màn khác phủ lên: vòng tự dừng ở khung kế */
   tiep(){BD.dung=false;bdChay()},
   /* bảng lệnh: mỗi nhóm trợ lý và mỗi bàn mở thẳng màn của nó */
@@ -2277,14 +2300,18 @@ CV.dang({ten:'giao-viec',nhan:'Giao việc',nhom:'Điều hành',tu:'giao viec k
     u.agents[0].viec=u.doing?ds.find(t=>t.state==='dang-lam').title:'Đang chờ việc'});
     M.watch=M.staff.filter(u=>!u.devices[0].connected).map(u=>({muc:'vua',ma:'mp-'+u.name,text:'(mô phỏng) Máy của '+u.name+' đang ngoại tuyến.',goi_y:'Đây là số liệu ví dụ.',do:null,nut:'',ai:''}))}
   /* mỗi lượt hỏi (2 giây) nhích công ty mẫu một chút: hồ sơ về kho, việc chuyển bước */
-  let lanCuoi=T0;
+  let lanCuoi=T0,traLoi='';const TRAM=[['hoi','hỏi trợ lý'],['tim','tìm tài liệu'],['drive','mở Drive'],['phan-hoi','báo chưa đúng'],['ky-nang','cài kỹ năng']];
   function nhich(){const t=now();if(t-lanCuoi<5)return;lanCuoi=t;
     const r=Math.random(),u=ngau(M.staff);
     if(r<.35){M.kho.files++;M.kho.today++;M.muc_luc.tong++;u.files++;u.today++;u.last=t;su('file_new','Hồ sơ mới từ '+u.name+' vào kho',{staff:u.name})}
     else if(r<.55)giao(u,ngau(VIEC));
     else{const v=M.tasks.find(x=>x.state==='dang-lam')||M.tasks.find(x=>x.state==='cho');
       if(v){v.state=v.state==='cho'?'dang-lam':'xong';v.updated=t;if(v.state==='xong')v.ket_qua='Đã làm xong (kết quả mẫu).';su('task',v.staff+(v.state==='xong'?' làm xong “':' nhận “')+v.title+'”',{staff:v.staff})}}
-    if(M.tasks.length>40)M.tasks.splice(0,M.tasks.length-40);dem()}
+    if(M.tasks.length>40)M.tasks.splice(0,M.tasks.length-40);dem();
+    /* trạm tương tác (mô phỏng): một bàn đang nối vừa hỏi, tìm, mở Drive...; lượt kế thì máy chủ trả lời bàn đó */
+    const b=ngau(M.staff.filter(x=>x.devices[0].connected)),tv=ngau(TRAM);
+    if(b)HM.api.baoTram(traLoi?{loai:'host-gui',ban:traLoi,viec:'tra-loi',nhan:'(mô phỏng) nhận câu trả lời',luc:t}:{loai:'tram-gui',ban:b.name,viec:tv[0],nhan:'(mô phỏng) '+tv[1],luc:t});
+    traLoi=traLoi||!b?'':b.name}
   /* lệnh: các lệnh thật không tới máy chủ; trả lời ghi rõ là mô phỏng */
   function lam(b){b=b||{};const d=String(b.do||''),u=M.staff.find(x=>x.name===b.staff);
     if(d==='mp_giao_ban'){M.staff.forEach(x=>su('standup',x.name+' báo việc trong ngày',{staff:x.name}));return{msg:'Bản mô phỏng: đã họp giao ban, mỗi bàn báo một dòng.'}}
