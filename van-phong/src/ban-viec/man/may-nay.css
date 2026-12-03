@@ -10,7 +10,7 @@
 .may-so li.tot{border-top-color:var(--dna-ok)}.may-so li.canh{border-top-color:var(--dna-cho)}.may-so li.loi{border-top-color:var(--dna-loi)}
 .may-so span,.may-so small{color:var(--dna-chu2);font-size:var(--co-nho)}
 .may-so b{font-size:var(--co-lon);font-family:var(--dna-mono)}
-.duong{font-family:var(--dna-mono);font-size:13px;overflow-wrap:anywhere;margin:var(--k2) 0}
+.duong{font-family:var(--dna-mono);font-size:15px;overflow-wrap:anywhere;margin:var(--k2) 0}
 .cach{display:grid;gap:var(--k1);padding-left:var(--k4);list-style:disc}
 .tn{display:grid;gap:var(--k2)}
 .tn li{display:grid;gap:2px;padding:var(--k2) 0;border-top:1px solid var(--dna-vien);overflow-wrap:anywhere}

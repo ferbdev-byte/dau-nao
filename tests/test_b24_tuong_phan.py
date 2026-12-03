@@ -162,6 +162,22 @@ class B24TuongPhan(unittest.TestCase):
         r = ti_le(tron(tk['dna-chu2'], nen, o), nen)
         self.assertGreaterEqual(r, 4.5, 'tên nhóm mờ độ trong %s còn %.2f:1' % (o, r))
 
+    def test_nen_am_tron_token_van_dat_aa(self):
+        """Lượt 3 (ấm hơn): nền trộn chút màu nhấn ấm vào token nền, color-mix(in srgb,var(--dna-pN) X%,var(--dna-nen|the|nen2)).
+        Chữ chính và chữ phụ trên mọi nền trộn như vậy vẫn đạt 4,5:1; chỉ được trộn token DNA."""
+        with open(DNA, encoding='utf-8') as f:
+            tk = token(f.read(), ':root')
+        tron = lambda a, b, o: '#' + ''.join('%02x' % round(o * int(a[i:i + 2], 16) + (1 - o) * int(b[i:i + 2], 16)) for i in (1, 3, 5))
+        thay, sai = 0, []
+        for tep, chu in cac_tep(('.css',)).items():
+            for p, x, nen in re.findall(r'color-mix\(in srgb,var\(--(dna-p\d)\) (\d+)%,var\(--(dna-(?:nen2?|the2?))\)\)', chu):
+                thay += 1
+                m = tron(tk[p], tk[nen], int(x) / 100)
+                sai += ['%s: %s %s%% trên --%s = %s, --%s %.2f:1' % (tep, p, x, nen, m, c, ti_le(tk[c], m))
+                        for c in ('dna-chu', 'dna-chu2') if ti_le(tk[c], m) < 4.5]
+        self.assertTrue(thay, 'chưa thấy nền ấm nào (lượt 3)')
+        self.assertEqual(sai, [])
+
     def test_kieu_ban_viec_chi_doc_token_dna(self):
         """kieu.css và man/*.css: không token tự đặt mang màu, không mã màu #…, rgb(, hsl(; màu nào cũng là var(--dna-*) (B24-DNA).
         Bóng và lớp phủ đen rgba(0,0,0,…) được phép: không phải màu của DNA."""

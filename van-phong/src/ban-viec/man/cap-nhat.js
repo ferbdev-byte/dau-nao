@@ -52,7 +52,7 @@
     daHieu = Number((BV.ui.s && BV.ui.s.tram || {}).phien_ban) || 0;
     h.hidden = true;
     khoaVl = '';
-    if (coTieuDiem) { var a = document.querySelector('aside.ben nav a[aria-current]'); if (a) a.focus(); }   // hộp mất: tiêu điểm không rơi về đầu trang
+    if (coTieuDiem) { var a = document.querySelector('.dau>.hieu'); if (a) a.focus(); }   // hộp mất: tiêu điểm không rơi về đầu trang
     BV.goi('/api/da-hieu', {});
   });
 

@@ -21,7 +21,7 @@ import re
 
 from khung import *  # noqa: F401,F403
 import khung as K
-from test_b24_man_khung import CHO, LAI_FETCH, bao_sau, cho, chu, hien, khi_mat_ket_noi, kiem, tai
+from test_b24_man_khung import CHO, LAI_FETCH, bao_sau, cho, cho_khi, chu, HEN_CHAY, hen_chay, hen_giu, hen_tra, hien, khi_mat_ket_noi, kiem, tai
 
 import lo_drive  # noqa: E402
 import khoi_dong  # noqa: E402
@@ -167,7 +167,7 @@ def test_W_205_W_210_W_213_man_khoa(t):
     try:
         giu(t)
         ve(t, khoa_tt(ten='Lan Mẫu') + ";t.ten='Lan';t.may='PC-LAN';s.cong_khai=true;s.org='Công Ty Mẫu Khoá'")
-        kiem(hien(t, '[data-man="khoa"]') and not hien(t, 'aside.ben') and not hien(t, 'header.dau'), 'chưa đăng nhập mà không có màn khoá phủ trang')
+        kiem(hien(t, '[data-man="khoa"]') and not hien(t, 'main.giua') and not hien(t, 'header.dau'), 'chưa đăng nhập mà không có màn khoá phủ trang')
         kiem(chu(t, 'khoa-cty') == 'Công Ty Mẫu Khoá', 'W-205: tên công ty theo bản chung: %r' % chu(t, 'khoa-cty'))
         kiem(chu(t, 'khoa-ten') == 'Bàn Việc của Lan Mẫu', 'W-205: %r' % chu(t, 'khoa-ten'))
         kiem(chu(t, 'khoa-ban') == 'Bàn: Lan' and chu(t, 'khoa-may') == 'Máy tính: PC-LAN',
@@ -198,7 +198,7 @@ def test_W_205_W_210_W_213_man_khoa(t):
             kiem(not hien(t, '[data-o="khoa-mk"]') and not hien(t, '[data-o="khoa-nut"]'), 'W-208, W-209: phải ẩn ô và nút')
     finally:
         lai(t)
-    kiem(not hien(t, '[data-man="khoa"]') and hien(t, 'aside.ben'), 'trạng thái đã vào mà còn màn khoá')
+    kiem(not hien(t, '[data-man="khoa"]') and hien(t, 'header.dau'), 'trạng thái đã vào mà còn màn khoá')
 
 
 def test_W_211_W_212_dang_nhap_that(t):
@@ -222,7 +222,7 @@ def test_W_211_W_212_dang_nhap_that(t):
         if t.che_do == 'thuong':           # đăng nhập đúng: tải lại cùng trang (một lần là đủ)
             go(t, 'khoa-mk', K.MK_MAU)
             p = cho_tai_lai(t, "document.querySelector('[data-o=\"khoa-f\"]').requestSubmit()")
-            kiem(p == '/' and hien(t, 'aside.ben') and not hien(t, '[data-man="khoa"]'), 'W-211: đăng nhập đúng mà không về giao diện mới: %r' % p)
+            kiem(p == '/' and hien(t, 'header.dau') and not hien(t, '[data-man="khoa"]'), 'W-211: đăng nhập đúng mà không về giao diện mới: %r' % p)
     finally:
         mo_khoa_lai()
         lai(t)
@@ -275,6 +275,19 @@ def test_W_214_W_218_dat_mat_khau(t):
 
 
 # ---------------- M04 cập nhật, Vừa lên bản ----------------
+def qua_150_giay(t, giua=None):
+    """Bấm Cập nhật (lời /api/cap-nhat, /api/ping đã giả sẵn) rồi cho trang thấy đã quá 150 giây: hẹn hỏi lại 2 giây (rồi 1,5 giây) của màn
+    cập nhật do ca giữ và bấm, đồng hồ trang tiến 151 giây, thay ngủ thật 2,2 giây. giua: phép kiểm lúc vừa bấm. Ca gọi hen_tra(t) khi xong."""
+    hen_giu(t, 2000, 1500)
+    bam(t, '[data-o="cn-nut"]')
+    cho_khi(t, "(window.__hen||[]).some(function(h){return h.ms===2000})", 5000)
+    if giua:
+        giua()
+    t.tinh("(function(){var g=Date.now;Date.now=function(){return g()+151000}})()")
+    kiem(hen_chay(t, 2000) == 1, 'màn cập nhật không hẹn hỏi lại Bàn Việc sau 2 giây')
+    cho_khi(t, "document.querySelector('[data-o=\"cn-ten\"]').textContent.indexOf('Chưa thấy')>=0", 3000)
+
+
 def test_W_219_W_222_H_051_H_052_H_056_cap_nhat(t):
     """W-219, H-051: màn "Có bản Bàn Việc mới" phủ trang (alertdialog), danh sách cuộn được, MỘT nút, không ô mật khẩu, dòng chờ quá 1 phút
     (điểm tốt W-219, W-220, H-051, H-056; FR-029), kể cả khi đang ở màn khoá. W-221, H-052: lời của /api/cap-nhat thật. W-220: bấm thì "Đang cập
@@ -307,18 +320,24 @@ def test_W_219_W_222_H_051_H_052_H_056_cap_nhat(t):
         ban = t.tinh("BV.ui.s.tram.phien_ban")
         if t.che_do == 'thuong':
             gia(t, "t.ban_moi=true;t.ban_moi_gi=[]", {'/api/cap-nhat': {'ok': True}, '/api/ping': {'tram': True, 'phien_ban': ban}})
-            bam(t, '[data-o="cn-nut"]')
-            kiem(chu(t, 'cn-ten') == 'Đang cập nhật Bàn Việc' and chu(t, 'cn-dan') == 'Chờ chừng nửa phút. Trang này tự mở lại khi bản mới chạy lên.'
-                 and not hien(t, '[data-o="cn-nut"]') and hien(t, '[data-o="cn-cho"]'), 'W-220: đang cập nhật: %r' % chu(t, 'cn-dan'))
-            t.tinh("(function(){var g=Date.now;Date.now=function(){return g()+151000}})()")
-            time.sleep(2.2)
-            kiem(chu(t, 'cn-ten') == 'Chưa thấy Bàn Việc chạy lại' and chu(t, 'cn-dan') == MO_LAI,
-                 'W-222, W-335: %r' % chu(t, 'cn-dan'))
+            try:
+                qua_150_giay(t, lambda: kiem(
+                    chu(t, 'cn-ten') == 'Đang cập nhật Bàn Việc' and chu(t, 'cn-dan') == 'Chờ chừng nửa phút. Trang này tự mở lại khi bản mới chạy lên.'
+                    and not hien(t, '[data-o="cn-nut"]') and hien(t, '[data-o="cn-cho"]'), 'W-220: đang cập nhật: %r' % chu(t, 'cn-dan')))
+                kiem(chu(t, 'cn-ten') == 'Chưa thấy Bàn Việc chạy lại' and chu(t, 'cn-dan') == MO_LAI,
+                     'W-222, W-335: %r' % chu(t, 'cn-dan'))
+            finally:
+                hen_tra(t)
             t.td.tai_lai()
             cho(t, 200)
             gia(t, "t.ban_moi=true;t.ban_moi_gi=[]", {'/api/cap-nhat': {'ok': True}, '/api/ping': {'tram': True, 'phien_ban': ban + 1}})
-            p = cho_tai_lai(t, "document.querySelector('[data-o=\"cn-nut\"]').click()")
-            kiem(p == '/' and t.tinh("!!document.querySelector('aside.ben')"), 'W-220: cập nhật xong tải lại phải vẫn ở giao diện mới: %r' % p)
+            hen_giu(t, 2000, 1500)        # hẹn hỏi lại do ca bấm, đồng hồ trang tiến quá 3 giây: thấy bản mới thì trang tự tải lại, không chờ thật 3,5 giây
+            try:
+                p = cho_tai_lai(t, "document.querySelector('[data-o=\"cn-nut\"]').click();(function h(){if(!(window.__hen||[]).some(function(x){return x.ms===2000}))"
+                                   "return window.__henGoc.st.call(window,h,16);var g=Date.now;Date.now=function(){return g()+3100};" + HEN_CHAY % 2000 + "})()")
+            finally:
+                hen_tra(t)
+            kiem(p == '/' and t.tinh("!!document.querySelector('header.dau a.hieu')"), 'W-220: cập nhật xong tải lại phải vẫn ở giao diện mới: %r' % p)
         # H-056: Bàn Việc cất phiên trước khi thay bản, bản mới nhận lại: không phải đăng nhập lại
         f = os.path.join(TMP, 'phien-thu-%d.tam' % os.getpid())
         truoc = set(khoa.PHIEN_CHO)
@@ -370,11 +389,10 @@ def test_W_333_W_335_chu_b34(t):
     try:
         ban = t.tinh("BV.ui.s.tram.phien_ban")
         gia(t, "t.ban_moi=true;t.ban_moi_gi=[]", {'/api/cap-nhat': {'ok': True}, '/api/ping': {'tram': True, 'phien_ban': ban}})
-        bam(t, '[data-o="cn-nut"]')
-        t.tinh("(function(){var g=Date.now;Date.now=function(){return g()+151000}})()")
-        time.sleep(2.2)
+        qua_150_giay(t)
         kiem(chu(t, 'cn-dan') == MO_LAI, 'W-335: %r' % chu(t, 'cn-dan'))
     finally:
+        hen_tra(t)
         t.td.tai_lai()
         cho(t, 200)
 
@@ -392,16 +410,16 @@ def test_W_342_W_344_W_345_W_349_W_351_co_gi_moi(t):
 
 
 def test_W_041_W_223_H_057_vua_len_ban(t):
-    """W-041, W-223, H-057: vừa lên bản thì hộp "Bàn Việc vừa lên bản <N>" nằm trong thanh bên (không phủ trang, không lấy tiêu điểm),
+    """W-041, W-223, H-057: vừa lên bản thì hộp "Bàn Việc vừa lên bản <N>" nằm đầu vùng giữa (lượt 2: không còn thanh bên) (không phủ trang, không lấy tiêu điểm),
     "Có gì mới:", tối đa 10 dòng, nút "Đã hiểu" gọi /api/da-hieu thật (Bàn Việc nhớ bản đã báo)."""
     cu = giao_dien.S.get('ban_da_xem')
     try:
         gia(t, "var n=t.phien_ban;t.ban_moi=false;t.ban_da_xem=n-1;t.thay_doi={};t.thay_doi[n]=%s"
             % json.dumps(['Dòng mới %d.' % i for i in range(12)], ensure_ascii=False))
-        r = t.tinh("""(function(h){if(!h||h.closest('[hidden]')||!h.getClientRects().length)return null;return {ben:!!h.closest('aside.ben'),
+        r = t.tinh("""(function(h){if(!h||h.closest('[hidden]')||!h.getClientRects().length)return null;return {ben:!!h.closest('main.giua'),
           li:h.querySelectorAll('li').length,tieu:h.contains(document.activeElement),phu:!!document.querySelector('[data-o="cap-nhat"]:not([hidden])'),
           nut:[].map.call(h.querySelectorAll('button'),function(b){return b.textContent.trim()})}})(document.querySelector('[data-o="vua-len"]'))""")
-        kiem(r and r['ben'] and not r['phu'] and not r['tieu'], 'W-041: hộp vừa lên bản nằm trong thanh bên, không phủ trang, không lấy tiêu điểm: %r' % (r,))
+        kiem(r and r['ben'] and not r['phu'] and not r['tieu'], 'W-041: hộp vừa lên bản nằm đầu vùng giữa, không phủ trang, không lấy tiêu điểm: %r' % (r,))
         kiem(r['li'] == 10 and r['nut'] == ['Đã hiểu'], 'W-223: tối đa 10 dòng và nút Đã hiểu: %r' % r)
         kiem(chu(t, 'vl-ten') == 'Bàn Việc vừa lên bản %d' % tram.PHIEN_BAN and 'Có gì mới:' in (chu(t, 'vua-len') or ''), 'W-041: %r' % chu(t, 'vl-ten'))
         giao_dien.S.pop('ban_da_xem', None)
@@ -656,7 +674,7 @@ class B24ManVaoMay(unittest.TestCase):
         while time.time() < het and not td.tinh(XONG_TAI):
             time.sleep(0.2)
         td.tinh(CHO % 200)
-        self.assertTrue(td.tinh("!!document.querySelector('aside.ben')&&getComputedStyle(document.querySelector('aside.ben')).display!=='none'"
+        self.assertTrue(td.tinh("!!document.querySelector('header.dau')&&getComputedStyle(document.querySelector('header.dau')).display!=='none'"
                                 "&&!!document.querySelector('[data-man=\"khoa\"][hidden]')"), 'đăng nhập đúng mà không vào khung giao diện mới')
         # M04 ở hai cỡ: nút Cập nhật và dòng chờ thấy ngay
         td.tinh(GIA % ("t.ban_moi=true;t.ban_moi_gi=%s" % json.dumps(['Dòng thử %d có gì mới, đủ dài để chiếm chỗ trên màn hình nhỏ.' % i
@@ -673,4 +691,14 @@ class B24ManVaoMay(unittest.TestCase):
         td.tinh(CHO % 300)
         p = td.tinh(PHAI_THAY % json.dumps('[data-o="chuan-bi"] [data-phai-thay]'))
         self.assertTrue(p['n'] >= 4 and not p['ngoai'], 'M05: mục phải thấy nằm ngoài màn đầu ở 1366x690: %r' % p)
+        # phông rộng như CI Linux (#274: DejaVu Sans; Host: Verdana cùng cỡ chữ rộng): địa chỉ Gmail chữ lớn xuống hai dòng, khe giữa hai dòng
+        # là thẻ cha nên mục không còn "thấy" được; bố cục M05 không được dựa vào bề rộng chữ của phông Windows
+        td.tinh("(function(){var e=document.createElement('style');e.id='phong-rong';e.textContent='*{font-family:Verdana,DejaVu Sans,sans-serif!important}';"
+                "document.head.appendChild(e)})()")
+        try:
+            td.tinh(CHO % 100)
+            p = td.tinh(PHAI_THAY % json.dumps('[data-o="chuan-bi"] [data-phai-thay]'))
+            self.assertTrue(p['n'] >= 4 and not p['ngoai'], 'M05 phông rộng: mục phải thấy nằm ngoài màn đầu ở 1366x690: %r' % p)
+        finally:
+            td.tinh("(function(e){if(e)e.remove()})(document.getElementById('phong-rong'))")
         self.assertEqual(list(td.loi), [], 'lỗi JavaScript trên trang thật')

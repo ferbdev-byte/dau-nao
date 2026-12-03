@@ -29,9 +29,18 @@
     return ds;
   }
 
-  function dongViec(bieu, chinh, phu, nut) {
-    var li = el('li', 'viec'), nd = el('div');
-    li.appendChild(el('span', ['bieu', bieu])).setAttribute('aria-hidden', 'true');
+  /* biểu tượng theo loại việc, cùng màu nhóm đó trên bản đồ (không phải ô tick: không viền ô, có hình) */
+  var HINH = { ho: 'M3.5 7.5a2 2 0 012-2h4l2 2h7a2 2 0 012 2v8a2 2 0 01-2 2h-13a2 2 0 01-2-2z', viec: 'M9 5h6M9 5a2 2 0 00-2 2v0h10v0a2 2 0 00-2-2M7 7H5.5v13h13V7H17M9 13l2 2 4-4',
+    nhac: 'M12 4l9 16H3zM12 10v4M12 17h.01', 'tro-ly': 'M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z', ke: 'M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19h14' };
+  function dongViec(loai, chinh, phu, nut) {
+    var li = el('li', 'viec'), nd = el('div'), b = li.appendChild(el('span', 'bieu')), N = document.querySelector('svg').namespaceURI;
+    var sv = b.appendChild(document.createElementNS(N, 'svg')), d = sv.appendChild(document.createElementNS(N, 'path'));
+    b.dataset.loai = loai;
+    b.setAttribute('aria-hidden', 'true');
+    sv.setAttribute('class', 'i');
+    sv.setAttribute('viewBox', '0 0 24 24');
+    d.setAttribute('d', HINH[loai]);
+    chinh.title = chinh.textContent;                            // tên đủ khi ô hẹp cắt bằng dấu ba chấm
     nd.appendChild(chinh);
     [].concat(phu).forEach(function (p) { if (p) nd.appendChild(el('span', 'phu', p)); });
     li.appendChild(nd);
@@ -50,7 +59,7 @@
         if (h.tep.length) phu.push('Tài liệu trong hồ sơ (' + h.tep.length + ' file của tôi)');
         if (h.duyet[0]) phu.push('Bản duyệt gần nhất: ' + G.ngay(h.duyet[0].tu));
       } else phu.push('Việc thường, không có quy trình duyệt');
-      ds.appendChild(dongViec('chinh', b, phu, BV.nut('Làm tiếp', 'mo-ho', { ho: h.ma }, ['nho', 'chinh'])));
+      ds.appendChild(dongViec('ho', b, phu, BV.nut('Làm tiếp', 'mo-ho', { ho: h.ma }, ['nho', 'chinh'])));
     } else {
       var li = el('li', 'trong');
       li.appendChild(el('b', null, x.co_drive ? 'Chưa có hồ sơ nào' : 'Máy chủ chưa gửi dữ liệu Drive cho bàn này'));
@@ -63,22 +72,32 @@
       li.appendChild(hg);
       ds.appendChild(li);
     }
+    /* việc được giao đang chờ hay đang làm (tối đa hai): Cần bạn làm là chỗ đầu tiên nhân viên nhìn */
+    // mọi bàn mở màn Việc được giao (có chính việc đó); Việc của bàn ở Sổ sách là quy trình sổ kế toán (W-197), không phải việc được giao
+    var v0 = t.viec || {};
+    [['lam', 'Việc được giao, trợ lý đang làm'], ['cho', 'Việc được giao, đang chờ']].forEach(function (k) {
+      ((v0[k[0]] || {}).ds || []).forEach(function (y) {
+        if (ds.querySelectorAll('.viec-giao').length >= 2 || !y || !y.ten) return;
+        var ten = String(y.ten).trim();                            // FR-024: tên toàn gạch ngang thì không in ra
+        ds.appendChild(dongViec('viec', el('b', null, /^[-\s]*$/.test(ten) ? '(Việc chưa đặt tên)' : ten), k[1], lien('Mở việc', 'viec-giao'))).classList.add('viec-giao');
+      });
+    });
     var phuDem = 0;
     x.nhac.slice(0, 2).forEach(function (n) {
       phuDem++;
-      ds.appendChild(dongViec('canh', el('b', null, tenTheoMa(x, n.ma) || 'Một file trên Drive'), hs.NHAC[n.loai] || '',
+      ds.appendChild(dongViec('nhac', el('b', null, tenTheoMa(x, n.ma) || 'Một file trên Drive'), hs.NHAC[n.loai] || '',
         BV.nut('Sửa', 'mo-drive', { tep: n.ma, nhac: '1' }, 'nho')));
     });
     var tl = t.tac_nhan || [], tn = tl[0];
     if (tn) {
       phuDem++;
       var v = String(tn.viec || '').trim();
-      ds.appendChild(dongViec('chinh', el('b', null, tl.length === 1 ? 'Trợ lý của bàn' : 'Trợ lý ' + tn.ten),
-        !v ? 'Đang chờ việc' : /^[-\s]+$/.test(v) ? '(Việc chưa đặt tên)' : v, lien('Xem việc', 'tro-ly')));
+      ds.appendChild(dongViec('tro-ly', el('b', null, tl.length === 1 ? 'Trợ lý của bàn' : 'Trợ lý ' + tn.ten),
+        BV.tlDung && BV.tlDung(t) ? 'đã dừng' : !v ? 'Đang chờ việc' : /^[-\s]+$/.test(v) ? '(Việc chưa đặt tên)' : v, lien('Xem việc', 'tro-ly')));
     }
     if (x.ke[0]) {
       phuDem++;
-      ds.appendChild(dongViec('chinh', el('b', null, x.ke[0].ten), 'Vào kệ đã duyệt ' + G.ngay(x.ke[0].tu), BV.nut('Lấy về', 'lay', { tep: x.ke[0].ma }, 'nho')));
+      ds.appendChild(dongViec('ke', el('b', null, x.ke[0].ten), 'Vào kệ đã duyệt ' + G.ngay(x.ke[0].tu), BV.nut('Lấy về', 'lay', { tep: x.ke[0].ma }, 'nho')));
     }
     if (!phuDem) ds.appendChild(el('li', ['viec', 'rong', 'phu'], 'Không có lời nhắc nào từ máy chủ.'));
   }
@@ -123,8 +142,11 @@
   }
 
   function veChoGui(t) {
-    var h = t.hop_gui, c = $('cho-gui');
+    var h = t.hop_gui, c = $('cho-gui'), mat = (t.noi || {}).tt === 'mat';
     c.hidden = !h;
+    /* mất kết nối: thẻ Chờ gửi lên đầu cột Cần bạn làm trong màn đầu (Rút lại thấy ngay ở 1366x690); nối lại thì về chỗ cũ cạnh File của tôi */
+    var cho = document.querySelector(mat ? '[data-man="hom-nay"] .cot-can' : '[data-man="hom-nay"] .hai-cot');
+    if (mat && c.parentNode !== cho) cho.prepend(c); else if (!mat && c.parentNode !== cho) cho.appendChild(c);
     if (!h) return;
     var o = BV.lai($('cho-gui-ds'));
     /* Rút lại đứng đầu thẻ: ở 1366x690 thấy ngay, không phải cuộn (design-decision mục 8) */
@@ -143,6 +165,8 @@
       li.appendChild(el('small', null, Number(x.kb) + ' KB'));
       ul.appendChild(li);
     });
+    var con = BV.so(t).choGui - Math.min(5, (h.cho || []).length);    // danh sách cắt ở 5 dòng: nói còn mấy file, số khớp dòng đếm và chip
+    if (con > 0) ul.appendChild(el('li', 'phu', '+' + con + ' file nữa'));
     o.appendChild(ul);
     var hg = el('div', 'hang'), gui = BV.nut('Gửi ngay', 'hg', { hg: 'gui', giu: h.giu || '' }, ['nho', 'chinh']);
     gui.disabled = !h.so_cho;
@@ -152,13 +176,13 @@
   }
 
   function veSo(t, keToan) {
-    var v = t.viec || {}, so = function (k) { return (v[k] || {}).so || 0; }, cho = so('cho'), lam = so('lam'), xong = so('xong');
+    var s = BV.so(t), cho = s.cho, lam = s.lam, xong = s.xong;          // cùng nguồn với menu và nút bản đồ
     var o = keToan ? [['Sổ hôm nay', kt ? kt.nay + ' file' : '…', kt && kt.nay ? 'đã bỏ vào thư mục Ke-toan' : 'chưa có file nào'],
       ['Bảy ngày qua', kt ? kt.tuan + ' file' : '…', 'sổ sách đã nộp'],
       ['Chờ giải trình', kt ? kt.cho + ' khoản' : '…', kt && kt.cho ? 'tiền qua ngân hàng' : 'không còn khoản nào']]
       : [['Đã gửi lên', (t.so_gui || 0) + ' file', t.gui && t.gui[0] ? 'gần nhất ' + G.truoc(t.gui[0].luc) : 'chưa gửi file nào'],
         ['Đã lấy về', (t.so_nhan || 0) + ' file', t.nhan && t.nhan[0] ? 'gần nhất ' + G.truoc(t.nhan[0].luc) : 'kệ còn trống'],
-        ['Việc được giao', lam ? lam + ' đang làm' : cho ? cho + ' đang chờ' : '0 việc', (cho && lam ? cho + ' chờ, ' : '') + xong + ' việc đã xong']];
+        ['Việc được giao', s.mo ? s.mo + ' việc' : '0 việc', [lam && lam + ' đang làm', cho && cho + ' chờ'].filter(Boolean).concat(xong + ' việc đã xong').join(', ')]];
     var dl = BV.lai($('so'));
     o.forEach(function (x) {
       var d = el('div');
@@ -188,16 +212,22 @@
     var k = JSON.stringify([x, t.nguoi_dung, keToan, t.tac_nhan, t.hop_gui, t.so_gui, t.gui && t.gui[0], t.so_nhan, t.nhan && t.nhan[0], t.viec, kt, loc, vd,
       new Date().getHours(), new Date().toDateString()]);
     bay(ds);
+    var matMC = (t.noi || {}).tt === 'mat';
+    $('vien-may-chu').hidden = !matMC;                            // mất máy chủ thì báo ngay ngang mắt, bấm ra cách sửa
+    $('vien-viec').hidden = matMC;                                // số liệu đã cũ: không nói "không có gì cần xử lý"
     if (k === khoa) return;
     khoa = k;
     var gio = new Date().getHours(), ten = String(t.nguoi_dung || '').trim();
     $('loi-chao').textContent = ten ? 'Chào buổi ' + (gio < 11 ? 'sáng' : gio < 13 ? 'trưa' : gio < 18 ? 'chiều' : 'tối') + ', ' + ten + '!' : 'Chào bạn!';
     $('cau-hoi').textContent = x.ho.length ? 'Tiếp tục công việc của bạn?' : 'Hôm nay bạn làm gì?';
-    $('vien-viec').textContent = x.nhac.length ? x.nhac.length + ' việc cần xử lý' : 'Không có gì cần xử lý';
     var db = $('drive-bao');
     db.textContent = vd ? vd.text + ' ' + (vd.lam || '') : '';
     db.hidden = !vd;
     veCanLam(t, x);
+    // chip cạnh lời chào đếm đúng các dòng của Cần bạn làm ngay dưới nó (một nguồn, review B24-DNA 2)
+    // dòng "Trợ lý của bàn" là trạng thái, không phải việc: bàn rảnh có trợ lý đang chờ vẫn là "Không có gì cần xử lý" (review delta B24-DNA 2)
+    var nViec = [].filter.call($('ds-viec').querySelectorAll(':scope>li.viec:not(.rong)'), function (l) { return !l.querySelector('.bieu[data-loai="tro-ly"]'); }).length;
+    $('vien-viec').textContent = nViec ? nViec + ' việc cần xử lý' : 'Không có gì cần xử lý';
     veTu(x, ds);
     veChoGui(t);
     veSo(t, keToan);

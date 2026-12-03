@@ -12,6 +12,7 @@ Hợp đồng trang dùng ở đây (van-phong/src/ban-viec): window.BV với ui
 ui.chuKy, bao(chu, loi), hop({tieu, loi}) → Promise đúng/sai, post(đường, thân), canh.p8(dãy, hz), canh.p8Moi(hz), canh.p8Lai(), canh.phanMem(tên),
 canh.tt(); các chỗ [data-o="…"] của khung; [data-o3d="tu"] là ô cảnh tủ, svg.du-phong là hình tĩnh.
 """
+import json
 import re
 
 from khung import *  # noqa: F401,F403
@@ -36,13 +37,51 @@ def chu(t, o):
     return t.tinh("(function(e){return e?e.textContent.replace(/\\s+/g,' ').trim():null})(document.querySelector('[data-o=\"%s\"]'))" % o)
 
 
+HIEN = ("(function(e){if(!e||e.closest('[hidden]'))return false;var s=getComputedStyle(e);return e.getClientRects().length>0&&s.visibility!=='hidden'"
+        "&&s.display!=='none'})(document.querySelector(%s))")
+
+
 def hien(t, chon):
-    return t.tinh("(function(e){if(!e||e.closest('[hidden]'))return false;var s=getComputedStyle(e);return e.getClientRects().length>0&&s.visibility!=='hidden'"
-                  "&&s.display!=='none'})(document.querySelector(%s))" % json.dumps(chon))
+    return t.tinh(HIEN % json.dumps(chon))
 
 
 def cho(t, ms=60):
     t.tinh(CHO % ms)
+
+
+def cho_khi(t, js, han=3000):
+    """Chờ biểu thức js (trong trang) đúng, hỏi mỗi 16 ms, tối đa han ms, rồi thêm hai khung; không kiểm: phép kiểm sau đó vẫn như cũ.
+    Thay chờ cố định: máy nhanh khỏi chờ thừa, máy chậm (CI) vẫn đợi tới hạn."""
+    # đếm lượt hỏi chứ không đọc Date.now: ca có thể đã giả đồng hồ của trang
+    t.tinh("new Promise(function(r){var n=0;(function h(){var v;try{v=(%s)}catch(e){v=false}if(!v&&n++<%d)return setTimeout(h,16);"
+           "requestAnimationFrame(function(){requestAnimationFrame(function(){r()})})})()})" % (js, han // 16))
+
+
+# Hẹn giờ của trang do ca bấm (thay ngủ thật chờ hẹn 2 đến 6,5 giây): hen_giu(t, 4200) giữ lại mọi setTimeout/setInterval đúng độ dài đó (ghi độ dài,
+# không chạy); hen_chay(t, 4200) chạy các hẹn đang giữ có độ dài đó, trả số hẹn đã chạy (ca kiểm độ dài hẹn bằng số này); hen_tra(t) trả hàm gốc.
+# clearTimeout/clearInterval vẫn huỷ được hẹn đang giữ. Hẹn độ dài khác chạy như thường.
+HEN_GIU = """(function(ds){var g=window.__henGoc=window.__henGoc||{st:setTimeout,si:setInterval,ct:clearTimeout,ci:clearInterval},n=0;window.__hen=[];
+  function bat(lap){return function(f,ms){if(ds.indexOf(ms)<0)return (lap?g.si:g.st).apply(window,arguments);
+    var h={id:'hen'+(++n),f:f,ms:ms,lap:lap,a:[].slice.call(arguments,2)};window.__hen.push(h);return h.id}}
+  function huy(goc){return function(id){if(typeof id==='string'&&id.slice(0,3)==='hen'){window.__hen=window.__hen.filter(function(h){return h.id!==id});return}
+    return goc.apply(window,arguments)}}
+  window.setTimeout=bat(false);window.setInterval=bat(true);window.clearTimeout=huy(g.ct);window.clearInterval=huy(g.ci)})(%s)"""
+HEN_CHAY = """(function(ms){var ds=(window.__hen||[]).filter(function(h){return h.ms===ms});
+  ds.forEach(function(h){if(!h.lap)window.__hen.splice(window.__hen.indexOf(h),1);h.f.apply(window,h.a)});return ds.length})(%d)"""
+HEN_TRA = ("(function(g){if(!g)return;window.setTimeout=g.st;window.setInterval=g.si;window.clearTimeout=g.ct;window.clearInterval=g.ci;"
+           "delete window.__henGoc;delete window.__hen})(window.__henGoc)")
+
+
+def hen_giu(t, *ms):
+    t.tinh(HEN_GIU % json.dumps(list(ms)))
+
+
+def hen_chay(t, ms):
+    return t.tinh(HEN_CHAY % ms)
+
+
+def hen_tra(t):
+    t.tinh(HEN_TRA)
 
 
 def tai(t):
@@ -83,7 +122,7 @@ def khi_mat_ket_noi(t, lam):
 def test_W_019_W_023_khung_va_tieu_de(t):
     """W-019, W-020, W-022, W-023: khung đủ phần, tiêu đề "Bàn Việc", trang ở 127.0.0.1, không số cổng; dòng "Bàn <tên> · bản <N>";
     văn phòng trống (bản chung không cong_khai, khung mặc định) thì không tên công ty nào, kể cả tên viết sẵn ở van_phong_trong()."""
-    for chon, ten in (('aside.ben', 'thanh bên'), ('header.dau', 'đầu trang'), ('.ben-chan', 'chân thanh bên'), ('[data-o="may-chu"]', 'trạng thái máy chủ'),
+    for chon, ten in (('a.hieu', 'tên Bàn Việc'), ('header.dau', 'đầu trang'), ('[data-o="nut-nguoi"]', 'nút tài khoản'), ('[data-o="may-chu"]', 'trạng thái máy chủ'),
                       ('[data-o="drive"]', 'trạng thái Drive'), ('[data-o="ban"]', 'dòng bàn và bản')):
         kiem(hien(t, chon), 'khung thiếu %s (%s)' % (ten, chon))
     kiem(t.tinh("document.title") == 'Bàn Việc', 'văn phòng trống: tiêu đề chỉ là "Bàn Việc", có %r' % t.tinh("document.title"))
@@ -97,12 +136,12 @@ def test_W_019_W_023_khung_va_tieu_de(t):
 
 def test_W_026_W_027_thanh_ben_hom_nay_ho_so(t):
     for den, nhan in (('hom-nay', 'Hôm nay'), ('ho-so', 'Hồ sơ')):
-        a = t.tinh("(function(a){return a?[a.getAttribute('href'),a.textContent.trim()]:null})(document.querySelector('aside.ben nav a[data-den=\"%s\"]'))" % den)
-        kiem(a and a[0] == '#man=' + den and nhan in a[1], 'thanh bên thiếu mục %s: %r' % (nhan, a))
-    t.tinh("document.querySelector('aside.ben nav a[data-den=\"hom-nay\"]').click()")
+        a = t.tinh("(function(a){return a?[a.getAttribute('href'),a.textContent.trim()]:null})(document.querySelector('[data-o=\"moi-man\"] a[data-den=\"%s\"]'))" % den)
+        kiem(a and a[0] == '#man=' + den and nhan in a[1], 'menu Mọi màn thiếu mục %s: %r' % (nhan, a))
+    t.tinh("document.querySelector('[data-o=\"moi-man\"] a[data-den=\"hom-nay\"]').click()")
     cho(t)
     kiem(t.tinh("location.hash") == '#man=hom-nay', 'bấm Hôm nay không mở #man=hom-nay')
-    kiem(t.tinh("document.querySelector('aside.ben nav a[data-den=\"hom-nay\"]').getAttribute('aria-current')") == 'page', 'mục đang mở thiếu aria-current')
+    kiem(t.tinh("document.querySelector('[data-o=\"moi-man\"] a[data-den=\"hom-nay\"]').getAttribute('aria-current')") == 'page', 'mục đang mở thiếu aria-current')
     kiem(t.tinh("document.activeElement&&document.activeElement.tagName") == 'H1', 'mở màn thì tiêu điểm về tiêu đề màn')
 
 
@@ -134,12 +173,18 @@ def test_W_017_W_018_loi_may_chu_len_dong_bao(t):
 
 def test_W_042_W_043_dong_bao(t):
     kiem(t.tinh("document.querySelector('[data-o=\"bao\"]').getAttribute('role')") == 'status', 'dòng báo thiếu role=status')
-    t.tinh("BV.bao('Đã gửi')")
-    cho(t)
-    kiem(hien(t, '[data-o="bao"]') and chu(t, 'bao') == 'Đã gửi', 'dòng báo không hiện')
-    if t.che_do == 'thuong':           # đợi một lần là đủ: tự tắt sau 4,2 giây
-        time.sleep(4.5)
-        kiem(not hien(t, '[data-o="bao"]'), 'dòng báo không tự tắt sau 4,2 giây')
+    if t.che_do == 'thuong':           # một lần mở là đủ: hẹn tự tắt 4,2 giây do ca giữ rồi bấm, không ngủ thật 4,5 giây
+        hen_giu(t, 4200)
+    try:
+        t.tinh("BV.bao('Đã gửi')")
+        cho(t)
+        kiem(hien(t, '[data-o="bao"]') and chu(t, 'bao') == 'Đã gửi', 'dòng báo không hiện')
+        if t.che_do == 'thuong':
+            kiem(hen_chay(t, 4200) == 1, 'dòng báo không hẹn tự tắt sau 4,2 giây')
+            cho_khi(t, '!' + HIEN % json.dumps('[data-o="bao"]'), 1500)
+            kiem(not hien(t, '[data-o="bao"]'), 'dòng báo không tự tắt sau 4,2 giây')
+    finally:
+        hen_tra(t)
     x = khi_mat_ket_noi(t, lambda: bao_sau(t, "BV.post('/api/mo',{})"))
     kiem(x == 'Không gọi được Bàn Việc trên máy này. Thử lại sau vài giây.', 'W-043: %r' % x)
 
@@ -183,7 +228,7 @@ def test_W_044_W_046_W_184_W_185_lop_3d(t):
     kiem(d and d['ve'] <= 6 and d['tam_giac'] <= 462, 'vượt ngân sách vẽ (≤ 6 lần vẽ, ≤ 462 tam giác): %r' % d)
     if t.che_do == 'giam':
         kiem(r['tt']['giam'] is True, 'giảm chuyển động mà cảnh không biết')
-        tr = t.tinh("[].map.call(document.querySelectorAll('aside.ben nav a, button'),function(e){var s=getComputedStyle(e);return s.transitionDuration+'|'+s.animationDuration})")
+        tr = t.tinh("[].map.call(document.querySelectorAll('[data-o=\"moi-man\"] a, button'),function(e){var s=getComputedStyle(e);return s.transitionDuration+'|'+s.animationDuration})")
         kiem(all(set(re.findall(r'[\d.]+', x)) <= {'0'} for x in tr), 'giảm chuyển động mà còn transition/animation: %r' % sorted(set(tr))[:4])
     # P8 (research R-05; analyze-2 F23): hàm thuần trên dãy khung/giây theo cửa sổ 1 giây
     p8 = lambda day, hz=60: t.tinh('BV.canh.p8(%s,%s)' % (json.dumps(day), hz))  # noqa: E731
@@ -354,19 +399,31 @@ def test_W_037_W_186_khong_tra_loi(t):
 
 def test_W_187_W_191_khung_cu_doi_moi(t):
     kiem(t.tinh("document.title").startswith('Bàn Việc'), 'tiêu đề không bắt đầu bằng Bàn Việc')
-    kiem('Bàn Việc' in (t.tinh("document.querySelector('aside.ben .hieu').textContent") or ''), 'thanh bên thiếu tên Bàn Việc')
+    kiem('Bàn Việc' in (t.tinh("document.querySelector('header.dau a.hieu').textContent") or ''), 'thanh trên thiếu tên Bàn Việc')
     noi = t.tinh("document.body.innerText")
     kiem('Trực tiếp' not in noi, 'W-190: nhãn "Trực tiếp" của trang máy chủ')
     kiem(chu(t, 'ten-man') == 'Hôm nay', 'W-191: đầu trang thiếu tên màn: %r' % chu(t, 'ten-man'))
     kiem(re.search(r'\d{2}/\d{2}/\d{4}', chu(t, 'ngay') or ''), 'W-191: đầu trang thiếu ngày: %r' % chu(t, 'ngay'))
 
 
+# màn của B24-4/5/6 chưa có trên nhánh này (lượt 3 mục 8: chưa có màn thì chưa hiện nút). Bài nào xét đường tới các màn đó thì dựng màn giả
+# (một khối [data-man] rỗng, như màn thật khai khi gộp) rồi vẽ lại: nút tự hiện, đúng như lúc màn thật vào nhánh.
+MAN_THIEU = ('tro-ly', 'may-nay', 'gap-chuyen', 'van-phong', 'viec-giao', 'so-sach', 'an-giang')
+MAN_GIA = """(function(ds){ds.forEach(function(m){if(document.querySelector('[data-man="'+m+'"]'))return;var s=document.createElement('section');s.dataset.man=m;s.dataset.gia='1';
+  s.hidden=true;s.innerHTML='<h1 tabindex="-1">'+m+'</h1>';document.querySelector('main.giua').appendChild(s)});BV.ui.ve(BV.ui.s)})(%s)"""
+
+
+def man_gia(t, ds=MAN_THIEU):
+    t.tinh(MAN_GIA % json.dumps(list(ds)))
+
+
 def _muc(t):
-    return t.tinh("[].map.call(document.querySelectorAll('aside.ben nav a'),function(a){return a.hidden||a.closest('[hidden]')?'':a.textContent.replace(/\\s+/g,' ').trim()}).filter(Boolean)")
+    return t.tinh("[].map.call(document.querySelectorAll('[data-o=\"moi-man\"] a'),function(a){return a.hidden||a.closest('[hidden]')?'':a.textContent.replace(/\\s+/g,' ').trim()}).filter(Boolean)")
 
 
 def test_W_194_W_198_thanh_ben_ban_ke_toan(t):
     """Bộ đủ màn: bàn kế toán, An Giang được phép."""
+    man_gia(t)
     m = ' | '.join(_muc(t))
     for c in ('Hôm nay', 'Hồ sơ', 'Sổ sách', 'Việc của bàn', 'An Giang', 'Máy này'):
         kiem(c in m, 'bàn kế toán thiếu mục %s: %s' % (c, m))
@@ -375,9 +432,9 @@ def test_W_194_W_198_thanh_ben_ban_ke_toan(t):
     # W-197: Việc của bàn mở màn Sổ sách (bản đồ màn M17, T061), có chỗ hiện số. Màn Sổ sách làm ở PR sau: có màn rồi thì số phải đúng
     # "sổ tháng chưa tạo + khoản chờ" như trang bản 60 (chốt của review B24-1b PHẢI SỬA 3).
     a = t.tinh("""(function(a){return a?{h:a.getAttribute('href'),so:!!a.querySelector('[data-dem="viec-ban"]')}:null})(
-      [].find.call(document.querySelectorAll('aside.ben nav a'),function(a){return /Việc của bàn/.test(a.textContent)}))""")
+      [].find.call(document.querySelectorAll('[data-o=\"moi-man\"] a'),function(a){return /Việc của bàn/.test(a.textContent)}))""")
     kiem(a and a['h'] == '#man=so-sach' and a['so'], 'W-197: Việc của bàn phải mở #man=so-sach và có chỗ hiện số [data-dem="viec-ban"]: %r' % a)
-    if t.tinh("!!document.querySelector('[data-man=\"so-sach\"]')"):
+    if t.tinh("!!document.querySelector('[data-man=\"so-sach\"]:not([data-gia])')"):      # màn thật, không phải màn giả của man_gia
         tai(t)
         so = t.tinh("""fetch('/api/ke-toan',{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
           var n=(j.quy_trinh||[]).filter(function(q){return q.so&&!q.co}).length+(j.ngan_hang&&j.ngan_hang.co?j.ngan_hang.so_cho||0:0);
@@ -387,6 +444,7 @@ def test_W_194_W_198_thanh_ben_ban_ke_toan(t):
 
 def test_W_194_W_198_thanh_ben_ban_van_phong(t):
     """Bộ chưa chuyển, không kế toán: Việc được giao kèm số; không Sổ sách, không Việc của bàn, không An Giang."""
+    man_gia(t)
     m = ' | '.join(_muc(t))
     kiem(re.search(r'Việc được giao\s*\d+', m), 'bàn văn phòng thiếu Việc được giao kèm số: %s' % m)
     for c in ('Sổ sách', 'Việc của bàn', 'An Giang'):
@@ -394,13 +452,15 @@ def test_W_194_W_198_thanh_ben_ban_van_phong(t):
 
 
 def test_W_200_phim_mui_ten(t):
-    t.tinh("document.querySelector('aside.ben nav a:not([hidden])').focus()")
+    t.tinh("document.querySelector('[data-o=\"nut-nguoi\"]').click()")      # menu tài khoản mở thì tiêu điểm vào mục đầu
     a = t.tinh("document.activeElement.textContent.trim()")
     t.phim('ArrowDown')
     b = t.tinh("document.activeElement.textContent.trim()")
-    kiem(a != b and t.tinh("!!document.activeElement.closest('aside.ben nav')"), 'mũi tên xuống không sang mục kế: %r → %r' % (a, b))
+    kiem(a != b and t.tinh("!!document.activeElement.closest('[data-o=\"bang-nguoi\"]')"), 'mũi tên xuống không sang mục kế: %r → %r' % (a, b))
     t.phim('ArrowUp')
     kiem(t.tinh("document.activeElement.textContent.trim()") == a, 'mũi tên lên không về mục trước')
+    t.phim('Escape')
+    kiem(t.tinh("document.activeElement.dataset.o") == 'nut-nguoi', 'Esc phải đóng menu tài khoản, tiêu điểm về nút')
 
 
 def test_W_010_W_203_W_204_hoi_lai(t):
@@ -442,14 +502,19 @@ def test_W_328_W_330_chu_trang_may_chu_va_chuong(t):
     noi = t.tinh("document.body.innerText")
     for c in ('Trung tâm điều hành', 'AI-Agent', 'Hệ thống ổn định', 'Có việc cần để ý'):
         kiem(c not in noi, 'chữ của trang máy chủ trên Bàn Việc: %s' % c)
-    t.tinh("(function(){var s=JSON.parse(JSON.stringify(BV.ui.s));s.tram.ho_so=Object.assign({},s.tram.ho_so,{nhac:[]});BV.ui.ve(s)})()")
-    kiem(not hien(t, '[data-o="chuong"] [data-o="so-nhac"]'), 'W-330: không lời nhắc mà chuông có chấm số')
-    t.tinh("document.querySelector('[data-o=\"chuong\"]').click()")
-    cho(t)
-    kiem('Không có việc nào cần xử lý.' in (chu(t, 'bang-chuong') or ''), 'W-330: bấm chuông khi không có lời nhắc: %r' % chu(t, 'bang-chuong'))
-    t.phim('Escape')
-    t.tinh("(function(){var s=JSON.parse(JSON.stringify(BV.ui.s));s.tram.ho_so=Object.assign({},s.tram.ho_so,{nhac:[{loai:'ten',ten:'a.pdf'},{loai:'cho',ten:'b.pdf'}]});BV.ui.ve(s)})()")
-    kiem(hien(t, '[data-o="chuong"] [data-o="so-nhac"]') and chu(t, 'so-nhac') == '2', 'có 2 lời nhắc mà chuông không hiện số 2')
+    # giữ lời hỏi /api/state (5 giây) suốt ca: lời hỏi rơi vào giữa hai lệnh là đè màn vừa vẽ bằng BV.ui.ve (như giu() ở test_b24_man_vao_may.py)
+    t.tinh("window.__fg328=window.fetch;window.fetch=function(u,o){return String(u).split('?')[0]==='/api/state'?new Promise(function(){}):window.__fg328(u,o)};0")
+    try:
+        t.tinh("(function(){var s=JSON.parse(JSON.stringify(BV.ui.s));s.tram.ho_so=Object.assign({},s.tram.ho_so,{nhac:[]});BV.ui.ve(s)})()")
+        kiem(not hien(t, '[data-o="chuong"] [data-o="so-nhac"]'), 'W-330: không lời nhắc mà chuông có chấm số')
+        t.tinh("document.querySelector('[data-o=\"chuong\"]').click()")
+        cho(t)
+        kiem('Không có việc nào cần xử lý.' in (chu(t, 'bang-chuong') or ''), 'W-330: bấm chuông khi không có lời nhắc: %r' % chu(t, 'bang-chuong'))
+        t.phim('Escape')
+        t.tinh("(function(){var s=JSON.parse(JSON.stringify(BV.ui.s));s.tram.ho_so=Object.assign({},s.tram.ho_so,{nhac:[{loai:'ten',ten:'a.pdf'},{loai:'cho',ten:'b.pdf'}]});BV.ui.ve(s)})()")
+        kiem(hien(t, '[data-o="chuong"] [data-o="so-nhac"]') and chu(t, 'so-nhac') == '2', 'có 2 lời nhắc mà chuông không hiện số 2')
+    finally:
+        t.tinh("if(window.__fg328){window.fetch=window.__fg328;delete window.__fg328}0")
     tai(t)
 
 
@@ -531,7 +596,7 @@ class B24ManKhung(unittest.TestCase):
             self.assertNotEqual(td.tinh("getComputedStyle(document.querySelector('[data-o3d=\"tu\"] svg.du-phong')).display"), 'none')
         else:
             print('\nTrình duyệt thử vẽ bằng GPU thật (%s): phần "bộ vẽ phần mềm" chỉ kiểm bằng hàm' % tt['gpu'], file=sys.stderr)
-        self.assertTrue(td.tinh("!!document.querySelector('aside.ben')&&!!document.querySelector('[data-man=\"hom-nay\"]:not([hidden])')"), 'khung không hiện')
+        self.assertTrue(td.tinh("!!document.querySelector('header.dau a.hieu')&&!!document.querySelector('[data-man=\"hom-nay\"]:not([hidden])')"), 'khung không hiện')
         # Văn phòng trống (khung thử ghi văn phòng không cong_khai): không tên công ty nào, kể cả tên viết sẵn ở van_phong_trong()
         ten = ten_cong_ty_viet_san()
         noi = td.tinh("document.title+'\\n'+document.body.innerText")

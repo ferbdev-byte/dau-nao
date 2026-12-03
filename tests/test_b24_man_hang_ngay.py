@@ -132,13 +132,14 @@ def test_W_049_W_050_W_229_W_230_chao(t):
         loi = chu(t, 'loi-chao') or ''
         kiem(re.match(r'^Chào buổi (sáng|trưa|chiều|tối), Nguyễn Thị Lan!$', loi), 'W-229: lời chào theo buổi: %r' % loi)
         kiem(chu(t, 'cau-hoi') == 'Tiếp tục công việc của bạn?', 'W-049: có hồ sơ thì hỏi tiếp tục: %r' % chu(t, 'cau-hoi'))
-        kiem(chu(t, 'vien-viec') == '2 việc cần xử lý', 'W-050: %r' % chu(t, 'vien-viec'))
+        n = t.tinh("[].filter.call(document.querySelectorAll('[data-o=\"ds-viec\"]>li.viec:not(.rong)'),function(l){return !l.querySelector('.bieu[data-loai=\"tro-ly\"]')}).length")  # chip đếm việc của Cần bạn làm, trừ dòng trợ lý (review B24-DNA 2, delta)
+        kiem(n and chu(t, 'vien-viec') == '%d việc cần xử lý' % n, 'W-050: %r, Cần bạn làm %d dòng' % (chu(t, 'vien-viec'), n))
         kiem(chu(t, 'gioi-thieu') == 'Gửi giấy tờ lên hay lấy giấy tờ về, làm ngay ở đây.', 'W-230 bàn văn phòng: %r' % chu(t, 'gioi-thieu'))
         kiem(re.search(r'\d\d/\d\d/\d{4}', chu(t, 'ngay') or ''), 'W-050: ngày trên đầu trang')
-        dat(t, "t.ho_so=Object.assign(HO,{ho:[],nhac:[]});t.nguoi_dung='';t.khoa.quyen=['ke-toan']")
+        dat(t, "t.ho_so=Object.assign(HO,{ho:[],nhac:[],ke:[]});t.viec={cho:{so:0,ds:[]},lam:{so:0,ds:[]},xong:{so:0,ds:[]}};t.tac_nhan=[{ten:'claude-1',viec:'Đang chờ việc'}];t.nguoi_dung='';t.khoa.quyen=['ke-toan']")
         kiem(chu(t, 'loi-chao') == 'Chào bạn!', 'W-229: chưa có tên thì "Chào bạn!": %r' % chu(t, 'loi-chao'))
         kiem(chu(t, 'cau-hoi') == 'Hôm nay bạn làm gì?', 'W-049: chưa có hồ sơ')
-        kiem(chu(t, 'vien-viec') == 'Không có gì cần xử lý', 'W-050: không lời nhắc')
+        kiem(chu(t, 'vien-viec') == 'Không có gì cần xử lý', 'W-050: không lời nhắc, trợ lý đang chờ việc: %r' % chu(t, 'vien-viec'))
         kiem(chu(t, 'gioi-thieu') == 'Sổ sách làm xong thì bỏ vào đây, máy tự đưa về công ty.', 'W-230 bàn kế toán: %r' % chu(t, 'gioi-thieu'))
     finally:
         bo(t)
@@ -216,7 +217,7 @@ def test_W_067_W_071_can_lam_phu(t):
     """Dòng phụ của "Cần bạn làm": lời nhắc (Sửa), trợ lý (Xem việc, tên việc không có "---"), bản kệ mới (Lấy về); không có gì thì một câu."""
     try:
         nhanh(t)
-        dat(t, "t.ho_so=HO;t.tac_nhan=[{ten:'claude-1',vai:'',nguon:'claude',viec:'---'}]",
+        dat(t, "t.ho_so=HO;t.song=1;t.tac_nhan=[{ten:'claude-1',vai:'',nguon:'claude',viec:'---'}]",
             "{'/api/ho-so':{ok:true,ma:'X9'},'/api/tra':{chinh:'Đã lấy về: BaoGia_KhachC_2026-11-01.pdf'}}")
         t.man('hom-nay')
         the = chu_o(t, '[data-o="can-lam"]') or ''

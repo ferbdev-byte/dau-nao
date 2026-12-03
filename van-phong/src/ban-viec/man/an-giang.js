@@ -5,6 +5,11 @@
 (function () {
   'use strict';
   var BV = window.BV, el = BV.el;
+  /* M20 có nút trên bản đồ (bàn được giao An Giang): số là đề xuất máy chủ đang đưa, tên là tiêu đề đề xuất */
+  BV.khai({ man: 'an-giang', ten: 'An Giang', noi: 'ban-do', chi: 'an-giang', dem: function (t) {
+    var dx = (t.an_giang && t.an_giang.dx) || [];
+    return { so: dx.length, ds: dx.map(function (x) { return x.tieu; }).filter(Boolean) };
+  } });
   var NHAN_RONG = 1000;      // khung nhìn hẹp hơn chừng này (đơn vị bản đồ, cả tỉnh là 2000) thì hiện tên xã
   var LOC = [['tat', 'Tất cả'], ['cho', 'Chưa gửi'], ['gui', 'Đã gửi'], ['chot', 'Đã chốt'], ['thieu', 'Thiếu email']];
   var MUC = { cho: 'Chưa gửi', gui: 'Đã gửi email', chot: 'Đã chốt hợp đồng' };
