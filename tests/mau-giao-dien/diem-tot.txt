@@ -1,33 +1,5 @@
-# goc 2169f3f4caa33112297e5971ba597ea7746db90e
-W-063
-W-119
-W-140
-W-212
-W-218
-W-279
-W-219
-W-220
-W-053
-W-054
-W-059
-W-114
-W-120
-W-127
-W-238
-W-285
-W-128
-W-134
-W-135
-W-137
-W-224
-W-250
-W-251
-W-141
-W-228
-W-252
-W-278
-W-310
-W-206
+# Điểm tốt FR-004 còn giữ sau B45 (trang viết lại): các ID ngoài trang, cùng H-051 (màn Cập nhật). Viết tay; bỏ ở B45: mọi ID W- và H-056, H-064, H-080
+# (bài của chúng đọc màn cũ). Mỗi ID phải có ca trong sổ khung.CA (test_b24_diem_tot).
 H-001
 H-002
 H-003
@@ -40,7 +12,6 @@ H-022
 H-060
 H-079
 H-051
-H-056
 H-053
 H-043
 H-032
@@ -48,6 +19,4 @@ H-058
 H-046
 H-045
 H-074
-H-064
-H-080
 KD-640

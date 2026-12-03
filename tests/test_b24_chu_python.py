@@ -43,14 +43,6 @@ def chu_cam(m):
 
 class B24ChuPython(unittest.TestCase):
 
-    def test_mau_goc_co_commit_va_co_chuoi(self):
-        p = os.path.join(MAU, 'chu-python-goc.txt')
-        self.assertTrue(os.path.isfile(p), 'thiếu tests/mau-giao-dien/chu-python-goc.txt: chạy python cong-cu/mau-giao-dien.py')
-        with open(p, encoding='utf-8') as f:
-            ds = f.read().splitlines()
-        self.assertRegex(ds[0], r'^# goc [0-9a-f]{40}$')
-        self.assertGreater(len([d for d in ds[1:] if d.strip()]), 0)
-
     def test_khong_con_co_giao_dien(self):
         """T085: tram/kieu_moi.py đã gỡ; không tệp nào của Bàn Việc còn nhắc tới nó."""
         self.assertFalse(os.path.exists(os.path.join(GOC, 'tram', 'kieu_moi.py')))

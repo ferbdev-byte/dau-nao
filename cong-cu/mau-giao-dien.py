@@ -1,14 +1,11 @@
 # -*- coding: utf-8 -*-
-"""Mẫu giao diện của Bàn Việc cho bài kiểm B24: dựng lại tests/mau-giao-dien/ ở gốc mỗi PR B24, và hai lệnh kiểm chữ trước PR.
+"""Luật tách và so chuỗi người đọc của Bàn Việc cho các bài kiểm B24, và lệnh dựng lại tests/mau-giao-dien/dang-api.json.
 
-    python cong-cu/mau-giao-dien.py [--spec <thư mục spec>]   dựng lại các mẫu (trừ loai-tru.txt, viết tay)
-    python cong-cu/mau-giao-dien.py --kiem-bang-ke             chuỗi người đọc chưa có trong bảng kê, chưa loại trừ (phải 0)
-    python cong-cu/mau-giao-dien.py --kiem-diff                chuỗi người đọc của tram/*.py đổi so với origin/main mà không qua kieu_moi.chu() (phải 0);
-                                                               PR cuối (không còn kieu_moi.py): chuỗi đổi chưa có trong bảng kê hay loại trừ (phải 0)
+    python cong-cu/mau-giao-dien.py     dựng lại dang-api.json (dạng mọi đường /api của Bàn Việc ở mã hiện có)
 
-Thư mục spec (bản đồ ban-do-man-moi.md, bảng kê, spec, plan, research) không nằm trong git: lấy từ --spec, không có thì từ biến môi trường
-SPECIFY_FEATURE_DIRECTORY. Không tìm thấy bản đồ thì báo lỗi và thoát mã khác 0. Công cụ chạy trên máy làm (cần lịch sử git), không chạy trên CI.
-Chỉ thư viện chuẩn. Luật tách và so chuỗi: hàm tach_chu() dưới đây; bài kiểm nạp đúng hàm này (tests/mau-giao-dien/README.md).
+Bài kiểm nạp tệp này theo đường tệp để dùng tach_chu(), Kho, chuan(), doc_loai_tru() (tests/mau-giao-dien/README.md). Chỉ thư viện chuẩn.
+Phần bảng kê của trang cũ (dựng bang-ke.tsv, chu-bang-ke.txt từ thư mục spec; --kiem-bang-ke, --kiem-id, --kiem-diff) đã bỏ ở B45 cùng trang cũ:
+trang Bàn Việc viết lại không còn đi theo bảng kê đó. Các mẫu còn lại trong tests/mau-giao-dien/ là tệp viết tay.
 """
 import ast
 import html.parser
@@ -21,7 +18,6 @@ import unicodedata
 
 GOC = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MAU = os.path.join(GOC, 'tests', 'mau-giao-dien')
-MOC = 'd70c741'                     # commit bảng kê đã kê (phần (2) của --kiem-bang-ke so chuỗi mới với commit này)
 
 # ---------- luật tách và so chuỗi người đọc (research R-04, analyze-3 C12) ----------
 # Python: hàm hiện chữ, khoá chữ, ô gán chữ của khay. Chỉ để gắn nhãn nhóm: chuỗi ngoài các chỗ này vẫn bị so ("chưa phân loại", mặc định chặn).
@@ -58,7 +54,7 @@ def manh(phan):
 
 
 class Kho:
-    """Chỗ so: mảnh của chu-bang-ke.txt và mẫu của loai-tru.txt."""
+    """Chỗ so: mảnh của một kho chữ (trước B45 là chu-bang-ke.txt, đã bỏ) và mẫu của loai-tru.txt."""
 
     def __init__(self, chu_bang_ke=(), loai_tru=()):
         self.lon = '\n'.join(m for d in chu_bang_ke for m in manh([d]))
@@ -390,382 +386,25 @@ def doc_loai_tru(p=None):
     return ra
 
 
-def nap_kho():
-    return Kho(doc_dong(os.path.join(MAU, 'chu-bang-ke.txt')), doc_loai_tru())
-
-
-# ---------- git ----------
-def git(*a, kiem=True):
-    r = subprocess.run(('git',) + a, cwd=GOC, capture_output=True)
-    if kiem and r.returncode:
-        raise SystemExit('git %s: %s' % (' '.join(a), r.stderr.decode('utf-8', 'replace').strip()))
-    return r.stdout.decode('utf-8', 'replace') if r.returncode == 0 else None
-
-
-def commit_goc():
-    """Commit gốc của PR: chỗ nhánh tách khỏi origin/main."""
-    return git('merge-base', 'HEAD', 'origin/main').strip()
-
-
-def doc_o(ref, tep):
-    """Nội dung tệp ở một commit, hay None khi tệp chưa có ở đó."""
-    return git('show', '%s:%s' % (ref, tep), kiem=False)
-
-
-def tep_o(ref, thu_muc, duoi):
-    ds = git('ls-tree', '--name-only', ref, thu_muc + '/', kiem=False) or ''
-    return sorted(t for t in ds.split() if t.endswith(duoi))
-
-
-def doc_head(tep):
-    try:
-        with open(os.path.join(GOC, tep), encoding='utf-8') as f:
-            return f.read()
-    except OSError:
-        return None
-
-
-def tep_head(thu_muc, duoi):
-    d = os.path.join(GOC, thu_muc)
-    return sorted('%s/%s' % (thu_muc, t) for t in (os.listdir(d) if os.path.isdir(d) else ()) if t.endswith(duoi))
-
-
-# ---------- dựng mẫu ----------
-def thu_muc_spec(argv):
-    """Thư mục spec (analyze-4 C17): --spec, không có thì SPECIFY_FEATURE_DIRECTORY. Không có bản đồ ở đó thì dừng, mã thoát khác 0."""
-    d = argv[argv.index('--spec') + 1] if '--spec' in argv and argv.index('--spec') + 1 < len(argv) else os.environ.get('SPECIFY_FEATURE_DIRECTORY', '')
-    p = os.path.join(d, 'ban-do-man-moi.md') if d else ''
-    if not p or not os.path.isfile(p):
-        raise SystemExit('Không thấy bản đồ ban-do-man-moi.md (đã tìm: %s). Chỉ thư mục spec bằng --spec <thư mục> hay biến SPECIFY_FEATURE_DIRECTORY.'
-                         % (p or 'không có --spec, không có SPECIFY_FEATURE_DIRECTORY'))
-    return d
-
-
-LOAI = (('màn mới', 'man-moi'), ('(a)', 'a'), ('(b)', 'b'), ('(c)', 'c'), ('(d)', 'd'), ('(e)', 'e'))
-
-
-def bang_ke_tsv(ban_do, ca_cu):
-    """Dòng bảng kê từ bản đồ: (id, loai, man, pr, fr, ca, can_cu). Cột ca giữ giá trị đã có ở bang-ke.tsv (ca do các PR màn ghi);
-    can_cu là phần sau dấu hai chấm của cột Loại (analyze-4 F38); cột PR lấy giá trị đầu (analyze-1 F14)."""
-    ra = []
-    for d in ban_do.splitlines():
-        c = [x.strip() for x in d.strip().strip('|').split('|')]
-        if len(c) < 7 or not re.match(r'^(W-\d{3}|H-\d{3}|YT\d-\d{2}|[A-Z]+\d*-\d{2,3})$', c[0]):
-            continue
-        loai = next((v for k, v in LOAI if c[3].startswith(k)), None)
-        if not loai:
-            raise SystemExit('Bản đồ dòng %s: cột Loại không rõ: %r' % (c[0], c[3]))
-        man = re.match(r'^(M\d\d)\b', c[2])
-        pr = re.search(r'B24-(1a|1b|[2-7])\b', c[4])
-        fr = re.findall(r'FR-\d{3}', c[5])
-        can_cu = c[3].split(':', 1)[1].strip() if loai != 'man-moi' and ':' in c[3] else '-'
-        ca = ca_cu.get(c[0]) or ('(tasks)' if loai in ('man-moi', 'c') else '-')
-        ra.append((c[0], loai, man.group(1) if man else '-', 'B24-' + pr.group(1) if pr else '-', ','.join(fr) or '-', ca,
-                   ' '.join(can_cu.replace('\t', ' ').split()) or '-'))
-    return ra
-
-
-def chu_trong_ngoac(van_ban):
-    """Chữ nguyên văn trong ngoặc kép ("…" hay “…”) của một văn bản."""
-    return [chuan(x) for m in re.findall(r'"([^"\n|]{2,}?)"|“([^”\n]{2,}?)”', van_ban) for x in m if x and chuan(x)]
-
-
-def muc(van_ban, mau_dau):
-    """Các mục (## …) của một văn bản có tiêu đề khớp mẫu."""
-    ra, lay = [], False
-    for d in van_ban.splitlines():
-        if d.startswith('## '):
-            lay = bool(re.match(mau_dau, d[3:]))
-        if lay:
-            ra.append(d)
-    return '\n'.join(ra)
-
-
-def chu_bang_ke(spec):
-    """Chữ nguyên văn của bảng kê (cả mục bổ sung cuối tệp), chữ FR của spec, câu chốt ở plan P11, P14-P17, P19 và research R-02, R-13, R-16, R-17."""
-    def doc(t):
-        with open(os.path.join(spec, t), encoding='utf-8') as f:
-            return f.read()
-    bk = doc('bang-ke-chuc-nang.md')
-    cot = []                          # cột "Người dùng thấy (chữ nguyên văn)" của mọi dòng bảng kê, cắt ở dấu ngoặc kép
-    for d in bk.splitlines():
-        c = d.strip().strip('|').split('|')
-        if len(c) > 3 and re.match(r'^\s*(W-\d{3}|H-\d{3}|YT\d-\d{2})\s*$', c[0]):
-            cot += [x for x in re.split(r'["“”]', c[2]) if so_tu(x) >= 2]
-    nguon = [bk,
-             '\n'.join(d for d in doc('spec.md').splitlines() if 'FR-' in d),
-             '\n'.join(d for d in doc('plan.md').splitlines() if re.match(r'^\| P(11|14|15|16|17|19) \|', d)),
-             muc(doc('research.md'), r'R-(02|13|16|17) ')]
-    ra, da = [], set()
-    for c in [x for v in nguon for x in chu_trong_ngoac(v)] + [chuan(x) for x in cot]:
-        if c and c not in da:
-            da.add(c)
-            ra.append(c)
-    return ra
-
-
-BO_SUNG = '## Bổ sung review B24-1a v1'
-
-
-def phu_luc_a(bk):
-    """Phụ lục A của bảng kê (`| Dòng | Thuộc ID | Chữ nguyên văn |`): [(tập ID, mảnh của chữ)]. Người kê đã gắn ID cho từng câu."""
-    ra, trong = [], False
-    for d in bk.splitlines():
-        if d.startswith('#'):
-            trong = d.startswith('### Phụ lục A')
-            continue
-        c = [x.strip() for x in d.strip().strip('|').split('|')]
-        if trong and len(c) >= 3 and re.match(r'^\d+$', c[0]):
-            ids = set(re.findall(r'(?:W|H)-\d{3}|YT\d-\d{2}', c[1]))
-            if ids:
-                ra.append((ids, manh(['|'.join(c[2:]).replace('\\|', '|')])))
-    return ra
-
-
-def nhom_id(bk):
-    """Cột Nhóm của các bảng chính của bảng kê: {ID: nhóm}, ví dụ 'MỚI · Hôm nay', 'CŨ · Gửi file', 'Tệp cài'."""
-    ra = {}
-    for d in bk.splitlines():
-        c = [x.strip() for x in d.strip().strip('|').split('|')]
-        if len(c) > 3 and re.match(r'^((?:W|H)-\d{3}|YT\d-\d{2})$', c[0]):
-            ra.setdefault(c[0], c[1])
-    return ra
-
-
-def giao_dien_cua(tep):
-    """'CŨ' hay 'MỚI' theo tệp chứa chuỗi (giao diện cũ: src/js/ban-viec.js, src/than.html, index.html; mới: src/ban-moi/), hay None."""
-    tep = tep.rsplit(':', 1)[0] if re.search(r':\d+$', tep) else tep
-    if '/ban-moi/' in tep:
-        return 'MỚI'
-    return 'CŨ' if tep.endswith(('src/js/ban-viec.js', 'src/than.html', 'index.html')) else None
-
-
-def id_phu_luc_a(pla, m, tep='', nhom=None):
-    """(tập ID, cách khớp) mà Phụ lục A ghi cho một mảnh (review delta 2 B24-1a). Cách khớp:
-    - 'dung': mảnh bằng đúng một mảnh của phụ lục; chỉ lấy các dòng khớp đúng (câu dài chỉ chứa mảnh không kéo ID của nó vào);
-    - 'con': không dòng nào khớp đúng, mảnh chỉ là chuỗi con của câu phụ lục: phụ lục không nói chắc về mảnh này;
-    - 'khac': có tep và nhom (nhom_id), tệp thuộc một giao diện (CŨ hay MỚI) mà mọi ID phụ lục ghi thuộc giao diện kia;
-    - '': phụ lục không có mảnh này.
-    Cùng chữ ở hai giao diện thì chỉ giữ ID cùng giao diện với tệp chứa chuỗi."""
-    dung = [ids for ids, ms in pla if m in ms]
-    if not dung:
-        con = set().union(set(), *(ids for ids, ms in pla if any(m in x for x in ms)))
-        return con, 'con' if con else ''
-    ra = set().union(*dung)
-    gd = giao_dien_cua(tep) if nhom else None
-    if not gd:
-        return ra, 'dung'
-    loc = {i for i in ra if nhom.get(i, '').startswith(gd)}
-    if not loc and all(nhom.get(i, '').startswith('MỚI' if gd == 'CŨ' else 'CŨ') for i in ra):
-        return ra, 'khac'
-    return loc or ra, 'dung'
-
-
-def bo_sung(bk):
-    """Các dòng của mục bổ sung: [(ID đã gắn, tệp:dòng, mảnh)] (mỗi dòng gạch đầu dòng một mảnh trong ngoặc kép)."""
-    ra, trong = [], False
-    for d in bk.splitlines():
-        if d.startswith('## '):
-            trong = d.startswith(BO_SUNG)
-            continue
-        g = re.match(r'^- ((?:W|H)-\d{3}|YT\d-\d{2}) \(`([^`]+)`[^)]*\): (.*)$', d) if trong else None
-        if g:
-            ra += [(g.group(1), g.group(2), chuan(x or y)) for x, y in re.findall(r'“([^”]+)”|"([^"]+)"', g.group(3))]
-    return ra
-
-
-def kiem_id(bk, dem=None):
-    """Mảnh của mục bổ sung khớp đúng Phụ lục A (cùng giao diện) mà ID gắn khác ID phụ lục ghi: (số mảnh đã kiểm, [(ID gắn, tệp:dòng, mảnh,
-    ID phụ lục)]). dem (dict) nhận số mảnh theo cách khớp ('dung', 'con', 'khac', '') để lệnh in ra phần không kiểm được."""
-    pla, nh, co, lech = phu_luc_a(bk), nhom_id(bk), 0, []
-    for i, cho, m in bo_sung(bk):
-        a, cach = id_phu_luc_a(pla, m, cho, nh)
-        if dem is not None:
-            dem[cach] = dem.get(cach, 0) + 1
-        if cach == 'dung':
-            co += 1
-            if i not in a:
-                lech.append((i, cho, m, ', '.join(sorted(a))))
-    return co, lech
-
-
-def diem_tot(spec):
-    """Mọi ID FR-004 kể (dải 'H-001 đến H-007' trải ra), cùng mã KD-640 (không nhận bản số nhỏ hơn, tram/khoi_dong.py:640-658; analyze-3 E33)."""
-    with open(os.path.join(spec, 'spec.md'), encoding='utf-8') as f:
-        s = f.read()
-    m = re.search(r'\*\*FR-004\*\*(.*?)\n- \*\*FR-', s, re.S)
-    if not m:
-        raise SystemExit('spec.md không có FR-004')
-    ra = []
-    for a, b in re.findall(r'([WH]-\d{3})(?: đến ([WH]-\d{3}))?', m.group(1).split('**Kiểm**')[0]):
-        for i in ([a] if not b else ['%s-%03d' % (a[0], k) for k in range(int(a[2:]), int(b[2:]) + 1)]):
-            if i not in ra:
-                ra.append(i)
-    return ra + ['KD-640']
-
-
-CHU_CAM = (('BanViec.exe', 'FR-022: tên tệp chương trình'), ('Tram.exe', 'FR-022: tên tệp chương trình'), ('Cai-Ban-Viec.exe', 'FR-022: tên tệp chương trình'),
-           ('Trạm', 'FR-022: tên cũ của Bàn Việc'), ('Syncthing', 'FR-022: tên phần mềm đồng bộ'),
-           ('8766', 'FR-022: số cổng'), ('8767', 'FR-022: số cổng'), ('8768', 'FR-022: số cổng'), ('127.0.0.1', 'FR-022: địa chỉ máy'), ('localhost', 'FR-022: địa chỉ máy'),
-           ('%LOCALAPPDATA%', 'FR-022: đường dẫn hệ thống'), ('%APPDATA%', 'FR-022: đường dẫn hệ thống'), ('AppData', 'FR-022: đường dẫn hệ thống'),
-           ('Program Files', 'FR-022: đường dẫn hệ thống'), ('_MEIPASS', 'FR-022: đường dẫn hệ thống'),
-           ('tram.json', 'FR-022: tên tệp cấu hình'), ('ban-nay.json', 'FR-022: tên tệp cấu hình'), ('phien-ban.json', 'FR-022: tên tệp cấu hình'),
-           ('trang-thai.json', 'FR-022: tên tệp cấu hình'), ('lo-drive.json', 'FR-022: tên tệp cấu hình'), ('cau-hinh.json', 'FR-022: tên tệp cấu hình'),
-           ('tram.log', 'FR-022: tên tệp nhật ký'), ('_hop-thu', 'FR-022: tên thư mục hộp thư'),
-           ('Gui-len', 'FR-022 (bảng kê D11, W-129): tên thư mục mã'), ('Tai-lieu-nhan', 'FR-022 (bảng kê D11, W-115): tên thư mục mã'))
-
-
-def dau_cu(ref):
-    """Dấu nhận thành phần cũ ở commit gốc: (loai, gia_tri, nguon)."""
-    ra = []
-    for tep, loc in (('van-phong/src/ban-moi/than.html', None), ('van-phong/src/than.html', r'^(tram|khoa|cn-|ban$)')):
-        for i in re.findall(r'\bid="([^"]+)"', doc_o(ref, tep) or ''):
-            if (loc is None or re.match(loc, i)) and ('id', i, tep) not in ra:
-                ra.append(('id', i, tep))
-    return ra + [('tep', 'index.html', 'tram/giao_dien.py'), ('tep', 'gsap.min.js', 'van-phong/src/build.py'), ('tep', 'lenis.min.js', 'van-phong/src/build.py'),
-                 ('duong', '/cu', 'tram/giao_dien.py'), ('duong', 'thu-3d', 'van-phong/src/js/trang.js'), ('duong', 'fonts.googleapis.com', 'van-phong/src/build.py'),
-                 ('chu', 'giao diện cũ', 'van-phong/src/ban-moi/ui.js'), ('chu', 'Về giao diện mới', 'van-phong/src/js/ban-viec.js')]
-
-
-def dung(argv):
-    spec = thu_muc_spec(argv)
-    g = commit_goc()
-    dau = '# goc %s\n' % g
-    os.makedirs(MAU, exist_ok=True)
-
-    def viet(ten, s):
-        with open(os.path.join(MAU, ten), 'w', encoding='utf-8', newline='\n') as f:
-            f.write(s)
-    ca_cu = {}
-    p = os.path.join(MAU, 'bang-ke.tsv')
-    if os.path.isfile(p):
-        for d in doc_dong(p)[1:]:
-            c = d.split('\t')
-            if len(c) >= 6 and c[5] not in ('(tasks)', '(plan)', '-'):
-                ca_cu[c[0]] = c[5]
-    with open(os.path.join(spec, 'ban-do-man-moi.md'), encoding='utf-8') as f:
-        bk = bang_ke_tsv(f.read(), ca_cu)
-    viet('bang-ke.tsv', dau + 'id\tloai\tman\tpr\tfr\tca\tcan_cu\n' + ''.join('\t'.join(r) + '\n' for r in bk))
-    cbk = chu_bang_ke(spec)
-    viet('chu-bang-ke.txt', dau + ''.join(c + '\n' for c in cbk))
-    viet('chu-cam.txt', dau + ''.join('%s\t%s\n' % x for x in CHU_CAM))
-    dc = dau_cu(g)
-    viet('dau-cu.txt', dau + ''.join('\t'.join(x) + '\n' for x in dc))
-    py = []
-    for tep in tep_o(g, 'tram', '.py'):
-        for b in tach_chu(doc_o(g, tep), 'py', tep):
-            if (b['tep'], b['chu']) not in py:
-                py.append((b['tep'], b['chu']))
-    viet('chu-python-goc.txt', dau + ''.join('%s\t%s\n' % x for x in py))
-    dt = diem_tot(spec)
-    viet('diem-tot.txt', dau + ''.join(i + '\n' for i in dt))
-    r = subprocess.run([sys.executable, '-c', 'import sys,json;sys.path.insert(0,"tests");import test_b24_api as t;print("\\n"+json.dumps(t.chup(),ensure_ascii=True,sort_keys=True))'],
-                       cwd=GOC, capture_output=True)
-    if r.returncode:
-        raise SystemExit('Không dựng được dang-api.json:\n' + r.stderr.decode('utf-8', 'replace')[-2000:])
-    da = json.loads(r.stdout.decode('utf-8').strip().splitlines()[-1])
-    viet('dang-api.json', json.dumps(dict({'goc': g}, **da), ensure_ascii=False, indent=1) + '\n')
-    doc_loai_tru()                    # tệp viết tay: chỉ kiểm dạng, không dựng lại
-    print('Đã dựng tests/mau-giao-dien ở gốc %s: %d dòng bảng kê, %d chữ bảng kê, %d chuỗi Python gốc, %d dấu cũ, %d điểm tốt, %d đường /api.'
-          % (g[:7], len(bk), len(cbk), len(py), len(dc), len(dt), len(da['tra'])))
-
-
-# ---------- hai lệnh kiểm ----------
-def pham_vi_bang_ke(doc=doc_head, ds=tep_head, doc_moc=lambda t: doc_o(MOC, t)):
-    """Bản ghi chuỗi người đọc trong phạm vi --kiem-bang-ke (research R-04, analyze-3 E30).
-    (1) toàn bộ chuỗi ở HEAD: van-phong/src/ban-moi/, src/js/ban-viec.js, khối #tram* #khoa* #cn-* của src/than.html, tram/*.py;
-    (2) chuỗi mới so với d70c741: mọi van-phong/src/js/*.js khác và phần còn lại của src/than.html."""
-    ra = []
-    for tep in ds('van-phong/src/ban-moi', '.html') + ds('van-phong/src/ban-moi', '.js') + ['van-phong/src/js/ban-viec.js']:
-        ra += tach_chu(doc(tep) or '', 'html' if tep.endswith('.html') else 'js', tep)
-    ra += tach_chu(doc('van-phong/src/than.html') or '', 'html', 'van-phong/src/than.html', loc_khoi=True)
-    for tep in ds('tram', '.py'):
-        ra += tach_chu(doc(tep) or '', 'py', tep)
-    phan2 = [(t, 'js', None) for t in ds('van-phong/src/js', '.js') if t != 'van-phong/src/js/ban-viec.js'] + [('van-phong/src/than.html', 'html', False)]
-    for tep, kieu, loc in phan2:
-        cu = {b['chu'] for b in tach_chu(doc_moc(tep) or '', kieu, tep, loc_khoi=loc)}
-        ra += [b for b in tach_chu(doc(tep) or '', kieu, tep, loc_khoi=loc) if b['chu'] not in cu]
-    return ra
-
-
-def kiem_bang_ke(kho=None, **k):
-    """(chuỗi lọt kèm mảnh lọt, đếm chuỗi loại trừ theo lý do)."""
-    kho = kho or nap_kho()
-    lot, dem = [], {}
-    for b in pham_vi_bang_ke(**k):
-        ly_do = kho.tru(b)
-        if ly_do:
-            dem[ly_do] = dem.get(ly_do, 0) + 1
-            continue
-        m = kho.lot(b)
-        if m:
-            lot.append(dict(b, lot=m))
-    return lot, dem
-
-
-def pr_cuoi():
-    """PR cuối B24 (T085): HEAD không còn cờ tram/kieu_moi.py, chữ mới là chữ duy nhất."""
-    return not os.path.isfile(os.path.join(GOC, 'tram', 'kieu_moi.py'))
-
-
-def loai_doi(b, kho, bk=None):
-    """Một chuỗi đổi của --kiem-diff: 'tru' khi khớp loai-tru.txt, hay (PR cuối, bk là chỗ so của bảng kê) khi mọi mảnh đã có trong bảng kê;
-    còn lại 'lot'. Trước PR cuối (bk None) chuỗi đổi phải đi qua kieu_moi.chu(), bảng kê không cứu được."""
-    return 'tru' if kho.tru(b) or (bk is not None and not bk.lot(b)) else 'lot'
-
-
-def kiem_diff(ref='origin/main', loai_tru=None, bk=None):
-    """(chuỗi lọt, chuỗi loại trừ): chuỗi người đọc của tram/*.py có ở HEAD mà không có ở ref, không đi qua kieu_moi.chu() (research R-06).
-    Chuỗi khớp một dòng của loai-tru.txt được loại trừ có lý do, ví dụ đúng câu THAY_DOI của bản mới mà PR phải thêm. PR cuối (không còn
-    kieu_moi.py): chuỗi đổi phải có trong bảng kê (chu-bang-ke.txt) hay khớp loai-tru.txt (loai_doi)."""
-    kho = Kho((), doc_loai_tru() if loai_tru is None else loai_tru)
-    if bk is None and pr_cuoi():
-        bk = nap_kho()
-    ra, tru = [], []
-    for tep in tep_head('tram', '.py'):
-        cu = {b['chu'] for b in tach_chu(doc_o(ref, tep) or '', 'py', tep)}
-        for b in tach_chu(doc_head(tep) or '', 'py', tep):
-            if b['chu'] not in cu and b['nhom'] not in ('chu-cu', 'chu-moi'):
-                (tru if loai_doi(b, kho, bk) == 'tru' else ra).append(b)
-    return ra, tru
-
-
+# ---------- dựng lại dang-api.json ----------
 def main(argv):
     try:
         sys.stdout.reconfigure(encoding='utf-8', errors='replace')
     except Exception:
         pass
-    if '--kiem-bang-ke' in argv:
-        lot, dem = kiem_bang_ke()
-        for b in lot:
-            print('%s:%d\t%s\t%s\t%s' % (b['tep'], b['dong'], b['nhom'], b['ham'], ' | '.join(b['lot'])))
-        print('Loại trừ theo lý do (số chuỗi):')
-        for ly_do, n in sorted(dem.items(), key=lambda x: -x[1]):
-            print('  %4d  %s' % (n, ly_do))
-        print('Chuỗi lọt: %d' % len(lot))
-        return 1 if lot else 0
-    if '--kiem-id' in argv:              # mảnh của mục bổ sung có trong Phụ lục A phải mang đúng ID phụ lục ghi (review delta B24-1a)
-        with open(os.path.join(thu_muc_spec(argv), 'bang-ke-chuc-nang.md'), encoding='utf-8') as f:
-            dem = {}
-            co, lech = kiem_id(f.read(), dem)
-        for x in lech:
-            print('%s\t%s\t%s\tPhụ lục A: %s' % x)
-        print('Mảnh khớp đúng Phụ lục A, cùng giao diện (đã kiểm): %d, gắn lệch ID: %d (%.1f%%)' % (co, len(lech), 100.0 * len(lech) / co if co else 0))
-        print('Không kiểm được (gắn tay theo mã): chỉ khớp chuỗi con %d, phụ lục chỉ ghi giao diện kia %d, không có ở phụ lục %d'
-              % (dem.get('con', 0), dem.get('khac', 0), dem.get('', 0)))
-        return 1 if lech else 0
-    if '--kiem-diff' in argv:
-        ra, tru = kiem_diff()
-        for b in tru:
-            print('loại trừ %s:%d\t%s' % (b['tep'], b['dong'], b['chu']))
-        for b in ra:
-            print('%s:%d\t%s' % (b['tep'], b['dong'], b['chu']))
-        if pr_cuoi():
-            print('PR cuối (không còn kieu_moi): chuỗi đổi chưa có trong bảng kê hay loại trừ: %d (đã kê hay loại trừ: %d)' % (len(ra), len(tru)))
-        else:
-            print('Chuỗi đổi ngoài kieu_moi.chu(): %d (loại trừ có lý do: %d)' % (len(ra), len(tru)))
-        return 1 if ra else 0
-    dung(argv)
+    r = subprocess.run(['git', 'merge-base', 'HEAD', 'origin/main'], cwd=GOC, capture_output=True)
+    if r.returncode:
+        raise SystemExit('git merge-base HEAD origin/main: ' + r.stderr.decode('utf-8', 'replace').strip())
+    g = r.stdout.decode('utf-8').strip()               # commit gốc của PR: chỗ nhánh tách khỏi origin/main
+    r = subprocess.run([sys.executable, '-c', 'import sys,json;sys.path.insert(0,"tests");import test_b24_api as t;print();print(json.dumps(t.chup(),ensure_ascii=True,sort_keys=True))'],
+                       cwd=GOC, capture_output=True)
+    if r.returncode:
+        raise SystemExit('Không dựng được dang-api.json:\n' + r.stderr.decode('utf-8', 'replace')[-2000:])
+    da = json.loads(r.stdout.decode('utf-8').strip().splitlines()[-1])
+    with open(os.path.join(MAU, 'dang-api.json'), 'w', encoding='utf-8', newline='\n') as f:
+        f.write(json.dumps(dict({'goc': g}, **da), ensure_ascii=False, indent=1) + '\n')
+    doc_loai_tru()                    # tệp viết tay: chỉ kiểm dạng
+    print('Đã dựng tests/mau-giao-dien/dang-api.json ở gốc %s: %d đường /api.' % (g[:7], len(da['tra'])))
     return 0
 
 
