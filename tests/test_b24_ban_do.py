@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
-"""B24-DNA (T202): DNA chung và bản đồ của một bàn ở màn Hôm nay (plan.md mục "B24-DNA"; lệnh anh Cường 03/12/2026 04:46, 05:03).
+"""B24-DNA (T202, T215): DNA chung và bản đồ của một bàn, màn chính của Bàn Việc (plan.md mục "B24-DNA" và "B24-DNA lượt 2"; lệnh anh Cường
+03/12/2026 04:46, 05:03, 06:21, 07:17).
 
 - Trang dựng ghép dna.css (B38) trước kieu.css, rồi kiểu của từng màn (man/*.css).
 - Bản đồ: tâm là trợ lý của bàn, mỗi nút một nhóm việc, mỗi tia một việc hay tệp THẬT của nhóm (số trên nút là tổng thật, tia = min(tổng, 24)), thẻ nhóm mang tên việc thật,
@@ -16,8 +17,8 @@ import base64
 
 from khung import *  # noqa: F401,F403
 import khung as K
-from test_b24_man_khung import kiem, cho, CHO
-from test_b24_man_hang_ngay import dat
+from test_b24_man_khung import kiem, cho, CHO, chu, hien
+from test_b24_man_hang_ngay import dat, goi
 
 GUI = r'C:\Orca\_tam\gui'
 # HO, HG của MAU (test_b24_man_hang_ngay) cộng gui, nhan, viec dưới đây. Số việc thật của từng nhóm:
@@ -96,7 +97,7 @@ class B24BanDo(unittest.TestCase):
             td.gui('Emulation.setEmulatedMedia', features=[{'name': 'prefers-reduced-motion', 'value': 'no-preference'}])
         if dong_ho:
             td.gui('Page.addScriptToEvaluateOnNewDocument', source=DONG_HO)
-        td.den(url + '#man=hom-nay')
+        td.den(url)                     # lượt 2: bản đồ của bàn là màn chính
         td.tinh(CHO % 200)
         return td
 
@@ -147,12 +148,18 @@ class B24BanDo(unittest.TestCase):
         g = tt(t)['nhom'][2]
         t.gui('Input.dispatchMouseEvent', type='mousePressed', x=g['x'], y=g['y'], button='left', clickCount=1)
         t.gui('Input.dispatchMouseEvent', type='mouseReleased', x=g['x'], y=g['y'], button='left', clickCount=1)
-        tua(t, 800)
-        kiem(tt(t)['zoom'] > 0.95, 'bấm nút mà không phóng tới nhóm: %r' % tt(t)['zoom'])
+        tua(t, 300)
+        kiem(0.05 < tt(t)['zoom'] < 1 and t.tinh("location.hash") != '#man=gui', 'bấm nút: đang phóng tới nhóm thì chưa đổi màn: %r' % tt(t)['zoom'])
         chup(t, 'b24-anim-06-phong-to.png')
-        t.phim('Escape')
+        tua(t, 500)
+        kiem(tt(t)['zoom'] > 0.95 and t.tinh("location.hash") == '#man=gui', 'phóng xong mà không mở màn của nhóm: %r %r' % (tt(t)['zoom'], t.tinh("location.hash")))
+        t.phim('Escape')                                     # Esc ở màn khác: về bản đồ, bản đồ thu từ nhóm ra toàn cảnh
+        cho(t, 100)
+        kiem(t.tinh("location.hash") == '#man=hom-nay', 'Esc ở màn khác không về bản đồ: %r' % t.tinh("location.hash"))
+        toi_ban_do(t)
         tua(t, 800)
-        kiem(tt(t)['zoom'] < 0.05, 'Esc mà không lùi ra toàn cảnh: %r' % tt(t)['zoom'])
+        kiem(tt(t)['zoom'] < 0.05, 'về Hôm nay mà bản đồ chưa lùi ra toàn cảnh: %r' % tt(t)['zoom'])
+        toi_ban_do(t)
         # thời gian vẽ một khung (in ra để so máy; trần rộng vì CI vẽ bằng phần mềm); đo bằng đồng hồ thật của trình duyệt
         ms = t.tinh("(function(){var n=window.__dh.thuc,a=n();for(var i=0;i<60;i++)BV.banDo.veKhung(20000+i*16);return (n()-a)/60})()")
         print('\nBản đồ bàn: %.2f ms một khung' % ms, file=sys.stderr)
@@ -243,3 +250,167 @@ class B24BanDo(unittest.TestCase):
         k = self.mo('thuong', dang_nhap=False)
         kiem(k.tinh("!!document.querySelector('[data-man=\"khoa\"]:not([hidden])')"), 'chưa đăng nhập phải ở màn khoá')
         chup(k, 'b24-dna-m02-khoa.png')
+
+
+# ---------------- B24-DNA lượt 2 (T215): bỏ thanh bên, bản đồ của bàn là màn chính ----------------
+# Mục của thanh bên cũ và màn của nó (than.html trước lượt 2): bàn văn phòng, bàn kế toán, An Giang. Mọi mục phải có đường tới qua thẻ nhóm
+# trên bản đồ, menu Mọi màn hay bảng lệnh Ctrl K (ô tìm), theo đúng quyền như cũ.
+CU_CHUNG = {'Hôm nay': 'hom-nay', 'Hồ sơ': 'ho-so', 'Để file ở đâu': 'de-file', 'Tìm trong kho công ty': 'kho', 'Gửi file lên máy chủ': 'gui',
+            'File đã xoá': 'xoa', 'Máy này': 'may-nay', 'Trợ lý': 'tro-ly', 'Gặp chuyện thì làm gì': 'gap-chuyen', 'Văn phòng': 'van-phong'}
+CU_VAN_PHONG = dict(CU_CHUNG, **{'Việc được giao': 'viec-giao'})
+CU_KE_TOAN = dict(CU_CHUNG, **{'Sổ sách': 'so-sach', 'Việc của bàn': 'so-sach'})
+# tên và màn của mọi đường tới: thẻ nhóm trên bản đồ, mục menu Mọi màn, dòng bảng lệnh (Ctrl K, ô trống)
+DUONG = """(function(){var o={},them=function(e,ten,man){if(e&&e.closest('[hidden]'))return;ten=(ten||'').replace(/\\s+/g,' ').trim();if(ten&&man)(o[ten]=o[ten]||[]).push(man)};
+  [].forEach.call(document.querySelectorAll('[data-o="ban-do"] [data-bd-nhom] a.bd-the'),function(a){them(a,a.querySelector('.bd-dau').firstChild.textContent,(a.getAttribute('href')||'').replace('#man=',''))});
+  [].forEach.call(document.querySelectorAll('[data-o="moi-man"] a[href^="#man="]'),function(a){if(!a.hidden)them(null,a.firstChild.textContent,a.getAttribute('href').replace('#man=',''))});
+  var i=document.querySelector('[data-o="o-tim"]');i.value='';document.dispatchEvent(new KeyboardEvent('keydown',{key:'k',ctrlKey:true,bubbles:true,cancelable:true}));
+  [].forEach.call(document.querySelectorAll('#bv-kq-tim [role=option][data-den]'),function(l){them(null,l.querySelector('b').textContent,l.dataset.den)});
+  i.blur();return o})()"""
+PHIM = "document.dispatchEvent(new KeyboardEvent('keydown',Object.assign(%s,{bubbles:true,cancelable:true})))"
+
+
+@unittest.skipIf(os.environ.get('KIEM_GIAO_DIEN') == '0', 'KIEM_GIAO_DIEN=0')
+class B24BanDoManChinh(unittest.TestCase):
+
+    def mo(self, che_do, hash='', sua=None):
+        self.assertTrue(K.trinh_duyet(), 'CI thiếu Chrome hay Edge: bài trình duyệt B24 HỎNG, chỉ bỏ qua khi KIEM_GIAO_DIEN=0')
+        K.bat_co(self)
+        url = K.ban_viec_thu(self, bo='du-man')
+        td = K.TrinhDuyet(che_do, '1366x768')
+        self.addCleanup(td.dong)
+        if che_do == 'thuong':
+            td.gui('Emulation.setEmulatedMedia', features=[{'name': 'prefers-reduced-motion', 'value': 'no-preference'}])
+        td.den(url + hash)
+        td.tinh(CHO % 200)
+        if sua is not None:
+            dat(td, sua)
+        return td
+
+    def test_man_chinh_khong_thanh_ben(self):
+        t = self.mo('giam', sua=SUA + ";t.noi={tt:'noi'}")
+        kiem(not t.tinh("!!document.querySelector('.khung>aside,aside.ben,.ben-chan')"), 'còn thanh bên cũ')
+        kiem(hien(t, '[data-man="hom-nay"]') and hien(t, 'header.dau') and hien(t, '[data-o="ban-do"] canvas'), 'không #man= mà màn chính không có bản đồ')
+        kiem(hien(t, '[data-o="bd-vao"]'), 'màn chính thiếu dải Đầu vào')
+        hd = t.tinh("[].map.call(document.querySelectorAll('.hanh-dong .nut.lon span'),function(e){return e.firstChild.textContent.trim()})")
+        kiem(hd == ['Gửi file', 'Tìm', 'Hỏi trợ lý'], 'thanh hành động lớn: %r' % hd)
+        # Cần bạn làm ngang tầm mắt: trên bản đồ, ở màn đầu 1366x768
+        r = t.tinh("""(function(c,b){var x=c.getBoundingClientRect(),y=b.getBoundingClientRect();return {can:x.top,bd:y.top,cao:innerHeight}})(
+          document.querySelector('[data-o="can-lam"]'),document.querySelector('[data-o="ban-do"]'))""")
+        kiem(r['can'] < r['bd'] and r['can'] < r['cao'] - 120, 'Cần bạn làm phải ở trên bản đồ, trong màn đầu: %r' % r)
+        kiem('Soạn báo giá khách D' in (chu(t, 'can-lam') or ''), 'Cần bạn làm thiếu việc được giao: %r' % chu(t, 'can-lam'))
+        self.assertEqual(t.loi, [], 'lỗi JavaScript')
+
+    def test_moi_muc_thanh_ben_cu_co_duong_toi(self):
+        t = self.mo('giam', sua=SUA)
+        vp = "t.khoa=Object.assign({},t.khoa,{quyen:[]});t.an_giang={duoc:false}"      # bộ du-man là bàn kế toán có An Giang
+        for sua, can, khong in ((vp, CU_VAN_PHONG, ('Sổ sách', 'Việc của bàn', 'An Giang')),
+                                ("t.khoa=Object.assign({},t.khoa,{quyen:['ke-toan']});t.an_giang={duoc:false}", CU_KE_TOAN, ('Việc được giao', 'An Giang')),
+                                (vp + ";t.an_giang={duoc:true}", dict(CU_VAN_PHONG, **{'An Giang': 'an-giang'}), ())):
+            dat(t, SUA + ';' + sua)
+            o = t.tinh(DUONG)
+            thieu = {k: v for k, v in can.items() if v not in o.get(k, [])}
+            kiem(not thieu, 'mục thanh bên cũ không còn đường tới (%s): %r trong %r' % (sua, thieu, o))
+            kiem(not [k for k in khong if k in o], 'bàn không có quyền mà có đường tới (%s): %r' % (sua, [k for k in khong if k in o]))
+        # Máy này mang dấu "!" khi máy có chuyện (W-198), ở menu Mọi màn
+        dat(t, SUA + ";t.noi={tt:'mat'}")
+        kiem(t.tinh("(function(a){return a&&a.textContent.indexOf('!')>=0})(document.querySelector('[data-o=\"moi-man\"] a[href=\"#man=may-nay\"]'))"), 'Máy này thiếu dấu !')
+        # menu Mọi màn mở bằng nút, Esc đóng và trả tiêu điểm về nút
+        t.tinh("document.querySelector('[data-o=\"mo-man\"]').click()")
+        kiem(t.tinh("document.querySelector('[data-o=\"moi-man\"]').classList.contains('mo')") and t.tinh("document.activeElement.closest('[data-o=\"moi-man\"]')!==null"),
+             'bấm Mọi màn mà menu không mở hay tiêu điểm không vào menu')
+        t.phim('Escape')
+        kiem(not t.tinh("document.querySelector('[data-o=\"moi-man\"]').classList.contains('mo')") and t.tinh("document.activeElement.dataset.o") == 'mo-man', 'Esc không đóng menu Mọi màn')
+        self.assertEqual(t.loi, [], 'lỗi JavaScript')
+
+    def test_khai_mot_dong_co_nut_va_lenh(self):
+        t = self.mo('giam', sua=SUA)
+        t.tinh("BV.khai({man:'thu-moi',ten:'Màn thử',noi:'ban-do',dem:function(t){return {so:3,ds:['Một','Hai','Ba'],can:1}}});"
+               "BV.khai({man:'thu-menu',ten:'Menu thử',noi:'menu'});BV.khai({man:'thu-kt',ten:'Chỉ kế toán',noi:'ban-do',chi:'ke-toan'});BV.ui.ve(BV.ui.s)")
+        cho(t)
+        g = [x for x in t.tinh("BV.banDo.tt().nhom") if x['ma'] == 'thu-moi']
+        kiem(g and g[0]['so'] == 3 and g[0]['tia'] == 3, 'khai một dòng mà bản đồ không có nút: %r' % g)
+        kiem(t.tinh("document.querySelector('[data-bd-nhom=\"thu-moi\"]').classList.contains('can')"), 'khu có việc chờ mà nút không sáng')
+        o = t.tinh(DUONG)
+        kiem(o.get('Màn thử') and 'thu-menu' in o.get('Menu thử', []) and 'thu-kt' in o.get('Chỉ kế toán', []), 'khai một dòng mà không có mục/lệnh: %r' % o)
+        n = len(t.tinh("BV.banDo.tt().nhom"))
+        dat(t, SUA + ";t.khoa=Object.assign({},t.khoa,{quyen:[]})")
+        o = t.tinh(DUONG)
+        kiem('Chỉ kế toán' not in o and len(t.tinh("BV.banDo.tt().nhom")) == n - 1, 'khu chỉ kế toán vẫn hiện ở bàn văn phòng: %r' % o)
+        self.assertEqual(t.loi, [], 'lỗi JavaScript')
+
+    def test_ctrl_k_mo_man(self):
+        t = self.mo('giam', sua=SUA)
+        t.tinh("document.activeElement&&document.activeElement.blur&&document.activeElement.blur()")
+        t.tinh(PHIM % "{key:'k',ctrlKey:true}")
+        cho(t)
+        kiem(hien(t, '#bv-kq-tim') and t.tinh("document.activeElement===document.querySelector('[data-o=\"o-tim\"]')"), 'Ctrl K không mở bảng lệnh')
+        n = t.tinh("document.querySelectorAll('#bv-kq-tim [role=option][data-den]').length")
+        kiem(n >= 10, 'Ctrl K, ô trống: phải liệt kê mọi màn: %r' % n)
+        t.tinh("(function(i){i.value='may nay';i.dispatchEvent(new Event('input',{bubbles:true}))})(document.querySelector('[data-o=\"o-tim\"]'))")
+        cho(t)
+        ds = t.tinh("[].map.call(document.querySelectorAll('#bv-kq-tim [role=option]'),function(o){return (o.dataset.den||'')+'|'+o.textContent.replace(/\\s+/g,' ').trim()})")
+        kiem(any(x.startswith('may-nay|Máy này') for x in ds) and 'Tìm “may nay” trong kho công ty' in ds[-1], 'gõ không dấu "may nay" mà không có màn Máy này: %r' % ds)
+        i = [k for k, x in enumerate(ds) if x.startswith('may-nay|')][0]
+        for _ in range(i + 1):
+            t.phim('ArrowDown')
+        t.phim('Enter')
+        cho(t, 120)
+        kiem(t.tinh("location.hash") == '#man=may-nay' and not hien(t, '#bv-kq-tim'), 'Enter không mở Máy này: %r' % t.tinh("location.hash"))
+        t.tinh("document.activeElement.blur()")
+        t.tinh(PHIM % "{key:'/'}")
+        cho(t)
+        kiem(hien(t, '#bv-kq-tim'), 'phím / không mở bảng lệnh')
+        t.phim('Escape')
+        cho(t)
+        kiem(not hien(t, '#bv-kq-tim') and t.tinh("location.hash") == '#man=may-nay', 'Esc đóng bảng lệnh mà không đổi màn')
+        self.assertEqual(t.loi, [], 'lỗi JavaScript')
+
+    def test_bam_nut_phong_vao_roi_mo_man(self):
+        t = self.mo('thuong', sua=SUA)
+        toi_ban_do(t)
+        g = [x for x in tt(t)['nhom'] if x['ma'] == 'ho'][0]
+        t.gui('Input.dispatchMouseEvent', type='mousePressed', x=g['x'], y=g['y'], button='left', clickCount=1)
+        t.gui('Input.dispatchMouseEvent', type='mouseReleased', x=g['x'], y=g['y'], button='left', clickCount=1)
+        cho(t, 1500)
+        kiem(t.tinh("location.hash") == '#man=ho-so' and hien(t, '[data-man="ho-so"]'), 'bấm nút Hồ sơ mà không mở màn Hồ sơ: %r' % t.tinh("location.hash"))
+        t.tinh("document.querySelector('a.hieu').click()")
+        cho(t, 1200)
+        kiem(hien(t, '[data-man="hom-nay"]') and tt(t)['zoom'] < 0.05, 'về Hôm nay mà bản đồ chưa ở toàn cảnh: %r' % tt(t)['zoom'])
+        self.assertEqual(t.loi, [], 'lỗi JavaScript')
+
+    def test_giam_bam_nut_mo_man_ngay(self):
+        t = self.mo('giam', sua=SUA + ";t.khoa=Object.assign({},t.khoa,{quyen:[]})")
+        toi_ban_do(t)
+        g = [x for x in tt(t)['nhom'] if x['ma'] == 'viec'][0]
+        t.gui('Input.dispatchMouseEvent', type='mousePressed', x=g['x'], y=g['y'], button='left', clickCount=1)
+        t.gui('Input.dispatchMouseEvent', type='mouseReleased', x=g['x'], y=g['y'], button='left', clickCount=1)
+        cho(t, 60)
+        kiem(t.tinh("location.hash") == '#man=viec-giao', 'giảm chuyển động: bấm nút phải mở màn ngay: %r' % t.tinh("location.hash"))
+        kiem(not tt(t)['chay'], 'giảm chuyển động mà vòng vẽ chạy')
+        # bàn kế toán: nút việc mở Sổ sách, thẻ mang tên Việc của bàn
+        t.tinh("location.hash='#man=hom-nay'")
+        dat(t, SUA + ";t.khoa=Object.assign({},t.khoa,{quyen:['ke-toan']})")
+        r = t.tinh("(function(a){return [a.getAttribute('href'),a.querySelector('.bd-dau').firstChild.textContent]})(document.querySelector('[data-bd-nhom=\"viec\"] a'))")
+        kiem(r == ['#man=so-sach', 'Việc của bàn'], 'bàn kế toán: nút việc phải mở Sổ sách: %r' % r)
+        self.assertEqual(t.loi, [], 'lỗi JavaScript')
+
+    def test_tha_file_vao_ban_do_la_gui(self):
+        t = self.mo('giam', sua=None)
+        dat(t, SUA + ";t.lo_drive=null", "{'/api/gui':{ok:true}}")
+        t.tinh("""(function(){var d=new DataTransfer();d.items.add(new File(['abc'],'Phieu can 0460.pdf'));
+          document.querySelector('[data-man="hom-nay"] [data-o="bd-san"]').dispatchEvent(new DragEvent('drop',{bubbles:true,cancelable:true,dataTransfer:d}))})()""")
+        cho(t, 300)
+        g = goi(t, '/api/gui')
+        kiem(t.tinh("location.hash") == '#man=gui' and len(g) == 1 and g[0]['h'].get('X-Ten') == 'Phieu%20can%200460.pdf', 'thả file vào bản đồ không gửi: %r %r' % (t.tinh("location.hash"), g))
+        self.assertEqual(t.loi, [], 'lỗi JavaScript')
+
+    def test_chip_may_chu_do_bam_ra_cach_sua(self):
+        t = self.mo('giam', sua=SUA + ";t.noi={tt:'mat'}")
+        r = t.tinh("(function(a){return [a.className,a.getAttribute('href'),a.textContent]})(document.querySelector('[data-vao=\"may-chu\"]'))")
+        kiem('loi' in r[0].split() and r[1] == '#man=gap-chuyen' and 'mất kết nối' in r[2], 'mất kết nối: chip Máy chủ phải đỏ và mở cách sửa: %r' % r)
+        kiem(chu(t, 'may-chu') == 'Máy chủ: mất kết nối' and hien(t, '[data-o="may-chu-yen"]'), 'chữ máy chủ: %r' % chu(t, 'may-chu'))
+        chup(t, 'b24-ux-may-chu-mat.png')
+        dat(t, SUA + ";t.noi={tt:'noi'}")
+        r = t.tinh("(function(a){return [a.className,a.getAttribute('href')]})(document.querySelector('[data-vao=\"may-chu\"]'))")
+        kiem('loi' not in r[0].split() and 'bat' in r[0].split() and r[1] == '#man=may-nay', 'nối lại mà chip vẫn đỏ: %r' % r)
+        self.assertEqual(t.loi, [], 'lỗi JavaScript')
