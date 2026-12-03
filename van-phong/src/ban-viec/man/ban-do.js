@@ -194,11 +194,23 @@
   }
 
   /* hình học theo cỡ khối: tâm giữa hai cột thẻ, sáu nút trên vòng, điểm neo ở mép thẻ */
+  /* thẻ nhóm không bị cắt mép: cột không đủ cao thì bớt tên việc trong thẻ (hai, một, không tên), vẫn thiếu thì cột cuộn */
+  function gonCot() {
+    [$('bd-trai'), $('bd-phai')].forEach(function (c) {
+      c.classList.remove('gon1', 'gon0', 'cuon');
+      ['gon1', 'gon0', 'cuon'].some(function (k) {
+        if (c.scrollHeight <= c.clientHeight + 1) return true;
+        c.classList.add(k);
+        return false;
+      });
+    });
+  }
   function hinh() {
     var r = san.getBoundingClientRect();
     W = r.width;
     H = r.height;
     if (!W || !H) return;
+    gonCot();
     dpr = Math.min(window.devicePixelRatio || 1, nhe || st.ha ? 1 : 2);
     var cw = Math.round(W * dpr), ch = Math.round(H * dpr);
     if (cv.width !== cw || cv.height !== ch) { cv.width = cw; cv.height = ch; }
