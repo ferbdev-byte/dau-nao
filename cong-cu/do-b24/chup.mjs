@@ -1,7 +1,7 @@
 // Chụp ảnh Bàn Việc ở 1366x768 cho báo cáo trước và sau (FR-037, SC-008). Bài Host: giữ khoá bộ kiểm, một trình duyệt một lúc.
 //   node cong-cu/do-b24/chup.mjs --ra <thư mục ảnh> [--man <màn,...>] [--che-do thuong|khong-3d|giam-chuyen-dong] [--hop-thu-lon] [--khoa]
 // Từ B24-7 Bàn Việc chỉ còn một trang. Không --man: chụp màn đầu rồi mọi màn có lối vào (#man=<tên> trong trang). --khoa: bàn chưa đăng nhập.
-// Bàn Việc dựng trong tiến trình với thư mục tạm như do.mjs; không chạy exe, không cửa sổ thật.
+// Mỗi ảnh kèm tệp .txt cùng tên: chữ đang hiện trên màn (innerText). Bàn Việc dựng trong tiến trình với thư mục tạm như do.mjs; không chạy exe, không cửa sổ thật.
 import { moTrinhDuyet, dungBan, ngu } from './cdp.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -34,6 +34,7 @@ try {
     }
     const ten = `${gd}-${A['che-do'] || 'thuong'}-${m}-1366x768.png`;
     await b.chup(path.join(ra, ten));
+    fs.writeFileSync(path.join(ra, ten.replace(/\.png$/, '.txt')), await b.tinh('document.body.innerText', false));   // chữ màn hình cho người duyệt (FR-039)
     anh.push(ten); console.log(ten);
   }
 } finally {
