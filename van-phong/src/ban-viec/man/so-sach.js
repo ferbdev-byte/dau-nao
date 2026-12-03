@@ -269,7 +269,10 @@
     var lan = ++lanTai;            // chỉ lời của lần hỏi sau cùng được vẽ: lời cũ về muộn không đè lời mới
     return fetch('/api/ke-toan', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (d) {
       if (lan !== lanTai) return;
-      var l = $('kt-loi');
+      var l = $('kt-loi'), so = document.querySelector('aside.ben [data-dem="viec-ban"]');
+      // W-197: số trên Việc của bàn = sổ tháng chưa tạo + khoản chờ giải trình, như trang bản 60
+      if (so) so.textContent = d && !d.loi ? String(((d.quy_trinh || []).filter(function (q) { return q.so && !q.co; }).length +
+        (d.ngan_hang && d.ngan_hang.co ? d.ngan_hang.so_cho || 0 : 0)) || '') : '';
       if (!d || d.loi || !d.hom_nay) {
         l.textContent = d && d.loi ? String(d.loi) : 'Bàn Việc chưa trả lời. Thử lại sau vài giây.';
         l.hidden = false;
@@ -332,7 +335,9 @@
     n.hidden = !loi;
     if (loi) n.textContent = loi + ' File bạn bỏ vào vẫn nằm yên trong thư mục và tự về máy chủ khi nối được.' + (t.tuoi == null ? ' Mở mục Máy này để chỉ chỗ thư mục Chung.' : '');
     var k = JSON.stringify([(t.khoa || {}).quyen, t.noi, t.tuoi == null]);      // quyền hay chỗ nối đổi: hỏi lại ngay
-    if (!sec.hidden && (k !== khoaTt || Date.now() - lucTai > 15000)) tai();
+    // màn mở: 15 giây một lần; màn ẩn: chỉ để đếm số của Việc của bàn, 60 giây một lần và chỉ khi lần trước là bàn kế toán
+    var han = sec.hidden ? (d0 ? 60000 : Infinity) : 15000;
+    if (k !== khoaTt || Date.now() - lucTai > han) tai();
     khoaTt = k;
   };
   BV.soSach = { tai: tai, tha: function (files) { return guiDi([].map.call(files, function (f) { return { f: f, duong: '' }; })); } };
