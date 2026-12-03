@@ -702,10 +702,10 @@ def test_W_127_W_129_W_285_da_gui(t):
         hop(t)
         kiem(goi(t, '/api/hop-gui')[-1]['b'] == {'lam': 'rut', 'ten': 'a.pdf'}, 'W-128: %r' % goi(t))
         kiem(bao(t) == 'Đã gửi yêu cầu rút lại. File của bạn chỉ cất đi khi máy chủ xác nhận đã thu hồi.', 'W-128: %r' % bao(t))
-        t.tinh("window.__gia['/api/hop-gui']={loi:'Không thấy file này trong Gui-len nữa.'}")
+        t.tinh("window.__gia['/api/hop-gui']={loi:'Không thấy file này trong Gửi lên máy chủ nữa.'}")
         bam(t, 'Rút lại', '[data-o="da-gui"]')
         hop(t)
-        kiem(bao(t) == 'Không thấy file này trong Gui-len nữa.', 'W-129: lỗi rút lên dòng báo: %r' % bao(t))
+        kiem(bao(t) == 'Không thấy file này trong Gửi lên máy chủ nữa.', 'W-129: lỗi rút lên dòng báo: %r' % bao(t))
         dat(t, "t.hop_gui=null;t.gui=[{ten:'x.pdf',kb:2,luc:N-60}]")
         m = chu_o(t, '[data-o="da-gui"]') or ''
         co_trong(m, 'Đã gửi gần đây (1)', 'x.pdf')
@@ -951,7 +951,6 @@ class B24ManHangNgay(unittest.TestCase):
     def test_rut_lai_thay_ngay_1366x690_khi_mat_mang(self):
         """design-decision mục 8 dòng 14: ở cửa sổ thật 1366x690, máy chủ mất kết nối, nút Rút lại của thẻ Chờ gửi ở Hôm nay thấy ngay, không phải cuộn."""
         self.assertTrue(K.trinh_duyet(), 'CI thiếu Chrome hay Edge: bài trình duyệt B24 HỎNG, chỉ bỏ qua khi KIEM_GIAO_DIEN=0')
-        K.bat_co(self)
         url = K.ban_viec_thu(self, bo='du-man')
         cu = giao_dien.S.get('noi')
         giao_dien.S['noi'] = {'tt': 'mat', 'lien_lac': time.time() - 600}

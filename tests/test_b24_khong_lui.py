@@ -680,7 +680,7 @@ def test_W_004_thu_vien_cuc_bo(t=None):
 
 def ca_thieu_tep(ma_dong):
     """Thư mục web thiếu tệp giao diện: GET đường trang ra M24 (404), tram.log có đúng một dòng; /api vẫn chạy."""
-    with ban_thu() as goc, doi_env(TRAM_WEB=tempfile.mkdtemp(dir=TMP)), ghi_log() as log:
+    with ban_thu() as goc, doi_env(TRAM_WEB=tempfile.mkdtemp(dir=TMP)), ghi_log() as log, doi(giao_dien, _DA_GHI_THIEU=set()):   # mỗi tiến trình ghi một lần: ca riêng sổ riêng
         c = man_loi(goc, '/', 404)
         man_loi(goc, '/index.html', 404)
         loi_json(goc, '/api/ping', 200)

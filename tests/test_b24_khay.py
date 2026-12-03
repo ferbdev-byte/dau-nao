@@ -14,8 +14,6 @@ TRAM = os.path.join(GOC, 'tram')
 THOAT = 'Thoát Bàn Việc?'
 THOAT_CHU = ('Máy này sẽ thôi giữ tạm file, thôi lấy Google Drive và trợ lý thôi nhận việc, cho tới khi mở lại Bàn Việc. '
              'File đã lưu vẫn an toàn và vẫn đồng bộ về máy chủ như thường.')
-THOAT_CU = ('Thoát Bàn Việc? Máy này sẽ thôi giữ tạm file, thôi lấy Google Drive và trợ lý thôi nhận việc cho tới khi mở lại BanViec.exe. '
-            'File đã lưu vẫn đồng bộ về máy chủ như thường.')
 HOI_HONG = 'Không mở được hộp hỏi. Thoát bằng nút Thoát Bàn Việc ở thẻ Máy này.'
 _KHONG = object()
 
@@ -40,10 +38,9 @@ def doi(obj, **kv):
 
 
 @contextlib.contextmanager
-def thu_khay(bat=True, tra=None, hop_tra=0, hop_loi=False):
-    """Bật cờ (bat), thay khay._ve (ghi (loai, chu), trả tra) và hop._ve (trả hop_tra, hay ném khi hop_loi). Trả (ve khay, ve hộp)."""
+def thu_khay(tra=None, hop_tra=0, hop_loi=False):
+    """Thay khay._ve (ghi (loai, chu), trả tra) và hop._ve (trả hop_tra, hay ném khi hop_loi). Trả (ve khay, ve hộp)."""
     import hop
-    import kieu_moi
     import khay
     ve, vh = [], []
 
@@ -56,7 +53,7 @@ def thu_khay(bat=True, tra=None, hop_tra=0, hop_loi=False):
         if hop_loi:
             raise RuntimeError('Tk không mở được (bài thử)')
         return hop_tra
-    with doi(kieu_moi, BAT=bat), doi(khay, _ve=ve_khay, _MAN=['']), doi(hop, _ve=ve_hop, _mb=lambda c: None, _log=lambda c: None):
+    with doi(khay, _ve=ve_khay, _MAN=['']), doi(hop, _ve=ve_hop, _mb=lambda c: None, _log=lambda c: None):
         yield ve, vh
 
 
@@ -73,14 +70,12 @@ def vx(ten, ket_qua='Đã làm xong, số tiền 12.500.000', luc=200):
 
 def chay_vong(buoc):
     """Chạy vong_khay qua các bước (luc, gop_y, viec_xong, tien_canh); trả các thông báo hiện ra [(luc, (tieu_de, chu, man))]."""
-    import kieu_moi
     import khoi_dong
     st, ra = {}, []
-    with doi(kieu_moi, BAT=True):           # vòng thông báo chỉ chạy khi cờ bật
-        for luc, g, x, tc in buoc:
-            tb = khoi_dong.vong_khay(st, khoi_dong.su_viec_khay(g, x), luc, tc)
-            if tb:
-                ra.append((luc, tb))
+    for luc, g, x, tc in buoc:
+        tb = khoi_dong.vong_khay(st, khoi_dong.su_viec_khay(g, x), luc, tc)
+        if tb:
+            ra.append((luc, tb))
     return ra
 
 
@@ -238,22 +233,6 @@ class B24Khay(unittest.TestCase):
             for man in ('may-nay', 'viec-giao', 'khoa', '../x', ''):
                 giao_dien.mo_tai_day(man)
         self.assertEqual(url, ['http://127.0.0.1:8766/#man=may-nay', 'http://127.0.0.1:8766/#man=viec-giao'] + ['http://127.0.0.1:8766/'] * 3)
-
-    def test_co_tat_nhu_main(self):
-        """Cờ tắt: hỏi Thoát bằng hộp Windows lời cũ qua khay._ve('hoi'); bấm bong bóng không mở gì; vòng thông báo không báo; bao hai tham số."""
-        import khay
-        import khoi_dong
-        thoat, mo = [], []
-        with thu_khay(bat=False, tra=True) as (ve, vh):
-            khay.hoi_thoat(lambda: thoat.append(1))
-            khay.bao('Bàn Việc vẫn chạy ở đây', 'x')
-            khay.bam_bong(lambda man='': mo.append(man))
-            self.assertIsNone(khoi_dong.vong_khay({}, {}, 0, False))
-        self.assertEqual((thoat, mo, vh), ([1], [], []))
-        self.assertEqual(ve, [('hoi', THOAT_CU), ('bong', ('Bàn Việc vẫn chạy ở đây', 'x'))])
-        with thu_khay(bat=False, tra=False):
-            khay.hoi_thoat(lambda: thoat.append(2))
-        self.assertEqual(thoat, [1])
 
     def test_quy_tac_thuan(self):
         """Quy tắc thông báo là hàm thuần (T074): su_viec_khay, vong_khay không mở tệp, không gọi mạng."""

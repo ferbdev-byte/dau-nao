@@ -3,7 +3,7 @@
 
 doc_ban_nay() trả None cho cả ba ca hỏng (quá 500.000 byte, JSON hỏng, thiếu tên) y như khi máy chủ chưa ghi tệp. Bàn Việc báo qua danh sách
 van_de đã có trong /api/state: mã mới ban-nay-hong của tram/suc_khoe.py, chỉ nhắc trên máy này (CHI_MAY: ma_gui bỏ nó, không đi vào giao thức
-hộp thư). Ở PR trung gian chỉ phát khi kieu_moi.BAT; cờ tắt thì Bàn Việc y như trước. Trang mới hiện câu báo ở chỗ phần Drive của Hôm nay (M06).
+hộp thư). Trang mới hiện câu báo ở chỗ phần Drive của Hôm nay (M06).
 """
 from khung import *  # noqa: F401,F403
 import khung as K
@@ -48,8 +48,7 @@ class B24BanNay(unittest.TestCase):
     def kiem(self):
         return suc_khoe.kiem(self.d, thay=True, now=time.time(), nho={})
 
-    def test_ba_ca_hong_co_ma_ban_nay_hong_khi_co_bat(self):
-        K.bat_co(self)
+    def test_ba_ca_hong_co_ma_ban_nay_hong(self):
         for ca in ('qua-lon', 'json-hong', 'thieu-ten'):
             with self.subTest(ca=ca):
                 ban_nay_hong(self.d, ca)
@@ -60,28 +59,17 @@ class B24BanNay(unittest.TestCase):
                 self.assertEqual(sorted(vd[0]), ['lam', 'ma', 'so', 'ten', 'text'], 'mỗi mục van_de giữ đúng các trường như hôm nay (FR-002)')
 
     def test_ma_khong_ve_may_chu(self):
-        K.bat_co(self)
         self.assertIn('ban-nay-hong', suc_khoe.CHI_MAY, 'ban-nay-hong chỉ nhắc trên máy này')
         ban_nay_hong(self.d, 'json-hong')
         vd = self.kiem()
         self.assertIn('ban-nay-hong', ma_cua(vd))
         self.assertNotIn('ban-nay-hong', ma_cua(suc_khoe.ma_gui(vd)), 'ma_gui (phần kể về máy chủ) phải bỏ ban-nay-hong')
 
-    def test_co_tat_thi_khong_co_ma(self):
-        import kieu_moi
-        self.assertFalse(kieu_moi.BAT)
-        for ca in ('qua-lon', 'json-hong', 'thieu-ten'):
-            with self.subTest(ca=ca):
-                ban_nay_hong(self.d, ca)
-                self.assertNotIn('ban-nay-hong', ma_cua(self.kiem()), 'cờ tắt thì Bàn Việc y như trước')
-
     def test_ban_moi_chua_co_tep_thi_khong_co_ma(self):
-        K.bat_co(self)
         self.assertFalse(os.path.exists(os.path.join(self.d, tram.HOP_THU, 'ban-nay.json')))
         self.assertNotIn('ban-nay-hong', ma_cua(self.kiem()), 'máy chủ chưa ghi phần riêng (bàn mới) không phải là hỏng')
 
     def test_ban_nay_tot_thi_khong_co_ma(self):
-        K.bat_co(self)
         p = ban_nay_hong(self.d, 'json-hong')
         with open(p, 'w', encoding='utf-8') as f:
             json.dump({'ten': 'Lan', 'giao_dien': 'moi'}, f)

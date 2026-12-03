@@ -265,3 +265,7 @@ aside.ben nav	bộ chọn CSS trong mã (querySelector), không hiện ra	B24-1b
 =10px ui-monospace,Consolas,monospace	tên phông chữ, không hiện ra	B38-1b
 re:^hang [\w-]+( [\w-]+)*$	tên lớp CSS ghép trong chuỗi JS (BV.el), không hiện ra	B24-5
 px) translate(	giá trị CSS transform, không hiện ra	B24-5
+=%LOCALAPPDATA%\BanViec\{}.exe	đường cài ghi vào tệp lệnh tự chạy lúc đăng nhập (cmd tự mở rộng biến), không hiện ra	B24-7
+=Tram Bao Long Scrap.cmd	tên tệp mục khởi động cùng Windows, giữ nguyên để máy cài cũ vẫn khớp (FR-022 ngoại lệ, FR-031); không hiện trên trang	B24-7
+=Bảo Long Scrap	tên mặc định của van_phong_trong (tram/giao_dien.py) khi chưa đọc được bản trạng thái chung; có từ trước B24 (FR-021), trang lấy tên từ org	B24-7
+=Công Ty Bảo Long Scrap	tên mặc định của van_phong_trong (tram/giao_dien.py) khi chưa đọc được bản trạng thái chung; có từ trước B24 (FR-021)	B24-7

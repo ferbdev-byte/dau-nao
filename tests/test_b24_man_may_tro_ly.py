@@ -712,20 +712,13 @@ class B24ManMayTroLy(unittest.TestCase):
             self.assertTrue(all('CA_BAN' in inspect.getsource(globals()[c['ham'].__name__]) for c in ds), i)
 
     def test_H_090_chi_cho_chung_khong_syncthing(self):
-        """H-090, P16: lời Bàn Việc trả khi người dùng chỉ sai chỗ thư mục Chung không nhắc Syncthing hay tên tệp mã khi cờ giao diện mới bật;
-        cờ tắt thì y như main."""
+        """H-090, P16: lời Bàn Việc trả khi người dùng chỉ sai chỗ thư mục Chung không nhắc Syncthing hay tên tệp mã."""
         import khoi_dong
-        import kieu_moi
         with tempfile.TemporaryDirectory() as d:
-            for bat in (True, False):
-                with mock.patch.object(kieu_moi, 'BAT', bat):
-                    loi = []
-                    for duong in (os.path.join(d, 'khong-co'), d):
-                        with self.assertRaises(ValueError) as e:
-                            khoi_dong.nhan_chung(duong)
-                        loi.append(str(e.exception))
-                    if bat:
-                        self.assertFalse([x for x in loi if 'Syncthing' in x or 'trang-thai.json' in x], loi)
-                        self.assertTrue(loi[0].startswith('Không thấy thư mục đó trên máy này.'), loi)
-                    else:
-                        self.assertTrue(all('Syncthing' in x for x in loi), loi)
+            loi = []
+            for duong in (os.path.join(d, 'khong-co'), d):
+                with self.assertRaises(ValueError) as e:
+                    khoi_dong.nhan_chung(duong)
+                loi.append(str(e.exception))
+            self.assertFalse([x for x in loi if 'Syncthing' in x or 'trang-thai.json' in x], loi)
+            self.assertTrue(loi[0].startswith('Không thấy thư mục đó trên máy này.'), loi)

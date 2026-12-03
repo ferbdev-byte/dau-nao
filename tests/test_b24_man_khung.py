@@ -560,7 +560,7 @@ class B24ManKhung(unittest.TestCase):
 
     def test_html_truoc_3d(self):
         """FR-012: khung trang nằm sẵn trong HTML trước thư viện 3D và mã cảnh; canh.js chỉ dựng sau khi khung và thao tác đã xong."""
-        with open(os.path.join(HERE, 'ban-viec-b24.html'), encoding='utf-8') as f:
+        with open(os.path.join(HERE, 'ban-viec.html'), encoding='utf-8') as f:
             html = f.read()
         self.assertTrue(html.startswith('<!doctype html>'))
         self.assertRegex(html, r'<title>Bàn Việc</title>', 'FR-036: tiêu đề bắt đầu bằng Bàn Việc')
@@ -572,7 +572,6 @@ class B24ManKhung(unittest.TestCase):
     @unittest.skipIf(os.environ.get('KIEM_GIAO_DIEN') == '0', 'KIEM_GIAO_DIEN=0')
     def test_trang_that_khong_moc_thu(self):
         self.assertTrue(K.trinh_duyet(), 'CI thiếu Chrome hay Edge: bài trình duyệt B24 HỎNG, chỉ bỏ qua khi KIEM_GIAO_DIEN=0 (analyze-2 C11)')
-        K.bat_co(self)
         url = K.ban_viec_thu(self, bo='du-man', trang=False)
         with urllib.request.urlopen(url, timeout=10) as r:
             phuc_vu = r.read().decode('utf-8')

@@ -32,7 +32,6 @@ import giao_dien
 import giu_tam
 import gop_y
 import hop as htv
-import kieu_moi
 import khay
 import hop_gui
 import lo_claude
@@ -72,73 +71,40 @@ def _tk():
         return None, None, None
 
 
+CHON_LOI = 'Chưa mở được cửa sổ chọn thư mục. Mở lại Bàn Việc bằng lối tắt trên Desktop; vẫn vậy thì báo người điều hành.'
+
+
 def bao(chu):
-    if kieu_moi.BAT:         # B24 M27: hộp báo tự vẽ (tram/hop.py)
-        dong_cho()
-        return htv.bao(chu)
-    r, _, mb = _tk()
-    if r:
-        mb.showinfo('Bàn Việc', chu, parent=r)
-        r.destroy()
+    """Hộp báo tự vẽ (B24 M27, tram/hop.py)."""
+    dong_cho()
+    return htv.bao(chu)
 
 
 def hoi_co(chu):
-    if kieu_moi.BAT:         # B24 M28: hộp hỏi Có/Không tự vẽ; Tk hỏng thì là Không (hộp sau ghi rõ)
-        dong_cho()
-        return htv.hoi(chu)
-    r, _, mb = _tk()
-    if not r:
-        return input(chu + ' (c/k): ').strip().lower().startswith('c')
-    kq = mb.askyesno('Bàn Việc', chu, parent=r)
-    r.destroy()
-    return kq
+    """Hộp hỏi Có/Không tự vẽ (B24 M28); Tk hỏng thì là Không (hộp sau ghi rõ)."""
+    dong_cho()
+    return htv.hoi(chu)
 
 
 def chon_thu_muc(tieu_de):
+    """Hộp chọn thư mục chuẩn của Windows. Tk hỏng thì báo bằng hộp tự vẽ rồi trả rỗng: BanViec.exe không có dòng lệnh để hỏi."""
     r, fd, _ = _tk()
     if not r:
-        return input(tieu_de + ': ').strip().strip('"')
+        bao(CHON_LOI)
+        return ''
     d = fd.askdirectory(title=tieu_de, mustexist=True, parent=r)
     r.destroy()
     return os.path.normpath(d) if d else ''
 
 
 def chon_mot(tieu_de, ds, dang_dung=''):
-    """Chọn một trong vài thư mục bằng cửa sổ có danh sách. dang_dung: thư mục đã lưu (cửa sổ mới ghi "đang dùng" ở dòng đó)."""
-    if kieu_moi.BAT:         # B24 M29: chỉ thư mục máy đang đồng bộ (P13); Tk hỏng thì báo rồi dừng, không ghi cấu hình
-        dong_cho()
-        i = htv.chon(tieu_de, ds, dang_dung)
-        if i is None and htv.vua_hong():
-            bao(kieu_moi.chu('', 'Chưa mở được cửa sổ chọn thư mục. Mở lại Bàn Việc bằng lối tắt trên Desktop; vẫn vậy thì báo người điều hành.'))
-        return '' if i is None else ds[i]
-    r, _, _ = _tk()
-    if not r:
-        for i, d in enumerate(ds, 1):
-            print('%d. %s' % (i, d))
-        n = input(tieu_de + ' (gõ số): ').strip()
-        return ds[int(n) - 1] if n.isdigit() and 0 < int(n) <= len(ds) else ''
-    import tkinter
-    kq = {'d': ''}
-    w = tkinter.Toplevel(r)
-    w.title('Bàn Việc')
-    w.attributes('-topmost', True)
-    tkinter.Label(w, text=tieu_de, padx=12, pady=8, anchor='w', justify='left').pack(fill='x')
-    lb = tkinter.Listbox(w, width=70, height=min(8, len(ds)))
-    for d in ds:
-        lb.insert('end', d)
-    lb.selection_set(0)
-    lb.pack(padx=12)
-
-    def xong():
-        s = lb.curselection()
-        kq['d'] = ds[s[0]] if s else ''
-        w.destroy()
-    tkinter.Button(w, text='Chọn', width=12, command=xong).pack(pady=10)
-    w.protocol('WM_DELETE_WINDOW', w.destroy)
-    r.wait_window(w)
-    r.destroy()
-    return kq['d']
-
+    """Chọn một trong vài thư mục bằng cửa sổ tự vẽ (B24 M29): chỉ thư mục máy đang đồng bộ (P13); dang_dung là thư mục đã lưu (dòng
+    "đang dùng"). Tk hỏng thì báo rồi dừng, không ghi cấu hình."""
+    dong_cho()
+    i = htv.chon(tieu_de, ds, dang_dung)
+    if i is None and htv.vua_hong():
+        bao(CHON_LOI)
+    return '' if i is None else ds[i]
 
 def st_tep():
     """Những chỗ Syncthing có thể để file cấu hình trên máy này, chỗ thường gặp trước. Cài kiểu khác (SyncTrayzor, cài cho cả máy) thì file nằm chỗ khác."""
@@ -324,13 +290,11 @@ def nhan_chung(duong):
     s = str(duong or '').strip().strip('"').strip()
     p = os.path.normpath(os.path.expandvars(os.path.expanduser(s))) if s else ''
     if not p or not os.path.isabs(p) or not os.path.isdir(p):
-        raise ValueError(kieu_moi.chu('Không thấy thư mục đó trên máy này. Chép đúng dòng Đường dẫn của thư mục Chung trong Syncthing.',
-                                      'Không thấy thư mục đó trên máy này. Nhờ người điều hành chỉ đúng đường dẫn thư mục Chung.'))
+        raise ValueError('Không thấy thư mục đó trên máy này. Nhờ người điều hành chỉ đúng đường dẫn thư mục Chung.')
     for q in (os.path.join(p, 'Claude'), p, os.path.join(p, 'Chung', 'Claude')):
         if os.path.isfile(os.path.join(q, 'trang-thai.json')):
             return q
-    raise ValueError(kieu_moi.chu('Thư mục đó không phải thư mục Chung của công ty: trong đó không có Claude\\trang-thai.json. Xem lại đường dẫn của thư mục Chung trong Syncthing.',
-                                  'Thư mục đó không phải thư mục Chung của công ty. Nhờ người điều hành chỉ đúng đường dẫn.'))
+    raise ValueError('Thư mục đó không phải thư mục Chung của công ty. Nhờ người điều hành chỉ đúng đường dẫn.')
 
 
 def chan_doan(thu_muc):
@@ -551,7 +515,7 @@ def loi_cho_duyet(ma, da_cho):
 
 def mo_lai():
     """Lời khi người dùng thôi chờ lúc cài lần đầu: Bàn Việc chưa chạy, mở lại bằng cách nào."""
-    cach = 'Bấm đúp lối tắt Bàn Việc trên Desktop' if syncthing_kem.la_goc_cai(GOC) else kieu_moi.chu('Bấm đúp BanViec.exe', 'Bấm đúp tệp chương trình Bàn Việc')
+    cach = 'Bấm đúp lối tắt Bàn Việc trên Desktop' if syncthing_kem.la_goc_cai(GOC) else 'Bấm đúp tệp chương trình Bàn Việc'
     return 'Bàn Việc chưa chạy vì chưa cài xong.\n\n%s để mở lại và làm tiếp. Vẫn kẹt thì nhắn người điều hành.' % cach
 
 
@@ -607,61 +571,24 @@ def xin_noi():
         return None
     dong_cho()
 
-    def gui_gmail(g):        # B36: lời báo sau khi gửi Gmail công ty (dat_ten_may), chung cho hai cửa sổ
+    def gui_gmail(g):        # B36: lời báo sau khi gửi Gmail công ty (dat_ten_may)
         try:
             ok = dat_ten_may(g)
         except Exception:
             return 'Chưa gửi được Gmail, thử lại sau ít giây.'
         return ('Đã gửi Gmail %s. Máy chủ tự nối máy này trong ít phút.' % lo_drive.gmail_noi(g)) if ok else 'Gmail chưa đúng dạng bls.tên@gmail.com.'
-    if kieu_moi.BAT:         # B24 M30: cửa sổ nối máy tự vẽ; tên công ty chỉ từ bản trạng thái chung, không viết cứng
-        kq, bat_dau = {'lam': []}, time.monotonic()
-
-        def xong():
-            kq['lam'] = thu_muc_syncthing()[0]
-            return bool(kq['lam'])
-        d = htv.noi_may(toi[:7], xong, ten_cong_ty(thu_muc_syncthing()[1]), lambda: loi_cho_duyet(toi[:7], time.monotonic() - bat_dau),
-                        {'nhan': 'Gmail công ty của bạn, dạng bls.tên@gmail.com. Có Gmail này thì máy chủ tự nối máy, không phải chờ duyệt:',
-                         'nut': 'Gửi Gmail', 'gui': gui_gmail},
-                        'Đã gửi yêu cầu nối máy này tới máy chủ',
-                        kieu_moi.chu('', 'Bấm Thôi, để sau thì cửa sổ này đóng. Khi nào cần, bấm đúp lối tắt Bàn Việc trên Desktop, cửa sổ này sẽ hiện lại.'),
-                        'Thôi, để sau')
-        return None if d is None else kq['lam'] if d else []
-    try:
-        import tkinter
-        r = tkinter.Tk()
-    except Exception:
-        return None
-    r.title('Bàn Việc Bảo Long Scrap')
-    r.geometry('520x340')
-    r.attributes('-topmost', True)
-    tkinter.Label(r, text='Đã gửi yêu cầu nối máy này tới máy chủ', font=('Segoe UI', 13, 'bold'), anchor='w').pack(fill='x', padx=18, pady=(16, 6))
-    nhan = tkinter.Label(r, justify='left', anchor='w', wraplength=480, font=('Segoe UI', 10), text=loi_cho_duyet(toi[:7], 0))
-    nhan.pack(fill='x', padx=18)
-    # B36: có Gmail công ty bls.<tên> thì máy chủ tự nối máy này, không phải chờ người điều hành duyệt
-    tkinter.Label(r, justify='left', anchor='w', wraplength=480, font=('Segoe UI', 10),
-                  text='Gmail công ty của bạn, dạng bls.tên@gmail.com. Có Gmail này thì máy chủ tự nối máy, không phải chờ duyệt:').pack(fill='x', padx=18, pady=(10, 2))
-    hang = tkinter.Frame(r)
-    hang.pack(fill='x', padx=18)
-    o = tkinter.Entry(hang, font=('Segoe UI', 10))
-    o.pack(side='left', fill='x', expand=True)
-    bao = tkinter.Label(r, justify='left', anchor='w', wraplength=480, font=('Segoe UI', 10))
-    bao.pack(fill='x', padx=18, pady=(2, 0))
-
-    tkinter.Button(hang, text='Gửi Gmail', font=('Segoe UI', 10), command=lambda: bao.config(text=gui_gmail(o.get()))).pack(side='left', padx=(8, 0))
     kq, bat_dau = {'lam': []}, time.monotonic()
 
-    def nhip():
-        lam, _chung = thu_muc_syncthing()
-        if lam:
-            kq['lam'] = lam
-            r.destroy()
-        else:
-            nhan.config(text=loi_cho_duyet(toi[:7], time.monotonic() - bat_dau))
-            r.after(3000, nhip)
-    tkinter.Button(r, text='Thôi, để sau', font=('Segoe UI', 10), command=r.destroy).pack(side='bottom', pady=14)
-    r.after(3000, nhip)
-    r.mainloop()
-    return kq['lam']
+    def xong():
+        kq['lam'] = thu_muc_syncthing()[0]
+        return bool(kq['lam'])
+    d = htv.noi_may(toi[:7], xong, ten_cong_ty(thu_muc_syncthing()[1]), lambda: loi_cho_duyet(toi[:7], time.monotonic() - bat_dau),
+                    {'nhan': 'Gmail công ty của bạn, dạng bls.tên@gmail.com. Có Gmail này thì máy chủ tự nối máy, không phải chờ duyệt:',
+                     'nut': 'Gửi Gmail', 'gui': gui_gmail},
+                    'Đã gửi yêu cầu nối máy này tới máy chủ',
+                    'Bấm Thôi, để sau thì cửa sổ này đóng. Khi nào cần, bấm đúp lối tắt Bàn Việc trên Desktop, cửa sổ này sẽ hiện lại.',
+                    'Thôi, để sau')
+    return None if d is None else kq['lam'] if d else []
 
 
 CHO_DONG_BO = ('Đường đồng bộ của máy này chưa lên, nên Bàn Việc chưa nối được với máy chủ.\n\n'
@@ -705,38 +632,10 @@ def cho_dong_bo():
 
     def chu():
         return THIEU_MAY_CHU if not ma_may_chu() else DONG_BO_CU if _DONG_BO['kq'] == 'co-ban-khac-khong-chay' else CHO_DONG_BO
-    if kieu_moi.BAT:         # B24 M27: cửa sổ chờ tự vẽ; Thử lại không đóng cửa sổ
-        threading.Thread(target=kiem, daemon=True).start()
-        d = htv.cho(chu, lambda: kq['len'], 'Đang chờ đường đồng bộ của máy này', [('Thử lại', thu_lai)], ['Thôi, để sau'], 500)
-        kq['xong'] = True
-        return bool(d)
-    try:
-        import tkinter
-        r = tkinter.Tk()
-    except Exception:
-        return False
-    r.title('Bàn Việc')
-    r.geometry('520x240')
-    r.attributes('-topmost', True)
-    tkinter.Label(r, text='Đang chờ đường đồng bộ của máy này', font=('Segoe UI', 13, 'bold'), anchor='w').pack(fill='x', padx=18, pady=(16, 6))
-    nhan = tkinter.Label(r, justify='left', anchor='w', wraplength=480, font=('Segoe UI', 10))
-    nhan.pack(fill='x', padx=18)
-    hang = tkinter.Frame(r)
-    hang.pack(side='bottom', pady=14)
-    tkinter.Button(hang, text='Thử lại', font=('Segoe UI', 10), width=12, command=thu_lai).pack(side='left', padx=6)
-    tkinter.Button(hang, text='Thôi, để sau', font=('Segoe UI', 10), width=12, command=r.destroy).pack(side='left', padx=6)
-
-    def nhip():
-        if kq['len']:
-            r.destroy()
-            return
-        nhan.config(text=chu())
-        r.after(500, nhip)
-    nhip()
     threading.Thread(target=kiem, daemon=True).start()
-    r.mainloop()
+    d = htv.cho(chu, lambda: kq['len'], 'Đang chờ đường đồng bộ của máy này', [('Thử lại', thu_lai)], ['Thôi, để sau'], 500)
     kq['xong'] = True
-    return kq['len']
+    return bool(d)
 
 
 def ten_nhan_vien(thu_muc):
@@ -816,8 +715,7 @@ def bat_lo_claude():
 def cai_dat():
     """Lần chạy đầu: tự tìm mọi thứ, chỉ hỏi khi không tự quyết được."""
     if la_may_chu():
-        bao(kieu_moi.chu('Đây là máy chủ, không phải máy làm việc.\n\nChép thư mục chứa BanViec.exe sang máy làm việc của nhân viên rồi bấm đúp BanViec.exe ở đó.',
-                         'Đây là máy chủ, không phải máy làm việc.\n\nChép Bàn Việc sang máy làm việc của nhân viên rồi mở nó ở đó.'))
+        bao('Đây là máy chủ, không phải máy làm việc.\n\nChép Bàn Việc sang máy làm việc của nhân viên rồi mở nó ở đó.')
         return None
     lam, chung = thu_muc_syncthing()
     tm = ''
@@ -830,8 +728,7 @@ def cai_dat():
             lam, chung = thu_muc_syncthing()
             break
         if not syncthing_kem.la_goc_cai(GOC):     # Bàn Việc chép tay: hỏi chọn thư mục như trước
-            bao(kieu_moi.chu('Không tìm thấy thư mục làm việc nào đang đồng bộ về máy chủ.\n\nNếu máy đã đồng bộ, chọn thư mục làm việc ở cửa sổ tiếp theo. Nếu chưa, bấm đúp tệp cài Cai-Ban-Viec.exe người điều hành gửi: nó cài sẵn mọi thứ.',
-                             'Không tìm thấy thư mục làm việc nào đang đồng bộ về máy chủ.\n\nNếu máy đã đồng bộ, chọn thư mục làm việc ở cửa sổ tiếp theo. Nếu chưa, bấm đúp tệp cài Bàn Việc người điều hành gửi: nó cài sẵn mọi thứ.'))
+            bao('Không tìm thấy thư mục làm việc nào đang đồng bộ về máy chủ.\n\nNếu máy đã đồng bộ, chọn thư mục làm việc ở cửa sổ tiếp theo. Nếu chưa, bấm đúp tệp cài Bàn Việc người điều hành gửi: nó cài sẵn mọi thứ.')
             tm = chon_thu_muc('Chọn thư mục làm việc đang đồng bộ về máy chủ')
             break
         if not cho_dong_bo():                     # B28: máy cài bằng tệp cài không bao giờ hỏi chọn thư mục; chờ đồng bộ lên rồi xin nối lại
@@ -840,13 +737,12 @@ def cai_dat():
         lam, chung = thu_muc_syncthing()
     if lam:
         tm = lam[0] if len(lam) == 1 else chon_mot('Máy này đồng bộ nhiều thư mục. Chọn thư mục làm việc của bạn:', lam,
-                                                   (doc_cau_hinh() or {}).get('thu_muc', '') if kieu_moi.BAT else '')
+                                                   (doc_cau_hinh() or {}).get('thu_muc', ''))
     if not tm or not os.path.isdir(tm):
         return None
     c = {'thu_muc': tm, 'chung': chung or chung_gan(tm), 'tac_nhan': [{'ten': 'claude-1'}]}
     co_dinh = syncthing_kem.la_goc_cai(GOC)      # cài bằng tệp cài: tự chạy khi bật máy, không hỏi
-    c['tu_chay'] = (co_dinh or hoi_co(kieu_moi.chu('Cho Bàn Việc tự chạy mỗi khi bật máy?\n\nNên chọn Yes: như vậy việc người điều hành giao luôn có người nhận.',
-                                                  'Cho Bàn Việc tự chạy mỗi khi bật máy?\n\nNên chọn Có: như vậy việc người điều hành giao luôn có người nhận.'))) and cai_tu_chay()
+    c['tu_chay'] = (co_dinh or hoi_co('Cho Bàn Việc tự chạy mỗi khi bật máy?\n\nNên chọn Có: như vậy việc người điều hành giao luôn có người nhận.')) and cai_tu_chay()
     luu = False
     try:
         gat.ghi_json(CAU_HINH, c, bak=True, ma_hoa='utf-8', ensure_ascii=False, indent=1)
@@ -854,15 +750,13 @@ def cai_dat():
     except OSError:
         pass
     if not luu:
-        bao(kieu_moi.chu('Bàn Việc chưa lưu được cài đặt vào máy này (ổ đầy, hay không có quyền ghi cạnh BanViec.exe), nên lần mở sau sẽ hỏi lại.\n\n'
-                         'Lần này Bàn Việc vẫn chạy với thư mục làm việc: %s',
-                         'Bàn Việc chưa lưu được cài đặt vào máy này (ổ đầy, hay không có quyền ghi cạnh tệp chương trình Bàn Việc), nên lần mở sau sẽ hỏi lại.\n\n'
-                         'Lần này Bàn Việc vẫn chạy với thư mục làm việc: %s') % tm)
+        bao(('Bàn Việc chưa lưu được cài đặt vào máy này (ổ đầy, hay không có quyền ghi cạnh tệp chương trình Bàn Việc), nên lần mở sau sẽ hỏi lại.\n\n'
+             'Lần này Bàn Việc vẫn chạy với thư mục làm việc: %s') % tm)
         return c
     bao('Đã cài xong Bàn Việc.\n\nThư mục làm việc: %s%s%s\n\nBàn Việc chạy ngầm, đóng cửa sổ của nó Bàn Việc vẫn trực. %s để mở lại cửa sổ; muốn Bàn Việc nghỉ thì bấm Thoát Bàn Việc (thẻ Máy này, hay bấm phải biểu tượng Bàn Việc cạnh đồng hồ).' % (
         tm, ('\nKỹ năng chung: ' + chung) if chung else '',
-        '\nTự chạy khi bật máy: có' if c['tu_chay'] else kieu_moi.chu('', '\nTự chạy khi bật máy: chưa bật. Muốn bật thì nhờ người điều hành.'),
-        'Bấm đúp lối tắt Bàn Việc trên Desktop' if co_dinh else kieu_moi.chu('Bấm đúp BanViec.exe', 'Bấm đúp tệp chương trình Bàn Việc')))
+        '\nTự chạy khi bật máy: có' if c['tu_chay'] else '\nTự chạy khi bật máy: chưa bật. Muốn bật thì nhờ người điều hành.',
+        'Bấm đúp lối tắt Bàn Việc trên Desktop' if co_dinh else 'Bấm đúp tệp chương trình Bàn Việc'))
     return c
 
 
@@ -890,20 +784,18 @@ def chu_khay(ds):
     if len(ds) == 1:
         loai, ten, man = ds[0]
         if loai == 'gop_y_dap':
-            return (kieu_moi.chu('', 'Người điều hành đã trả lời góp ý'), kieu_moi.chu('', 'Mở mục Góp ý ở Máy này để đọc lời đáp.'), man)
-        return (kieu_moi.chu('', 'Việc bị trả lại') if loai == 'viec_tra_lai' else kieu_moi.chu('', 'Việc được giao đã xong'), ten, man)
+            return ('Người điều hành đã trả lời góp ý', 'Mở mục Góp ý ở Máy này để đọc lời đáp.', man)
+        return ('Việc bị trả lại' if loai == 'viec_tra_lai' else 'Việc được giao đã xong', ten, man)
     ten = next((t for _, t, _ in ds if t), '')
     man = 'may-nay' if all(l == 'gop_y_dap' for l, _, _ in ds) else 'viec-giao'
-    return (kieu_moi.chu('', 'Bàn Việc có %d tin mới') % len(ds),
-            kieu_moi.chu('', '%s và %d việc khác') % (ten, len(ds) - 1) if ten else kieu_moi.chu('', 'Mở mục Góp ý ở Máy này để đọc lời đáp.'), man)
+    return ('Bàn Việc có %d tin mới' % len(ds),
+            '%s và %d việc khác' % (ten, len(ds) - 1) if ten else 'Mở mục Góp ý ở Máy này để đọc lời đáp.', man)
 
 
 def vong_khay(st, nay, luc, tien_canh):
     """Một nhịp của vòng thông báo. st: sổ của vòng (giữ giữa các nhịp); nay: su_viec_khay lúc này; tien_canh: cửa sổ Bàn Việc đang ở tiền cảnh.
     Lần đầu chỉ ghi nhận. Sự việc mới chờ gộp tới KHAY_GOM giây rồi thành một thông báo (tiêu đề, lời, màn); tới giờ mà cửa sổ ở tiền cảnh thì
-    bỏ (trang đã có chuông). Cờ tắt: không báo gì."""
-    if not kieu_moi.BAT:
-        return None
+    bỏ (trang đã có chuông)."""
     truoc, st['truoc'] = st.get('truoc'), nay
     if truoc is None:
         return None
@@ -2140,8 +2032,7 @@ def chay_ca(c, nen=False, vua_cai=False, luot=None):
     cong = giao_dien.bat(c['thu_muc'], vao, luong, chung or '')
     dong_cho()
     if not cong:
-        print(kieu_moi.chu('Không mở được giao diện: các cổng 8766 đến 8768 trên máy này đang bận. Bàn Việc vẫn trực.',
-                           'Không mở được giao diện: chỗ Bàn Việc dùng trên máy này đang bị chương trình khác giữ. Bàn Việc vẫn trực.'))
+        print('Không mở được giao diện: chỗ Bàn Việc dùng trên máy này đang bị chương trình khác giữ. Bàn Việc vẫn trực.')
     elif not nen:   # tự chạy lúc bật máy thì trực ngầm; bấm đúp BanViec.exe để mở cửa sổ
         giao_dien.mo_cua_so(cong)
     if cong:
@@ -2248,7 +2139,7 @@ def chay_ca(c, nen=False, vua_cai=False, luot=None):
                     giao_dien.canh_cua_so(giao_dien.tim_cua_so() is not None, lambda: khay.bao(*giao_dien.BAO_KHAY))
                 except Exception:
                     pass
-            if cong and kieu_moi.BAT and dem % 5 == 4:    # B24 FR-030: thông báo khay khi góp ý được trả lời, việc xong, việc bị trả lại
+            if cong and dem % 5 == 4:    # B24 FR-030: thông báo khay khi góp ý được trả lời, việc xong, việc bị trả lại
                 try:
                     xong = giao_dien._viec(os.path.join(c['thu_muc'], tram.HOP_THU, 'viec-xong'), 'xong')[1]
                     tb = vong_khay(_KHAY, su_viec_khay(gop_y.xem(c['thu_muc']), xong), time.time(), _tien_canh())
