@@ -644,10 +644,10 @@ H2-641	lenh	Mô phỏng và lệnh phòng ban	gửi lệnh máy chủ notify_tes
 H2-642	lenh	Mô phỏng và lệnh phòng ban	gửi lệnh máy chủ assign (trong giveStaff)	do:assign	/api/act	
 H2-643	lenh	Mô phỏng và lệnh phòng ban	gửi lệnh máy chủ skill_share (trong shareSkill)	do:skill_share	/api/act	
 H2-644	lenh	Mô phỏng và lệnh phòng ban	gửi lệnh máy chủ task (trong giveTask)	do:task	/api/act	
-H2-645	lenh	Mô phỏng và lệnh phòng ban	lệnh phòng ban standup (doAction, trong mã)	act:standup		
-H2-646	lenh	Mô phỏng và lệnh phòng ban	lệnh phòng ban send_docs (doAction, trong mã)	act:send_docs		
+H2-645	lenh	Mô phỏng và lệnh phòng ban	lệnh phòng ban standup (doAction, trong mã)	do:mp_giao_ban		
+H2-646	lenh	Mô phỏng và lệnh phòng ban	lệnh phòng ban send_docs (doAction, trong mã)	do:mp_gui_ho_so		
 H2-647	lenh	Mô phỏng và lệnh phòng ban	lệnh phòng ban backup (doAction, trong mã)	act:backup		
-H2-648	lenh	Mô phỏng và lệnh phòng ban	lệnh phòng ban inventory (doAction, trong mã)	act:inventory		
+H2-648	lenh	Mô phỏng và lệnh phòng ban	lệnh phòng ban inventory (doAction, trong mã)	do:mp_kiem_ke		
 H2-649	lenh	Mô phỏng và lệnh phòng ban	lệnh phòng ban report (doAction, trong mã)	act:report		
 H2-650	lenh	Mô phỏng và lệnh phòng ban	lệnh phòng ban cookie (doAction, trong mã)	act:cookie		
 H2-651	api	Mô phỏng và lệnh phòng ban	gọi /api/act (trong hostAct)	hostAct()	/api/act	
@@ -813,15 +813,15 @@ H2-810	ham	Văn phòng 3D: máy quay, hỏi đáp	hàm resize	resize()
 H2-811	ham	Văn phòng 3D: máy quay, hỏi đáp	hàm rules	rules()		
 H2-812	ham	Văn phòng 3D: máy quay, hỏi đáp	hàm localAnswer	localAnswer()		
 H2-813	ham	Văn phòng 3D: máy quay, hỏi đáp	hàm askBrain	askBrain()		
-H2-814	lenh	Văn phòng 3D: máy quay, hỏi đáp	lệnh phòng ban build_room (doAction, trong mã)	act:build_room		
-H2-815	lenh	Văn phòng 3D: máy quay, hỏi đáp	lệnh phòng ban standup (doAction, trong localAnswer)	act:standup		
+H2-814	lenh	Văn phòng 3D: máy quay, hỏi đáp	lệnh phòng ban build_room (doAction, trong mã)	do:mp_them_ban		
+H2-815	lenh	Văn phòng 3D: máy quay, hỏi đáp	lệnh phòng ban standup (doAction, trong localAnswer)	do:mp_giao_ban		
 H2-816	lenh	Văn phòng 3D: máy quay, hỏi đáp	lệnh phòng ban backup (doAction, trong localAnswer)	act:backup		
 H2-817	lenh	Văn phòng 3D: máy quay, hỏi đáp	lệnh phòng ban report (doAction, trong localAnswer)	act:report		
-H2-818	lenh	Văn phòng 3D: máy quay, hỏi đáp	lệnh phòng ban inventory (doAction, trong localAnswer)	act:inventory		
+H2-818	lenh	Văn phòng 3D: máy quay, hỏi đáp	lệnh phòng ban inventory (doAction, trong localAnswer)	do:mp_kiem_ke		
 H2-819	lenh	Văn phòng 3D: máy quay, hỏi đáp	lệnh phòng ban cookie (doAction, trong localAnswer)	act:cookie		
-H2-820	lenh	Văn phòng 3D: máy quay, hỏi đáp	lệnh phòng ban net_down (doAction, trong localAnswer)	act:net_down		
-H2-821	lenh	Văn phòng 3D: máy quay, hỏi đáp	lệnh phòng ban build_room (doAction, trong localAnswer)	act:build_room		
-H2-822	lenh	Văn phòng 3D: máy quay, hỏi đáp	lệnh phòng ban send_docs (doAction, trong localAnswer)	act:send_docs		
+H2-820	lenh	Văn phòng 3D: máy quay, hỏi đáp	lệnh phòng ban net_down (doAction, trong localAnswer)	do:mp_mat_mang		
+H2-821	lenh	Văn phòng 3D: máy quay, hỏi đáp	lệnh phòng ban build_room (doAction, trong localAnswer)	do:mp_them_ban		
+H2-822	lenh	Văn phòng 3D: máy quay, hỏi đáp	lệnh phòng ban send_docs (doAction, trong localAnswer)	do:mp_gui_ho_so		
 H2-823	api	Văn phòng 3D: máy quay, hỏi đáp	gọi /api/ask (trong askBrain)	askBrain()	/api/ask	
 H2-824	chu	Văn phòng 3D: máy quay, hỏi đáp	chữ do mã hiện			Đổi sang nền sáng
 H2-825	chu	Văn phòng 3D: máy quay, hỏi đáp	chữ do mã hiện			Đổi sang nền tối
@@ -1921,5 +1921,5 @@ H2-1918	chu	Khung trang, chuyển trang	chữ do mã hiện			Mô phỏng
 H2-1919	chu	Kiểu an-giang	chữ do kiểu CSS hiện			(đang lọc)
 H2-1920	chu	Kiểu lenh-va-viec	chữ do kiểu CSS hiện			chờ duyệt
 H2-1921	chu	Kiểu tc-khung	chữ do kiểu CSS hiện			Máy chủ
-H2-1922	ham	Phòng ban	B38-2C: sáu màn Công ty và Điều hành theo DNA (lớp dna h2c, dải đầu có ô số đếm lên), chỉ khi giao diện máy chủ mới bật	h2cVe()		
-H2-1923	id	Bản đồ công ty	B38-2C: hàng lối vào trên bản đồ (PHÒNG BAN: Phòng ban, Bàn làm việc, Sơ đồ văn phòng; ĐIỀU HÀNH: Quản lý, Định kỳ, Nhật ký)	#h2c-loi		Mở Bản đồ công ty
+H2-1922	ham	Phòng ban	B38-2C: sáu màn Công ty và Điều hành theo DNA (lớp dna h2c, dải đầu có ô số đếm lên), chỉ khi giao diện máy chủ mới bật	pbLuoi()		
+H2-1923	id	Bản đồ công ty	B38-2C: hàng lối vào trên bản đồ (PHÒNG BAN: Phòng ban, Bàn làm việc, Sơ đồ văn phòng; ĐIỀU HÀNH: Quản lý, Định kỳ, Nhật ký)	#bd-trai		Mở Bản đồ công ty

@@ -54,7 +54,7 @@ def doc_app_moi():
             with open(p, encoding='utf-8') as f:
                 ma.append(f.read())
     ma = '\n'.join(ma)
-    man = set(re.findall(r'HM\.dangKy\(\s*\{[^{}]{0,400}?\bten\s*:\s*["\']([a-z][a-z0-9-]+)["\']', ma))
+    man = set(re.findall(r'(?:HM\.dangKy|CV\.dang)\(\s*\{[^{}]{0,400}?\bten\s*:\s*["\']([a-z][a-z0-9-]+)["\']', ma))
     return ma, man | ({'vo'} if os.path.isfile(os.path.join(HM_DIR, 'vo.js')) else set())
 
 
