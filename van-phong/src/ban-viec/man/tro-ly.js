@@ -34,7 +34,7 @@
     nut.setAttribute('aria-label', b ? 'Thu gọn trợ lý' : 'Mở rộng trợ lý');
     if (b) { khoaNc = ''; ve(BV.ui.s); if (tieuDiem) sec.querySelector('h2').focus(); }
   }
-  BV.tl = { mo: mo };
+  BV.tl = { mo: mo, cau: function () { return GOI.ds.slice(); } };   // câu chung: thẻ Câu hỏi thường gặp ở Hôm nay đọc
   nut.addEventListener('click', function () { mo(!rong(), false); });
   /* Esc thu cột khi không còn gì nổi hơn đang mở (hộp hỏi, bảng chuông, bảng tên, kết quả tìm, màn Claude): bắt ở pha capture để biết trạng
      thái trước khi các bảng đó tự đóng. */
@@ -150,7 +150,7 @@
       sec.querySelector('h2').textContent = 'Trợ lý' + cty;
       $('tl-dung').hidden = !dung;
       var dem = dung ? 'đã dừng' : '';
-      document.querySelector('.moi-man [data-dem="tro-ly"]').textContent = dem;
+      BV.dem('tro-ly', dem);
       cot.querySelector('[data-o="tl-dem"]').textContent = dem;
       var tt = BV.lai($('tl-tt')), lam = ds.map(function (a) { return [a, tlLam(t, a)]; }).filter(function (x) { return x[1]; });
       if (kt0) tt.textContent = 'Máy này chưa có Claude Code. Bàn Việc đang tự cài; cài xong và đăng nhập Claude thì trợ lý tự vào ca. Gửi và lấy giấy tờ vẫn dùng bình thường.';

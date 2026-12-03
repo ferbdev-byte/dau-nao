@@ -16,6 +16,7 @@
       <a class="nut nho chinh" href="#man=gui" data-o="hd-gui"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V5M7.5 9.5L12 5l4.5 4.5M5 19h14"/></svg><span>Gửi file<small class="an">hoặc kéo thả file vào bản đồ</small></span></a>
       <a class="nut nho" href="#man=tro-ly" data-o="hd-hoi"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/></svg><span>Hỏi trợ lý<small class="an">nhờ làm, hỏi cách làm</small></span></a>
     </div>
+    <a class="vien-tt" href="#man=may-nay" aria-live="polite"><span class="cham" data-o="tt-cham"></span><span data-o="tt-chu">Đang hỏi máy chủ</span></a>
     <div class="day">
       <span class="phu nho ngay" data-o="ngay"></span>
       <div class="noi-o">
@@ -38,6 +39,7 @@
             <a href="#man=so-sach" data-den="so-sach" data-chi="ke-toan" data-chinh hidden>Sổ sách</a>
             <a href="#man=so-sach" data-den="viec-ban" data-chi="ke-toan" data-chinh hidden>Việc của bàn<span class="the-nho" data-dem="viec-ban"></span></a>
             <a href="#man=tro-ly" data-den="tro-ly" data-chinh>Trợ lý<span class="the-nho" data-dem="tro-ly"></span></a>
+            <a href="#man=ban-do" data-den="ban-do" data-chinh>Bản đồ của bàn</a>
             <a href="#man=may-nay" data-den="may-nay" data-chinh>Máy này<span class="the-nho" data-dem="may"></span></a>
             <a href="#man=de-file" data-den="de-file">Để file ở đâu</a>
             <a href="#man=xoa" data-den="xoa">File đã xoá</a>
@@ -51,6 +53,20 @@
       </div>
     </div>
   </header>
+  <nav class="ben" data-o="ben" aria-label="Lối đi chính">
+    <a href="#man=hom-nay" data-den="hom-nay">Hôm nay</a>
+    <a href="#man=ho-so" data-den="ho-so">Giấy tờ của tôi</a>
+    <a href="#man=viec-giao" data-den="viec-giao" data-chi="van-phong">Việc<span class="the-nho" data-dem="viec-giao"></span></a>
+    <a href="#man=so-sach" data-den="so-sach" data-chi="ke-toan" hidden>Việc<span class="the-nho" data-dem="viec-ban"></span></a>
+    <a href="#man=duyet" data-den="duyet" data-chi="duyet" hidden>Duyệt tài liệu</a>
+    <a href="#man=an-giang" data-den="an-giang" data-chi="an-giang" hidden>An Giang</a>
+    <a href="#man=kho" data-den="kho">Tài liệu đã duyệt</a>
+    <a href="#man=gap-chuyen" data-den="gap-chuyen">Trợ giúp</a>
+    <h2>Ít dùng</h2>
+    <a href="#man=ban-do" data-den="ban-do">Bản đồ của bàn</a>
+    <a href="#man=may-nay" data-den="may-nay">Máy này<span class="the-nho" data-dem="may"></span></a>
+    <a href="#man=xoa" data-den="xoa">File đã xoá</a>
+  </nav>
   <main class="giua">
     <section class="su-co" data-o="su-co" role="alert" aria-label="Báo sự cố" hidden>
       <p><b data-o="sc-gi"></b><a class="vien loi" data-o="vien-may-chu" href="#man=gap-chuyen" hidden><b>Máy chủ</b> mất kết nối<span data-can-man="gap-chuyen"> · xem cách sửa</span></a>
@@ -87,11 +103,44 @@
           </div>
         </div>
       </section>
+      </div>
+      <div class="hom">
+        <div class="hom-giua">
+          <p class="loi-chao"><span data-o="loi-chao"></span> <span data-o="cau-hoi"></span></p>
+          <section class="the bd-o tha-o" data-can-man="gui" aria-labelledby="bv-t-tha">
+            <h2 id="bv-t-tha">Gửi giấy tờ lên máy chủ</h2>
+            <div class="tha-nhanh">
+              <div><b>Thả phiếu cân, hoá đơn, hợp đồng vào đây</b><p class="phu">Thả nhiều file một lúc được. File trong Drive công ty thì đặt tên theo mẫu; file thả vào đây thì không cần.</p></div>
+              <button class="nut" type="button" data-lam="chon-file">Chọn file…</button>
+            </div>
+          </section>
+          <div class="cot-can">
+          <section class="the bd-o can-ngay" data-o="can-lam" aria-labelledby="bv-t-can">
+            <div class="the-dau"><h2 id="bv-t-can">Cần bạn làm</h2><span class="vien" data-o="vien-viec"></span></div>
+            <ul class="ds-viec" data-o="ds-viec"></ul>
+          </section>
+          </div>
+          <section class="the bd-o" aria-labelledby="bv-t-nk">
+            <h2 id="bv-t-nk">Vừa xong</h2>
+            <table class="dna-bang bd-nk"><tbody data-o="bd-nk"></tbody></table>
+          </section>
+        </div>
+        <div class="hom-phai">
+          <section class="the bd-o" data-o="cau-thuong" aria-labelledby="bv-t-cau" hidden>
+            <h2 id="bv-t-cau">Câu hỏi thường gặp</h2>
+            <div class="cau-ds" data-o="cau-ds"></div>
+          </section>
+          <section class="the bd-o" aria-labelledby="bv-t-bdn">
+            <h2 id="bv-t-bdn">Bản đồ của bàn</h2>
+            <p class="phu">Mỗi tia là một việc hay một file thật</p>
+            <a class="nut nho rong" href="#man=ban-do">Xem bản đồ</a>
+          </section>
+        </div>
+      </div>
       <section class="bd" data-o="ban-do" aria-labelledby="bv-t-bd">
-        <h2 class="an" id="bv-t-bd">Bản đồ của bàn</h2>
+        <h2 class="bd-nhan" id="bv-t-bd">Bản đồ của bàn</h2>
         <p class="bd-loi" data-o="bd-loi" role="alert" hidden></p>
         <div class="bd-dv">
-          <p class="loi-chao"><span data-o="loi-chao"></span> <span data-o="cau-hoi"></span></p>
           <div class="tt-ban" data-o="tt-ban">
             <h3 class="bd-nhan">Đầu vào</h3>
             <span class="phu" data-o="may-chu-luc" hidden></span>
@@ -99,7 +148,7 @@
             <p class="tt an"><span class="cham" data-o="cham-may-chu"></span><span data-o="may-chu">Máy chủ: đang hỏi</span></p>
             <p class="tt an"><span class="cham" data-o="cham-drive"></span><span data-o="drive">Drive: chưa rõ</span></p>
           </div>
-          <ul class="bd-vao" data-o="bd-vao" aria-label="Đầu vào">
+        <ul class="bd-vao" data-o="bd-vao" aria-label="Đầu vào">
             <li><a class="dna-chip tat" data-vao="may-chu" href="#man=may-nay"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="6" rx="1.5"/><rect x="4" y="14" width="16" height="6" rx="1.5"/><path d="M8 7h.01M8 17h.01"/></svg><span>Máy chủ</span><small data-o="vao-may-chu"></small></a></li>
             <li><a class="dna-chip tat" data-vao="drive" href="#man=de-file"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 4h7l5.5 9.5-3.5 6H6.5L3 13.5z"/><path d="M8.5 4l5.5 9.5M3 13.5h11M15.5 4L10 13.5"/></svg><span>Google Drive</span><small data-o="vao-drive"></small></a></li>
             <li><a class="dna-chip tat" data-vao="gui" href="#man=gui"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V5M7.5 9.5L12 5l4.5 4.5M5 19h14"/></svg><span>Gửi lên máy chủ</span><small data-o="vao-gui"></small></a></li>
@@ -114,18 +163,7 @@
           <ul class="bd-cot bd-phai" data-o="bd-phai" aria-label="Nhóm việc"></ul>
         </div>
       </section>
-      </div>
       <div class="bd-duoi">
-        <div class="cot-can">
-        <section class="the bd-o can-ngay" data-o="can-lam" aria-labelledby="bv-t-can">
-          <div class="the-dau"><h2 id="bv-t-can">Cần bạn làm</h2><span class="vien" data-o="vien-viec"></span></div>
-          <ul class="ds-viec" data-o="ds-viec"></ul>
-        </section>
-        </div>
-        <section class="the bd-o" aria-labelledby="bv-t-nk">
-          <h2 id="bv-t-nk">Nhật ký việc</h2>
-          <table class="dna-bang bd-nk"><tbody data-o="bd-nk"></tbody></table>
-        </section>
         <section class="the bd-o" data-o="ba-so" aria-labelledby="bv-t-so">
           <h2 id="bv-t-so">Số liệu của bạn</h2>
           <p class="phu" data-o="gioi-thieu"></p>
