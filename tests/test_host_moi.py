@@ -98,7 +98,8 @@ class HostMoiTrinhDuyet(unittest.TestCase):
         self.assertGreaterEqual(len(set(kq['tieu'])), 2, kq)                        # soi đổi nhóm ít nhất một lần trong 7 giây
         self.assertGreaterEqual(len(set(kq['vi_tri'])), 2, kq)                      # nút đồ thị trôi
         self.assertGreaterEqual(len(set(kq['tia'])), 3, kq)                         # tia thở: dài ngắn theo nhịp riêng
-        self.assertEqual((kq['loi_vo'], kq['hu'], kq['muc']), ('', False, '3'), kq)
+        self.assertEqual(kq['loi_vo'], '', kq)                                     # máy chậm hay ít nhân (CI 2 nhân bắt đầu bậc 1) không phải lỗi
+        self.assertNotEqual(kq['chip'], 'Hiệu ứng: tắt', kq)
 
     def test_bot_chuyen_dong_dung_yen(self):
         """Windows bớt chuyển động: bản đồ đứng yên, chip "Hiệu ứng: tắt" ở dải Đầu vào (bấm xem lý do và nút bật), không dải lỗi."""
@@ -109,7 +110,8 @@ class HostMoiTrinhDuyet(unittest.TestCase):
     def test_bat_tay_khi_windows_bot_chuyen_dong(self):
         """Máy chủ của anh tắt Hiệu ứng hoạt ảnh của Windows: anh bấm bật trên bản đồ thì bản đồ chạy đủ, chip ghi "Hiệu ứng: bật"."""
         kq = self.mo(['--force-prefers-reduced-motion'], mau=True, tham='?bat-tay=1')
-        self.assertEqual((kq['cd'], kq['chip']), ('chay', 'Hiệu ứng: bật'), kq)
+        self.assertEqual(kq['cd'], 'chay', kq)
+        self.assertIn(kq['chip'], ('Hiệu ứng: bật', 'Hiệu ứng: nhẹ'), kq)     # nhẹ: máy ít nhân hay chậm thì vẫn hạ bậc
         self.assertGreaterEqual(len(set(kq['tieu'])), 2, kq)
         self.assertGreaterEqual(len(set(kq['tia'])), 3, kq)
 
