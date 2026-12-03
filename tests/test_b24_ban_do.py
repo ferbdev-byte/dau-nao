@@ -477,14 +477,17 @@ class B24BanDoManChinh(unittest.TestCase):
 
     def test_chip_viec_cung_nguon_can_lam(self):
         """Review B24-DNA 2, PHẢI SỬA 4: chip cạnh lời chào đếm đúng các dòng của "Cần bạn làm" ngay dưới nó: danh sách có việc thì không được
-        nói "Không có gì cần xử lý"; danh sách trống thì mới nói vậy."""
-        CHIP = "[document.querySelector('[data-o=\"vien-viec\"]').textContent,document.querySelectorAll('[data-o=\"ds-viec\"]>li.viec:not(.rong)').length]"
+        nói "Không có gì cần xử lý"; danh sách trống thì mới nói vậy. Dòng "Trợ lý của bàn" là trạng thái, không phải việc: không đếm (review delta
+        B24-DNA 2, PHẢI SỬA 2), nên bàn rảnh có trợ lý đang chờ việc (như Trạm trả) vẫn thấy "Không có gì cần xử lý"."""
+        CHIP = ("[document.querySelector('[data-o=\"vien-viec\"]').textContent,[].filter.call(document.querySelectorAll('[data-o=\"ds-viec\"]>li.viec:not(.rong)'),"
+                "function(l){return !l.querySelector('.bieu[data-loai=\"tro-ly\"]')}).length,!!document.querySelector('[data-o=\"ds-viec\"] .bieu[data-loai=\"tro-ly\"]')]")
         t = self.mo('giam', sua=SUA)
-        c, n = t.tinh(CHIP)
-        kiem(n > 0 and c == '%d việc cần xử lý' % n, 'Cần bạn làm có %d dòng mà chip ghi %r' % (n, c))
-        dat(t, SUA + ";t.ho_so=Object.assign({},HO,{ho:[],nhac:[],ke:[]});t.viec={cho:{so:0,ds:[]},lam:{so:0,ds:[]},xong:{so:0,ds:[]}};t.tac_nhan=[];t.duyet=null")
-        c, n = t.tinh(CHIP)
-        kiem(n == 0 and c == 'Không có gì cần xử lý', 'Cần bạn làm trống (%d dòng) mà chip ghi %r' % (n, c))
+        c, n, _ = t.tinh(CHIP)
+        kiem(n > 0 and c == '%d việc cần xử lý' % n, 'Cần bạn làm có %d việc mà chip ghi %r' % (n, c))
+        dat(t, SUA + ";t.ho_so=Object.assign({},HO,{ho:[],nhac:[],ke:[]});t.viec={cho:{so:0,ds:[]},lam:{so:0,ds:[]},xong:{so:0,ds:[]}};t.duyet=null;"
+               "t.tac_nhan=[{ten:'claude-1',viec:'Đang chờ việc'}]")
+        c, n, tl = t.tinh(CHIP)
+        kiem(tl and n == 0 and c == 'Không có gì cần xử lý', 'bàn rảnh (trợ lý đang chờ: %r, %d việc) mà chip ghi %r' % (tl, n, c))
         self.assertEqual(t.loi, [], 'lỗi JavaScript')
 
     def test_tha_file_khap_hom_nay_la_gui(self):
