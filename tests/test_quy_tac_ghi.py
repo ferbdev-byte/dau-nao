@@ -167,6 +167,7 @@ DUOC = (
      1, 'chép thư mục vào thư mục tạm ten_tam(thu_muc=True) rồi thay_tam(khong_de=True) (C)'),
     ('tram/hop_gui.py', 'HopGui.gui', 'shutil.copy2(nguon, tam)', 1, 'chép vào tệp tạm rồi thay_tam (C)'),
     ('tram/hop_gui.py', 'HopGui.xong_rut', 'os.rename(src, dst)', 1, 'cất bản đã rút từ Gui-len (thư mục làm việc) về _Đã rút lại (%USERPROFILE%): đổi tên một bước, đích chưa có (C); khác ổ thì gat.chep'),
+    ('tram/kenh.py', 'goi', "open(ra_tep, 'wb')", 1, 'kênh bàn (B44): tệp máy chủ trả vào tệp tạm ten_tam, so mã băm rồi thay_tam (C)'),
     ('tram/khoi_dong.py', 'tiep_quan', 'shutil.copyfile(sys.executable, tam)', 1, 'chép BanViec.exe vào tệp tạm rồi thay_tam (C)'),
     # B27 (đường lui khi thay bản): tệp lượt đổi tên thành kết quả; tệp chờ đã fsync qua _chep_kiem thành tệp chính (hỏng thì giữ tệp chờ để thử lại)
     ('tram/khoi_dong.py', '_doi_ten', 'os.replace(_o(a), _o(b))', 1, 'luot-thay.json thành luot-hong/het/khong-lui cạnh BanViec.exe: đổi tên một bước (C)'),

@@ -70,10 +70,12 @@ function voChonGoc(s){
 /* ---- thanh trên: tên công ty, chấm kết nối, dòng "quá 30 phút" ---- */
 HM.daNoi=s=>{const t=(s&&s.tram)||{},n=(t.noi||{}).tt;
   return!!s&&!HM.api.mat()&&n!=='mat'&&(t.vang||{}).tt!=='tam'&&(n==='noi'||(t.tuoi!=null&&t.tuoi<=300))};
+/* B44: kênh mạng nội bộ chưa nối được lần nào và chưa có bản trạng thái máy chủ: nói thẳng, không nói "đang kết nối lại" */
+HM.chuaNoi=s=>{const t=(s&&s.tram)||{};return!!s&&!HM.daNoi(s)&&!(t.noi||{}).tt&&t.tuoi==null};
 function voThanhTren(s){
   const t=(s&&s.tram)||{},noi=HM.daNoi(s),LAU=1800;if(noi)VO.lucNoi=Date.now();
   HM.$('bv-cham').className='dna-cham'+(noi?' ok':'');HM.$('bv-noi').classList.toggle('dang',noi);
-  HM.$('bv-noi-chu').textContent=noi?'Đã kết nối':'Đang kết nối lại…';
+  HM.$('bv-noi-chu').textContent=noi?'Đã kết nối':HM.chuaNoi(s)?'Chưa kết nối được máy chủ':'Đang kết nối lại…';
   HM.$('bv-lau').hidden=noi||!(t.tuoi>LAU||Date.now()-VO.lucNoi>LAU*1000);
   const cty=s&&s.cong_khai&&s.org?String(s.org):'';HM.$('bv-cty').textContent=cty;document.title='Bàn Việc'+(cty?' · '+cty:'');
 }

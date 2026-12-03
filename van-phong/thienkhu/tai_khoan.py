@@ -137,3 +137,29 @@ def xem(kho, nguoi):
     ten, doi_luc = rieng(kho, nguoi, tk.get('cap')) if tk else ('', None)
     return {'co': bool(tk), 'khoa': bool(tk and tk.get('khoa')), 'quyen': _quyen((tk or {}).get('quyen')), 'luc': (tk or {}).get('cap') or (tk or {}).get('luc'),
             'tam': bool(tk) and doi_luc is None, 'ten': ten, 'doi_luc': doi_luc}
+
+
+def kiem(kho, nguoi, mat_khau):
+    """B44, kênh bàn: mật khẩu có đúng của bàn này không, theo đúng luật của Bàn Việc (tram/khoa.dang_nhap): đã đặt mật khẩu riêng cho lần cấp
+    đang dùng thì chỉ mật khẩu đó, chưa thì mật khẩu tạm; tài khoản bị khoá thì không. Trả bản tài khoản khi đúng, None khi sai.
+    Khác Bàn Việc một chỗ: tài khoản bàn tự đăng ký (tu_dat) chưa đặt mật khẩu thì không vào được kênh, vì không có gì để kiểm."""
+    tk = moi_nhat(kho, nguoi)
+    if not tk or tk.get('khoa') or not isinstance(mat_khau, str) or not 0 < len(mat_khau) <= 200:
+        return None
+    r = None
+    d = os.path.join(kho, 'Nhan-vien', nguoi, '_hop-thu', RIENG)
+    try:
+        ten = sorted(f for f in os.listdir(d) if f.endswith('.json') and f[:-5].isdigit())
+        with open(os.path.join(d, ten[-1]), encoding='utf-8') as f:
+            x = json.loads(f.read(4000))
+        if isinstance(x, dict) and x.get('kieu') == KIEU and x.get('goc') == tk.get('cap') and tk.get('cap') is not None:
+            r = x
+    except (OSError, ValueError, IndexError):
+        pass
+    ban = r or (None if tk.get('tu_dat') is True else tk)
+    try:
+        if ban and 100000 <= int(ban.get('vong') or 0) <= 5000000 and secrets.compare_digest(bam(mat_khau, ban['muoi'], ban['vong']), str(ban['bam'])):
+            return tk
+    except (KeyError, ValueError, TypeError):
+        pass
+    return None
