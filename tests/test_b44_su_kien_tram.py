@@ -3,7 +3,6 @@
 không bao giờ nội dung file hay nguyên câu hỏi."""
 from khung import *  # noqa: F401,F403
 import http.client
-from unittest import mock
 
 skt = mc.su_kien_tram
 
@@ -64,7 +63,6 @@ class SuKienTram(unittest.TestCase):
             for _ in range(giu):
                 skt.tra_cho()
 
-    @mock.patch.object(skt, 'SONG', 10)                  # khung.py đặt 0 cho bài trình duyệt; bài này cần luồng mở
     def test_trang_nghe_duoc_qua_may_chu(self):
         c = http.client.HTTPConnection('127.0.0.1', PORT, timeout=10)
         c.request('GET', '/api/su-kien-tram')
