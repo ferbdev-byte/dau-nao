@@ -153,6 +153,7 @@ DUOC = (
     ('van-phong/thienkhu/tai_lieu.py', 'sua', 'os.replace(nguon, dich)', 1, 'xếp tài liệu vào mục: đổi tên một bước (C)'),
     ('van-phong/thienkhu/vong.py', '_xoay', "os.replace(cu, '%s.%d' % (duong, i + 1))", 1, 'server.log xoay vòng (L)'),
     ('van-phong/thienkhu/vong.py', '_xoay', "os.replace(duong, duong + '.1')", 1, 'server.log xoay vòng (L)'),
+    ('cong-cu/phat-hanh.py', 'lay_syncthing', "open(dich, 'wb')", 1, 'bung zip Syncthing vào tệp tạm ten_tam rồi thay_tam'),   # B49: trở lại
     ('cong-cu/phat-hanh.py', 'phat', 'shutil.copyfile(exe, tam)', 1, 'chép Tram.exe vào tệp tạm, so mã băm, fsync'),
     ('cong-cu/phat-hanh.py', 'phat', "open(tam, 'r+b')", 1, 'mở để fsync bản chép tạm'),
     ('cong-cu/phat-hanh.py', 'phat', 'os.replace(tam, dich)', 1, 'thay Tram.exe bằng bản chép đã fsync'),
@@ -200,6 +201,7 @@ DUOC = (
 )
 # Lời gọi .open(<biểu thức>) một đối số mà bộ quét không biết chế độ (coi là ghi) nhưng thật ra là đọc; cùng dạng mục với DUOC
 DOC_MO = (
+    ('cong-cu/phat-hanh.py', 'lay_syncthing', 'zf.open(muc)', 1, 'đọc: ZipFile.open(tên thành phần), chế độ mặc định r'),   # B49: trở lại
     ('van-phong/thienkhu/ocr_tho.py', 'doc_easy', 'Image.open(p)', 1, 'đọc: PIL Image.open(đường dẫn ảnh)'),
     ('van-phong/thienkhu/ngan_hang.py', 'lay', 'mo.open(req, timeout=het_gio)', 1, 'đọc: urllib OpenerDirector.open, yêu cầu GET, không mở tệp'),
     ('tram/giao_dien.py', 'H.do_POST', 'webbrowser.open(link)', 1, 'đọc: mở trang trong trình duyệt, không mở tệp'),

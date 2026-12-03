@@ -1,18 +1,15 @@
 # -*- coding: utf-8 -*-
 """B43: bỏ Syncthing. Chủ: "chỉ user đc phép đẩy file lên drive, KHÔNG được tự ý lấy bất kỳ file nào, ngưng dùng sync cắt sync khỏi toàn bộ user".
 
-- Gói phát hành và tệp cài Bàn Việc không còn syncthing.exe hay may-chu.txt.
-- Không mã nào còn gọi Syncthing (stctl, REST /rest/..., khoá API); riêng may_cai.go_dong_bo_cu dừng bản Bàn Việc cũ đã cài.
-- Bàn Việc mới dừng đúng Syncthing do Bàn Việc cài và gỡ lối tắt "Gửi lên máy chủ", không đụng tệp nào khác.
+- B49 (chủ): Syncthing đi kèm trở lại trong gói và tệp cài nhưng chỉ chở tin nhắn; bài của phần đó ở tests/test_b49_syncthing_tin_nhan.py.
+- Không mã nào gọi Syncthing (stctl, REST /rest/..., khoá API); chỉ chỗ cài, tệp cài và công cụ phát hành nhắc tên syncthing.exe.
 - Bàn Việc không còn đường gửi file lên máy chủ: các đường cũ trả lời "Hệ thống không tự lấy file của bạn" kèm nút Mở Drive.
 - Máy chủ chỉ lấy file người dùng từ bản kéo Drive: không quét, không lập mục lục thư mục bàn hay Chung, không chạy các vòng đọc file bàn.
 
 Chạy: python van-phong/test_server.py test_b43_bo_syncthing"""
 from khung import *  # noqa: F401,F403
 import re  # noqa: E402
-import types  # noqa: E402
 from unittest import mock  # noqa: E402
-import cai_mot_tep, may_cai  # noqa: E402,E401
 
 # Dấu của một lời gọi Syncthing: chương trình dòng lệnh, REST của nó, khoá API, các hàm gọi cũ của máy chủ, tệp cấu hình của nó.
 DAU_GOI = re.compile(r"stctl|/rest/(db|config|system|cluster|events)\b|X-API-Key|\bst_(goi|day|conf|get)\(|ST_CFG|Syncthing[\\/]config\.xml")
@@ -49,7 +46,7 @@ class KhongConGoiSyncthing(unittest.TestCase):
     def test_chi_may_cai_nhac_ten_chuong_trinh_syncthing(self):
         gap = []
         for rel, p in tep_ma():
-            if rel in NGOAI_LE or rel == os.path.join('tram', 'may_cai.py'):
+            if rel in NGOAI_LE or rel in (os.path.join('tram', 'may_cai.py'), os.path.join('tram', 'cai_mot_tep.py'), os.path.join('cong-cu', 'phat-hanh.py')):
                 continue
             with open(p, encoding='utf-8', errors='replace') as f:
                 if 'syncthing.exe' in f.read().lower():
@@ -64,70 +61,6 @@ class KhongConGoiSyncthing(unittest.TestCase):
         self.assertNotIn('sync', srv.snap)
         for ham in ('may_quet', 'may_act', 'may_can_de_y', '_tdk_noi', '_tdk_them_may'):
             self.assertFalse(hasattr(mc.ban, ham), ham)
-
-
-class GoiPhatHanh(unittest.TestCase):
-    def test_tep_cai_chi_co_ban_viec_va_ghim(self):
-        self.assertEqual(cai_mot_tep.HANG, ('BanViec.exe', 'ghim.json'))
-        self.assertEqual(cai_mot_tep.GHIM_V, 2)
-
-    def test_phat_hanh_khong_lay_syncthing(self):
-        with open(os.path.join(GOC, 'cong-cu', 'phat-hanh.py'), encoding='utf-8') as f:
-            ma = f.read()
-        for cam in ('syncthing.exe', 'ST_URL', 'ST_SHA', 'lay_syncthing', "'may-chu.txt'"):
-            self.assertNotIn(cam, ma)
-        with open(os.path.join(GOC, 'cong-cu', 'tu-khoi-dong.py'), encoding='utf-8') as f:
-            self.assertNotIn('stctl', f.read())
-
-    def test_ghim_cu_co_syncthing_khong_nhan(self):
-        d = tempfile.mkdtemp(dir=TMP)
-        with open(os.path.join(d, 'BanViec.exe'), 'wb') as f:
-            f.write(b'bv')
-        sha = hashlib.sha256(b'bv').hexdigest()
-        with open(os.path.join(d, 'ghim.json'), 'w', encoding='utf-8') as f:
-            json.dump({'v': 1, 'ban_viec_sha256': sha, 'phien_ban': 86, 'syncthing_sha256': 'x' * 64}, f)
-        self.assertIsNone(cai_mot_tep.doc_ghim(d))        # ghim bản cũ (v1, có Syncthing): không cài
-        with open(os.path.join(d, 'ghim.json'), 'w', encoding='utf-8') as f:
-            json.dump({'v': 2, 'ban_viec_sha256': sha, 'phien_ban': 86}, f)
-        self.assertTrue(cai_mot_tep.doc_ghim(d))
-
-
-class DungSyncthingCu(unittest.TestCase):
-    def setUp(self):
-        self.d = tempfile.mkdtemp(dir=TMP)
-        self.st = os.path.join(self.d, 'syncthing', 'syncthing.exe')
-        p = mock.patch.object(may_cai, 'ST_EXE', self.st)
-        p.start()
-        self.addCleanup(p.stop)
-        h = mock.patch.object(may_cai.lo_drive, 'thu_muc_he_thong', lambda: self.d)   # CI Linux không có thư mục hệ thống Windows
-        h.start()
-        self.addCleanup(h.stop)
-        self.goi = []
-
-    def chay(self, lenh, **k):
-        self.goi.append((lenh, k))
-        return types.SimpleNamespace(stdout='1\n', returncode=0)
-
-    def test_khong_co_ban_cu_thi_khong_goi_gi(self):
-        self.assertEqual(may_cai.go_dong_bo_cu(self.chay, thu_muc=lambda ma: self.d), 'khong-co')
-        self.assertEqual(self.goi, [])
-
-    def test_dung_dung_tien_trinh_cua_ban_viec_va_go_loi_tat(self):
-        viet(self.st, 'exe')
-        tat = os.path.join(self.d, 'Gửi lên máy chủ.lnk')
-        giu = os.path.join(self.d, 'Hop dong.docx')
-        viet(tat, 'lnk')
-        viet(giu, 'tai lieu')
-        kq = may_cai.go_dong_bo_cu(self.chay, thu_muc=lambda ma: self.d)
-        self.assertEqual(kq, 'dung-1 go-Gửi lên máy chủ.lnk')
-        (lenh, k), = self.goi
-        self.assertEqual(k['env']['BV_ST'], self.st)               # chỉ tiến trình chạy đúng tệp Bàn Việc đã cài
-        self.assertIn('ExecutablePath', lenh[-1])
-        self.assertIn('Terminate', lenh[-1])
-        for cam in ('Remove-Item', 'del ', 'rmdir', 'Uninstall'):
-            self.assertNotIn(cam, lenh[-1])
-        self.assertFalse(os.path.exists(tat))
-        self.assertTrue(os.path.isfile(giu) and os.path.isfile(self.st))    # không xoá tệp nào khác, kể cả syncthing.exe và dữ liệu của nó
 
 
 class BanViecKhongGuiFile(unittest.TestCase):
