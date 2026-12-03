@@ -216,7 +216,7 @@ def _con(repo, viec, tham):
     if viec == 'xep':
         tai_lieu.quet(nen.KHO, db)
         c = tai_lieu.mo(db)
-        hd = c.execute('SELECT id FROM tl WHERE duong=?', (os.path.join('Nhan-vien', 'An', 'Hop dong 01.txt'),)).fetchone()[0]
+        hd = c.execute('SELECT id FROM tl WHERE duong=?', (os.path.join('Luu-tru', 'An', 'Hop dong 01.txt'),)).fetchone()[0]
         mat = c.execute("SELECT id FROM tl WHERE khu='mat'").fetchone()[0]
         c.close()
         ra['hd'] = tai_lieu.sua(nen.KHO, db, hd, 'Hợp đồng', 'Hợp đồng mua phế liệu Tân Tiến', time.time())['loai']
@@ -294,6 +294,8 @@ def lam_kho_mau(kho, tram_ban):
               '_DAU-NAO/Bao-cao/Bao-cao-2026-11-20.md', '_DAU-NAO/doi-hinh.md'):
         t(p, 'nội dung mẫu, không nhạy cảm\n')
     t('Nhan-vien/An/Bao gia thep.txt', 'Báo giá thép CHUOITHUONG330\n')
+    t('Luu-tru/An/Hop dong 01.txt', 'nội dung mẫu, không nhạy cảm\n')     # B43: sổ mục lục chỉ lập từ Luu-tru và bản kéo Drive, không vào Nhan-vien
+    t('Luu-tru/An/Bao gia thep.txt', 'Báo giá thép CHUOITHUONG330\n')
     t('Luu-tru/Mat/Bang luong 10.txt', 'Lương tháng mười CHUOIKHOMAT771\n')                  # kho mật
     t('Nhan-vien/An/Mật khẩu ngân hàng.txt', 'tài khoản VCB CHUOIMATKHAU552\n')                # tên giống bí mật
     t('Nhan-vien/An/Mật Khẩu/gmail.txt', 'CHUOIMATKHAU553\n')
@@ -487,7 +489,7 @@ def main(argv=None):
     sys.path.insert(0, os.path.join(B.repo, 'van-phong'))
     from thienkhu import tai_lieu
     c = tai_lieu.mo(os.path.join(B.kho, '_DAU-NAO', 'Nhat-ky', 'muc-luc.db'))
-    hd = c.execute('SELECT loai, sua FROM tl WHERE duong=?', (os.path.join('Nhan-vien', 'An', 'Hop dong 01.txt'),)).fetchone()
+    hd = c.execute('SELECT loai, sua FROM tl WHERE duong=?', (os.path.join('Luu-tru', 'An', 'Hop dong 01.txt'),)).fetchone()
     mat = c.execute("SELECT COUNT(*) FROM tl WHERE khu='mat' OR duong LIKE '%Mật%'").fetchone()[0]
     tim = c.execute("SELECT COUNT(*) FROM tim WHERE tim MATCH 'chuoithuong330'").fetchone()[0]
     c.close()
