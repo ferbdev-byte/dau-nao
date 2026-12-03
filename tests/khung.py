@@ -141,6 +141,7 @@ srv.backup_targets = lambda: (None, False, None)  # không bao giờ chạy sao 
 mc.sao_luu.THU_KHO.nhat_ky = os.path.join(TMP, 'rclone', 'backup.log')            # nhật ký và dấu lượt đang chạy của kiểm thử nằm trong thư mục tạm,
 mc.sao_luu.THU_KHO.tep_chay = os.path.join(TMP, 'rclone', 'sao-luu.dang-chay')     # không đụng tới lượt sao lưu thật đang chạy trên máy host
 srv.notify_cfg = lambda: None  # không bao giờ gửi tin thật
+mc.su_kien_tram.SONG = 0   # luồng SSE đóng ngay: --virtual-time-budget của Chrome không trôi khi còn yêu cầu mạng treo, trang Host nghe luồng này nên bài trình duyệt sẽ treo 90 giây
 cur = srv.walk(); srv.stats(cur); srv.last_cur.update(cur)  # noqa: E702
 httpd = srv.S(('127.0.0.1', PORT), srv.H)
 threading.Thread(target=httpd.serve_forever, daemon=True).start()
