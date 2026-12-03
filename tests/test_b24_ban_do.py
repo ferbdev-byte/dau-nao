@@ -14,10 +14,11 @@ loi}; x, y là toạ độ khung nhìn của nút; xin là số lần vòng xin 
 BV.banDo.veKhung(t) vẽ một khung lúc t (mili giây). Thẻ nhóm: [data-bd-nhom="<ma>"], lớp sang (đang chọn) hay mo (mờ).
 """
 import base64
+import json
 
 from khung import *  # noqa: F401,F403
 import khung as K
-from test_b24_man_khung import kiem, cho, CHO, chu, hien, man_gia
+from test_b24_man_khung import kiem, cho, CHO, chu, hien, man_gia, MAN_THIEU
 from test_b24_man_hang_ngay import dat, goi
 
 GUI = r'C:\Orca\_tam\gui'
@@ -109,7 +110,7 @@ class B24BanDo(unittest.TestCase):
         tua(t, 800)                                          # số trong thẻ đếm xong (0,6 giây) rồi mới đọc, mới chụp
         r = tt(t)
         kiem(r['loi'] == '', 'bản đồ báo lỗi: %r' % r['loi'])
-        so = {g['ma']: g['so'] for g in r['nhom']}
+        so = {g['ma']: g['so'] for g in r['nhom'] if not g['ma'].startswith('man-')}   # man-*: nút màn khai bằng BV.khai (An Giang, Duyệt...)
         kiem(so == SO, 'số việc thật của từng nhóm: %r, cần %r' % (so, SO))
         kiem(all(g['tia'] == min(g['so'], TRAN) for g in r['nhom']), 'mỗi tia một việc thật (trần %d): %r' % (TRAN, r['nhom']))
         kiem(r['chay'] and not r['giam'] and not r['ha'], 'đang thấy bản đồ mà vòng vẽ không chạy: %r' % r)
@@ -244,7 +245,7 @@ class B24BanDo(unittest.TestCase):
         dat(t, SUA)
         toi_ban_do(t)
         r = tt(t)
-        kiem(r['khung'] >= 1 and r['loi'] == '' and len(r['nhom']) == 6, 'không WebGL mà bản đồ không vẽ: %r' % r)
+        kiem(r['khung'] >= 1 and r['loi'] == '' and len([g for g in r['nhom'] if not g['ma'].startswith('man-')]) == 6, 'không WebGL mà bản đồ không vẽ: %r' % r)
         self.assertEqual([x for x in t.loi if 'WebGL' not in x], [], 'lỗi JavaScript')
         if os.environ.get('KIEM_CHUP') != '1' or not os.path.isdir(GUI):     # màn khoá M02 chỉ để chụp ảnh (KIEM_CHUP=1 trên máy host)
             return
@@ -331,9 +332,9 @@ class B24BanDoManChinh(unittest.TestCase):
         t.tinh("BV.khai({man:'thu-moi',ten:'Màn thử',noi:'ban-do',dem:function(t){return {so:3,ds:['Một','Hai','Ba'],can:1}}});"
                "BV.khai({man:'thu-menu',ten:'Menu thử',noi:'menu'});BV.khai({man:'thu-kt',ten:'Chỉ kế toán',noi:'ban-do',chi:'ke-toan'});BV.ui.ve(BV.ui.s)")
         cho(t)
-        g = [x for x in t.tinh("BV.banDo.tt().nhom") if x['ma'] == 'thu-moi']
+        g = [x for x in t.tinh("BV.banDo.tt().nhom") if x['ma'] == 'man-thu-moi']
         kiem(g and g[0]['so'] == 3 and g[0]['tia'] == 3, 'khai một dòng mà bản đồ không có nút: %r' % g)
-        kiem(t.tinh("document.querySelector('[data-bd-nhom=\"thu-moi\"]').classList.contains('can')"), 'khu có việc chờ mà nút không sáng')
+        kiem(t.tinh("document.querySelector('[data-bd-nhom=\"man-thu-moi\"]').classList.contains('can')"), 'khu có việc chờ mà nút không sáng')
         o = t.tinh(DUONG)
         kiem(o.get('Màn thử') and 'thu-menu' in o.get('Menu thử', []) and 'thu-kt' in o.get('Chỉ kế toán', []), 'khai một dòng mà không có mục/lệnh: %r' % o)
         n = len(t.tinh("BV.banDo.tt().nhom"))
@@ -448,7 +449,9 @@ class B24BanDoLuot3(unittest.TestCase):
         t = self.mo('giam', sua=SUA)
         kiem(float(t.tinh("parseFloat(getComputedStyle(document.body).fontSize)")) >= 15, 'chữ chính dưới 15 px')
         sai = {}
-        for man in ('hom-nay', 'gui', 'ho-so', 'kho', 'xoa', 'de-file'):
+        moi = t.tinh("[].map.call(document.querySelectorAll('main.giua>[data-man]'),function(m){return m.dataset.man})")   # mọi màn trên nhánh, cả màn vào sau
+        kiem(len(moi) >= 6, 'ít màn quá: %r' % moi)
+        for man in moi:
             t.tinh("location.hash='#man=%s'" % man)
             cho(t, 120)
             s = t.tinh(CO_CHU)
@@ -524,7 +527,9 @@ class B24BanDoLuot3(unittest.TestCase):
         DS = """(function(){var d=document.getElementById('bv-kq-tim');return {mo:!d.hidden,o:document.activeElement.dataset.o||'',
           hd:[].map.call(d.querySelectorAll('[role=option][data-loai="hanh-dong"] b'),function(b){return b.textContent}),
           man:d.querySelectorAll('[role=option][data-den]').length}})()"""
-        kiem(t.tinh("document.querySelectorAll('input[role=combobox],input[type=search]').length") == 1, 'trang có hơn một ô tìm')
+        # ô lọc riêng trong một màn (vd lọc xã ở An Giang) không phải lối vào Tìm
+        kiem(t.tinh("[].filter.call(document.querySelectorAll('input[role=combobox],input[type=search]'),function(e){return !e.closest('[data-man]')}).length") == 1,
+             'trang có hơn một ô tìm')
         for ten, lam in (('Ctrl K', "document.dispatchEvent(new KeyboardEvent('keydown',{key:'k',ctrlKey:true,bubbles:true,cancelable:true}))"),
                          ('/', "document.dispatchEvent(new KeyboardEvent('keydown',{key:'/',bubbles:true,cancelable:true}))"),
                          ('nút Tìm', "document.querySelector('[data-o=\"hd-tim\"]').click()")):
@@ -585,6 +590,11 @@ class B24BanDoLuot3(unittest.TestCase):
         không nút Hỏi trợ lý, Mở việc, Xem việc; thẻ và chip trên bản đồ vẫn hiện số thật nhưng không là liên kết; bấm nút trên bản đồ không về
         Hôm nay giả. Màn vào nhánh (khai khối [data-man]) thì mọi nút đó tự hiện lại."""
         t = self.mo('giam', sua=SUA + ";t.tac_nhan=[{ten:'claude-1',viec:'Viết biên bản kho'}];t.noi={tt:'mat'};t.khoa=Object.assign({},t.khoa,{quyen:[]})")
+        # sau khi gộp main các màn này đã có trên nhánh: tạm cất dấu data-man của chúng để giả màn chưa có, cuối bài trả lại
+        CAT = ("(function(ds,cat){ds.forEach(function(m){var s=document.querySelector(cat?'[data-man=\"'+m+'\"]':'[data-man-cat=\"'+m+'\"]');"
+               "if(!s)return;if(cat){s.dataset.manCat=m;delete s.dataset.man}else{s.dataset.man=m;delete s.dataset.manCat}});BV.ui.ve(BV.ui.s)})(%s,%s)")
+        t.tinh(CAT % (json.dumps(list(MAN_THIEU)), 'true'))
+        self.assertEqual(t.loi, [], 'lỗi JavaScript khi màn chưa có')
         THAY = """(function(){var co=function(m){return !!document.querySelector('[data-man="'+m+'"]')},o=[];
           [].forEach.call(document.querySelectorAll('a[href^="#man="]'),function(a){var m=a.getAttribute('href').slice(5);
             if(!co(m)&&a.getClientRects().length&&!a.closest('[data-o="moi-man"]'))o.push(m+':'+a.textContent.trim().slice(0,30))});
@@ -595,7 +605,7 @@ class B24BanDoLuot3(unittest.TestCase):
         thua = t.tinh(THAY)
         kiem(not thua, 'còn nút tới màn chưa có trên nhánh: %r' % thua)
         kiem(t.tinh("document.querySelector('[data-o=\"hd-hoi\"]').hidden") and not t.tinh("document.querySelector('[data-bd-nhom=\"viec\"] a').hasAttribute('href')"),
-             'nút Hỏi trợ lý hay thẻ Việc giao còn là liên kết')
+             'nút Hỏi trợ lý hay thẻ Việc giao còn là liên kết: %r' % t.tinh("[document.querySelector('[data-o=\"hd-hoi\"]').outerHTML.slice(0,80),document.querySelector('[data-bd-nhom=\"viec\"] a').outerHTML.slice(0,80)]"))
         kiem('xem cách sửa' not in t.tinh("document.querySelector('[data-o=\"vien-may-chu\"]').innerText+document.querySelector('[data-vao=\"may-chu\"]').innerText"),
              'chưa có màn Gặp chuyện mà vẫn mời "xem cách sửa"')
         toi_ban_do(t)
@@ -604,7 +614,7 @@ class B24BanDoLuot3(unittest.TestCase):
         t.gui('Input.dispatchMouseEvent', type='mouseReleased', x=g['x'], y=g['y'], button='left', clickCount=1)
         cho(t, 60)
         kiem(t.tinh("location.hash") in ('', '#man=hom-nay'), 'bấm nút Việc giao mà đổi đường tới màn chưa có: %r' % t.tinh("location.hash"))
-        man_gia(t)
+        t.tinh(CAT % (json.dumps(list(MAN_THIEU)), 'false'))
         r = t.tinh("""[!document.querySelector('[data-o="hd-hoi"]').hidden,document.querySelector('[data-bd-nhom="viec"] a').getAttribute('href'),
           document.querySelector('[data-vao="may-chu"]').getAttribute('href'),!document.querySelector('[data-o="moi-man"] a[data-den="may-nay"]').hidden]""")
         kiem(r == [True, '#man=viec-giao', '#man=gap-chuyen', True], 'màn vào nhánh mà nút không hiện lại: %r' % r)

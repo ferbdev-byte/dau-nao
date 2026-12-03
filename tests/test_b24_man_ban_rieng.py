@@ -277,7 +277,7 @@ def test_W_265_W_268_viec_giao(t):
     """W-265 đến W-268; tên vai theo P18 (vai_ten có dấu, không có thì mã vai như hôm nay); việc không tên ghi "(Việc chưa đặt tên)"."""
     try:
         mau(t, CHUNG + "t.khoa.quyen=[];t.viec=VG;t.tac_nhan=[{ten:'claude-1',vai:'ke-toan',vai_ten:'Kế toán',nguon:'claude',viec:'Đang chờ việc'},"
-                "{ten:'claude-2',vai:'kho',nguon:'claude',viec:'Đang làm: Kiểm kho rất dài '+Array(60).join('chữ ')}];")
+                "{ten:'claude-2',vai:'kho',nguon:'claude',viec:'Đang làm: Kiểm kho rất dài '+Array(160).join('chữ ')}];")
         mo(t, 'viec-giao')
         co_trong(man_chu(t, 'viec-giao'), 'Việc được giao', 'claude-1', 'vai Kế toán', 'claude-2', 'vai kho', 'Đang chờ việc', 'Kiểm kho rất dài')
         duong = chu_o(t, '[data-o="vg-duong"][aria-label="Đường việc"]')
@@ -534,7 +534,7 @@ def test_W_199_W_233_W_321_vp_chung(t):
         mau(t, CHUNG + "VP(s);")
         mo(t, 'hom-nay')
         a = '[data-o="moi-man"] a[data-den="van-phong"]'      # lượt 3 mục 6: Sơ đồ văn phòng ở menu tài khoản (mở menu rồi bấm)
-        t.tinh("(function(b){if(b.getAttribute('aria-expanded')!=='true')b.click()})(document.querySelector('[data-o=\\"nut-nguoi\\"]'))")
+        t.tinh("(function(b){if(b.getAttribute('aria-expanded')!=='true')b.click()})(document.querySelector('[data-o=\"nut-nguoi\"]'))")
         kiem(hien(t, a) and chu_o(t, a) == 'Sơ đồ văn phòng', 'W-199: mục "Sơ đồ văn phòng" ở thanh bên: %r' % chu_o(t, a))
         t.tinh("document.querySelector(%s).click()" % json.dumps(a))
         doi(t, "location.hash==='#man=van-phong'&&!document.querySelector('[data-man=\"van-phong\"]').hidden", loi='W-233: một cú bấm mở M21')

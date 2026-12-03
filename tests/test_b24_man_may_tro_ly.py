@@ -439,10 +439,12 @@ def test_W_164_W_165_tro_ly_khong_che(t):
                     "(document.querySelector('%s'))" % (TL, TL, b)), 'nút thu/mở trỏ vào cột Trợ lý (aria-controls)')
         kiem(t.tinh("document.querySelector('%s').getAttribute('aria-expanded')" % b) == 'false' and not hien(t, TL), 'trạng thái nghỉ: cột thu gọn')
         kiem(thay(t, b), 'nút tròn mở rộng bấm được ở trạng thái nghỉ')
-        for c in CHE:
+        for c in CHE:                   # lượt 3 mục 2: File của tôi, Chờ gửi nằm dưới nếp gấp ở 1366x768; cuộn tới rồi mới xét bị che
+            t.tinh("(function(e){if(e)e.scrollIntoView({block:'center'})})(document.querySelector(%s))" % json.dumps(c))
             kiem(thay(t, c), 'trạng thái nghỉ: %s bị che hay không thấy' % c)
         kiem(mo_tl(t) == 'true' and hien(t, TL), 'W-164: bấm nút tròn mở rộng cột')
         for c in CHE[:2]:
+            t.tinh("(function(e){if(e)e.scrollIntoView({block:'center'})})(document.querySelector(%s))" % json.dumps(c))
             kiem(thay(t, c), 'cột rộng: %s bị che' % c)
         kiem(t.tinh("(function(a,g){var x=a.getBoundingClientRect(),y=g.getBoundingClientRect();return x.left>=y.right-1})"
                     "(document.querySelector('aside.tl'),document.querySelector('main.giua'))"), 'cột Trợ lý nằm cạnh phần giữa, không đè lên')
@@ -562,7 +564,7 @@ def test_W_024_W_029_W_035_W_192_nguoi_dung(t):
         kiem(t.tinh("[].map.call(document.querySelectorAll('[data-o=\"moi-man\"] h2'),function(h){return h.textContent}).join('|')") == 'Công cụ khác',
              'W-030: "Những thứ dùng thưa hơn" đổi thành "Công cụ khác"')
         for den, ten in (('de-file', 'Để file ở đâu'), ('kho', 'Tìm trong kho công ty'), ('gui', 'Gửi file lên máy chủ'), ('xoa', 'File đã xoá'), ('may-nay', 'Máy này')):
-            t.tinh("(function(b){if(b.getAttribute('aria-expanded')!=='true')b.click()})(document.querySelector('[data-o=\\"nut-nguoi\\"]'))")
+            t.tinh("(function(b){if(b.getAttribute('aria-expanded')!=='true')b.click()})(document.querySelector('[data-o=\"nut-nguoi\"]'))")
             bam(t, ten, '[data-o="bang-nguoi"]', dung=False)
             kiem(t.tinh("location.hash") == '#man=' + den, 'W-031 đến W-035: %s mở %s' % (ten, den))
         t.man('hom-nay')
