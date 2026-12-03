@@ -248,19 +248,23 @@ dialog.hop .hang{display:flex;gap:var(--k2);justify-content:flex-end;margin-top:
 [data-hien]::before{content:attr(data-hien) / "";position:absolute;left:0;top:0;color:var(--dna-chu)}
 /* ---------- Bản đồ của bàn ở Hôm nay (B24-DNA): tâm là trợ lý, mỗi nút một nhóm việc, chùm tia là việc thật; canvas 2D vẽ ở man/ban-do.js.
    Canvas nằm dưới, không nhận chuột (aria-hidden); thẻ nhóm là HTML nằm trên canvas, mỗi thẻ là liên kết tới màn của nhóm. ---------- */
-[data-o="ban-do"]{padding-bottom:var(--k3)}
+[data-o="ban-do"]{padding-bottom:var(--k3);display:flex;flex-direction:column;min-height:0}
+[data-o="ban-do"]>*{flex:none}
 .bd-loi{color:var(--dna-loi);border:1px solid var(--dna-loi);border-radius:var(--bo);padding:var(--k2) var(--k3);margin-bottom:var(--k2)}
-.bd-san{position:relative;display:grid;grid-template-columns:minmax(0,220px) minmax(0,1fr) minmax(0,220px);min-height:max(380px,calc(100vh - 300px));margin:0 calc(-1 * var(--k2))}
+.bd-san{position:relative;display:grid;grid-template-columns:minmax(0,220px) minmax(0,1fr) minmax(0,220px);flex:1 1 0;min-height:200px;margin:0 calc(-1 * var(--k2))}
 .bd-san>canvas{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
-.bd-cot{position:relative;z-index:1;display:grid;align-content:center;gap:var(--k2);padding:var(--k2)}
+.bd-cot{position:relative;z-index:1;display:grid;align-content:center;gap:var(--k2);padding:var(--k2);min-height:0;overflow:hidden}
+/* thẻ nhóm gọn theo chiều cao màn: hai tên việc, màn thấp một tên (bản đồ trọn trong màn đầu) */
+.bd-ds li:nth-child(n+3){display:none}
+@media (max-height:740px){.bd-ds li:nth-child(n+2){display:none}}
 .bd-phai{grid-column:3}
 .bd-the{display:grid;gap:2px;padding:var(--k2) var(--k3);border-radius:var(--bo);border:1px solid var(--dna-vien);background:color-mix(in srgb,var(--dna-p2) 5%,var(--dna-nen2));color:var(--dna-chu);text-decoration:none;
   transition:border-color var(--t-cham) var(--ra),opacity var(--t-cham) var(--ra),box-shadow var(--t-cham) var(--ra)}
-.bd-dau{display:flex;align-items:center;gap:var(--k2);font-size:14px;font-weight:600;letter-spacing:.08em;color:var(--dna-chu2)}
+.bd-dau{display:flex;align-items:center;gap:var(--k2);white-space:nowrap;min-width:0;font-size:14px;font-weight:600;letter-spacing:.08em;color:var(--dna-chu2)}
 .bd-dau::before{content:"";width:7px;height:7px;border-radius:50%;flex:none;background:var(--dna-chu2)}
 .bd-dau b{margin-left:auto;font-family:var(--dna-mono);font-size:16px;letter-spacing:0;color:var(--dna-chu);font-variant-numeric:tabular-nums}
 .bd-ds{display:grid;font-size:14px;line-height:1.45;color:var(--dna-chu2)}
-.bd-ds li{overflow-wrap:anywhere;padding:1px var(--k2);border:1px solid transparent;border-radius:6px;transition:color var(--t-cham) var(--ra),border-color var(--t-cham) var(--ra)}
+.bd-ds li{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:1px var(--k2);border:1px solid transparent;border-radius:6px;transition:color var(--t-cham) var(--ra),border-color var(--t-cham) var(--ra)}
 li.sang .bd-the{background:var(--dna-the2)}
 li.sang .bd-ds li.sang{color:var(--dna-chu)}
 /* màu nhấn của từng nhóm (canvas đọc lại màu chấm ở đầu thẻ) */
@@ -273,7 +277,7 @@ li.sang .bd-ds li.sang{color:var(--dna-chu)}
 [data-bd-nhom="duyet"] .bd-dau::before{background:var(--dna-p5)}[data-bd-nhom="duyet"].sang .bd-the,[data-bd-nhom="duyet"].sang .bd-ds li.sang{border-color:var(--dna-p5)}[data-bd-nhom="duyet"].sang .bd-the{box-shadow:0 0 0 1px var(--dna-p5),0 0 24px -4px var(--dna-p5)}
 li.mo .bd-the{opacity:.7}
 @media (hover:hover){.bd-the:hover{border-color:var(--dna-vien2)}}
-.bd-duoi{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr) minmax(0,.9fr);gap:var(--k5);margin-top:var(--k3);padding-top:var(--k3);border-top:1px solid var(--dna-vien)}
+.bd-duoi{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr) minmax(0,.9fr);gap:var(--k5);margin-bottom:var(--k4)}
 .bd-o>h2{font-size:14px;font-weight:600;letter-spacing:.14em;color:var(--dna-chu2);margin-bottom:var(--k2)}
 .bd-nk{font-family:var(--dna-mono);font-size:14px}
 .bd-nk td,.bd-nk td:first-child{color:var(--dna-chu2);overflow-wrap:anywhere}
@@ -283,7 +287,7 @@ li.mo .bd-the{opacity:.7}
 .bd-nk tr.moi{animation:bd-hien .6s var(--dna-em) both}
 @keyframes bd-hien{from{opacity:0;translate:0 -6px}}
 /* dải Đầu vào: chip viền sáng khi nguồn đang hoạt động, biểu tượng đơn sắc, mũi tên xuống bản đồ */
-.bd-vao{display:flex;flex-wrap:wrap;justify-content:center;gap:var(--k3);margin:var(--k2) 0 var(--k4)}
+.bd-vao{display:flex;flex-wrap:wrap;justify-content:center;gap:var(--k2) var(--k3);margin:0 0 var(--k4)}
 .bd-vao .dna-chip{position:relative;text-decoration:none;min-height:36px;font-size:15px}.bd-vao .dna-chip small{font-size:14px}
 .bd-vao .dna-chip.tat{color:var(--dna-chu2)}
 .bd-vao svg.i{width:16px;height:16px}
@@ -316,7 +320,7 @@ li.mo .bd-the{opacity:.7}
 .bd-cay .cay-ho{color:var(--dna-chu);font-size:15px;margin-top:var(--k1)}
 .bd-cay .cay-ho::before{content:"";display:inline-block;width:7px;height:7px;margin-right:var(--k2);border-radius:2px;background:var(--dna-p6)}
 .bd-cay .cay-tep{padding-left:var(--k2)}
-@media (max-width:1100px){.bd-san{grid-template-columns:minmax(0,180px) minmax(0,1fr) minmax(0,180px)}.bd-duoi{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:1100px){.bd-san{grid-template-columns:minmax(0,180px) minmax(0,1fr) minmax(0,180px);flex:none;min-height:380px}.bd-duoi{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:760px){
   .bd-san{grid-template-columns:minmax(0,1fr) minmax(0,1fr);min-height:0;padding-top:220px}
   .bd-cot{grid-column:auto;align-content:start}
@@ -407,6 +411,13 @@ details[data-o="gan"]{margin-top:var(--k3)}
 .loi-chao{color:var(--dna-chu2)}
 .vien.loi{gap:4px;color:var(--dna-loi);border-color:var(--dna-loi);text-decoration:none}.vien[hidden]{display:none}
 .vien{display:inline-flex;align-items:center;font-size:var(--co-nho);font-weight:600;line-height:20px;padding:0 var(--k2);border-radius:var(--bo-nho);border:1px solid var(--dna-vien2);color:var(--dna-chu2)}
+/* màn đầu (lệnh 07:17): chào, thanh hành động, rồi hai cột Cần bạn làm | bản đồ, cao đúng khung nhìn (1366x768 và 1366x690 không cuộn mới thấy) */
+.man-dau{display:flex;flex-direction:column;height:calc(100vh - var(--cao-dau) - var(--k4) - var(--k3));min-height:500px;margin-bottom:var(--k4)}
+.man-dau>*{flex:none}
+.hang-chinh{flex:1 1 0;min-height:0;display:grid;grid-template-columns:minmax(300px,380px) minmax(0,1fr);gap:var(--k4)}
+.cot-can{display:flex;flex-direction:column;gap:var(--k3);min-height:0}
+.cot-can>[data-o="cho-gui"]{flex:none;max-height:55%;overflow:auto}
+.cot-can>.can-ngay{flex:1 1 0;min-height:0;display:flex;flex-direction:column}
 .hanh-dong{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--k3);margin-bottom:var(--k4)}
 .nut.lon{min-height:64px;justify-content:flex-start;gap:var(--k3);padding:var(--k2) var(--k4);font-size:var(--co-lon);border-radius:var(--bo-lon);text-align:left}
 .nut.lon svg.i{width:26px;height:26px}
@@ -415,8 +426,8 @@ details[data-o="gan"]{margin-top:var(--k3)}
 .nut.lon.chinh small{color:var(--dna-nen)}
 /* Cần bạn làm: việc được giao, file chờ, duyệt; từng việc là một ô lớn xếp ngang */
 .can-ngay{border-color:var(--dna-vien2)}
-.can-ngay .ds-viec{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:var(--k3)}
-.can-ngay .viec,.can-ngay .viec:first-child{border:1px solid var(--dna-vien2);border-radius:var(--bo);padding:var(--k3);background:color-mix(in srgb,var(--dna-p2) 5%,var(--dna-nen2))}
+.can-ngay .ds-viec{display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:var(--k2);flex:1 1 0;min-height:0;overflow:auto;margin-right:calc(-1 * var(--k2));padding-right:var(--k2)}
+.can-ngay .viec,.can-ngay .viec:first-child{border:1px solid var(--dna-vien2);border-radius:var(--bo);padding:var(--k2) var(--k3);background:color-mix(in srgb,var(--dna-p2) 5%,var(--dna-nen2))}
 .can-ngay .viec.rong{grid-column:1/-1}
 .hai-cot{display:flex;gap:var(--k4);align-items:flex-start;margin-bottom:var(--k4)}
 .hai-cot>.tu{flex:0 0 280px}
@@ -459,7 +470,7 @@ details[data-o="gan"]{margin-top:var(--k3)}
 .ba-viec{display:grid;gap:var(--k2);margin-bottom:var(--k3)}
 .ba-viec li{display:grid;gap:2px}
 .ba-viec span{color:var(--dna-chu2);font-size:14px}
-@media (max-width:1100px){.hai-cot{flex-wrap:wrap}.hai-cot>section:not(.tu){flex-basis:320px}.ba-so{grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}}
+@media (max-width:1100px){.man-dau{height:auto}.hang-chinh{flex:none;grid-template-columns:minmax(0,1fr)}.cot-can>.can-ngay,.can-ngay .ds-viec{flex:none;overflow:visible}.cot-can>[data-o="cho-gui"]{max-height:none}.hai-cot{flex-wrap:wrap}.hai-cot>section:not(.tu){flex-basis:320px}.ba-so{grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}}
 @media (max-width:760px){.hai-cot>.tu{flex-basis:100%}.hanh-dong{grid-template-columns:minmax(0,1fr)}.nut.lon{min-height:52px}}
 /* ---------- Kho M09, Gửi file M10, File đã xoá M11 ---------- */
 .tim-kho{display:flex;gap:var(--k2);max-width:640px;margin-bottom:var(--k2)}
@@ -564,6 +575,7 @@ details[data-o="gan"]{margin-top:var(--k3)}
       <button class="nut nho" type="button" data-o="vl-nut">Đã hiểu</button>
     </section>
     <section data-man="hom-nay" aria-labelledby="bv-t-hom-nay">
+      <div class="man-dau">
       <div class="chao">
         <h1 id="bv-t-hom-nay" tabindex="-1">Hôm nay</h1>
         <p class="loi-chao"><span data-o="loi-chao"></span> <span data-o="cau-hoi"></span></p>
@@ -595,10 +607,13 @@ details[data-o="gan"]{margin-top:var(--k3)}
         <button class="nut lon" type="button" data-o="hd-tim"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg><span>Tìm<small>gõ là tìm, Ctrl K</small></span></button>
         <a class="nut lon" href="#man=tro-ly" data-o="hd-hoi"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/></svg><span>Hỏi trợ lý<small>nhờ làm, hỏi cách làm</small></span></a>
       </div>
+      <div class="hang-chinh">
+      <div class="cot-can">
       <section class="the can-ngay" data-o="can-lam" aria-labelledby="bv-t-can">
         <div class="the-dau"><h2 id="bv-t-can">Cần bạn làm</h2></div>
         <ul class="ds-viec" data-o="ds-viec"></ul>
       </section>
+      </div>
       <section class="the bd" data-o="ban-do" aria-labelledby="bv-t-bd">
         <div class="the-dau"><h2 id="bv-t-bd">Bản đồ của bàn</h2><span class="phu nho">Mỗi tia là một việc hay một file thật</span></div>
         <p class="bd-loi" data-o="bd-loi" role="alert" hidden></p>
@@ -621,22 +636,24 @@ details[data-o="gan"]{margin-top:var(--k3)}
           <ul class="bd-cot" data-o="bd-trai" aria-label="Nhóm việc"></ul>
           <ul class="bd-cot bd-phai" data-o="bd-phai" aria-label="Nhóm việc"></ul>
         </div>
-        <div class="bd-duoi">
-          <section class="bd-o" data-o="ba-so" aria-labelledby="bv-t-so">
-            <h2 id="bv-t-so">Bàn của bạn</h2>
-            <p class="phu" data-o="gioi-thieu"></p>
-            <dl class="ba-so" data-o="so"></dl>
-          </section>
-          <section class="bd-o" aria-labelledby="bv-t-nk">
-            <h2 id="bv-t-nk">Nhật ký việc</h2>
-            <table class="dna-bang bd-nk"><tbody data-o="bd-nk"></tbody></table>
-          </section>
-          <section class="bd-o" aria-labelledby="bv-t-cay">
-            <h2 id="bv-t-cay">Hồ sơ của bàn</h2>
-            <ul class="bd-cay" data-o="bd-cay"></ul>
-          </section>
-        </div>
       </section>
+      </div>
+      </div>
+      <div class="the bd-duoi">
+        <section class="bd-o" data-o="ba-so" aria-labelledby="bv-t-so">
+          <h2 id="bv-t-so">Bàn của bạn</h2>
+          <p class="phu" data-o="gioi-thieu"></p>
+          <dl class="ba-so" data-o="so"></dl>
+        </section>
+        <section class="bd-o" aria-labelledby="bv-t-nk">
+          <h2 id="bv-t-nk">Nhật ký việc</h2>
+          <table class="dna-bang bd-nk"><tbody data-o="bd-nk"></tbody></table>
+        </section>
+        <section class="bd-o" aria-labelledby="bv-t-cay">
+          <h2 id="bv-t-cay">Hồ sơ của bàn</h2>
+          <ul class="bd-cay" data-o="bd-cay"></ul>
+        </section>
+      </div>
       <div class="hai-cot">
         <section class="the tu" aria-labelledby="bv-t-tu">
           <h2 id="bv-t-tu">Drive của tôi</h2>
@@ -1355,7 +1372,8 @@ details[data-o="gan"]{margin-top:var(--k3)}
   var BV = window.BV, el = BV.el, G = BV.gio;
   var khoi = document.querySelector('[data-man="hom-nay"] [data-o="ban-do"]');
   if (!khoi) return;
-  var $ = function (o) { return khoi.querySelector('[data-o="' + o + '"]'); };
+  var nha = khoi.closest('[data-man]');                         // ô số, nhật ký, cây hồ sơ nằm dưới màn đầu, ngoài khối bản đồ
+  var $ = function (o) { return nha.querySelector('[data-o="' + o + '"]'); };
   var san = $('bd-san'), cv = san.querySelector('canvas'), cx = cv.getContext('2d');
   var NHOM = [
     { ma: 'ho', ten: 'Hồ sơ', ngan: 'Hồ sơ', man: 'ho-so' }, { ma: 'drive', ten: 'Drive của tôi', ngan: 'Drive', man: 'de-file' },
@@ -1619,6 +1637,7 @@ details[data-o="gan"]{margin-top:var(--k3)}
     for (var y = (H % 28) / 2; y < H; y += 28) { cx.moveTo(0, Math.round(y) + 0.5); cx.lineTo(W, Math.round(y) + 0.5); }
     cx.stroke();
     cx.textBaseline = 'alphabetic';
+    cx.textAlign = 'center';                                   // số trên nút canh giữa
 
     var s = 1 + 0.7 * z, F = st.nhom[zNhom], fx = F ? C.x + (F.qx - C.x) * z : C.x, fy = F ? C.y + (F.qy - C.y) * z : C.y;
     cx.setTransform(dpr * s, 0, 0, dpr * s, dpr * (C.x - fx * s), dpr * (C.y - fy * s));
@@ -1639,12 +1658,6 @@ details[data-o="gan"]{margin-top:var(--k3)}
       cx.globalAlpha = p.o * (1 - p.r * 0.5) * (td ? 0.65 + 0.35 * Math.sin(td * 0.0021 + p.f * 3) : 1);
       cx.fillRect(C.x + Math.cos(a) * rr - p.s / 2, C.y + Math.sin(a) * rr * 0.82 - p.s / 2, p.s, p.s);
     }
-    cx.globalAlpha = 0.9;
-    cx.fillStyle = M.chu;
-    cx.font = '600 14px ' + M.mono;
-    cx.textAlign = 'center';
-    if ('letterSpacing' in cx) cx.letterSpacing = '2px';
-    cx.fillText('Trợ lý của bàn'.toUpperCase(), C.x, C.y + 4);
 
     st.nhom.forEach(function (g, i) {
       var dang = i === st.focus, mo = st.focus >= 0 && !dang, g0 = g.qa, c = Math.cos(g0), sn = Math.sin(g0), n = g.tia, px = g.qx, py = g.qy;
@@ -1694,6 +1707,16 @@ details[data-o="gan"]{margin-top:var(--k3)}
       cx.textBaseline = 'alphabetic';
     });
 
+    cx.font = '600 14px ' + M.mono;                              // tên tâm vẽ sau nút, trên nền tối: nút không đè chữ
+    cx.textAlign = 'center';
+    if ('letterSpacing' in cx) cx.letterSpacing = '1px';
+    var tam = 'Trợ lý của bàn'.toUpperCase(), tw = cx.measureText(tam).width;
+    cx.globalAlpha = 0.85;
+    cx.fillStyle = M.nen;
+    cx.fillRect(C.x - tw / 2 - 6, C.y - 8, tw + 12, 20);
+    cx.globalAlpha = 0.95;
+    cx.fillStyle = M.chu;
+    cx.fillText(tam, C.x, C.y + 7);
     cx.setTransform(dpr, 0, 0, dpr, 0, 0);
     if (!hep && z < 0.98) {                                   // tên mọi nhóm đặt xa nút, sát cột thẻ; mũi tên ngang màu nhóm tới thẻ; nhóm đang chọn sáng lên
       cx.font = '600 14px ' + M.mono;
@@ -2976,9 +2999,9 @@ details[data-o="gan"]{margin-top:var(--k3)}
   function veChoGui(t) {
     var h = t.hop_gui, c = $('cho-gui'), mat = (t.noi || {}).tt === 'mat';
     c.hidden = !h;
-    /* mất kết nối: thẻ Chờ gửi lên ngay dưới thanh hành động (Rút lại thấy ngay ở 1366x690); nối lại thì về chỗ cũ cạnh File của tôi */
-    var cho = mat ? document.querySelector('[data-man="hom-nay"] .hanh-dong') : document.querySelector('[data-man="hom-nay"] .hai-cot');
-    if (mat && c.previousElementSibling !== cho) cho.after(c); else if (!mat && c.parentNode !== cho) cho.appendChild(c);
+    /* mất kết nối: thẻ Chờ gửi lên đầu cột Cần bạn làm trong màn đầu (Rút lại thấy ngay ở 1366x690); nối lại thì về chỗ cũ cạnh File của tôi */
+    var cho = document.querySelector(mat ? '[data-man="hom-nay"] .cot-can' : '[data-man="hom-nay"] .hai-cot');
+    if (mat && c.parentNode !== cho) cho.prepend(c); else if (!mat && c.parentNode !== cho) cho.appendChild(c);
     if (!h) return;
     var o = BV.lai($('cho-gui-ds'));
     /* Rút lại đứng đầu thẻ: ở 1366x690 thấy ngay, không phải cuộn (design-decision mục 8) */

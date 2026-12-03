@@ -11,7 +11,8 @@
   var BV = window.BV, el = BV.el, G = BV.gio;
   var khoi = document.querySelector('[data-man="hom-nay"] [data-o="ban-do"]');
   if (!khoi) return;
-  var $ = function (o) { return khoi.querySelector('[data-o="' + o + '"]'); };
+  var nha = khoi.closest('[data-man]');                         // ô số, nhật ký, cây hồ sơ nằm dưới màn đầu, ngoài khối bản đồ
+  var $ = function (o) { return nha.querySelector('[data-o="' + o + '"]'); };
   var san = $('bd-san'), cv = san.querySelector('canvas'), cx = cv.getContext('2d');
   var NHOM = [
     { ma: 'ho', ten: 'Hồ sơ', ngan: 'Hồ sơ', man: 'ho-so' }, { ma: 'drive', ten: 'Drive của tôi', ngan: 'Drive', man: 'de-file' },
@@ -275,6 +276,7 @@
     for (var y = (H % 28) / 2; y < H; y += 28) { cx.moveTo(0, Math.round(y) + 0.5); cx.lineTo(W, Math.round(y) + 0.5); }
     cx.stroke();
     cx.textBaseline = 'alphabetic';
+    cx.textAlign = 'center';                                   // số trên nút canh giữa
 
     var s = 1 + 0.7 * z, F = st.nhom[zNhom], fx = F ? C.x + (F.qx - C.x) * z : C.x, fy = F ? C.y + (F.qy - C.y) * z : C.y;
     cx.setTransform(dpr * s, 0, 0, dpr * s, dpr * (C.x - fx * s), dpr * (C.y - fy * s));
@@ -295,12 +297,6 @@
       cx.globalAlpha = p.o * (1 - p.r * 0.5) * (td ? 0.65 + 0.35 * Math.sin(td * 0.0021 + p.f * 3) : 1);
       cx.fillRect(C.x + Math.cos(a) * rr - p.s / 2, C.y + Math.sin(a) * rr * 0.82 - p.s / 2, p.s, p.s);
     }
-    cx.globalAlpha = 0.9;
-    cx.fillStyle = M.chu;
-    cx.font = '600 14px ' + M.mono;
-    cx.textAlign = 'center';
-    if ('letterSpacing' in cx) cx.letterSpacing = '2px';
-    cx.fillText('Trợ lý của bàn'.toUpperCase(), C.x, C.y + 4);
 
     st.nhom.forEach(function (g, i) {
       var dang = i === st.focus, mo = st.focus >= 0 && !dang, g0 = g.qa, c = Math.cos(g0), sn = Math.sin(g0), n = g.tia, px = g.qx, py = g.qy;
@@ -350,6 +346,16 @@
       cx.textBaseline = 'alphabetic';
     });
 
+    cx.font = '600 14px ' + M.mono;                              // tên tâm vẽ sau nút, trên nền tối: nút không đè chữ
+    cx.textAlign = 'center';
+    if ('letterSpacing' in cx) cx.letterSpacing = '1px';
+    var tam = 'Trợ lý của bàn'.toUpperCase(), tw = cx.measureText(tam).width;
+    cx.globalAlpha = 0.85;
+    cx.fillStyle = M.nen;
+    cx.fillRect(C.x - tw / 2 - 6, C.y - 8, tw + 12, 20);
+    cx.globalAlpha = 0.95;
+    cx.fillStyle = M.chu;
+    cx.fillText(tam, C.x, C.y + 7);
     cx.setTransform(dpr, 0, 0, dpr, 0, 0);
     if (!hep && z < 0.98) {                                   // tên mọi nhóm đặt xa nút, sát cột thẻ; mũi tên ngang màu nhóm tới thẻ; nhóm đang chọn sáng lên
       cx.font = '600 14px ' + M.mono;

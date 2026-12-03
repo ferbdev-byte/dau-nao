@@ -53,6 +53,7 @@
       <button class="nut nho" type="button" data-o="vl-nut">Đã hiểu</button>
     </section>
     <section data-man="hom-nay" aria-labelledby="bv-t-hom-nay">
+      <div class="man-dau">
       <div class="chao">
         <h1 id="bv-t-hom-nay" tabindex="-1">Hôm nay</h1>
         <p class="loi-chao"><span data-o="loi-chao"></span> <span data-o="cau-hoi"></span></p>
@@ -84,10 +85,13 @@
         <button class="nut lon" type="button" data-o="hd-tim"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg><span>Tìm<small>gõ là tìm, Ctrl K</small></span></button>
         <a class="nut lon" href="#man=tro-ly" data-o="hd-hoi"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/></svg><span>Hỏi trợ lý<small>nhờ làm, hỏi cách làm</small></span></a>
       </div>
+      <div class="hang-chinh">
+      <div class="cot-can">
       <section class="the can-ngay" data-o="can-lam" aria-labelledby="bv-t-can">
         <div class="the-dau"><h2 id="bv-t-can">Cần bạn làm</h2></div>
         <ul class="ds-viec" data-o="ds-viec"></ul>
       </section>
+      </div>
       <section class="the bd" data-o="ban-do" aria-labelledby="bv-t-bd">
         <div class="the-dau"><h2 id="bv-t-bd">Bản đồ của bàn</h2><span class="phu nho">Mỗi tia là một việc hay một file thật</span></div>
         <p class="bd-loi" data-o="bd-loi" role="alert" hidden></p>
@@ -110,22 +114,24 @@
           <ul class="bd-cot" data-o="bd-trai" aria-label="Nhóm việc"></ul>
           <ul class="bd-cot bd-phai" data-o="bd-phai" aria-label="Nhóm việc"></ul>
         </div>
-        <div class="bd-duoi">
-          <section class="bd-o" data-o="ba-so" aria-labelledby="bv-t-so">
-            <h2 id="bv-t-so">Bàn của bạn</h2>
-            <p class="phu" data-o="gioi-thieu"></p>
-            <dl class="ba-so" data-o="so"></dl>
-          </section>
-          <section class="bd-o" aria-labelledby="bv-t-nk">
-            <h2 id="bv-t-nk">Nhật ký việc</h2>
-            <table class="dna-bang bd-nk"><tbody data-o="bd-nk"></tbody></table>
-          </section>
-          <section class="bd-o" aria-labelledby="bv-t-cay">
-            <h2 id="bv-t-cay">Hồ sơ của bàn</h2>
-            <ul class="bd-cay" data-o="bd-cay"></ul>
-          </section>
-        </div>
       </section>
+      </div>
+      </div>
+      <div class="the bd-duoi">
+        <section class="bd-o" data-o="ba-so" aria-labelledby="bv-t-so">
+          <h2 id="bv-t-so">Bàn của bạn</h2>
+          <p class="phu" data-o="gioi-thieu"></p>
+          <dl class="ba-so" data-o="so"></dl>
+        </section>
+        <section class="bd-o" aria-labelledby="bv-t-nk">
+          <h2 id="bv-t-nk">Nhật ký việc</h2>
+          <table class="dna-bang bd-nk"><tbody data-o="bd-nk"></tbody></table>
+        </section>
+        <section class="bd-o" aria-labelledby="bv-t-cay">
+          <h2 id="bv-t-cay">Hồ sơ của bàn</h2>
+          <ul class="bd-cay" data-o="bd-cay"></ul>
+        </section>
+      </div>
       <div class="hai-cot">
         <section class="the tu" aria-labelledby="bv-t-tu">
           <h2 id="bv-t-tu">Drive của tôi</h2>
