@@ -19,7 +19,7 @@
     '<section class="the" data-o="da-gui"></section>';
   var $ = function (o) { return sec.querySelector('[data-o="' + o + '"]'); };
   sec.querySelector('h1').textContent = 'Gửi file lên máy chủ';
-  $('gui-dan').textContent = 'Dùng cho file nằm trên máy này, ngoài Drive công ty. File trong Drive công ty thì không cần gửi: máy chủ tự lấy về.';
+  $('gui-dan').textContent = 'Dùng cho file nằm trên máy này, ngoài Drive công ty. File trong Drive công ty thì không cần gửi: máy chủ tự lấy về. Tên theo mẫu Loai_DoiTac_Ngay chỉ cần cho file trong Drive công ty; file gửi lên máy chủ thì không cần đặt tên.';
   var tha = $('tha'), chon = tha.querySelector('input');
   tha.querySelector('b').textContent = 'Thả file hoặc thư mục vào đây';
   tha.querySelector('span').textContent = 'hoặc bấm để chọn file. Mỗi file tối đa 300 MB.';

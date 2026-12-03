@@ -27,11 +27,11 @@
   li.appendChild(el('code', null, 'HD_KhachA_2026-11-20.docx'));
   li.appendChild(document.createTextNode('. Thêm phần ở giữa cũng được: '));
   li.appendChild(el('code', null, 'HD_KhachA_PL01_2026-11-20.docx'));
-  li.appendChild(document.createTextNode('.'));
+  li.appendChild(document.createTextNode('. Tên theo mẫu Loai_DoiTac_Ngay chỉ cần cho file trong Drive công ty; file gửi lên máy chủ thì không cần đặt tên.'));   // một câu như màn Gửi file (review N6)
   ol.appendChild(li);
   ol.appendChild(el('li', null, 'Chỉ file trong 02_BaoCao_DaDuyet mới là bản đã duyệt, do người duyệt tạo bản sao vào. Bàn Việc chỉ ghi ngày duyệt, không kết luận bản nào đang có hiệu lực.'));
   ba.appendChild(ol);
-  var hs = el('a', ['nut', 'nho'], 'Mở hồ sơ');
+  var hs = el('a', ['nut', 'nho'], 'Hồ sơ của tôi');   // tên nút là tên màn (review N3)
   hs.href = '#man=ho-so';
   ba.appendChild(hs);
   document.querySelector('main.giua').appendChild(sec);

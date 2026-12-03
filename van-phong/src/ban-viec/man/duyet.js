@@ -20,7 +20,7 @@
     '<section class="the" data-o="dv-ds" aria-labelledby="bv-t-dvc"><h2 id="bv-t-dvc"></h2><div data-o="dv-cho"></div></section>' +
     '<section class="the" data-o="dv-tra" aria-labelledby="bv-t-dvt" hidden><h2 id="bv-t-dvt"></h2><ul class="dv-ul" data-o="dv-tra-ds"></ul></section>' +
     '<section class="the" data-o="dv-sl" aria-labelledby="bv-t-sl"><h2 id="bv-t-sl"></h2><form class="hang sl-loc">' +
-    '<select class="o" data-sl="ban"></select><input class="o" type="date" data-sl="ngay"><input class="o" data-sl="ten" maxlength="200"><button class="nut nho" type="submit">Lọc</button></form>' +
+    '<select class="o" data-sl="ban"></select><select class="o" data-sl="ngay"></select><input class="o" data-sl="ten" maxlength="200"><button class="nut nho" type="submit">Lọc</button></form>' +
     '<ul class="dv-ul" data-o="sl-ds"></ul></section>';
   var $ = function (o) { return sec.querySelector('[data-o="' + o + '"]'); };
   sec.querySelector('h1').textContent = 'Duyệt tài liệu';
@@ -48,6 +48,14 @@
       sb.textContent = '';
       sb.appendChild(new Option('Mọi bàn', ''));
       bs.forEach(function (b) { var op = new Option(b, b); op.selected = b === loc.ban; sb.appendChild(op); });
+    }
+    /* ô ngày là danh sách ngày có lượt lấy, ghi dd/mm/yyyy: ô date của trình duyệt hiện mm/dd/yyyy theo máy (review N5) */
+    var ng = Array.from(new Set((d.so_lay || []).map(function (x) { return ngayIso(x.luc); }))).sort().reverse(), sn = sec.querySelector('[data-sl="ngay"]'), kn = JSON.stringify(ng);
+    if (sn.dataset.k !== kn) {
+      sn.dataset.k = kn;
+      sn.textContent = '';
+      sn.appendChild(new Option('Mọi ngày', ''));
+      ng.forEach(function (n) { var op = new Option(n.split('-').reverse().join('/'), n); op.selected = n === loc.ngay; sn.appendChild(op); });
     }
     var ds = (d.so_lay || []).filter(function (x) {
       return (!loc.ban || x.ban === loc.ban) && (!loc.ngay || ngayIso(x.luc) === loc.ngay) && (!loc.ten || kd(x.ten).indexOf(kd(loc.ten)) >= 0);
@@ -112,7 +120,7 @@
       khoa = khoaSl = '';
       return;
     }
-    $('dv-dan').textContent = 'Tài liệu các bàn đặt trong ngăn 2_ChoDuyet. Duyệt hay trả lại chỉ ghi vào sổ của máy chủ; tệp trên Drive không đổi chỗ.';
+    $('dv-dan').textContent = 'Tài liệu các bàn đặt trong ngăn Chờ duyệt trên Drive. Duyệt hay trả lại chỉ ghi vào sổ của máy chủ; tệp trên Drive không đổi chỗ.';
     var k = JSON.stringify([d.ds, d.tra]);
     if (k !== khoa) { khoa = k; ve(d); }
     var ks = JSON.stringify(d.so_lay);

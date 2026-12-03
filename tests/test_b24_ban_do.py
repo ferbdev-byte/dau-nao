@@ -577,10 +577,10 @@ class B24BanDoLuot3(unittest.TestCase):
         t.tinh("location.hash='#man=viec-giao'")
         cho(t, 200)
         kiem(hien(t, '[data-man="viec-giao"]'), 'không mở được màn Việc được giao')
-        dinh = t.tinh("""[].map.call(document.querySelectorAll('[data-man="viec-giao"] li'),function(li){var b=li.querySelector(':scope>b'),
+        dinh = t.tinh("""[].map.call(document.querySelectorAll('[data-man="viec-giao"] :is(li,.vg-chon)'),function(li){var b=li.querySelector(':scope>b'),
           s=li.querySelector(':scope>small');if(!b||!s)return null;var rb=b.getBoundingClientRect(),rs=s.getBoundingClientRect();
           return (rs.top>=rb.bottom-1||rs.left-rb.right>=6)?null:b.textContent+'|'+s.textContent}).filter(Boolean)""")
-        n = t.tinh("document.querySelectorAll('[data-man=\"viec-giao\"] li>b+small').length")
+        n = t.tinh("document.querySelectorAll('[data-man=\"viec-giao\"] :is(li,.vg-chon)>b+small').length")
         kiem(n >= 2, 'thiếu dòng trợ lý hay phiếu việc để kiểm: %r' % n)
         kiem(dinh == [], 'tên và dòng phụ dính nhau (không xuống dòng, không cách): %r' % dinh)
         self.assertEqual(t.loi, [], 'lỗi JavaScript')

@@ -274,12 +274,19 @@ def test_W_015_W_244_W_247_chia_se(t):
 # ---------------- M19 Việc được giao ----------------
 
 def test_W_265_W_268_viec_giao(t):
-    """W-265 đến W-268; tên vai theo P18 (vai_ten có dấu, không có thì mã vai như hôm nay); việc không tên ghi "(Việc chưa đặt tên)"."""
+    """W-265 đến W-268; tên vai theo P18 (vai_ten có dấu, không có thì không in mã vai, review N5); C1 một việc; việc không tên ghi "(Việc chưa đặt tên)"."""
     try:
         mau(t, CHUNG + "t.khoa.quyen=[];t.viec=VG;t.tac_nhan=[{ten:'claude-1',vai:'ke-toan',vai_ten:'Kế toán',nguon:'claude',viec:'Đang chờ việc'},"
                 "{ten:'claude-2',vai:'kho',nguon:'claude',viec:'Đang làm: Kiểm kho rất dài '+Array(160).join('chữ ')}];")
         mo(t, 'viec-giao')
-        co_trong(man_chu(t, 'viec-giao'), 'Việc được giao', 'claude-1', 'vai Kế toán', 'claude-2', 'vai kho', 'Đang chờ việc', 'Kiểm kho rất dài')
+        co_trong(man_chu(t, 'viec-giao'), 'Việc được giao', 'Trợ lý 1', 'vai Kế toán', 'Trợ lý 2', 'làm theo vai riêng', 'Đang chờ việc', 'Kiểm kho rất dài')
+        kiem('claude-' not in man_chu(t, 'viec-giao') and 'vai kho' not in man_chu(t, 'viec-giao'), 'N5: không lộ mã máy, mã vai')
+        ct = chu_o(t, '[data-o="vg-ct"]')
+        co_trong(ct, 'Kết quả', 'Đã giao', 'Trợ lý làm', 'Người điều hành giao')
+        bam(t, 'Tìm hợp đồng', '[data-o="vg-duong"]', dung=False)
+        co_trong(chu_o(t, '[data-o="vg-ct"]'), 'Tìm hợp đồng', 'Trợ lý đã làm xong. Đọc kết quả bên dưới.', 'Đã lấy về: HD_A.docx', 'HD_A.docx',
+                 'Trong thư mục làm việc của bạn')
+        kiem(nut_co(t, '[data-o="vg-ct"]', 'Mở thư mục làm việc'), 'C1: việc có file kết quả thì có nút mở thư mục')
         duong = chu_o(t, '[data-o="vg-duong"][aria-label="Đường việc"]')
         co_trong(duong, 'Đang chờ (1)', 'Đang làm (0)', 'Xong rồi (2)', 'Soạn báo giá khách A', '(Việc chưa đặt tên)',
                  'Trợ lý đang làm việc nào thì phiếu nằm ở đây.', 'Không làm: việc này ngoài vai "ke-toan".', 'Đã lấy về: HD_A.docx')
@@ -320,18 +327,18 @@ def test_W_269_W_272_an_giang(t):
         ngoai = t.tinh("performance.getEntriesByType('resource').map(function(e){return e.name}).filter(function(u){return !/^https?:\\/\\/(127\\.0\\.0\\.1|localhost)[:/]/.test(u)&&!/^(data|blob):/.test(u)})")
         kiem(ngoai == [], 'W-271: không yêu cầu nào ngoài máy này: %r' % ngoai)
         kiem(t.tinh("!document.querySelector('[data-man=\"an-giang\"] svg image')"), 'W-271: không ô ảnh nền')
-        vb = lambda: [float(x) for x in t.tinh("document.querySelector('[data-man=\"an-giang\"] svg').getAttribute('viewBox')").split()]  # noqa: E731
+        vb = lambda: [float(x) for x in t.tinh("document.querySelector('[data-man=\"an-giang\"] svg:has(path[data-ag-ma])').getAttribute('viewBox')").split()]  # noqa: E731
         v0 = vb()
         bam(t, 'Phóng to', A)
         v1 = vb()
         kiem(v1[2] < v0[2], 'W-271 Phóng to: %s -> %s' % (v0, v1))
         bam(t, 'Thu nhỏ', A)
         kiem(vb()[2] > v1[2], 'W-271 Thu nhỏ')
-        t.tinh("document.querySelector('[data-man=\"an-giang\"] svg').dispatchEvent(new WheelEvent('wheel',{deltaY:-100,clientX:300,clientY:300,bubbles:true,cancelable:true}))")
+        t.tinh("document.querySelector('[data-man=\"an-giang\"] svg:has(path[data-ag-ma])').dispatchEvent(new WheelEvent('wheel',{deltaY:-100,clientX:300,clientY:300,bubbles:true,cancelable:true}))")
         cho(t, 30)
         v2 = vb()
         kiem(v2[2] < v0[2] * 1.01 or v2 != v1, 'W-271: lăn chuột phóng')
-        b = t.tinh("(function(s){var r=s.getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2]})(document.querySelector('[data-man=\"an-giang\"] svg'))")
+        b = t.tinh("(function(s){var r=s.getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2]})(document.querySelector('[data-man=\"an-giang\"] svg:has(path[data-ag-ma])'))")
         for ty, x in (('mousePressed', 0), ('mouseMoved', 30), ('mouseMoved', 60), ('mouseReleased', 60)):
             t.td.gui('Input.dispatchMouseEvent', type=ty, x=b[0] + x, y=b[1], button='left', buttons=1 if ty != 'mouseReleased' else 0, clickCount=1)
         cho(t, 30)
@@ -414,7 +421,7 @@ def test_W_346_duyet_tai_lieu(t):
         mau(t, CHUNG + "t.duyet=DV;", "'/api/duyet':{ok:true}")
         kiem(not t.tinh("document.querySelector('[data-o=\"moi-man\"] a[data-den=\"duyet\"]').hidden"), 'W-346: mục Duyệt tài liệu khi bàn được giao duyệt')
         mo(t, 'duyet')
-        co_trong(man_chu(t, 'duyet'), 'Duyệt tài liệu', 'Tài liệu các bàn đặt trong ngăn 2_ChoDuyet.', 'Chờ duyệt (2)', 'HD_A.docx', 'bàn An, bản 2',
+        co_trong(man_chu(t, 'duyet'), 'Duyệt tài liệu', 'Tài liệu các bàn đặt trong ngăn Chờ duyệt trên Drive.', 'Chờ duyệt (2)', 'HD_A.docx', 'bàn An, bản 2',
                  'đã trả lại (Cường)', 'Phiếu vừa gửi', 'Máy chủ đã ghi', 'Máy chủ không nhận', 'Tài liệu đã đổi bản.', 'Ai lấy tài liệu nào', 'Tự động', 'Theo link')
         t.tinh("document.querySelectorAll('[data-man=\"duyet\"] details').forEach(function(d){d.open=true})")
         co_trong(man_chu(t, 'duyet'), 'Xem trước', 'Điều 1. Hai bên', 'Khác bản trước', '+ thêm điều 3', 'Không xem trước được loại tệp này; mở bản trên Drive để xem.')
