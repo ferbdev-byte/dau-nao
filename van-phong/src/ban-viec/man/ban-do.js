@@ -4,7 +4,9 @@
    dưới là ô số, nhật ký và cây hồ sơ.
    Dữ liệu chỉ từ /api/state có sẵn (BV.ui.s, BV.hs.H()); không gọi /api mới. Canvas 2D (không cần WebGL) nằm dưới thẻ nhóm HTML, không nhận chuột.
    Một vòng requestAnimationFrame, chỉ chạy khi khối trong khung nhìn và tab đang hiện. Tự hạ: giảm chuyển động thì không chạy vòng (vẽ một khung khi
-   dữ liệu đổi hay rê chuột); dưới 30 khung/giây suốt 2 giây thì bớt hạt, thôi trôi, dừng vòng; máy ≤ 2 nhân thì bớt hạt, thôi trôi từ đầu.
+   dữ liệu đổi hay rê chuột); máy chậm thì hạ từng bậc (bậc 1 bớt hạt, thôi trôi; bậc 2 đứng yên, dừng vòng), đo như máy chủ (B24-UX3): bỏ 3 giây đầu,
+   chỉ đo khi tab hiện và cửa sổ có tiêu điểm, trung vị 5 mẫu một giây dưới 30 khung/giây mới hạ; hạ không phải lỗi, không báo gì.
+   Máy ≤ 2 nhân thì bớt hạt, thôi trôi từ đầu.
    Lỗi vẽ thì hiện lời trong khối và ghi console, không rơi về giao diện cũ. Chữ động chỉ textContent (BV.el). */
 (function () {
   'use strict';
@@ -28,13 +30,14 @@
   }
   var TRAN = 24, TU_LAN = 5000, DONG = 1000, PHONG = 700, DEM = 600, KHOI = 3000, HOI = 30000;
   var nhe = (navigator.hardwareConcurrency || 4) <= 2, HAT = nhe ? 60 : 260, HAT_HA = 60;
-  var st = { nhom: [], chay: false, ha: false, giam: false, xin: 0, khung: 0, focus: -1, zoom: 0, loi: '' };
+  var st = { nhom: [], chay: false, ha: false, cap: 0, giam: false, xin: 0, khung: 0, focus: -1, zoom: 0, loi: '' };
   var M = null, quang = null, hat = [], khoa = '', nkCu = null;
   var nhanHop = [], troi = 1, hep = false, W = 0, H = 0, dpr = 1, C = { x: 0, y: 0 }, R = 60, id = 0, thay = !window.IntersectionObserver, du = thay, soO = [], soCu = {};
-  var re = false, tDoi = null, tFocus = 0, tCuoi = 0, dongSang = -1, zTu = 0, zDen = 0, zT0 = null, zNhom = -1, fps = { t0: 0, n: 0, truoc: 0, bat: 0 }, tHoi = 0;
+  var re = false, tDoi = null, tFocus = 0, tCuoi = 0, dongSang = -1, zTu = 0, zDen = 0, zT0 = null, zNhom = -1, fps = { t0: 0, n: 0, truoc: 0, bat: 0, mau: [] }, tHoi = 0;
   var mq = window.matchMedia ? matchMedia('(prefers-reduced-motion: reduce)') : null;
   var laGiam = function () { return document.documentElement.hasAttribute('data-giam') || !!(mq && mq.matches); };
   var tinh = function () { return st.giam || st.ha; };
+  var yen = function () { return nhe || st.cap > 0; };          // máy yếu hay đã hạ một bậc: thôi trôi, thôi lấp lánh
 
   function hong(e) {
     st.loi = String((e && e.message) || e || 'lỗi');
@@ -105,7 +108,7 @@
     var tb = BV.lai($('bd-nk')), moi = {};
     if (!nk.length) {
       var tr = el('tr'), td = el('td', null, 'Chưa có file nào.');
-      td.colSpan = 4;
+      td.colSpan = 3;
       tr.appendChild(td);
       tb.appendChild(tr);
     }
@@ -113,8 +116,8 @@
       var k = y.viec + y.ten + y.luc, tr = el('tr', nkCu && !nkCu[k] ? 'moi' : null);   // hàng mới chèn ở trên, hiện dần
       moi[k] = 1;
       tr.appendChild(el('td', null, y.luc ? G.gioPhut(y.luc) : ''));
-      tr.appendChild(el('td', 'ai', y.ai));
-      var td = tr.appendChild(el('td'));
+      var td = tr.appendChild(el('td'));                       // người làm chung ô với việc: bảng ở hàng dưới hẹp vẫn đủ chỗ tên file
+      td.appendChild(el('span', 'ai', y.ai + ' '));
       td.appendChild(el('span', 'viec', y.viec + ' '));
       td.appendChild(el('span', 'ten', y.ten));
       tr.appendChild(el('td', ['bd-tt', y.tt], { xong: 'xong', loi: 'lỗi', lam: 'đang làm' }[y.tt] || 'chờ'));
@@ -212,7 +215,7 @@
     H = r.height;
     if (!W || !H) return;
     gonCot();
-    dpr = Math.min(window.devicePixelRatio || 1, nhe || st.ha ? 1 : 2);
+    dpr = Math.min(window.devicePixelRatio || 1, yen() ? 1 : 2);
     var cw = Math.round(W * dpr), ch = Math.round(H * dpr);
     if (cv.width !== cw || cv.height !== ch) { cv.width = cw; cv.height = ch; }
     var a = $('bd-trai').getBoundingClientRect().right - r.left, b = $('bd-phai').getBoundingClientRect().left - r.left;
@@ -237,6 +240,18 @@
     quang = null;
   }
 
+  /* tên nhóm dài hơn khe: xuống hai dòng theo từ (như nhãn của bản đồ máy chủ), không cắt; chỉ một từ quá dài mới cắt bằng dấu ba chấm */
+  function haiDong(chu, khe) {
+    var tu = chu.split(' '), do_ = function (c) { return cx.measureText(c).width; };
+    for (var k = tu.length - 1; k > 0; k--) {
+      var a = tu.slice(0, k).join(' '), b = tu.slice(k).join(' '), wa = do_(a), wb = do_(b);
+      if (wa <= khe) {
+        if (wb > khe) { var c = catNhan(b, khe); b = c[0]; wb = c[1]; }
+        return [a, Math.max(wa, wb), b];
+      }
+    }
+    return catNhan(chu, khe).concat(null);
+  }
   function catNhan(chu, khe) {                                // bớt chữ cuối, thêm dấu ba chấm tới khi vừa khe (tên đủ vẫn ở thẻ cạnh đó)
     for (var k = chu.length - 1; k > 1; k--) {
       var c = chu.slice(0, k).trim() + '…', w = cx.measureText(c).width;
@@ -275,7 +290,7 @@
       var e = tinh() ? 1 : Math.min(1, (t - o.t0) / DEM), v = e >= 1 ? o.den : Math.round(o.tu + (o.den - o.tu) * e);
       if (v !== o.hien) { o.hien = v; hien(o.el, v === o.den ? '' : v + o.duoi); }
     });
-    var td = tinh() || nhe ? 0 : t, xoay = Math.sin(td * 0.00006) * 0.08;   // cả đồ thị xoay qua lại rất chậm, mỗi nút trôi nhẹ
+    var td = tinh() || yen() ? 0 : t, xoay = Math.sin(td * 0.00006) * 0.08;   // cả đồ thị xoay qua lại rất chậm, mỗi nút trôi nhẹ
     st.nhom.forEach(function (g, i) {
       var a = GOC[i] * Math.PI / 180 + (hep ? 0 : xoay);
       g.qa = a;
@@ -290,7 +305,7 @@
   }
 
   function ve(t) {
-    var td = tinh() || nhe ? 0 : t, z = st.zoom, PI2 = Math.PI * 2, RM = hep ? R : R * 0.9;
+    var td = tinh() || yen() ? 0 : t, z = st.zoom, PI2 = Math.PI * 2, RM = hep ? R : R * 0.9;
     cx.setTransform(dpr, 0, 0, dpr, 0, 0);
     cx.clearRect(0, 0, W, H);
     cx.globalAlpha = 0.05;                                     // lưới mờ
@@ -336,7 +351,7 @@
       cx.globalAlpha = mo ? 0.22 : dang ? 0.9 : 0.5;           // chùm tia xoè quạt: một tia một việc thật, chấm trắng ở đầu
       cx.beginPath();
       for (var k = 0; k < n; k++) {
-        var a = g0 + (n > 1 ? (k / (n - 1) - 0.5) * sp : 0) + Math.sin(td * 0.00025 + k * 1.7 + i) * 0.04, L = 34 + ((k * 7 + i * 3) % 7) * 7;
+        var a = g0 + (n > 1 ? (k / (n - 1) - 0.5) * sp : 0) + Math.sin(td * 0.00025 + k * 1.7 + i) * 0.04, L = 28 + ((k * 7 + i * 3) % 7) * 4;
         var x2 = px + Math.cos(a) * L, y2 = py + Math.sin(a) * L;
         cx.moveTo(px + Math.cos(a) * 17, py + Math.sin(a) * 17);
         cx.lineTo(x2, y2);
@@ -391,12 +406,13 @@
       st.nhom.forEach(function (g, i) {
         var p = viTri(i), ben = i < TRAI ? -1 : 1, dang = i === st.focus, mo = st.focus >= 0 && !dang, chu = g.ngan.toUpperCase();
         if (!g.w) g.w = cx.measureText(chu).width;
-        var y = Math.max(g.ct + 16, Math.min(g.cb - 6, p.y - 28)), x0 = g.mx - ben * 30, ya = y - 3.5, dau = g.mx - ben * 3, w = g.w;
-        var khe = ben * (x0 - C.x) - R * (1 + 0.7 * z) - 21;    // chỗ giữa cột thẻ và vòng nút: nhãn dài hơn thì cắt, không đè nút
+        var x0 = g.mx - ben * 30, dau = g.mx - ben * 3, w = g.w, d2 = null;
+        var khe = ben * (x0 - C.x) - R * (1 + 0.7 * z) - 21;    // chỗ giữa cột thẻ và vòng nút: nhãn dài hơn thì xuống dòng, không đè nút
         if (w > khe) {
-          if (g.khe !== Math.round(khe)) { g.khe = Math.round(khe); g.cat = catNhan(chu, khe); }
-          chu = g.cat[0]; w = g.cat[1];
+          if (g.khe !== Math.round(khe)) { g.khe = Math.round(khe); g.cat = haiDong(chu, khe); }
+          chu = g.cat[0]; w = g.cat[1]; d2 = g.cat[2];
         }
+        var y = Math.max(g.ct + (d2 ? 33 : 16), Math.min(g.cb - 6, p.y - 28)), ya = y - 3.5, y0 = d2 ? y - 17 : y;
         var x1 = x0 - ben * w;
         cx.globalAlpha = (1 - z) * (mo ? 0.3 : dang ? 0.6 : 0.35);  // đường mảnh từ nhãn về nút
         cx.strokeStyle = g.mau;
@@ -419,13 +435,14 @@
         cx.fill();
         cx.globalAlpha = (1 - z) * 0.85;                       // nền sau chữ để tia không đè lên tên
         cx.fillStyle = M.nen;
-        cx.fillRect(Math.min(x0, x1) - 4, y - 13, w + 8, 17);
-        nhanHop.push({ ten: chu, x0: Math.min(x0, x1) - 4, x1: Math.min(x0, x1) + w + 4, y0: y - 13, y1: y + 4 });
+        cx.fillRect(Math.min(x0, x1) - 4, y0 - 13, w + 8, y - y0 + 17);
+        nhanHop.push({ ten: d2 ? chu + ' ' + d2 : chu, x0: Math.min(x0, x1) - 4, x1: Math.min(x0, x1) + w + 4, y0: y0 - 13, y1: y + 4 });
         // tên nhóm mờ vẫn đạt AA (5,6:1 trên nền nhãn)
         cx.globalAlpha = (1 - z) * (mo ? 0.75 : 1);
         cx.fillStyle = dang ? g.mau : M.chu2;
         cx.textAlign = ben < 0 ? 'left' : 'right';
-        cx.fillText(chu, x0, y);
+        cx.fillText(chu, x0, y0);
+        if (d2) cx.fillText(d2, x0, y);
       });
       if ('letterSpacing' in cx) cx.letterSpacing = '0px';
     }
@@ -450,17 +467,24 @@
     id = 0;
     if (!st.chay) return;
     if (!fps.bat) fps.bat = ts;
-    if (ts - fps.bat < KHOI) { fps.t0 = ts; fps.n = 0; }       // 3 giây đầu (tải trang, dựng màn) không đo, kẻo một lần giật hạ bản đồ
-    else if (fps.truoc && ts - fps.truoc <= 500) {             // khoảng trống > 0,5 giây (tab ẩn, chụp ảnh) không tính
-      fps.n++;
-      if (ts - fps.t0 >= 2000) { if (fps.n * 1000 / (ts - fps.t0) < 30) st.ha = true; fps.t0 = ts; fps.n = 0; }
-    } else { fps.t0 = ts; fps.n = 0; }
+    // 3 giây đầu (tải trang, dựng màn), tab ẩn, cửa sổ không có tiêu điểm (máy đang lo việc khác), khoảng trống > 0,5 giây: không đo
+    if (ts - fps.bat < KHOI || document.hidden || (document.hasFocus && !document.hasFocus()) || !fps.truoc || ts - fps.truoc > 500) { fps.t0 = ts; fps.n = 0; }
+    else if (++fps.n && ts - fps.t0 >= 1000) {                 // mỗi giây một mẫu; trung vị 5 mẫu: một lần giật không hạ bản đồ
+      fps.mau.push(fps.n * 1000 / (ts - fps.t0));
+      fps.t0 = ts; fps.n = 0;
+      if (fps.mau.length >= 5) {
+        var tv = fps.mau.slice().sort(function (a, b) { return a - b; })[2];
+        fps.mau = [];
+        if (tv < 30) { st.cap++; hat = taoHat(HAT_HA); hinh(); }   // hạ một bậc: bớt hạt, thôi trôi; lần hai thì đứng yên
+      }
+    }
     fps.truoc = ts;
+    st.ha = st.cap >= 2;
     veKhung(ts);
-    if (st.ha) {                                               // máy yếu: bớt hạt, thôi trôi, focus đứng yên, dừng vòng; 30 giây sau thử lại
-      hat = taoHat(HAT_HA); dung(); hinh(); ve1();
+    if (st.ha) {                                               // bậc 2: focus đứng yên, dừng vòng; 30 giây sau thử lại ở bậc 1
+      dung(); ve1();
       clearTimeout(tHoi);
-      tHoi = setTimeout(function () { st.ha = false; hat = taoHat(HAT); hinh(); chay(); }, HOI);
+      tHoi = setTimeout(function () { st.cap = 1; st.ha = false; hinh(); chay(); }, HOI);
       return;
     }
     if (st.chay) { st.xin++; id = window.requestAnimationFrame(vong); }
@@ -475,6 +499,7 @@
     }
     st.chay = true;
     fps.truoc = fps.bat = 0;
+    fps.mau = [];
     st.xin++;
     id = window.requestAnimationFrame(vong);
   }
@@ -597,7 +622,7 @@
     tt: function () {
       var r = san.getBoundingClientRect();
       return { nhom: st.nhom.map(function (g, i) { var p = W ? viTri(i) : { x: 0, y: 0 }; return { ma: g.ma, ten: g.ten, so: g.so, tia: g.tia, x: Math.round(r.left + p.x), y: Math.round(r.top + p.y) }; }),
-        chay: st.chay, ha: st.ha, giam: laGiam(), hat: hat.length, nhe: nhe, xin: st.xin, khung: st.khung, focus: st.focus, zoom: st.zoom, loi: st.loi };
+        chay: st.chay, ha: st.ha, cap: st.cap, giam: laGiam(), hat: hat.length, nhe: nhe, xin: st.xin, khung: st.khung, focus: st.focus, zoom: st.zoom, loi: st.loi };
     },
     nhanChu: function () {                                      // khung các nhãn chữ vẽ trên canvas theo toạ độ trang (bài kiểm nhãn không đè nút)
       var r = san.getBoundingClientRect();
