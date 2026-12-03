@@ -1,4 +1,4 @@
-# goc 66c6eeb0223c0eddc0b9c8d76238a3063745b0d0
+# goc 19a037d5b346e6029b627d14bb682d285934f0bf
 tram/an_giang.py	Máy này
 tram/an_giang.py	Không rõ xã nào.
 tram/an_giang.py	Giá trị không hợp lệ.
@@ -169,6 +169,17 @@ tram/ho_so.py	File này không nằm trong hồ sơ.
 tram/ho_so.py	Bạn gỡ %s khỏi hồ sơ.
 tram/ho_so.py	Mã file không hợp lệ.
 tram/ho_so.py	%s sang ngăn %s.
+tram/hop.py	Bàn Việc
+tram/hop.py	Thông báo của Bàn Việc
+tram/hop.py	Không mở được cửa sổ %s của Bàn Việc: %s
+tram/hop.py	Đã hiểu
+tram/hop.py	Có
+tram/hop.py	Không
+tram/hop.py	đang dùng
+tram/hop.py	Chọn
+tram/hop.py	Chép mã máy
+tram/hop.py	Đã chép mã máy
+tram/hop.py	Segoe UI
 tram/hop_gui.py	Gửi lên máy chủ.url
 tram/hop_gui.py	_Đã gửi lên máy chủ.txt
 tram/hop_gui.py	_Đã rút lại
@@ -197,15 +208,18 @@ tram/hop_gui.py	Gửi lên máy chủ gặp lỗi: %s
 tram/ke_toan.py	Công ty chưa có quy trình này.
 tram/ke_toan.py	Quy trình này chưa có file mẫu.
 tram/ke_toan.py	File mẫu lớn quá mức cho phép.
-tram/khay.py	Không gắn được biểu tượng ở khay: %s
+tram/khay.py	Bàn Việc
 tram/khay.py	Mở Bàn Việc
 tram/khay.py	Thoát Bàn Việc
-tram/khay.py	Thoát Bàn Việc? Máy này sẽ thôi giữ tạm file, thôi lấy Google Drive và trợ lý thôi nhận việc cho tới khi mở lại BanViec.exe. File đã lưu vẫn đồng bộ về máy chủ như thường.
-tram/khay.py	Bàn Việc
-tram/khay.py	RegisterClassExW %d
-tram/khay.py	CreateWindowExW %d
 tram/khay.py	Bàn Việc đang chạy
 tram/khay.py	Bấm vào biểu tượng này để mở Bàn Việc. Không thấy thì bấm mũi tên ^ cạnh đồng hồ.
+tram/khay.py	Thoát Bàn Việc? Máy này sẽ thôi giữ tạm file, thôi lấy Google Drive và trợ lý thôi nhận việc cho tới khi mở lại BanViec.exe. File đã lưu vẫn đồng bộ về máy chủ như thường.
+tram/khay.py	Máy này sẽ thôi giữ tạm file, thôi lấy Google Drive và trợ lý thôi nhận việc, cho tới khi mở lại Bàn Việc. File đã lưu vẫn an toàn và vẫn đồng bộ về máy chủ như thường.
+tram/khay.py	Thoát Bàn Việc?
+tram/khay.py	Không mở được hộp hỏi. Thoát bằng nút Thoát Bàn Việc ở thẻ Máy này.
+tram/khay.py	Không gắn được biểu tượng ở khay: %s
+tram/khay.py	RegisterClassExW %d
+tram/khay.py	CreateWindowExW %d
 tram/khoa.py	DPAPI chỉ có trên Windows
 tram/khoa.py	DPAPI lỗi %d
 tram/khoa.py	Gõ sai nhiều lần. Chờ %d giây rồi thử lại.
@@ -222,6 +236,7 @@ tram/khoi_dong.py	Tram Bao Long Scrap.cmd
 tram/khoi_dong.py	Đang mở Bàn Việc, chờ vài giây. Không cần bấm lại.
 tram/khoi_dong.py	Bàn Việc đang mở ở chế độ nền mà chưa xong. Chờ một phút rồi bấm đúp lại.
 tram/khoi_dong.py	Bàn Việc
+tram/khoi_dong.py	Chưa mở được cửa sổ chọn thư mục. Mở lại Bàn Việc bằng lối tắt trên Desktop; vẫn vậy thì báo người điều hành.
 tram/khoi_dong.py	%d. %s
 tram/khoi_dong.py	{} (gõ số):
 tram/khoi_dong.py	Chọn
@@ -236,17 +251,19 @@ tram/khoi_dong.py	Người điều hành chưa duyệt máy này. Cứ để má
 tram/khoi_dong.py	Báo người điều hành mở trang điều hành, mục Cần để ý, rồi bấm "Duyệt máy này". Mã máy này: %s Cứ để cửa sổ này mở. Được duyệt là Bàn Việc tự chạy tiếp, thường sau một hai phút.
 tram/khoi_dong.py	Bấm đúp lối tắt Bàn Việc trên Desktop
 tram/khoi_dong.py	Bấm đúp BanViec.exe
+tram/khoi_dong.py	Bấm đúp tệp chương trình Bàn Việc
 tram/khoi_dong.py	Bàn Việc chưa chạy vì chưa cài xong. %s để mở lại và làm tiếp. Vẫn kẹt thì nhắn người điều hành.
 tram/khoi_dong.py	May chu Bao Long Scrap
-tram/khoi_dong.py	Bàn Việc Bảo Long Scrap
-tram/khoi_dong.py	Đã gửi yêu cầu nối máy này tới máy chủ
-tram/khoi_dong.py	Segoe UI
-tram/khoi_dong.py	Gmail công ty của bạn, dạng bls.tên@gmail.com. Có Gmail này thì máy chủ tự nối máy, không phải chờ duyệt:
 tram/khoi_dong.py	Chưa gửi được Gmail, thử lại sau ít giây.
 tram/khoi_dong.py	Gmail chưa đúng dạng bls.tên@gmail.com.
 tram/khoi_dong.py	Đã gửi Gmail %s. Máy chủ tự nối máy này trong ít phút.
+tram/khoi_dong.py	Gmail công ty của bạn, dạng bls.tên@gmail.com. Có Gmail này thì máy chủ tự nối máy, không phải chờ duyệt:
 tram/khoi_dong.py	Gửi Gmail
+tram/khoi_dong.py	Đã gửi yêu cầu nối máy này tới máy chủ
+tram/khoi_dong.py	Bấm Thôi, để sau thì cửa sổ này đóng. Khi nào cần, bấm đúp lối tắt Bàn Việc trên Desktop, cửa sổ này sẽ hiện lại.
 tram/khoi_dong.py	Thôi, để sau
+tram/khoi_dong.py	Bàn Việc Bảo Long Scrap
+tram/khoi_dong.py	Segoe UI
 tram/khoi_dong.py	Đường đồng bộ của máy này chưa lên, nên Bàn Việc chưa nối được với máy chủ. Bàn Việc đang tự thử lại, cứ để cửa sổ này mở. Chờ quá mười phút mà vẫn vậy thì nhắn người điều hành.
 tram/khoi_dong.py	Máy này còn cài đặt đồng bộ của một lần cài trước, mà phần đó đang không chạy, nên Bàn Việc chưa nối được với máy chủ. Nhắn người điều hành để được giúp. Cứ để cửa sổ này mở: phần đó chạy lại là Bàn Việc tự đi tiếp.
 tram/khoi_dong.py	Tệp cài thiếu thông tin máy chủ, nên Bàn Việc chưa nối được với máy chủ. Nhắn người điều hành gửi lại tệp cài.
@@ -256,14 +273,27 @@ tram/khoi_dong.py	%LOCALAPPDATA%\BanViec\{}.exe
 tram/khoi_dong.py	@echo off cd /d "%s" if exist "%s" goto luot start "BanViec" "%s" --nen goto :eof :luot if exist "%s.truoc.exe" (start "BanViec" /b "%s.truoc.exe" --canh --nen) else (start "BanViec" /b "%s.exe" --nen)
 tram/khoi_dong.py	Không bật được phần tự lo Claude Code: %s
 tram/khoi_dong.py	Đây là máy chủ, không phải máy làm việc. Chép thư mục chứa BanViec.exe sang máy làm việc của nhân viên rồi bấm đúp BanViec.exe ở đó.
+tram/khoi_dong.py	Đây là máy chủ, không phải máy làm việc. Chép Bàn Việc sang máy làm việc của nhân viên rồi mở nó ở đó.
 tram/khoi_dong.py	Không tìm thấy thư mục làm việc nào đang đồng bộ về máy chủ. Nếu máy đã đồng bộ, chọn thư mục làm việc ở cửa sổ tiếp theo. Nếu chưa, bấm đúp tệp cài Cai-Ban-Viec.exe người điều hành gửi: nó cài sẵn mọi thứ.
+tram/khoi_dong.py	Không tìm thấy thư mục làm việc nào đang đồng bộ về máy chủ. Nếu máy đã đồng bộ, chọn thư mục làm việc ở cửa sổ tiếp theo. Nếu chưa, bấm đúp tệp cài Bàn Việc người điều hành gửi: nó cài sẵn mọi thứ.
 tram/khoi_dong.py	Chọn thư mục làm việc đang đồng bộ về máy chủ
 tram/khoi_dong.py	Máy này đồng bộ nhiều thư mục. Chọn thư mục làm việc của bạn:
 tram/khoi_dong.py	Cho Bàn Việc tự chạy mỗi khi bật máy? Nên chọn Yes: như vậy việc người điều hành giao luôn có người nhận.
+tram/khoi_dong.py	Cho Bàn Việc tự chạy mỗi khi bật máy? Nên chọn Có: như vậy việc người điều hành giao luôn có người nhận.
 tram/khoi_dong.py	Bàn Việc chưa lưu được cài đặt vào máy này (ổ đầy, hay không có quyền ghi cạnh BanViec.exe), nên lần mở sau sẽ hỏi lại. Lần này Bàn Việc vẫn chạy với thư mục làm việc: %s
+tram/khoi_dong.py	Bàn Việc chưa lưu được cài đặt vào máy này (ổ đầy, hay không có quyền ghi cạnh tệp chương trình Bàn Việc), nên lần mở sau sẽ hỏi lại. Lần này Bàn Việc vẫn chạy với thư mục làm việc: %s
 tram/khoi_dong.py	Đã cài xong Bàn Việc. Thư mục làm việc: %s%s%s Bàn Việc chạy ngầm, đóng cửa sổ của nó Bàn Việc vẫn trực. %s để mở lại cửa sổ; muốn Bàn Việc nghỉ thì bấm Thoát Bàn Việc (thẻ Máy này, hay bấm phải biểu tượng Bàn Việc cạnh đồng hồ).
-tram/khoi_dong.py	Tự chạy khi bật máy: có
 tram/khoi_dong.py	Kỹ năng chung: {}
+tram/khoi_dong.py	Tự chạy khi bật máy: có
+tram/khoi_dong.py	Tự chạy khi bật máy: chưa bật. Muốn bật thì nhờ người điều hành.
+tram/khoi_dong.py	Không làm
+tram/khoi_dong.py	Chưa làm
+tram/khoi_dong.py	Người điều hành đã trả lời góp ý
+tram/khoi_dong.py	Mở mục Góp ý ở Máy này để đọc lời đáp.
+tram/khoi_dong.py	Việc bị trả lại
+tram/khoi_dong.py	Việc được giao đã xong
+tram/khoi_dong.py	Bàn Việc có %d tin mới
+tram/khoi_dong.py	%s và %d việc khác
 tram/khoi_dong.py	so-ban: không ghi được (%s)
 tram/khoi_dong.py	so-ban: bản %s (%s) hai lần không xong lượt thay, thôi bản đó trên máy này
 tram/khoi_dong.py	[Console]::OutputEncoding=[Text.Encoding]::UTF8; Get-CimInstance Win32_Process -Filter "Name='BanViec.exe' OR Name='Tram.exe'" | ForEach-Object { $_.ProcessId.ToString() + '|' + $_.ExecutablePath }
@@ -313,6 +343,7 @@ tram/khoi_dong.py	Đã đặt quy tắc công ty cho mọi trợ lý trên máy 
 tram/khoi_dong.py	Không đặt được quy tắc công ty: %s
 tram/khoi_dong.py	Bàn Việc đang trực cho thư mục %s với %d trợ lý.
 tram/khoi_dong.py	Không mở được giao diện: các cổng 8766 đến 8768 trên máy này đang bận. Bàn Việc vẫn trực.
+tram/khoi_dong.py	Không mở được giao diện: chỗ Bàn Việc dùng trên máy này đang bị chương trình khác giữ. Bàn Việc vẫn trực.
 tram/khoi_dong.py	luot: đã lên nhưng không xoá được luot-thay.json, vẫn nhận việc (G2)
 tram/khoi_dong.py	luot: giao diện không lên, không ghi dấu; người canh quay về bản trước
 tram/khoi_dong.py	Bản mới chưa chạy được trên máy này, đã báo người điều hành.
@@ -735,6 +766,7 @@ tram/tram.py	Đã gửi phiếu %s về máy chủ, đang chờ trả lời (th�
 tram/tram.py	số %s: %s
 tram/tram.py	Lấy một tài liệu: chạy lại với --lay-so <số>.
 tram/tram.py	Máy chủ chưa trả lời. Kiểm tra Syncthing đang chạy và máy chủ đang bật; phiếu vẫn nằm trong hộp thư và sẽ được trả lời khi nối lại.
+tram/tram.py	Máy chủ chưa trả lời. Kiểm tra phần đồng bộ đang chạy và máy chủ đang bật; phiếu vẫn nằm trong hộp thư và sẽ được trả lời khi nối lại.
 tram/tram.py	Bàn Việc nạp sẵn quy tắc công ty dưới đây cho phiên này. Đọc và làm theo trước, rồi mới tới việc. {} ---
 tram/tram.py	## Kết quả
 tram/tram.py	Không nhận "%s": %s

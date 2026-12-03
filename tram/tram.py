@@ -31,10 +31,11 @@ from xml.sax.saxutils import escape
 
 import ghi_an_toan as gat
 
-PHIEN_BAN = 81
+PHIEN_BAN = 82
 # Mỗi bản có gì mới, viết cho người dùng Bàn Việc đọc: màn hình cập nhật bày những dòng này trước khi họ bấm, và nhắc lại một lần sau khi lên bản mới.
 # Thêm bản mới thì thêm một mục ở đây; dong_goi.py chép các mục gần nhất vào phiếu phien-ban.json đi cùng file cài.
 THAY_DOI = {
+    82: ['Chưa đổi gì bạn thấy: Bàn Việc dùng như cũ.'],
     81: ['Chưa đổi gì bạn thấy: Bàn Việc dùng như cũ.'],
     80: ['Chưa đổi gì bạn thấy: Bàn Việc dùng như cũ.'],
     79: ['Máy mới chỉ cần Gmail công ty dạng bls.tên@gmail.com: gõ Gmail đó ở màn hình nối máy, máy chủ tự nối bàn của bạn, không phải chờ người điều hành duyệt.',

@@ -327,7 +327,7 @@
     ds.forEach(function (a) {
       var l = dung ? '' : BV.tlLam ? BV.tlLam(t, a) : '', li = el('li', dung ? 'dung' : l ? 'lam' : 'cho');
       li.appendChild(el('b', null, a.ten));
-      li.appendChild(el('small', null, a.vai ? 'vai ' + a.vai : 'việc chung'));
+      li.appendChild(el('small', null, a.vai ? 'vai ' + (a.vai_ten || a.vai) : 'việc chung'));     // P18: tên vai có dấu khi VAI.md có
       li.appendChild(el('p', null, dung ? 'Đã dừng' : l ? 'Đang làm “' + l + '”' : a.viec && !/^Nhận việc/.test(a.viec) ? a.viec : 'Đang chờ việc'));
       tn.appendChild(li);
     });
