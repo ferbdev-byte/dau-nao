@@ -1,48 +1,43 @@
-# Hướng dẫn tải và cài Bàn Việc bằng link
+# Cài Bàn Việc bằng link: một trang cho nhân viên
 
-Làm một lần trên **máy làm việc (Windows)** của bạn. Không cần quyền quản trị.
+Làm một lần trên **máy làm việc (Windows)** của bạn. Không cần quyền quản trị. Chừng 10 phút.
 
-## 1. Tải tệp cài đặt
+## 1. Tải tệp cài
 
-1. Bấm vào link tải do người điều hành gửi. Link có dạng `https://drive.google.com/uc?export=download&id=...` (Google Drive của công ty). Link này **không đổi**: lúc nào bấm cũng tải đúng bản Bàn Việc mới nhất.
-2. Chờ tải xong tệp tên **`Cai-Ban-Viec.exe`** về máy (thường nằm trong thư mục **Tải về / Downloads**).
-   - Nếu trình duyệt báo *"tệp này không thường được tải xuống"*, bấm vào dòng tải xuống → **Giữ lại** (**Keep**).
-3. Chỉ dùng đúng link và tệp do người điều hành gửi cho bạn.
+1. Bấm link tải người điều hành gửi bạn (dạng `https://drive.google.com/uc?export=download&id=...`). Chỉ dùng đúng link đó.
+2. Tệp **`Cai-Ban-Viec.exe`** (hay `Cai-Ban-Viec-thu.exe` nếu bàn bạn được chọn thử bản mới) về thư mục **Tải về / Downloads**.
+   Trình duyệt báo *"tệp này không thường được tải xuống"* thì bấm vào dòng tải xuống → **Giữ lại** (**Keep**).
 
-*Dành cho người điều hành:* link nằm trên trang điều hành, thẻ **Sức khỏe hệ thống**, dòng **Máy mới cài Bàn Việc** (bấm chuột phải vào chữ "link tải bản …" → Sao chép địa chỉ liên kết). Trên chính máy host còn có đường ngắn `http://localhost:8765/tai-ban-viec` chuyển thẳng tới link đó. Mỗi lần máy chủ phát hành bản Bàn Việc mới cho mọi bàn, nó tự chép tệp cài mới đè lên cùng tệp trên Drive, kiểm mã băm SHA-256 khớp rồi mới coi là xong; không cần gửi lại link. Chỉ khi ai đó xoá tệp `Tai-Ban-Viec/Cai-Ban-Viec.exe` trên Drive thì link mới đổi: máy chủ nhắn "Link tải Bàn Việc ĐÃ ĐỔI", gửi link mới cho người cần cài.
+## 2. Cài: bấm đúp một lần
 
-## 2. Chạy tệp và vượt cảnh báo xanh của Windows
+1. Bấm đúp tệp vừa tải.
+2. Windows hiện bảng xanh **"Windows đã bảo vệ máy tính"** (**"Windows protected your PC"**): bấm **Thông tin thêm** (**More info**) → **Vẫn chạy** (**Run anyway**). Bảng này hiện vì tệp cài nội bộ của công ty chưa gắn chữ ký số.
+3. Máy tự cài Bàn Việc, đặt lối tắt **Bàn Việc** trên Desktop rồi mở Bàn Việc. Bàn Việc không cài phần đồng bộ nào và **không tự lấy file của bạn**.
 
-1. Bấm đúp vào tệp **`Cai-Ban-Viec.exe`** vừa tải.
-2. Windows có thể hiện bảng cảnh báo xanh **"Windows đã bảo vệ máy tính"** (tiếng Anh: **"Windows protected your PC"**):
-   - Bấm **Thông tin thêm** (hoặc **More info**).
-   - Bấm tiếp **Vẫn chạy** (hoặc **Run anyway**).
-   - *Vì sao hiện bảng này:* đây là tệp cài nội bộ của công ty, hiện chưa gắn chữ ký số nên Windows hỏi xác nhận trước khi chạy.
-3. Chờ máy tự cài Bàn Việc (vào `%LOCALAPPDATA%\BanViec`, kèm phần đồng bộ chạy ẩn và lối tắt **Bàn Việc** trên Desktop).
-4. Nếu Windows hiện bảng hỏi tường lửa cho Syncthing, bấm **Hủy** (**Cancel**); Bàn Việc vẫn hoạt động bình thường.
+Máy đã có Bàn Việc từ trước thì chạy tệp cài vẫn được: máy thay bản mới, giữ nguyên mật khẩu và thư mục làm việc.
 
-## 3. Mở Bàn Việc và đăng nhập Gmail công ty
+## 3. Vào bàn
 
-1. Cài xong, Bàn Việc sẽ tự mở (nếu chưa thấy, bấm đúp lối tắt **Bàn Việc** trên Desktop).
-2. Làm theo hướng dẫn trên màn hình:
-   - Nếu là máy mới nối lần đầu và màn hình hiện mã máy 7 ký tự (hoặc hỏi mật khẩu tạm), nhắn cho người điều hành để được duyệt và làm theo hướng dẫn đặt mật khẩu riêng `(CHƯA RÕ: quy trình mới có bỏ bước mã 7 ký tự / mật khẩu tạm này không)`.
-   - Khi Bàn Việc yêu cầu đăng nhập Google Drive / Gmail công ty, dùng đúng Gmail dạng **`bls.<họ và tên>@gmail.com`** (viết liền, không dấu, chữ thường; ví dụ `bls.vongoccuong@gmail.com`).
-   - Nếu chưa có Gmail này, tạo đúng tên trên theo hướng dẫn ở thẻ **Tài khoản Google của bàn** trong Bàn Việc rồi đăng nhập lại.
+Bấm **Vào**. Lần đầu: viết tên của bạn và đặt mật khẩu Bàn Việc (chỉ bạn biết).
 
-## 4. Cài Claude Code và đăng nhập tài khoản Claude
+## 4. Màn "Chuẩn bị máy"
 
-1. Bàn Việc sẽ tự cài **Claude Code** và hiện yêu cầu đăng nhập **Claude** bằng tài khoản do công ty cấp `(CHƯA RÕ: màn hình tự cài cụ thể, vì bản mã hiện tại của Bàn Việc chỉ tìm Claude Code có sẵn trên máy chứ chưa tự cài)`.
-2. Làm theo từng bước hiện trên màn hình để hoàn tất đăng nhập.
-3. **Tuyệt đối không đưa mật khẩu** (mật khẩu Gmail, mật khẩu Claude hay mật khẩu Bàn Việc) cho bất kỳ ai.
+Bàn Việc chỉ mở trang chính khi hai bước dưới đây xanh. Mỗi bước có nút do Bàn Việc bày sẵn; bấm theo thứ tự, xong thì bấm **Kiểm tra lại**.
+
+- **Bước 1 · Google Drive:** đăng nhập bằng Gmail công ty dạng **`bls.<họ và tên>@gmail.com`** (viết liền, không dấu, chữ thường; ví dụ `bls.vongoccuong@gmail.com`). Đăng nhập bằng Gmail khác thì màn báo đó không phải tài khoản công ty: đăng xuất, đăng nhập lại đúng Gmail. Chưa có Gmail này thì nhờ người điều hành.
+- **Bước 2 · Trợ lý:** bấm **Đăng nhập trợ lý**, đăng nhập tài khoản Claude công ty cấp. Báo cài hỏng thì bấm **Thử cài lại**; vẫn hỏng thì bấm **Nhờ người điều hành giúp**.
+
+Hai bước xanh là xong. Từ đây, file muốn gửi công ty thì bạn tự đưa lên thư mục Drive của mình (nút **Mở Drive** trong Bàn Việc).
 
 ## 5. Khi gặp sự cố
 
-1. Chụp lại **ảnh màn hình** chỗ đang báo lỗi hoặc bị đứng yên.
-2. Nhắn gửi ảnh đó cho **người điều hành** `(CHƯA RÕ: kênh nhắn cụ thể — Zalo hay nhóm chat nào)` và nói rõ bạn đang làm tới bước nào để được hỗ trợ.
+Chụp màn hình chỗ báo lỗi, gửi người điều hành kèm bạn đang ở bước nào. **Không bao giờ** đưa mật khẩu (Gmail, Claude, Bàn Việc) cho ai.
 
 ---
 
-**Lưu ý nhỏ:**
-- Nếu máy đã cài Bàn Việc từ trước, chạy `Cai-Ban-Viec.exe` vẫn được: máy tự thay bản mới, giữ nguyên mật khẩu và thư mục làm việc.
-- Về sau khi có bản mới, Bàn Việc báo **"Có bản Bàn Việc mới"** thì chỉ cần bấm **Cập nhật**, không cần tải lại từ link này.
-- Xem cách dùng hằng ngày tại `docs/DUNG-HANG-NGAY.md`.
+*Dành cho người điều hành.* Link nằm ở app Host, màn **Máy chủ**, thẻ **Link tải Bàn Việc** (bấm chuột phải vào link để chép):
+
+- **Link bản cho mọi bàn** (`Tai-Ban-Viec/Cai-Ban-Viec.exe` trên Drive): gửi mọi người. Mỗi lần máy chủ mở một bản cho mọi bàn, nó chép tệp cài mới đè lên cùng tệp, kiểm SHA-256 khớp rồi mới hiện link; link không đổi. Trên máy host: `http://localhost:8765/tai-ban-viec`.
+- **Link bản đang thử** (`Tai-Ban-Viec/Cai-Ban-Viec-thu.exe`): chỉ hiện khi có lượt thử, ghi rõ bàn thử. **Chỉ gửi cho bàn thử đó.** Hết lượt thử (đã mở cho mọi bàn, hay thôi bản đó) thì link ẩn. Trên máy host: `http://localhost:8765/tai-ban-viec-thu`.
+- Mở bản đang thử cho mọi bàn: phòng **Phát hành thử**, lệnh **Mở cho mọi bàn ngay**. Máy chủ chỉ tự mở sau 24 giờ ổn khi bàn thử báo được tình trạng về máy chủ (qua kênh mạng nội bộ); chưa có kênh thì người điều hành thử trên bàn thử rồi tự bấm. Việc mở không cần đồng bộ: máy chủ đặt bản vào chỗ phát hành và làm lại tệp cài cho link bản mọi bàn.
+- Link chỉ dùng cài **lần đầu**. Về sau Bàn Việc lên bản mới qua kênh của máy chủ trong mạng nội bộ; Bàn Việc báo **"Có bản Bàn Việc mới"** thì người dùng bấm **Cập nhật**.
