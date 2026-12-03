@@ -39,9 +39,6 @@ CSS = ("nen",              # biến màu, chữ, bo góc (sáng và tối), nề
        "tc-khung",         # khung mới của trang máy chủ (lớp tc): nền than chì, thanh bên thu gọn được, đầu trang, lưới Tổng quan
        "tc-cot",           # khung mới, cột phải của Tổng quan: Agent đang chạy tác vụ, Hoạt động trực tiếp, Trạng thái hệ thống
        "tc-so",            # khung mới, dải chỉ số dưới sân khấu
-       "dna",              # DNA chung của máy chủ và Bàn Việc (B38): token nền đen than, màu phòng, nhãn hoa, thẻ, ô số, bảng, chip
-       "ban-do",           # Bản đồ công ty: đầu vào, đồ thị toả tia, thẻ nhóm trợ lý, số liệu, cần anh duyệt, nhật ký, kho tri thức, bản tin
-       "h2-cong-viec",     # B38-2 nhóm A theo DNA: Giao việc, Cần để ý, Tài liệu, AI tài liệu (chỉ khi giao diện máy chủ mới bật)
        "claude-ban")       # Bàn Việc: màn chờ cài, màn Đăng nhập Claude, thanh nhắc Claude
 JS = ("du-lieu",           # dữ liệu, thẻ, nhật ký, ô ra lệnh; mở hàm main()
       "canh-3d",           # cảnh 3D
@@ -58,8 +55,6 @@ JS = ("du-lieu",           # dữ liệu, thẻ, nhật ký, ô ra lệnh; mở 
       "so-lay",            # trong Kho tài liệu: sổ ai lấy tài liệu nào, lọc theo bàn, ngày, tên tệp
       "bao-cao-dieu-hanh",  # trang Báo cáo điều hành: máy chủ tự lập sau mỗi lượt đồng bộ, chỉ quản trị viên có phiên, nhận xét AI khi bấm
       "bao-cao-dieu-hanh-qd",  # trong Báo cáo điều hành: phân tích hỗ trợ quyết định một vấn đề khi bấm, phương án tham khảo, bản đã lưu
-      "ban-do",           # Bản đồ công ty: màn mặc định của máy chủ, chỉ số thật từ /api/state, bản tin sáng ở /#ban-tin
-      "h2-cong-viec",     # B38-2 nhóm A: lớp DNA cho bốn màn công việc, lối mở trong Ctrl K, số đếm lên, dòng mới mờ dần vào
       "trang")           # chuyển động, các trang, đổi trang; đóng hàm main() rồi chạy
 OUT_BAN = SRC.parent / "ban-viec.html"      # trang Bàn Việc bản 60 (ban-moi/): một trang riêng, chỉ bàn được máy chủ bật mới thấy
 THU_VIEN = ("three.min.js", "OrbitControls.js", "gsap.min.js", "lenis.min.js")   # trong van-phong/vendor; gsap và lenis thiếu thì trang vẫn chạy
@@ -113,12 +108,28 @@ def build_b24():
             + "".join("<script>\n" + j + "</script>\n" for j in js) + "</body></html>\n")
 
 
+OUT_HM = SRC.parent / "host-moi.html"    # app Host mới (B38-3): viết từ đầu trong src/host-moi/, máy chủ phục vụ ở /host-moi; đủ bảng kê thì thay index.html
+
+
+def build_host_moi():
+    """App Host mới từ host-moi/: css/dna.css, vo.css, ban-do/*.css, man/*.css; thân vo.html; JS ui.js, api.js, vo.js, ban-do/*.js, man/*.js
+    (mỗi tệp một khối { } riêng, chỉ dùng chung qua HM), cuối cùng HM.chay(). Hợp đồng màn: host-moi/README.md."""
+    d = SRC / "host-moi"
+    ds = lambda thu, duoi: sorted((d / thu).glob("*" + duoi)) if (d / thu).is_dir() else []  # noqa: E731
+    tep = lambda p: p.read_text(encoding="utf-8").replace(chr(13) + chr(10), chr(10))  # noqa: E731
+    css = read("css/dna.css") + read("host-moi/vo.css") + "".join(tep(p) for p in ds("ban-do", ".css") + ds("man", ".css"))
+    js = [read("host-moi/" + t) for t in ("ui.js", "api.js", "vo.js")] + [tep(p) for p in ds("ban-do", ".js") + ds("man", ".js")]
+    return ('<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">'
+            '<meta name="color-scheme" content="dark"><title>Bản đồ công ty</title>\n<style>\n[hidden]{display:none!important}\n' + css + "</style></head><body>\n"
+            + read("host-moi/vo.html") + "<script>\n" + "".join("{\n" + j + "}\n" for j in js) + "HM.chay();\n</script>\n</body></html>\n")
+
+
 def main():
     try:
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")  # bảng mã mặc định của Windows không in được tiếng Việt
     except Exception:
         pass
-    trang = ((OUT, build()), (OUT_BAN, build_ban()), (OUT_B24, build_b24()))
+    trang = ((OUT, build()), (OUT_BAN, build_ban()), (OUT_B24, build_b24()), (OUT_HM, build_host_moi()))
     if "--check" in sys.argv:
         khop = True
         for ra, html in trang:

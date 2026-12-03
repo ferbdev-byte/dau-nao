@@ -1,4 +1,4 @@
-/* Máy này M13, Gặp chuyện M16. Trạng thái: chữ hoặc vạch màu, nền trong (DNA). */
+/* ---------- Máy này M13, Gặp chuyện M16 ---------- */
 .may-tinh{margin-bottom:var(--k4)}
 .may-dau{display:flex;align-items:center;gap:var(--k2);flex-wrap:wrap;font-size:var(--co-lon)}
 .may-dau .phu{font-size:var(--co-nho)}
@@ -9,7 +9,7 @@
 .may-so li{display:grid;gap:2px;background:var(--dna-the);border:1px solid var(--dna-vien);border-radius:var(--bo-lon);padding:var(--k3) var(--k4);border-top:3px solid var(--dna-mo)}
 .may-so li.tot{border-top-color:var(--dna-ok)}.may-so li.canh{border-top-color:var(--dna-cho)}.may-so li.loi{border-top-color:var(--dna-loi)}
 .may-so span,.may-so small{color:var(--dna-chu2);font-size:var(--co-nho)}
-.may-so b{font-size:var(--co-lon)}
+.may-so b{font-size:var(--co-lon);font-family:var(--dna-mono)}
 .duong{font-family:var(--dna-mono);font-size:13px;overflow-wrap:anywhere;margin:var(--k2) 0}
 .cach{display:grid;gap:var(--k1);padding-left:var(--k4);list-style:disc}
 .tn{display:grid;gap:var(--k2)}
@@ -21,7 +21,7 @@
 .dr-dang{color:var(--dna-ok);font-weight:600}
 .log{display:grid;gap:var(--k1);font-size:14px;margin-top:var(--k2)}
 .log li{display:flex;gap:var(--k2);flex-wrap:wrap;overflow-wrap:anywhere}
-.log time{font-variant-numeric:tabular-nums;color:var(--dna-chu2)}
+.log time{font-variant-numeric:tabular-nums;font-family:var(--dna-mono);color:var(--dna-chu2)}
 .gy{display:grid;gap:var(--k2);margin-top:var(--k2)}
 .gy textarea.o{min-height:88px;padding:var(--k2) var(--k3);resize:vertical}
 .gy-ds{display:grid;gap:var(--k2);margin-top:var(--k3)}

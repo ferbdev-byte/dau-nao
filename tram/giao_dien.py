@@ -1047,18 +1047,19 @@ def dua_len(h):
         return False
 
 
-def mo_cua_so(cong=CONG):
+def mo_cua_so(cong=CONG, man=''):
     """Mở giao diện trong cửa sổ riêng của Edge hoặc Chrome (không thanh địa chỉ); không có thì mở bằng trình duyệt mặc định.
     Cửa sổ Bàn Việc đã mở rồi thì đưa cửa sổ đó lên trước, không mở thêm một cửa sổ nữa.
     B34: tiến trình khác (bấm đúp lần nữa, tệp cài) nhờ Bàn Việc đang chạy tự mở cửa sổ của nó, vì chỉ nó giữ phiên nhớ.
     B37: bấm 2-3 lần liền khi cửa sổ chưa kịp hiện (máy chậm, Edge mất vài giây) chỉ ra một cửa sổ: các lượt mở xếp hàng qua _MO_KHOA,
-    lượt đến trong CHO_CUA_SO giây sau lần mở trước thì chờ cửa sổ đó lên rồi đưa lên, không gọi Edge/Chrome thêm lần nữa."""
+    lượt đến trong CHO_CUA_SO giây sau lần mở trước thì chờ cửa sổ đó lên rồi đưa lên, không gọi Edge/Chrome thêm lần nữa.
+    man: màn mở khi bấm thông báo khay (B24 FR-030), chỉ một trong MAN_KHAY; cửa sổ đã mở thì chỉ đưa lên."""
     h = tim_cua_so()
     if h:
         dua_len(h)
         return True
     if S.get('sv'):
-        return _mo_o_day()
+        return _mo_o_day(man)
     try:
         req = urllib.request.Request('http://127.0.0.1:%d/api/mo-cua-so' % cong, data=b'{}', method='POST',
                                      headers={'X-Tram': '1', 'Content-Type': 'application/json'})
@@ -1070,7 +1071,7 @@ def mo_cua_so(cong=CONG):
     return _mo_url('http://127.0.0.1:%d/' % cong)
 
 
-def _mo_o_day():
+def _mo_o_day(man=''):
     """B37: tiến trình đang phục vụ mở (hay đưa lên) cửa sổ của nó. Các lượt xếp hàng; lượt đến trong CHO_CUA_SO giây sau lần mở trước
     thì chờ cửa sổ đó hiện rồi đưa lên, không gọi Edge/Chrome thêm lần nữa. Quá CHO_CUA_SO mà cửa sổ vẫn chưa có thì lượt sau mở lại."""
     with _MO_KHOA:
@@ -1081,7 +1082,7 @@ def _mo_o_day():
             return True
         if 0 < con <= CHO_CUA_SO:
             return True
-        return mo_tai_day()
+        return mo_tai_day(man)
 
 
 def cho_cua_so(giay, buoc=0.25):
@@ -1094,10 +1095,14 @@ def cho_cua_so(giay, buoc=0.25):
         time.sleep(buoc)
 
 
-def mo_tai_day():
-    """Tiến trình đang phục vụ mở cửa sổ của nó: kèm mã vào dùng một lần khi máy có phiên nhớ, để cửa sổ vào thẳng không hỏi mật khẩu."""
+MAN_KHAY = ('may-nay', 'viec-giao')     # màn thông báo khay được mở (contracts/trang-va-may-chu-ban-viec.md); tên khác thì mở trang đầu
+
+
+def mo_tai_day(man=''):
+    """Tiến trình đang phục vụ mở cửa sổ của nó: kèm mã vào dùng một lần khi máy có phiên nhớ, để cửa sổ vào thẳng không hỏi mật khẩu.
+    man: mở thẳng màn đó (#man=, trang mới đọc khi tải), chỉ khi nằm trong MAN_KHAY."""
     vao = khoa.ma_vao()
-    ok = _mo_url('http://127.0.0.1:%d/%s' % (S['cong'], '?vao=' + vao if vao else ''))
+    ok = _mo_url('http://127.0.0.1:%d/%s%s' % (S['cong'], '?vao=' + vao if vao else '', '#man=' + man if man in MAN_KHAY else ''))
     if ok:
         _MO['luc'] = time.time()
     return ok

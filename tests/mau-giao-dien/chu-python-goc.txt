@@ -1,4 +1,4 @@
-# goc 31176de045e3e5e6c11845da9d0b015b3d0b4246
+# goc 19de6e4b2d3c6d40c013a7b13b0b43110930e02c
 tram/an_giang.py	Máy này
 tram/an_giang.py	Không rõ xã nào.
 tram/an_giang.py	Giá trị không hợp lệ.
@@ -228,7 +228,9 @@ tram/khoi_dong.py	Chọn
 tram/khoi_dong.py	[Console]::OutputEncoding=[Text.Encoding]::UTF8; Get-CimInstance Win32_Process -Filter "Name='syncthing.exe'" | ForEach-Object { $_.ProcessId.ToString() + '|' + $_.ExecutablePath }
 tram/khoi_dong.py	không đọc được
 tram/khoi_dong.py	Không thấy thư mục đó trên máy này. Chép đúng dòng Đường dẫn của thư mục Chung trong Syncthing.
+tram/khoi_dong.py	Không thấy thư mục đó trên máy này. Nhờ người điều hành chỉ đúng đường dẫn thư mục Chung.
 tram/khoi_dong.py	Thư mục đó không phải thư mục Chung của công ty: trong đó không có Claude\trang-thai.json. Xem lại đường dẫn của thư mục Chung trong Syncthing.
+tram/khoi_dong.py	Thư mục đó không phải thư mục Chung của công ty. Nhờ người điều hành chỉ đúng đường dẫn.
 tram/khoi_dong.py	Máy này chưa có Syncthing.
 tram/khoi_dong.py	Người điều hành chưa duyệt máy này. Cứ để máy bật và cửa sổ này mở; được duyệt là Bàn Việc tự chạy tiếp. Mã máy này: %s Nhắn người điều hành mở trang điều hành, mục Cần để ý, rồi bấm "Duyệt máy này".
 tram/khoi_dong.py	Báo người điều hành mở trang điều hành, mục Cần để ý, rồi bấm "Duyệt máy này". Mã máy này: %s Cứ để cửa sổ này mở. Được duyệt là Bàn Việc tự chạy tiếp, thường sau một hai phút.
@@ -513,9 +515,9 @@ tram/syncthing_kem.py	sinh cấu hình hỏng
 tram/syncthing_kem.py	cấu hình sinh ra chưa đủ R4
 tram/thu_muc_chung.py	Thư mục này không còn file nào trên máy chủ.
 tram/thu_muc_chung.py	File này không còn trong thư mục được chia sẻ.
+tram/tram.py	Chưa đổi gì bạn thấy: Bàn Việc dùng như cũ.
 tram/tram.py	Máy mới chỉ cần Gmail công ty dạng bls.tên@gmail.com: gõ Gmail đó ở màn hình nối máy, máy chủ tự nối bàn của bạn, không phải chờ người điều hành duyệt.
 tram/tram.py	Lần đầu vào bàn tự đăng ký: bấm Vào, rồi viết tên của bạn và đặt mật khẩu.
-tram/tram.py	Chưa đổi gì bạn thấy: Bàn Việc dùng như cũ.
 tram/tram.py	Bấm biểu tượng Bàn Việc nhiều lần liền chỉ mở một cửa sổ: lần bấm sau chờ cửa sổ đang mở hiện lên rồi đưa nó ra trước, không mở thêm cửa sổ trống.
 tram/tram.py	Người được giao duyệt có mục Duyệt tài liệu: xem trước, xem chỗ khác so với bản trước, bấm Duyệt hay Trả lại kèm lý do, và xem sổ ai lấy tài liệu nào.
 tram/tram.py	Tệp bạn để chờ duyệt hiện kết quả ngay cạnh tên: đã duyệt, hay bị trả lại kèm lý do.

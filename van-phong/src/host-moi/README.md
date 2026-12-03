@@ -1,0 +1,73 @@
+# App Host mới (B38-3)
+
+Ứng dụng mới của trang máy chủ, viết từ đầu, không dùng DOM, id, lớp hay CSS của `than.html` cũ. `build.py` ghép thư mục này thành `van-phong/host-moi.html`, máy chủ phục vụ ở `/host-moi`. Khi app đủ bảng kê B38-0 thì `index.html` sẽ là app này, và mã cũ bị xoá hẳn.
+
+## Thứ tự ghép (`build.py`, hàm `build_host_moi`)
+
+- **CSS:**
+  1. `../css/dna.css`
+  2. `vo.css`
+  3. `ban-do/*.css`
+  4. `man/*.css`, xếp theo tên
+- **Thân trang:** `vo.html`
+- **JS:**
+  1. `ui.js`
+  2. `api.js`
+  3. `vo.js`
+  4. `ban-do/*.js`
+  5. `man/*.js`, xếp theo tên
+  6. Cuối cùng `HM.chay()`
+
+Mỗi tệp JS được bọc trong một khối `{ }` riêng, nên hằng của tệp này không đụng tệp khác. Chỉ những gì gắn vào `HM` mới dùng chung được.
+
+## Hợp đồng một màn (`man/<ten>.js`)
+
+```js
+HM.dangKy({
+  ten: 'giao-viec',            // mã màn: a-z, 0-9, gạch ngang; địa chỉ #/man/giao-viec
+  nhan: 'Giao việc',           // tên hiện trên khung và trong bảng lệnh
+  nhom: 'Điều hành',           // lớp bản đồ: Đầu vào, Đầu não, Phòng ban, Kho tri thức, Điều hành
+  tu: 'giao viec moi',         // từ khoá thêm cho bảng lệnh (không bắt buộc)
+  mount(goc, api, dh, tham) {  // goc: phần tử khung; tham: chuỗi sau #/man/<ten>/ (rỗng nếu không có)
+    this.bo = api.nghe(s => HM.dat(goc, ve(s)));   // vẽ lại mỗi lần máy chủ trả lời; HM.dat chỉ ghi khi chuỗi đổi
+  },
+  unmount() { this.bo && this.bo(); },             // bỏ nghe, gỡ sự kiện gắn ngoài goc
+  lenh(s, api, dh) { return [{ nhan: 'Giao việc mới', phu: 'Điều hành', chay: () => dh.mo('giao-viec', 'moi') }]; }   // không bắt buộc
+});
+```
+
+- **`api`** (`api.js`) là chỗ duy nhất được gọi máy chủ. Màn không tự gọi `fetch`.
+  - `api.trang()`: trạng thái `/api/state` mới nhất.
+  - `api.suKien()`: các sự kiện đã gom từ lúc mở trang.
+  - `api.nghe(f)`: đăng ký hàm vẽ lại, trả về hàm bỏ nghe.
+  - `api.lam({do: ...})`: gửi lệnh tới `/api/act`, trả `{msg}` hay `{error}` và không ném lỗi.
+  - `api.mat()`: cho biết đang mất kết nối hay không.
+  - `api.taiKyNang({ten, files})`: tải kỹ năng chung lên `/api/skill` (chỉ file chữ), trả `{msg}` hay `{error}` như `lam`.
+  - `api.goi(url, body)`: POST tới `/api/ask` (hỏi đáp) hay `/api/tai-lieu` (AI tài liệu), trả JSON hay `{error}`, không ném lỗi. Cổng khác bị từ chối ngay ở trang.
+- **`dh`:**
+  - `dh.mo(ten, tham)`: mở một màn khác.
+  - `dh.ve()`: về bản đồ.
+  - `dh.hien()`: tên màn đang mở.
+- **`HM.ui`** (`ui.js`): các hàm dựng HTML đã thoát ký tự.
+  - `the`, `so`, `chip`, `nut`, `bang`, `nhatKy`, `o`, `rong`, `nhan`.
+  - Thêm `HM.icon(ten)`, `HM.esc`, `HM.ngan`, `HM.gio`, `HM.truoc`, `HM.dai`, `HM.mau(i)` (màu phòng thứ i).
+- **Lỗi:** lỗi khi mount hay khi vẽ thì vỏ bắt, hiện trong dải đỏ `#hm-loi`, các màn khác vẫn chạy. Muốn tự báo thì gọi `HM.baoLoi(e, 'tên màn')`. Không bao giờ quay về giao diện cũ.
+- **Esc:** về bản đồ. Ctrl K hoặc `/` mở bảng lệnh; màn nào đăng ký cũng tự có mặt trong đó.
+- **Kiểu riêng của màn:** đặt trong `man/<ten>.css`, mọi luật nằm dưới lớp gốc của màn (ví dụ `.m-giao-viec`). Chỉ dùng token `--dna-*`.
+- **Dữ liệu:** chỉ bày số thật lấy từ `/api/state`, thiếu thì ghi "chưa có". Chữ cho người đọc viết tiếng Việt, lời thường. Không viết cứng tên công ty hay tên phòng ban; tên công ty lấy từ `org`.
+
+## Mã màn đã chia
+
+| Nhóm | Mã màn |
+|---|---|
+| Vỏ và bản đồ (c4e12571) | `ban-do` (màn gốc), `ban-tin` (bản tin 7 giờ) |
+| A (8c6114f0) | `giao-viec`, `can-de-y` (chuông trên thanh trên mở màn này), `tai-lieu` (kèm sổ lấy), `ai-tai-lieu` |
+| B (b171982b) | `tong-quan`, `bao-cao`, `an-giang`, `ke-toan` |
+| C (da68a377) | `phong-ban` (tham số: mã phòng), `ban-lam-viec` (tham số: tên bàn), `quan-ly`, `dinh-ky`, `nhat-ky` |
+| D (B38-3D) | `may-chu` (ô Máy chủ của dải Đầu vào: Claude, sao lưu và Drive, tín hiệu sống, mã máy chủ, đồng bộ, kho, thông báo), `mo-phong` |
+
+## Bản mô phỏng
+
+Mở `/host-moi?mo-phong=1` (hay `/#mo-phong` khi app này thành trang chính). `man/mo-phong.js` đặt `HM.moPhong`; khi bật, `api.js` lấy trạng thái từ `HM.moPhong.trang()` theo khuôn `/api/state`, còn `api.lam` trả lời bằng `HM.moPhong.lam()`. Không lệnh nào tới máy chủ, dải "Bản mô phỏng" luôn hiện dưới thanh trên. Cổng gọi máy chủ nào thêm vào `api.js` sau này cũng phải chặn khi `HM.moPhong.bat`.
+
+Bản đồ mở các màn này theo đúng mã trên. Ví dụ: bấm một bàn thì mở `#/man/ban-lam-viec/<tên bàn>`, bấm một phòng thì mở `#/man/phong-ban/<mã>`.
