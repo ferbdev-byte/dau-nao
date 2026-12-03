@@ -837,7 +837,9 @@ HM.chay=()=>{
    Chỉ số thật từ /api/state; thiếu thì ghi chưa có. Bấm bất cứ khối nào là mở màn tương ứng (mã màn: host-moi/README.md). */
 const BD={goc:null,dh:null,bo:null,G:[],pos:[],N:0,ev:[],nk:0,chay:0,ve:0,dung:false,hat:[],chu:[],tieu:-1,luc:0,giu:-1,hang:-1,ds:[],zoom:-1,so:{},dem:[],
   muc:/[?&]giam=1/.test(location.search)?0:(navigator.hardwareConcurrency||4)<=2?1:3,tran:/[?&]giam=1/.test(location.search)?0:3,batDau:0,tr:0,doTu:0,mau:[],doiLuc:0,fps:0,      /* muc: 3 đủ, 2 ít hạt, 1 ít tia, 0 không trôi; tran: bậc cao nhất được thử lại (?giam=1 giữ 0) */
-  nut:[],tia:[],lech:[],loe:{},vh:0,tay:(()=>{try{return localStorage.getItem('hm-hieu-ung')==='bat'}catch(e){return false}})()};      /* tay: anh bật hiệu ứng trên máy này dù Windows bớt chuyển động */      /* nút và tia đang thở, độ lệch trôi của từng nút, lúc lóe sáng theo nút */
+  nut:[],tia:[],lech:[],loe:{},vh:0,tay:(()=>{try{return localStorage.getItem('hm-hieu-ung')!=='tat'}catch(e){return true}})()};      /* nút và tia đang thở, độ lệch trôi, lúc lóe sáng theo nút.
+  tay (B38-6, người điều hành chọn): trang điều hành chạy trên máy chủ, máy mạnh, nên mặc định chạy hiệu ứng dù Windows bớt chuyển động; chip Hiệu ứng
+  cho tắt, nhớ theo trình duyệt (localStorage hm-hieu-ung=tat). Máy chậm thì vẫn tự hạ bậc theo số khung đo được, không tắt hẳn */
 const BD_W=660,BD_H=600,BD_CX=330,BD_CY=300,BD_R=196;
 const bdLop=st=>st==='ready'?'ok':st==='loi'?'loi':st==='wait'?'cho':'tat';
 const bdTenBan=(s,n)=>s.doi_may&&s.doi_may.nguoi&&n===s.doi_may.nguoi?'Trợ lý máy chủ':n;     /* thư mục của đội trợ lý máy chủ là tên kỹ thuật */
@@ -1011,15 +1013,15 @@ const BD_LY=['không trôi đồ thị','ít tia','ít hạt'];
 function bdMuc(m,t){const goc=BD.goc;BD.muc=Math.max(0,Math.min(3,m));BD.doiLuc=t;BD.doTu=0;BD.mau=[];if(!goc)return;
   const bd=goc.firstElementChild;bd.classList.toggle('it-tia',BD.muc<=1);bd.classList.toggle('nhe',BD.muc===0);goc.dataset.muc=BD.muc;
   bdChip()}
-const bdBot=()=>HM.botCD.matches&&!BD.tay;      /* bớt chuyển động: theo Windows, trừ khi anh bật tay trên bản đồ */
+const bdBot=()=>HM.botCD.matches&&!BD.tay;      /* đứng yên chỉ khi Windows bớt chuyển động và anh đã bấm tắt trên trình duyệt này */
 function bdChip(){const c=HM.$('bd-hu');if(!c)return;const os=HM.botCD.matches,tat=os&&!BD.tay,an=BD.muc===3&&!os;
   if(an&&!c.hidden){if(c.contains(document.activeElement))document.activeElement.blur();HM.$('bd-hu-ly').hidden=true;HM.$('bd-hu-nut').setAttribute('aria-expanded','false')}
   if(c.hidden!==an){c.hidden=an;const v=BD.goc.querySelector('.bd-vao');BD.goc.firstElementChild.style.setProperty('--bd-vao-h',v.offsetHeight+'px')}      /* dải Đầu vào đổi cao: đồ thị khớp ngay */
   HM.$('bd-hu-nut').textContent='Hiệu ứng: '+(tat?'tắt':BD.muc<3?'nhẹ':'bật');BD.goc.firstElementChild.classList.toggle('bat-tay',BD.tay);
-  HM.$('bd-hu-chu').textContent=tat?'Windows đang bật bớt chuyển động (Hiệu ứng hoạt ảnh tắt) nên bản đồ đứng yên.'
+  HM.$('bd-hu-chu').textContent=tat?'Đã tắt hiệu ứng trên trình duyệt này, theo chế độ bớt chuyển động của Windows.'
     :(BD.muc<3?(BD.fps?'Máy vẽ khoảng '+Math.round(BD.fps)+' khung/giây (cần 27)':'Máy yếu')+' nên bớt hiệu ứng: '+BD_LY.slice(BD.muc).reverse().join(', ')+'. Tự thử lại sau 60 giây; soi nhóm và dòng sáng vẫn chạy. ':'')
-    +(os?'Bản đồ đang chạy hiệu ứng dù Windows bật bớt chuyển động (chỉ máy này).':'');
-  const d=HM.$('bd-hu-doi');d.hidden=!os;d.textContent=BD.tay?'Tắt, theo Windows':'Bật hiệu ứng trên bản đồ'}
+    +(os?'Trang điều hành vẫn chạy hiệu ứng dù Windows bật bớt chuyển động (người điều hành chọn); tắt thì chỉ trình duyệt này đứng yên.':'');
+  const d=HM.$('bd-hu-doi');d.hidden=!os;d.textContent=BD.tay?'Tắt hiệu ứng (theo Windows)':'Bật lại hiệu ứng'}
 function bdDo(t){      /* chỉ đo khi tab hiện và cửa sổ có tiêu điểm, sau 3 giây đầu; mỗi lần đo 5 giây */
   const duoc=document.visibilityState==='visible'&&(!document.hasFocus||document.hasFocus())&&t-BD.batDau>=3000;
   if(!duoc||!BD.tr){BD.tr=t;BD.doTu=0;BD.mau=[];return}
@@ -1069,7 +1071,7 @@ HM.dangKy({ten:'ban-do',nhan:'Bản đồ công ty',goc:true,
     const boDo=()=>{BD.tr=0;BD.doTu=0;BD.mau=[]};      /* trang ẩn, cửa sổ mất tiêu điểm: không tính vào số khung hình */
     document.addEventListener('visibilitychange',()=>{boDo();if(!document.hidden)bdChay()});addEventListener('blur',boDo);addEventListener('focus',boDo);
     HM.$('bd-hu-nut').addEventListener('click',e=>{const ly=HM.$('bd-hu-ly');ly.hidden=!ly.hidden;e.currentTarget.setAttribute('aria-expanded',String(!ly.hidden))});
-    HM.$('bd-hu-doi').addEventListener('click',()=>{BD.tay=!BD.tay;try{BD.tay?localStorage.setItem('hm-hieu-ung','bat'):localStorage.removeItem('hm-hieu-ung')}catch(e){}bdChip();bdChay()});
+    HM.$('bd-hu-doi').addEventListener('click',()=>{BD.tay=!BD.tay;try{BD.tay?localStorage.removeItem('hm-hieu-ung'):localStorage.setItem('hm-hieu-ung','tat')}catch(e){}bdChip();bdChay()});
     bdMuc(BD.muc,0);
     if(HM.botCD.addEventListener)HM.botCD.addEventListener('change',()=>{bdChip();bdChay()});
     BD.bo=api.nghe(s=>{try{bdVeTrang(s)}catch(e){HM.baoLoi(e,'Bản đồ công ty')}})},
