@@ -5,7 +5,9 @@
 .vg-phieu{padding:var(--k3);border-radius:var(--bo);border:1px solid var(--dna-vien);background:var(--dna-nen2);overflow-wrap:anywhere}
 .vg-viec{font-weight:600;line-height:1.4}
 .vg-viec.cat{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.vg-kq{font-size:14px;color:var(--dna-chu2);margin-top:var(--k1)}
+.vg-kq{font-size:14px;color:var(--dna-chu2);margin-top:var(--k1);white-space:pre-line}
+.vg-kq.cat{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.vg-phieu>.nut{margin-top:var(--k2)}
 .vg-tl li{padding:var(--k2) 0;border-top:1px solid var(--dna-vien)}
 .vg-tl li:first-child{border-top:0}
 /* tên và dòng phụ (vai, giờ) mỗi thứ một dòng: không dính "tro-lyviệc chung" (review B24-DNA 2) */

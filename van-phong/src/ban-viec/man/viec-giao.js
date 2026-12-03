@@ -29,11 +29,11 @@
   });
   document.querySelector('main.giua').appendChild(sec);
 
-  var ngan = function (s, n) { s = String(s || ''); return s.length > n ? s.slice(0, n - 1) + '…' : s; };
-  /* nút Xem cả việc chỉ hiện khi chữ việc dài quá hai dòng (đo sau khi vẽ) */
+  /* nút Xem cả việc chỉ hiện khi chữ dài quá phần gập (đo sau khi vẽ): việc của trợ lý (hai dòng) và kết quả của một phiếu (ba dòng, B24-UX3B:
+     trước đây cắt cứng 140 ký tự, người dùng không đọc được hết kết quả) */
   function doCat() {
-    [].forEach.call($('vg-tl').querySelectorAll('li[data-tn]'), function (li) {
-      var p = li.querySelector('.vg-viec'), b = li.querySelector('button[aria-expanded]');
+    [].forEach.call(sec.querySelectorAll('li[data-tn]'), function (li) {
+      var p = li.querySelector('[data-cat]'), b = li.querySelector('button[aria-expanded]');
       if (!p || !b) return;
       if (mo[li.dataset.tn]) { b.hidden = false; return; }
       b.hidden = !(p.scrollHeight > p.clientHeight + 1);
@@ -42,7 +42,7 @@
   BV.lam['vg-mo'] = function (b) {
     var li = b.closest('li[data-tn]'), m = !mo[li.dataset.tn];
     if (m) mo[li.dataset.tn] = 1; else delete mo[li.dataset.tn];
-    li.querySelector('.vg-viec').classList.toggle('cat', !m);
+    li.querySelector('[data-cat]').classList.toggle('cat', !m);
     b.setAttribute('aria-expanded', String(m));
     b.textContent = m ? 'Thu gọn' : 'Xem cả việc';
   };
@@ -62,6 +62,7 @@
       li.appendChild(el('b', null, a.ten));
       li.appendChild(el('small', 'phu', a.vai ? 'vai ' + (a.vai_ten || a.vai) : 'việc chung'));
       p = el('p', ['vg-viec', mo[a.ten] ? '' : 'cat'], dung ? 'Đã dừng' : l ? 'Đang làm “' + l + '”' : a.viec && !/^Nhận việc/.test(a.viec) ? a.viec : 'Đang chờ việc');
+      p.dataset.cat = '';
       li.appendChild(p);
       b = BV.nut(mo[a.ten] ? 'Thu gọn' : 'Xem cả việc', 'vg-mo', null, ['nho', 'rong']);
       b.setAttribute('aria-expanded', String(!!mo[a.ten]));
@@ -81,10 +82,18 @@
       cot.querySelector('h2').textContent = c[1] + ' (' + (o.so || 0) + ')';
       cot.classList.toggle('co', (o.so || 0) > 0);
       (o.ds || []).forEach(function (v) {
-        var li = el('li', 'vg-phieu');
-        li.appendChild(el('b', null, v.ten ? String(v.ten) : '(Việc chưa đặt tên)'));
+        var li = el('li', 'vg-phieu'), ten = String(v.ten || ''), kh = c[0] + '|' + ten + '|' + v.luc;
+        li.appendChild(el('b', null, /^[-\s]*$/.test(ten) ? '(Việc chưa đặt tên)' : ten));   // "---" như màn chính (hom-nay.js), không lộ chữ trống
         li.appendChild(el('small', 'phu', (v.ai ? v.ai + ', ' : '') + BV.gio.truoc(v.luc)));
-        if (v.ket_qua) li.appendChild(el('p', 'vg-kq', ngan(v.ket_qua, 140)));
+        if (v.ket_qua) {                                   // kết quả đủ chữ, gập ba dòng; dài hơn thì có Xem cả việc / Thu gọn
+          var kq = el('p', ['vg-kq', mo[kh] ? '' : 'cat'], String(v.ket_qua)), nk = BV.nut(mo[kh] ? 'Thu gọn' : 'Xem cả việc', 'vg-mo', null, 'nho');
+          kq.dataset.cat = '';
+          li.dataset.tn = kh;
+          nk.setAttribute('aria-expanded', String(!!mo[kh]));
+          nk.hidden = true;
+          li.appendChild(kq);
+          li.appendChild(nk);
+        }
         ul.appendChild(li);
       });
       if (!ul.childElementCount) ul.appendChild(el('li', 'rong', c[2]));
