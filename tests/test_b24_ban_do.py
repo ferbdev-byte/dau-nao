@@ -501,6 +501,26 @@ class B24BanDoManChinh(unittest.TestCase):
             kiem(r and t.tinh("location.hash") == '#man=gui' and len(g) == 3, 'thả 3 file vào %s không gửi: %r %r %r' % (chon, r, t.tinh("location.hash"), len(g)))
             self.assertEqual(t.loi, [], 'lỗi JavaScript')
 
+    def test_keo_tha_that_vao_so_sach_van_gui(self):
+        """Review delta B24-DNA 2, PHẢI SỬA 1 (W-255): kéo thả thật của trình duyệt (Input.dispatchDragEvent, có xét dropEffect) vào ô thả
+        của Sổ sách vẫn gửi; nhánh chặn trình duyệt tự mở file của gui.js không được đè ô thả riêng của màn khác. Hôm nay vẫn gửi như cũ."""
+        tep = os.path.join(tempfile.mkdtemp(dir=K.TMP), 'So-quy-thang-12.xlsx')
+        with open(tep, 'wb') as f:
+            f.write(b'x' * 100)
+        t = self.mo('giam', sua=None)
+        for man, o, api in (('so-sach', '[data-o="kt-tha"]', '/api/ke-toan/gui'), ('hom-nay', '[data-o="ban-do"]', '/api/gui')):
+            dat(t, SUA + ";t.lo_drive=null", "{'%s':{ok:true}}" % api)
+            t.tinh("location.hash='#man=%s'" % man)
+            cho(t, 200)
+            x, y = t.tinh("(function(e){e.scrollIntoView({block:'center'});var r=e.getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2]})"
+                          "(document.querySelector('[data-man=\"%s\"] %s'))" % (man, o))
+            d = {'items': [], 'files': [tep], 'dragOperationsMask': 1}
+            for loai in ('dragEnter', 'dragOver', 'drop'):
+                t.gui('Input.dispatchDragEvent', type=loai, x=x, y=y, data=d)
+            cho(t, 400)
+            kiem(len(goi(t, api)) == 1, '%s: kéo thả thật một file không gọi %s: %r' % (man, api, len(goi(t, api))))
+        self.assertEqual(t.loi, [], 'lỗi JavaScript')
+
     def test_chip_may_chu_do_bam_ra_cach_sua(self):
         t = self.mo('giam', sua=SUA + ";t.noi={tt:'mat'}")
         man_gia(t)                  # lượt 3 mục 8: màn chưa có trên nhánh thì chưa có nút; bài này xét đường tới các màn đó
