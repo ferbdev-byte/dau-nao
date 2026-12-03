@@ -1353,9 +1353,11 @@ def su_kien_tram(loai, ban, viec, nhan, luc):
 
 # ---------- Syncthing chỉ chở tin nhắn (B49) ----------
 # .stignore danh sách trắng ở gốc thư mục mỗi bàn, cả máy chủ lẫn Bàn Việc (tram/may_cai.py STIGNORE giữ bản chép, kiểm thử giữ khớp).
-# Mẫu đầu tiên khớp thì thắng: chỉ .json, .md trong _hop-thu được đồng bộ; kenh.json (thẻ máy của kênh LAN) ở lại máy bàn; còn lại bỏ qua hết.
+# Mẫu đầu tiên khớp thì thắng: chỉ .json, .md trong _hop-thu được đồng bộ, thêm gói cập nhật máy chủ đặt (hop_thu.dat_ban_moi: cap-nhat\Tram.exe,
+# phiếu phien-ban.json đã khớp **.json); kenh.json (thẻ máy của kênh LAN) ở lại máy bàn; còn lại bỏ qua hết.
 STIGNORE_BAN = ('// Bàn Việc tự ghi (B49), đừng sửa: thư mục này chỉ đồng bộ tin nhắn hệ thống. File của bạn đi qua Google Drive.\n'
                 '/_hop-thu/kenh.json\n'
+                '!/_hop-thu/cap-nhat/Tram.exe\n'
                 '!/_hop-thu/**.json\n'
                 '!/_hop-thu/**.md\n'
                 '*\n')
