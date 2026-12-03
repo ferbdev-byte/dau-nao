@@ -3,7 +3,8 @@
 
 Mỗi dòng ghi một chức năng hay một chữ hiện ra của giao diện Host ở commit gốc (dòng `# goc`): màn, phần tử (id), hàm, lệnh gửi
 máy chủ, phím tắt, đường /api. Ô phan_tu là dấu nhận: `#id` (`#x-` là tiền tố id do mã ghép), `ten()`, `do:ten` (lệnh /api/act),
-`viec:ten` (yêu cầu /api/tai-lieu), `act:ten` (doAction), `phim:<đoạn mã nguyên văn>`; ô api là đường /api. Bài này kiểm mọi dấu nhận
+`viec:ten` (yêu cầu /api/tai-lieu), `act:ten` (doAction), `phim:<đoạn mã nguyên văn>`, `b24:<ID>` (chức năng của lớp Bàn Việc cũ đã
+chuyển sang trang Bàn Việc mới ở PR B24-7: ID dòng của bảng kê B24, tests/mau-giao-dien/bang-ke.tsv); ô api là đường /api. Bài này kiểm mọi dấu nhận
 còn trong van-phong/src (trừ phần Bàn Việc, đã có bảng kê B24) và mọi đường /api, lệnh còn ở máy chủ.
 Đổi tên hay chuyển chức năng sang chỗ khác thì sửa ô phan_tu của dòng đó; không xoá dòng, không sửa ma, loai, man, chuc_nang của dòng
 gốc (BAM_GOC). Chức năng mới thêm dòng ở cuối. Ô chu chỉ để đối chiếu chữ, không kiểm.
@@ -68,8 +69,17 @@ def ten_ham(nguon):
         re.findall(r'(?<![\w$.])([\w$]+)\s*=\s*(?:async\s*)?(?:function\b|\([^)]*\)\s*=>|[\w$]+\s*=>)', nguon))
 
 
+@functools.lru_cache(maxsize=1)
+def id_b24():
+    with open(os.path.join(GOC, 'tests', 'mau-giao-dien', 'bang-ke.tsv'), encoding='utf-8') as f:
+        return {d.split('\t')[0] for d in f}
+
+
 def con_khong(dau, nguon):
-    """Dấu nhận `dau` còn trong nguồn không. `#x-` (kết bằng gạch) là tiền tố id do mã ghép thêm phần sau."""
+    """Dấu nhận `dau` còn trong nguồn không. `#x-` (kết bằng gạch) là tiền tố id do mã ghép thêm phần sau; `b24:<ID>` còn khi bảng kê B24
+    có dòng đó (bài của dòng do test_b24_bang_ke giữ)."""
+    if dau.startswith('b24:'):
+        return dau[4:] in id_b24()
     if dau.startswith('#'):
         duoi = '' if dau.endswith('-') else r'\\?["\']'
         return re.search(r'id=\\?["\']' + re.escape(dau[1:]) + duoi, nguon) is not None

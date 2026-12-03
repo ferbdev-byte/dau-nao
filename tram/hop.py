@@ -16,7 +16,7 @@ _HONG = [False]      # lần gọi gần nhất hỏng vì Tk (chỗ gọi phân
 
 
 def tieu_de():
-    """Tiêu đề mọi cửa sổ của hộp: không bắt đầu bằng "Bàn Việc" (H-032). Chỉ gọi khi cờ bật."""
+    """Tiêu đề mọi cửa sổ của hộp: không bắt đầu bằng "Bàn Việc" (H-032)."""
     return 'Thông báo của Bàn Việc'
 
 
