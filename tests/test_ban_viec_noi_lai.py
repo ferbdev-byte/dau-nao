@@ -88,9 +88,12 @@ class BanViecNoiLai(unittest.TestCase):
             self.assertNotIn(x, thap, 'THAY_DOI[70] có chữ kỹ thuật hay tên viết cứng: %s' % x)
 
     def test_trang_dung_ra_co_chu_may_chu_dang_khoi_dong_lai(self):
-        # B24-7: Bàn Việc chỉ còn giao diện mới (ban-viec.html); trang điều hành (index.html) không còn lớp Bàn Việc cũ nên không mang chữ này
-        for ten in ('ban-viec.html',):
+        # Chức năng bản 70 (máy chủ khởi động lại, Bàn Việc tự nối lại) nằm ở giao diện mới (ban-viec.html). B24-7 T084 gỡ hẳn lớp 2 (chế độ
+        # Bàn Việc) khỏi trang điều hành, nên index.html KHÔNG còn mang chữ này: còn là lớp cũ quay lại.
+        doc = {}
+        for ten in ('ban-viec.html', 'index.html'):
             with open(os.path.join(HERE, ten), encoding='utf-8') as f:
-                chu = f.read()
-            for c in ('Máy chủ đang khởi động lại', 'Đang nối lại', 'bạn không cần bấm gì'):
-                self.assertIn(c, chu, ten)
+                doc[ten] = f.read()
+        for c in ('Máy chủ đang khởi động lại', 'Đang nối lại', 'bạn không cần bấm gì'):
+            self.assertIn(c, doc['ban-viec.html'], 'ban-viec.html')
+            self.assertNotIn(c, doc['index.html'], 'index.html: lớp Bàn Việc cũ quay lại trang điều hành (B24-7 T084)')
