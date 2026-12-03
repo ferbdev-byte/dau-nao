@@ -39,6 +39,35 @@ def setUpModule():
     getattr(K, 'bat_dau_b24', lambda: None)()
 
 
+# Ca chế độ giảm chuyển động của màn chính dùng chung một trình duyệt (review B24-DNA 2 NÊN SỬA 1: phần B24 sát trần CI); mỗi ca vẫn có máy chủ
+# thử riêng (cổng mới, trang tải lại từ đầu), cỡ màn, chuột và danh sách lỗi đặt lại trước khi tải.
+_CHUNG = {}
+
+
+def tearDownModule():
+    td = _CHUNG.pop('giam', None)
+    if td:
+        td.dong()
+
+
+def trinh_duyet_giam(tc):
+    td = _CHUNG.get('giam')
+    if td is None or td.tt.poll() is not None:
+        td = _CHUNG['giam'] = K.TrinhDuyet('giam', '1366x768')
+    td.doi_co('1366x768')
+    td.gui('Input.dispatchMouseEvent', type='mouseMoved', x=0, y=0)
+    del td.loi[:]
+
+    def roi():          # rời trang trước khi máy chủ thử của ca đóng, để lời hỏi dở của trang cũ không thành lỗi của ca sau
+        try:
+            td.gui('Page.navigate', cho='Page.loadEventFired', url='about:blank')
+        except Exception:
+            _CHUNG.pop('giam', None)
+            td.dong()
+    tc.addCleanup(roi)
+    return td
+
+
 # Đồng hồ giả từ lúc tải trang (review B24-DNA PHẢI SỬA 3): mỗi khung thật đẩy đồng hồ trang thêm 16 ms, performance.now đọc đồng hồ đó.
 # Máy nhanh hay chậm, bản đồ đều thấy 60 khung/giây; thời gian (tự lần lượt, phóng, đếm số) chỉ đi khi bài tua.
 DONG_HO = """(function(){var raf=window.requestAnimationFrame.bind(window),n=performance.now.bind(performance),cu=-1,d=window.__dh={t:n(),thuc:n};
@@ -281,8 +310,11 @@ class B24BanDoManChinh(unittest.TestCase):
         self.assertTrue(K.trinh_duyet(), 'CI thiếu Chrome hay Edge: bài trình duyệt B24 HỎNG, chỉ bỏ qua khi KIEM_GIAO_DIEN=0')
         K.bat_co(self)
         url = K.ban_viec_thu(self, bo='du-man')
-        td = K.TrinhDuyet(che_do, '1366x768')
-        self.addCleanup(td.dong)
+        if che_do == 'giam':
+            td = trinh_duyet_giam(self)
+        else:
+            td = K.TrinhDuyet(che_do, '1366x768')
+            self.addCleanup(td.dong)
         if che_do == 'thuong':
             td.gui('Emulation.setEmulatedMedia', features=[{'name': 'prefers-reduced-motion', 'value': 'no-preference'}])
         td.den(url + hash)
