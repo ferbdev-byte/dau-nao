@@ -127,7 +127,7 @@
     var noi = (t.noi || {}).tt, hg = t.hop_gui, tl = t.tac_nhan || [], ch = t.chung || {};
     var dr = BV.drive(t);   // cùng quy tắc với dòng trạng thái (ui.js): mất máy chủ thì "chưa rõ", không sáng
     // [sáng, chữ nhỏ, lỗi cần sửa]: chip lỗi đỏ, bấm ra Gặp chuyện thì làm gì (cách sửa); chip tốt bấm ra màn của nguồn đó
-    var o = { 'may-chu': [noi === 'noi', noi === 'noi' ? 'đang nối' : noi === 'mat' ? 'mất kết nối · xem cách sửa' : '', noi === 'mat'],
+    var o = { 'may-chu': [noi === 'noi', noi === 'noi' ? 'đang nối' : noi === 'mat' ? 'mất kết nối' + (BV.coMan('gap-chuyen') ? ' · xem cách sửa' : '') : '', noi === 'mat'],
       drive: [dr.sang, dr.chu, !!dr.loi],
       gui: [!!hg && noi !== 'mat', hg ? (hg.so_cho || 0) + ' chờ gửi' : ''], chung: [ch.so_muc > 0, ch.so_muc > 0 ? (ch.so_tep || 0) + ' file' : ''],
       'tro-ly': [tl.length > 0 && t.tro_ly !== false, tl[0] ? String(tl[0].viec || '') : ''] };
@@ -488,7 +488,7 @@
   san.addEventListener('click', function (e) {
     if (e.target.closest && e.target.closest('a')) return;       // bấm thẻ là mở màn của nhóm
     var i = trung(e);
-    if (i >= 0) phong(i); else if (zDen > 0) phong(-1);          // bấm nền thì lùi ra toàn cảnh
+    if (i >= 0 && BV.coMan(st.nhom[i].man)) phong(i); else if (zDen > 0) phong(-1);   // bấm nền thì lùi ra toàn cảnh; màn chưa có thì không đi đâu
   });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && zDen > 0) phong(-1); });
   document.addEventListener('visibilitychange', function () { if (document.hidden) dung(); else chay(); });

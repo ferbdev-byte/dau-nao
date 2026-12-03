@@ -12,6 +12,7 @@ Hợp đồng trang dùng ở đây (van-phong/src/ban-viec): window.BV với ui
 ui.chuKy, bao(chu, loi), hop({tieu, loi}) → Promise đúng/sai, post(đường, thân), canh.p8(dãy, hz), canh.p8Moi(hz), canh.phanMem(tên),
 canh.tt(); các chỗ [data-o="…"] của khung; [data-o3d="tu"] là ô cảnh tủ, svg.du-phong là hình tĩnh.
 """
+import json
 import re
 
 from khung import *  # noqa: F401,F403
@@ -361,12 +362,24 @@ def test_W_187_W_191_khung_cu_doi_moi(t):
     kiem(re.search(r'\d{2}/\d{2}/\d{4}', chu(t, 'ngay') or ''), 'W-191: đầu trang thiếu ngày: %r' % chu(t, 'ngay'))
 
 
+# màn của B24-4/5/6 chưa có trên nhánh này (lượt 3 mục 8: chưa có màn thì chưa hiện nút). Bài nào xét đường tới các màn đó thì dựng màn giả
+# (một khối [data-man] rỗng, như màn thật khai khi gộp) rồi vẽ lại: nút tự hiện, đúng như lúc màn thật vào nhánh.
+MAN_THIEU = ('tro-ly', 'may-nay', 'gap-chuyen', 'van-phong', 'viec-giao', 'so-sach', 'an-giang')
+MAN_GIA = """(function(ds){ds.forEach(function(m){if(document.querySelector('[data-man="'+m+'"]'))return;var s=document.createElement('section');s.dataset.man=m;s.dataset.gia='1';
+  s.hidden=true;s.innerHTML='<h1 tabindex="-1">'+m+'</h1>';document.querySelector('main.giua').appendChild(s)});BV.ui.ve(BV.ui.s)})(%s)"""
+
+
+def man_gia(t, ds=MAN_THIEU):
+    t.tinh(MAN_GIA % json.dumps(list(ds)))
+
+
 def _muc(t):
     return t.tinh("[].map.call(document.querySelectorAll('[data-o=\"moi-man\"] a'),function(a){return a.hidden||a.closest('[hidden]')?'':a.textContent.replace(/\\s+/g,' ').trim()}).filter(Boolean)")
 
 
 def test_W_194_W_198_thanh_ben_ban_ke_toan(t):
     """Bộ đủ màn: bàn kế toán, An Giang được phép."""
+    man_gia(t)
     m = ' | '.join(_muc(t))
     for c in ('Hôm nay', 'Hồ sơ', 'Sổ sách', 'Việc của bàn', 'An Giang', 'Máy này'):
         kiem(c in m, 'bàn kế toán thiếu mục %s: %s' % (c, m))
@@ -377,7 +390,7 @@ def test_W_194_W_198_thanh_ben_ban_ke_toan(t):
     a = t.tinh("""(function(a){return a?{h:a.getAttribute('href'),so:!!a.querySelector('[data-dem="viec-ban"]')}:null})(
       [].find.call(document.querySelectorAll('[data-o=\"moi-man\"] a'),function(a){return /Việc của bàn/.test(a.textContent)}))""")
     kiem(a and a['h'] == '#man=so-sach' and a['so'], 'W-197: Việc của bàn phải mở #man=so-sach và có chỗ hiện số [data-dem="viec-ban"]: %r' % a)
-    if t.tinh("!!document.querySelector('[data-man=\"so-sach\"]')"):
+    if t.tinh("!!document.querySelector('[data-man=\"so-sach\"]:not([data-gia])')"):      # màn thật, không phải màn giả của man_gia
         tai(t)
         so = t.tinh("""fetch('/api/ke-toan',{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
           var n=(j.quy_trinh||[]).filter(function(q){return q.so&&!q.co}).length+(j.ngan_hang&&j.ngan_hang.co?j.ngan_hang.so_cho||0:0);
@@ -387,6 +400,7 @@ def test_W_194_W_198_thanh_ben_ban_ke_toan(t):
 
 def test_W_194_W_198_thanh_ben_ban_van_phong(t):
     """Bộ chưa chuyển, không kế toán: Việc được giao kèm số; không Sổ sách, không Việc của bàn, không An Giang."""
+    man_gia(t)
     m = ' | '.join(_muc(t))
     kiem(re.search(r'Việc được giao\s*\d+', m), 'bàn văn phòng thiếu Việc được giao kèm số: %s' % m)
     for c in ('Sổ sách', 'Việc của bàn', 'An Giang'):
