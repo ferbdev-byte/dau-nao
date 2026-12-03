@@ -174,6 +174,13 @@
   var NHAC = { cho: 'Chờ duyệt quá 3 ngày', ten: 'Chưa đặt tên đúng luật', ngan: 'Nằm ngoài ba ngăn' };
   var MAY_CHU = { noi: ['đang nối', 'tot'], mat: ['mất kết nối', 'loi'] };
   var DRIVE = { chua: 'chưa chuẩn bị', dang: 'đang chuẩn bị', 'chua-thay': 'chưa thấy thư mục bàn', 'san-sang': 'sẵn sàng' };
+  /* một quy tắc Drive cho dòng trạng thái và chip Đầu vào (lượt 3): mất máy chủ thì tin Drive đã cũ, nói "chưa rõ", không sáng */
+  BV.drive = function (t) {
+    var ld = t.lo_drive && DRIVE[t.lo_drive.tt] ? t.lo_drive : null;
+    if ((t.noi || {}).tt === 'mat') return { sang: false, chu: 'chưa rõ' };
+    if (ld) return { sang: ld.tt === 'san-sang', chu: ld.buoc === 'chua-du-ngan' ? 'thư mục bàn chưa đủ ngăn' : DRIVE[ld.tt], loi: ld.tt !== 'san-sang' && ld.tt !== 'dang' };
+    return (t.ho_so || {}).co_drive ? { sang: true, chu: 'máy chủ đã gửi' } : { sang: false, chu: 'chưa có dữ liệu' };
+  };
   var hai = function (n) { return (n < 10 ? '0' : '') + n; };
   var dat = function (o, chu) { var e = $(o); if (e.textContent !== chu) e.textContent = chu; return e; };
   var khoaVe = '';
@@ -206,12 +213,12 @@
     dat('may-chu', 'Máy chủ: ' + mc[0]);
     $('cham-may-chu').className = 'cham ' + mc[1];
     $('may-chu-yen').hidden = noi.tt === 'noi';
-    var dr = ld ? (ld.buoc === 'chua-du-ngan' ? 'thư mục bàn chưa đủ ngăn' : DRIVE[ld.tt]) : hs.co_drive ? 'máy chủ đã gửi' : 'chưa có dữ liệu';
-    dat('drive', 'Drive: ' + dr);
-    $('cham-drive').className = 'cham ' + (ld ? (ld.tt === 'san-sang' ? 'tot' : ld.tt === 'dang' ? '' : 'canh') : hs.co_drive ? 'tot' : '');
+    var dr = BV.drive(t);
+    dat('drive', 'Drive: ' + dr.chu);
+    $('cham-drive').className = 'cham ' + (dr.sang ? 'tot' : dr.loi ? 'canh' : '');
     $('mo-thu-muc').hidden = !(ld && ld.tt === 'san-sang');
     var luc = Number(t.may_chu_luc) || 0, dl = new Date(luc * 1000);
-    dat('may-chu-luc', luc ? 'Máy chủ ghi lúc ' + hai(dl.getHours()) + ':' + hai(dl.getMinutes()) + ' ' +
+    dat('may-chu-luc', luc ? (noi.tt === 'mat' ? 'Máy chủ ghi lần cuối lúc ' : 'Máy chủ ghi lúc ') + hai(dl.getHours()) + ':' + hai(dl.getMinutes()) + ' ' +
       (dl.toDateString() === hom.toDateString() ? 'hôm nay' : hai(dl.getDate()) + '/' + hai(dl.getMonth() + 1)) : '').hidden = !luc;
 
     [].forEach.call(nav.querySelectorAll('a[data-chi]'), function (a) {
