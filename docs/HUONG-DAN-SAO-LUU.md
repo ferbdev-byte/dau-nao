@@ -117,7 +117,7 @@ Thử khôi phục lại mỗi tháng một lần, và sau mỗi lần đổi t�
 - Lỗi sao lưu không làm dừng máy chủ hay việc khác: lượt chạy ở luồng riêng.
 - Lượt 22h trượt (máy tắt lúc đó) thì không chạy bù; quá 26 giờ thì có cảnh báo.
 - Lệnh rclone máy chủ dùng: `copy`, `copyto`, `check`, `cryptcheck`, `lsf`, `lsd`, `listremotes`, và `config create`/`config delete` cho đúng mục đăng nhập của nó. Không lệnh nào xoá dữ liệu.
-- Ngoại lệ duy nhất của "Drive chỉ nhận dữ liệu đã mã hoá": tệp cài `Cai-Ban-Viec.exe` cho link tải Bàn Việc (anh Cường yêu cầu 26/11, `may_chu/tai_ban_viec.py`). Máy chủ `copyto` đúng một tệp lên `saoluu:Tai-Ban-Viec/Cai-Ban-Viec.exe` (thay nội dung, giữ mã tệp), `lsjson --stat --hash` đọc lại mã tệp và SHA-256, khớp sổ tệp cài mới chạy `link` (quyền "ai có link đều xem" trên riêng tệp đó). Từ lần thứ hai tệp đã công khai sẵn, nên lượt nào chép xong mà chưa kiểm khớp thì máy chủ ẩn link (trang, `/tai-ban-viec`) tới khi lượt sau kiểm đạt. Tệp cài không chứa dữ liệu kho hay bí mật; thư mục `Tai-Ban-Viec` không phải thư mục bản rõ của kho nên không làm toà Cloud báo "Bản rõ".
+- Không có ngoại lệ nào của "Drive chỉ nhận dữ liệu đã mã hoá". Ngoại lệ cũ (tệp cài `Cai-Ban-Viec.exe` cho link tải Bàn Việc, 26/11) đã bỏ ở B51 (04/12/2026): máy chủ không tự đặt tệp nào lên Drive, máy mới tải tệp cài thẳng từ máy chủ qua kênh bàn. Tệp máy chủ đã đặt trước đó (`Tai-Ban-Viec/Cai-Ban-Viec.exe`, `Cai-Ban-Viec-thu.exe`) dọn một lần bằng `python cong-cu\don-tep-cai-tren-drive.py` (in danh sách) rồi thêm `--that` (xoá đúng các tệp có mã trong sổ `Nhat-ky\tai-ban-viec*.json`).
 
 ## Bản cũ và khôi phục theo ngày
 
