@@ -17,8 +17,9 @@ MUC = (('bảng xanh SmartScreen', ('More info', 'Run anyway')), ('tường lử
        ('tắt tự chạy', ('Ứng dụng khởi động', 'Tram')), ('lấy mật khẩu', ('mật khẩu tạm',)), ('trợ lý Claude', ('Đăng nhập Claude',)),
        ('đồng bộ', ('Đồng bộ:',)), ('cài lại', ('Muốn cài lại', 'tram.json')))
 # chỗ của giao diện cũ (trang Giấy tờ, thanh bên, thẻ Máy này, thanh nhắc ở đáy) và lời đường về cũ
-CU = ('trang Giấy tờ', 'nam châm', 'thẻ Máy này', 'thanh bên', 'đáy màn hình', 'Kệ giấy tờ', 'Cần lấy giấy gì', 'giao diện cũ', 'nút **Thêm**')
-MOI = ('màn Hôm nay', 'bấm tên bạn ở góc trên bên phải')   # tên chỗ của giao diện mới (van-phong/src/ban-viec/than.html)
+CU = ('trang Giấy tờ', 'nam châm', 'thẻ Máy này', 'thanh bên', 'đáy màn hình', 'Kệ giấy tờ', 'Cần lấy giấy gì', 'giao diện cũ',
+      'màn Hôm nay', 'bấm tên bạn', 'trình đơn')      # hai dòng cuối: chỗ của trang B24 đã gỡ (B45)
+MOI = ('nút Thêm ở góc trên bên phải', 'Bỏ file vào Drive')   # tên chỗ của trang mới (B45, van-phong/src/ban-viec/vo.html)
 
 
 def kiem_tai_lieu(chu, m=None):

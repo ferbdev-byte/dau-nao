@@ -12,11 +12,12 @@
 - **Thân trang:** `vo.html`
 - **JS:**
   1. `ui.js`
-  2. `api.js`
-  3. `vo.js`
-  4. `ban-do/*.js`
-  5. `man/*.js`, xếp theo tên
-  6. Cuối cùng `HM.chay()`
+  2. `chuyen-dong.js` (`HM.cd`: đám hạt, nút tròn có tia, nhịp thở, chấm chạy, gợn, hạt bắn giữa tâm và nút, số đếm. Bản đồ ở đây và trang chính của Bàn Việc, `../ban-viec/man/chinh.js`, cùng dùng; sửa ở đây là đổi cả hai trang)
+  3. `api.js`
+  4. `vo.js`
+  5. `ban-do/*.js`
+  6. `man/*.js`, xếp theo tên
+  7. Cuối cùng `HM.chay()`
 
 Mỗi tệp JS được bọc trong một khối `{ }` riêng, nên hằng của tệp này không đụng tệp khác. Chỉ những gì gắn vào `HM` mới dùng chung được.
 
@@ -43,6 +44,7 @@ HM.dangKy({
   - `api.lam({do: ...})`: gửi lệnh tới `/api/act`, trả `{msg}` hay `{error}` và không ném lỗi.
   - `api.mat()`: cho biết đang mất kết nối hay không.
   - `api.taiKyNang({ten, files})`: tải kỹ năng chung lên `/api/skill` (chỉ file chữ), trả `{msg}` hay `{error}` như `lam`.
+  - `api.ngheTram(f)`: nghe sự kiện trạm tương tác `{loai: 'tram-gui'|'host-gui', ban, viec, nhan, luc}` từ dòng `GET /api/su-kien-tram` (SSE); trả hàm bỏ nghe. Bản đồ dùng nó để nút của nhóm có bàn đó lóe sáng, hạt chạy về đầu não (trạm gửi) hay ra nút (máy chủ gửi) và một dòng chữ ngắn nổi lên rồi mờ. Sự kiện là dữ liệu từ ngoài: sai khuôn thì bỏ, chữ ghi bằng `textContent`. Máy chủ chưa có cổng này thì không có gì xảy ra. `api.baoTram(e)` đưa một sự kiện vào cùng đường đó (bản mô phỏng dùng).
   - `api.goi(url, body)`: POST tới `/api/ask` (hỏi đáp) hay `/api/tai-lieu` (AI tài liệu), trả JSON hay `{error}`, không ném lỗi. Cổng khác bị từ chối ngay ở trang.
 - **`dh`:**
   - `dh.mo(ten, tham)`: mở một màn khác.
@@ -68,6 +70,6 @@ HM.dangKy({
 
 ## Bản mô phỏng
 
-Mở `/host-moi?mo-phong=1` (hay `/#mo-phong` khi app này thành trang chính). `man/mo-phong.js` đặt `HM.moPhong`; khi bật, `api.js` lấy trạng thái từ `HM.moPhong.trang()` theo khuôn `/api/state`, còn `api.lam` trả lời bằng `HM.moPhong.lam()`. Không lệnh nào tới máy chủ, dải "Bản mô phỏng" luôn hiện dưới thanh trên. Cổng gọi máy chủ nào thêm vào `api.js` sau này cũng phải chặn khi `HM.moPhong.bat`.
+Mở `/host-moi?mo-phong=1` (hay `/#mo-phong` khi app này thành trang chính). `man/mo-phong.js` đặt `HM.moPhong`; khi bật, `api.js` lấy trạng thái từ `HM.moPhong.trang()` theo khuôn `/api/state`, còn `api.lam` trả lời bằng `HM.moPhong.lam()`; sự kiện trạm tương tác thì bản mô phỏng tự sinh (ghi rõ "(mô phỏng)") qua `api.baoTram`, không mở dòng sự kiện tới máy chủ. Không lệnh nào tới máy chủ, dải "Bản mô phỏng" luôn hiện dưới thanh trên. Cổng gọi máy chủ nào thêm vào `api.js` sau này cũng phải chặn khi `HM.moPhong.bat`.
 
 Bản đồ mở các màn này theo đúng mã trên. Ví dụ: bấm một bàn thì mở `#/man/ban-lam-viec/<tên bàn>`, bấm một phòng thì mở `#/man/phong-ban/<mã>`.

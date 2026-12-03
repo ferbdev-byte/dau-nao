@@ -34,12 +34,16 @@ MAU = r"""<script>(function(){var loi=[];addEventListener('error',function(e){if
 var T0=Date.now();window.requestAnimationFrame=function(cb){return setTimeout(function(){cb(Date.now()-T0)},16)};window.cancelAnimationFrame=clearTimeout;
 var F=window.fetch;window.fetch=function(u){return F.apply(this,arguments).then(function(r){if(String(u).indexOf('/api/state')<0||!r.ok)return r;      // kho mẫu chưa có vai: thêm hai vai để đồ thị có nhóm, tia
  return r.json().then(function(j){if(!(j.vai||[]).length)j.vai=[{name:'mua-hang',ten:'Mua hàng',skills:['can','bao-gia','so-quy']},{name:'ban-hang',ten:'Bán hàng',skills:['hop-dong','cong-no']}];
+  if((j.staff||[]).length&&!(j.staff[0].agents||[]).length)j.staff[0].agents=[{name:'tro-ly',vai:'mua-hang',active:true}];      // bàn đầu có một trợ lý giữ vai: nhóm đó có bàn để sự kiện trạm tìm tới
   return new Response(JSON.stringify(j),{status:200,headers:{'Content-Type':'application/json'}})})})};
 if(/tat-tay/.test(location.search))try{localStorage.setItem('hm-hieu-ung','tat')}catch(e){}
 addEventListener('load',function(){var kq={tieu:[],vi_tri:[],tia:[]},n=0,$=function(i){return document.getElementById(i)};
  setTimeout(function lay(){var t=document.querySelector('#bd-sao .bd-nut.tieu'),v=document.querySelector('#bd-sao .bd-nut'),a=document.querySelector('#bd-sao .bd-ra');
   kq.tieu.push(t?t.dataset.i:'');kq.tia.push(a?a.getAttribute('transform')||'':'');kq.vi_tri.push(v?v.getAttribute('transform')||'':'');
   if(++n<6){setTimeout(lay,1400);return}
+  var b=((HM.api.trang()||{}).staff||[])[0];      // trạm tương tác (B45): sự kiện đúng khuôn thì nút có dòng chữ nổi, chữ lạ không thành thẻ; sai khuôn hay bàn lạ thì bỏ
+  if(b){HM.api.baoTram({loai:'tram-gui',ban:b.name,viec:'hoi',nhan:'<img src=x onerror=alert(1)>'});HM.api.baoTram({loai:'la',ban:b.name});HM.api.baoTram({loai:'host-gui',ban:'khong-co-ban-nay'});HM.api.baoTram(null);
+   var c=document.querySelectorAll('.bd-su');kq.su=[c.length,c[0]?c[0].textContent:'',c[0]?c[0].children.length:-1]}
   kq.cd=($('hm-chinh')||{}).dataset.chuyenDong||'';kq.muc=($('hm-chinh')||{}).dataset.muc||'';kq.loi_vo=$('hm-loi').textContent;kq.hu=!$('bd-hu').hidden;kq.chip=$('bd-hu-nut').textContent;kq.so_ra=document.querySelectorAll('#bd-sao .bd-ra').length;kq.loi=loi;
   var p=document.createElement('pre');p.id='__ket-qua';p.textContent=JSON.stringify(kq);document.body.appendChild(p)},1000)})})();</script>"""
 
@@ -100,6 +104,9 @@ class HostMoiTrinhDuyet(unittest.TestCase):
         self.assertGreaterEqual(len(set(kq['tia'])), 3, kq)                         # tia thở: dài ngắn theo nhịp riêng
         self.assertEqual(kq['loi_vo'], '', kq)                                     # máy chậm hay ít nhân (CI 2 nhân bắt đầu bậc 1) không phải lỗi
         self.assertNotEqual(kq['chip'], 'Hiệu ứng: tắt', kq)
+        if 'su' in kq:                                                              # kho mẫu có bàn: một dòng chữ nổi cho sự kiện đúng khuôn, chữ của sự kiện là chữ thường
+            self.assertEqual((kq['su'][0], kq['su'][2]), (1, 0), kq)
+            self.assertIn('<img', kq['su'][1], kq)
 
     def test_windows_bot_chuyen_dong_van_chay(self):
         """B38-6: máy chủ của anh tắt Hiệu ứng hoạt ảnh của Windows mà trang vẫn chạy, không cần bấm gì; chip "Hiệu ứng" hiện để tắt."""
@@ -114,6 +121,7 @@ class HostMoiTrinhDuyet(unittest.TestCase):
         kq = self.mo(['--force-prefers-reduced-motion'], mau=True, tham='?tat-tay=1')
         self.assertEqual((kq['cd'], kq['hu'], kq['chip']), ('dung', True, 'Hiệu ứng: tắt'), kq)
         self.assertEqual(len(set(kq['tieu'])), 1, kq)
+        self.assertEqual(kq.get('su', [0])[0], 0, kq)                               # đã tắt hiệu ứng: sự kiện trạm không vẽ chữ nổi
 
 
 class HostMoiMa(unittest.TestCase):
@@ -144,6 +152,10 @@ class HostMoiMa(unittest.TestCase):
             self.assertNotIn(x, m)
         for x in ('visibilitychange', 'document.hidden', 'HM.botCD.matches', 'offsetParent', 'document.hasFocus', 't-BD.batDau>=3000', 't-BD.doTu>=5000', 't-BD.doiLuc>=60000', 'hm-hieu-ung'):
             self.assertIn(x, m)
+        self.assertNotIn('EventSource', m)                                        # dòng sự kiện trạm mở ở api.js; bản đồ chỉ nghe qua api.ngheTram
+        a = self.doc('api.js')
+        self.assertEqual(a.count("new EventSource('/api/su-kien-tram')"), 1)       # địa chỉ cố định, một dòng nối
+        self.assertIn('HM.moPhong&&HM.moPhong.bat)){dong=new EventSource', a)       # bản mô phỏng không nối tới máy chủ
         self.assertNotIn("HM.baoLoi('máy vẽ", m)                                  # máy chậm không phải lỗi: chip "Hiệu ứng: nhẹ", không dải lỗi
 
     def test_ha_bac_tung_buoc(self):

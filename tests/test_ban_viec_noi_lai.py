@@ -94,6 +94,10 @@ class BanViecNoiLai(unittest.TestCase):
         for ten in ('ban-viec.html', 'index.html'):
             with open(os.path.join(HERE, ten), encoding='utf-8') as f:
                 doc[ten] = f.read()
-        for c in ('Máy chủ đang khởi động lại', 'Đang nối lại', 'bạn không cần bấm gì'):
+        # B45: trang viết lại nói bằng lời thường, không nhắc "máy chủ": lúc vắng tạm (vang.tt == 'tam') chip trên cùng ghi "Đang kết nối lại…",
+        # trang chính và màn Máy này dặn "em tự nối lại"; quá 30 phút mới có một dòng nhờ báo người điều hành. Không còn băng đỏ.
+        for c in ("(t.vang||{}).tt!=='tam'", 'Đang kết nối lại…', 'em tự nối lại', 'Chưa kết nối lại được hơn 30 phút rồi'):
             self.assertIn(c, doc['ban-viec.html'], 'ban-viec.html')
+        for c in ('Máy chủ đang khởi động lại', 'Đang nối lại', 'bạn không cần bấm gì', 'Đang kết nối lại…', 'em tự nối lại'):
             self.assertNotIn(c, doc['index.html'], 'index.html: lớp Bàn Việc cũ quay lại trang điều hành (B24-7 T084)')
+        self.assertNotIn('Máy chủ đang khởi động lại', doc['ban-viec.html'], 'trang Bàn Việc không dùng chữ "máy chủ" (README của src/ban-viec)')

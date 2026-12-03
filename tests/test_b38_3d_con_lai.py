@@ -125,7 +125,7 @@ class NguonNhomD(unittest.TestCase):
     def test_api_chan_khi_mo_phong(self):
         with open(os.path.join(HERE, 'src', 'host-moi', 'api.js'), encoding='utf-8') as f:
             api = f.read()
-        self.assertEqual(api.count('HM.moPhong&&HM.moPhong.bat'), api.count('fetch('), api)   # mỗi chỗ gọi máy chủ đều có nhánh mô phỏng
+        self.assertEqual(api.count('HM.moPhong&&HM.moPhong.bat'), api.count('fetch(') + api.count('new EventSource('), api)   # mỗi chỗ gọi máy chủ (kể cả dòng sự kiện trạm, B45) đều có nhánh mô phỏng
 
 
 if __name__ == '__main__':

@@ -5,8 +5,9 @@ Làm như GiaoDien.ban_viec của tests/test_giao_dien.py: thư mục làm việ
 127.0.0.1, một phiên đã đăng nhập bằng mật khẩu mẫu. Không chạy BanViec.exe, không đọc Syncthing, Startup hay Desktop của máy, không trỏ
 vào kho thật: mọi thứ nằm trong --goc, APPDATA và LOCALAPPDATA trỏ vào đó.
 
-  python ban_viec_tam.py --goc <thư mục tạm> [--lon] [--khoa]
+  python ban_viec_tam.py --goc <thư mục tạm> [--lon] [--khoa] [--cong <số>]
     --lon  bộ hộp thư lớn của FR-033 CHK021: 5.000 phiếu viec-xong, 200 dang-lam, 50 viec-moi; bảng Drive 4.000 file; 20 hồ sơ × 200 file.
+    --cong cổng cố định ở 127.0.0.1 (bản xem thử cho người duyệt); không nêu thì cổng ngẫu nhiên.
     --khoa chưa đăng nhập: trang dừng ở màn khoá. Từ B24-7 mọi bàn dùng một trang (ban-viec.html), không còn cờ chọn giao diện.
 
 In một dòng JSON {url, bo} khi sẵn sàng. Mỗi dòng "cpu" vào stdin thì in {"cpu": giây CPU của tiến trình này}. Đóng stdin là thoát.
@@ -71,6 +72,7 @@ def main():
     ap.add_argument('--goc', required=True)
     ap.add_argument('--lon', action='store_true')
     ap.add_argument('--khoa', action='store_true', help='chưa đăng nhập: trang dừng ở màn khoá')
+    ap.add_argument('--cong', type=int, default=0, help='cổng cố định ở 127.0.0.1; 0 là cổng ngẫu nhiên')
     a = ap.parse_args()
     goc = os.path.abspath(a.goc)
     if os.path.normcase(goc).startswith(os.path.normcase('C:\\Kho')) or os.path.normcase(goc).startswith(os.path.normcase(GOC)):
@@ -116,7 +118,7 @@ def main():
         sys.exit('không đăng nhập được bằng mật khẩu mẫu: ' + loi)
     if not a.khoa:
         giao_dien.H._ma_phien = lambda h: ma     # trình duyệt đo không mang cookie: coi mọi yêu cầu là của phiên này
-    sv = giao_dien.Sv(('127.0.0.1', 0), giao_dien.H)
+    sv = giao_dien.Sv(('127.0.0.1', a.cong), giao_dien.H)
     threading.Thread(target=sv.serve_forever, daemon=True).start()
     print(json.dumps({'url': 'http://127.0.0.1:%d/' % sv.server_address[1], 'bo': bo}, ensure_ascii=False), flush=True)
     for dong in sys.stdin:

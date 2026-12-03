@@ -79,7 +79,7 @@ def id_b24():
 
 def con_khong(dau, nguon):
     """Dấu nhận `dau` còn trong nguồn không. `#x-` (kết bằng gạch) là tiền tố id do mã ghép thêm phần sau; `b24:<ID>` còn khi bảng kê B24
-    có dòng đó (bài của dòng do test_b24_bang_ke giữ)."""
+    có dòng đó (bảng kê B24 đứng yên từ B45: trang Bàn Việc viết lại, không còn bài giữ từng dòng)."""
     if dau.startswith('b24:'):
         return dau[4:] in id_b24()
     if dau.startswith('#'):

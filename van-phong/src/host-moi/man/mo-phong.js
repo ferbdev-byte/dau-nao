@@ -33,14 +33,18 @@
     u.agents[0].viec=u.doing?ds.find(t=>t.state==='dang-lam').title:'Đang chờ việc'});
     M.watch=M.staff.filter(u=>!u.devices[0].connected).map(u=>({muc:'vua',ma:'mp-'+u.name,text:'(mô phỏng) Máy của '+u.name+' đang ngoại tuyến.',goi_y:'Đây là số liệu ví dụ.',do:null,nut:'',ai:''}))}
   /* mỗi lượt hỏi (2 giây) nhích công ty mẫu một chút: hồ sơ về kho, việc chuyển bước */
-  let lanCuoi=T0;
+  let lanCuoi=T0,traLoi='';const TRAM=[['hoi','hỏi trợ lý'],['tim','tìm tài liệu'],['drive','mở Drive'],['phan-hoi','báo chưa đúng'],['ky-nang','cài kỹ năng']];
   function nhich(){const t=now();if(t-lanCuoi<5)return;lanCuoi=t;
     const r=Math.random(),u=ngau(M.staff);
     if(r<.35){M.kho.files++;M.kho.today++;M.muc_luc.tong++;u.files++;u.today++;u.last=t;su('file_new','Hồ sơ mới từ '+u.name+' vào kho',{staff:u.name})}
     else if(r<.55)giao(u,ngau(VIEC));
     else{const v=M.tasks.find(x=>x.state==='dang-lam')||M.tasks.find(x=>x.state==='cho');
       if(v){v.state=v.state==='cho'?'dang-lam':'xong';v.updated=t;if(v.state==='xong')v.ket_qua='Đã làm xong (kết quả mẫu).';su('task',v.staff+(v.state==='xong'?' làm xong “':' nhận “')+v.title+'”',{staff:v.staff})}}
-    if(M.tasks.length>40)M.tasks.splice(0,M.tasks.length-40);dem()}
+    if(M.tasks.length>40)M.tasks.splice(0,M.tasks.length-40);dem();
+    /* trạm tương tác (mô phỏng): một bàn đang nối vừa hỏi, tìm, mở Drive...; lượt kế thì máy chủ trả lời bàn đó */
+    const b=ngau(M.staff.filter(x=>x.devices[0].connected)),tv=ngau(TRAM);
+    if(b)HM.api.baoTram(traLoi?{loai:'host-gui',ban:traLoi,viec:'tra-loi',nhan:'(mô phỏng) nhận câu trả lời',luc:t}:{loai:'tram-gui',ban:b.name,viec:tv[0],nhan:'(mô phỏng) '+tv[1],luc:t});
+    traLoi=traLoi||!b?'':b.name}
   /* lệnh: các lệnh thật không tới máy chủ; trả lời ghi rõ là mô phỏng */
   function lam(b){b=b||{};const d=String(b.do||''),u=M.staff.find(x=>x.name===b.staff);
     if(d==='mp_giao_ban'){M.staff.forEach(x=>su('standup',x.name+' báo việc trong ngày',{staff:x.name}));return{msg:'Bản mô phỏng: đã họp giao ban, mỗi bàn báo một dòng.'}}

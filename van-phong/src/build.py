@@ -68,38 +68,37 @@ def build():
     return SHELL + page + "</body></html>\n"
 
 
-OUT_B24 = SRC.parent / "ban-viec.html"      # trang Bàn Việc (giao diện mới B24, mọi bàn): tram/giao_dien.py phục vụ, tram/dong_goi.py đóng vào BanViec.exe
-B24 = ("canh.js", "hop.js", "ui.js")
+OUT_B24 = SRC.parent / "ban-viec.html"      # trang Bàn Việc (mọi bàn): tram/giao_dien.py phục vụ, tram/dong_goi.py đóng vào BanViec.exe
 
 
 def build_b24():
-    """Giao diện mới của Bàn Việc từ ban-viec/: css/dna.css (DNA chung với máy chủ, B38), kieu.css, man/*.css (kiểu riêng của từng màn, xếp
-    theo tên), than.html, canh.js, hop.js, ui.js (tệp nào chưa có thì bỏ qua), rồi mọi man/*.js xếp theo tên. Không phông từ mạng; three.js theo
-    tuyến /three.min.js, chỉ khi có cảnh 3D (canh.js). Dấu ban-viec-giao-dien cho máy chủ Bàn Việc."""
+    """Trang Bàn Việc (B45) từ ban-viec/, viết trên nền app Host mới: css/dna.css, host-moi/vo.css (vỏ và khối dùng chung), host-moi/ban-do/ban-do.css
+    (nền lưới, nút tròn, thẻ bên của bản đồ), ban-viec/vo.css, man/*.css; thân ban-viec/vo.html; JS host-moi/ui.js (HM.ui dùng chung),
+    host-moi/chuyen-dong.js (HM.cd: bộ vẽ và chuyển động của bản đồ, một bản cho cả hai trang), ban-viec/api.js, ban-viec/vo.js, man/*.js xếp theo tên (mỗi tệp một
+    khối { } riêng, chỉ dùng chung qua HM), cuối cùng HM.chay(). Không phông, không thư viện, không cảnh 3D. Dấu ban-viec-giao-dien cho máy chủ
+    Bàn Việc (tram/giao_dien.py)."""
     d = SRC / "ban-viec"
-    co = lambda t: (d / t).is_file()  # noqa: E731
-    js = [read("ban-viec/" + t) for t in B24 if co(t)] + [read("ban-viec/man/" + p.name) for p in sorted((d / "man").glob("*.js"))]
-    css = (read("css/dna.css") + (read("ban-viec/kieu.css") if co("kieu.css") else "")
-           + "".join(read("ban-viec/man/" + p.name) for p in sorted((d / "man").glob("*.css"))))
+    man = lambda duoi: [read("ban-viec/man/" + p.name) for p in sorted((d / "man").glob("*" + duoi))]  # noqa: E731
+    css = read("css/dna.css") + read("host-moi/vo.css") + read("host-moi/ban-do/ban-do.css") + read("ban-viec/vo.css") + "".join(man(".css"))
+    js = [read("host-moi/ui.js"), read("host-moi/chuyen-dong.js"), read("ban-viec/api.js"), read("ban-viec/vo.js")] + man(".js")
     return ('<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
-            '<meta name="ban-viec-giao-dien" content="2"><title>Bàn Việc</title>\n'
-            "<style>\n" + css + "</style></head><body>\n"
-            + (read("ban-viec/than.html") if co("than.html") else "")
-            + ('<script src="/three.min.js"></script>\n' if co("canh.js") else "")
-            + "".join("<script>\n" + j + "</script>\n" for j in js) + "</body></html>\n")
+            '<meta name="color-scheme" content="dark"><meta name="ban-viec-giao-dien" content="3"><title>Bàn Việc</title>\n'
+            "<style>\n[hidden]{display:none!important}\n" + css + "</style></head><body>\n"
+            + read("ban-viec/vo.html") + "<script>\n" + "".join("{\n" + j + "}\n" for j in js) + "HM.chay();\n</script>\n</body></html>\n")
 
 
 OUT_HM = SRC.parent / "host-moi.html"    # app Host mới (B38-3): viết từ đầu trong src/host-moi/, máy chủ phục vụ ở /host-moi; đủ bảng kê thì thay index.html
 
 
 def build_host_moi():
-    """App Host mới từ host-moi/: css/dna.css, vo.css, ban-do/*.css, man/*.css; thân vo.html; JS ui.js, api.js, vo.js, ban-do/*.js, man/*.js
+    """App Host mới từ host-moi/: css/dna.css, vo.css, ban-do/*.css, man/*.css; thân vo.html; JS ui.js, chuyen-dong.js (HM.cd, dùng chung
+    với trang Bàn Việc), api.js, vo.js, ban-do/*.js, man/*.js
     (mỗi tệp một khối { } riêng, chỉ dùng chung qua HM), cuối cùng HM.chay(). Hợp đồng màn: host-moi/README.md."""
     d = SRC / "host-moi"
     ds = lambda thu, duoi: sorted((d / thu).glob("*" + duoi)) if (d / thu).is_dir() else []  # noqa: E731
     tep = lambda p: p.read_text(encoding="utf-8").replace(chr(13) + chr(10), chr(10))  # noqa: E731
     css = read("css/dna.css") + read("host-moi/vo.css") + "".join(tep(p) for p in ds("ban-do", ".css") + ds("man", ".css"))
-    js = [read("host-moi/" + t) for t in ("ui.js", "api.js", "vo.js")] + [tep(p) for p in ds("ban-do", ".js") + ds("man", ".js")]
+    js = [read("host-moi/" + t) for t in ("ui.js", "chuyen-dong.js", "api.js", "vo.js")] + [tep(p) for p in ds("ban-do", ".js") + ds("man", ".js")]
     return ('<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">'
             '<meta name="color-scheme" content="dark"><title>Bản đồ công ty</title>\n<style>\n[hidden]{display:none!important}\n' + css + "</style></head><body>\n"
             + read("host-moi/vo.html") + "<script>\n" + "".join("{\n" + j + "}\n" for j in js) + "HM.chay();\n</script>\n</body></html>\n")
