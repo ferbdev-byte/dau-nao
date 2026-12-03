@@ -845,7 +845,7 @@ button.nguoi{border:0;background:transparent;border-radius:var(--bo);min-height:
 .vg-hai{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:var(--k4);align-items:start}
 @media (max-width:980px){.vg-hai{grid-template-columns:1fr}}
 .vg-duong{display:grid;gap:var(--k4);align-content:start}
-.vg-cot>h2{font:600 13px/1.4 var(--dna-mono);letter-spacing:.06em;color:var(--dna-chu2);margin:0 0 var(--k2)}
+.vg-cot>h2{font:600 14px/1.4 var(--dna-mono);letter-spacing:.06em;color:var(--dna-chu2);margin:0 0 var(--k2)}
 .vg-ds{padding:0;list-style:none;display:grid;gap:var(--k2)}
 .vg-phieu{padding:0;border-radius:var(--bo);border:1px solid var(--dna-vien);background:var(--dna-nen2);overflow-wrap:anywhere;cursor:pointer}
 .vg-phieu:hover{border-color:var(--dna-vien2)}
@@ -913,7 +913,6 @@ button.nguoi{border:0;background:transparent;border-radius:var(--bo);min-height:
         <section class="noi bang-nguoi" id="bv-bang-nguoi" data-o="bang-nguoi" aria-label="Tài khoản và máy này">
           <div class="muc"><button type="button" data-lam="nd-may">Máy này</button><small>Kết nối máy chủ, trợ lý, nhật ký, góp ý, có gì mới.</small></div>
           <div class="muc"><button type="button" data-lam="may-dang-xuat">Đăng xuất</button><small>Về màn đăng nhập. Bàn Việc vẫn chạy, file vẫn đồng bộ.</small></div>
-          <div class="muc"><button type="button" class="nguy" data-lam="may-thoat">Thoát Bàn Việc</button><small>Tắt Bàn Việc trên máy này cho tới khi mở lại.</small></div>
           <nav class="moi-man" id="bv-moi-man" data-o="moi-man" aria-label="Tài khoản và công cụ">
             <a href="#man=hom-nay" data-den="hom-nay" data-chinh>Hôm nay</a>
             <a href="#man=ho-so" data-den="ho-so" data-chinh>Giấy tờ của tôi</a>
@@ -931,6 +930,7 @@ button.nguoi{border:0;background:transparent;border-radius:var(--bo);min-height:
             <a href="#man=kho" data-den="kho">Tài liệu đã duyệt</a>
             <a href="#man=gui" data-den="gui">Gửi file lên máy chủ</a>
           </nav>
+          <div class="muc"><button type="button" class="nguy" data-lam="may-thoat">Thoát Bàn Việc</button><small>Tắt Bàn Việc trên máy này cho tới khi mở lại.</small></div>
         </section>
       </div>
     </div>
@@ -1598,6 +1598,7 @@ button.nguoi{border:0;background:transparent;border-radius:var(--bo);min-height:
      quyền data-chi) và cùng dấu mục đang mở với danh sách màn. "Bản đồ của bàn" là một cách xem của Hôm nay: mở Hôm nay rồi cuộn tới bản đồ. */
   var ben = $('ben'), LOI = '[data-o="moi-man"] a[data-den],[data-o="ben"] a[data-den]';
   var manDang = '', cuonBd = false;
+  var CHA = { gui: 'hom-nay', 'de-file': 'gap-chuyen' };   // màn không có mục ở cột lối đi thì sáng mục chứa nó: ô thả ở Hôm nay, Để file ở đâu thuộc Trợ giúp
   function mo(ten, doiTieuDiem) {
     var khoa = goc.dataset.khoa !== undefined;      // chưa đăng nhập: chỉ có màn khoá; đã vào thì không mở được màn khoá
     ten = khoa ? 'khoa' : ten || manTrenDuong();
@@ -1611,7 +1612,7 @@ button.nguoi{border:0;background:transparent;border-radius:var(--bo);min-height:
     ten = sec.dataset.man;
     [].forEach.call(document.querySelectorAll('[data-man]'), function (m) { if (m.dataset.man !== 'tro-ly') m.hidden = m !== sec; });
     [].forEach.call(document.querySelectorAll(LOI), function (a) {
-      if (a.dataset.den === (banDo ? 'ban-do' : ten) && !a.hidden) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+      if (a.dataset.den === (banDo ? 'ban-do' : CHA[ten] && ben.contains(a) ? CHA[ten] : ten) && !a.hidden) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
     });
     var h = [].find.call(sec.querySelectorAll('h1'), function (x) { return !x.closest('[hidden]'); });
     $('ten-man').textContent = h ? h.textContent : '';
@@ -4493,7 +4494,7 @@ button.nguoi{border:0;background:transparent;border-radius:var(--bo);min-height:
     var tl = t.tac_nhan || [], tn = tl[0];
     if (tn) {
       var v = String(tn.viec || '').trim();
-      tlDs.push(dongViec('tro-ly', el('b', null, tl.length === 1 ? 'Trợ lý của bàn' : 'Trợ lý ' + tn.ten),
+      tlDs.push(dongViec('tro-ly', el('b', null, BV.tenTl ? BV.tenTl(t, tn.ten) : 'Trợ lý của bàn'),
         BV.tlDung && BV.tlDung(t) ? 'đã dừng' : !v ? 'Đang chờ việc' : /^[-\s]+$/.test(v) ? '(Việc chưa đặt tên)' : v, lien('Xem việc', 'tro-ly')));
       tlDs[tlDs.length - 1].classList.add('giup');
     }

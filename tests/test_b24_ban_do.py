@@ -897,6 +897,11 @@ class B24BanDoLuot3(unittest.TestCase):
         cho(t, 200)
         r = json.loads(t.tinh(DO))
         kiem(r['cuon'] == 0 and r['dau'] == 0, 'về Hôm nay mà thanh trên còn trượt: %r' % r)
+        for man, muc in (('gui', 'hom-nay'), ('de-file', 'gap-chuyen')):   # màn không có mục riêng thì sáng mục chứa nó
+            t.tinh("location.hash='#man=%s'" % man)
+            cho(t, 100)
+            sang = t.tinh("(document.querySelector('[data-o=\"ben\"] a[aria-current]')||{}).dataset.den")
+            kiem(not t.tinh("document.querySelector('[data-man=\"%s\"]')" % man) or sang == muc, 'màn %s sáng mục %r ở cột lối đi, cần %s' % (man, sang, muc))
         kiem(not t.tinh("!!document.querySelector('[data-o=\"ben\"] [data-dem^=\"viec\"]')"), 'mục ở cột lối đi mang số riêng, khác chip việc cần xử lý')
         self.assertEqual(t.loi, [], 'lỗi JavaScript')
 

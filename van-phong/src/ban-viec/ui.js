@@ -94,6 +94,7 @@
      quyền data-chi) và cùng dấu mục đang mở với danh sách màn. "Bản đồ của bàn" là một cách xem của Hôm nay: mở Hôm nay rồi cuộn tới bản đồ. */
   var ben = $('ben'), LOI = '[data-o="moi-man"] a[data-den],[data-o="ben"] a[data-den]';
   var manDang = '', cuonBd = false;
+  var CHA = { gui: 'hom-nay', 'de-file': 'gap-chuyen' };   // màn không có mục ở cột lối đi thì sáng mục chứa nó: ô thả ở Hôm nay, Để file ở đâu thuộc Trợ giúp
   function mo(ten, doiTieuDiem) {
     var khoa = goc.dataset.khoa !== undefined;      // chưa đăng nhập: chỉ có màn khoá; đã vào thì không mở được màn khoá
     ten = khoa ? 'khoa' : ten || manTrenDuong();
@@ -107,7 +108,7 @@
     ten = sec.dataset.man;
     [].forEach.call(document.querySelectorAll('[data-man]'), function (m) { if (m.dataset.man !== 'tro-ly') m.hidden = m !== sec; });
     [].forEach.call(document.querySelectorAll(LOI), function (a) {
-      if (a.dataset.den === (banDo ? 'ban-do' : ten) && !a.hidden) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+      if (a.dataset.den === (banDo ? 'ban-do' : CHA[ten] && ben.contains(a) ? CHA[ten] : ten) && !a.hidden) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
     });
     var h = [].find.call(sec.querySelectorAll('h1'), function (x) { return !x.closest('[hidden]'); });
     $('ten-man').textContent = h ? h.textContent : '';

@@ -237,7 +237,7 @@ def test_W_067_W_071_can_lam_phu(t):
             cho(t, 50)
         kiem(bao(t) == 'Đã lấy về: BaoGia_KhachC_2026-11-01.pdf', 'W-070: vòng hỏi của Lấy về chưa xong: %r' % bao(t))
         dat(t, "t.ho_so=Object.assign(HO,{nhac:[],ke:[]});t.tac_nhan=[{ten:'claude-1',viec:''},{ten:'claude-2',viec:'Soạn báo giá'}]")
-        co_trong(chu_o(t, '[data-o="can-lam"]') or '', 'Trợ lý claude-1')
+        co_trong(chu_o(t, '[data-o="can-lam"]') or '', 'Trợ lý 1')   # BV.tenTl: số thứ tự, không tên máy
         dat(t, "t.ho_so=Object.assign(HO,{nhac:[],ke:[]});t.tac_nhan=[]")
         co_trong(chu_o(t, '[data-o="can-lam"]') or '', 'Không có lời nhắc nào từ máy chủ.')
     finally:
