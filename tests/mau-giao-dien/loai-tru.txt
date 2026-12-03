@@ -269,3 +269,8 @@ px) translate(	giá trị CSS transform, không hiện ra	B24-5
 =Tram Bao Long Scrap.cmd	tên tệp mục khởi động cùng Windows, giữ nguyên để máy cài cũ vẫn khớp (FR-022 ngoại lệ, FR-031); không hiện trên trang	B24-7
 =Bảo Long Scrap	tên mặc định của van_phong_trong (tram/giao_dien.py) khi chưa đọc được bản trạng thái chung; có từ trước B24 (FR-021), trang lấy tên từ org	B24-7
 =Công Ty Bảo Long Scrap	tên mặc định của van_phong_trong (tram/giao_dien.py) khi chưa đọc được bản trạng thái chung; có từ trước B24 (FR-021)	B24-7
+tệp: Cai-Ban-Viec.exe. Chỉ cần tệp đó	tờ gửi kèm tệp cài (H-093, tram/goi/HUONG-DAN.txt): tên tệp người điều hành gửi, nhân viên thấy đúng tên này trong thư mục tải về	B24-7
+bấm đúp Cai-Ban-Viec.exe cũng được	tờ gửi kèm tệp cài (H-093, tram/goi/HUONG-DAN.txt): tên tệp người điều hành gửi, nhân viên thấy đúng tên này trong thư mục tải về	B24-7
+=1. Bấm đúp Cai-Ban-Viec.exe	tờ gửi kèm tệp cài (H-093, tram/goi/HUONG-DAN.txt): tên tệp người điều hành gửi, nhân viên thấy đúng tên này trong thư mục tải về	B24-7
+tường lửa cho Syncthing (phần đồng bộ đi kèm Bàn Việc)	tờ gửi kèm tệp cài (H-093): hộp tường lửa do Windows vẽ ghi tên Syncthing (FR-031), tờ gọi đúng tên để nhân viên nhận ra	B24-7
+xoá file %LOCALAPPDATA%\BanViec\tram.json, rồi bấm đúp lối tắt Bàn Việc (máy cài kiểu cũ: bấm đúp BanViec.exe)	tờ gửi kèm tệp cài (H-093): cài lại là xoá đúng tệp cấu hình này; máy cài kiểu cũ không có lối tắt, mở bằng tên chương trình (FR-017)	B24-7
