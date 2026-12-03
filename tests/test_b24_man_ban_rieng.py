@@ -357,6 +357,30 @@ def test_W_269_W_272_an_giang(t):
         bo(t)
 
 
+def test_W_269_csv_khong_cong_thuc(t):
+    """Review B24-5 PHẢI SỬA 2 (an-giang.js, hàm csv): ô bắt đầu bằng = + - @ thêm dấu ' ở đầu để Excel không chạy thành công thức; dấu " nhân đôi.
+    Đọc chữ của tệp CSV qua Blob (thay tạm URL.createObjectURL), không tải tệp."""
+    A = '[data-man="an-giang"]'
+    try:
+        _ag_mo(t)
+        ma = t.tinh("document.querySelector('[data-man=\"an-giang\"] svg path[data-ag-ma]').dataset.agMa")
+        tt = json.dumps({ma: {'ghi': '=1+1', 'dt': '+84 912', 'hen': '-1', 'ai': '@Bình "Bé"'}})
+        mau(t, CHUNG + "t.an_giang=Object.assign({},AGT,{tt:%s});" % tt, "'/api/an-giang/sua':{ok:true}")
+        go(t, A + ' input[type=search]', '')
+        bam(t, 'Tất cả', A + ' [aria-label="Lọc theo trạng thái"]', dung=False)
+        csv = t.tinh("""new Promise(function(r){var u=URL.createObjectURL,c=HTMLAnchorElement.prototype.click;
+          URL.createObjectURL=function(b){URL.createObjectURL=u;b.text().then(r);return u.call(URL,b)};
+          HTMLAnchorElement.prototype.click=function(){HTMLAnchorElement.prototype.click=c};
+          document.querySelector('[data-man="an-giang"] [data-ag-csv]').click();setTimeout(function(){r(null)},1500)})""")
+        kiem(csv, 'Xuất CSV không tạo tệp')
+        for o in ('"\'=1+1"', '"\'+84 912"', '"\'-1"', '"\'@Bình ""Bé"""'):
+            kiem(o in csv, 'CSV thiếu ô đã chặn công thức %s' % o)
+        for o in ('"=1+1"', '"+84 912"', '"-1"', '"@Bình'):
+            kiem(o not in csv, 'CSV còn ô thành công thức khi mở bằng Excel: %s' % o)
+    finally:
+        bo(t)
+
+
 def test_W_273_W_276_xa(t):
     """W-273 thẻ xã; W-274 sửa và Lưu (/api/an-giang/sua); W-275 chỉ xem; W-276 Ai vừa sửa gì."""
     A = '[data-man="an-giang"]'
@@ -907,7 +931,7 @@ _DK = [
     ('W-256..W-261', test_W_256_W_261_giai_trinh, THUONG), ('W-262..W-264', test_W_262_W_264_quy_trinh, THUONG),
     ('W-015', test_W_015_W_244_W_247_chia_se, THUONG), ('W-244..W-247', test_W_015_W_244_W_247_chia_se, THUONG),
     ('W-265..W-268', test_W_265_W_268_viec_giao, THUONG),
-    ('W-269..W-272', test_W_269_W_272_an_giang, THUONG), ('W-273..W-276', test_W_273_W_276_xa, THUONG),
+    ('W-269..W-272', test_W_269_W_272_an_giang, THUONG), ('W-269..W-272', test_W_269_csv_khong_cong_thuc, THUONG), ('W-273..W-276', test_W_273_W_276_xa, THUONG),
     ('W-346', test_W_346_duyet_tai_lieu, THUONG), ('W-350', test_W_350_tu_dang_ky, BA),
     ('W-199', test_W_199_W_233_W_321_vp_chung, BA), ('W-233', test_W_199_W_233_W_321_vp_chung, BA), ('W-321', test_W_199_W_233_W_321_vp_chung, BA),
     ('W-315', test_W_315_W_317_W_320_vp_chon, BA), ('W-317', test_W_315_W_317_W_320_vp_chon, BA), ('W-320', test_W_315_W_317_W_320_vp_chon, BA),
