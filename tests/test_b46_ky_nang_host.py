@@ -151,10 +151,13 @@ class HangChoB46(_NenB46):
         tl = [{'duong': 'Luu-tru/_Drive/A/hd.docx', 'ten': 'hd.docx', 'loai': 'Khác', 'chu': 'Hợp đồng mua bán phế liệu ...'},
               {'duong': 'Luu-tru/_Drive/A/bg.docx', 'ten': 'Báo giá ABC.docx', 'loai': 'Báo giá', 'chu': 'Báo giá ...'}]
         moc = []
-        ph = self.phong(drive_moi=lambda sau, n, chu=True: (moc.append(sau) or (tl if sau < 50 else []), 50), tran=lambda: 3)
+        ph = self.phong(drive_moi=lambda sau, n, chu=True: (moc.append(sau) or (tl if sau < 50 else []), 50), tran=lambda: 10)
         self.tra = [json.dumps([{'so': 1, 'muc': 'Hợp đồng', 'ten': 'Hợp đồng mua bán ABC 11-2026', 'ly_do': 'Tiêu đề'},
                                 {'so': 2, 'muc': 'Báo giá', 'ten': 'Báo giá ABC'}, {'so': 9, 'muc': 'Hợp đồng', 'ten': 'x'}], ensure_ascii=False),
                     json.dumps({'thieu': ['Điều khoản phạt'], 'co': ['Giá'], 'ghi_chu': ''}, ensure_ascii=False)]
+        ph.lam('phan-loai', {})                                              # lần đầu: chỉ đặt mốc là bây giờ, không đi lại kho cũ
+        self.assertEqual((moc, self.goi, self.hang()['moc']['drive'] > T), ([], [], True))
+        dx.sua_hang(os.path.join(self.nk, dx.HANG), lambda h: h['moc'].update(drive=0, phan_loai_luc=0))
         tt = ph.kiem(None, T + 1000)
         self.assertIn('phan-loai', ph.hen(tt, T + 1000))
         ph.lam('phan-loai', tt)
@@ -169,7 +172,9 @@ class HangChoB46(_NenB46):
         self.assertNotIn('mua bán', luot)                                    # nhật ký không có nội dung
         tt = ph.kiem(None, time.time())
         self.assertEqual(tt['luot'], 2)
-        dx.ghi_luot(os.path.join(self.nk, dx.LUOT), 'thu', True, 0, 1, 1, time.time())
+        self.assertNotIn('phan-loai', ph.hen(dict(tt, luot=7, moc={}), time.time()))   # chừa lượt cho tóm tắt, vòng học
+        for _ in range(8):
+            dx.ghi_luot(os.path.join(self.nk, dx.LUOT), 'thu', True, 0, 1, 1, time.time())
         tt = ph.kiem(None, time.time())
         self.assertEqual(ph.hen(tt, time.time()), [])                       # chạm trần thì không còn việc nào
         x = next(y for y in self.hang()['ds'] if y['loai'] == 'phan-loai')
