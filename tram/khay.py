@@ -9,23 +9,76 @@ import os
 import sys
 import threading
 
+import kieu_moi
+
 WM_APP, WM_DESTROY, WM_COMMAND = 0x8000, 0x0002, 0x0111
 WM_LBUTTONUP, WM_LBUTTONDBLCLK, WM_RBUTTONUP = 0x0202, 0x0203, 0x0205
 NIM_ADD, NIM_MODIFY, NIM_DELETE, NIF_MESSAGE, NIF_ICON, NIF_TIP, NIF_INFO = 0, 1, 2, 1, 2, 4, 0x10
 TPM_RIGHTBUTTON, MF_STRING, MF_SEPARATOR, LAN_MO, LAN_THOAT = 0x0002, 0, 0x0800, 1, 2
 MB_YESNO, MB_ICONQUESTION, MB_TOPMOST, MB_SETFOREGROUND, IDYES = 0x4, 0x20, 0x40000, 0x10000, 6
+NIN_BALLOONUSERCLICK = 0x0405
 _GIU = []      # giữ hàm gọi lại và lớp cửa sổ sống suốt đời Bàn Việc
 _GO = []       # hàm gỡ biểu tượng, đặt khi đã gắn
-_BAO = []      # hàm hiện một dòng nhắc ở biểu tượng, đặt khi đã gắn
+_WIN = {}      # hàm Windows thật theo loại chữ (goi_y, menu, bong, hoi), đặt khi đã gắn
+_MAN = ['']    # màn của bong bóng đang hiện: bấm bong bóng thì mở /#man=<màn> (B24 FR-030)
 
 
-def bao(tieu_de, loi):
-    """Hiện một dòng nhắc cạnh biểu tượng (B34: lần đầu bấm X). Khay chưa gắn hay không phải Windows thì thôi, không lỗi."""
-    for f in _BAO:
-        try:
-            f(tieu_de, loi)
-        except Exception:
-            pass
+def _ve(loai, chu):
+    """Bộ chuyển duy nhất đưa chữ khay ra Windows (research R-03): goi_y (chữ gợi ý), menu (danh sách dòng, '' là gạch ngăn), bong (tiêu đề, lời),
+    hoi (hộp hỏi Thoát cũ, trả đúng khi bấm Yes). Khay chưa gắn hay không phải Windows thì thôi. Bài kiểm thay hàm này trong tiến trình."""
+    f = _WIN.get(loai)
+    return f(chu) if f else None
+
+
+def goi_y(ten):
+    return _ve('goi_y', (ten or 'Bàn Việc')[:120])
+
+
+def menu(co_thoat):
+    return _ve('menu', ['Mở Bàn Việc'] + (['', 'Thoát Bàn Việc'] if co_thoat else []))
+
+
+def bao_bat_nen():
+    """Tự chạy lúc bật máy: báo một lần chỗ tìm Bàn Việc."""
+    return _ve('bong', ('Bàn Việc đang chạy', 'Bấm vào biểu tượng này để mở Bàn Việc. Không thấy thì bấm mũi tên ^ cạnh đồng hồ.'))
+
+
+def bao(tieu_de, loi, man=''):
+    """Hiện một dòng nhắc cạnh biểu tượng (B34: lần đầu bấm X; B24: thông báo FR-030). man: màn mở khi bấm vào dòng nhắc.
+    Khay chưa gắn hay không phải Windows thì thôi, không lỗi."""
+    _MAN[0] = man
+    try:
+        _ve('bong', (tieu_de, loi))
+    except Exception:
+        pass
+
+
+def bam(mo):
+    """Bấm trái, bấm đúp biểu tượng, hay chọn Mở Bàn Việc: mở cửa sổ ở màn mặc định."""
+    mo()
+
+
+def bam_bong(mo):
+    """Bấm vào dòng nhắc: cờ bật thì mở cửa sổ ở màn của thông báo đó. Cờ tắt: như main, không làm gì."""
+    man, _MAN[0] = _MAN[0], ''
+    if kieu_moi.BAT:
+        mo(man)
+
+
+def hoi_thoat(thoat):
+    """Menu Thoát Bàn Việc (chạy trong luồng riêng). Cờ bật: hộp hỏi tự vẽ, cùng lời với nút Thoát trên trang (W-161); hộp hỏng thì không thoát,
+    báo bằng dòng nhắc cách thoát khác. Cờ tắt: hộp Windows như cũ."""
+    if not kieu_moi.BAT:
+        if _ve('hoi', 'Thoát Bàn Việc? Máy này sẽ thôi giữ tạm file, thôi lấy Google Drive và trợ lý thôi nhận việc cho tới khi mở lại BanViec.exe. '
+                      'File đã lưu vẫn đồng bộ về máy chủ như thường.'):
+            thoat()
+        return
+    import hop
+    if hop.hoi(kieu_moi.chu('', 'Máy này sẽ thôi giữ tạm file, thôi lấy Google Drive và trợ lý thôi nhận việc, cho tới khi mở lại Bàn Việc. '
+                                'File đã lưu vẫn an toàn và vẫn đồng bộ về máy chủ như thường.'), dam=kieu_moi.chu('', 'Thoát Bàn Việc?')):
+        thoat()
+    elif hop.vua_hong():
+        bao(hop.tieu_de(), kieu_moi.chu('', 'Không mở được hộp hỏi. Thoát bằng nút Thoát Bàn Việc ở thẻ Máy này.'))
 
 
 def bat(ten, mo, bao_nen=False, thoat=None):
@@ -92,37 +145,38 @@ def _vong(ten, mo, bao_nen, thoat=None):
     def gan():
         return s32.Shell_NotifyIconW(NIM_ADD, ctypes.byref(nid))
 
+    def ve_menu(ds):
+        m = u32.CreatePopupMenu()
+        for i, chu in enumerate(ds):
+            if chu:
+                u32.AppendMenuW(m, MF_STRING, LAN_MO if i == 0 else LAN_THOAT, chu)
+            else:
+                u32.AppendMenuW(m, MF_SEPARATOR, 0, None)
+        d = w.POINT()
+        u32.GetCursorPos(ctypes.byref(d))
+        u32.SetForegroundWindow(hwnd)
+        u32.TrackPopupMenu(m, TPM_RIGHTBUTTON, d.x, d.y, 0, hwnd, None)
+        u32.DestroyMenu(m)
+
     def proc(hwnd, msg, wp, lp):
         if msg == WM_APP + 1:
             if lp in (WM_LBUTTONUP, WM_LBUTTONDBLCLK):
-                threading.Thread(target=mo, daemon=True).start()
+                threading.Thread(target=bam, args=(mo,), daemon=True).start()
             elif lp == WM_RBUTTONUP:
-                m = u32.CreatePopupMenu()
-                u32.AppendMenuW(m, MF_STRING, LAN_MO, 'Mở Bàn Việc')
-                if callable(thoat):
-                    u32.AppendMenuW(m, MF_SEPARATOR, 0, None)
-                    u32.AppendMenuW(m, MF_STRING, LAN_THOAT, 'Thoát Bàn Việc')
-                d = w.POINT()
-                u32.GetCursorPos(ctypes.byref(d))
-                u32.SetForegroundWindow(hwnd)
-                u32.TrackPopupMenu(m, TPM_RIGHTBUTTON, d.x, d.y, 0, hwnd, None)
-                u32.DestroyMenu(m)
+                menu(callable(thoat))
+            elif lp == NIN_BALLOONUSERCLICK:
+                threading.Thread(target=bam_bong, args=(mo,), daemon=True).start()
             return 0
         if msg == WM_COMMAND and (wp & 0xFFFF) == LAN_MO:
-            threading.Thread(target=mo, daemon=True).start()
+            threading.Thread(target=bam, args=(mo,), daemon=True).start()
             return 0
         if msg == WM_COMMAND and (wp & 0xFFFF) == LAN_THOAT and callable(thoat):
-            threading.Thread(target=hoi_thoat, daemon=True).start()
+            threading.Thread(target=hoi_thoat, args=(thoat,), daemon=True).start()
             return 0
         if msg == tao_lai:                       # Explorer vừa chạy lại: khay mới trống, gắn lại biểu tượng
             gan()
             return 0
         return u32.DefWindowProcW(hwnd, msg, wp, lp)
-
-    def hoi_thoat():
-        if u32.MessageBoxW(None, 'Thoát Bàn Việc? Máy này sẽ thôi giữ tạm file, thôi lấy Google Drive và trợ lý thôi nhận việc cho tới khi mở lại BanViec.exe. '
-                             'File đã lưu vẫn đồng bộ về máy chủ như thường.', 'Bàn Việc', MB_YESNO | MB_ICONQUESTION | MB_TOPMOST | MB_SETFOREGROUND) == IDYES:
-            thoat()
 
     goi = WNDPROC(proc)
     lop = WNDCLASSEXW(cbSize=ctypes.sizeof(WNDCLASSEXW), lpfnWndProc=goi, hInstance=hinst, lpszClassName='BanViecKhay')
@@ -137,21 +191,27 @@ def _vong(ten, mo, bao_nen, thoat=None):
         icon = u32.LoadIconW(None, ctypes.c_void_p(32512))       # biểu tượng ứng dụng mặc định của Windows
     nid.cbSize, nid.hWnd, nid.uID, nid.uCallbackMessage, nid.hIcon = ctypes.sizeof(NOTIFYICONDATAW), hwnd, 1, WM_APP + 1, icon
     nid.uFlags = NIF_MESSAGE | NIF_ICON | NIF_TIP
-    nid.szTip = (ten or 'Bàn Việc')[:120]
-    if bao_nen:     # tự chạy lúc bật máy: báo một lần chỗ tìm Bàn Việc
-        nid.uFlags |= NIF_INFO
-        nid.szInfoTitle = 'Bàn Việc đang chạy'
-        nid.szInfo = 'Bấm vào biểu tượng này để mở Bàn Việc. Không thấy thì bấm mũi tên ^ cạnh đồng hồ.'
-    if not gan():
-        raise OSError('Shell_NotifyIconW')
-    _GO.append(lambda: s32.Shell_NotifyIconW(NIM_DELETE, ctypes.byref(nid)))
 
-    def hien(tieu_de, loi):
+    def dat_goi_y(chu):
+        nid.szTip = chu
+
+    def hien(tl):
+        tieu_de, loi = tl
         nid.uFlags = NIF_MESSAGE | NIF_ICON | NIF_TIP | NIF_INFO
         nid.szInfoTitle, nid.szInfo = tieu_de[:63], loi[:255]
         s32.Shell_NotifyIconW(NIM_MODIFY, ctypes.byref(nid))
         nid.uFlags = NIF_MESSAGE | NIF_ICON | NIF_TIP          # Explorer chạy lại thì gắn lại không kèm dòng nhắc cũ
-    _BAO.append(hien)
+
+    def hoi_cu(chu):
+        return u32.MessageBoxW(None, chu, 'Bàn Việc', MB_YESNO | MB_ICONQUESTION | MB_TOPMOST | MB_SETFOREGROUND) == IDYES
+    _WIN.update(goi_y=dat_goi_y, menu=ve_menu, hoi=hoi_cu)
+    goi_y(ten)
+    if not gan():
+        raise OSError('Shell_NotifyIconW')
+    _GO.append(lambda: s32.Shell_NotifyIconW(NIM_DELETE, ctypes.byref(nid)))
+    _WIN['bong'] = hien
+    if bao_nen:     # tự chạy lúc bật máy: báo một lần chỗ tìm Bàn Việc
+        bao_bat_nen()
     msg = w.MSG()
     while u32.GetMessageW(ctypes.byref(msg), None, 0, 0) > 0:
         u32.TranslateMessage(ctypes.byref(msg))

@@ -234,10 +234,11 @@ def test_W_044_W_046_W_184_W_185_lop_3d(t):
 
 
 def test_W_044_W_046_W_184_W_185_hinh_tinh(t):
-    """Không WebGL: không canvas nào, hình tĩnh SVG hiện có kích thước (W-184: không là khối trống), khung vẫn dùng được."""
+    """Không WebGL: không canvas cảnh 3D nào (canvas 2D của bản đồ bàn, B24-DNA, không cần WebGL nên không tính), hình tĩnh SVG hiện có
+    kích thước (W-184: không là khối trống), khung vẫn dùng được."""
     cho(t, 200)
     r = t.tinh("""(function(){var s=document.querySelector('[data-o3d="tu"] svg.du-phong');var b=s?s.getBoundingClientRect():{width:0,height:0};
-      return {c:document.querySelectorAll('canvas').length,k:document.documentElement.dataset.khong3d||'',w:b.width,h:b.height,
+      return {c:document.querySelectorAll('[data-o3d] canvas').length,k:document.documentElement.dataset.khong3d||'',w:b.width,h:b.height,
       d:s?getComputedStyle(s).display:'',n:s?s.querySelectorAll('path,use,rect,ellipse').length:0}})()""")
     kiem(r['c'] == 0, 'không WebGL mà còn canvas')
     kiem(r['k'], 'không WebGL mà trang không ghi lý do tắt 3D')
@@ -522,7 +523,10 @@ class B24ManKhung(unittest.TestCase):
         self.assertTrue(td.tinh("BV.canh.phanMem('Microsoft Basic Render Driver')"))
         self.assertFalse(td.tinh("BV.canh.phanMem('ANGLE (Intel, Intel(R) UHD Graphics 620 Direct3D11 vs_5_0 ps_5_0, D3D11)')"))
         if tt['gpu'] and td.tinh("BV.canh.phanMem(%s)" % json.dumps(tt['gpu'])) or tt['tat'] in ('phan-mem', 'khong-webgl'):
-            self.assertEqual(td.tinh("document.querySelectorAll('canvas').length"), 0, 'bộ vẽ phần mềm mà vẫn có canvas: %r' % tt)
+            # Chỉ cảnh 3D (canh.js, [data-o3d]) tắt theo P8; bản đồ của bàn B24-DNA vẫn chạy bằng canvas 2D khi không WebGL (plan.md, mục P8 giữ)
+            self.assertEqual(td.tinh("document.querySelectorAll('[data-o3d] canvas').length"), 0, 'bộ vẽ phần mềm mà cảnh 3D vẫn có canvas: %r' % tt)
+            self.assertTrue(td.tinh("[].every.call(document.querySelectorAll('canvas'),function(c){return !c.closest('[data-o3d]')&&!!c.getContext('2d')})"),
+                            'bộ vẽ phần mềm: canvas ngoài cảnh 3D phải là canvas 2D, không dùng WebGL: %r' % tt)
             self.assertIn(tt['tat'], ('phan-mem', 'khong-webgl'))
             self.assertNotEqual(td.tinh("getComputedStyle(document.querySelector('[data-o3d=\"tu\"] svg.du-phong')).display"), 'none')
         else:
