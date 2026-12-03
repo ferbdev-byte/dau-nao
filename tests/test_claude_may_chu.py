@@ -966,7 +966,7 @@ const ban=(ten,cap)=>({name:ten,tai_khoan:{co:true,ten:ten},gmail:{tt:'chua-co-t
             self.assertIn(x, html, x)
         tk = js[js.index('function renderTk'):js.index('function renderKn')]
         self.assertIn('claude', tk)                         # dòng Claude nằm trong thẻ tài khoản bàn, vốn ẩn ở chế độ mô phỏng (C12)
-        self.assertIn('if(!live||tramOn){el.hidden=true;return}', tk)
+        self.assertIn('if(!live){el.hidden=true;return}', tk)       # B24-7: trang điều hành chỉ chạy trên máy chủ, không còn nhánh tramOn
 
 
 if __name__ == '__main__':

@@ -761,7 +761,7 @@ def cai_dat():
 
 
 # ---------- Thông báo ở khay (B24 FR-030, research R-03, data-model "Thông báo khay") ----------
-# Quy tắc thuần: không đụng đĩa. Nguồn là chính dữ liệu đã đọc cho trang (gop_y.xem, ngăn viec-xong của giao_dien._viec). Chỉ chạy khi cờ bật.
+# Quy tắc thuần: không đụng đĩa. Nguồn là chính dữ liệu đã đọc cho trang (gop_y.xem, ngăn viec-xong của giao_dien._viec).
 _KHAY = {}          # sổ của vòng thông báo khay trong tiến trình này
 KHAY_GOM = 60       # giây: các sự việc trong một phút gộp thành một thông báo
 

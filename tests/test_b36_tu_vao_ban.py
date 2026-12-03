@@ -845,10 +845,10 @@ class BanViecTuDat(unittest.TestCase):
         self.assertIn('bị khoá', khoa.dang_nhap(self.nha, '')[1])
 
     def test_trang_cho_vao_khong_mat_khau(self):
-        with open(os.path.join(GOC, 'van-phong', 'src', 'ban-moi', 'ui.js'), encoding='utf-8') as f:
+        with open(os.path.join(GOC, 'van-phong', 'src', 'ban-viec', 'man', 'khoa.js'), encoding='utf-8') as f:     # B24-7: màn khoá của trang mới
             js = f.read()
         self.assertIn('k.tu_dat', js)
-        self.assertRegex(js, r"if \(!o\.value && !cuaTuDat\) return o\.focus\(\);")
+        self.assertIn("$('khoa-l-mk').hidden = $('khoa-mk').parentNode.hidden = tuDat;", js)     # không có ô mật khẩu, chỉ nút Vào
 
 
 class BanViecGmail(unittest.TestCase):
