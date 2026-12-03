@@ -28,7 +28,8 @@ def tam_cua(dich):
 
 # contracts/hang-so.md mục 1: bài giữ chuỗi của hợp đồng, không lấy từ mã đang kiểm
 TEN_TEP_CAI = 'Cai-Ban-Viec.exe'
-HANG = {'BanViec.exe', 'ghim.json'}   # mục 3 (B43: không còn Syncthing, may-chu.txt)
+HANG = {'BanViec.exe', 'syncthing.exe', 'LICENSE-syncthing.txt', 'NGUON-syncthing.txt', 'ghim.json'}   # B49: Syncthing đi kèm trở lại (không may-chu.txt)
+EXE_ST = 'MZ syncthing gia'
 LOI = {'co': 'tệp cài cũ còn nguyên và còn dùng được: máy mới cài bằng nó rồi tự lên bản mới.',                       # mục 9
        'chi-zip': 'chưa có tệp cài nào; chỉ còn gói zip cũ (cách cũ), không dùng cho máy mới nữa.',
        'khong': 'chưa có tệp cài nào và không còn gói cũ: chưa cài được máy mới.'}
@@ -98,6 +99,10 @@ class _TepCaiRao(unittest.TestCase):
         self.exe = os.path.join(self.goc, 'BanViec.exe')
         with open(self.exe, 'wb') as f:
             f.write(b'MZ ban viec ban moi da thu')
+        st = os.path.join(self.app, 'syncthing', 'v' + ph.ST_BAN)                       # B49: Syncthing đã lấy sẵn, mã ghim của bản giả
+        viet(os.path.join(st, 'syncthing.exe'), EXE_ST)
+        viet(os.path.join(st, 'LICENSE.txt'), 'MPL-2.0')
+        ph.ST_SHA_EXE = sha(EXE_ST.encode())
 
     def doc_lai(self, p, ten):
         return self.hang_luc_dung[ten]
@@ -123,7 +128,8 @@ class TepCaiHangSo(_TepCaiRao):
     def test_ten_tep_cai_dung_hop_dong(self):
         ph = nap_ph()
         self.assertEqual(ph.TEN_TEP_CAI, TEN_TEP_CAI)
-        self.assertEqual([t for t in vars(ph) if t.startswith('ST_') or t == 'lay_syncthing'], [])     # B43: không còn ghim Syncthing
+        self.assertEqual((ph.ST_BAN, ph.ST_SHA_EXE), ('2.1.7', 'cd9aea20afda2b9bdba5aff2e6ac964ed5c2e741ed4ceb48ad9e1be096ca7891'))   # B49: ghim như trước B43
+        self.assertTrue(ph.ST_URL.startswith('https://github.com/syncthing/syncthing/releases/download/v2.1.7/'))
 
     def test_khong_con_doc_pdf_hay_lam_zip(self):
         with open(os.path.join(GOC, 'cong-cu', 'phat-hanh.py'), encoding='utf-8') as f:
@@ -150,8 +156,10 @@ class TepCaiDung(_TepCaiRao):
         self.assertEqual(set(self.hang_luc_dung), HANG)
         h = self.hang_luc_dung
         self.assertEqual(h['BanViec.exe'], doc(self.exe))
-        self.assertEqual(json.loads(h['ghim.json'].decode('utf-8')), {'v': 2, 'ban_viec_sha256': sha(doc(self.exe)), 'phien_ban': tram.PHIEN_BAN})
-        self.assertEqual(cai_mot_tep.GHIM_V, 2)                                          # tệp cài nhận đúng bản ghim bước dựng ghi
+        self.assertEqual(h['syncthing.exe'], EXE_ST.encode())
+        self.assertEqual(json.loads(h['ghim.json'].decode('utf-8')), {'v': 3, 'syncthing_ban': '2.1.7', 'syncthing_sha256': sha(EXE_ST.encode()),
+                                                                      'ban_viec_sha256': sha(doc(self.exe)), 'phien_ban': tram.PHIEN_BAN})
+        self.assertEqual(cai_mot_tep.GHIM_V, 3)                                          # tệp cài nhận đúng bản ghim bước dựng ghi
         cmd, env = self.dung_goi[-1]
         self.assertEqual(os.path.normcase(cmd[1]), os.path.normcase(os.path.join(self.repo, 'tram', 'dong_goi.py')))
         self.assertEqual(cmd[2], '--tep-cai')

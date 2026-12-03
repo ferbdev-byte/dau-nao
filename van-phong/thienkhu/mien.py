@@ -1351,6 +1351,16 @@ def su_kien_tram(loai, ban, viec, nhan, luc):
     return {'loai': loai, 'ban': ban.strip()[:40], 'viec': viec, 'nhan': ' '.join(str(nhan or '').split())[:SKT_NHAN], 'luc': int(luc)}
 
 
+# ---------- Syncthing chỉ chở tin nhắn (B49) ----------
+# .stignore danh sách trắng ở gốc thư mục mỗi bàn, cả máy chủ lẫn Bàn Việc (tram/may_cai.py STIGNORE giữ bản chép, kiểm thử giữ khớp).
+# Mẫu đầu tiên khớp thì thắng: chỉ .json, .md trong _hop-thu được đồng bộ; kenh.json (thẻ máy của kênh LAN) ở lại máy bàn; còn lại bỏ qua hết.
+STIGNORE_BAN = ('// Bàn Việc tự ghi (B49), đừng sửa: thư mục này chỉ đồng bộ tin nhắn hệ thống. File của bạn đi qua Google Drive.\n'
+                '/_hop-thu/kenh.json\n'
+                '!/_hop-thu/**.json\n'
+                '!/_hop-thu/**.md\n'
+                '*\n')
+
+
 # ---------- kênh bàn qua mạng nội bộ (B44): quy tắc thuần, máy chủ dùng; Bàn Việc giữ bản chép riêng trong tram/kenh.py ----------
 KENH_CONG = 8770                 # cổng riêng của kênh bàn; 8765 điều hành (không bao giờ mở ra mạng), 8766-8768 trang Bàn Việc trên máy
 KENH_PHIEN = 900                 # giây sống của một phiên bàn
