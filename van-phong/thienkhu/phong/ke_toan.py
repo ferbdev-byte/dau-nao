@@ -11,6 +11,7 @@ from . import CAO, THAP, VUA, Phong
 class KeToan(Phong):
     ma, ten, mau, noi = 'ketoan', 'Kế Toán', '#e3a008', 'report'
     vai_tro = 'Phòng Kế toán: sổ sách, thu chi và công nợ nằm trên hệ thống kế toán riêng của công ty'
+    icon = 'ke_toan'
 
     def __init__(self, web='', api='', trang='/accounting', nhip=300, doc_khoa=lambda: '', mo_trang=None):
         self.web, self.api = cong.dia_chi(web), cong.dia_chi(api)
