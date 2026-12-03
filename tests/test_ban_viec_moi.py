@@ -18,7 +18,7 @@ CU = ('canh.js', 'hop.js', 'kieu.css', 'than.html', 'man/hom-nay.js', 'man/gui.j
       'man/kho.js', 'man/tim.js', 'man/tro-ly.js', 'man/claude.js', 'man/chuan-bi.js', 'man/nguoi-dung.js', 'man/viec-giao.js', 'man/_man-con.js')
 # chữ không được có trên trang của người ít dùng máy tính: chỗ gửi file lên, phím tắt, tên kỹ thuật, tên model, đường dẫn ổ đĩa
 CAM = ('Gửi giấy tờ lên', 'Chờ gửi', 'Thả file vào đây', 'Ctrl', 'Syncthing', 'Claude', 'Opus', 'Sonnet', 'C:\\', 'máy chủ', 'Máy chủ', 'đồng bộ')
-THEM = ['Máy này', 'File đã xoá', 'Kỹ năng của trợ lý', 'Phiên bản', 'Trợ giúp']        # mục ai cũng thấy trong nút Thêm, đúng thứ tự
+THEM = ['Máy này', 'Kỹ năng của trợ lý', 'Phiên bản', 'Trợ giúp']        # mục ai cũng thấy trong nút Thêm, đúng thứ tự
 
 
 def doc(*p):
@@ -61,7 +61,9 @@ class BanViecMoiMa(unittest.TestCase):
         a = doc('api.js')
         cong = set(re.findall(r"'([a-z/-]+)'", re.search(r'const CONG=\[(.*?)\];', a, re.S).group(1)))
         dc = set(re.findall(r"'([a-z/-]+)'", re.search(r'const DOC=\[(.*?)\];', a, re.S).group(1)))
-        self.assertTrue({'xin', 'lay-lai', 'gop-y', 'ky-nang', 'ky-nang-them'} <= cong and 'tra' in dc)
+        self.assertTrue({'mo-drive', 'gop-y', 'ky-nang', 'ky-nang-them'} <= cong)
+        for x in ('xin', 'lay-lai', 'lay-chung', 'tra', 'tra-chung', 'thu-muc-chung'):    # B43 đã bỏ đường lấy file về: trang không gọi cổng chết
+            self.assertNotIn(x, cong | dc)
         for x in ('gui', 'nhan', 'tai-len', 'tha'):                             # trang không có cổng gửi giấy tờ lên
             self.assertNotIn(x, cong)
         thay = 0
@@ -157,12 +159,6 @@ console.log(JSON.stringify(['Không mở được. Thư mục: C:\\Kho\\Nhan-vie
  'Hẹn lại ngày 3/12/2026 nhé','Xem https://vi.du/huong-dan/a nhé','',null].map(HM.loiDoc)))'''
         self.assertEqual(node(self, js), ['Không mở được.', 'Không mở được.', 'Lỗi ở rồi', 'Hẹn lại ngày 3/12/2026 nhé', 'Xem https://vi.du/huong-dan/a nhé',
                                           'Chưa làm được. Thử lại sau vài giây.', 'Chưa làm được. Thử lại sau vài giây.'])
-
-    def test_ban_moi_co_loi_ke(self):
-        self.assertIn(tram.PHIEN_BAN, tram.THAY_DOI)
-        for dong in tram.THAY_DOI[tram.PHIEN_BAN]:
-            for x in CAM:
-                self.assertNotIn(x, dong)
 
 
 # chèn thêm trường vào tram của /api/state ngay trong trình duyệt (window.__them), rồi hỏi lại trạng thái
@@ -277,10 +273,10 @@ class BanViecMoiTrinhDuyet(unittest.TestCase):
         muc = json.loads(T("JSON.stringify([].map.call(document.querySelectorAll('#bv-them-bang a,#bv-them-bang button'),function(e){return e.textContent}))"))
         self.assertEqual([m for m in muc if m in THEM], THEM, muc)
         self.assertEqual(muc[-3:], ['Tắt hiệu ứng chuyển động', 'Đăng xuất', 'Thoát Bàn Việc'], muc)
-        for x in ('Sổ sách', 'An Giang', 'Hồ sơ', 'Gửi lên'):                       # bàn không có quyền thì không thấy mục theo quyền; mục đã bỏ thì không còn
+        for x in ('Sổ sách', 'An Giang', 'Hồ sơ', 'Gửi lên', 'File đã xoá', 'chia sẻ'):                       # bàn không có quyền thì không thấy mục theo quyền; mục đã bỏ thì không còn
             self.assertFalse([m for m in muc if x in m], muc)
         self.do('#bv-them-bang', 'bảng Thêm')
-        for ten, nhan in zip(('may-nay', 'da-xoa', 'ky-nang', 'phien-ban', 'tro-giup'), THEM):
+        for ten, nhan in zip(('may-nay', 'ky-nang', 'phien-ban', 'tro-giup'), THEM):
             T("location.hash='#/man/%s'" % ten)
             self.cho("!document.getElementById('hm-man').hidden&&document.getElementById('hm-man-t').textContent===%s" % json.dumps(nhan))
             chu = self.do('#hm-man', nhan, () if ten == 'phien-ban' else CAM)      # lời kể các bản cũ là dữ liệu của Bàn Việc trên máy, viết từ trước

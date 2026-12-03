@@ -3,8 +3,7 @@
 
 Lần đầu chạy, Bàn Việc tự làm hết phần cài đặt:
 1. Tìm Claude Code trên máy. Chưa có thì nói rõ cách cài rồi dừng.
-2. Đọc cấu hình Syncthing của máy này để biết thư mục làm việc đang đồng bộ về máy chủ, và thư mục Chung\\Claude nếu có.
-   Chỉ có một thư mục làm việc thì chọn luôn; có nhiều thì hỏi; không tìm thấy thì mở cửa sổ chọn thư mục.
+2. Thư mục làm việc: máy cài bằng tệp cài dùng Ban-Viec trong thư mục riêng (B43: không còn đồng bộ); chép tay thì chọn. Thư mục Chung\\Claude nếu có.
 3. Từ chối chạy trên máy chủ: thư mục kho của máy chủ chỉ để nhận file, Bàn Việc phải chạy trên máy làm việc.
 4. Hỏi một câu có cho Bàn Việc tự chạy khi bật máy không (máy cài bằng tệp cài thì tự chạy luôn, không hỏi).
 Lựa chọn lưu vào tram.json cạnh BanViec.exe; những lần sau chạy thẳng. Muốn cài lại thì xoá tram.json.
@@ -24,7 +23,7 @@ import re
 import sys
 import threading
 import time
-import xml.etree.ElementTree as ET
+
 
 import drive_ban
 import ghi_an_toan as gat
@@ -39,13 +38,14 @@ import lo_drive
 import mot_tien_trinh
 import suc_khoe
 import ngoai
-import syncthing_kem
+import may_cai
 import tram
 
 GOC = os.path.dirname(sys.executable if getattr(sys, 'frozen', False) else os.path.abspath(__file__))
 TEN_EXE = os.path.basename(sys.executable) if getattr(sys, 'frozen', False) else 'BanViec.exe'   # tên file đang chạy: BanViec.exe, hoặc Tram.exe ở máy cài từ trước khi đổi tên
 TEN_MOI = os.path.splitext(TEN_EXE)[0] + '.moi.exe'
 CAU_HINH = os.path.join(GOC, 'tram.json')
+THU_MUC_MAC_DINH = os.path.join(os.environ.get('USERPROFILE') or os.path.expanduser('~'), 'Ban-Viec')   # B43: thư mục làm việc của máy cài bằng tệp cài
 KHOI_DONG = os.path.join(os.environ.get('APPDATA', ''), 'Microsoft', 'Windows', 'Start Menu', 'Programs', 'Startup', 'Tram Bao Long Scrap.cmd')
 CHO_MO = 'Đang mở Bàn Việc, chờ vài giây.\nKhông cần bấm lại.'
 LOI_CHO_LAU = 'Bàn Việc đang mở ở chế độ nền mà chưa xong. Chờ một phút rồi bấm đúp lại.'
@@ -98,7 +98,7 @@ def chon_thu_muc(tieu_de):
 
 
 def chon_mot(tieu_de, ds, dang_dung=''):
-    """Chọn một trong vài thư mục bằng cửa sổ tự vẽ (B24 M29): chỉ thư mục máy đang đồng bộ (P13); dang_dung là thư mục đã lưu (dòng
+    """Chọn một trong vài thư mục bằng cửa sổ tự vẽ (B24 M29): chỉ các thư mục cho sẵn (P13); dang_dung là thư mục đã lưu (dòng
     "đang dùng"). Tk hỏng thì báo rồi dừng, không ghi cấu hình."""
     dong_cho()
     i = htv.chon(tieu_de, ds, dang_dung)
@@ -106,142 +106,10 @@ def chon_mot(tieu_de, ds, dang_dung=''):
         bao(CHON_LOI)
     return '' if i is None else ds[i]
 
-def st_tep():
-    """Những chỗ Syncthing có thể để file cấu hình trên máy này, chỗ thường gặp trước. Cài kiểu khác (SyncTrayzor, cài cho cả máy) thì file nằm chỗ khác."""
-    e, ra = os.environ.get, []
-    for goc, phan in (('LOCALAPPDATA', ('Syncthing',)), ('APPDATA', ('Syncthing',)), ('STCONFDIR', ()), ('STHOMEDIR', ()), ('LOCALAPPDATA', ('SyncTrayzor', 'syncthing')),
-                      ('APPDATA', ('SyncTrayzor', 'syncthing')), ('USERPROFILE', ('.config', 'syncthing')), ('USERPROFILE', ('.local', 'state', 'syncthing')), ('PROGRAMDATA', ('Syncthing',))):
-        p = os.path.join(e(goc), *(phan + ('config.xml',))) if e(goc) else ''
-        if p and p not in ra:
-            ra.append(p)
-    if syncthing_kem.cau_hinh_kem() not in ra:     # Syncthing đi kèm của máy cài bằng tệp cài: xét sau cùng, máy cài tay chạy như cũ
-        ra.append(syncthing_kem.cau_hinh_kem())
-    return ra
-
-
-_ST_GOC = {'luc': 0.0, 'ds': []}
-_ST_DA = {}
-
-
-def _st_dang_chay():
-    """Những Syncthing đang chạy trên máy này: [(số tiến trình, đường dẫn syncthing.exe)]."""
-    if os.name != 'nt':
-        return []
-    try:
-        out = subprocess.run([lo_drive.duong_he_thong('powershell'), '-NoProfile', '-Command', "[Console]::OutputEncoding=[Text.Encoding]::UTF8; Get-CimInstance Win32_Process -Filter \"Name='syncthing.exe'\" | "
-                              "ForEach-Object { $_.ProcessId.ToString() + '|' + $_.ExecutablePath }"], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
-                             timeout=30, creationflags=0x08000000).stdout.decode('utf-8', 'replace')
-    except Exception:
-        return []
-    return [(int(a), b.strip()) for a, _, b in (ln.strip().partition('|') for ln in out.splitlines()) if a.isdigit()][:6]
-
-
-def _thu_muc_hien_hanh(pid):
-    """Thư mục hiện hành của một tiến trình khác của cùng người dùng (Windows 64 bit), hoặc ''. Chỉ đọc, đúng cách các trình xem tiến trình vẫn làm:
-    hỏi Windows chỗ để khối thông tin của tiến trình, rồi đọc dòng thư mục hiện hành trong đó."""
-    if os.name != 'nt':
-        return ''
-    try:
-        import ctypes
-        from ctypes import wintypes
-        if ctypes.sizeof(ctypes.c_void_p) != 8:
-            return ''
-        k, nt = ctypes.WinDLL('kernel32', use_last_error=True), ctypes.WinDLL('ntdll')
-        k.OpenProcess.restype, k.OpenProcess.argtypes = wintypes.HANDLE, [wintypes.DWORD, wintypes.BOOL, wintypes.DWORD]
-        k.ReadProcessMemory.restype = wintypes.BOOL
-        k.ReadProcessMemory.argtypes = [wintypes.HANDLE, ctypes.c_void_p, ctypes.c_void_p, ctypes.c_size_t, ctypes.POINTER(ctypes.c_size_t)]
-        k.CloseHandle.argtypes = [wintypes.HANDLE]
-        nt.NtQueryInformationProcess.restype = ctypes.c_long
-        nt.NtQueryInformationProcess.argtypes = [wintypes.HANDLE, ctypes.c_int, ctypes.c_void_p, ctypes.c_ulong, ctypes.c_void_p]
-        h = k.OpenProcess(0x0400 | 0x0010, False, int(pid))      # chỉ hỏi thông tin và đọc
-        if not h:
-            return ''
-        try:
-            def doc(dia_chi, n):
-                b, da = ctypes.create_string_buffer(n), ctypes.c_size_t(0)
-                if not k.ReadProcessMemory(h, ctypes.c_void_p(dia_chi), b, n, ctypes.byref(da)) or da.value != n:
-                    raise OSError('không đọc được')
-                return b.raw
-            tt = (ctypes.c_void_p * 6)()
-            if nt.NtQueryInformationProcess(h, 0, ctypes.byref(tt), ctypes.sizeof(tt), None) != 0 or not tt[1]:
-                return ''
-            tham_so = int.from_bytes(doc(tt[1] + 0x20, 8), 'little')
-            u = doc(tham_so + 0x38, 16)
-            dai, vung = int.from_bytes(u[:2], 'little'), int.from_bytes(u[8:], 'little')
-            if not 0 < dai <= 2080 or dai % 2 or not vung:
-                return ''
-            return doc(vung, dai).decode('utf-16-le', 'replace')
-        finally:
-            k.CloseHandle(h)
-    except Exception:
-        return ''
-
-
-def st_goc(tep=''):
-    """Những chỗ mà một đường dẫn tương đối trong cấu hình Syncthing có thể được tính từ đó, chỗ chắc nhất trước: thư mục hiện hành của Syncthing đang chạy
-    (Syncthing tính đường dẫn tương đối từ đúng chỗ này), thư mục chứa syncthing.exe, thư mục chứa file cấu hình, thư mục riêng của người dùng.
-    Danh sách Syncthing đang chạy được nhớ năm phút: hỏi Windows mất cả giây."""
-    if time.time() - _ST_GOC['luc'] >= 300:
-        ds, ra = _st_dang_chay(), []
-        for p in [_thu_muc_hien_hanh(pid) for pid, _exe in ds] + [os.path.dirname(exe) for _pid, exe in ds if exe]:
-            if p and os.path.isabs(p) and os.path.normpath(p) not in ra:
-                ra.append(os.path.normpath(p))
-        _ST_GOC.update(luc=time.time(), ds=ra[:8])
-    ra = list(_ST_GOC['ds'])
-    for p in (os.path.dirname(tep) if tep else '', os.path.expanduser('~')):
-        if p and p != '~' and os.path.isabs(p) and os.path.normpath(p) not in ra:
-            ra.append(os.path.normpath(p))
-    return ra
-
-
-def st_duong(duong, tep=''):
-    """Chỗ thật trên máy của một thư mục ghi trong cấu hình Syncthing, hoặc '' khi không biết nó nằm đâu.
-    Syncthing cho ghi đường dẫn tương đối: thư mục được nhận lúc ô đường dẫn mặc định để trống thì chỉ còn mỗi cái tên ("Chung"). Thư mục đó nằm dưới chỗ
-    Syncthing đang chạy, không phải dưới chỗ Bàn Việc chạy. Chỉ nhận chỗ có dấu .stfolder mà Syncthing đặt trong mọi thư mục nó đồng bộ."""
-    p = os.path.expandvars(os.path.expanduser(str(duong or '').strip()))
-    if not p:
-        return ''
-    if os.path.isabs(p):
-        return os.path.normpath(p)
-    da = _ST_DA.get((tep, p))
-    if da and os.path.isdir(os.path.join(da, '.stfolder')):
-        return da
-    for goc in st_goc(tep):
-        q = os.path.normpath(os.path.join(goc, p))
-        if os.path.isdir(os.path.join(q, '.stfolder')):
-            _ST_DA[(tep, p)] = q
-            return q
-    return ''
-
-
-def thu_muc_syncthing():
-    """Các thư mục Syncthing đang đồng bộ trên máy này: (thư mục làm việc, thư mục Chung\\Claude)."""
-    lam, chung = [], ''
-    mc = ma_may_chu()   # biết mã máy chủ thì chỉ tính thư mục đang chia sẻ với máy chủ: thư mục mặc định của Syncthing hay thư mục riêng của người dùng không phải thư mục làm việc
-    for p in st_tep():
-        try:
-            root = ET.parse(p).getroot()
-        except Exception:
-            continue
-        for f in root.findall('folder'):
-            nhan = (f.get('label') or f.get('id') or '').lower()
-            if mc and mc not in [str(d.get('id', '')).upper() for d in f.findall('device')]:
-                continue
-            duong = st_duong(f.get('path', ''), p)
-            if not duong or not os.path.isdir(duong):
-                continue
-            ten = duong.replace('/', '\\').rstrip('\\').lower()
-            if ten.endswith('\\chung\\claude') or ten.endswith('\\chung') or nhan.startswith('chung'):
-                chung = chung or (duong if ten.endswith('claude') else (os.path.join(duong, 'Claude') if os.path.isdir(os.path.join(duong, 'Claude')) else duong))
-            elif duong not in lam:
-                lam.append(duong)
-        if lam or chung:
-            break
-    return lam, chung
 
 
 def chung_gan(thu_muc):
-    """Thư mục Chung\\Claude nằm cạnh thư mục làm việc, khi không đọc được cấu hình Syncthing của máy (Syncthing cài kiểu khác, chạy bằng tài khoản khác).
+    """Thư mục Chung\\Claude nằm cạnh thư mục làm việc, nếu có.
     Chỉ nhận thư mục có dấu của máy chủ: bản trạng thái, hoặc thư mục tram, vai, ky-nang."""
     def la_chung(p):
         return os.path.isdir(p) and any(os.path.exists(os.path.join(p, x)) for x in ('trang-thai.json', 'tram', 'vai', 'ky-nang'))
@@ -263,7 +131,7 @@ _NHA = {'luc': 0.0, 'ds': []}
 
 
 def chung_trong_nha():
-    """Thư mục Chung\\Claude nằm trong thư mục riêng của người dùng máy này (Syncthing tự nhận thư mục thì đặt ở đó), tìm sâu hai tầng.
+    """Thư mục Chung\\Claude nằm trong thư mục riêng của người dùng máy này , tìm sâu hai tầng.
     Chỉ tìm trong thư mục riêng: đó là nơi chỉ người dùng này ghi được, nên một thư mục giả tên Chung ở chỗ khác trên ổ không lừa được Bàn Việc.
     Kết quả được nhớ năm phút, để lúc chưa thấy máy chủ Bàn Việc không quét ổ liên tục."""
     if time.time() - _NHA['luc'] < 300:
@@ -286,7 +154,7 @@ def chung_trong_nha():
 
 
 def nhan_chung(duong):
-    """Người dùng tự chỉ chỗ thư mục Chung (dán đường dẫn lấy trong Syncthing). Trả về thư mục Chung\\Claude dùng được; ném ValueError kèm câu nói khi không phải."""
+    """Người dùng tự chỉ chỗ thư mục Chung (dán đường dẫn). Trả về thư mục Chung\\Claude dùng được; ném ValueError kèm câu nói khi không phải."""
     s = str(duong or '').strip().strip('"').strip()
     p = os.path.normpath(os.path.expandvars(os.path.expanduser(s))) if s else ''
     if not p or not os.path.isabs(p) or not os.path.isdir(p):
@@ -295,26 +163,6 @@ def nhan_chung(duong):
         if os.path.isfile(os.path.join(q, 'trang-thai.json')):
             return q
     raise ValueError('Thư mục đó không phải thư mục Chung của công ty. Nhờ người điều hành chỉ đúng đường dẫn.')
-
-
-def chan_doan(thu_muc):
-    """Máy này thấy gì: file cấu hình Syncthing nào đọc được, trong đó có những thư mục nào, và những chỗ đã thử tìm thư mục Chung. Không có khoá hay mật khẩu nào trong này."""
-    mc, st = ma_may_chu(), {'tep': '', 'thu_muc': []}
-    for p in st_tep():
-        try:
-            root = ET.parse(p).getroot()
-        except Exception:
-            continue
-        st['tep'] = p
-        for f in root.findall('folder')[:8]:
-            ghi = f.get('path', '')
-            duong = st_duong(ghi, p)
-            st['thu_muc'].append({'nhan': (f.get('label') or f.get('id') or '')[:40], 'duong': (duong or ghi)[:200], 'co': bool(duong) and os.path.isdir(duong),
-                                  'may_chu': bool(mc) and mc in [str(d.get('id', '')).upper() for d in f.findall('device')]})
-        if not all(x['co'] for x in st['thu_muc']):
-            st['goc'] = [g[:200] for g in st_goc(p)][:8]      # những chỗ đã thử tính đường dẫn tương đối từ đó
-        break
-    return {'st': st, 'canh': chung_gan(thu_muc)[:200], 'nha': [p[:200] for p in chung_trong_nha()], 'co_ma_may_chu': bool(mc)}
 
 
 def may_nay_gon(d):
@@ -331,7 +179,7 @@ def may_nay_gon(d):
 
 
 def ghi_may_nay(thu_muc, d, truoc=None):
-    """Kể tình trạng của máy này về máy chủ: một file nhỏ trong hộp thư, tự đồng bộ về. Người điều hành nhờ đó biết Bàn Việc ở bàn này chưa thấy thư mục Chung
+    """Kể tình trạng của máy này về máy chủ: một file nhỏ trong hộp thư (kênh tin nhắn hệ thống, B43). Người điều hành nhờ đó biết Bàn Việc ở bàn này chưa thấy thư mục Chung
     mà không phải tới tận máy. Chỉ ghi khi nội dung đổi hoặc đã quá mười phút. Trả về (nội dung, lúc ghi) để lượt sau so."""
     now = time.time()
     if truoc and truoc[0] == d and now - truoc[1] < 600:
@@ -354,10 +202,10 @@ def _tuoi_chung(p):
 
 
 def tim_chung(thu_muc, dang_co=''):
-    """Thư mục Chung\\Claude dùng được nhất lúc này: trong các chỗ tìm thấy (cấu hình đang ghi, Syncthing của máy, cạnh thư mục làm việc), lấy chỗ có bản
-    trạng thái máy chủ mới nhất. Cấu hình trỏ vào một thư mục cũ không còn đồng bộ thì chỗ đang đồng bộ thật sẽ thắng."""
+    """Thư mục Chung\\Claude dùng được nhất lúc này: trong các chỗ tìm thấy (cấu hình đang ghi, cạnh thư mục làm việc, thư mục riêng), lấy chỗ có bản
+    trạng thái máy chủ mới nhất."""
     ung = []
-    for p in (dang_co, thu_muc_syncthing()[1], chung_gan(thu_muc)) + tuple(chung_trong_nha()):
+    for p in (dang_co, chung_gan(thu_muc)) + tuple(chung_trong_nha()):
         if p and os.path.isdir(p) and p not in ung:
             ung.append(p)
     if not ung:
@@ -365,52 +213,6 @@ def tim_chung(thu_muc, dang_co=''):
     return min(ung, key=lambda p: (_tuoi_chung(p) is None, _tuoi_chung(p) or 0, ung.index(p)))
 
 
-# ---------- máy mới xin nối vào kho: Bàn Việc tự thêm máy chủ vào Syncthing của máy này, rồi chờ người điều hành duyệt trên trang điều hành ----------
-_MA_MAY = re.compile(r'\b([A-Z2-7]{7}(?:-[A-Z2-7]{7}){7})\b')
-
-
-def ma_may_chu():
-    """Mã Syncthing của máy chủ, ghi trong file may-chu.txt đi cùng BanViec.exe."""
-    try:
-        with open(os.path.join(GOC, 'may-chu.txt'), encoding='utf-8-sig') as f:
-            m = _MA_MAY.search(f.read(2000).upper())
-        return m.group(1) if m else ''
-    except OSError:
-        return ''
-
-
-def st_may_nay(duong, body=None, method=None):
-    """Gọi Syncthing đang chạy trên máy này. Khoá lấy từ file cấu hình của chính nó, không in ra đâu.
-    Bản ở một cấu hình không nối được (đã tắt) thì thử cấu hình kế; bản đã trả lời mà báo lỗi (HTTPError) thì ném ngay, không gửi sang bản khác."""
-    import ssl
-    import urllib.error
-    import urllib.request
-    loi = None
-    for tep in st_tep():
-        try:
-            gui = ET.parse(tep).getroot().find('gui')
-        except Exception:
-            continue
-        cong = (gui.findtext('address') or '127.0.0.1:8384').strip().rsplit(':', 1)[-1]
-        goc_url = ('https' if gui.get('tls') == 'true' else 'http') + '://127.0.0.1:' + cong
-        q = urllib.request.Request(goc_url + duong, data=json.dumps(body).encode('utf-8') if body is not None else None,
-                                   headers={'X-API-Key': gui.findtext('apikey') or '', 'Content-Type': 'application/json'},
-                                   method=method or ('POST' if body is not None else 'GET'))
-        ctx = ssl._create_unverified_context() if goc_url.startswith('https') else None
-        try:
-            r = urllib.request.urlopen(q, timeout=8, context=ctx)
-        except urllib.error.HTTPError:
-            raise
-        except OSError as e:          # URLError (không nối được) cũng là OSError
-            loi = e
-            continue
-        with r:
-            t = r.read().decode('utf-8')
-        return json.loads(t) if t.strip() else None
-    raise loi or OSError('Máy này chưa có Syncthing.')
-
-
-_ST_MA = {}
 _SK = {}          # suc_khoe nhớ giữa các lần kiểm
 
 
@@ -434,238 +236,10 @@ def gop_van_de(vd):
         return list(vd)
 
 
-def st_ma(thu_muc):
-    """Mã Syncthing của thư mục làm việc trên máy này (đọc từ cấu hình Syncthing), hoặc None."""
-    ma = _ST_MA.get(thu_muc)
-    if not ma:
-        dich = os.path.normcase(os.path.normpath(thu_muc))
-        for tep in st_tep():
-            try:
-                root = ET.parse(tep).getroot()
-            except Exception:
-                continue
-            for f in root.findall('folder'):
-                if os.path.normcase(st_duong(f.get('path', ''), tep)) == dich and f.get('id'):
-                    ma = _ST_MA[thu_muc] = f.get('id')
-                    break
-            if ma:
-                break
-    return ma
-
-
-def st_chan_xoa(thu_muc):
-    """Máy chủ xoá bản của nó thì file trên máy này không được mất theo: bật ignoreDelete cho thư mục làm việc trong Syncthing của máy này.
-    Máy này vẫn nhận file mới và bản sửa từ máy chủ; xoá trên máy này vẫn báo về máy chủ như cũ (máy chủ giữ bản cũ). Thư mục Chung không đổi.
-    Trả về True khi chặn đang bật."""
-    import urllib.parse
-    try:
-        ma = st_ma(thu_muc)
-        if not ma:
-            return False
-        duong = '/rest/config/folders/' + urllib.parse.quote(ma, safe='')
-        f = st_may_nay(duong)
-        if isinstance(f, dict) and f.get('ignoreDelete') is not True:
-            st_may_nay(duong, {'ignoreDelete': True}, 'PATCH')
-            f = st_may_nay(duong)
-        return isinstance(f, dict) and f.get('ignoreDelete') is True
-    except Exception:
-        return False
-
-
-def st_quet_ngay(thu_muc, con=()):
-    """Bảo Syncthing trên máy này quét ngay vài thư mục con của thư mục làm việc, thay vì chờ nó tự thấy (mặc định mười giây).
-    Gọi sau khi Bàn Việc vừa ghi một phiếu hay một file: thứ vừa ghi lên đường về máy chủ liền. Chạy nền, hỏng thì thôi: Syncthing vẫn tự thấy như cũ."""
-    import urllib.parse
-
-    def lam():
-        try:
-            ma = st_ma(thu_muc)
-            if ma:
-                st_may_nay('/rest/db/scan?folder=' + urllib.parse.quote(ma, safe='') + ''.join('&sub=' + urllib.parse.quote(c, safe='') for c in con), {}, 'POST')
-        except Exception:
-            pass
-    threading.Thread(target=lam, daemon=True).start()
-
-
-def st_cho_thu_muc_moi():
-    """Syncthing trên Windows để trống ô "đường dẫn mặc định": thư mục máy chủ chia sẻ được nhận với đường dẫn chỉ là cái tên, tức nằm ngay trong chỗ cài Syncthing.
-    Trước khi xin nối, đặt ô đó về thư mục riêng của người dùng, để thư mục làm việc và thư mục Chung nằm ở chỗ người dùng tìm thấy được.
-    Chỉ đặt khi ô đang trống; người dùng đã chọn chỗ khác thì giữ nguyên. Trả về True khi vừa đặt."""
-    try:
-        d = st_may_nay('/rest/config/defaults/folder')
-        if isinstance(d, dict) and not str(d.get('path') or '').strip():
-            d['path'] = '~'
-            st_may_nay('/rest/config/defaults/folder', d, 'PUT')
-            return True
-    except Exception:
-        pass
-    return False
-
-
-CHO_DUYET_LAU = 600     # giây: chờ duyệt quá chừng này thì đổi lời (B28 FR-010)
-
-
-def loi_cho_duyet(ma, da_cho):
-    """Lời của cửa sổ chờ duyệt. Quá mười phút: người điều hành chưa duyệt, cứ để máy bật."""
-    if da_cho > CHO_DUYET_LAU:
-        return ('Người điều hành chưa duyệt máy này. Cứ để máy bật và cửa sổ này mở; được duyệt là Bàn Việc tự chạy tiếp.\n\n'
-                'Mã máy này: %s\n\nNhắn người điều hành mở trang điều hành, mục Cần để ý, rồi bấm "Duyệt máy này".' % ma)
-    return 'Báo người điều hành mở trang điều hành, mục Cần để ý, rồi bấm "Duyệt máy này".\n\nMã máy này: %s\n\nCứ để cửa sổ này mở. Được duyệt là Bàn Việc tự chạy tiếp, thường sau một hai phút.' % ma
-
-
 def mo_lai():
     """Lời khi người dùng thôi chờ lúc cài lần đầu: Bàn Việc chưa chạy, mở lại bằng cách nào."""
-    cach = 'Bấm đúp lối tắt Bàn Việc trên Desktop' if syncthing_kem.la_goc_cai(GOC) else 'Bấm đúp tệp chương trình Bàn Việc'
+    cach = 'Bấm đúp lối tắt Bàn Việc trên Desktop' if may_cai.la_goc_cai(GOC) else 'Bấm đúp tệp chương trình Bàn Việc'
     return 'Bàn Việc chưa chạy vì chưa cài xong.\n\n%s để mở lại và làm tiếp. Vẫn kẹt thì nhắn người điều hành.' % cach
-
-
-def dat_ten_may(gmail):
-    """B36: đặt tên máy này trong Syncthing bằng Gmail công ty người dùng gõ (lo_drive.gmail_noi). Máy chủ đọc tên đó ở máy xin nối để tự nối bàn
-    bls.<tên>; tên đi theo lời chào lúc nối, nên ngắt rồi nối lại với máy chủ. False khi Gmail sai dạng; Syncthing lỗi thì ném."""
-    g = lo_drive.gmail_noi(gmail)
-    if not g:
-        return False
-    toi = st_may_nay('/rest/system/status')['myID']
-    d = st_may_nay('/rest/config/devices/' + toi)
-    d['name'] = g
-    st_may_nay('/rest/config/devices/' + toi, d, 'PUT')
-    mc = ma_may_chu()
-    if mc:
-        st_may_nay('/rest/system/pause?device=' + mc, method='POST')
-        st_may_nay('/rest/system/resume?device=' + mc, method='POST')
-    return True
-
-
-def ten_cong_ty(chung):
-    """Tên công ty cho cửa sổ nối máy: org trong bản trạng thái chung (Chung\\Claude\\trang-thai.json) khi máy đã có, không thì rỗng (C10)."""
-    try:
-        p = os.path.join(chung, 'trang-thai.json')
-        if not chung or os.path.getsize(p) > 500000:
-            return ''
-        with open(p, encoding='utf-8') as f:
-            j = json.load(f)
-    except (OSError, ValueError):
-        return ''
-    return j['org'][:80] if isinstance(j, dict) and isinstance(j.get('org'), str) else ''
-
-
-def xin_noi():
-    """Máy chưa đồng bộ thư mục nào: thêm máy chủ vào Syncthing của máy này (tự nhận thư mục máy chủ chia sẻ), rồi chờ được duyệt.
-
-    Trả về danh sách thư mục làm việc khi đã được duyệt, [] nếu người dùng thôi chờ, None nếu không tự làm được (thiếu may-chu.txt hay Syncthing)."""
-    mc = ma_may_chu()
-    if not mc:
-        return None
-    st_cho_thu_muc_moi()
-    try:
-        toi = st_may_nay('/rest/system/status')['myID']
-        cu = next((d for d in st_may_nay('/rest/config/devices') if d.get('deviceID') == mc), None)
-        if cu is None:
-            d = st_may_nay('/rest/config/defaults/device')
-            d.update(deviceID=mc, name='May chu Bao Long Scrap', autoAcceptFolders=True)
-            st_may_nay('/rest/config/devices', d)
-        elif not cu.get('autoAcceptFolders'):
-            cu['autoAcceptFolders'] = True
-            st_may_nay('/rest/config/devices/' + mc, cu, 'PUT')
-    except Exception:
-        return None
-    dong_cho()
-
-    def gui_gmail(g):        # B36: lời báo sau khi gửi Gmail công ty (dat_ten_may)
-        try:
-            ok = dat_ten_may(g)
-        except Exception:
-            return 'Chưa gửi được Gmail, thử lại sau ít giây.'
-        return ('Đã gửi Gmail %s. Máy chủ tự nối máy này trong ít phút.' % lo_drive.gmail_noi(g)) if ok else 'Gmail chưa đúng dạng bls.tên@gmail.com.'
-    kq, bat_dau = {'lam': []}, time.monotonic()
-
-    def xong():
-        kq['lam'] = thu_muc_syncthing()[0]
-        return bool(kq['lam'])
-    d = htv.noi_may(toi[:7], xong, ten_cong_ty(thu_muc_syncthing()[1]), lambda: loi_cho_duyet(toi[:7], time.monotonic() - bat_dau),
-                    {'nhan': 'Gmail công ty của bạn, dạng bls.tên@gmail.com. Có Gmail này thì máy chủ tự nối máy, không phải chờ duyệt:',
-                     'nut': 'Gửi Gmail', 'gui': gui_gmail},
-                    'Đã gửi yêu cầu nối máy này tới máy chủ',
-                    'Bấm Thôi, để sau thì cửa sổ này đóng. Khi nào cần, bấm đúp lối tắt Bàn Việc trên Desktop, cửa sổ này sẽ hiện lại.',
-                    'Thôi, để sau')
-    return None if d is None else kq['lam'] if d else []
-
-
-CHO_DONG_BO = ('Đường đồng bộ của máy này chưa lên, nên Bàn Việc chưa nối được với máy chủ.\n\n'
-               'Bàn Việc đang tự thử lại, cứ để cửa sổ này mở. Chờ quá mười phút mà vẫn vậy thì nhắn người điều hành.')
-DONG_BO_CU = ('Máy này còn cài đặt đồng bộ của một lần cài trước, mà phần đó đang không chạy, nên Bàn Việc chưa nối được với máy chủ.\n\n'
-              'Nhắn người điều hành để được giúp. Cứ để cửa sổ này mở: phần đó chạy lại là Bàn Việc tự đi tiếp.')
-THIEU_MAY_CHU = 'Tệp cài thiếu thông tin máy chủ, nên Bàn Việc chưa nối được với máy chủ.\n\nNhắn người điều hành gửi lại tệp cài.'
-_DONG_BO = {'kq': ''}   # chữ ngắn bat_neu_can trả lần gần nhất (main, nút Thử lại)
-
-
-def cho_dong_bo():
-    """B28 FR-006: máy cài bằng tệp cài mà đồng bộ chưa trả lời nên chưa xin nối được. Không hỏi chọn thư mục: chờ tiếp, tự kiểm lại
-    ba giây một lần, nút Thử lại bật lại phần đồng bộ đi kèm. True khi đồng bộ đã lên (gọi lại xin_noi), False khi người dùng thôi."""
-    dong_cho()
-    kq = {'len': False, 'xong': False, 'dang_thu': False}
-
-    def kiem():          # luồng riêng: hỏi đồng bộ có thể chờ tới tám giây, cửa sổ không được đứng
-        while not kq['xong']:
-            time.sleep(3)
-            if kq['xong']:
-                return
-            try:
-                if thu_muc_syncthing()[0] or (ma_may_chu() and st_may_nay('/rest/config/devices') is not None):
-                    kq['len'] = True
-                    return
-            except Exception:
-                pass
-
-    def thu_lai():
-        if kq['dang_thu']:
-            return
-        kq['dang_thu'] = True
-
-        def lam():
-            try:
-                _DONG_BO['kq'] = syncthing_kem.bat_neu_can()
-            except Exception:
-                pass
-            kq['dang_thu'] = False
-        threading.Thread(target=lam, daemon=True).start()
-
-    def chu():
-        return THIEU_MAY_CHU if not ma_may_chu() else DONG_BO_CU if _DONG_BO['kq'] == 'co-ban-khac-khong-chay' else CHO_DONG_BO
-    threading.Thread(target=kiem, daemon=True).start()
-    d = htv.cho(chu, lambda: kq['len'], 'Đang chờ đường đồng bộ của máy này', [('Thử lại', thu_lai)], ['Thôi, để sau'], 500)
-    kq['xong'] = True
-    return bool(d)
-
-
-def ten_nhan_vien(thu_muc):
-    """Tên nhân viên của thư mục làm việc: máy chủ đặt nhãn thư mục là Kho-<tên>. Thư mục trên máy có thể mang tên khác hẳn."""
-    dich = os.path.normcase(os.path.normpath(thu_muc))
-    for tep in st_tep():
-        try:
-            root = ET.parse(tep).getroot()
-        except Exception:
-            continue
-        for f in root.findall('folder'):
-            nhan = (f.get('label') or f.get('id') or '').strip()
-            if nhan.lower().startswith('kho-') and len(nhan) > 4 and os.path.normcase(st_duong(f.get('path', ''), tep)) == dich:
-                return nhan[4:]
-    return ''
-
-
-def nhan_tu_may_chu():
-    """Cho Syncthing của máy này tự nhận thư mục máy chủ chia sẻ (thư mục Chung), để người dùng khỏi phải mở Syncthing bấm nhận."""
-    mc = ma_may_chu()
-    if not mc:
-        return False
-    try:
-        cu = next((d for d in st_may_nay('/rest/config/devices') if d.get('deviceID') == mc), None)
-        if cu is not None and not cu.get('autoAcceptFolders'):
-            cu['autoAcceptFolders'] = True
-            st_may_nay('/rest/config/devices/' + mc, cu, 'PUT')
-        return cu is not None
-    except Exception:
-        return False
 
 
 def cai_tu_chay(duong=None):
@@ -674,7 +248,7 @@ def cai_tu_chay(duong=None):
     duong = duong or KHOI_DONG
     ten = _ten()
     # gốc cố định nằm trong hồ sơ người dùng (tên có thể có dấu): ghi biến %LOCALAPPDATA% để tệp vẫn thuần ascii, cmd tự mở rộng
-    goc, exe = (r'%LOCALAPPDATA%\BanViec', '%LOCALAPPDATA%\\BanViec\\' + ten + '.exe') if syncthing_kem.la_goc_cai(GOC) else (GOC, os.path.join(GOC, ten + '.exe'))
+    goc, exe = (r'%LOCALAPPDATA%\BanViec', '%LOCALAPPDATA%\\BanViec\\' + ten + '.exe') if may_cai.la_goc_cai(GOC) else (GOC, os.path.join(GOC, ten + '.exe'))
     du = ('@echo off\r\ncd /d "%s"\r\nif exist "%s" goto luot\r\nstart "BanViec" "%s" --nen\r\ngoto :eof\r\n:luot\r\n'
           'if exist "%s.truoc.exe" (start "BanViec" /b "%s.truoc.exe" --canh --nen) else (start "BanViec" /b "%s.exe" --nen)\r\n'
           % (goc, LUOT, exe, ten, ten, ten)).encode('ascii', 'replace')
@@ -717,31 +291,19 @@ def cai_dat():
     if la_may_chu():
         bao('Đây là máy chủ, không phải máy làm việc.\n\nChép Bàn Việc sang máy làm việc của nhân viên rồi mở nó ở đó.')
         return None
-    lam, chung = thu_muc_syncthing()
-    tm = ''
-    while not lam:
-        moi = xin_noi()   # máy mới: tự xin nối, chờ người điều hành duyệt trên trang điều hành
-        if moi == []:
-            bao(mo_lai())
-            return None
-        if moi:
-            lam, chung = thu_muc_syncthing()
-            break
-        if not syncthing_kem.la_goc_cai(GOC):     # Bàn Việc chép tay: hỏi chọn thư mục như trước
-            bao('Không tìm thấy thư mục làm việc nào đang đồng bộ về máy chủ.\n\nNếu máy đã đồng bộ, chọn thư mục làm việc ở cửa sổ tiếp theo. Nếu chưa, bấm đúp tệp cài Bàn Việc người điều hành gửi: nó cài sẵn mọi thứ.')
-            tm = chon_thu_muc('Chọn thư mục làm việc đang đồng bộ về máy chủ')
-            break
-        if not cho_dong_bo():                     # B28: máy cài bằng tệp cài không bao giờ hỏi chọn thư mục; chờ đồng bộ lên rồi xin nối lại
-            bao(mo_lai())
-            return None
-        lam, chung = thu_muc_syncthing()
-    if lam:
-        tm = lam[0] if len(lam) == 1 else chon_mot('Máy này đồng bộ nhiều thư mục. Chọn thư mục làm việc của bạn:', lam,
-                                                   (doc_cau_hinh() or {}).get('thu_muc', ''))
+    # B43: không còn đồng bộ, không ghép máy. Cài bằng tệp cài: thư mục làm việc cố định trong thư mục riêng; chép tay: người dùng chọn
+    if may_cai.la_goc_cai(GOC):
+        tm = THU_MUC_MAC_DINH
+        try:
+            os.makedirs(tm, exist_ok=True)
+        except OSError:
+            tm = ''
+    else:
+        tm = chon_thu_muc('Chọn thư mục làm việc của bạn')
     if not tm or not os.path.isdir(tm):
         return None
-    c = {'thu_muc': tm, 'chung': chung or chung_gan(tm), 'tac_nhan': [{'ten': 'claude-1'}]}
-    co_dinh = syncthing_kem.la_goc_cai(GOC)      # cài bằng tệp cài: tự chạy khi bật máy, không hỏi
+    c = {'thu_muc': tm, 'chung': chung_gan(tm), 'tac_nhan': [{'ten': 'claude-1'}]}
+    co_dinh = may_cai.la_goc_cai(GOC)      # cài bằng tệp cài: tự chạy khi bật máy, không hỏi
     c['tu_chay'] = (co_dinh or hoi_co('Cho Bàn Việc tự chạy mỗi khi bật máy?\n\nNên chọn Có: như vậy việc người điều hành giao luôn có người nhận.')) and cai_tu_chay()
     luu = False
     try:
@@ -754,7 +316,7 @@ def cai_dat():
              'Lần này Bàn Việc vẫn chạy với thư mục làm việc: %s') % tm)
         return c
     bao('Đã cài xong Bàn Việc.\n\nThư mục làm việc: %s%s%s\n\nBàn Việc chạy ngầm, đóng cửa sổ của nó Bàn Việc vẫn trực. %s để mở lại cửa sổ; muốn Bàn Việc nghỉ thì bấm Thoát Bàn Việc (thẻ Máy này, hay bấm phải biểu tượng Bàn Việc cạnh đồng hồ).' % (
-        tm, ('\nKỹ năng chung: ' + chung) if chung else '',
+        tm, ('\nKỹ năng chung: ' + c['chung']) if c['chung'] else '',
         '\nTự chạy khi bật máy: có' if c['tu_chay'] else '\nTự chạy khi bật máy: chưa bật. Muốn bật thì nhờ người điều hành.',
         'Bấm đúp lối tắt Bàn Việc trên Desktop' if co_dinh else 'Bấm đúp tệp chương trình Bàn Việc'))
     return c
@@ -897,7 +459,7 @@ def _bi_chan(bam):
     return any(x['bam'] == bam for x in s['hong'] + s['het_luot'])
 
 
-# ---------- Bàn Việc tự cập nhật: máy chủ đặt bản mới vào Chung\Claude\tram, Syncthing đưa về, Bàn Việc tự thay mình ----------
+# ---------- Bàn Việc tự cập nhật: máy chủ đặt bản mới vào Chung\Claude\tram, Bàn Việc tự thay mình khi thấy bản mới ----------
 BAN_MOI = 'tram'   # thư mục con của Chung\Claude chứa bản mới và phien-ban.json
 TEP_BAN_MOI = 'Tram.exe'   # bản mới trong thư mục đó giữ tên cũ, để máy cài từ trước khi đổi tên vẫn tìm thấy
 
@@ -1872,7 +1434,7 @@ def main():
         return tram.main(tham_so)
     gat.dat_bao(lambda sk: ghi_tram_log('ghi-an-toan: %s %s' % (sk.get('loai'), sk.get('tep'))))   # lấy bản dự phòng, thay lỗi...
     # B28: giữ khoá "chỉ một tiến trình" (chung với tệp cài) trước mọi việc khác; bấm lặp thì chỉ đưa cửa sổ đang có lên
-    may = syncthing_kem.May()
+    may = may_cai.May()
     if not nen:
         _CHO['w'] = may.cua_so_cho(CHO_MO)
     k = may.lay_khoa()
@@ -1911,15 +1473,8 @@ def _main_giu_khoa(nen, luot_co=False):
         return 0
     if not luot:                        # sớm nhất có thể, trước cả lúc chờ duyệt máy mới (R3); chạy nền, im lặng tới khi có trang
         bat_lo_claude()                 # bản mới của một lượt thay: bật sau dấu "đã lên" ở chay_ca (FR-035 B7: trước dấu không tự cài)
-    try:                                # máy cài bằng tệp cài: bật Syncthing đi kèm nếu nó chưa chạy (lần bật máy, hay mở lại Bàn Việc)
-        kq = syncthing_kem.bat_neu_can()
-    except Exception as e:
-        kq = 'loi-' + type(e).__name__
-    _DONG_BO['kq'] = kq
-    if kq != 'chua-cai':
-        ghi_tram_log('dong-bo-kem: %s' % kq)
-    if kq not in ('chua-cai', 'may-chu', 'co-ban-khac', 'dang-chay', 'da-bat'):
-        print('Chưa bật được đường đồng bộ của máy này. Bàn Việc thử lại ở lần mở sau; vẫn vậy thì báo người điều hành.')
+    if os.name == 'nt' and not la_may_chu():    # B43: dừng Syncthing do bản cũ cài, gỡ lối tắt "Gửi lên máy chủ"; chạy nền, không chặn lúc mở
+        threading.Thread(target=lambda: ghi_tram_log('go-dong-bo-cu: %s' % may_cai.go_dong_bo_cu()), daemon=True).start()
     c = doc_cau_hinh()
     vua_cai = not c
     c = c or cai_dat()
@@ -1927,9 +1482,7 @@ def _main_giu_khoa(nen, luot_co=False):
         return 2
     if not vua_cai and c.get('tu_chay'):                     # B27: lối tự chạy theo nội dung mới (mở người canh khi còn tệp lượt)
         cai_tu_chay()
-    if not (c.get('chung') and os.path.isdir(c['chung'])):   # thư mục Chung được chia sẻ sau lúc cài: tự nhận, khỏi phải cài lại
-        nhan_tu_may_chu()
-    ch = tim_chung(c['thu_muc'], c.get('chung') or '')       # cấu hình trỏ vào chỗ cũ, hay Syncthing của máy không đọc được: lấy chỗ đang đồng bộ thật
+    ch = tim_chung(c['thu_muc'], c.get('chung') or '')       # cấu hình trỏ vào chỗ cũ: lấy chỗ có bản trạng thái mới nhất
     if ch and ch != c.get('chung'):
         c['chung'] = ch
         try:
@@ -2019,7 +1572,6 @@ def chay_ca(c, nen=False, vua_cai=False, luot=None):
         nhip_tro_ly(st, c, ds, chung, vai_ds, nha, ghi_cua, lo)
     print('Bàn Việc đang trực cho thư mục %s với %d trợ lý.' % (c['thu_muc'], len(luong)))
     tram.don_phieu(c['thu_muc'])
-    giao_dien.S['quet_ngay'] = lambda *con: st_quet_ngay(c['thu_muc'], con)
     giao_dien.S['ban_da_xem'] = ban_da_xem(vua_cai)
 
     def da_hieu():
@@ -2061,7 +1613,6 @@ def chay_ca(c, nen=False, vua_cai=False, luot=None):
         return p
     giao_dien.S['luu_chung'] = luu_chung
     may_nay = None
-    giao_dien.S['ten'] = ten_nhan_vien(c['thu_muc'])
     giao_dien.khoa.nhan_phien(os.path.join(GOC, 'phien.tam'))       # vừa tự thay bản mới: người đang dùng không phải đăng nhập lại
 
     def cap_nhat_ngay():
@@ -2086,25 +1637,8 @@ def chay_ca(c, nen=False, vua_cai=False, luot=None):
                 giao_dien.ghi('tram', 'Đã bỏ %d bản chép file ngoài thư mục làm việc (Ngoai-thu-muc); file gốc để nguyên' % n)
         except Exception as e:
             print('Không dọn được Ngoai-thu-muc: %s' % e, flush=True)
-        try:   # thư mục Gửi lên máy chủ: người dùng tự bỏ file vào; tự gửi lúc 16:30 (tắt được) hay bấm Gửi ngay
-            hg = giao_dien.S['hop_gui'] = hop_gui.HopGui(c['thu_muc'], os.path.join(os.path.dirname(os.path.dirname(kho)), 'hop-gui', os.path.basename(kho) + '.json'))
-            hg.loi_tat(ngoai._thu_muc_windows(ngoai.NGUON[0][1]) if os.name == 'nt' else None, (os.path.join(c['thu_muc'], giao_dien.GUI_LEN),))
-            if os.name == 'nt' and getattr(sys, 'frozen', False):    # menu chuột phải Gửi tới > Gửi lên máy chủ
-                hg.menu_gui_toi(ngoai._thu_muc_windows(hop_gui.SENDTO), os.path.join(GOC, TEN_EXE))
-            threading.Thread(target=hg.vong, daemon=True, kwargs={'ghi': lambda s: giao_dien.ghi('tram', s),
-                                                                   'day': lambda: st_quet_ngay(c['thu_muc'], (giao_dien.GUI_LEN, hop_gui.HOP_THU))}).start()
-        except Exception as e:
-            print('Không bật được thư mục Gửi lên máy chủ: %s' % e, flush=True)
-    try:      # Google Drive của người dùng: tự đăng nhập trên máy này, Drive về thư mục làm việc rồi về máy chủ
-        if luot and not cong:
-            raise _ChuaLen()
-        dv = giao_dien.S['drive'] = drive_ban.DriveBan(c['thu_muc'], lambda: giao_dien.S.get('chung') or chung or '')
-        dv.day = lambda: st_quet_ngay(c['thu_muc'], (tram.HOP_THU,))
-        threading.Thread(target=dv.vong, daemon=True).start()
-    except _ChuaLen:
-        pass
-    except Exception as e:
-        print('Không bật được phần Google Drive: %s' % e, flush=True)
+    # B43: không còn thư mục "Gửi lên máy chủ" (hop_gui) hay kéo Drive về thư mục làm việc (drive_ban): hệ thống không tự lấy file của
+    # người dùng. Người dùng tự đẩy file lên thư mục Drive của mình (nút Mở Drive); máy chủ chỉ kéo từ Drive.
     try:      # bản 63: tự cài Google Drive for desktop, chờ đăng nhập một lần, chờ thư mục bàn hiện trên ổ (thẻ Chuẩn bị máy làm việc)
         if luot and not cong:
             raise _ChuaLen()
@@ -2147,18 +1681,13 @@ def chay_ca(c, nen=False, vua_cai=False, luot=None):
                         khay.bao(*tb)
                 except Exception:
                     pass
-            if dem % 15 == 2:    # bản 59: máy này nối máy chủ không, hỏi thẳng Syncthing mười lăm giây một lần (trang không đoán theo tuổi bản chung)
-                try:
-                    giao_dien.S['noi'] = suc_khoe.noi_may_chu(st_may_nay, ma_may_chu())
-                except Exception:
-                    pass
             if dem % 60 == 5:    # mỗi phút: kể về máy chủ máy này đang thấy gì (đã thấy thư mục Chung chưa, vì sao chưa)
                 try:
                     duong, tuoi, ly_do = giao_dien.xem_may_chu()
-                    vd = gop_van_de(suc_khoe.kiem(c['thu_muc'], giao_dien.S.get('hop_gui'), st_may_nay, st_ma(c['thu_muc']), ma_may_chu(), tuoi is not None, nho=_SK))
+                    vd = gop_van_de(suc_khoe.kiem(c['thu_muc'], None, tuoi is not None, nho=_SK))
                     giao_dien.S['van_de'] = vd
                     d = {'phien_ban': tram.PHIEN_BAN, 'may': os.environ.get('COMPUTERNAME', '')[:40], 'thu_muc': c['thu_muc'][:200], 'chung': duong[:200], 'thay': tuoi is not None, 'ly_do': ly_do[:80],
-                         'chan_xoa': st_chan_xoa(c['thu_muc']), 'van_de': suc_khoe.ma_gui(vd)}
+                         'van_de': suc_khoe.ma_gui(vd)}
                     ld = giao_dien.S.get('lo_drive')
                     x = ld.ma_xac_minh() if ld else ''
                     if x:           # B36: mã xác minh Gmail đọc được trong thư mục bàn trên ổ Drive (bàn tự đăng ký, máy chủ so với mã băm)
@@ -2166,7 +1695,7 @@ def chay_ca(c, nen=False, vua_cai=False, luot=None):
                     qv = quay_ve_hien()
                     if qv:          # B27: vừa quay về bản cũ, kể về máy chủ (FR-015, contracts/may-nay-quay-ve.md)
                         d['quay_ve'] = qv
-                    d_cu = dict(d, **({} if d['thay'] else chan_doan(c['thu_muc'])))
+                    d_cu = dict(d, **({} if d['thay'] else {'canh': chung_gan(c['thu_muc'])[:200], 'nha': [p[:200] for p in chung_trong_nha()]}))
                     may_nay = ghi_may_nay(c['thu_muc'], may_nay_gon(dict(d_cu, **({'claude': ke} if ke is not None else {}))), may_nay)
                 except Exception:
                     pass

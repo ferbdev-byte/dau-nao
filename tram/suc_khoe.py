@@ -4,15 +4,11 @@ và kể mã vấn đề về máy chủ (may-nay.json) để người điều h
 
 Về máy chủ chỉ đi mã và số đếm, không đi tên file hay đường dẫn (tên file có thể là giấy tờ riêng).
 """
-import datetime
 import os
-import re
 import shutil
 import time
-import urllib.parse
 
 O_DAY = 2 * 1024 ** 3          # ổ chứa thư mục làm việc còn dưới chừng này thì báo
-CHO_LAU = 30 * 60              # file của máy này chưa lên máy chủ quá chừng này giây thì báo
 
 LOI = {   # mã -> (lời cho người dùng, việc cần làm)
     'mat-may-chu': ('Bàn Việc chưa thấy máy chủ.', 'Kiểm mạng của máy. File trong Gửi lên máy chủ vẫn nằm chờ, không mất; có mạng lại là gửi. Lâu không được thì báo người điều hành.'),
@@ -87,9 +83,9 @@ def ban_nay_hong(thu_muc):
     return giao_dien.doc_ban_nay(thu_muc) is None
 
 
-def kiem(thu_muc, hg=None, st=None, ma_thu_muc=None, ma_may_chu=None, thay=True, now=None, nho=None):
+def kiem(thu_muc, hg=None, thay=True, now=None, nho=None):
     """Danh sách vấn đề: [{'ma', 'text', 'lam', 'so', 'ten'}]; 'ten' (tên file kẹt) chỉ để hiện trên máy này.
-    st: hàm gọi Syncthing trên máy này (st(đường dẫn) -> json). nho: chỗ nhớ giữa các lần kiểm (lúc bắt đầu chờ)."""
+    nho: chỗ nhớ giữa các lần kiểm. B43: không còn hỏi đường đồng bộ."""
     now = time.time() if now is None else now
     nho = {} if nho is None else nho
     ra = []
@@ -120,69 +116,7 @@ def kiem(thu_muc, hg=None, st=None, ma_thu_muc=None, ma_may_chu=None, thay=True,
         ket = list(getattr(hg, 'so', {}).get('ket') or [])
         if ket:
             them('gui-ket', len(ket), ket)
-    if st is None:
-        return ra
-    try:
-        st('/rest/system/ping')
-    except Exception:
-        them('dong-bo-tat')
-        return ra
-    if not ma_thu_muc:
-        return ra
-    q = urllib.parse.quote(ma_thu_muc, safe='')
-    try:
-        loi = (st('/rest/folder/errors?folder=' + q) or {}).get('errors') or []
-        if loi:
-            them('dong-bo-loi', len(loi), [os.path.basename(str(x.get('path', ''))) for x in loi if isinstance(x, dict)])
-    except Exception:
-        pass
-    if ma_may_chu and thay:
-        try:
-            c = st('/rest/db/completion?folder=%s&device=%s' % (q, urllib.parse.quote(ma_may_chu, safe=''))) or {}
-            con = int(c.get('needItems') or 0) + int(c.get('needDeletes') or 0)
-        except Exception:
-            con = 0
-        if con:
-            nho.setdefault('cho_tu', now)
-            if now - nho['cho_tu'] > CHO_LAU:
-                them('cho-lau', con)
-        else:
-            nho.pop('cho_tu', None)
     return ra
-
-
-_GIO = re.compile(r'(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d)(?:\.\d+)?(Z|[+-]\d\d:\d\d)?$')
-
-
-def doc_gio(s):
-    """Giờ kiểu Syncthing (2026-11-19T10:31:22.123456789+07:00) ra giây; 0 khi không có hay là năm 1970 (chưa thấy bao giờ)."""
-    m = _GIO.match(str(s or ''))
-    if not m:
-        return 0
-    try:
-        t = datetime.datetime.fromisoformat(m.group(1) + ('+00:00' if m.group(2) in (None, 'Z') else m.group(2))).timestamp()
-    except ValueError:
-        return 0
-    return int(t) if t > 365 * 86400 else 0
-
-
-def noi_may_chu(st, ma_may_chu, now=None):
-    """Máy này đang nối với máy chủ không: hỏi thẳng Syncthing trên máy này, không đoán theo tuổi bản trạng thái chung (bản 59).
-    {'tt': 'noi' | 'mat' | '' (không hỏi được: Syncthing tắt, chưa biết mã máy chủ), 'lien_lac': lần cuối thấy máy chủ, 'luc': lúc hỏi}."""
-    now = time.time() if now is None else now
-    if st is None or not ma_may_chu:
-        return {'tt': '', 'lien_lac': 0, 'luc': int(now)}
-    try:
-        c = ((st('/rest/system/connections') or {}).get('connections') or {}).get(ma_may_chu) or {}
-    except Exception:
-        return {'tt': '', 'lien_lac': 0, 'luc': int(now)}
-    if c.get('connected'):
-        return {'tt': 'noi', 'lien_lac': int(now), 'luc': int(now)}
-    try:
-        lan = doc_gio(((st('/rest/stats/device') or {}).get(ma_may_chu) or {}).get('lastSeen'))
-    except Exception:
-        lan = 0
-    return {'tt': 'mat', 'lien_lac': lan, 'luc': int(now)}
 
 
 def ma_gui(ds):

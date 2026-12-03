@@ -68,7 +68,7 @@ function calcLS(s){
 }
 /* bàn nhân viên, bản 59: bản chung chỉ cho biết ai đang kết nối, bàn nào đang hoạt động, bao nhiêu trợ lý đang làm việc. Thứ máy chủ không chia sẻ
    thì ghi là không chia sẻ, không đoán. Bản chung cũ quá năm phút thì kết nối của bàn khác là Không rõ, không phải Mất kết nối;
-   bàn của máy này đi theo lần hỏi thẳng Syncthing trên máy này (t.noi) */
+   bàn của máy này đi theo lần hỏi thẳng máy chủ từ máy này (t.noi) */
 function calcLSChung(s){
   const an={st:'an',off:false,pill:'',text:'Không chia sẻ',detail:'Máy chủ không chia sẻ thông tin này với các bàn nhân viên.'};
   ['sync','backup','report','brain','cloud','vault','kho'].concat(phongLoc(s.phong).map(d=>d.ma)).forEach(id=>{LS[id]=Object.assign({},an);ACT[id]=[]});
@@ -80,7 +80,7 @@ function calcLSChung(s){
       tt={ready:'Đang kết nối',wait:'Không kết nối',kr:'Không rõ',mat:'Mất kết nối'}[st];
     if(!u.an){const d=u.devices||[];
       LS[rm.id]={st,online:st==='ready',text:tt+', '+u.files+' file',
-        detail:(st==='mat'?'Máy này không nối được máy chủ.'+lan+' ':st==='kr'?'Chưa hỏi được Syncthing trên máy này, và bản trạng thái máy chủ đã cũ hơn năm phút. ':'')
+        detail:(st==='mat'?'Máy này không nối được máy chủ.'+lan+' ':st==='kr'?'Bản trạng thái máy chủ đã cũ hơn năm phút. ':'')
           +'Thư mục Nhan-vien\\'+u.name+' có '+u.files+' file'+(u.last?', file mới nhất '+ago(u.last):'')+'.'
           +(d.length?' Máy của bàn này: '+d.map(x=>x.name+(x.connected?' (đang kết nối)':x.lien_lac?' (liên lạc lần cuối '+ago(x.lien_lac)+')':' (chưa kết nối)')).join(', ')+'.':'')+cn};
       return}

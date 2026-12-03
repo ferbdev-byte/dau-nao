@@ -1,6 +1,8 @@
 # Hướng dẫn cho nhân viên: nối máy của bạn với kho Bảo Long Scrap
 
-Làm một lần, mất khoảng 10 phút. Sau đó mọi file bạn để trong thư mục làm việc sẽ tự về kho trung tâm.
+Làm một lần, mất khoảng 10 phút.
+
+> Bàn Việc từ bản sau 86 không còn Syncthing và không tự lấy file nào trên máy bạn: giấy tờ muốn công ty giữ thì bạn tự đưa lên thư mục Drive của mình (nút **Mở Drive**). Bản đó chỉ phát hành khi có đường nối mới giữa máy bạn và máy chủ; tới lúc đó các bước nối máy dưới đây được viết lại.
 
 ## 1. Cài Bàn Việc bằng một tệp
 
@@ -44,8 +46,8 @@ Thử bằng cách tạo một file bất kỳ trong thư mục làm việc; và
 
 - Làm việc bình thường trong thư mục đó. Lưu file là file tự về kho, không cần bấm gì.
 - Máy tắt hay mất mạng không sao; có mạng lại là đồng bộ tiếp.
-- Lỡ xoá nhầm, hay để lâu hơn: vào mục File đã xoá: bấm **Thêm** ở góc trên bên phải, chọn **File đã xoá**, rồi bấm Lấy lại. File vừa xoá nằm ngay đầu màn đó. Lấy được cả file chưa kịp về máy chủ, miễn Bàn Việc đang chạy lúc bạn lưu file. Chỗ cũ đã có file khác thì bản lấy lại thêm chữ "(lấy lại)" vào tên.
-- Tài liệu người khác chia sẻ cho bạn trên Drive (kể cả người đã nghỉ): bấm **Thêm**, chọn **Thư mục chia sẻ** (chỉ có khi người điều hành cho bàn bạn dùng). Gõ vài chữ của tên để tìm, hay mở từng thư mục, bấm Lấy về.
+- Lỡ xoá nhầm file trên Drive: mở **Thùng rác** của Google Drive để khôi phục (Google giữ 30 ngày). Không còn ở đó, hay muốn bản cũ hơn, thì báo người điều hành: máy chủ giữ bản đã lấy về.
+- Tài liệu người khác chia sẻ cho bạn trên Drive: bấm **Mở Drive của tôi** ở trang chính, rồi xem mục **Được chia sẻ với tôi** của Google Drive.
 - Bàn Việc chạy ngầm: bấm biểu tượng Bàn Việc cạnh đồng hồ (không thấy thì bấm mũi tên ^) để mở.
 - Gmail của bàn (từ bản 65): mỗi bàn dùng đúng một Gmail dạng `bls.<họ và tên>@gmail.com`, họ và tên viết liền, không dấu, chữ thường, ví dụ Võ Ngọc Cường dùng `bls.vongoccuong@gmail.com`. Phải dùng đúng y hệt Gmail này, vì thư mục của bạn trên Drive công ty chỉ chia sẻ cho đúng Gmail đó. Máy đang đăng nhập Drive bằng Gmail khác thì Bàn Việc hiện màn Chuẩn bị máy và nói rõ phải đăng nhập bằng tài khoản nào. Chưa có Gmail đó thì tạo trên trang Google: gõ đúng tên người dùng `bls.<họ và tên>` (có dấu chấm sau bls), tự đặt mật khẩu (Bàn Việc không hỏi, không giữ mật khẩu này), rồi báo người điều hành.
 - Làm việc trên Google Drive: đăng nhập Gmail của bàn (`bls.<họ và tên>@gmail.com`), làm trong thư mục mang tên bạn trong thư mục công ty (tạo Docs, Sheets hay tải file lên). Máy chủ tự lấy về, trong giờ làm cứ 15 phút một lần, giữ cả bản cũ; đừng để giấy tờ công việc ngoài thư mục đó, máy chủ không thấy. Xoá file trên Drive thì máy chủ vẫn giữ bản đã lấy về và báo người điều hành khi xoá nhiều.
@@ -54,7 +56,6 @@ Thử bằng cách tạo một file bất kỳ trong thư mục làm việc; và
 - Mỗi bàn chỉ tìm và lấy được giấy tờ của mình, thư mục Chung và các mảng được giao (kế toán: chứng từ; bàn làm hợp đồng: hợp đồng). Giấy tờ mảng khác không hiện ra, kể cả tên.
 - Tài liệu công ty trên Google Drive (thư mục của bạn trong thư mục công ty): cứ làm trên Drive bằng Gmail của bàn (`bls.<họ và tên>@gmail.com`), máy chủ tự lấy về, không cần nối hay bấm gì trên Bàn Việc (từ bản 58).
 - Tài liệu người nghỉ việc giao lại cho bạn qua Google Drive: người điều hành bật cho bàn bạn trước (không thì không có mục này). Bấm tên bạn, chọn **Máy này**, tới mục Google Drive của tôi, bấm Nối Google Drive và đăng nhập (chỉ đọc), rồi bấm Lấy cạnh tài khoản của người giao lại tài liệu cho bạn (Bàn Việc liệt kê những người đã chia sẻ cho bạn). Chỉ thư mục của tài khoản đó được chép về máy chủ; Drive riêng của bạn, file người khác chia sẻ cho bạn và thư mục Drive công ty thì không lấy. Tài khoản kia đóng rồi tài liệu vẫn còn. Người giao lại gửi bạn link một thư mục trên Drive thì, sau khi nối, dán link đó vào ô dán link thư mục trong cùng mục rồi bấm Lấy thư mục này: chỉ thư mục đó được lấy, không lấy gì khác trong Drive của bạn.
-- Muốn bản cũ hơn (file đúng hôm trước, sửa sai rồi mới xoá): trong mục File đã xoá bấm Chọn bản, chọn theo ngày giờ.
 - Ghi đè nhầm, hay file xoá đã quá ba mươi ngày: máy chủ giữ bản cũ 90 ngày; báo người điều hành để lấy lại.
 
 ## Không để vào thư mục này

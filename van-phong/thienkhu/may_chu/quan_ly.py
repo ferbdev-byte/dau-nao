@@ -545,11 +545,9 @@ HOC_DA = set()                                          # (ban, ngay) da xem tro
 
 
 def ql_ban_dang_mo():
-    """Ban nao dang mo may: may cua ban do dang noi Syncthing voi may chu, hay tro ly cua ban do dang bao nhip tim."""
+    """Ban nao dang mo may: tro ly cua ban do dang bao nhip tim."""
     with lock:
-        by = (snap.get('sync') or {}).get('by_staff') or {}
-        ds = [(u['name'], any(a.get('active') for a in u.get('agents') or [])) for u in snap['staff_base']]
-    return [n for n, chay in ds if chay or any(d.get('connected') for d in by.get(n.lower(), []))]
+        return [u['name'] for u in snap['staff_base'] if any(a.get('active') for a in u.get('agents') or [])]
 
 
 def ql_hoc_ban(now=None):

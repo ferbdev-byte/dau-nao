@@ -7,7 +7,7 @@ HM.dangKy({ten:'tro-giup',nhan:'Trợ giúp',them:true,thu:45,
     goc.innerHTML='<div class="bv-cot m-tg">'
       +KHOI('p2','Ba việc hay làm','<ol class="m-tg-ds"><li><b>Bỏ file vào Drive.</b> Kéo file vào thư mục Drive của bạn. Hệ thống tự lấy về công ty, bạn không phải gửi đi đâu.</li>'
         +'<li><b>Tìm tài liệu.</b> Gõ tên khách hay tên giấy tờ vào ô Tìm tài liệu. Gõ không dấu cũng được.</li>'
-        +'<li><b>Hỏi trợ lý.</b> Gõ câu hỏi vào ô Hỏi trợ lý ở trên cùng, như đang nhắn tin.</li></ol>'
+        +'<li><b>Hỏi trợ lý.</b> Bấm ô Hỏi trợ lý ở trên cùng rồi chọn một câu gợi ý.</li></ol>'
         +'<div class="bv-hang"><button type="button" class="dna-nut" data-lam="huong-dan">Xem lại hướng dẫn ba bước</button></div>')
       +KHOI('p6','Cách đặt tên file','<p>Đặt tên theo mẫu: loại giấy tờ, tên khách, ngày. Đặt đúng tên thì ai tìm cũng ra và trợ lý xếp đúng chỗ.</p>'
         +'<ul class="m-tg-ds"><li><b>HD_KhachA_2026-11-20</b> là hợp đồng với khách A, ngày 20/11/2026.</li><li><b>BG_KhachB_2026-12-01</b> là báo giá cho khách B, ngày 01/12/2026.</li>'

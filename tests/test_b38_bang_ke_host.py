@@ -24,6 +24,8 @@ TEP_BO = {'ban-viec.js', 'claude-ban.js', 'ban-viec-trang.css', 'ban-viec-ban.cs
 # mã băm các cột ma, loai, man, chuc_nang của các dòng gốc: chỉ được sửa phan_tu, api, chu (chỗ chức năng nằm bây giờ)
 BAM_GOC = 'd001ed8c2f6243f85bc34275c30b5c9b35fec6bb80550e1a40ca20e348ed0a0b'
 # dấu nhận lệnh: mẫu trên trang
+# dòng chủ đã bỏ hẳn chức năng (không xoá dòng): mã → lý do
+CHU_BO = {'H2-637': 'B43: bỏ Syncthing, không còn lệnh quét lại đồng bộ'}
 MAU_LENH = {'do': r'(?<![\w.])do\s*:\s*["\']%s["\']', 'viec': r'(?<![\w.])viec\s*:\s*["\']%s["\']', 'act': r'doAction\(\s*["\']%s["\']'}
 
 
@@ -120,7 +122,7 @@ class B38BangKeHost(unittest.TestCase):
     @CU
     def test_khong_mat_chuc_nang(self):
         mat = ['%s %s %s' % (d['ma'], dau, d['chuc_nang'][:60])
-               for d in self.dong for dau in d['phan_tu'].split() if not con_khong(dau, self.nguon)]
+               for d in self.dong if d['ma'] not in CHU_BO for dau in d['phan_tu'].split() if not con_khong(dau, self.nguon)]
         self.assertEqual(mat, [], 'chức năng Host bị mất (sửa ô phan_tu nếu chỉ đổi tên hay chuyển chỗ)')
 
     @CU
@@ -131,7 +133,7 @@ class B38BangKeHost(unittest.TestCase):
 
     def test_lenh_may_chu_con(self):
         """Lệnh trang gửi (/api/act ô do, /api/tai-lieu ô viec) máy chủ còn nhận. Phía máy chủ chỉ tìm được tên trong nháy."""
-        mat = sorted({d['phan_tu'] for d in self.dong if d['loai'] == 'lenh' and d['api']
+        mat = sorted({d['phan_tu'] for d in self.dong if d['loai'] == 'lenh' and d['api'] and d['ma'] not in CHU_BO
                       and not re.search(r'["\']' + re.escape(d['phan_tu'].partition(':')[2]) + r'["\']', self.may_chu)})
         self.assertEqual(mat, [], 'lệnh trang gửi mà máy chủ không còn nhận')
 
