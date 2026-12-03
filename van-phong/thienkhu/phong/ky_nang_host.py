@@ -1,0 +1,318 @@
+# -*- coding: utf-8 -*-
+"""Kỹ Năng (B46, B47 phần máy chủ): thư viện quy tắc và kỹ năng của công ty, hàng chờ duyệt, và Claude trên máy chủ làm việc định kỳ.
+
+Claude trên máy chủ chạy bằng tài khoản đã đăng nhập trên máy chủ, phiên không có công cụ nào (máy chủ tự đọc bản Drive chỉ đọc rồi đưa chữ vào),
+và chỉ ĐỀ XUẤT: phân loại và tên chuẩn cho tài liệu Drive mới, kiểm hợp đồng theo mẫu điều khoản (quy tắc quy-tac/cong-ty/dieu-khoan-hop-dong),
+tóm tắt cuối ngày, gom phản hồi "Chưa đúng" của các bàn thành đề xuất sửa quy tắc hay kỹ năng (mỗi tuần), đánh giá kỹ năng một bàn gửi lên.
+Người điều hành Duyệt hay Bỏ trên thẻ (gõ mã đề xuất). Có trần lượt mỗi ngày (tran_claude_host) và nhật ký từng lượt. Không tự áp dụng gì.
+"""
+import datetime
+import os
+import time
+
+from . import Phong, THAP, VUA
+from .. import de_xuat as dx, kho_ky_nang as kkn
+
+TEN_DAT = 'quy-tac/cong-ty/dat-ten'                       # quy tắc đặt tên (nếu công ty soạn): đưa vào lời dặn phân loại
+MAU_HD = 'quy-tac/cong-ty/dieu-khoan-hop-dong'            # mẫu điều khoản hợp đồng (B40): chưa có thì không kiểm hợp đồng
+NHIP_PHAN_LOAI = 1800                                     # giây giữa hai lượt phân loại tài liệu Drive mới
+TUAN = 7 * 86400
+MOI_LUOT_TL, MOI_LUOT_HD = 15, 3                          # tài liệu mỗi lượt phân loại, hợp đồng mỗi lượt kiểm
+GIU_LUOT = 3                                              # phân loại chừa lại chừng ấy lượt mỗi ngày cho tóm tắt, vòng học, đánh giá
+
+
+class KyNang(Phong):
+    ma, ten, mau, noi, nhip = 'ky-nang', 'Kỹ Năng', '#7a5cc4', 'brain', 300
+    vai_tro = 'Phòng Kỹ Năng: thư viện quy tắc và kỹ năng của công ty; trợ lý máy chủ đọc Drive và đề xuất, người điều hành duyệt'
+
+    def __init__(self, goc, nhat_ky, cho_xoa, nghi=lambda loi: ('', 'Chưa nối Claude.'), co_claude=lambda: False, drive_moi=lambda sau, n, chu=True: ([], sau),
+                 loai_ds=(), ban_ds=lambda: [], tran=lambda: 40, gio_tom_tat=(17, 30)):
+        self.goc, self.nk, self.cho_xoa = goc, nhat_ky, cho_xoa
+        self.nghi, self.co_claude, self.drive_moi, self.loai_ds, self.ban_ds, self.tran, self.gio = nghi, co_claude, drive_moi, tuple(loai_ds), ban_ds, tran, gio_tom_tat
+        self._ep = False
+
+    def _p(self, ten):
+        return os.path.join(self.nk, ten)
+
+    # ---------- hỏi thăm ----------
+    def dau(self):
+        return {'cho': [], 'so_cho': 0, 'kho': {}, 'moc': {}, 'luot': 0, 'tran': 0, 'ph_cho': 0, 'claude': False, 'mau_hd': False, 'tram': 0, 'checked': 0}
+
+    def kiem(self, truoc, now):
+        tt = kkn.tinh_trang(self.goc)
+        # mục đặt tay hay bị sửa tay trong thư mục kho: thôi phát (kkn), và vào hàng chờ để người điều hành xem và duyệt lại
+        lech = {k: v for k, v in tt.items() if v['tinh'] in ('moi', 'lech')}
+        if lech:
+            def dat(h):
+                for k, v in lech.items():
+                    tep, la = kkn.doc_muc(self.goc, k)
+                    ghi_chu = []
+                    if v['tinh'] == 'lech':     # bản đã duyệt không còn trên đĩa để so: nêu bản và mã băm đã duyệt, kèm chữ của bản trên đĩa
+                        ghi_chu.append('Khác bản %s đã duyệt (mã băm %s).' % (v.get('phien_ban'), v.get('sha', '')[:12]))
+                    if la:
+                        ghi_chu.append('File không phải chữ, duyệt thì bị dời vào Cho-xoa: ' + ', '.join(la[:5]))
+                    dx.them(h, 'dat-tay', '%s %s trong thư mục kho' % ('Mục mới đặt tay' if v['tinh'] == 'moi' else 'Mục bị sửa tay', k),
+                            '\n'.join(ghi_chu + dx.khac('', tep.get('SKILL.md', ''), 40)), now,
+                            dau='tay:%s:%s' % (k, v['sha_dia']), khoa=k, tep=tep, sha=v['sha_dia'], quet=kkn.quet(tep))
+            dx.sua_hang(self._p(dx.HANG), dat)
+        h = dx.doc_hang(self._p(dx.HANG))
+        ph = dx.doc_phan_hoi(self._p(dx.PHAN_HOI))
+        hs = dx._doc(self._p(dx.HO_SO), {'v': 1, 'ban': {}}).get('ban') or {}
+        ngay = datetime.date.fromtimestamp(now).isoformat()
+        cho = dx.cho_duyet(h)
+        return {'cho': [{'ma': x['ma'], 'loai': x['loai'], 'tieu_de': x['tieu_de'], 'chi_tiet': x.get('chi_tiet', '')[:600], 'quet': (x.get('quet') or [])[:5],
+                         'danh_gia': x.get('danh_gia', '')[:600], 'can_danh_gia': x['loai'] == 'ky-nang-moi' and not x.get('danh_gia')} for x in cho][:60],
+                'so_cho': len(cho),
+                'kho': {'quy_tac': sum(1 for k, v in tt.items() if v['tinh'] == 'dung' and kkn.la_quy_tac(k)),
+                        'ky_nang': sum(1 for k, v in tt.items() if v['tinh'] == 'dung' and not kkn.la_quy_tac(k)),
+                        'thoi_phat': sorted(k for k, v in tt.items() if v['tinh'] in ('moi', 'lech'))[:20]},
+                'moc': h['moc'], 'luot': dx.dem_luot(self._p(dx.LUOT), ngay), 'tran': self.tran(),
+                'ph_cho': sum(1 for x in ph if not x.get('gom')), 'claude': bool(self.co_claude()),
+                'mau_hd': tt.get(MAU_HD, {}).get('tinh') == 'dung', 'tram': len(hs), 'checked': now}
+
+    # ---------- thẻ, điều cần để ý, báo cáo ----------
+    def the(self, tt, now):
+        k = tt.get('kho') or {}
+        dong = ['%s [%s] %s' % (dx.LOAI[x['loai']], x['ma'], x['tieu_de']) for x in (tt.get('cho') or [])[:8]]
+        detail = '\n'.join(dong + ['', 'Kho: %d quy tắc công ty, %d kỹ năng đang phát.%s' % (k.get('quy_tac', 0), k.get('ky_nang', 0),
+                                    (' Thôi phát chờ duyệt lại: ' + ', '.join(k['thoi_phat'][:4])) if k.get('thoi_phat') else ''),
+                                   'Trợ lý máy chủ hôm nay %d/%s lượt. %d phản hồi của các bàn chờ gom. %d trạm đã gửi hồ sơ.' % (
+                                       tt.get('luot', 0), tt.get('tran') or 'không giới hạn', tt.get('ph_cho', 0), tt.get('tram', 0)),
+                                   '' if tt.get('mau_hd') else 'Chưa có mẫu điều khoản hợp đồng (%s): chưa kiểm hợp đồng.' % MAU_HD]).strip()
+        if not tt.get('claude'):
+            return {'st': 'wait', 'off': False, 'pill': 'Chưa có Claude', 'text': 'Máy chủ chưa chạy được Claude: chỉ phát kỹ năng, chưa đề xuất',
+                    'detail': detail}
+        n = tt.get('so_cho', 0)
+        return {'st': 'wait' if n else 'ready', 'off': False, 'pill': '', 'text': ('%d đề xuất chờ duyệt' % n) if n else 'Không có đề xuất chờ duyệt',
+                'detail': detail}
+
+    def can_de_y(self, tt, now):
+        ra = []
+        for x in (tt.get('cho') or [])[:5]:
+            ra.append({'muc': VUA if x['loai'] in dx.PHAT else THAP, 'ma': 'de-xuat-' + x['ma'],
+                       'text': '%s chờ duyệt [%s]: %s' % (dx.LOAI[x['loai']], x['ma'], x['tieu_de']),
+                       'goi_y': ('Quét thấy: ' + '; '.join(x['quet'][:2]) + '. Không duyệt được, chỉ Bỏ.') if x['quet'] else
+                       'Bấm "Duyệt đề xuất" hay "Bỏ đề xuất" trên thẻ phòng Kỹ Năng rồi gõ mã %s.' % x['ma']})
+        return ra
+
+    def lenh(self, tt):
+        ra = [('chay', 'Chạy trợ lý ngay'), ('gan_vai', 'Gán vai cho bàn', 'Gõ tên bàn, dấu hai chấm, rồi các vai (ví dụ: Lan: ke-toan, kho). Để trống sau dấu hai chấm là bỏ gán.')]
+        if tt.get('so_cho'):
+            ra = [('duyet', 'Duyệt đề xuất', 'Gõ mã đề xuất cần duyệt (6 ký tự, có trên thẻ).'), ('bo', 'Bỏ đề xuất', 'Gõ mã đề xuất cần bỏ.')] + ra
+        return ra
+
+    def bao_cao(self, tt):
+        return 'Kỹ năng: %d đề xuất chờ duyệt, trợ lý máy chủ dùng %d/%s lượt hôm nay' % (tt.get('so_cho', 0), tt.get('luot', 0), tt.get('tran') or 'không giới hạn')
+
+    # ---------- việc đến giờ ----------
+    def hen(self, tt, now):
+        ep, self._ep = self._ep, False
+        if not tt.get('claude') or (tt.get('tran') and tt.get('luot', 0) >= tt['tran']):
+            return []
+        m, homnay = tt.get('moc') or {}, datetime.date.fromtimestamp(now)
+        ra = []
+        if (ep or now - m.get('phan_loai_luc', 0) >= NHIP_PHAN_LOAI) and not (tt.get('tran') and tt.get('luot', 0) >= tt['tran'] - GIU_LUOT):
+            ra.append('phan-loai')
+        gio = datetime.datetime.combine(homnay, datetime.time(*self.gio)).timestamp()
+        if m.get('tom_tat') != homnay.isoformat() and (now >= gio or ep):
+            ra.append('tom-tat')
+        if tt.get('ph_cho') and (ep or now - m.get('hoc', 0) >= TUAN):
+            ra.append('hoc')
+        if any(x.get('can_danh_gia') and not x.get('quet') for x in tt.get('cho') or []):
+            ra.append('danh-gia')
+        return ra
+
+    def _goi(self, viec, loi):
+        """Một lượt Claude, trong trần, có nhật ký. Trả về chữ trả lời, hay None khi hết lượt hoặc hỏng."""
+        ngay = datetime.date.today().isoformat()
+        tran = self.tran()
+        if tran and dx.dem_luot(self._p(dx.LUOT), ngay) >= tran:
+            return None
+        bd = time.monotonic()
+        out, hong = self.nghi(loi)
+        dx.ghi_luot(self._p(dx.LUOT), viec, not hong, time.monotonic() - bd, len(loi), len(out or ''), time.time())
+        return None if hong else out
+
+    def _moc(self, **k):
+        dx.sua_hang(self._p(dx.HANG), lambda h: h['moc'].update(k))
+
+    def _phan_loai(self, now):
+        m = dx.doc_hang(self._p(dx.HANG))['moc']
+        if 'drive' not in m:        # lần đầu: chỉ xét file vào Drive từ giờ, không đi lại cả kho cũ (đốt hết lượt mỗi ngày)
+            self._moc(drive=now, phan_loai_luc=now)
+            return 0
+        ds, moc = self.drive_moi(m['drive'], MOI_LUOT_TL)
+        if not ds:
+            self._moc(drive=moc, phan_loai_luc=now)
+            return 0
+        mau = kkn.lay_cho_ban(self.goc, [], MAU_HD)
+        ten = kkn.lay_cho_ban(self.goc, [], TEN_DAT)
+        out = self._goi('phan-loai', dx.loi_phan_loai(ds, self.loai_ds, (ten or {}).get('tep', {}).get('SKILL.md', '')))
+        if out is None:
+            self._moc(phan_loai_luc=now)            # mốc tài liệu giữ nguyên: lượt sau làm lại lô này
+            return 0
+        de = dx.doc_phan_loai(out, ds, self.loai_ds)
+        hd = [x for x in ds if mau and (x.get('loai') == 'Hợp đồng' or any(y['duong'] == x['duong'] and y['muc'] == 'Hợp đồng' for y in de))][:MOI_LUOT_HD]
+        kq_hd = []
+        for x in hd:
+            r = dx.doc_hop_dong(self._goi('hop-dong', dx.loi_hop_dong(x, mau['tep']['SKILL.md'])) or '')
+            if r and r[0]:
+                kq_hd.append((x, r))
+
+        def ghi(h):
+            n = 0
+            for y in de:
+                n += bool(dx.them(h, 'phan-loai', '%s → %s: “%s”' % (y['ten_cu'], y['muc'], y['ten']),
+                                  'Tệp: %s\nMục đang đoán: %s\nLý do: %s\nMáy chủ không đổi tên trên Drive: duyệt là ghi nhận, người phụ trách tự đổi.' % (
+                                      y['duong'], y['muc_cu'] or 'chưa có', y['ly_do']), now, dau='pl:%s:%s:%s' % (y['duong'], y['muc'], y['ten'])))
+            for x, (thieu, co, gc) in kq_hd:
+                n += bool(dx.them(h, 'hop-dong', 'Hợp đồng %s thiếu %d điều khoản' % (x['ten'], len(thieu)),
+                                  'Tệp: %s\nThiếu hay chưa rõ:\n- %s\nĐã có: %s\n%s' % (x['duong'], '\n- '.join(thieu), ', '.join(co[:10]) or 'không rõ', gc),
+                                  now, dau='hd:%s:%s' % (x['duong'], mau['sha'][:12])))
+            h['moc'].update(drive=moc, phan_loai_luc=now)
+            return n
+        return dx.sua_hang(self._p(dx.HANG), ghi)
+
+    def _tom_tat(self, now):
+        homnay = datetime.date.fromtimestamp(now)
+        ds, _ = self.drive_moi(datetime.datetime.combine(homnay, datetime.time()).timestamp(), 200, chu=False)
+        h = dx.doc_hang(self._p(dx.HANG))
+        ph = [x for x in dx.doc_phan_hoi(self._p(dx.PHAN_HOI)) if x.get('ngay') == homnay.isoformat()]
+        dem = {}
+        for x in ds:
+            dem[x['loai'] or 'Khác'] = dem.get(x['loai'] or 'Khác', 0) + 1
+        cho = dx.cho_duyet(h)
+        su = ['Tài liệu Drive mới hôm nay: %d (%s)' % (len(ds), ', '.join('%s %d' % kv for kv in sorted(dem.items())) or 'không có'),
+              'Tên vài tài liệu mới: ' + ('; '.join(x['ten'] for x in ds[:15]) or 'không có'),
+              'Đề xuất đang chờ duyệt: %d (%s)' % (len(cho), '; '.join(x['tieu_de'] for x in cho[:10]) or 'không có'),
+              'Phản hồi "Chưa đúng" của các bàn hôm nay: %d' % len(ph)]
+        out = self._goi('tom-tat', dx.loi_tom_tat('\n'.join(su)))
+        if out is None:
+            return 0
+
+        def ghi(h):
+            h['moc'].update(tom_tat=homnay.isoformat())
+            return bool(dx.them(h, 'tom-tat', 'Tóm tắt ngày %s' % homnay.strftime('%d/%m/%Y'), out.strip()[:3000], now, dau='tt:' + homnay.isoformat()))
+        return dx.sua_hang(self._p(dx.HANG), ghi)
+
+    def _hoc(self, now):
+        ph = [x for x in dx.doc_phan_hoi(self._p(dx.PHAN_HOI)) if not x.get('gom')][:40]
+        muc, dai = {}, 0
+        for k, v in kkn.tinh_trang(self.goc).items():
+            t = kkn.lay_cho_ban(self.goc, [kkn.tach(k)[1]], k) if v['tinh'] == 'dung' else None
+            if t and dai < 60000:
+                muc[k] = t['tep']['SKILL.md']
+                dai += len(muc[k])
+        if not ph or not muc:
+            self._moc(hoc=now)
+            return 0
+        out = self._goi('hoc', dx.loi_hoc(muc, ph))
+        if out is None:
+            return 0
+        de = dx.doc_hoc(out, muc)
+        da = {(x['ban'], x['luc'], x['cau_sua']) for x in ph}
+
+        def gom(d):
+            for x in d.get('ds') or []:
+                if isinstance(x, dict) and (x.get('ban'), x.get('luc'), x.get('cau_sua')) in da:
+                    x['gom'] = True
+        dx.sua(self._p(dx.PHAN_HOI), gom, {'v': 1, 'ds': []})
+
+        def ghi(h):
+            n = 0
+            for y in de:
+                cu = kkn.lay_cho_ban(self.goc, [kkn.tach(y['khoa'])[1]], y['khoa'])
+                if not cu:
+                    continue
+                tep = dict(cu['tep'], **{'SKILL.md': y['noi_dung']})
+                n += bool(dx.them(h, 'sua-ky-nang', 'Sửa %s (bản %d) theo phản hồi của các bàn' % (y['khoa'], cu['phien_ban']),
+                                  'Lý do: %s\n%s' % (y['ly_do'], '\n'.join(dx.khac(cu['tep']['SKILL.md'], y['noi_dung']))), now,
+                                  dau='hoc:%s:%s' % (y['khoa'], kkn.bam(tep)), khoa=y['khoa'], tep=tep, sha=kkn.bam(tep), quet=kkn.quet(tep), tu_ban=cu['phien_ban']))
+            h['moc'].update(hoc=now)
+            return n
+        return dx.sua_hang(self._p(dx.HANG), ghi)
+
+    def _danh_gia(self, now):
+        n = 0
+        for x in [x for x in dx.cho_duyet(dx.doc_hang(self._p(dx.HANG))) if x['loai'] == 'ky-nang-moi' and not x.get('danh_gia') and x.get('tep')][:3]:
+            out = self._goi('danh-gia', dx.loi_danh_gia(x))
+            if out is None:
+                break
+
+            def ghi(h, ma=x['ma'], chu=out.strip()[:1500] or 'Claude không viết gì.'):
+                y = dx.tim(h, ma)
+                if y and y.get('trang') == dx.CHO:
+                    y['danh_gia'] = chu
+            dx.sua_hang(self._p(dx.HANG), ghi)
+            n += 1
+        return n
+
+    # ---------- lệnh ----------
+    def lam(self, lenh, tt, gia_tri=''):
+        now = time.time()
+        if lenh == 'chay':
+            self._ep = True
+            return {'msg': 'Trợ lý máy chủ sẽ chạy các việc còn chờ ngay bây giờ (trong trần lượt hôm nay).', 'hoi_ngay': True}
+        if lenh in ('duyet', 'bo'):
+            return self._quyet(lenh, gia_tri, now)
+        if lenh == 'gan_vai':
+            return self._gan_vai(gia_tri)
+        viec = {'phan-loai': self._phan_loai, 'tom-tat': self._tom_tat, 'hoc': self._hoc, 'danh-gia': self._danh_gia}.get(lenh)
+        if viec:
+            return {'msg': 'Xong việc %s (%d mục).' % (lenh, viec(now) or 0)}
+        return Phong.lam(self, lenh, tt)
+
+    def _quyet(self, lenh, ma, now):
+        kq = {}
+
+        def lam(h):
+            x = dx.tim(h, ma)
+            if not x or x.get('trang') != dx.CHO:
+                kq['error'] = 'Không có đề xuất chờ duyệt mang mã đó.'
+                return
+            if lenh == 'bo':
+                dx.quyet(h, x, dx.BO, now)
+                kq['msg'] = 'Đã bỏ đề xuất %s.' % x['ma']
+                return
+            if x['loai'] in dx.PHAT:
+                tep = x.get('tep') or {}
+                if kkn.quet(tep) or kkn.kiem_tep(tep) or kkn.bam(tep) != x.get('sha'):
+                    kq['error'] = 'Không duyệt được: quét tĩnh thấy nguy cơ, hay nội dung không hợp lệ. Chỉ Bỏ được đề xuất này.'
+                    return
+                if x['loai'] == 'dat-tay' and kkn.bam(kkn.doc_muc(self.goc, x['khoa'])[0]) != x['sha']:
+                    kq['error'] = 'Thư mục %s đã đổi tiếp sau lúc đề xuất: Bỏ đề xuất này, máy sẽ đề xuất lại theo nội dung mới.' % x['khoa']
+                    return
+                if x['loai'] == 'sua-ky-nang' and kkn.doc_so(self.goc).get(x['khoa'], {}).get('phien_ban') != x.get('tu_ban'):
+                    kq['error'] = '%s đã sang bản khác từ lúc đề xuất: Bỏ đề xuất này.' % x['khoa']
+                    return
+                try:
+                    moi = kkn.phat_hanh(self.goc, x['khoa'], tep, self.cho_xoa, now)
+                except ValueError as e:
+                    kq['error'] = 'Không phát được: %s' % e
+                    return
+                except OSError:
+                    kq['error'] = 'Máy chủ không ghi được kho kỹ năng. Thử lại sau.'
+                    return
+                dx.quyet(h, x, dx.DUYET, now)
+                kq['msg'] = 'Đã duyệt và phát %s bản %d. Các bàn nhận ở lần hỏi kế tiếp.' % (x['khoa'], moi['phien_ban'])
+                return
+            dx.quyet(h, x, dx.DUYET, now)
+            kq['msg'] = 'Đã ghi nhận đề xuất %s. Máy chủ không tự sửa gì: người phụ trách tự làm trên Drive.' % x['ma']
+        dx.sua_hang(self._p(dx.HANG), lam)
+        if 'msg' in kq:
+            kq['hoi_ngay'] = True
+        return kq
+
+    def _gan_vai(self, gia_tri):
+        ban, s, vai = str(gia_tri).partition(':')
+        ban = ban.strip()
+        vai_ds = [v.strip().lower() for v in vai.replace(';', ',').split(',') if v.strip()]
+        if not s or ban not in self.ban_ds():
+            return {'error': 'Không có bàn đó. Gõ đúng tên bàn rồi dấu hai chấm.'}
+        if not all(kkn.TEN.match(v) for v in vai_ds):
+            return {'error': 'Tên vai chỉ gồm chữ thường không dấu, số, gạch ngang (ví dụ ke-toan).'}
+        try:
+            kkn.gan_vai(self.goc, ban, vai_ds)
+        except OSError:
+            return {'error': 'Máy chủ không ghi được sổ vai của bàn.'}
+        return {'msg': ('Bàn %s giữ vai: %s.' % (ban, ', '.join(vai_ds))) if vai_ds else 'Đã bỏ gán vai cho bàn %s.' % ban, 'hoi_ngay': True}
