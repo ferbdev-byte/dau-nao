@@ -89,7 +89,7 @@
   };
 
   /* ---------- mở màn theo #man= ---------- */
-  var nav = $('moi-man');   // mọi màn nằm trong menu "Mọi màn" và bảng tìm (Ctrl K); màn chính là bản đồ của bàn
+  var nav = $('moi-man');   // danh sách mọi màn: bảng lệnh Ctrl K đọc hết, menu tài khoản chỉ hiện mục ít dùng; màn chính là bản đồ của bàn
   var manDang = '';
   function mo(ten, doiTieuDiem) {
     var khoa = goc.dataset.khoa !== undefined;      // chưa đăng nhập: chỉ có màn khoá; đã vào thì không mở được màn khoá
@@ -109,7 +109,7 @@
   }
   /* điều hướng chung (B24-DNA lượt 2; specs/028 ban-do-man-moi.md mục "Điều hướng B24-DNA lượt 2"): một màn khai một dòng
      BV.khai({ man: 'ma-man', ten: 'Tên màn', noi: 'ban-do' | 'menu', chi: 'ke-toan' | 'van-phong' | 'an-giang', dem: function (t) { return { so, ds, can }; } })
-     là có mục trong menu Mọi màn, dòng trong bảng lệnh Ctrl K (đọc từ menu) và, khi noi là 'ban-do', một nút trên bản đồ (man/ban-do.js đọc BV.khu).
+     là có mục trong danh sách màn (menu tài khoản nếu noi là menu), dòng trong bảng lệnh Ctrl K (đọc từ danh sách) và, khi noi là 'ban-do', một nút trên bản đồ (man/ban-do.js đọc BV.khu).
      chi như data-chi cũ (ẩn theo quyền); dem(t) nhận /api/state .tram, trả số thật, tên việc thật (ds) và số việc đang chờ bạn (can). */
   BV.khu = [];
   BV.khai = function (k) {
@@ -119,7 +119,7 @@
     a.dataset.den = k.man;
     a.textContent = String(k.ten);
     if (k.chi) a.dataset.chi = k.chi;
-    if (k.noi === 'ban-do') nav.insertBefore(a, nav.querySelector('h2')); else nav.appendChild(a);
+    if (k.noi === 'ban-do') { a.dataset.chinh = ''; nav.insertBefore(a, nav.querySelector('a:not([data-chinh])')); } else nav.insertBefore(a, nav.querySelector('h2'));
     BV.khu.push({ man: k.man, ten: String(k.ten), noi: k.noi === 'ban-do' ? 'ban-do' : 'menu', chi: k.chi || '', dem: typeof k.dem === 'function' ? k.dem : null, a: a });
     khoaVe = '';                                                    // lần vẽ sau xét lại quyền của mục mới
   };
@@ -138,13 +138,14 @@
   nav.addEventListener('keydown', function (e) {
     var k = { ArrowDown: 1, ArrowUp: -1, Home: 'dau', End: 'cuoi' }[e.key];
     if (!k || !e.target.matches('a')) return;
-    var ds = [].filter.call(nav.querySelectorAll('a'), function (a) { return !a.hidden; }), i = ds.indexOf(e.target);
+    var ds = [].filter.call(nav.querySelectorAll('a'), thay), i = ds.indexOf(e.target);
     var j = k === 'dau' ? 0 : k === 'cuoi' ? ds.length - 1 : Math.min(ds.length - 1, Math.max(0, i + k));
     e.preventDefault();
     ds[j].focus();
   });
 
-  /* ---------- bảng chuông và menu Mọi màn: cùng một kiểu bảng nổi ---------- */
+  var thay = function (a) { return a.getClientRects().length > 0; };    // mục thấy được trong menu (màn chính ẩn bằng CSS, mục không quyền hidden)
+  /* ---------- bảng chuông và menu tài khoản: cùng một kiểu bảng nổi ---------- */
   function bangNoi(nut, bang) {
     function bat(m) {
       bang.classList.toggle('mo', m);
@@ -153,7 +154,7 @@
     nut.addEventListener('click', function () {
       var m = !bang.classList.contains('mo');
       bat(m);
-      var a = m && bang.querySelector('a[aria-current]:not([hidden]),a:not([hidden])');
+      var ds = m ? [].filter.call(bang.querySelectorAll('a'), thay) : [], a = ds.filter(function (x) { return x.hasAttribute('aria-current'); })[0] || ds[0];
       if (a && bang === nav) a.focus();
     });
     document.addEventListener('keydown', function (e) {

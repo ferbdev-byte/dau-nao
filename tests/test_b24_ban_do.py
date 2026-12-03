@@ -533,3 +533,28 @@ class B24BanDoLuot3(unittest.TestCase):
         kiem('Gửi file' in r['hd'] and r['man'] >= 1, 'gõ "gui": thiếu hành động Gửi file hay màn Gửi: %r' % r)
         kiem(not t.tinh("!!document.querySelector('#pal,[data-o=\"bang-lenh\"],dialog[open]')"), 'không mở hộp bảng lệnh riêng (W-193)')
         self.assertEqual(t.loi, [], 'lỗi JavaScript')
+
+    def test_menu_tai_khoan_goc_phai(self):
+        """Lệnh 07:17 mục 6: mục ít dùng (File đã xoá, Máy này, Gặp chuyện, Để file ở đâu, công cụ khác, Văn phòng) nằm trong menu tài khoản ở góc
+        phải (nút mang tên người dùng) và trong Ctrl K; không còn nút "Mọi màn"; màn chính (Hôm nay, Hồ sơ, Việc được giao, Trợ lý) không lặp
+        trong menu (đã có trên bản đồ, thanh Làm nhanh, Ctrl K)."""
+        t = self.mo('giam', sua=SUA + ";t.nguoi_dung='NhanvienD'")
+        t.tinh("['may-nay','gap-chuyen','van-phong'].forEach(function(m){if(!document.querySelector('[data-man=\"'+m+'\"]')){var s=document.createElement('section');"
+               "s.dataset.man=m;s.hidden=true;s.innerHTML='<h1>'+m+'</h1>';document.querySelector('main.giua').appendChild(s)}});BV.ui.ve(BV.ui.s)")
+        nut = t.tinh("""(function(b){var r=b.getBoundingClientRect();return {ten:b.textContent.replace(/\s+/g,' ').trim(),phai:innerWidth-r.right,
+          vt:!!b.querySelector('[data-o="vt"]'),nguoi:!!b.querySelector('[data-o="nguoi"]')}})(document.querySelector('[data-o="mo-man"]'))""")
+        kiem(nut['vt'] and nut['nguoi'] and 'NhanvienD' in nut['ten'] and nut['phai'] < 60, 'nút tài khoản phải mang tên người dùng, ở góc phải: %r' % nut)
+        kiem('Mọi màn' not in (t.tinh("document.querySelector('header.dau').innerText") or ''), 'đầu trang còn nút Mọi màn')
+        t.tinh("document.querySelector('[data-o=\"mo-man\"]').click()")
+        thay = t.tinh("""[].filter.call(document.querySelectorAll('[data-o="moi-man"] a'),function(a){return a.getClientRects().length})
+          .map(function(a){return a.firstChild.textContent.trim()})""")
+        for c in ('Để file ở đâu', 'File đã xoá', 'Máy này', 'Gặp chuyện thì làm gì', 'Văn phòng', 'Tìm trong kho công ty'):
+            kiem(c in thay, 'menu tài khoản thiếu %s: %r' % (c, thay))
+        for c in ('Hôm nay', 'Hồ sơ', 'Việc được giao', 'Trợ lý'):
+            kiem(c not in thay, 'menu tài khoản lặp màn chính %s: %r' % (c, thay))
+        kiem(t.tinh("!!document.activeElement.closest('[data-o=\"moi-man\"]') && document.activeElement.getClientRects().length>0"), 'mở menu mà tiêu điểm không vào mục thấy được')
+        t.phim('Escape')
+        o = t.tinh(DUONG)
+        for ten, man in (('File đã xoá', 'xoa'), ('Máy này', 'may-nay'), ('Gặp chuyện thì làm gì', 'gap-chuyen'), ('Để file ở đâu', 'de-file'), ('Văn phòng', 'van-phong'), ('Hồ sơ', 'ho-so')):
+            kiem(man in o.get(ten, []), 'Ctrl K thiếu %s: %r' % (ten, o))
+        self.assertEqual(t.loi, [], 'lỗi JavaScript')

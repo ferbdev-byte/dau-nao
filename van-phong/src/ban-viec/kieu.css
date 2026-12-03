@@ -50,14 +50,14 @@ svg.i{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-widt
 a.nut{text-decoration:none}
 .lien{border:0;background:none;padding:0;color:var(--dna-chu);text-decoration:underline;min-height:24px}
 
-/* ---------- khung: thanh trên mỏng + vùng giữa (không còn thanh bên: màn chính là bản đồ của bàn, mọi màn mở từ bản đồ, menu Mọi màn hay Ctrl K) ---------- */
+/* ---------- khung: thanh trên mỏng + vùng giữa (không còn thanh bên: màn chính là bản đồ của bàn, mọi màn mở từ bản đồ, menu tài khoản hay Ctrl K) ---------- */
 .khung{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:var(--cao-dau) minmax(0,1fr);grid-template-areas:"dau" "giua";height:100vh}
 .hieu{display:flex;align-items:center;gap:var(--k2);font-weight:600;text-decoration:none;flex:none;border-radius:var(--bo);padding:var(--k1) var(--k2) var(--k1) 0}
 .hieu span{display:grid;line-height:1.25}
 .hieu small{font-weight:400;color:var(--dna-chu2);font-size:14px;overflow-wrap:anywhere}
 .bl{flex:none;width:32px;height:32px;border-radius:8px;background:linear-gradient(140deg,var(--dna-cho),var(--dna-p2));display:grid;place-items:center;color:var(--dna-nen)}
 .bl svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
-/* menu Mọi màn: bảng nổi cạnh tài khoản; mục ít dùng nằm ở đây, không chiếm chỗ */
+/* menu tài khoản (góc phải): mục ít dùng nằm ở đây; màn chính (data-chinh) chỉ có trong Ctrl K, bản đồ, thanh Làm nhanh, nên ẩn khỏi menu */
 .moi-man{width:min(300px,calc(100vw - 32px));padding:var(--k2)}
 .moi-man a{position:relative;display:flex;align-items:center;gap:var(--k3);min-height:40px;padding:0 var(--k3);border-radius:var(--bo);color:var(--dna-chu2);text-decoration:none;
   transition:background-color var(--t-nhanh) var(--ra),color var(--t-nhanh) var(--ra)}
@@ -65,7 +65,8 @@ a.nut{text-decoration:none}
 .moi-man a[aria-current="page"]::before{content:"";position:absolute;left:0;top:10px;bottom:10px;width:2px;border-radius:2px;background:var(--dna-p2)}
 @media (hover:hover){.moi-man a:not([aria-current]):hover{background:var(--dna-the2);color:var(--dna-chu)}}
 .moi-man h2{font-size:14px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--dna-chu2);padding:var(--k3) var(--k3) var(--k1);border-top:1px solid var(--dna-vien);margin-top:var(--k1)}
-.mn-o>.nut{width:auto;gap:var(--k2)}
+.mn-o>.nut{width:auto;gap:var(--k2);padding-left:var(--k1)}.mn-o>.nut .vt{width:28px;height:28px}.moi-man a[data-chinh]{display:none}
+.moi-man h2:first-child{border-top:0;margin-top:0}
 .the-nho{margin-left:auto;font-size:14px;font-weight:600;line-height:18px;padding:0 6px;border-radius:var(--bo-nho);color:var(--dna-cho);border:1px solid var(--dna-cho);font-variant-numeric:tabular-nums;font-family:var(--dna-mono)}
 .the-nho:empty{display:none}
 .tt{display:flex;align-items:center;gap:var(--k2)}
@@ -184,7 +185,7 @@ dialog.hop .hang{display:flex;gap:var(--k2);justify-content:flex-end;margin-top:
   .dau .ten-man{display:none}
   .giua{overflow:visible;padding:var(--k4)}
   .tim{order:3;flex-basis:100%;max-width:none;margin-left:0}
-  .mn-o>.nut span{display:none}
+  .mn-o>.nut [data-o="nguoi"]{display:none}
 }
 @media (forced-colors:active){
   .the,.noi,.bao,dialog.hop,.dau,.kq-tim{border:1px solid CanvasText}
