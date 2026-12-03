@@ -239,14 +239,6 @@ def bat_dau_b24():
         B24['bat_dau'] = time.time()
 
 
-def bat_co(tc):
-    """Bật cờ giao diện mới trong tiến trình cho kiểm thử tc; dọn lại khi tc xong. Chỉ tests/ được gán kieu_moi.BAT (research R-01)."""
-    import kieu_moi
-    cu = kieu_moi.BAT
-    kieu_moi.BAT = True
-    tc.addCleanup(setattr, kieu_moi, 'BAT', cu)
-
-
 # Sổ ca của khung "không roll back" (test_b24_khong_lui.py). Mỗi PR màn đăng ký ca theo ID dòng bảng kê ('W-131') hay dải ('W-224..W-227').
 # Hàm ca nhận một đối tượng có che_do, co, lan (tham số của lần mở, khung đặt; analyze-4 C15) và các thao tác tinh(js), phim(tên),
 # man(tên màn), bo(tên bộ). Ca màn web gây AssertionError khi hỏng; ca ngoài trình duyệt (phục vụ trang, hộp, khay, dòng lệnh, biểu tượng,
@@ -337,7 +329,7 @@ def ban_viec_thu(tc, bo='du-man', dang_nhap=True, trang=True):
         web = _WEB_THU.get('web')
         if not web:     # một thư mục trang thử cho cả tiến trình (không ca nào ghi vào): mỗi ca chép mới thì lần đọc đầu tệp mới chậm chừng nửa giây trên Windows
             web = _WEB_THU['web'] = tempfile.mkdtemp(dir=TMP)
-            for t in ('index.html', 'ban-viec.html', 'ban-viec-b24.html'):     # index.html chép theo để bài thấy nó không bao giờ được phục vụ
+            for t in ('index.html', 'ban-viec.html'):     # index.html chép theo để bài thấy nó không bao giờ được phục vụ
                 if not os.path.isfile(os.path.join(HERE, t)):
                     continue
                 with open(os.path.join(HERE, t), encoding='utf-8') as f:
