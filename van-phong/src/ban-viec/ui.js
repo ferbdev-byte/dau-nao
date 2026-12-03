@@ -93,7 +93,7 @@
   /* cột lối đi bên trái (anh chốt bố cục theo review UX, N1): năm mục chính và nhóm Ít dùng, luôn thấy. Cùng quy tắc ẩn (màn có trên nhánh,
      quyền data-chi) và cùng dấu mục đang mở với danh sách màn. "Bản đồ của bàn" là một cách xem của Hôm nay: mở Hôm nay rồi cuộn tới bản đồ. */
   var ben = $('ben'), LOI = '[data-o="moi-man"] a[data-den],[data-o="ben"] a[data-den]';
-  var manDang = '';
+  var manDang = '', cuonBd = false;
   function mo(ten, doiTieuDiem) {
     var khoa = goc.dataset.khoa !== undefined;      // chưa đăng nhập: chỉ có màn khoá; đã vào thì không mở được màn khoá
     ten = khoa ? 'khoa' : ten || manTrenDuong();
@@ -112,7 +112,8 @@
     var h = [].find.call(sec.querySelectorAll('h1'), function (x) { return !x.closest('[hidden]'); });
     $('ten-man').textContent = h ? h.textContent : '';
     if (doiTieuDiem && h) h.focus();
-    if (banDo && doiTieuDiem) document.querySelector('[data-o="ban-do"]').scrollIntoView({ block: 'start' });
+    if (banDo && (doiTieuDiem || !cuonBd)) document.querySelector('[data-o="ban-do"]').scrollIntoView({ block: 'start' });   // mở thẳng #man=ban-do cũng cuộn tới
+    cuonBd = banDo;
     if (ten !== manDang && BV.canh && BV.canh.datMan) BV.canh.datMan(ten);
     manDang = ten;
   }
@@ -270,7 +271,7 @@
     BV.dem('may', noi.tt !== 'noi' || (t.van_de || []).length ? '!' : '');
     vien(vang, BV.so(t).choGui);
 
-    mo(manDang || manTrenDuong(), false);
+    mo(manDang === 'hom-nay' && manTrenDuong() === 'ban-do' ? 'ban-do' : manDang || manTrenDuong(), false);   // vẽ lại không làm mất cách xem bản đồ
   }
 
   /* ---------- hỏi Bàn Việc ---------- */
