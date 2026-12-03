@@ -1,0 +1,36 @@
+/* ---------- màn con của Bàn Việc (B24-UX3B): mọi màn mở từ bản đồ theo khuôn màn Host đã duyệt (B38-3) ----------
+   Đầu màn: nút "← Bản đồ của bàn" + tên màn VIẾT HOA đóng khung; thẻ đen trung tính viền mờ, tiêu đề thẻ là nhãn VIẾT HOA giãn chữ.
+   Chỉ đọc token của css/dna.css và kieu.css. Màn chính (hom-nay), màn khoá và cột Trợ lý không theo khuôn này (khung của B24-UX3).
+   Tệp xếp đầu man/*.css (dấu _): kiểu riêng của từng màn ghép sau, ghi đè được. Chữ không nhỏ hơn 14 px (nhân viên đọc). */
+[data-man]:not([data-man="hom-nay"],[data-man="khoa"],[data-man="tro-ly"])>.chao,
+[data-man="ho-so"] .dau-ho{display:flex;align-items:center;gap:var(--k3);flex-wrap:wrap;margin-bottom:var(--k4)}
+[data-man]:not([data-man="hom-nay"],[data-man="khoa"],[data-man="tro-ly"]) .chao h1{font-size:15px;font-weight:700;line-height:1.2;letter-spacing:.18em;text-transform:uppercase;
+  padding:5px 8px;border:1.5px solid var(--dna-chu);border-radius:3px;color:var(--dna-chu);overflow-wrap:anywhere;outline:none}
+[data-man]:not([data-man="hom-nay"],[data-man="khoa"],[data-man="tro-ly"]) .chao small{font-size:14px}
+/* nút về bản đồ: viên thuốc viền mờ như "← Bản đồ" của Host */
+.ve-ban-do{display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:0 14px 0 10px;border:1px solid var(--dna-vien2);border-radius:999px;
+  color:var(--dna-chu);font-size:14px;font-weight:600;text-decoration:none;flex:none;transition:background-color var(--t-nhanh) var(--ra),border-color var(--t-nhanh) var(--ra)}
+.ve-ban-do svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+@media (hover:hover){.ve-ban-do:hover{background:var(--dna-the2);border-color:var(--dna-chu2)}}
+[data-man="ho-so"] .dau-ho .ve-ban-do{align-self:center}
+/* thẻ: nền than trung tính như thẻ Host (không pha cam), tiêu đề thẻ thành nhãn */
+[data-man]:not([data-man="hom-nay"],[data-man="khoa"],[data-man="tro-ly"]) .the{background:var(--dna-the);border-color:var(--dna-vien);border-radius:var(--dna-r)}
+[data-man]:not([data-man="hom-nay"],[data-man="khoa"],[data-man="tro-ly"]) .the>h2,
+[data-man]:not([data-man="hom-nay"],[data-man="khoa"],[data-man="tro-ly"]) .the-dau h2{font-size:14px;font-weight:600;line-height:1.4;letter-spacing:.14em;text-transform:uppercase;color:var(--dna-chu2);margin-bottom:var(--k3)}
+[data-man]:not([data-man="hom-nay"],[data-man="khoa"],[data-man="tro-ly"]) .the-dau{margin-bottom:var(--k3)}
+[data-man]:not([data-man="hom-nay"],[data-man="khoa"],[data-man="tro-ly"]) .the-dau h2{margin-bottom:0}
+[data-man]:not([data-man="hom-nay"],[data-man="khoa"],[data-man="tro-ly"]) .dan{color:var(--dna-chu2)}
+/* nút cuối thẻ (Lấy lại tất cả, Mở thư mục, Mở hồ sơ) cách danh sách phía trên, không dính dòng cuối */
+[data-man]:not([data-man="hom-nay"],[data-man="khoa"],[data-man="tro-ly"]) .the>:is(.nut,.hang):not(:first-child,h2+*,.the-dau+*){margin-top:var(--k3)}
+/* mục gập (Gặp chuyện, Duyệt, Máy này...): mũi tên vẽ bằng viền ở mép phải cho biết bấm để mở; không thêm chữ ngoài bảng kê */
+[data-man]:not([data-man="hom-nay"],[data-man="khoa"],[data-man="tro-ly"]) details>summary{position:relative;padding-right:var(--k8);list-style:none}
+[data-man]:not([data-man="hom-nay"],[data-man="khoa"],[data-man="tro-ly"]) details>summary::-webkit-details-marker{display:none}
+[data-man]:not([data-man="hom-nay"],[data-man="khoa"],[data-man="tro-ly"]) details>summary::after{content:"";position:absolute;right:var(--k3);top:calc(50% - 6px);width:8px;height:8px;
+  border:solid var(--dna-chu2);border-width:0 2px 2px 0;rotate:45deg;transition:rotate var(--t-vua) var(--ra),top var(--t-vua) var(--ra)}
+[data-man]:not([data-man="hom-nay"],[data-man="khoa"],[data-man="tro-ly"]) details[open]>summary::after{rotate:225deg;top:calc(50% - 2px)}
+:root[data-giam] details>summary::after{transition:none}
+/* hai cột của màn con (Máy này, Sổ sách): lưới riêng, không mượn .hai-cot của màn chính (cột thứ hai từng bị ép còn 40 px, chữ vỡ từng ký tự) */
+[data-man]:not([data-man="hom-nay"],[data-man="khoa"],[data-man="tro-ly"]) .hai-cot{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:var(--k4);align-items:start;margin-bottom:var(--k4)}
+[data-man]:not([data-man="hom-nay"],[data-man="khoa"],[data-man="tro-ly"]) .hai-cot>*{min-width:0}
+/* khung phóng ra từ nút vừa bấm: một tấm mờ bay từ chỗ nút tới vùng màn rồi tan; không đụng nội dung nên chỗ bấm không xê dịch (khong_lui) */
+.man-con-bay{position:fixed;z-index:calc(var(--z-dau) - 1);pointer-events:none;border:1px solid var(--dna-vien2);border-radius:var(--dna-r);background:var(--dna-the2);transform-origin:0 0}

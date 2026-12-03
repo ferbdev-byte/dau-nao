@@ -6,6 +6,11 @@
 [data-o="kho-ds"],[data-o="kho-mo"]{margin-bottom:var(--k3)}
 .tha{display:grid;place-items:center;gap:var(--k1);min-height:140px;padding:var(--k5);margin-bottom:var(--k4);border:2px dashed var(--dna-mo);border-radius:var(--bo-lon);
   background:var(--dna-the);text-align:center;cursor:pointer;transition:border-color var(--t-nhanh) var(--ra),background-color var(--t-nhanh) var(--ra)}
+.tha{align-content:center}
+/* hình tải lên trên ô thả (Gửi file, Sổ sách): cho người mới biết ô này bấm hay thả được; vẽ bằng mặt nạ SVG, không thêm chữ */
+.tha::before{content:"";width:28px;height:28px;background:var(--dna-chu2);margin-bottom:var(--k1);
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 16V4M7 9l5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3'/%3E%3C/svg%3E") center/contain no-repeat;
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 16V4M7 9l5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3'/%3E%3C/svg%3E") center/contain no-repeat}
 .tha.tren{border-color:var(--dna-chu);background:var(--dna-the2)}
 @media (hover:hover){.tha:hover{border-color:var(--dna-chu2)}}
 .o-chon{display:inline-flex;gap:var(--k2);align-items:center;cursor:pointer;min-height:var(--cao-nut)}
