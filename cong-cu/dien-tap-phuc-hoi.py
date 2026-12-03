@@ -489,7 +489,7 @@ def main(argv=None):
     sys.path.insert(0, os.path.join(B.repo, 'van-phong'))
     from thienkhu import tai_lieu
     c = tai_lieu.mo(os.path.join(B.kho, '_DAU-NAO', 'Nhat-ky', 'muc-luc.db'))
-    hd = c.execute('SELECT loai, sua FROM tl WHERE duong=?', (os.path.join('Luu-tru', 'An', 'Hop dong 01.txt'),)).fetchone()
+    hd = c.execute('SELECT loai, sua FROM tl WHERE duong=?', (os.path.join('Luu-tru', 'Hợp đồng', 'Hợp đồng mua phế liệu Tân Tiến.txt'),)).fetchone()   # tệp Luu-tru được xếp thì dời về chỗ của loại
     mat = c.execute("SELECT COUNT(*) FROM tl WHERE khu='mat' OR duong LIKE '%Mật%'").fetchone()[0]
     tim = c.execute("SELECT COUNT(*) FROM tim WHERE tim MATCH 'chuoithuong330'").fetchone()[0]
     c.close()
