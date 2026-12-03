@@ -56,6 +56,7 @@ if __name__ == '__main__':
     nap('ql_nap', mc.quan_ly.ql_nap)
     nap('cp_nap', mc.duyet.cp_nap)            # B35: đợt sửa xoá hàng loạt đã báo khẩn, để khởi động lại không báo lại
     vong.chay('nhip', mc.phuc_hoi.nhip_loop)
+    vong.chay('stignore', mc.stignore.stignore_loop)   # B49: Syncthing chỉ chở tin nhắn; đặt bộ lọc trước các vòng khác
     first = {}
     try:
         first = mc.quet.walk()
