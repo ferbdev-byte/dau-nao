@@ -5,6 +5,7 @@
 Móc thử của trang là window.__bvThu, chỉ tests/khung.py chèn vào trang thử (research R-05; analyze-3 C13).
 """
 import re
+import warnings
 
 from khung import *  # noqa: F401,F403
 import khung as K
@@ -35,7 +36,9 @@ class B24Co(unittest.TestCase):
         for p in list(tep_py()) + [os.path.join(HERE_TESTS, t) for t in os.listdir(HERE_TESTS) if t.endswith('.py')]:
             with open(p, encoding='utf-8', errors='replace') as f:
                 try:
-                    cay = ast.parse(f.read())
+                    with warnings.catch_warnings():         # chuỗi \d... cũ trong vài bài: chỉ cần cây, không cần lời nhắc
+                        warnings.simplefilter('ignore', SyntaxWarning)
+                        cay = ast.parse(f.read())
                 except SyntaxError:
                     continue
             rel = os.path.relpath(p, GOC).replace(os.sep, '/')
