@@ -141,10 +141,10 @@ class TaiLieuTepCai(unittest.TestCase):
         self.assertEqual(len(mo), 1, mo)
         self.assertIn('lối tắt', mo[0])                                        # :91
         self.assertIn('BanViec.exe', mo[0])                                    # máy cài từ trước không có lối tắt (FR-017)
-        gui = self.muc(HANG_NGAY, '## Gửi giấy tờ lên máy chủ').strip().splitlines()[0]
+        gui = self.muc(HANG_NGAY, '## Bỏ file vào Drive').strip().splitlines()[0]   # B45: trang mới không còn chỗ gửi file lên, chỉ bỏ file vào Drive
         self.assertIn('lối tắt', gui)                                          # :11
         self.assertIn('Desktop', gui)
-        for d in self.dong(HANG_NGAY, 'Chưa thấy máy chủ'):                    # Syncthing đi kèm vô hình: không bảo nhân sự kiểm nó
+        for d in self.dong(HANG_NGAY, 'Báo người điều hành giúp em'):          # Syncthing đi kèm vô hình: không bảo nhân sự kiểm nó (B45: trang ghi "Đang kết nối lại…")
             self.assertIn(THOAT, d)
             self.assertIn('tệp cài', d)                                        # hai ca (review-c-v2 N3): máy cài bằng tệp cài
             self.assertIn('máy cài từ trước', d)                               # và máy cài từ trước (không có phần đồng bộ đi kèm)
@@ -233,8 +233,8 @@ class TaiLieuTepCai(unittest.TestCase):
             for cu in ('ô **Lấy tài liệu**', 'ô Lấy tài liệu'):                 # chỉ cấm tên ô cũ; "Lấy tài liệu" làm tiêu đề vẫn được (review-v1 N5)
                 khong(cu, h, 'HN')
             drive = self.muc(HANG_NGAY, '## Tài liệu đang nằm trên Google Drive')
-            self.assertIn('Tìm trong kho công ty', drive)                      # màn kho (van-phong/src/ban-viec/man/kho.js)
-            for cu in ('Cần lấy giấy gì?', 'trang Giấy tờ', '**Thêm**'):        # B24-7 gỡ trang cũ: không còn chỉ tới ô, trang, nút cũ
+            self.assertIn('Tìm tài liệu', drive)                               # ô tìm ở trang chính (B45, van-phong/src/ban-viec/man/chinh.js)
+            for cu in ('Cần lấy giấy gì?', 'trang Giấy tờ', 'Tìm trong kho công ty', 'Gửi file lên máy chủ'):   # không còn chỉ tới ô, trang, màn cũ (B45: nút Thêm là nút thật của trang mới)
                 khong(cu, h, 'HN')
         with self.subTest('2 bản sửa tên có (ban 2)'):
             for tep, chu in ((NHAN_VIEN, n), (HANG_NGAY, h)):                  # tram/tram.py:803 '%s (ban %d)'
@@ -256,13 +256,15 @@ class TaiLieuTepCai(unittest.TestCase):
             khong('Muốn chọn lại thư mục thì', n, 'NV')
         with self.subTest('8 trang của bàn kế toán: kể tên, không đếm'):
             khong('có ba trang', h, 'HN')
-            for d in self.dong(HANG_NGAY, 'Kế toán', 'bấm tên bạn'):           # trình đơn tên người (van-phong/src/ban-viec/than.html)
-                for x in ('**Sổ sách**', '**Việc của bàn**', '**Sơ đồ văn phòng**'):
-                    self.assertIn(x, d)
+            for d in self.dong(HANG_NGAY, 'Kế toán', 'bấm **Thêm**'):          # mục của bàn kế toán nằm trong nút Thêm (B45)
+                self.assertIn('**Sổ sách**', d)
+            for cu in ('bấm tên bạn', 'màn Hôm nay', 'Sơ đồ văn phòng', 'Việc của bàn'):   # trình đơn tên người và các màn của trang B24 đã gỡ
+                khong(cu, h, 'HN')
+                khong(cu, n, 'NV')
             khong('thanh bên trái', h, 'HN')
         with self.subTest('9 chỗ File đã xoá ở trang mới'):
             for d in self.dong(NHAN_VIEN, 'mục File đã xoá', 'để lâu hơn'):
-                self.assertIn('chọn **File đã xoá**', d)                       # trình đơn tên người (van-phong/src/ban-viec/than.html)
+                self.assertIn('chọn **File đã xoá**', d)                       # trong nút Thêm (B45)
         with self.subTest('10 B24-7: không còn chỉ tới giao diện cũ'):
             for tep, chu in ((NHAN_VIEN, n), (HANG_NGAY, h), (GUI_KEM, g)):
                 for cu in ('trang Giấy tờ', 'nam châm', 'thẻ Máy này', 'thanh bên', 'đáy màn hình', 'Kệ giấy tờ'):
