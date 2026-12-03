@@ -1193,13 +1193,14 @@ class _GocB27:
         self.goc = tempfile.mkdtemp(prefix='b27-', dir=TMP)
         self.addCleanup(shutil.rmtree, self.goc, True)
         cu = {k: getattr(kd, k) for k in ('sys', 'GOC', 'TEN_EXE', 'TEN_MOI', 'KHOI_DONG', 'CAU_HINH')}
-        cu_toi = dict(kd._TOI)
+        cu_toi, cu_nho = dict(kd._TOI), dict(kd.giao_dien.khoa.NHO)
 
         def tra():
             for k, v in cu.items():
                 setattr(kd, k, v)
             kd._TOI.clear()
             kd._TOI.update(cu_toi)
+            kd.giao_dien.khoa.NHO.update(cu_nho)     # chay_ca đặt NHO['goc'] vào thư mục tạm này; để lại thì bài đăng nhập sau đó thành phiên nhớ 30 ngày khi rmtree sót thư mục
         self.addCleanup(tra)
         self.exe = os.path.join(self.goc, 'BanViec.exe')
         self.viet_b(self.exe, b'ban dang chay ' * 50)
