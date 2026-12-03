@@ -310,6 +310,9 @@ class LoDriveThu:
         return {'loi': 'Bàn mẫu không chạy lệnh.'}
 
 
+_WEB_THU = {}
+
+
 def ban_viec_thu(tc, bo='du-man', dang_nhap=True, trang=True):
     """Bàn Việc dựng trong tiến trình kiểm thử, thư mục làm việc tạm mang hộp thư mẫu (tests/mau-hop-thu). Trả về địa chỉ gốc.
     trang: phục vụ trang thử (có window.__bvThu) từ một thư mục web tạm (TRAM_WEB); không thì phục vụ đúng van-phong như khi chạy từ mã nguồn.
@@ -331,15 +334,17 @@ def ban_viec_thu(tc, bo='du-man', dang_nhap=True, trang=True):
     giao_dien.S.update(thu_muc=nha, chung=chung, tac_nhan=[{'ten': 'claude-1', 'vai': '', 'nguon': 'claude'}], luong=[], ten='NhanvienD', ban_moi=False,
                        bat_dau=time.time())
     if trang:
-        web = tempfile.mkdtemp(dir=TMP)
-        for t in ('index.html', 'ban-viec.html', 'ban-viec-b24.html'):
-            with open(os.path.join(HERE, t), encoding='utf-8') as f:
-                s = f.read()
-            with open(os.path.join(web, t), 'w', encoding='utf-8', newline='\n') as f:
-                f.write(trang_thu(s) if t == 'ban-viec-b24.html' else s)
-        os.makedirs(os.path.join(web, 'vendor'))
-        for t in ('three.min.js', 'OrbitControls.js', 'an-giang.json'):
-            shutil.copyfile(os.path.join(HERE, 'vendor', t), os.path.join(web, 'vendor', t))
+        web = _WEB_THU.get('web')
+        if not web:     # một thư mục trang thử cho cả tiến trình (không ca nào ghi vào): mỗi ca chép mới thì lần đọc đầu tệp mới chậm chừng nửa giây trên Windows
+            web = _WEB_THU['web'] = tempfile.mkdtemp(dir=TMP)
+            for t in ('index.html', 'ban-viec.html', 'ban-viec-b24.html'):
+                with open(os.path.join(HERE, t), encoding='utf-8') as f:
+                    s = f.read()
+                with open(os.path.join(web, t), 'w', encoding='utf-8', newline='\n') as f:
+                    f.write(trang_thu(s) if t == 'ban-viec-b24.html' else s)
+            os.makedirs(os.path.join(web, 'vendor'))
+            for t in ('three.min.js', 'OrbitControls.js', 'an-giang.json'):
+                shutil.copyfile(os.path.join(HERE, 'vendor', t), os.path.join(web, 'vendor', t))
         cu_web = os.environ.get('TRAM_WEB')
         os.environ['TRAM_WEB'] = web
         tc.addCleanup(lambda: os.environ.pop('TRAM_WEB', None) if cu_web is None else os.environ.__setitem__('TRAM_WEB', cu_web))
@@ -579,10 +584,12 @@ class TrinhDuyet:
             self.gui('Input.dispatchKeyEvent', type=loai, key=ten, code=ten, windowsVirtualKeyCode=ma, nativeVirtualKeyCode=ma)
 
     def dong(self):
+        # chờ lời trả của Browser.close rồi mới đóng kết nối: đóng ngay thì trình duyệt có lúc không nhận lệnh, treo tới hết 10 giây rồi bị giết
         try:
             if self.ws:
-                self.ws.gui(json.dumps({'id': 0, 'method': 'Browser.close', 'params': {}}))
-        except OSError:
+                self.ws.s.settimeout(5)
+                self.gui('Browser.close')
+        except Exception:
             pass
         if self.ws:
             self.ws.dong()
