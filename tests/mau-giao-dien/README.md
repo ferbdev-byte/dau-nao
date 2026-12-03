@@ -33,6 +33,7 @@ Mỗi tệp dựng ra ghi commit gốc ở dòng đầu (`# goc <sha>`; `dang-ap
 | `chu-python-goc.txt` | mọi chuỗi người đọc của `tram/*.py` ở commit gốc: `tệp<TAB>chuỗi` | công cụ |
 | `dang-api.json` | đường `/api` và dạng trả lời (tên trường, kiểu, mã; không giá trị) | `tests/test_b24_api.py` hàm `chup()` |
 | `diem-tot.txt` | mọi ID FR-004 kể, cùng mã `KD-640` | công cụ, từ spec FR-004 |
+| `the-dieu-hanh.txt` | thẻ của trang điều hành ở `main`: dòng đầu `# goc <commit>`, rồi `tên thẻ<TAB>định danh` theo thứ tự, đã bỏ phần Bàn Việc cũ theo `dau-cu.txt` | `python tests/test_b24_dieu_hanh.py --dung <commit>` |
 
 ## Mẫu của loai-tru.txt
 
