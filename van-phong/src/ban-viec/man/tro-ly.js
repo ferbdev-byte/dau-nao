@@ -113,12 +113,12 @@
     toi: function () {
       var t = (BV.ui.s && BV.ui.s.tram) || {}, da = t.hop_gui ? t.hop_gui.da_gui || [] : t.gui || [], x = da[0];
       if (!x) return ['Máy này chưa gửi file nào lên máy chủ.', denMan('Gửi file lên máy chủ', 'gui')];
-      return [['b', String(x.ten || '')], ' gửi ' + G.truoc(x.luc) + ': ' + (GUI_TT[x.tt] || (x.tt ? 'xem dòng của file này ở mục Gửi file lên máy chủ' : 'đã gửi đi từ máy này')) + '.',
+      return [['b', String(x.ten || '')], ' gửi ' + G.truoc(x.luc) + ': ' + (GUI_TT[x.tt] || (x.tt ? 'xem dòng của file này ở mục Gửi file lên máy chủ' : 'đã gửi đi từ máy này. Bàn Việc chưa có tin máy chủ báo đã nhận file này')) + '.',
         denMan('Gửi file lên máy chủ', 'gui')];
     },
     de: function () {
       return ['Đang soạn thì để trong ngăn Đang làm, ở thư mục bàn của bạn trên Drive công ty. Soạn xong, cần người duyệt xem thì kéo sang ngăn Chờ duyệt.' +
-        ' Bản đã duyệt do người duyệt chép vào kệ đã duyệt, nhóm HopDong.', denMan('Để file ở đâu', 'de-file')];
+        ' Bản đã duyệt do người duyệt chép vào kệ đã duyệt, nhóm Hợp đồng (thư mục HopDong).', denMan('Để file ở đâu', 'de-file')];
     },
     tom: function (x, h) {
       if (!h) return ['Bạn chưa có hồ sơ nào.'];

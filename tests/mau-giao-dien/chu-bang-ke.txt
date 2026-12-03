@@ -1830,6 +1830,18 @@ Không xem trước được loại file này; mở bản trên Drive để xem.
 Chưa lấy file nào về máy này.
 Ba thư mục khác nhau: thư mục của bạn trên Google Drive là nơi làm việc; thư mục đồng bộ với máy chủ nhận file máy chủ gửi về; Tài liệu nhận chứa file bạn lấy từ kho công ty.
 Thư mục dưới đây là chỗ nhận file từ máy chủ, không phải nơi làm việc. File làm việc để trong thư mục của bạn trên Google Drive:
+Máy này chưa có trợ lý nên việc nằm chờ. Có trợ lý là việc tự chạy, bạn không cần bấm gì.
+Trợ lý trên máy này đang dừng nên việc chưa chạy. Thoát Bàn Việc rồi mở lại bằng lối tắt trên Desktop: trợ lý vào ca lại ngay.
+vừa giao
+vừa nhận
+Bàn Việc chỉ hiện đoạn đầu của kết quả.
+Kết quả có nhắc tới file
+ngăn Đang làm: đang soạn, còn sửa
+ngăn Chờ duyệt: đã xong phần mình, chờ người duyệt xem
+ngăn Đã xong: việc của bạn đã xong. Chưa phải đã duyệt
+Tên file theo mẫu
+đã gửi đi từ máy này. Bàn Việc chưa có tin máy chủ báo đã nhận file này
+Bản đã duyệt do người duyệt chép vào kệ đã duyệt, nhóm Hợp đồng (thư mục HopDong).
 Điểm tốt phải giữ
 trước
 hội ý

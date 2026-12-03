@@ -48,6 +48,7 @@
       sb.textContent = '';
       sb.appendChild(new Option('Mọi bàn', ''));
       bs.forEach(function (b) { var op = new Option(b, b); op.selected = b === loc.ban; sb.appendChild(op); });
+      loc.ban = sb.value;
     }
     /* ô ngày là danh sách ngày có lượt lấy, ghi dd/mm/yyyy: ô date của trình duyệt hiện mm/dd/yyyy theo máy (review N5) */
     var ng = Array.from(new Set((d.so_lay || []).map(function (x) { return ngayIso(x.luc); }))).sort().reverse(), sn = sec.querySelector('[data-sl="ngay"]'), kn = JSON.stringify(ng);
@@ -56,6 +57,7 @@
       sn.textContent = '';
       sn.appendChild(new Option('Mọi ngày', ''));
       ng.forEach(function (n) { var op = new Option(n.split('-').reverse().join('/'), n); op.selected = n === loc.ngay; sn.appendChild(op); });
+      loc.ngay = sn.value;   // ngày đang lọc không còn trong sổ thì ô về Mọi ngày, lọc cũng về theo
     }
     var ds = (d.so_lay || []).filter(function (x) {
       return (!loc.ban || x.ban === loc.ban) && (!loc.ngay || ngayIso(x.luc) === loc.ngay) && (!loc.ten || kd(x.ten).indexOf(kd(loc.ten)) >= 0);

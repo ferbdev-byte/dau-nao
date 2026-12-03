@@ -284,9 +284,18 @@ def test_W_265_W_268_viec_giao(t):
         ct = chu_o(t, '[data-o="vg-ct"]')
         co_trong(ct, 'Kết quả', 'Đã giao', 'Trợ lý làm', 'Người điều hành giao')
         bam(t, 'Tìm hợp đồng', '[data-o="vg-duong"]', dung=False)
-        co_trong(chu_o(t, '[data-o="vg-ct"]'), 'Tìm hợp đồng', 'Trợ lý đã làm xong. Đọc kết quả bên dưới.', 'Đã lấy về: HD_A.docx', 'HD_A.docx',
-                 'Trong thư mục làm việc của bạn')
+        co_trong(chu_o(t, '[data-o="vg-ct"]'), 'Tìm hợp đồng', 'Trợ lý đã làm xong. Đọc kết quả bên dưới.', 'Đã lấy về: HD_A.docx', 'Kết quả có nhắc tới file HD_A.docx')
         kiem(nut_co(t, '[data-o="vg-ct"]', 'Mở thư mục làm việc'), 'C1: việc có file kết quả thì có nút mở thư mục')
+        kiem(t.tinh("(function(a){return !!a&&a.getAttribute('aria-current')==='true'&&a.textContent.indexOf('Tìm hợp đồng')>=0})(document.activeElement)"),
+             'review UX3B: tiêu điểm ở lại phiếu vừa chọn')
+        mau(t, CHUNG + "t.khoa.quyen=[];t.viec=VG;t.tac_nhan=[{ten:'claude-1',vai:'',nguon:'claude',viec:'Đang chờ việc'}];"
+                "t.lo_drive={tt:'san-sang',noi_lam:'G:\\Drive của tôi\\NhanvienD'};")
+        kiem(nut_co(t, '[data-o="vg-ct"]', 'Mở thư mục đồng bộ với máy chủ'), 'FR-043: bàn đã lên Drive gọi đúng tên thư mục nút mở')
+        mau(t, CHUNG + "t.khoa.quyen=[];t.tac_nhan=[{ten:'claude-1',vai:'',nguon:'claude',viec:'Đang chờ việc'}];"
+                "t.viec={cho:{so:0,ds:[]},lam:{so:0,ds:[]},xong:{so:1,ds:[{ten:'Rà sổ',luc:N-60,ket_qua:Array(101).join('ab'),ai:'claude-1'}]}};")
+        co_trong(chu_o(t, '[data-o="vg-ct"]'), 'ab…', 'Bàn Việc chỉ hiện đoạn đầu của kết quả.')
+        mau(t, CHUNG + "t.khoa.quyen=[];t.viec=VG;t.tac_nhan=[{ten:'claude-1',vai:'ke-toan',vai_ten:'Kế toán',nguon:'claude',viec:'Đang chờ việc'},"
+                "{ten:'claude-2',vai:'kho',nguon:'claude',viec:'Đang làm: Kiểm kho rất dài '+Array(160).join('chữ ')}];")   # về dữ liệu đầu bài
         t.man('hom-nay')
         t.tinh("[].filter.call(document.querySelectorAll('li.viec-giao'),function(li){return li.textContent.indexOf('Soạn báo giá khách A')>=0})[0].querySelector('a[href=\"#man=viec-giao\"]').click()")
         cho(t, 120)
@@ -305,6 +314,9 @@ def test_W_265_W_268_viec_giao(t):
                  'Việc xong về đây, kèm kết quả.')
         mau(t, CHUNG + "t.khoa.quyen=[];t.viec=VG;t.tac_nhan=[];t.tro_ly=true;")
         co_man(t, 'viec-giao', 'Bàn Việc chưa mở trợ lý nào trên máy này.')
+        bam(t, 'Soạn báo giá khách A', '[data-o="vg-duong"]', dung=False)
+        co_trong(chu_o(t, '[data-o="vg-ct"]'), 'Máy này chưa có trợ lý nên việc nằm chờ.', 'vừa giao')
+        kiem('Trợ lý làm xong việc trước' not in chu_o(t, '[data-o="vg-ct"]'), 'review UX3B: không hứa trợ lý tự nhận khi máy chưa có trợ lý')
     finally:
         bo(t)
 
@@ -438,6 +450,8 @@ def test_W_346_duyet_tai_lieu(t):
         co_bao(t, 'Đã gửi phiếu duyệt. Máy chủ ghi sổ trong ít phút.')
         go(t, '[data-man="duyet"] select', 'Binh', 'change')
         kiem('BG_B.xlsx' in chu_o(t, '[data-o="sl-ds"]') and 'HD_A' not in chu_o(t, '[data-o="sl-ds"]'), 'W-346: lọc sổ theo bàn')
+        ng = t.tinh("[].map.call(document.querySelectorAll('[data-man=\"duyet\"] [data-sl=\"ngay\"] option'),function(o){return o.textContent})")
+        kiem(ng[0] == 'Mọi ngày' and len(ng) > 1 and all(re.match(r'^\d\d/\d\d/\d{4}$', x) for x in ng[1:]), 'review N5: ô ngày ghi dd/mm/yyyy: %r' % ng)
         mau(t, CHUNG + "t.duyet=null;")
         co_man(t, 'duyet', 'Bàn này không được giao duyệt tài liệu.')
         kiem(t.tinh("document.querySelector('[data-o=\"moi-man\"] a[data-den=\"duyet\"]').hidden"), 'W-346: bàn không được giao duyệt thì không có mục')
