@@ -4,7 +4,7 @@
    ghi công. Kéo để dời, lăn chuột hay nút để phóng; tên xã hiện khi phóng đủ gần. Chữ động chỉ qua textContent. */
 (function () {
   'use strict';
-  var BV = window.BV, el = BV.el, NS = 'http://www.w3.org/2000/svg';
+  var BV = window.BV, el = BV.el;
   var NHAN_RONG = 1000;      // khung nhìn hẹp hơn chừng này (đơn vị bản đồ, cả tỉnh là 2000) thì hiện tên xã
   var LOC = [['tat', 'Tất cả'], ['cho', 'Chưa gửi'], ['gui', 'Đã gửi'], ['chot', 'Đã chốt'], ['thieu', 'Thiếu email']];
   var MUC = { cho: 'Chưa gửi', gui: 'Đã gửi email', chot: 'Đã chốt hợp đồng' };
@@ -47,7 +47,7 @@
     AG.vb = [0, 0, k[0], k[1]];
     o.innerHTML = '<header class="hang ag-dau"><div class="hang ag-loc" role="group"></div><form class="ag-tim" role="search">' +
       '<input class="o" type="search" maxlength="80"></form></header><section class="ag-dx" hidden></section>' +
-      '<div class="ag-than"><figure class="ag-bd"><div class="ag-zoom"></div><div class="ag-nhan-lop" aria-hidden="true"></div><small class="ag-osm">© </small>' +
+      '<div class="ag-than"><figure class="ag-bd"><svg></svg><div class="ag-zoom"></div><div class="ag-nhan-lop" aria-hidden="true"></div><small class="ag-osm">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a></small>' +
       '<figcaption class="ag-chu"><span class="cho"></span><span class="gui"></span><span class="chot"></span></figcaption></figure>' +
       '<div class="ag-ben"><div class="ag-ct" aria-live="polite"></div><ul class="ag-ds"></ul></div></div>' +
       '<details class="ag-ls"><summary></summary><ol></ol></details>';
@@ -61,12 +61,7 @@
     q$('.ag-ds').setAttribute('aria-label', 'Danh sách xã');
     q$('.ag-ls summary').textContent = 'Ai vừa sửa gì';
     ['cho', 'gui', 'chot'].forEach(function (m) { q$('.ag-chu .' + m).textContent = MUC[m]; });
-    var a = el('a', null, 'OpenStreetMap');
-    a.href = 'https://www.openstreetmap.org/copyright';
-    a.target = '_blank';
-    a.rel = 'noopener';
-    q$('.ag-osm').appendChild(a);
-    var svg = document.createElementNS(NS, 'svg');
+    var svg = q$('.ag-bd svg'), NS = svg.namespaceURI;   // bộ đọc HTML tự đặt không gian tên SVG: không viết địa chỉ w3.org vào mã
     svg.setAttribute('viewBox', '0 0 ' + k[0] + ' ' + k[1]);
     svg.setAttribute('role', 'img');
     svg.setAttribute('aria-label', 'Bản đồ các xã, phường, đặc khu tỉnh An Giang');
@@ -89,7 +84,6 @@
       g.appendChild(t);
       svg.appendChild(g);
     }
-    q$('.ag-bd').insertBefore(svg, q$('.ag-zoom'));
     [['+', 'Phóng to', '1'], ['−', 'Thu nhỏ', '-1'], ['⤢', 'Xem cả tỉnh', '0']].forEach(function (z) { q$('.ag-zoom').appendChild(nutIco(z[0], z[1], { agZ: z[2] })); });
     AG.nhan = {};
     if (window.ResizeObserver) new ResizeObserver(function () { vb(); }).observe(svg);
