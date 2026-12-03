@@ -535,6 +535,20 @@ MAU_NEN = """(function(e){var c=getComputedStyle(e).backgroundColor,m=/color\(sr
 class B24BanDoLuot3(unittest.TestCase):
     mo = B24BanDoManChinh.mo
 
+    def test_viec_giao_ten_va_dong_phu_tach_rieng(self):
+        # review B24-DNA 2 (ảnh b24-ux-3-mo-viec.png): tên trợ lý dính "việc chung", tên việc dính "5 phút trước"
+        t = self.mo('giam', sua=SUA + VAN_PHONG + ";t.tac_nhan=[{ten:'tro-ly',viec:'Viết biên bản kho'}]")
+        t.tinh("location.hash='#man=viec-giao'")
+        cho(t, 200)
+        kiem(hien(t, '[data-man="viec-giao"]'), 'không mở được màn Việc được giao')
+        dinh = t.tinh("""[].map.call(document.querySelectorAll('[data-man="viec-giao"] li'),function(li){var b=li.querySelector(':scope>b'),
+          s=li.querySelector(':scope>small');if(!b||!s)return null;var rb=b.getBoundingClientRect(),rs=s.getBoundingClientRect();
+          return (rs.top>=rb.bottom-1||rs.left-rb.right>=6)?null:b.textContent+'|'+s.textContent}).filter(Boolean)""")
+        n = t.tinh("document.querySelectorAll('[data-man=\"viec-giao\"] li>b+small').length")
+        kiem(n >= 2, 'thiếu dòng trợ lý hay phiếu việc để kiểm: %r' % n)
+        kiem(dinh == [], 'tên và dòng phụ dính nhau (không xuống dòng, không cách): %r' % dinh)
+        self.assertEqual(t.loi, [], 'lỗi JavaScript')
+
     def test_am_hon_chu_to(self):
         t = self.mo('giam', sua=SUA)
         kiem(float(t.tinh("parseFloat(getComputedStyle(document.body).fontSize)")) >= 15, 'chữ chính dưới 15 px')
