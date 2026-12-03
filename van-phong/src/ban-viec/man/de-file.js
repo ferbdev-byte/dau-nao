@@ -4,8 +4,8 @@
   'use strict';
   var BV = window.BV, el = BV.el;
   var khoa = '';
-  var NGAN = [['lam', '1_DangLam', 'đang soạn, còn sửa'], ['cho', '2_ChoDuyet', 'đã xong phần mình, chờ người duyệt xem'],
-    ['xong', '3_DaXong', 'việc của bạn đã xong. Chưa phải đã duyệt']];
+  var NGAN = [['lam', '1_DangLam', 'ngăn Đang làm: đang soạn, còn sửa'], ['cho', '2_ChoDuyet', 'ngăn Chờ duyệt: đã xong phần mình, chờ người duyệt xem'],
+    ['xong', '3_DaXong', 'ngăn Đã xong: việc của bạn đã xong. Chưa phải đã duyệt']];   // tên thư mục thật kèm tên ngăn các màn khác dùng (review N4)
 
   var sec = el('section');
   sec.dataset.man = 'de-file';
@@ -21,7 +21,7 @@
   ba.appendChild(el('h2', null, 'Ba điều cần nhớ'));
   ol.appendChild(el('li', null, 'Đổi trạng thái là kéo file sang ngăn khác trên Drive. Bàn Việc tự cập nhật sau lượt lấy kế tiếp.'));
   var li = el('li');
-  li.appendChild(document.createTextNode('Tên file theo luật '));
+  li.appendChild(document.createTextNode('Tên file theo mẫu '));
   li.appendChild(el('b', null, 'Loai_DoiTac_Ngay'));
   li.appendChild(document.createTextNode(', ví dụ '));
   li.appendChild(el('code', null, 'HD_KhachA_2026-11-20.docx'));

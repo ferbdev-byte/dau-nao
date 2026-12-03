@@ -415,6 +415,9 @@ def test_W_028_W_163_W_172_W_231_tro_ly(t):
              and tim_nut(t, 'Để file ở đâu', '[data-o="tl-ds"]'), 'review C4, N6: câu đặt tên file')
         bam(t, 'Để hợp đồng ở thư mục nào?', '[data-o="tl-moi"]')
         kiem('ngăn Chờ duyệt' in (chu_o(t, '[data-o="tl-ds"]') or ''), 'review C4: để hợp đồng ở đâu')
+        bam(t, 'File tôi vừa gửi đã tới máy chủ chưa?', '[data-o="tl-moi"]')
+        tra = (chu_o(t, '[data-o="tl-ds"]') or '')[-200:]
+        kiem(('gửi' in tra or 'chưa gửi file nào' in tra) and tim_nut(t, 'Gửi file lên máy chủ', '[data-o="tl-ds"]'), 'review C4: file vừa gửi: %r' % tra)
         bam(t, 'File nào chờ duyệt lâu nhất?', '[data-o="tl-goi"]')
         bam(t, 'Mở HS-0001', TL)
         kiem(t.tinh("location.hash") == '#man=ho-so', 'W-172: nút Mở <mã> mở hồ sơ')
