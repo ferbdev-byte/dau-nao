@@ -15,7 +15,7 @@ const NUT=[{ma:'drive',ten:'Bỏ file vào Drive',mau:'var(--dna-p2)',x:158,y:21
   {ma:'tim',ten:'Tìm tài liệu',mau:'var(--dna-p6)',x:158,y:426,r:30,icon:'tim'},
   {ma:'viec',ten:'Việc của tôi',mau:'var(--dna-p8)',x:502,y:320,r:30},
   {ma:'cty',ten:'Công ty',mau:'var(--dna-chu2)',x:330,y:64,r:13}];
-const C={goc:null,api:null,dh:null,s:null,canh:null,dung:false,truoc:null,tra:null,can:null,khiDoi:null,up:{tt:'',loi:[]},doi:{},henUp:0,
+const C={goc:null,api:null,dh:null,s:null,canh:null,dung:false,truoc:null,tra:null,can:null,khiDoi:null,up:{tt:'',loi:[]},doi:new Map(),gui:false,henUp:0,
   D:{pos:NUT.map(n=>[n.x,n.y]),nut:[],tia:[],lech:[],loe:{},tieu:-1,muc:(navigator.hardwareConcurrency||4)<=2?1:3,chu:[],ban:[]}};
 const $=id=>C.goc.querySelector('#'+id);
 const GOI=[['truoc','Hôm nay tôi nên làm gì trước?'],['ten','Đặt tên file thế nào cho đúng?'],['de','Để hợp đồng ở thư mục nào?']];
@@ -88,9 +88,9 @@ function ve(s){C.s=s;const t=(s&&s.tram)||{},B=HM.bv,v=B.viec(t),ten=HM.tenGoi(t
     +moi.map(x=>'<li>'+HM.esc(x)+'</li>').join('')+'</ul><button type="button" class="dna-nut" data-lam="da-hieu">Đã hiểu</button></section>':'');
   /* B50: file đã chép vào thư mục Drive; Bàn Việc trên máy kể ở up_drive khi Drive đẩy xong hay không đẩy được. Khớp theo mã lượt (ma) máy
      cấp lúc nhận file, không theo tên: một file cùng tên của lần trước không làm lượt này thành "đã lên". Còn file chờ thì chưa báo xong. */
-  let hong=false;(t.up_drive||[]).forEach(x=>{const ten=x&&C.doi[x.ma];if(!ten||x.tt!=='xong'&&x.tt!=='loi')return;delete C.doi[x.ma];
+  let hong=false;(t.up_drive||[]).forEach(x=>{const ten=x&&C.doi.get(x.ma);if(!ten||x.tt!=='xong'&&x.tt!=='loi')return;C.doi.delete(x.ma);
     if(x.tt==='loi'){C.up.loi.push(HM.ngan(ten,40)+': '+HM.loiDoc(x.cau));hong=true}});
-  if(hong)datUp('loi');else if(C.up.tt==='dang'&&!Object.keys(C.doi).length)datUp('xong');
+  if(!C.gui){if(hong)datUp('loi');else if(C.up.tt==='dang'&&!C.doi.size)datUp('xong')}      /* còn đang gửi thì chỉ ghi lỗi: dua() bày khi gửi hết */
   if(HM.dat($('bd-sao'),sao(t)))HM.cd.gan(C.D,$('bd-sao'));
   if(C.D.tieu>=0)soi(C.D.tieu);
   C.D.chu=v.dsLam.concat(v.dsCho).map(B.tenViec).concat(B.tep(t).map(x=>x.ten)).filter(Boolean).slice(0,14).map(x=>HM.ngan(x,30));
@@ -112,7 +112,8 @@ function ve(s){C.s=s;const t=(s&&s.tram)||{},B=HM.bv,v=B.viec(t),ten=HM.tenGoi(t
 /* ---------- B50: bỏ file vào Drive ngay trong trang ----------
    Người dùng tự bấm Chọn file hay tự kéo thả. Mỗi file đi ba chặng: gửi cho Bàn Việc trên máy (gui: thanh tiến trình là phần đã gửi thật), máy chép
    vào thư mục Drive của bạn và Drive đẩy lên (dang: vạch chạy, vì Drive không báo phần trăm), rồi xong hay loi.
-   C.up = {tt, ten, thu, loi: [câu lỗi], het} là dòng đang bày; C.doi = {mã lượt: tên} là các file máy đã nhận, đang chờ Drive đẩy xong.
+   C.up = {tt, ten, thu, loi: [câu lỗi], het} là dòng đang bày; C.doi (Map mã lượt → tên) là các file máy đã nhận, đang chờ Drive đẩy xong;
+   C.gui đúng suốt lúc một loạt file còn đang gửi (khoá riêng, không suy từ dòng đang bày).
    Hai thứ này sống qua lần dựng lại trang chính (màn chặn hiện rồi tắt): lượt gửi dở vẫn chạy tiếp, không lẫn với lượt sau. */
 function veUp(){const u=C.up,cho=u.tt==='gui'||u.tt==='dang';if(!C.goc)return;
   HM.dat($('c-up'),!u.tt?'':u.tt==='loi'?u.loi.map(x=>'<p class="bv-loi">'+HM.esc(x)+'</p>').join('')
@@ -122,19 +123,21 @@ function veUp(){const u=C.up,cho=u.tt==='gui'||u.tt==='dang';if(!C.goc)return;
    Chờ Drive quá 5 phút mà máy không kể gì: nói thật là chưa rõ và chỉ lối tự xem, không để vạch chạy mãi. */
 function datUp(tt){clearTimeout(C.henUp);C.up.tt=tt;C.up.het=false;veUp();
   if(tt==='loi')HM.bao(C.up.loi[C.up.loi.length-1],true);
-  if(tt==='dang')C.henUp=setTimeout(()=>{C.doi={};C.up.loi.push('Drive chưa báo đã đẩy xong '+HM.ngan(C.up.ten,40)+'. Bấm "Mở Drive của tôi" để xem file đã lên chưa.');doiUp('loi')},300000);
+  if(tt==='dang')C.henUp=setTimeout(()=>{C.doi.clear();C.up.loi.push('Drive chưa báo đã đẩy xong '+HM.ngan(C.up.ten,40)+'. Bấm "Mở Drive của tôi" để xem file đã lên chưa.');doiUp('loi')},300000);
   if(!C.goc)return;
   if(tt==='gui')HM.cd.ban(C.D,0,1);
   if(tt==='xong'){HM.cd.ban(C.D,0,1,()=>loe(0),14);C.henUp=setTimeout(()=>{C.up.het=true;if(C.goc&&C.s)ve(C.s)},10000)}}
 const doiUp=tt=>{datUp(tt);if(C.goc&&C.s)ve(C.s)};
 /* đưa lần lượt từng file; một file hỏng thì ghi lỗi của nó rồi đưa tiếp file sau. Gửi hết mới sang chờ Drive (ve() báo xong khi không còn file chờ). */
-async function dua(ds){if(!ds.length)return;if(C.up.tt==='gui')return HM.bao('Đang đưa file trước lên. Chờ một chút rồi chọn tiếp.');
-  const u=C.up={tt:'',loi:[]},n=ds.length;
+async function dua(ds){if(!ds.length)return;if(C.gui)return HM.bao('Đang đưa file trước lên. Chờ một chút rồi chọn tiếp.');
+  const u=C.up={tt:'',loi:[]},n=ds.length;C.gui=true;
   for(let i=0;i<n;i++){const ten=ds[i].name;u.ten=ten;u.thu=n>1?' ('+(i+1)+'/'+n+')':'';doiUp('gui');
     const r=await C.api.up(ds[i],p=>{const b=C.goc&&C.goc.querySelector('#c-up .m-chinh-tt');if(b){b.setAttribute('aria-valuenow',Math.round(p*100));b.firstChild.style.width=Math.round(p*100)+'%'}});
-    if(r&&r.ok){if(r.tt!=='xong')C.doi[String(r.ma)]=String(r.ten||ten);if(n===1)u.ten=String(r.ten||ten)}
-    else u.loi.push(HM.ngan(ten,40)+': '+HM.loiDoc(r&&r.loi))}
-  if(n>1){u.ten=n+' file';u.thu=''}
+    /* máy nhận rồi mà không cấp mã lượt thì không có gì để khớp: nói chưa rõ, không đoán theo tên */
+    if(!r||!r.ok)u.loi.push(HM.ngan(ten,40)+': '+HM.loiDoc(r&&r.loi));
+    else if(r.tt!=='xong'&&(r.ma==null||r.ma===''))u.loi.push(HM.ngan(ten,40)+': Chưa rõ file đã lên Drive chưa. Bấm "Mở Drive của tôi" để xem.');
+    else{if(r.tt!=='xong')C.doi.set(r.ma,String(r.ten||ten));if(n===1)u.ten=String(r.ten||ten)}}
+  C.gui=false;if(n>1){u.ten=n+' file';u.thu=''}
   doiUp(u.loi.length?'loi':'dang')}
 /* ---------- hỏi trợ lý, tìm tài liệu: một thẻ trả lời trượt vào từ phải ---------- */
 const DS=(ten,dong)=>dong.length?'<h3 class="dna-nhan">'+ten+'</h3><ul class="bv-ds">'+dong.join('')+'</ul>':'';

@@ -116,8 +116,8 @@ HM.chay=()=>{
     if(!HM.$('bv-goi').hidden){e.preventDefault();HM.$('bv-goi').hidden=true;return}
     if(!HM.$('hm-man').hidden){e.preventDefault();HM.dh.ve()}});
   HM.$('hm-man').addEventListener('click',e=>{if(e.target.closest('[data-hm-ve]')){e.preventDefault();HM.dh.ve()}});
-  /* B50: thả file lệch ra ngoài bản đồ của trang chính thì không làm gì; để mặc thì trình duyệt mở file đó thay cho Bàn Việc, mà cửa sổ này không có nút quay lại */
-  ['dragover','drop'].forEach(k=>addEventListener(k,e=>{if(!e.defaultPrevented&&e.dataTransfer){e.preventDefault();e.dataTransfer.dropEffect='none'}}));
+  /* B50: thả file lệch ra ngoài bản đồ của trang chính thì không làm gì (kéo chữ vào ô nhập vẫn như thường); để mặc thì trình duyệt mở file đó thay cho Bàn Việc, mà cửa sổ này không có nút quay lại */
+  ['dragover','drop'].forEach(k=>addEventListener(k,e=>{if(!e.defaultPrevented&&e.dataTransfer&&[].indexOf.call(e.dataTransfer.types||[],'Files')>=0){e.preventDefault();e.dataTransfer.dropEffect='none'}}));
   addEventListener('hashchange',voDinhTuyen);
   HM.api.nghe(s=>{voThanhTren(s);voChonGoc(s)});
   voThanhTren(null);HM.api.chay();
