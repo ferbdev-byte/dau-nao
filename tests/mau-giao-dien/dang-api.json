@@ -1,5 +1,5 @@
 {
- "goc": "541f0030e51c54906d57857fd65327bc8836237a",
+ "goc": "b0b60fdcd75f886a0358420eba04867a27cf4fc0",
  "duong": {
   "GET": [
    "/api/ke-toan",
@@ -1451,6 +1451,7 @@
       }
      ],
      "ten": "str",
+     "ten_chuan": "null",
      "thay_doi": {
       "<so>": [
        [

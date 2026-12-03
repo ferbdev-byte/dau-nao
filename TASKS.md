@@ -54,6 +54,8 @@ Mỗi dòng là một việc làm xong trong một lần ngồi. Làm xong thì 
 
 ## Tiếp theo (máy làm được)
 
+- [x] B52: bảng tên chuẩn `Loai_DoiTac_Ngay` một nguồn ở máy chủ, phát qua kênh bàn; Bàn Việc bản 91 có bảng hướng dẫn, tìm theo tên chuẩn, gợi ý tên khi bỏ file vào Drive. — Ai: máy
+- [ ] B52, còn lại (chưa làm, chờ chủ chốt có cần không): (1) màn riêng trên Host để sửa bảng (hiện là lệnh **Sửa bảng tên chuẩn** của phòng Kỹ Năng, mỗi lần một mã); (2) bỏ nhiều file một lượt thì hỏi tên từng file, chưa có hộp gộp; (3) đổi tên file đã nằm trên Drive (cần ghi vào Drive của người dùng: chờ chủ duyệt). — Ai: máy, (3) chờ chủ
 - [x] Sửa gấp: gói cập nhật `_hop-thu\cap-nhat\Tram.exe` bị `.stignore` B49 chặn; thêm vào danh sách trắng hai phía, Bàn Việc bản 88 (không phát 87). — Ai: máy
 - [x] B50: giao diện bỏ file vào Drive ngay trong Bàn Việc (nút Chọn file, kéo thả, tiến trình, vòng sáng khi xong). — Ai: máy
 - [ ] B49-2, NÊN SỬA còn lại (review `C:\Orca\BaoLong\buoc-tiep\49b-review.md`; chưa làm): (1) kênh LAN (B44) và Syncthing (B49-1) cùng chở hộp thư; chọn LAN khi thông, không thì Syncthing (`tram/kenh.py`). (2) Bàn Việc tắt giữa lúc ghi thì tệp tạm `.tram` nằm lại trong thư mục Drive của người dùng: dọn tệp tạm cũ của chính Bàn Việc ở `thu_muc_lam` (xoá trong Drive người dùng, cần chủ duyệt). (3) Câu "✓ Đã lên Drive" hiện khi file mới nằm trong thư mục Drive trên máy (Drive for desktop không báo đã đẩy xong): chủ chốt giữ hay đổi chữ. — Ai: máy, (2)(3) chờ chủ
