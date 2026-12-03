@@ -2434,6 +2434,67 @@ html.in-tin #bd-tin{max-width:720px;margin:28px auto;box-sizing:border-box}
 @media print{html.in-tin body,html.in-tin #bd-tin{background:#fff;color:#000}html.in-tin #bd-tin .dna-nut{display:none}html.in-tin #bd-tin{border:0;margin:0;max-width:none}html.in-tin .bd-tin-moc,html.in-tin #bd-tin-noi p{color:#444}}
 @media (max-width:1180px){.bd2-giua{grid-template-columns:minmax(0,1fr)}.bd2-sao{order:-1;max-width:560px;margin:0 auto;width:100%}.bd-pb::after{display:none}.bd2-duoi{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:640px){#bd.dna{padding:var(--dna-k3)}.bd2-so{grid-template-columns:repeat(2,minmax(0,1fr))}.bd2-can{grid-template-columns:minmax(0,1fr)}}
+/* ================= B38-2 nhóm B: Tổng quan, Báo cáo điều hành, An Giang theo DNA (css/dna.css) =================
+   Chỉ áp khi máy chủ dùng giao diện mới (lớp .h2b do js/h2-dieu-hanh.js gắn khi cờ GIAO_DIEN_HOST_MOI bật hay ?ban-do=1).
+   Giữ nguyên mọi id, nút, hàm của ba màn: chỉ đổi biến màu cũ sang token DNA và bày lại khối thành thẻ đen, nhãn HOA giãn chữ, số lớn, nhật ký chữ mono. */
+/* #aitl, #bcdh tự đặt display:flex nên lớp .an của bảng không ẩn được: mở An Giang mà hai trang kia vẫn hiện chồng lên */
+.bang>#bcdh.an,.bang>#aitl.an{display:none}
+.h2b{--bg:var(--dna-nen);--panel:var(--dna-the);--panel2:var(--dna-the2);--s2:var(--dna-the);--glass:var(--dna-the);--kinh:var(--dna-the);
+  --line:var(--dna-vien);--kinh-vien:var(--dna-vien);--hl:var(--dna-vien);--fg:var(--dna-chu);--inv:var(--dna-chu);--on-inv:var(--dna-nen);
+  --muted:var(--dna-chu2);--tx2:var(--dna-chu2);--off:var(--dna-mo);--off-bg:rgba(255,255,255,.06);--neutral:rgba(255,255,255,.08);
+  --hover:rgba(255,255,255,.04);--press:rgba(255,255,255,.1);--accent:var(--dna-chu);--on-accent:var(--dna-nen);
+  --ready:var(--dna-ok);--ready-bg:rgba(61,220,151,.12);--wait:var(--dna-cho);--wait-bg:rgba(245,185,66,.12);--danger:var(--dna-loi);
+  --t-pink:rgba(255,90,78,.14);--t-yellow:rgba(245,185,66,.13);--t-green:rgba(61,220,151,.12);--t-blue:rgba(96,165,250,.12);
+  --dot-ok:var(--dna-ok);--dot-wait:var(--dna-cho);--dot-bad:var(--dna-loi);--dot-off:var(--dna-tat);
+  --mark:var(--dna-p2);--brass:var(--dna-p2);--lua:var(--dna-p2);--tia:var(--dna-p2);--shadow:none;--noi:none;
+  --body:var(--dna-font);--display:var(--dna-font);--r-sm:var(--dna-r2);--r-md:var(--dna-r);--r-lg:var(--dna-r);
+  border-radius:var(--dna-r);padding:var(--dna-k4);margin-bottom:var(--dna-k3);box-sizing:border-box}
+/* thẻ: viền mờ, sáng viền theo màu nhấn khi chuột hay bàn phím ở trong (38e mức nhẹ). Tiền tố có id để thắng luật của khung cũ (.tc ...) */
+:is(#tq,#bcdh,#ag).h2b :is(.khoi,.dh-khoi,.ai-hop,.kpi,.ag-dx){background:var(--dna-the);border:1px solid var(--dna-vien);border-radius:var(--dna-r);box-shadow:none;
+  transition:border-color .25s var(--dna-em),box-shadow .25s var(--dna-em)}
+:is(#tq,#bcdh,#ag).h2b :is(.khoi,.dh-khoi,.kpi,.ag-dx):is(:hover,:focus-within){
+  border-color:color-mix(in srgb,var(--mau,var(--dna-p2)) 55%,transparent);box-shadow:0 0 0 1px color-mix(in srgb,var(--mau,var(--dna-p2)) 25%,transparent),0 0 22px -6px var(--mau,var(--dna-p2))}
+/* tiêu đề khối: nhãn HOA giãn chữ */
+:is(#tq,#bcdh,#ag).h2b :is(.khoi-dau h3,.dh-khoi>header h3,.kpi h4,.dh-o span){font-size:11px;font-weight:600;line-height:1.4;letter-spacing:.18em;text-transform:uppercase;white-space:normal;color:var(--dna-chu2)}
+:is(#tq,#bcdh,#ag).h2b :is(.dh-dau h2,.hq-ten b){font-family:var(--dna-font);font-size:22px;font-weight:700;letter-spacing:-.01em;color:var(--dna-chu)}
+:is(#tq,#bcdh,#ag).h2b :is(.lnk,.lnk-nk){color:var(--dna-chu2)}
+:is(#tq,#bcdh,#ag).h2b :is(.lnk,.lnk-nk):hover{color:var(--dna-chu)}
+/* số lớn */
+:is(#tq,#bcdh,#ag).h2b :is(.kpi-so,.dh-o b){font-size:30px;font-weight:700;line-height:1.05;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+:is(#tq,#bcdh,#ag).h2b .dh-o{background:var(--dna-nen2);border-left:2px solid var(--dna-vien2)}
+/* nhật ký: giờ xám mono | việc, dòng mới chèn từ trên và hiện dần */
+:is(#tq,#bcdh,#ag).h2b .log time{font-family:var(--dna-mono);font-size:11.5px;color:var(--dna-mo)}
+:is(#tq,#bcdh,#ag).h2b .log li{font-size:12.5px}
+:is(#tq,#bcdh,#ag).h2b .log li.moi{animation:h2b-chen .5s var(--dna-em) both}
+@keyframes h2b-chen{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
+/* nút theo DNA */
+:is(#tq,#bcdh,#ag).h2b :is(.btn,.dh-loc button,.ag-loc button){border-radius:999px}
+:is(#tq,#bcdh,#ag).h2b .btn.go{background:var(--dna-chu);color:var(--dna-nen)}
+/* Tổng quan: tên công ty, số liệu, dòng việc và các khối bên trái; trợ lý, hoạt động, trạng thái bên phải. Sân 3D chỉ ở trang Sơ đồ văn phòng. */
+.tc #tq.h2b,#tq.h2b{display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,340px);grid-template-rows:none;height:auto;gap:var(--dna-k3);align-items:start;padding:var(--dna-k4);
+  --danger:var(--dna-loi);--ready:var(--dna-ok)}
+.bang>#tq.h2b.an{display:none}
+#tq.h2b .tq-dau{display:contents}
+#tq.h2b .hq-ten{position:static;grid-column:1/-1;display:flex;flex-direction:column;gap:4px;max-width:none}
+#tq.h2b .hq-ten span{font-size:13px;color:var(--dna-chu2)}
+#tq.h2b .tq-cot{grid-column:2;grid-row:2/span 3;display:flex;height:auto;margin:0;gap:var(--dna-k3);border:0;background:none}
+#tq.h2b .tq-cot .tq-song{max-height:560px}
+#tq.h2b :is(.tq-kpi,.tq-dong,.tq-luoi){grid-column:1;grid-row:auto;margin:0}
+#tq.h2b .tq-dong{display:block}
+#tq.h2b .tq-luoi{display:grid}
+#tq.h2b .about{display:block;grid-column:1/-1}
+#tq.h2b .tq-kpi{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--dna-k2);border:0;background:none}
+#tq.h2b .kpi{padding:var(--dna-k3)}
+#tq.h2b .kpi .lnk{position:static;display:inline-block;margin-top:4px}
+#tq.h2b .kpi svg.hinh{opacity:.5}
+@media (max-width:1180px){#tq.h2b,.tc #tq.h2b{grid-template-columns:minmax(0,1fr)}#tq.h2b .tq-cot{grid-column:1;grid-row:auto}#tq.h2b .tq-kpi{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:640px){.h2b,.tc #tq.h2b{padding:var(--dna-k3)}#tq.h2b .tq-kpi{grid-template-columns:minmax(0,1fr)}}
+@media (prefers-reduced-motion:reduce){:is(#tq,#bcdh,#ag).h2b .log li.moi{animation:none}.h2b *{transition:none!important}}
+.h2b-mo{display:flex;flex-wrap:wrap;gap:8px;margin-top:var(--dna-k3)}
+#tq.h2b .kpi svg.hinh{left:var(--dna-k3);top:calc(var(--dna-k3) + 1px)}
+#tq.h2b .kpi h4{padding-left:22px}
+#tq.h2b .tq-luoi{grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:var(--dna-k3)}
+:root #tq.h2b .about.about{margin:0}      /* bản mô phỏng của khung cũ đẩy khối này xuống dưới sân 3D, sân đã rời Tổng quan */
 /* ================= B38-2 nhóm A: Giao việc, Cần để ý, Tài liệu (kho và sổ lấy), AI tài liệu theo DNA (css/dna.css) =================
    Chỉ khi giao diện máy chủ mới bật (cờ GIAO_DIEN_HOST_MOI hay ?ban-do=1): js/h2-cong-viec.js gắn lớp .dna .h2a lên bốn màn. Biến màu cũ của các thành phần
    (--panel, --fg, --accent...) trỏ sang token DNA nên mọi nút, ô, danh sách sẵn có mang màu mới mà không đổi mã hay id (bảng kê B38-0 giữ nguyên).
@@ -2505,6 +2566,73 @@ html.in-tin #bd-tin{max-width:720px;margin:28px auto;box-sizing:border-box}
 .h2a .ga2.co .nut.h2a-dem::after{color:var(--dna-nen)}
 @media (prefers-reduced-motion:reduce){.h2a *,.h2a *::before,.h2a *::after{animation:none!important;transition:none!important}}
 .h2a-nhe *,.h2a-nhe *::before,.h2a-nhe *::after{animation:none!important;transition:none!important}
+/* ================= Nhóm màn Công ty và Điều hành theo DNA (B38-2C): Phòng ban, Bàn làm việc, Sơ đồ văn phòng, Quản lý, Định kỳ, Nhật ký =================
+   Chỉ khi giao diện máy chủ mới bật (js/h2-cong-ty.js thêm lớp .dna .h2c vào sáu màn). Đổi biến màu của màn cũ sang token dna.css ngay trong màn,
+   nên mọi nút, ô, danh sách cũ giữ nguyên chức năng mà mang màu đen than; thêm dải đầu màn (nhãn HOA, ô số), hàng như thẻ DNA sáng viền theo màu phòng,
+   nhật ký chữ mono chèn từ trên. Không sửa dna.css; chuyển động đứng yên khi người dùng xin bớt chuyển động. */
+.h2c{
+  --bg:var(--dna-nen);--panel:var(--dna-the);--panel2:var(--dna-the2);--s2:var(--dna-the2);--line:var(--dna-vien);--fg:var(--dna-chu);--muted:var(--dna-chu2);--tx2:var(--dna-chu2);
+  --accent:var(--dna-chu);--on-accent:var(--dna-nen);--inv:var(--dna-chu);--on-inv:var(--dna-nen);--mark:var(--dna-p2);--brass:var(--dna-p2);--danger:var(--dna-loi);
+  --ready:var(--dna-ok);--wait:var(--dna-cho);--off:var(--dna-mo);--ready-bg:rgba(61,220,151,.12);--wait-bg:rgba(245,185,66,.12);--off-bg:rgba(255,255,255,.05);
+  --dot-ok:var(--dna-ok);--dot-wait:var(--dna-cho);--dot-bad:var(--dna-loi);--dot-off:var(--dna-tat);
+  --neutral:rgba(255,255,255,.08);--hover:rgba(255,255,255,.04);--press:rgba(255,255,255,.1);--hl:rgba(255,255,255,.1);
+  --glass:rgba(21,21,27,.92);--kinh:rgba(21,21,27,.9);--kinh-vien:var(--dna-vien2);--shadow:none;--noi:none;
+  --display:var(--dna-font);--body:var(--dna-font);
+  border-radius:var(--dna-r);padding:var(--dna-k4);margin-bottom:var(--dna-k3)
+}
+.h2c .dau-trang{display:none}                       /* dải đầu DNA thay cho đầu trang cũ (chữ vẫn còn trong dải mới) */
+/* dải đầu màn: nhãn HOA giãn chữ, lời ngắn, các ô số lớn */
+.h2c-dau{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:var(--dna-k3);margin-bottom:var(--dna-k3);padding-bottom:var(--dna-k3);border-bottom:1px solid var(--dna-vien)}
+.h2c-dau h2{margin:0;font:inherit}
+.h2c-dau .dna-nhan{display:flex;align-items:center;gap:8px;color:var(--dna-chu)}
+.h2c-dau .dna-nhan::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--h2c-mau,var(--dna-p2))}
+.h2c-dau p{margin:6px 0 0;font-size:12.5px;color:var(--dna-mo);max-width:62ch}
+.h2c-so{display:flex;flex-wrap:wrap;gap:var(--dna-k2)}
+.h2c-so .dna-so{min-width:108px;padding:10px 14px;border:1px solid var(--dna-vien);border-radius:var(--dna-r2);background:var(--dna-nen2)}
+.h2c-so .dna-so b{font-size:24px}
+.h2c-mo{all:unset;cursor:pointer;font-size:12px;color:var(--dna-chu2);border-bottom:1px dashed var(--dna-vien2)}
+.h2c-mo:hover{color:var(--dna-chu)}
+.h2c-mo:focus-visible{outline:2px solid var(--dna-chu);outline-offset:3px}
+/* danh sách phòng, bàn: mỗi hàng một thẻ DNA; hàng đang chọn, đang trỏ, đang có bàn phím thì viền sáng màu phòng */
+.h2c .nhom-ds{background:transparent;border:0;box-shadow:none;padding:0;margin:0 0 var(--dna-k3)}
+.h2c .nhom-ds h3{font-size:11px;font-weight:600;letter-spacing:.18em;text-transform:uppercase;color:var(--dna-chu2);background:transparent;border:0;padding:0 2px 8px;margin:0}
+.h2c .nhom-ds h3 small{color:var(--dna-mo);letter-spacing:.04em}
+.h2c .hang-ds{display:flex;flex-direction:column;gap:6px;background:transparent;border:0}
+.h2c .hang-ds>li{border:0}
+.h2c .hang-nut{border:1px solid var(--dna-vien);border-radius:var(--dna-r2);background:var(--dna-the);transition:border-color .2s,box-shadow .25s var(--dna-em),opacity .2s}
+.h2c .hang-nut:hover,.h2c .hang-nut:focus-visible,.h2c .hang-nut[aria-current="true"]{border-color:var(--c,var(--dna-vien2));box-shadow:0 0 0 1px var(--c,transparent),0 0 22px -4px var(--c,transparent);background:var(--dna-the2)}
+.h2c .hang-nut:focus-visible{outline:2px solid var(--dna-chu);outline-offset:2px}      /* bàn phím: vòng trắng riêng, khác hàng đang trỏ hay đang chọn */
+.h2c .hang-ds:has(.hang-nut[aria-current="true"]) .hang-nut:not([aria-current="true"]){opacity:.72}
+.h2c .hang-nut .phu{color:var(--dna-mo)}
+.h2c .pill{background:transparent;border:1px solid var(--dna-vien);font-size:11.5px}
+.h2c .o-insp,.h2c .the-ct{background:var(--dna-the);border:1px solid var(--dna-vien);border-radius:var(--dna-r);box-shadow:none}
+/* Quản lý, Định kỳ: thẻ, nút, ô nhập theo DNA */
+.h2c .qd>li,.h2c details.gap,.h2c .noi{background:var(--dna-the);border:1px solid var(--dna-vien);border-radius:var(--dna-r2);box-shadow:none}
+.h2c details.gap>summary{font-size:11px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--dna-chu2)}
+.h2c .btn{border-radius:999px;border:1px solid var(--dna-vien2);background:transparent;color:var(--dna-chu)}
+.h2c .btn:hover{background:var(--dna-the2)}
+.h2c .btn.go{background:var(--dna-chu);color:var(--dna-nen);border-color:var(--dna-chu)}
+.h2c input,.h2c select,.h2c textarea{background:var(--dna-nen2);color:var(--dna-chu);border:1px solid var(--dna-vien);border-radius:var(--dna-r2)}
+/* Nhật ký: bảng DNA, giờ mono xám | chấm màu phòng | việc; hàng mới chèn từ trên, hiện mờ dần */
+#nk.h2c .log{display:flex;flex-direction:column;margin:0;padding:0;font-size:12.5px}
+#nk.h2c .log>li{display:grid;grid-template-columns:56px 10px 1fr;align-items:center;gap:10px;padding:7px 8px;border-top:1px solid var(--dna-vien);background:transparent}
+#nk.h2c .log>li time{font-family:var(--dna-mono);color:var(--dna-mo);font-size:12px}
+#nk.h2c .log>li .dot{width:8px;height:8px;border-radius:50%}
+#nk.h2c .log>li[data-l="canh"]>span:last-child{color:var(--dna-p2)}
+#nk.h2c .log>li em{font-style:normal;font-family:var(--dna-mono);color:var(--dna-mo)}
+@keyframes h2c-vao{from{opacity:0;transform:translateY(-6px)}}
+#nk.h2c .log>li:first-child{animation:h2c-vao .5s var(--dna-em)}
+/* Sơ đồ văn phòng: sân khấu cũ trong khung DNA, ảnh dịu lại cho hợp nền đen */
+#sodo.h2c{padding:var(--dna-k4);background:var(--dna-nen)}
+#sodo.h2c .san{border:1px solid var(--dna-vien);border-radius:var(--dna-r);overflow:hidden}
+#sodo.h2c #so2d{filter:saturate(.75) brightness(.82)}
+/* lối vào các màn trên Bản đồ công ty, xếp theo tầng của bản đồ */
+.h2c-loi{display:flex;flex-wrap:wrap;align-items:center;gap:8px var(--dna-k3);padding:var(--dna-k3);border:1px solid var(--dna-vien);border-radius:var(--dna-r);background:var(--dna-nen2)}
+.h2c-loi>div{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.h2c-loi .dna-nhan{margin:0 4px 0 0}
+@media (max-width:720px){.h2c{padding:var(--dna-k3)}.h2c-so .dna-so{min-width:0;flex:1 1 40%}}
+@media (prefers-reduced-motion:reduce){.h2c *,.h2c-loi *{animation:none!important;transition:none!important}}
+.h2c.nhe *,.h2c.nhe *::before,.h2c.nhe *::after{animation:none!important;transition:none!important}      /* máy yếu (≤ 2 nhân, ?giam=1): đứng yên như bản đồ */
 /* Claude trên Bàn Việc (trang cũ): màn chờ cài và màn "Đăng nhập Claude" che màn chính (dưới màn khoá và màn cập nhật), thanh nhắc đỏ
    ở đáy (trên cả màn khoá, không nút ở đó), dòng tiến trình cài */
 #claude-man{position:fixed;inset:0;z-index:1900;display:grid;place-items:center;padding:16px;background:var(--bg);overflow-y:auto}
@@ -5652,7 +5780,7 @@ if($('aitl')){
 /* ================= Sổ ai lấy tài liệu nào (B35): máy chủ ghi một dòng mỗi lần giao tài liệu cho một bàn; trang chỉ lọc theo bàn, ngày, tên tệp.
    Máy chủ chỉ gửi sổ cho người đã vào trang điều hành, tên giống bí mật đã che sẵn; không có nội dung tệp. ================= */
 var slKey='';
-const SL_CACH={'tu-dong':'Tự động','duoc-duyet':'Được duyệt','link':'Theo link'};
+function slCach(c){return{'tu-dong':'Tự động','duoc-duyet':'Được duyệt','link':'Theo link'}[c]||c}      /* hàm (được kéo lên đầu): updOps gọi renderSl trước khi tệp này chạy, hằng số lúc đó chưa có thì trang chết khi sổ có dòng */
 function slNgay(t){const d=new Date(t*1000);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 function renderSl(){
   const el=$('sl');if(!el)return;
@@ -5660,7 +5788,7 @@ function renderSl(){
   const bs=[...new Set(ds.map(x=>x.ban))].sort(),kb=JSON.stringify(bs),sb=$('sl-ban');
   if(sb.dataset.k!==kb){sb.dataset.k=kb;sb.innerHTML='<option value="">Mọi bàn</option>'+bs.map(x=>'<option'+(x===b?' selected':'')+'>'+esc(x)+'</option>').join('')}
   const ra=ds.filter(x=>(!b||x.ban===b)&&(!n||slNgay(x.luc)===n)&&(!q||norm(x.ten).indexOf(q)>=0)).slice(0,200);
-  $('sl-ds').innerHTML=ra.map(x=>'<li><b>'+esc(x.ten)+'</b><small>'+esc(x.ban)+' · '+new Date(x.luc*1000).toLocaleString('vi-VN')+' · '+esc(SL_CACH[x.cach]||x.cach)+'</small></li>').join('')
+  $('sl-ds').innerHTML=ra.map(x=>'<li><b>'+esc(x.ten)+'</b><small>'+esc(x.ban)+' · '+new Date(x.luc*1000).toLocaleString('vi-VN')+' · '+esc(slCach(x.cach))+'</small></li>').join('')
     ||'<li class="none">'+(ds.length?'Không có lượt lấy nào khớp bộ lọc.':live?'Chưa có lượt lấy nào, hoặc bạn chưa đăng nhập trang điều hành.':'Sổ này chỉ có ở chế độ trực tiếp.')+'</li>';
 }
 if($('sl')){['sl-ban','sl-ngay','sl-ten'].forEach(id=>$(id).addEventListener('input',renderSl));$('sl-f').addEventListener('submit',ev=>ev.preventDefault())}
@@ -5988,6 +6116,34 @@ function bdTinRieng(){const r=location.hash==='#ban-tin'&&!$('bd').hidden,el=$('
   $('bd-ve').href=location.pathname+location.search;const noi=r?document.body:$('bd-tin-cho');if(el&&el.parentNode!==noi)noi.appendChild(el)}
 window.addEventListener('hashchange',bdTinRieng);bdTinRieng();
 try{veBanDo()}catch(e){bdLoi(e)}
+/* ================= B38-2 nhóm B: Tổng quan, Báo cáo điều hành, An Giang theo DNA (kiểu ở css/h2-dieu-hanh.css) =================
+   Chỉ khi máy chủ dùng giao diện mới (cờ GIAO_DIEN_HOST_MOI hay ?ban-do=1), không đụng Bàn Việc. Giữ nguyên mọi id, nút, hàm của ba màn:
+   gắn lớp DNA, đưa tên công ty lên đầu Tổng quan, để sân 3D ở trang Sơ đồ văn phòng (Tổng quan không còn giữ nó: không vẽ khi không ai thấy),
+   số lớn đếm lên khi đổi giá trị, khối Số liệu của bản đồ có nút mở ba màn. Chạy trước trang.js để sân 3D không gắn vào Tổng quan. */
+const H2B=HOST_MOI&&!(live&&LIVE.tram),H2B_YEN=!!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);
+/* số lớn: lần đầu đếm từ 0, sau đó từ số cũ tới số mới trong 0,6 giây; chỉ số nguyên đứng đầu chữ (bỏ qua 1.234, 2,5) */
+function h2bDem(hop,chon){if(!hop)return;const cu=[];
+  new MutationObserver(()=>hop.querySelectorAll(chon).forEach((el,i)=>{
+    const w=document.createTreeWalker(el,NodeFilter.SHOW_TEXT,{acceptNode:n=>/\S/.test(n.nodeValue)?1:3}),t=w.nextNode(),m=t&&/^(\s*)(\d+)(?![\d.,])([\s\S]*)$/.exec(t.nodeValue);      /* chữ đầu tiên của ô, kể cả nằm trong thẻ con */
+    if(!m){cu[i]=null;return}
+    const moi=+m[2],truoc=cu[i]==null?0:cu[i];cu[i]=moi;if(H2B_YEN||truoc===moi||moi>99999)return;
+    const t0=performance.now(),buoc=now=>{if(!t.isConnected)return;const k=Math.max(0,Math.min(1,(now-t0)/600));t.nodeValue=m[1]+Math.round(truoc+(moi-truoc)*(1-Math.pow(1-k,3)))+m[3];if(k<1)requestAnimationFrame(buoc)};
+    t.nodeValue=m[1]+truoc+m[3];requestAnimationFrame(buoc);setTimeout(()=>{if(t.isConnected)t.nodeValue=m[1]+moi+m[3]},650)})      /* khung hình bị hoãn (thẻ ẩn, máy bận) vẫn dừng đúng số mới */).observe(hop,{childList:true})}
+if(H2B){
+  ['tq','bcdh','ag'].forEach(id=>{const p=$(id);if(p)p.classList.add('dna','h2b')});
+  const tq=$('tq'),san=tq.querySelector('[data-san]'),ten=tq.querySelector('.hq-ten');
+  if(ten){tq.prepend(ten);ten.removeAttribute('aria-hidden')}      /* nay là tên đầu màn, người dùng trình đọc màn hình cũng nghe */
+  if(san){san.removeAttribute('data-san');san.hidden=true}
+  h2bDem($('tq-kpi'),'.kpi-so');h2bDem($('dh-tq'),'.dh-o b');
+  /* Ctrl K: mở từng màn (màn đang ẩn với người này thì không hiện), qua lối chung window.palMan của vong-lap.js */
+  (window.palMan=window.palMan||[]).push(L=>[['tq','Tổng quan','Số liệu, dòng việc, trợ lý, hoạt động trực tiếp'],['bcdh','Báo cáo điều hành','Máy chủ tự lập sau mỗi lượt đồng bộ'],['ag','An Giang','Gửi email, chốt hợp đồng với 105 xã']].forEach(m=>{if($(m[0])&&!$(m[0]).hidden&&window.moThe)L.push({t:'Mở '+m[1],s:m[2],run:()=>moThe(m[0])})}));
+  /* bản đồ: khối Số liệu mở Tổng quan, Báo cáo điều hành, An Giang (bộ bấm data-bd-the của bản đồ lo việc mở); màn nào đang ẩn với người này thì nút ẩn theo */
+  const so=$('bd-so'),hang=document.createElement('div');
+  if(so){hang.className='h2b-mo';so.after(hang);
+    [['tq','Tổng quan'],['bcdh','Báo cáo điều hành'],['ag','An Giang']].forEach(x=>{const p=$(x[0]);if(!p)return;
+      const b=document.createElement('button');b.type='button';b.className='dna-nut';b.dataset.bdThe=x[0];b.textContent=x[1];b.hidden=p.hidden;hang.append(b);
+      new MutationObserver(()=>{if(b.hidden!==p.hidden)b.hidden=p.hidden}).observe(p,{attributes:true,attributeFilter:['hidden']})})}
+}
 /* ================= B38-2 nhóm A: Giao việc, Cần để ý, Tài liệu (kho và sổ lấy), AI tài liệu theo DNA =================
    Chỉ chạy khi giao diện máy chủ mới bật (HOST_MOI ở du-lieu.js). Không vẽ lại, không gọi máy chủ: gắn lớp DNA lên bốn màn (kiểu ở css/h2-cong-viec.css),
    thêm lối mở bốn màn vào bảng lệnh Ctrl K (window.palMan, vong-lap.js), giấu nút trên bản đồ khi màn đích đang ẩn (chưa đăng nhập quản trị),
@@ -6022,6 +6178,55 @@ if(HOST_MOI&&!(live&&LIVE.tram)){
       if(!da||da.size>600)da=new Set();ds.forEach(li=>da.add(khoa(li)))};   /* cộng dồn: lọc rồi bỏ lọc thì dòng cũ hiện lại không mờ dần vào lần nữa */
     xem();new MutationObserver(xem).observe(ul,{childList:true})});
 }
+/* ================= Nhóm màn Công ty và Điều hành theo DNA (B38-2C), sau cờ GIAO_DIEN_HOST_MOI (du-lieu.js) =================
+   Sáu màn Phòng ban, Bàn làm việc, Sơ đồ văn phòng, Quản lý, Định kỳ, Nhật ký vào ngôn ngữ của Bản đồ công ty (css/dna.css, css/h2-cong-ty.css):
+   giữ nguyên mọi nút, ô, danh sách và lệnh của màn (bảng kê B38-0), chỉ thêm lớp DNA, một dải đầu (nhãn HOA, ô số đo thật từ /api/state, số đếm lên khi đổi)
+   và lối vào: một hàng nút trên bản đồ xếp theo tầng (PHÒNG BAN, ĐIỀU HÀNH) cùng mục trong bảng lệnh Ctrl K. Chỉ đọc dữ liệu trang đã có, không gọi máy chủ.
+   Vẽ lại khi số đổi (so khoá trước khi ghi), không vẽ theo nhịp. Lỗi ở đây chỉ báo trong nhật ký trang, không rời về màn cũ. */
+const H2C={pb:{ten:'Phòng ban',mo:'Mỗi phòng một hàng; bấm để xem chi tiết, giao việc, gọi lệnh của phòng.',mau:'var(--dna-p1)'},
+  nv:{ten:'Bàn làm việc',mo:'Mỗi bàn một nhân viên và trợ lý trên máy của họ.',mau:'var(--dna-p4)'},
+  sodo:{ten:'Sơ đồ văn phòng',mo:'Văn phòng nhìn từ trên xuống; sơ đồ chính nay là Bản đồ công ty.',mau:'var(--dna-p3)'},
+  ql:{ten:'Quản lý',mo:'Claude trên máy chủ chia việc, chọn người, duyệt theo điều lệ và soát kết quả.',mau:'var(--dna-p2)'},
+  lich:{ten:'Định kỳ',mo:'Việc lặp lại theo giờ, ngày, tuần, tháng hay khi có tài liệu mới.',mau:'var(--dna-p5)'},
+  nk:{ten:'Nhật ký',mo:'Chuyện xảy ra trên máy chủ từ lúc mở trang, mới nhất ở trên.',mau:'var(--dna-p6)'}},
+  h2cCu={},h2cNhe=(navigator.hardwareConcurrency||4)<=2||/[?&]giam=1/.test(location.search)||matchMedia('(prefers-reduced-motion: reduce)').matches;
+const h2cBat=()=>HOST_MOI&&live&&LIVE&&!LIVE.tram&&!LIVE.cong_khai;
+/* số đếm lên từ giá trị cũ tới giá trị mới (máy yếu hay xin bớt chuyển động: đặt thẳng) */
+function h2cDem(b,toi){const tu=+b.textContent||0;b.dataset.so=toi;if(h2cNhe||tu===toi||!window.requestAnimationFrame){b.textContent=toi;return}
+  let t0=0,chot=false;const buoc=t=>{if(chot)return;if(!t0)t0=t;const k=Math.min(1,Math.max(0,(t-t0)/600))   /* mốc là khung đầu: đồng hồ của khung có thể lệch performance.now() */,v=Math.round(tu+(toi-tu)*(1-Math.pow(1-k,3)));b.textContent=v;if(k<1&&+b.dataset.so===toi)requestAnimationFrame(buoc)};requestAnimationFrame(buoc)
+  setTimeout(()=>{chot=true;if(+b.dataset.so===toi)b.textContent=toi},700)}   /* khung bị hãm (tab ẩn, máy bận) thì số vẫn về đúng giá trị */
+function h2cSo(k){
+  const s=LIVE,W=s.watch||[];
+  if(k==='pb'){const ids=nhomPb().reduce((a,x)=>a.concat(x[1]),[]),st=ids.map(id=>stCua(E[id]));
+    return[['Phòng và toà',ids.length,'trên máy chủ'],['Đang chạy',st.filter(x=>x==='ready').length,'sẵn sàng'],['Chờ hay lỗi',st.filter(x=>x!=='ready'&&x!=='off').length,W.filter(w=>w.muc==='cao').length+' việc mức cao']]}
+  if(k==='nv'){const on=ROOMS.filter(r=>r.online).length,ag=ROOMS.reduce((a,r)=>a+(r.agents||[]).filter(x=>x.active).length,0);
+    return[['Bàn',ROOMS.length,'nối vào kho'],['Đang kết nối',on,'trên '+ROOMS.length+' bàn'],['Trợ lý đang làm',ag,'trên mọi bàn']]}
+  if(k==='ql'){const q=s.quan_ly||{},h=q.hom_nay||[0,0];return[['Tự quyết hôm nay',+h[0]||0,q.bat?'đang bật':'đang tắt'],[q.tu_quyet?'Để nguyên hôm nay':'Chuyển lên anh',+h[1]||0,'hôm nay'],[q.tu_quyet?'Đang để nguyên':'Đang chờ anh',+q.cho_chu||0,'quyết định']]}
+  if(k==='lich'){const l=s.lich||[],ai=s.goi_ai||{};return[['Việc định kỳ',l.length,l.filter(x=>x.bat).length+' đang bật'],['Lỗi lần chạy',l.filter(x=>x.loi).length,'cần xem'],['Lượt AI hôm nay',+ai.so||0,ai.tran?'trần '+ai.tran:'không đặt trần']]}
+  if(k==='nk'){const li=[].slice.call(logEl.children);return[['Dòng trên trang',li.length,'giữ 60 dòng gần nhất'],['Cảnh báo',li.filter(x=>x.dataset.l==='canh').length,'mất kết nối, lỗi, quá hạn']]}
+  return[];
+}
+const h2cDaBao=new Set();
+function h2cLoi(e){const m=String(e&&e.message||e);if(h2cDaBao.has(m))return;h2cDaBao.add(m);try{log('sys','Màn công ty gặp lỗi: '+m)}catch(x){}}
+function h2cVe(){
+  if(!h2cBat())return;
+  Object.keys(H2C).forEach(k=>{const sec=$(k);if(!sec)return;const m=H2C[k];
+    if(!sec.classList.contains('h2c')){sec.classList.add('dna','h2c');sec.classList.toggle('nhe',h2cNhe);sec.style.setProperty('--h2c-mau',m.mau);
+      sec.insertAdjacentHTML('afterbegin','<header class="h2c-dau" id="h2c-dau-'+k+'"><div><h2 class="dna-nhan">'+esc(m.ten)+'</h2><p>'+esc(m.mo)+'</p>'
+        +(k==='sodo'?'<button type="button" class="h2c-mo" data-mo-the="bd">Mở Bản đồ công ty</button>':'')+'</div><div class="h2c-so"></div></header>')}
+    const so=h2cSo(k),o=sec.querySelector('.h2c-so');      /* ô dựng một lần; sau đó chỉ ghi chữ đã đổi, số thì đếm lên từ giá trị đang hiện */
+    if(h2cCu[k]!==so.map(x=>x[0]).join('|')){h2cCu[k]=so.map(x=>x[0]).join('|');o.innerHTML=so.map(x=>'<div class="dna-so"><small>'+esc(x[0])+'</small><b data-so="0">0</b><em></em></div>').join('')}
+    so.forEach((x,i)=>{const c=o.children[i],b=c.querySelector('b'),em=c.querySelector('em');if(em.textContent!==x[2])em.textContent=x[2];if(+b.dataset.so!==x[1])h2cDem(b,x[1])})});
+  /* màu phòng lên cả hàng để viền sáng khi chọn: chép --c của chấm hay hình đại diện ra nút */
+  document.querySelectorAll('.h2c .hang-nut').forEach(b=>{const c=b.querySelector('[style*="--c"]');if(c&&!b.style.getPropertyValue('--c'))b.style.setProperty('--c',c.style.getPropertyValue('--c'))});
+  /* lối vào trên bản đồ: chỉ vẽ một lần, nút mở màn qua data-mo-the như mọi nút khác trong trang */
+  const bd=$('bd');if(bd&&!$('h2c-loi')){const nut=ks=>ks.map(k=>'<button type="button" class="dna-nut" data-mo-the="'+k+'">'+esc(H2C[k].ten)+'</button>').join('');
+    (bd.querySelector('.bd2')||bd).insertAdjacentHTML('beforeend','<nav class="h2c-loi" id="h2c-loi" aria-label="Màn công ty và điều hành"><div><span class="dna-nhan">Phòng ban</span>'+nut(['pb','nv','sodo'])+'</div><div><span class="dna-nhan">Điều hành</span>'+nut(['ql','lich','nk'])+'</div></nav>')}
+}
+/* gọi sau mỗi lượt cập nhật trang (renderLich chạy trong updOps ở mọi lượt): gói lại thay vì sửa tệp của màn khác */
+{const cu=renderLich;renderLich=function(){cu();try{h2cVe()}catch(e){h2cLoi(e)}}}
+/* bảng lệnh Ctrl K: lối mở sáu màn khi giao diện mới bật, qua móc chung window.palMan (vong-lap.js, đứng đầu bảng lệnh) */
+(window.palMan=window.palMan||[]).push(L=>{if(h2cBat()&&window.moThe)Object.keys(H2C).forEach(k=>{if(!$(k).hidden)L.push({t:'Mở '+H2C[k].ten,s:H2C[k].mo,run:()=>moThe(k)})})});
 /* ================= chuyển động của giao diện =================
    Mở trang: thanh trên hạ xuống, máy quay lướt vào văn phòng, các tấm kính và cột giao việc vào chỗ lần lượt, đường việc tự vẽ từ trên xuống.
    Thiếu GSAP hoặc người dùng tắt chuyển động thì trang hiện ngay, không thiếu gì. */
@@ -6197,7 +6402,7 @@ function hq3dGiu(){const w=hq3dCua(),f=HQ3D.f;if(!w||!w.giuNgoai||!f)return;cons
   if(HQ3D.ngu==='sodo'){const e=$('rail'),r=e&&e.getBoundingClientRect();if(r&&r.width&&r.height)ra.push([r.left-o.left-6,r.top-o.top-6,r.right-o.left+6,r.bottom-o.top+6])}try{w.giuNgoai(ra)}catch(e){}}
 window.hq3dChon=id=>{if(HQ3D.ngu==='sodo'){const w=hq3dCua();if(w&&w.chonId)try{w.chonId(String(id))}catch(e){}}};      /* trang chọn một mục ở Sơ đồ (từ thẻ, từ danh sách): sân khấu bay tới mục đó */
 window.hq3dBay=id=>{if(HQ3D.ngu==='sodo'){const w=hq3dCua();if(w&&w.chonId)try{w.chonId(String(id),true,true)}catch(e){}}};      /* thao tác "Hướng camera tới bàn này", "Theo dõi" của thẻ chi tiết: máy quay của sân khấu bay lại tới mục đó dù nó đang được chọn sẵn */
-function hq3dMo(){const c=(HQ3D_DOI&&hq3dNoi(HQ3D.p))||document.querySelector('.tq-san');if(!HQ||HQ3D.f||!c||innerWidth<1100)return;const f=document.createElement('iframe');f.id='san-3d';f.title='Trụ sở 3D';f.src='thu-3d?nhung=1'+(TC?'&vo=tc':'')+(/[?&]giam=1/.test(location.search)?'&giam=1':'');c.insertBefore(f,c.firstChild);HQ3D.f=f;HQ3D.t=setTimeout(()=>{if(!HQ3D.ok)hq3dBo()},12000)}
+function hq3dMo(){const c=(HQ3D_DOI&&hq3dNoi(HQ3D.p))||document.querySelector('[data-san]');if(!HQ||HQ3D.f||!c||innerWidth<1100)return;const f=document.createElement('iframe');f.id='san-3d';f.title='Trụ sở 3D';f.src='thu-3d?nhung=1'+(TC?'&vo=tc':'')+(/[?&]giam=1/.test(location.search)?'&giam=1':'');c.insertBefore(f,c.firstChild);HQ3D.f=f;HQ3D.t=setTimeout(()=>{if(!HQ3D.ok)hq3dBo()},12000)}
 window.__hq3d={sanSang(){if(!HQ3D.f)return;HQ3D.ok=true;clearTimeout(HQ3D.t);HQ3D.f.parentNode.classList.add('co-3d');hq3dDay();hq3dTheo()},hong(){hq3dBo()},
   chon(id){if(HQ3D.ngu!=='sodo'||!E[id])return;stopTour();select(String(id));pbKey=nvKey='';veTrang()},      /* Sơ đồ văn phòng: bấm một bàn hay phòng trên sân khấu thì thẻ chi tiết của trang mở mục đó, như bấm nhãn trên ảnh */
   mo(id){const b=$('so2d').querySelector('[data-so2d="'+(window.CSS&&CSS.escape?CSS.escape(id):id)+'"]');if(b)b.click();else if(window.moThe)moThe('pb')},
