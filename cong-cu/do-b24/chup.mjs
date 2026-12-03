@@ -1,6 +1,6 @@
 // Chụp ảnh Bàn Việc ở 1366x768 cho báo cáo trước và sau (FR-037, SC-008). Bài Host: giữ khoá bộ kiểm, một trình duyệt một lúc.
-//   node cong-cu/do-b24/chup.mjs --ra <thư mục ảnh> [--giao-dien cu|moi] [--man <màn,...>] [--che-do thuong|khong-3d|giam-chuyen-dong] [--hop-thu-lon]
-// Không --man: giao diện cũ chụp mọi thẻ đang hiện của bàn (#cb [data-the]); giao diện khác chụp các màn theo nút data-man.
+//   node cong-cu/do-b24/chup.mjs --ra <thư mục ảnh> [--man <màn,...>] [--che-do thuong|khong-3d|giam-chuyen-dong] [--hop-thu-lon] [--khoa]
+// Từ B24-7 Bàn Việc chỉ còn một trang. Không --man: chụp màn đầu rồi mọi màn có lối vào (#man=<tên> trong trang). --khoa: bàn chưa đăng nhập.
 // Bàn Việc dựng trong tiến trình với thư mục tạm như do.mjs; không chạy exe, không cửa sổ thật.
 import { moTrinhDuyet, dungBan, ngu } from './cdp.mjs';
 import fs from 'node:fs';
@@ -13,25 +13,23 @@ for (let i = 2; i < process.argv.length; i++) {
   if (v === undefined || v.startsWith('--')) A[k.slice(2)] = true; else { A[k.slice(2)] = v; i++; }
 }
 if (!A.ra) throw new Error('thiếu --ra <thư mục ảnh>');
-const gd = A['giao-dien'] || 'cu';
-if (!['cu', 'moi'].includes(gd)) throw new Error('giao diện lạ: ' + gd);
+const gd = A.khoa ? 'khoa' : 'moi';
 const CO = { thuong: [], 'khong-3d': ['--disable-3d-apis'], 'giam-chuyen-dong': ['--force-prefers-reduced-motion'] }[A['che-do'] || 'thuong'];
 if (!CO) throw new Error('chế độ lạ: ' + A['che-do']);
 const ra = path.resolve(A.ra);
 fs.mkdirSync(ra, { recursive: true });
 const tam = path.resolve(A.tam || 'C:\\Orca\\_tam\\b24-do', `chup-${gd}-${Date.now()}`);
-const ban = await dungBan(tam, gd === 'moi', !!A['hop-thu-lon']);
+const ban = await dungBan(tam, !!A['hop-thu-lon'], !!A.khoa);
 const b = await moTrinhDuyet({ co: CO, rong: 1366, cao: 768 });
 const anh = [];
 try {
   await b.den(ban.url); await ngu(1500);
-  const man = A.man ? String(A.man).split(',') : await b.tinh(gd === 'cu'
-    ? "[...document.querySelectorAll('#cb [role=tablist] [data-the]')].filter(x=>!x.hidden).map(x=>x.dataset.the)"
-    : "[...new Set([...document.querySelectorAll('[data-man]')].map(x=>x.dataset.man))]", false);
+  const man = A.man ? String(A.man).split(',') : A.khoa ? [] : await b.tinh(
+    "[...new Set([...document.querySelectorAll('a[href^=\"#man=\"]')].map(x=>x.getAttribute('href').slice(5)))].filter(m=>m!=='hom-nay')", false);
   for (const m of ['dau', ...man]) {
     if (m !== 'dau') {
       await b.den(ban.url); await ngu(1200);
-      await b.tinh(`(()=>{const m=${JSON.stringify(m)};const n=document.querySelector('#cb [data-the="'+m+'"]')||document.querySelector('[data-man="'+m+'"]');if(n)n.click();else location.hash='man='+m})()`, false);
+      await b.tinh(`location.hash='#man='+${JSON.stringify(m)}`, false);
       await ngu(800);
     }
     const ten = `${gd}-${A['che-do'] || 'thuong'}-${m}-1366x768.png`;
