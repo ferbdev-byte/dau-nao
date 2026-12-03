@@ -18,6 +18,7 @@ MAU_HD = 'quy-tac/cong-ty/dieu-khoan-hop-dong'            # mẫu điều khoả
 NHIP_PHAN_LOAI = 1800                                     # giây giữa hai lượt phân loại tài liệu Drive mới
 TUAN = 7 * 86400
 MOI_LUOT_TL, MOI_LUOT_HD = 15, 3                          # tài liệu mỗi lượt phân loại, hợp đồng mỗi lượt kiểm
+GIU_LUOT = 3                                              # phân loại chừa lại chừng ấy lượt mỗi ngày cho tóm tắt, vòng học, đánh giá
 
 
 class KyNang(Phong):
@@ -110,7 +111,7 @@ class KyNang(Phong):
             return []
         m, homnay = tt.get('moc') or {}, datetime.date.fromtimestamp(now)
         ra = []
-        if ep or now - m.get('phan_loai_luc', 0) >= NHIP_PHAN_LOAI:
+        if (ep or now - m.get('phan_loai_luc', 0) >= NHIP_PHAN_LOAI) and not (tt.get('tran') and tt.get('luot', 0) >= tt['tran'] - GIU_LUOT):
             ra.append('phan-loai')
         gio = datetime.datetime.combine(homnay, datetime.time(*self.gio)).timestamp()
         if m.get('tom_tat') != homnay.isoformat() and (now >= gio or ep):
@@ -136,8 +137,11 @@ class KyNang(Phong):
         dx.sua_hang(self._p(dx.HANG), lambda h: h['moc'].update(k))
 
     def _phan_loai(self, now):
-        sau = dx.doc_hang(self._p(dx.HANG))['moc'].get('drive') or 0
-        ds, moc = self.drive_moi(sau, MOI_LUOT_TL)
+        m = dx.doc_hang(self._p(dx.HANG))['moc']
+        if 'drive' not in m:        # lần đầu: chỉ xét file vào Drive từ giờ, không đi lại cả kho cũ (đốt hết lượt mỗi ngày)
+            self._moc(drive=now, phan_loai_luc=now)
+            return 0
+        ds, moc = self.drive_moi(m['drive'], MOI_LUOT_TL)
         if not ds:
             self._moc(drive=moc, phan_loai_luc=now)
             return 0
