@@ -1,0 +1,77 @@
+# -*- coding: utf-8 -*-
+"""Kho quy tắc và kỹ năng trung tâm (B46): dựng phòng Kỹ Năng với các hàm của máy chủ, và hàm `kenh` cho kênh bàn (B44) gọi.
+
+Kênh bàn (B44) xác thực phiên của bàn rồi chuyển từng tin JSON vào kenh(bàn, loại, dữ liệu); đặc tả ở docs/GIAO-THUC.md mục 21.
+Mọi câu trả lời kèm 'phien_ban_luat' (mã băm bộ luật và kỹ năng bàn đó được nhận): lệch với bản bàn đang giữ thì bàn tự cập nhật.
+Kênh không nhận file người dùng: chỉ chữ của kỹ năng (.md .txt .csv), phản hồi, hồ sơ trạm.
+"""
+from thienkhu.may_chu.nen import *  # noqa: F401,F403  (cấu hình, trạng thái chung, emit, logerr và các mô-đun dùng chung)
+from thienkhu import may_chu as mc  # noqa: E402
+from thienkhu import de_xuat as dx, kho_ky_nang as kkn  # noqa: E402
+from thienkhu.phong.ky_nang_host import KyNang  # noqa: E402
+
+KN_GOC = os.path.join(LOG_DIR, 'quy-tac-ky-nang')        # trong Nhat-ky: được sao lưu, không vào sổ mục lục tài liệu
+try:
+    KN_TRAN = max(0, int(conf('tran_claude_host', 'DAUNAO_TRAN_CLAUDE_HOST', 40)))   # lượt mỗi ngày của trợ lý máy chủ; 0: không đặt trần
+except (TypeError, ValueError):
+    KN_TRAN = 40
+KN_BAT = str(conf('claude_host', 'DAUNAO_CLAUDE_HOST', '1')) != '0'                  # "0": không gọi Claude, chỉ phát kỹ năng
+
+
+def ten_ban():
+    with lock:
+        return [u['name'] for u in snap['staff_base']]
+
+
+def nghi(loi):
+    """Phiên không công cụ, quỹ gọi AI chung của máy chủ (tran_goi_ai) vẫn áp dụng; chữ đưa vào là bản Drive máy chủ đã đọc (chỉ đọc)."""
+    return mc.tro_ly.dau_nao_nghi(loi, doc_kho=False, het_gio=300)
+
+
+KY_NANG = KyNang(KN_GOC, LOG_DIR, os.path.join(KHO, '_DAU-NAO', 'Cho-xoa'), nghi=nghi,
+                 co_claude=lambda: KN_BAT and os.path.exists(CLAUDE),
+                 drive_moi=lambda sau, n, chu=True: tai_lieu.drive_moi(KHO, mc.tai_lieu.TL_DB, sau, n, chu),
+                 loai_ds=tai_lieu.LOAI, ban_ds=ten_ban, tran=lambda: KN_TRAN, gio_tom_tat=hhmm('gio_tom_tat', '17:30'))
+
+
+def _p(ten):
+    return os.path.join(LOG_DIR, ten)
+
+
+def kenh(ban, loai, d):
+    """Một tin của bàn `ban` (đã xác thực ở kênh). Trả về dict JSON; lỗi thì {'error': câu cho người đọc}.
+    loai: ky_nang_ds (danh sách theo vai, kèm 'dang_dung' bàn đang giữ), ky_nang_lay (một mục), phan_hoi ("Chưa đúng" + câu sửa),
+    ky_nang_de_xuat (kỹ năng bàn gửi cho công ty), ho_so (hồ sơ trạm, B47: trả gợi ý kỹ năng)."""
+    if ban not in ten_ban():
+        return {'error': 'Bàn không có trong kho.'}
+    d = d if isinstance(d, dict) else {}
+    now = time.time()
+    vai = kkn.doc_vai_ban(KN_GOC).get(ban, [])
+    bo = kkn.cho_ban(KN_GOC, vai)
+    chung = {'vai': vai, 'phien_ban_luat': bo['phien_ban_luat']}
+    try:
+        if loai == 'ky_nang_ds':
+            if 'dang_dung' in d:
+                dx.sua(_p(dx.HO_SO), lambda h: dx.ghi_dang_dung(h.setdefault('ban', {}), ban, d['dang_dung'], now), {'v': 1, 'ban': {}})
+            return dict(chung, ds=bo['ds'])
+        if loai == 'ky_nang_lay':
+            x = kkn.lay_cho_ban(KN_GOC, vai, str(d.get('khoa', '')))
+            return dict(chung, **x) if x else dict(chung, error='Không có mục đó cho bàn này, hoặc mục đang chờ duyệt lại.')
+        if loai == 'phan_hoi':
+            loi = dx.sua(_p(dx.PHAN_HOI), lambda h: dx.nhan_phan_hoi(h.setdefault('ds', []), ban, d, now), {'v': 1, 'ds': []})
+            return dict(chung, error=loi) if loi else dict(chung, msg='Đã nhận phản hồi. Cuối tuần trợ lý máy chủ gom lại để người điều hành duyệt.')
+        if loai == 'ky_nang_de_xuat':
+            vai_co = set(kkn._con(os.path.join(KN_GOC, *kkn.KN_VAI.split('/')))) | {v for vs in kkn.doc_vai_ban(KN_GOC).values() for v in vs}
+            x, loi = dx.sua_hang(_p(dx.HANG), lambda h: dx.nhan_ky_nang(h, ban, d, vai_co, now))
+            if not x:
+                return dict(chung, error=loi)
+            emit('phong', 'Bàn %s đề xuất kỹ năng %s cho công ty%s' % (ban, x['khoa'], ' (quét thấy nguy cơ)' if x['quet'] else ''), phong=KyNang.ma)
+            mc.phong.hoi_ngay(KyNang.ma)
+            return dict(chung, msg='Đã gửi đề xuất (mã %s). Người điều hành sẽ duyệt.' % x['ma'], ma=x['ma'], quet=x['quet'])
+        if loai == 'ho_so':
+            loi = dx.sua(_p(dx.HO_SO), lambda h: dx.ghi_ho_so(h.setdefault('ban', {}), ban, d.get('ho_so'), now), {'v': 1, 'ban': {}})
+            return dict(chung, error=loi) if loi else dict(chung, goi_y=kkn.goi_y(bo['ds'], d.get('ho_so')))
+    except OSError:
+        logerr()
+        return dict(chung, error='Máy chủ không ghi được lúc này. Thử lại sau.')
+    return dict(chung, error='Loại tin không hợp lệ.')
