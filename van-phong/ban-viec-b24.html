@@ -2327,6 +2327,7 @@ button.nguoi{border:0;background:transparent;border-radius:var(--bo);min-height:
       g.qx = C.x + Math.cos(a) * R + Math.sin(td * 0.00042 + i * 1.9) * 5 * troi;
       g.qy = C.y + Math.sin(a) * R * 0.9 + Math.cos(td * 0.00035 + i * 1.3) * 4 * troi;
     });
+    st.nhom.forEach(function (g) { if (g.loe === -1) g.loe = t; });
     var f = st.nhom[st.focus];
     if (f && f.dong.length && !tinh()) {                               // dòng trong thẻ đang chọn sáng lần lượt, một giây một dòng
       var k = Math.floor(Math.max(0, t - tFocus) / DONG) % f.dong.length;
@@ -2377,24 +2378,43 @@ button.nguoi{border:0;background:transparent;border-radius:var(--bo);min-height:
       cx.moveTo(C.x + c * RM * 0.35, C.y + sn * RM * 0.3);
       cx.lineTo(px - c * 17, py - sn * 17);
       cx.stroke();
-      var sp = n > 1 ? Math.min(2.4, 0.35 + n * 0.09) : 0, cham = [];
-      cx.globalAlpha = mo ? 0.22 : dang ? 0.9 : 0.5;           // chùm tia xoè quạt: một tia một việc thật, chấm trắng ở đầu
-      cx.beginPath();
-      for (var k = 0; k < n; k++) {
-        var a = g0 + (n > 1 ? (k / (n - 1) - 0.5) * sp : 0) + Math.sin(td * 0.00025 + k * 1.7 + i) * 0.04, L = 28 + ((k * 7 + i * 3) % 7) * 4;
-        var x2 = px + Math.cos(a) * L, y2 = py + Math.sin(a) * L;
-        cx.moveTo(px + Math.cos(a) * 17, py + Math.sin(a) * 17);
-        cx.lineTo(x2, y2);
-        cham.push(x2, y2);
+      if (td) {                                                // một hạt chạy dọc nan từ tâm ra nút (chuyển động như bản đồ máy chủ, nhẹ)
+        var u = (td * 0.00022 + i * 0.37) % 1, hx = C.x + c * RM * 0.35, hy = C.y + sn * RM * 0.3;
+        cx.globalAlpha = (mo ? 0.3 : 0.85) * Math.sin(u * Math.PI);
+        cx.fillStyle = g.mau;
+        cx.fillRect(hx + (px - c * 17 - hx) * u - 1.5, hy + (py - sn * 17 - hy) * u - 1.5, 3, 3);
       }
-      cx.stroke();
+      var sp = n > 1 ? Math.min(2.4, 0.35 + n * 0.09) : 0, cham = [], a0 = mo ? 0.22 : dang ? 0.9 : 0.5;
+      for (var pha = 0; pha < 3; pha++) {                      // chùm tia xoè quạt: một tia một việc thật, chấm trắng ở đầu; ba nhóm tia thở lệch pha
+        cx.globalAlpha = a0 * (td ? 0.7 + 0.3 * Math.sin(td * 0.0013 + pha * 2.1 + i) : 1);
+        cx.beginPath();
+        for (var k = pha; k < n; k += 3) {
+          var a = g0 + (n > 1 ? (k / (n - 1) - 0.5) * sp : 0) + Math.sin(td * 0.00025 + k * 1.7 + i) * 0.04;
+          var L = (28 + ((k * 7 + i * 3) % 7) * 4) * (td ? 1 + 0.06 * Math.sin(td * 0.0009 + k * 1.3 + i) : 1);
+          var x2 = px + Math.cos(a) * L, y2 = py + Math.sin(a) * L;
+          cx.moveTo(px + Math.cos(a) * 17, py + Math.sin(a) * 17);
+          cx.lineTo(x2, y2);
+          cham.push(x2, y2);
+        }
+        cx.stroke();
+      }
+      cx.globalAlpha = a0;
       cx.fillStyle = M.chu;
       cx.beginPath();
       for (k = 0; k < cham.length; k += 2) { cx.moveTo(cham[k] + 1.6, cham[k + 1]); cx.arc(cham[k], cham[k + 1], 1.6, 0, PI2); }
       cx.fill();
-      cx.globalAlpha = mo ? 0.5 : 1;                           // nút tròn viền màu nhấn, số mono; đang chọn thì tô đặc
+      if (g.loe > 0 && t - g.loe < 900) {                     // loé: vòng sáng nở ra một lần khi số vừa tăng
+        var el_ = (t - g.loe) / 900;
+        cx.globalAlpha = (1 - el_) * 0.9;
+        cx.lineWidth = 2;
+        cx.strokeStyle = g.mau;
+        cx.beginPath();
+        cx.arc(px, py, 16 + el_ * 26, 0, PI2);
+        cx.stroke();
+      }
+      cx.globalAlpha = mo ? 0.5 : 1;                           // nút tròn viền màu nhấn, số mono; đang chọn thì tô đặc; thở rất nhẹ
       cx.beginPath();
-      cx.arc(px, py, 15, 0, PI2);
+      cx.arc(px, py, 15 + (td ? 0.7 * Math.sin(td * 0.0017 + i * 1.1) : 0), 0, PI2);
       cx.fillStyle = dang ? g.mau : M.nen;
       cx.fill();
       cx.lineWidth = 1.5;
@@ -2636,6 +2656,7 @@ button.nguoi{border:0;background:transparent;border-radius:var(--bo);min-height:
     GOC = chiaGoc(tat.length);
     st.nhom = tat.map(function (g, i) {
       g.t0 = null;
+      g.loe = cu[g.ma] != null && g.so > cu[g.ma] && !tinh() ? -1 : 0;   // số vừa tăng (việc, file mới): nút loé một lần
       g.tia = Math.min(g.so, TRAN);
       g.hien = g.tu = cu[g.ma] == null || tinh() ? g.so : cu[g.ma];
       (i < TRAI ? trai : phai).appendChild(veThe(g));
