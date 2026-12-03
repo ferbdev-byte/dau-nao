@@ -1073,7 +1073,7 @@ def day_gom(*con):
         _GOM['hen'].start()
 
 
-TEN_RIENG = {'CON', 'PRN', 'AUX', 'NUL'} | {'COM%d' % i for i in range(1, 10)} | {'LPT%d' % i for i in range(1, 10)}
+TEN_RIENG = {'CON', 'PRN', 'AUX', 'NUL'} | {'%s%s' % (a, i) for a in ('COM', 'LPT') for i in '123456789¹²³'}   # ¹²³: Windows 10 cũng dành riêng
 _TEN_KHOA = threading.Lock()      # nhiều file gửi cùng lúc: chọn tên và đặt file vào chỗ từng file một, không hai file giành một tên
 
 
