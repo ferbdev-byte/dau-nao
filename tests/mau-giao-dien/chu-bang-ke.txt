@@ -1761,6 +1761,7 @@ Bộ đồng bộ trên máy này không chạy, nên file không lên được 
 Logo công ty (chữ BL trên nền cam) ở góc trên bên trái và trên thẻ trình duyệt.
 Bấm vào biểu tượng Bàn Việc (hay bấm đúp lối tắt Bàn Việc trên Desktop) khi cửa sổ đang mở: đưa đúng cửa sổ đó lên trước, không mở thêm cửa sổ thứ hai.
 Máy mới nối vào kho: thư mục làm việc nằm trong thư mục riêng của bạn, không còn nằm trong chỗ cài phần đồng bộ.
+Bàn Việc có giao diện mới: màn Hôm nay có bản đồ bàn làm việc của bạn; các màn khác mở khi bấm tên bạn ở góc trên bên phải.
 Điểm tốt phải giữ
 trước
 hội ý
