@@ -487,6 +487,11 @@ class B24BanDoLuot3(unittest.TestCase):
                 ngoai = [k for k in ('can-lam', 'bd-vao', 'bd-san') if r[k][0] < 0 or r[k][1] > r['cao'] or r[k][1] - r[k][0] < 40]
                 kiem(not ngoai and r['cuon'] == 0, '1366x%d%s: nằm ngoài màn đầu %r: %r' % (h, ' mất máy chủ' if 'mat' in sua else '', ngoai, r))
                 kiem(t.tinh("document.querySelector('[data-o=\"ds-viec\"]').textContent.indexOf('Hợp đồng khách A')>=0"), 'Cần bạn làm mất việc đầu')
+                # mọi thẻ nhóm trên bản đồ nằm trọn trong cột của nó: không thẻ nào bị cắt mép (thẻ "Đã lấy về" cuối cột trái, ảnh b24-ux-0)
+                cat = t.tinh("""[].concat.apply([],[].map.call(document.querySelectorAll('.bd-cot'),function(c){var k=c.getBoundingClientRect();
+                  return [].filter.call(c.querySelectorAll('.bd-the'),function(e){var b=e.getBoundingClientRect();return b.height&&(b.top<k.top-0.5||b.bottom>k.bottom+0.5)})
+                    .map(function(e){return e.querySelector('.bd-dau').textContent})}))""")
+                kiem(not cat, '1366x%d%s: thẻ bản đồ bị cắt: %r' % (h, ' mất máy chủ' if 'mat' in sua else '', cat))
         dat(t, SUA + ";t.viec={cho:{so:1,ds:[{ten:'---',luc:N-300}]},lam:{so:0,ds:[]},xong:{so:0,ds:[]}}")
         c = chu(t, 'can-lam') or ''
         kiem('---' not in c and '(Việc chưa đặt tên)' in c, 'FR-024: việc được giao tên "---" trong Cần bạn làm: %r' % c)

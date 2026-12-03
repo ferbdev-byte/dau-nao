@@ -308,6 +308,8 @@ dialog.hop .hang{display:flex;gap:var(--k2);justify-content:flex-end;margin-top:
 /* thẻ nhóm gọn theo chiều cao màn: hai tên việc, màn thấp một tên (bản đồ trọn trong màn đầu) */
 .bd-ds li:nth-child(n+3){display:none}
 @media (max-height:740px){.bd-ds li:nth-child(n+2){display:none}}
+.bd-cot.gon1 .bd-ds li:nth-child(n+2),.bd-cot.gon0 .bd-ds{display:none}
+.bd-cot.cuon{overflow-y:auto;align-content:start}
 .bd-phai{grid-column:3}
 .bd-the{display:grid;gap:2px;padding:var(--k2) var(--k3);border-radius:var(--bo);border:1px solid var(--dna-vien);background:color-mix(in srgb,var(--dna-p2) 5%,var(--dna-nen2));color:var(--dna-chu);text-decoration:none;
   transition:border-color var(--t-cham) var(--ra),opacity var(--t-cham) var(--ra),box-shadow var(--t-cham) var(--ra)}
@@ -2200,11 +2202,23 @@ button.nguoi{border:0;background:transparent;border-radius:var(--bo);min-height:
   }
 
   /* hình học theo cỡ khối: tâm giữa hai cột thẻ, sáu nút trên vòng, điểm neo ở mép thẻ */
+  /* thẻ nhóm không bị cắt mép: cột không đủ cao thì bớt tên việc trong thẻ (hai, một, không tên), vẫn thiếu thì cột cuộn */
+  function gonCot() {
+    [$('bd-trai'), $('bd-phai')].forEach(function (c) {
+      c.classList.remove('gon1', 'gon0', 'cuon');
+      ['gon1', 'gon0', 'cuon'].some(function (k) {
+        if (c.scrollHeight <= c.clientHeight + 1) return true;
+        c.classList.add(k);
+        return false;
+      });
+    });
+  }
   function hinh() {
     var r = san.getBoundingClientRect();
     W = r.width;
     H = r.height;
     if (!W || !H) return;
+    gonCot();
     dpr = Math.min(window.devicePixelRatio || 1, nhe || st.ha ? 1 : 2);
     var cw = Math.round(W * dpr), ch = Math.round(H * dpr);
     if (cv.width !== cw || cv.height !== ch) { cv.width = cw; cv.height = ch; }

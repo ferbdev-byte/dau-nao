@@ -9,6 +9,8 @@
 /* thẻ nhóm gọn theo chiều cao màn: hai tên việc, màn thấp một tên (bản đồ trọn trong màn đầu) */
 .bd-ds li:nth-child(n+3){display:none}
 @media (max-height:740px){.bd-ds li:nth-child(n+2){display:none}}
+.bd-cot.gon1 .bd-ds li:nth-child(n+2),.bd-cot.gon0 .bd-ds{display:none}
+.bd-cot.cuon{overflow-y:auto;align-content:start}
 .bd-phai{grid-column:3}
 .bd-the{display:grid;gap:2px;padding:var(--k2) var(--k3);border-radius:var(--bo);border:1px solid var(--dna-vien);background:color-mix(in srgb,var(--dna-p2) 5%,var(--dna-nen2));color:var(--dna-chu);text-decoration:none;
   transition:border-color var(--t-cham) var(--ra),opacity var(--t-cham) var(--ra),box-shadow var(--t-cham) var(--ra)}
