@@ -32,10 +32,12 @@ CHO_GIAY = 60
 # B49: danh sách trắng ở gốc thư mục làm việc; phải khớp mien.STIGNORE_BAN của máy chủ. Mẫu đầu tiên khớp thì thắng; kenh.json (thẻ máy) ở lại máy này.
 STIGNORE = ('// Bàn Việc tự ghi (B49), đừng sửa: thư mục này chỉ đồng bộ tin nhắn hệ thống. File của bạn đi qua Google Drive.\n'
             '/_hop-thu/kenh.json\n'
+            '!/_hop-thu/cap-nhat/Tram.exe\n'                  # gói cập nhật máy chủ đặt (phiếu phien-ban.json đã khớp **.json)
             '!/_hop-thu/**.json\n'
             '!/_hop-thu/**.md\n'
             '*\n')
 HOP_DUOC = ('.json', '.md')                              # _hop-thu chỉ chứa tin nhắn: JSON, và tệp Việc .md của GIAO-THUC
+GOI_CAP_NHAT = os.path.join('cap-nhat', 'Tram.exe')      # ngoại lệ duy nhất: bản mới máy chủ đặt, không phải file người dùng bỏ nhầm
 BO_FILE_VAO_DRIVE = 'Hộp thư hệ thống chỉ nhận tin nhắn, không nhận file. Bỏ file vào Drive.'
 
 
@@ -93,7 +95,7 @@ def tep_la_hop(thu_muc, toi_da=20):
     """Tệp không phải tin nhắn nằm trong _hop-thu (người dùng bỏ nhầm): Syncthing không gửi chúng (STIGNORE), Bàn Việc báo BO_FILE_VAO_DRIVE."""
     goc, ra = os.path.join(thu_muc, '_hop-thu'), []
     for root, _ds, fs in os.walk(goc):
-        ra += [os.path.relpath(os.path.join(root, f), goc) for f in fs if not hop_duoc(f)]
+        ra += [r for r in (os.path.relpath(os.path.join(root, f), goc) for f in fs if not hop_duoc(f)) if r != GOI_CAP_NHAT]
         if len(ra) >= toi_da:
             break
     return ra[:toi_da]

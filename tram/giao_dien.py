@@ -675,7 +675,7 @@ class H(http.server.BaseHTTPRequestHandler):
                 raise ValueError('File lớn hơn %d MB. Bấm "Mở Drive của tôi" rồi kéo file vào đó.' % (GUI_TOI_DA // 1024 // 1024))
             ten = luu_gui(lam, urllib.parse.unquote(self.headers.get('X-Ten', '')), doc, dai, con='')
         except (ValueError, OSError) as e:
-            self._bo_than(max(0, dai - da[0]))
+            self._bo_than(max(0, dai - da[0]), 4 * GUI_TOI_DA)     # file người dùng chọn thường hơn 2 MB: đọc bỏ để câu lỗi tới được trang
             if isinstance(e, OSError):
                 hop._log('up-drive: %s' % type(e).__name__)      # không ghi đường dẫn hay tên file vào tram.log
             return self._json(200, {'loi': str(e) if isinstance(e, ValueError) else KHONG_CHEP})
@@ -685,14 +685,14 @@ class H(http.server.BaseHTTPRequestHandler):
         ghi('tram', 'Bỏ file vào Drive: ' + ten)
         return self._json(200, dict(r, ok=True))
 
-    def _bo_than(self, con=None):
+    def _bo_than(self, con=None, tran=2000000):
         """Đọc bỏ thân yêu cầu trước khi từ chối. Trả lời rồi đóng khi thân còn nằm trong ống thì Windows cắt kết nối, bên gọi nhận lỗi mạng thay cho câu từ chối.
-        con: số byte thân còn lại khi đã đọc dở một phần (mặc định cả Content-Length)."""
+        con: số byte thân còn lại khi đã đọc dở một phần (mặc định cả Content-Length). Thân lớn hơn tran thì chỉ đóng kết nối."""
         try:
             con = int(self.headers.get('Content-Length') or 0) if con is None else con
         except ValueError:
             con = 0
-        if con > 2000000:
+        if con > tran:
             self.close_connection = True
             return
         while con > 0:
@@ -1086,8 +1086,14 @@ def luu_gui(thu_muc, ten, doc, dai, con=GUI_LEN, duong='', cam=None):
     """Lưu một file người dùng thả vào Bàn Việc vào một thư mục con của thư mục làm việc (mặc định Gui-len). Không đè file đang có. Trả về tên đã lưu.
     duong: thư mục con bên trong (thả cả thư mục thì giữ nguyên cây thư mục, hai file cùng tên ở hai thư mục không thành "(2)").
     cam(tên tính từ con): tên vừa rút lại, máy chủ còn canh chỗ đó (bản 59): không dùng, thêm (2)."""
+    phan = [x for x in (_sach(p) for p in str(duong or '').replace('\\', '/').split('/')) if x and x not in ('.', '..')][:8]
+    d = os.path.join(thu_muc, con, *phan)
     ten = os.path.basename(str(ten).replace('\\', '/')).strip().strip('.')
-    ten = ''.join(c for c in ten if c not in '<>:"/\\|?*' and ord(c) >= 32)[:150].rstrip(' .')
+    ten = ''.join(c for c in ten if c not in '<>:"/\\|?*' and ord(c) >= 32)
+    goc, duoi = os.path.splitext(ten)
+    duoi = duoi[:20]
+    toi_da = min(150, 230 - len(os.path.abspath(d))) if os.name == 'nt' else 150     # Windows: cả đường, kèm " (2)" và đuôi tạm, dưới 260 ký tự
+    ten = (goc[:max(1, toi_da - len(duoi))] + duoi).rstrip(' .')     # tên dài: cắt phần tên, giữ đuôi file
     if not ten or ten.split('.', 1)[0].rstrip(' ').upper() in TEN_RIENG:     # CON, NUL, COM1...: Windows hiểu là thiết bị, không phải file
         raise ValueError('Tên file không dùng được. Đổi tên file rồi gửi lại.')
     if dai <= 0:
@@ -1100,8 +1106,6 @@ def luu_gui(thu_muc, ten, doc, dai, con=GUI_LEN, duong='', cam=None):
         raise ValueError('Đây là lối tắt, không phải tài liệu. Mở lối tắt ra, tìm file thật rồi gửi file đó.')
     if dai > GUI_TOI_DA:
         raise ValueError('File lớn hơn %d MB. Lưu thẳng file vào thư mục làm việc, máy tự đưa về máy chủ.' % (GUI_TOI_DA // 1024 // 1024))
-    phan = [x for x in (_sach(p) for p in str(duong or '').replace('\\', '/').split('/')) if x and x not in ('.', '..')][:8]
-    d = os.path.join(thu_muc, con, *phan)
     os.makedirs(d, exist_ok=True)
     tam = gat.ten_tam(os.path.join(d, ten))
     con = dai
