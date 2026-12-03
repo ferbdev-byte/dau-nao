@@ -419,7 +419,7 @@ details[data-o="gan"]{margin-top:var(--k3)}
 .cot-can{display:flex;flex-direction:column;gap:var(--k3);min-height:0}
 .cot-can>[data-o="cho-gui"]{flex:none;max-height:55%;overflow:auto}
 .cot-can>.can-ngay{flex:1 1 0;min-height:0;display:flex;flex-direction:column}
-.hanh-dong{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--k3);margin-bottom:var(--k4)}
+.hanh-dong{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:var(--k3);margin-bottom:var(--k4)}
 .nut.lon{min-height:64px;justify-content:flex-start;gap:var(--k3);padding:var(--k2) var(--k4);font-size:var(--co-lon);border-radius:var(--bo-lon);text-align:left}
 .nut.lon svg.i{width:26px;height:26px}
 .nut.lon span{display:grid;line-height:1.3}
@@ -474,7 +474,7 @@ details[data-o="gan"]{margin-top:var(--k3)}
 .ba-viec li{display:grid;gap:2px}
 .ba-viec span{color:var(--dna-chu2);font-size:14px}
 @media (max-width:1100px){.man-dau{height:auto}.hang-chinh{flex:none;grid-template-columns:minmax(0,1fr)}.cot-can>.can-ngay,.can-ngay .ds-viec{flex:none;overflow:visible}.cot-can>[data-o="cho-gui"]{max-height:none}.hai-cot{flex-wrap:wrap}.hai-cot>section:not(.tu){flex-basis:320px}.ba-so{grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}}
-@media (max-width:760px){.hai-cot>.tu{flex-basis:100%}.hanh-dong{grid-template-columns:minmax(0,1fr)}.nut.lon{min-height:52px}}
+@media (max-width:760px){.hai-cot>.tu{flex-basis:100%}.hanh-dong{grid-auto-flow:row}.nut.lon{min-height:52px}}
 /* ---------- Kho M09, Gửi file M10, File đã xoá M11 ---------- */
 .tim-kho{display:flex;gap:var(--k2);max-width:640px;margin-bottom:var(--k2)}
 .tim-kho .o-nhap{flex:1;min-width:0}
@@ -582,7 +582,7 @@ details[data-o="gan"]{margin-top:var(--k3)}
         <h1 id="bv-t-hom-nay" tabindex="-1">Hôm nay</h1>
         <p class="loi-chao"><span data-o="loi-chao"></span> <span data-o="cau-hoi"></span></p>
         <span class="vien" data-o="vien-viec"></span>
-        <a class="vien loi" data-o="vien-may-chu" href="#man=gap-chuyen" hidden><b>Máy chủ</b> mất kết nối · xem cách sửa</a>
+        <a class="vien loi" data-o="vien-may-chu" href="#man=gap-chuyen" hidden><b>Máy chủ</b> mất kết nối<span data-can-man="gap-chuyen"> · xem cách sửa</span></a>
       </div>
       <section class="the cb" data-o="chuan-bi" aria-labelledby="bv-t-cb" hidden>
         <h2 id="bv-t-cb" data-phai-thay>Chuẩn bị máy làm việc</h2>
@@ -1265,16 +1265,35 @@ details[data-o="gan"]{margin-top:var(--k3)}
   var hai = function (n) { return (n < 10 ? '0' : '') + n; };
   var dat = function (o, chu) { var e = $(o); if (e.textContent !== chu) e.textContent = chu; return e; };
   var khoaVe = '';
+  /* lượt 3 mục 8: màn chưa có trên nhánh (B24-4/5/6 khai sau bằng BV.khai hay khối [data-man]) thì chưa có nút tới nó, không đưa về Hôm nay giả.
+     Mục menu và nút (Hỏi trợ lý, Mở việc, Xem việc) ẩn; thẻ, chip vẫn hiện số thật nhưng không là liên kết. Khối màn vào nhánh thì tự hiện lại. */
+  BV.coMan = function (m) { return !!document.querySelector('[data-man="' + m + '"]'); };
+  function locMan(t) {
+    var keToan = ((t.khoa && t.khoa.quyen) || []).indexOf('ke-toan') >= 0;
+    [].forEach.call(nav.querySelectorAll('a[data-den]'), function (a) {
+      var c = a.dataset.chi;
+      a.hidden = !BV.coMan(a.getAttribute('href').slice(5)) || !!c && (c === 'ke-toan' ? !keToan : c === 'van-phong' ? keToan : !(t.an_giang && t.an_giang.duoc));
+    });
+    [].forEach.call(document.querySelectorAll('a[href^="#man="],a[data-cho-man]'), function (a) {
+      if (nav.contains(a)) return;
+      var h = a.getAttribute('href'), m = h ? h.slice(5) : a.dataset.choMan, co = BV.coMan(m);
+      if (a.classList.contains('nut')) a.hidden = !co;
+      else if (!co && h) { a.dataset.choMan = m; a.removeAttribute('href'); }
+      else if (co && !h) a.setAttribute('href', '#man=' + m);
+    });
+    [].forEach.call(document.querySelectorAll('[data-can-man]'), function (e) { e.hidden = !BV.coMan(e.dataset.canMan); });
+  }
 
   function ve(s) {
     var t = (s && s.tram) || {}, hs = t.ho_so || {}, noi = t.noi || {}, ld = t.lo_drive && DRIVE[t.lo_drive.tt] ? t.lo_drive : null;
-    var quyen = (t.khoa && t.khoa.quyen) || [], keToan = quyen.indexOf('ke-toan') >= 0, nhac = hs.nhac || [];
+    var quyen = (t.khoa && t.khoa.quyen) || [], nhac = hs.nhac || [];
     var soViec = BV.so(t).mo, hom = new Date();
     BV.ui.s = s;
     BV.ui.moc.forEach(function (f) { try { f(s); } catch (e) { /* một màn hỏng không chặn khung */ } });   // màn khoá, cập nhật, Chuẩn bị máy: mỗi màn tự so khoá vẽ của nó
     Object.keys(BV.man).forEach(function (m) {
       try { BV.man[m](s); } catch (e) { if (window.console) console.error(e); }   // một màn hỏng không làm hỏng khung
     });
+    locMan(t);
     var k = JSON.stringify([s.cong_khai ? s.org : '', t.ten, t.phien_ban, t.phien_ban_thu, t.nguoi_dung, noi.tt, t.may_chu_luc, quyen, ld && [ld.tt, ld.buoc],
       nhac, !!hs.co_drive, !!(t.an_giang && t.an_giang.duoc), soViec, (t.van_de || []).length, hom.toDateString()]);
     if (k === khoaVe) return;
@@ -1302,10 +1321,6 @@ details[data-o="gan"]{margin-top:var(--k3)}
     dat('may-chu-luc', luc ? (noi.tt === 'mat' ? 'Máy chủ ghi lần cuối lúc ' : 'Máy chủ ghi lúc ') + hai(dl.getHours()) + ':' + hai(dl.getMinutes()) + ' ' +
       (dl.toDateString() === hom.toDateString() ? 'hôm nay' : hai(dl.getDate()) + '/' + hai(dl.getMonth() + 1)) : '').hidden = !luc;
 
-    [].forEach.call(nav.querySelectorAll('a[data-chi]'), function (a) {
-      var c = a.dataset.chi;
-      a.hidden = c === 'ke-toan' ? !keToan : c === 'van-phong' ? keToan : !(t.an_giang && t.an_giang.duoc);
-    });
     [].forEach.call(nav.querySelectorAll('[data-dem="viec-giao"],[data-dem="viec-ban"]'), function (e) { e.textContent = soViec ? String(soViec) : ''; });
     nav.querySelector('[data-dem="may"]').textContent = noi.tt !== 'noi' || (t.van_de || []).length ? '!' : '';
 
@@ -1505,7 +1520,7 @@ details[data-o="gan"]{margin-top:var(--k3)}
     var noi = (t.noi || {}).tt, hg = t.hop_gui, tl = t.tac_nhan || [], ch = t.chung || {};
     var dr = BV.drive(t);   // cùng quy tắc với dòng trạng thái (ui.js): mất máy chủ thì "chưa rõ", không sáng
     // [sáng, chữ nhỏ, lỗi cần sửa]: chip lỗi đỏ, bấm ra Gặp chuyện thì làm gì (cách sửa); chip tốt bấm ra màn của nguồn đó
-    var o = { 'may-chu': [noi === 'noi', noi === 'noi' ? 'đang nối' : noi === 'mat' ? 'mất kết nối · xem cách sửa' : '', noi === 'mat'],
+    var o = { 'may-chu': [noi === 'noi', noi === 'noi' ? 'đang nối' : noi === 'mat' ? 'mất kết nối' + (BV.coMan('gap-chuyen') ? ' · xem cách sửa' : '') : '', noi === 'mat'],
       drive: [dr.sang, dr.chu, !!dr.loi],
       gui: [!!hg && noi !== 'mat', hg ? (hg.so_cho || 0) + ' chờ gửi' : ''], chung: [ch.so_muc > 0, ch.so_muc > 0 ? (ch.so_tep || 0) + ' file' : ''],
       'tro-ly': [tl.length > 0 && t.tro_ly !== false, tl[0] ? String(tl[0].viec || '') : ''] };
@@ -1866,7 +1881,7 @@ details[data-o="gan"]{margin-top:var(--k3)}
   san.addEventListener('click', function (e) {
     if (e.target.closest && e.target.closest('a')) return;       // bấm thẻ là mở màn của nhóm
     var i = trung(e);
-    if (i >= 0) phong(i); else if (zDen > 0) phong(-1);          // bấm nền thì lùi ra toàn cảnh
+    if (i >= 0 && BV.coMan(st.nhom[i].man)) phong(i); else if (zDen > 0) phong(-1);   // bấm nền thì lùi ra toàn cảnh; màn chưa có thì không đi đâu
   });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && zDen > 0) phong(-1); });
   document.addEventListener('visibilitychange', function () { if (document.hidden) dung(); else chay(); });

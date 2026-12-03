@@ -17,7 +17,7 @@ import base64
 
 from khung import *  # noqa: F401,F403
 import khung as K
-from test_b24_man_khung import kiem, cho, CHO, chu, hien
+from test_b24_man_khung import kiem, cho, CHO, chu, hien, man_gia
 from test_b24_man_hang_ngay import dat, goi
 
 GUI = r'C:\Orca\_tam\gui'
@@ -304,6 +304,7 @@ class B24BanDoManChinh(unittest.TestCase):
 
     def test_moi_muc_thanh_ben_cu_co_duong_toi(self):
         t = self.mo('giam', sua=SUA)
+        man_gia(t)                  # lượt 3 mục 8: màn chưa có trên nhánh thì chưa có nút; bài này xét đường tới các màn đó
         vp = "t.khoa=Object.assign({},t.khoa,{quyen:[]});t.an_giang={duoc:false}"      # bộ du-man là bàn kế toán có An Giang
         for sua, can, khong in ((vp, CU_VAN_PHONG, ('Sổ sách', 'Việc của bàn', 'An Giang')),
                                 ("t.khoa=Object.assign({},t.khoa,{quyen:['ke-toan']});t.an_giang={duoc:false}", CU_KE_TOAN, ('Việc được giao', 'An Giang')),
@@ -326,6 +327,7 @@ class B24BanDoManChinh(unittest.TestCase):
 
     def test_khai_mot_dong_co_nut_va_lenh(self):
         t = self.mo('giam', sua=SUA)
+        man_gia(t, ('thu-moi', 'thu-menu', 'thu-kt'))                  # lượt 3 mục 8: màn chưa có trên nhánh thì chưa có nút; bài này xét đường tới các màn đó
         t.tinh("BV.khai({man:'thu-moi',ten:'Màn thử',noi:'ban-do',dem:function(t){return {so:3,ds:['Một','Hai','Ba'],can:1}}});"
                "BV.khai({man:'thu-menu',ten:'Menu thử',noi:'menu'});BV.khai({man:'thu-kt',ten:'Chỉ kế toán',noi:'ban-do',chi:'ke-toan'});BV.ui.ve(BV.ui.s)")
         cho(t)
@@ -342,6 +344,7 @@ class B24BanDoManChinh(unittest.TestCase):
 
     def test_ctrl_k_mo_man(self):
         t = self.mo('giam', sua=SUA)
+        man_gia(t)                  # lượt 3 mục 8: màn chưa có trên nhánh thì chưa có nút; bài này xét đường tới các màn đó
         t.tinh("document.activeElement&&document.activeElement.blur&&document.activeElement.blur()")
         t.tinh(PHIM % "{key:'k',ctrlKey:true}")
         cho(t)
@@ -382,6 +385,7 @@ class B24BanDoManChinh(unittest.TestCase):
 
     def test_giam_bam_nut_mo_man_ngay(self):
         t = self.mo('giam', sua=SUA + ";t.khoa=Object.assign({},t.khoa,{quyen:[]})")
+        man_gia(t)                  # lượt 3 mục 8: màn chưa có trên nhánh thì chưa có nút; bài này xét đường tới các màn đó
         toi_ban_do(t)
         g = [x for x in tt(t)['nhom'] if x['ma'] == 'viec'][0]
         t.gui('Input.dispatchMouseEvent', type='mousePressed', x=g['x'], y=g['y'], button='left', clickCount=1)
@@ -408,6 +412,7 @@ class B24BanDoManChinh(unittest.TestCase):
 
     def test_chip_may_chu_do_bam_ra_cach_sua(self):
         t = self.mo('giam', sua=SUA + ";t.noi={tt:'mat'}")
+        man_gia(t)                  # lượt 3 mục 8: màn chưa có trên nhánh thì chưa có nút; bài này xét đường tới các màn đó
         r = t.tinh("(function(a){return [a.className,a.getAttribute('href'),a.textContent]})(document.querySelector('[data-vao=\"may-chu\"]'))")
         kiem('loi' in r[0].split() and r[1] == '#man=gap-chuyen' and 'mất kết nối' in r[2], 'mất kết nối: chip Máy chủ phải đỏ và mở cách sửa: %r' % r)
         kiem(chu(t, 'may-chu') == 'Máy chủ: mất kết nối' and hien(t, '[data-o="may-chu-yen"]'), 'chữ máy chủ: %r' % chu(t, 'may-chu'))
@@ -574,3 +579,33 @@ class B24BanDoLuot3(unittest.TestCase):
             kiem(r['drive'] == 'Drive: chưa rõ' and r['chip'] == [False, 'chưa rõ'], '%s: Drive phải "chưa rõ" ở dòng và chip: %r' % (ld, r))
             kiem(r['luc'].startswith('Máy chủ ghi lần cuối lúc ') and r['mc'] and r['vien'], '%s: giờ máy chủ, chip Máy chủ, viền báo: %r' % (ld, r))
             self.assertEqual(t.loi, [], 'lỗi JavaScript')
+
+    def test_man_chua_co_thi_chua_hien_nut(self):
+        """Lệnh 07:17 mục 8: màn chưa có trên nhánh (B24-4/5/6 sẽ khai bằng BV.khai) thì chưa hiện nút tới nó: không mục menu, không dòng Ctrl K,
+        không nút Hỏi trợ lý, Mở việc, Xem việc; thẻ và chip trên bản đồ vẫn hiện số thật nhưng không là liên kết; bấm nút trên bản đồ không về
+        Hôm nay giả. Màn vào nhánh (khai khối [data-man]) thì mọi nút đó tự hiện lại."""
+        t = self.mo('giam', sua=SUA + ";t.tac_nhan=[{ten:'claude-1',viec:'Viết biên bản kho'}];t.noi={tt:'mat'};t.khoa=Object.assign({},t.khoa,{quyen:[]})")
+        THAY = """(function(){var co=function(m){return !!document.querySelector('[data-man="'+m+'"]')},o=[];
+          [].forEach.call(document.querySelectorAll('a[href^="#man="]'),function(a){var m=a.getAttribute('href').slice(5);
+            if(!co(m)&&a.getClientRects().length&&!a.closest('[data-o="moi-man"]'))o.push(m+':'+a.textContent.trim().slice(0,30))});
+          [].forEach.call(document.querySelectorAll('[data-o="moi-man"] a'),function(a){if(!a.hidden&&!co(a.getAttribute('href').slice(5)))o.push('menu:'+a.textContent.trim())});
+          var i=document.querySelector('[data-o="o-tim"]');i.value='';document.dispatchEvent(new KeyboardEvent('keydown',{key:'k',ctrlKey:true,bubbles:true,cancelable:true}));
+          [].forEach.call(document.querySelectorAll('#bv-kq-tim [role=option][data-den]'),function(l){if(!co(l.dataset.den))o.push('ctrl-k:'+l.dataset.den)});
+          i.blur();document.body.click();return o})()"""
+        thua = t.tinh(THAY)
+        kiem(not thua, 'còn nút tới màn chưa có trên nhánh: %r' % thua)
+        kiem(t.tinh("document.querySelector('[data-o=\"hd-hoi\"]').hidden") and not t.tinh("document.querySelector('[data-bd-nhom=\"viec\"] a').hasAttribute('href')"),
+             'nút Hỏi trợ lý hay thẻ Việc giao còn là liên kết')
+        kiem('xem cách sửa' not in t.tinh("document.querySelector('[data-o=\"vien-may-chu\"]').innerText+document.querySelector('[data-vao=\"may-chu\"]').innerText"),
+             'chưa có màn Gặp chuyện mà vẫn mời "xem cách sửa"')
+        toi_ban_do(t)
+        g = [x for x in tt(t)['nhom'] if x['ma'] == 'viec'][0]
+        t.gui('Input.dispatchMouseEvent', type='mousePressed', x=g['x'], y=g['y'], button='left', clickCount=1)
+        t.gui('Input.dispatchMouseEvent', type='mouseReleased', x=g['x'], y=g['y'], button='left', clickCount=1)
+        cho(t, 60)
+        kiem(t.tinh("location.hash") in ('', '#man=hom-nay'), 'bấm nút Việc giao mà đổi đường tới màn chưa có: %r' % t.tinh("location.hash"))
+        man_gia(t)
+        r = t.tinh("""[!document.querySelector('[data-o="hd-hoi"]').hidden,document.querySelector('[data-bd-nhom="viec"] a').getAttribute('href'),
+          document.querySelector('[data-vao="may-chu"]').getAttribute('href'),!document.querySelector('[data-o="moi-man"] a[data-den="may-nay"]').hidden]""")
+        kiem(r == [True, '#man=viec-giao', '#man=gap-chuyen', True], 'màn vào nhánh mà nút không hiện lại: %r' % r)
+        self.assertEqual(t.loi, [], 'lỗi JavaScript')
