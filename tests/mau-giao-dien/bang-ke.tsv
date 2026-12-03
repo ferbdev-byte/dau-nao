@@ -1,12 +1,12 @@
 # goc 2169f3f4caa33112297e5971ba597ea7746db90e
 id	loai	man	pr	fr	ca	can_cu
-W-001	man-moi	M25	B24-7	FR-005,FR-006,FR-016	(tasks)	-
+W-001	man-moi	M25	B24-7	FR-005,FR-006,FR-016	test_W_001_moi_ca_mot_trang_moi	-
 W-002	a	-	B24-7	FR-005,FR-006	-	đường về giao diện cũ (phiếu BỔ SUNG mục 3); gỡ ở B24-7
 W-003	a	-	B24-7	FR-005,FR-006	-	đường về giao diện cũ (phiếu BỔ SUNG mục 3); gỡ ở B24-7
-W-004	man-moi	M25	B24-7	-	(tasks)	-
-W-005	c	M25	B24-7	FR-022	(tasks)	FR-005, FR-002 (màn lỗi kiểu mới cho GET đường trang)
-W-006	man-moi	M24	B24-7	-	(tasks)	-
-W-007	man-moi	M24	B24-7	-	(tasks)	-
+W-004	man-moi	M25	B24-7	-	test_W_004_thu_vien_cuc_bo	-
+W-005	c	M25	B24-7	FR-022	test_W_005_thieu_tep_giao_dien	FR-005, FR-002 (màn lỗi kiểu mới cho GET đường trang)
+W-006	man-moi	M24	B24-7	-	test_W_006_khong_duoc_phep	-
+W-007	man-moi	M24	B24-7	-	test_W_007_khong_co_trang	-
 W-008	man-moi	M02	B24-2	-	test_W_008_chua_dang_nhap	-
 W-009	man-moi	M04	B24-2	FR-029	test_W_009_W_011_co_ban_moi	-
 W-010	man-moi	M01	B24-1b	FR-033	test_W_010_W_203_W_204_hoi_lai	-
@@ -20,7 +20,7 @@ W-017	man-moi	M23	B24-1b	-	test_W_017_W_018_loi_may_chu_len_dong_bao	-
 W-018	man-moi	M23	B24-1b	-	test_W_017_W_018_loi_may_chu_len_dong_bao	-
 W-019	man-moi	M01	B24-1b	-	test_W_019_W_023_khung_va_tieu_de	-
 W-020	man-moi	M01	B24-1b	FR-022	test_W_019_W_023_khung_va_tieu_de	-
-W-021	c	M25	B24-7	FR-005,FR-006	(tasks)	FR-006 (vẫn giao diện mới, phần Drive báo rõ)
+W-021	c	M25	B24-7	FR-005,FR-006	test_W_021_ban_nay_hong_van_trang_moi	FR-006 (vẫn giao diện mới, phần Drive báo rõ)
 W-022	man-moi	M01	B24-1b	-	test_W_019_W_023_khung_va_tieu_de	-
 W-023	man-moi	M01	B24-1b	-	test_W_019_W_023_khung_va_tieu_de	-
 W-024	man-moi	M01	B24-4	FR-025	test_W_024_W_029_W_035_nguoi_dung	-
@@ -341,8 +341,8 @@ H-006	man-moi	M27	B24-6	FR-020	test_H_001_H_002_H_004_H_005_H_006_H_007_H_009_te
 H-007	man-moi	M27	B24-6	FR-020	test_H_001_H_002_H_004_H_005_H_006_H_007_H_009_tep_cai	-
 H-008	man-moi	M27	B24-6	-	test_H_003_H_008_H_035_H_096_khong_hop_cu	-
 H-009	man-moi	M27	B24-6	FR-020	test_H_001_H_002_H_004_H_005_H_006_H_007_H_009_tep_cai	-
-H-010	man-moi	M32	B24-7	FR-022	(tasks)	-
-H-011	man-moi	M32	B24-7	-	(tasks)	-
+H-010	man-moi	M32	B24-7	FR-022	test_H_010_ban_viec_exe	-
+H-011	man-moi	M32	B24-7	-	test_H_011_tep_cai	-
 H-012	b	M27	B24-6	-	-	SmartScreen, do Windows hay hãng khác vẽ (FR-031)
 H-013	b	M27	B24-6	FR-022	-	tường lửa Windows, do Windows hay hãng khác vẽ (FR-031)
 H-014	man-moi	M27	B24-6	FR-020,FR-022	test_H_014_H_017_H_022_H_099_hop_bao	-
@@ -361,15 +361,15 @@ H-026	man-moi	M30	B24-6	FR-020,FR-021,FR-022	test_H_026_H_027_H_028_H_029_H_097_
 H-027	c	M30	B24-6	FR-021	test_H_026_H_027_H_028_H_029_H_097_H_101_noi_may	FR-021 (lời mở lại ngay trên cửa sổ)
 H-028	man-moi	M30	B24-6	FR-021	test_H_026_H_027_H_028_H_029_H_097_H_101_noi_may	-
 H-029	man-moi	M30	B24-6	FR-020	test_H_026_H_027_H_028_H_029_H_097_H_101_noi_may	-
-H-030	man-moi	M25	B24-7	FR-005,FR-006	(tasks)	-
-H-031	man-moi	M25	B24-7	FR-022	(tasks)	-
-H-032	man-moi	M25	B24-7	FR-005,FR-006	(tasks)	-
-H-033	man-moi	M25	B24-7	FR-030	(tasks)	-
+H-030	man-moi	M25	B24-7	FR-005,FR-006	test_H_030_cua_so_rieng_vua_man_hinh	-
+H-031	man-moi	M25	B24-7	FR-022	test_H_031_khong_edge_chrome	-
+H-032	man-moi	M25	B24-7	FR-005,FR-006	test_H_032_bam_lan_nua_dua_cua_so_len	-
+H-033	man-moi	M25	B24-7	FR-030	test_H_033_tu_chay_khong_mo_cua_so	-
 H-034	man-moi	M27	B24-6	FR-022	test_H_034_H_092_loi_in_ra	-
 H-035	man-moi	M27	B24-6	FR-005,FR-006	test_H_003_H_008_H_035_H_096_khong_hop_cu	-
-H-036	c	M24	B24-7	FR-005,FR-006,FR-022	(tasks)	FR-005, FR-002 (màn lỗi kiểu mới cho GET đường trang)
-H-037	c	M24	B24-7	FR-005,FR-006	(tasks)	FR-005, FR-002 (màn lỗi kiểu mới cho GET đường trang)
-H-038	man-moi	M32	B24-7	FR-020	(tasks)	-
+H-036	c	M24	B24-7	FR-005,FR-006,FR-022	test_H_036_thieu_tep_ra_m24	FR-005, FR-002 (màn lỗi kiểu mới cho GET đường trang)
+H-037	c	M24	B24-7	FR-005,FR-006	test_H_037_host_la_ra_m24	FR-005, FR-002 (màn lỗi kiểu mới cho GET đường trang)
+H-038	man-moi	M32	B24-7	FR-020	test_H_038_khay	-
 H-039	man-moi	M31	B24-6	-	test_H_039_H_040_H_041_H_042_H_047_H_094_chu_khay	-
 H-040	man-moi	M31	B24-6	-	test_H_039_H_040_H_041_H_042_H_047_H_094_chu_khay	-
 H-041	man-moi	M31	B24-6	FR-020	test_H_039_H_040_H_041_H_042_H_047_H_094_chu_khay	-
@@ -393,8 +393,8 @@ H-058	man-moi	M31	B24-6	-	test_H_045_H_046_H_058_khay_ben	-
 H-059	b	M10	B24-3	-	test_H_059_H_061_gui_toi	menu Gửi tới của Explorer, do Windows hay hãng khác vẽ (FR-031)
 H-060	man-moi	M27	B24-6	FR-020	test_H_060_H_079_H_095_H_098_hop_khac	-
 H-061	b	M10	B24-3	FR-022	test_H_059_H_061_gui_toi	Explorer, do Windows hay hãng khác vẽ (FR-031)
-H-062	man-moi	M32	B24-7	-	(tasks)	-
-H-063	man-moi	M32	B24-7	FR-019	(tasks)	-
+H-062	man-moi	M32	B24-7	-	test_H_062_loi_tat_gui_len	-
+H-063	man-moi	M32	B24-7	FR-019	test_H_063_loi_tat_thu_muc	-
 H-064	b	M05	B24-2	FR-019	test_H_064_H_065_H_071_buoc_drive	UAC, do Windows hay hãng khác vẽ (FR-031)
 H-065	man-moi	M05	B24-2	FR-019	test_H_064_H_065_H_071_buoc_drive	-
 H-066	b	M05	B24-2	FR-019	-	Google Drive for desktop, do Windows hay hãng khác vẽ (FR-031)
@@ -424,7 +424,7 @@ H-089	man-moi	M13	B24-4	-	test_W_153_W_155_W_293_W_296_W_340_W_343_W_348_H_080_H
 H-090	man-moi	M13	B24-4	FR-022	test_W_157_W_158_W_281_H_090_chi_cho_chung	-
 H-091	man-moi	M28	B24-6	FR-020	test_H_043_H_044_H_091_hoi_thoat	-
 H-092	man-moi	M34	B24-6	-	test_H_034_H_092_loi_in_ra	-
-H-093	man-moi	M33	B24-7	FR-020,FR-022	(tasks)	-
+H-093	man-moi	M33	B24-7	FR-020,FR-022	test_H_093_tai_lieu_kem	-
 YT3-01	man-moi	M10	B24-3	FR-028,FR-043	test_YT3_01_qua_300mb_da_len_drive	-
 YT3-02	man-moi	M11	B24-3	FR-028,FR-043	test_YT3_02_da_len_drive	-
 YT3-03	man-moi	M13	B24-4	FR-028,FR-043	test_W_156_W_159_YT3_03_YT5_01_thu_muc	-

@@ -78,6 +78,7 @@ MAN_LOI = {'khong-co': ('Không có trang này', 'Bàn Việc không có trang �
            'thieu': ('Bàn Việc thiếu tệp giao diện', 'Chưa mở được bàn vì thiếu tệp giao diện. File của bạn vẫn an toàn trên máy này. '
                      'Nhờ người điều hành gửi lại tệp cài, bấm đúp để cài lại.', 'Thử lại')}
 _DA_GHI_THIEU = set()                     # tệp thiếu đã ghi vào tram.log: mỗi tệp một dòng
+API = '/api/'                             # tiền tố tách đường /api (trả JSON) với đường trang (màn M24); không phải một đường
 
 
 def trang_loi(loai):
@@ -520,7 +521,7 @@ class H(http.server.BaseHTTPRequestHandler):
     def do_GET(self):
         duong = self.path.split('?', 1)[0]
         if self.headers.get('Host', '').split(':')[0] not in ('127.0.0.1', 'localhost'):     # trang lạ đổi tên miền của nó sang 127.0.0.1 (DNS rebinding) không đọc được gì
-            if duong.startswith('/api/'):
+            if duong.startswith(API):
                 return self._json(403, {'loi': 'Không được phép.'})
             return self._man_loi(403, 'host')
         if duong == '/' and '?' in self.path:     # B34: cửa sổ do chính Bàn Việc mở mang mã vào dùng một lần: đổi lấy phiên nhớ rồi về /
@@ -550,7 +551,7 @@ class H(http.server.BaseHTTPRequestHandler):
             self.send_header('Cache-Control', 'no-store')
             self.end_headers()
             self.wfile.write(b)
-        elif not duong.startswith('/api/'):         # /cu, /moi và mọi đường trang khác: màn "không có trang này" kiểu mới (M24)
+        elif not duong.startswith(API):             # /cu, /moi và mọi đường trang khác: màn "không có trang này" kiểu mới (M24)
             self._man_loi(404, 'khong-co')
         elif duong == '/api/state':
             S['xem_luc'] = time.time()                   # có cửa sổ đang mở: Bàn Việc không tự thay mình sau lưng người dùng, mà mời bấm cập nhật

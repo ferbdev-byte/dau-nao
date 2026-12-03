@@ -42,7 +42,7 @@ Mỗi tệp dựng ra ghi commit gốc ở dòng đầu (`# goc <sha>`; `dang-ap
 - chữ thường: khớp khi chữ đó nằm trong chuỗi, hay mảnh nằm trong chữ đó.
 - Không có dạng loại cả một hàm (`tệp:hàm`): công cụ từ chối dòng như vậy, vì nó che mọi chuỗi bước khác thêm sau vào hàm đó (review B24-1a v1). Chữ người đọc thì thêm vào bảng kê (mục bổ sung cuối `bang-ke-chuc-nang.md`), không loại trừ.
 
-`--kiem-diff` cũng đọc `loai-tru.txt` (ví dụ đúng câu `THAY_DOI` của bản mới mà PR phải thêm) và in riêng số chuỗi loại trừ.
+`--kiem-diff` cũng đọc `loai-tru.txt` (ví dụ đúng câu `THAY_DOI` của bản mới mà PR phải thêm) và in riêng số chuỗi loại trừ. Ở PR cuối B24-7 (không còn `tram/kieu_moi.py`, T085) không còn `kieu_moi.chu()`: chuỗi đổi qua được khi mọi mảnh đã có trong `chu-bang-ke.txt` hay khớp `loai-tru.txt`.
 
 ## Luật tách và so chuỗi người đọc (research R-04, analyze-3 C12)
 
@@ -51,7 +51,7 @@ Một hàm làm việc này cho mọi chỗ: `tach_chu()` ở `cong-cu/mau-giao-
 Python (`tram/*.py`, đọc bằng `ast`): chuỗi người đọc là hằng chuỗi (kể cả phần hằng của f-string, chuỗi ghép bằng `+`) có từ hai từ trở lên, hay có chữ có dấu. Không tính docstring và chuỗi đứng riêng. Mỗi chuỗi được gắn nhóm:
 - `hien`: đối số của hàm hiện chữ: `bao`, `hoi_co`, `chon_mot` (`tram/khoi_dong.py:59`, `:66`, `:84`), mọi hằng trong `xin_noi` (`tram/khoi_dong.py:500`), đối số thứ hai của `ghi` (`tram/giao_dien.py:242`), `print`, `MessageBoxW` và `AppendMenuW` của khay (`tram/khay.py:113`, `:91`), gán `szTip`, `szInfo`, `szInfoTitle` (`tram/khay.py:130`, `:134`). Không tính `bao` của `tram/tram.py:272` (ghi hộp thư).
 - `khoa`: giá trị của khoá chữ `loi` (ví dụ `tram/giao_dien.py:42`), `text`, `lam` (`tram/suc_khoe.py:89`), `nhan` (`tram/lo_drive.py:688`), `cau` (`tram/lo_drive.py:1250`), `ghi_chu` (`tram/ngan_hang.py:114`), `error`, `answer` (`tram/giao_dien.py:512`).
-- `chu-cu`, `chu-moi`: đối số `cu`, `moi` của `kieu_moi.chu` (nhìn qua `%` và `.format`).
+- `chu-cu`, `chu-moi`: đối số `cu`, `moi` của `kieu_moi.chu` (nhìn qua `%` và `.format`); từ PR cuối B24-7 không còn chỗ gọi nào.
 - `chua-phan-loai`: mọi chuỗi khác. Mặc định vẫn bị so: nhãn nhóm thiếu thì chuỗi vẫn không lọt.
 
 Trang (`van-phong/src/`): nút văn bản HTML; giá trị `title`, `aria-label`, `placeholder`, `alt`; hằng chuỗi JS (kể cả phần hằng của chuỗi mẫu `` `…${…}…` ``, chuỗi ghép `'a' + x + 'b'`) có khoảng trắng hay có chữ có dấu. Mã HTML trong chuỗi JS: thẻ là chỗ tách, bốn thuộc tính trên thành chuỗi riêng, đuôi thẻ đầu đoạn (`">`) và đầu thẻ cuối đoạn (`<b class="`) bỏ đi. Chú thích và biểu thức chính quy không tính. Giới hạn đã biết: chữ nút chỉ là một từ ASCII đứng riêng thì không bắt được.

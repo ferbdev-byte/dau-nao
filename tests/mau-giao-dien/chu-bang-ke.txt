@@ -911,6 +911,7 @@ File vẫn nằm trên máy này, không mất.
 không roll back
 mở ở giao diện cũ
 vừa lên bản
+Chuỗi lọt: 0
 chuyển hướng không an toàn
 tải quá giờ
 tên vai … không hợp lệ
@@ -1746,6 +1747,20 @@ Bàn Việc đang đóng
 Việc giao cho bàn này nằm ở hộp thư của bàn; trợ lý nhận việc và trả kết quả về đó.
 Kỹ năng của bàn
 Trình duyệt không cho mở toàn màn hình.
+Không có trang này
+Bàn Việc không có trang ở địa chỉ này.
+Về bàn làm việc
+Không mở được trang này
+Trang của Bàn Việc chỉ mở được trong cửa sổ Bàn Việc trên chính máy này. Bấm đúp lối tắt Bàn Việc trên Desktop để mở.
+Bàn Việc thiếu tệp giao diện
+Chưa mở được bàn vì thiếu tệp giao diện. File của bạn vẫn an toàn trên máy này. Nhờ người điều hành gửi lại tệp cài, bấm đúp để cài lại.
+Chỉ rút lại được file đã gửi trong Gửi lên máy chủ.
+Không thấy file này trong Gửi lên máy chủ nữa.
+File không còn trong Gửi lên máy chủ trên máy này mà máy chủ chưa nhận bản nào. Báo người điều hành kiểm lại.
+Bộ đồng bộ trên máy này không chạy, nên file không lên được máy chủ.
+Logo công ty (chữ BL trên nền cam) ở góc trên bên trái và trên thẻ trình duyệt.
+Bấm vào biểu tượng Bàn Việc (hay bấm đúp lối tắt Bàn Việc trên Desktop) khi cửa sổ đang mở: đưa đúng cửa sổ đó lên trước, không mở thêm cửa sổ thứ hai.
+Máy mới nối vào kho: thư mục làm việc nằm trong thư mục riêng của bạn, không còn nằm trong chỗ cài phần đồng bộ.
 Điểm tốt phải giữ
 trước
 hội ý

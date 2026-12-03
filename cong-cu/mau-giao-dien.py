@@ -3,7 +3,8 @@
 
     python cong-cu/mau-giao-dien.py [--spec <thư mục spec>]   dựng lại các mẫu (trừ loai-tru.txt, viết tay)
     python cong-cu/mau-giao-dien.py --kiem-bang-ke             chuỗi người đọc chưa có trong bảng kê, chưa loại trừ (phải 0)
-    python cong-cu/mau-giao-dien.py --kiem-diff                chuỗi người đọc của tram/*.py đổi so với origin/main mà không qua kieu_moi.chu() (phải 0)
+    python cong-cu/mau-giao-dien.py --kiem-diff                chuỗi người đọc của tram/*.py đổi so với origin/main mà không qua kieu_moi.chu() (phải 0);
+                                                               PR cuối (không còn kieu_moi.py): chuỗi đổi chưa có trong bảng kê hay loại trừ (phải 0)
 
 Thư mục spec (bản đồ ban-do-man-moi.md, bảng kê, spec, plan, research) không nằm trong git: lấy từ --spec, không có thì từ biến môi trường
 SPECIFY_FEATURE_DIRECTORY. Không tìm thấy bản đồ thì báo lỗi và thoát mã khác 0. Công cụ chạy trên máy làm (cần lịch sử git), không chạy trên CI.
@@ -702,16 +703,30 @@ def kiem_bang_ke(kho=None, **k):
     return lot, dem
 
 
-def kiem_diff(ref='origin/main', loai_tru=None):
+def pr_cuoi():
+    """PR cuối B24 (T085): HEAD không còn cờ tram/kieu_moi.py, chữ mới là chữ duy nhất."""
+    return not os.path.isfile(os.path.join(GOC, 'tram', 'kieu_moi.py'))
+
+
+def loai_doi(b, kho, bk=None):
+    """Một chuỗi đổi của --kiem-diff: 'tru' khi khớp loai-tru.txt, hay (PR cuối, bk là chỗ so của bảng kê) khi mọi mảnh đã có trong bảng kê;
+    còn lại 'lot'. Trước PR cuối (bk None) chuỗi đổi phải đi qua kieu_moi.chu(), bảng kê không cứu được."""
+    return 'tru' if kho.tru(b) or (bk is not None and not bk.lot(b)) else 'lot'
+
+
+def kiem_diff(ref='origin/main', loai_tru=None, bk=None):
     """(chuỗi lọt, chuỗi loại trừ): chuỗi người đọc của tram/*.py có ở HEAD mà không có ở ref, không đi qua kieu_moi.chu() (research R-06).
-    Chuỗi khớp một dòng của loai-tru.txt được loại trừ có lý do, ví dụ đúng câu THAY_DOI của bản mới mà PR phải thêm."""
+    Chuỗi khớp một dòng của loai-tru.txt được loại trừ có lý do, ví dụ đúng câu THAY_DOI của bản mới mà PR phải thêm. PR cuối (không còn
+    kieu_moi.py): chuỗi đổi phải có trong bảng kê (chu-bang-ke.txt) hay khớp loai-tru.txt (loai_doi)."""
     kho = Kho((), doc_loai_tru() if loai_tru is None else loai_tru)
+    if bk is None and pr_cuoi():
+        bk = nap_kho()
     ra, tru = [], []
     for tep in tep_head('tram', '.py'):
         cu = {b['chu'] for b in tach_chu(doc_o(ref, tep) or '', 'py', tep)}
         for b in tach_chu(doc_head(tep) or '', 'py', tep):
             if b['chu'] not in cu and b['nhom'] not in ('chu-cu', 'chu-moi'):
-                (tru if kho.tru(b) else ra).append(b)
+                (tru if loai_doi(b, kho, bk) == 'tru' else ra).append(b)
     return ra, tru
 
 
@@ -745,7 +760,10 @@ def main(argv):
             print('loại trừ %s:%d\t%s' % (b['tep'], b['dong'], b['chu']))
         for b in ra:
             print('%s:%d\t%s' % (b['tep'], b['dong'], b['chu']))
-        print('Chuỗi đổi ngoài kieu_moi.chu(): %d (loại trừ có lý do: %d)' % (len(ra), len(tru)))
+        if pr_cuoi():
+            print('PR cuối (không còn kieu_moi): chuỗi đổi chưa có trong bảng kê hay loại trừ: %d (đã kê hay loại trừ: %d)' % (len(ra), len(tru)))
+        else:
+            print('Chuỗi đổi ngoài kieu_moi.chu(): %d (loại trừ có lý do: %d)' % (len(ra), len(tru)))
         return 1 if ra else 0
     dung(argv)
     return 0
