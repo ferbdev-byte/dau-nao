@@ -1,25 +1,14 @@
-/* ---------- Hôm nay M06: thanh hành động lớn, ô Cần bạn làm ngang tầm mắt, bản đồ của bàn (man/ban-do.css), rồi tủ + File của tôi + Chờ gửi ---------- */
-.chao{display:flex;align-items:baseline;gap:var(--k4);flex-wrap:wrap;margin-bottom:var(--k3)}
-.chao h1{font-size:var(--co-h1);font-weight:600;line-height:1.25;outline:none;letter-spacing:-.01em}
+/* ---------- Hôm nay M06 (B24-UX3, khuôn bản đồ máy chủ ở quy mô một bàn): dải Đầu vào, bản đồ của bàn toàn bề ngang (man/ban-do.css), hàng dưới
+   Cần bạn làm | Nhật ký việc | Số liệu của bạn | Hồ sơ của bàn, rồi tủ + File của tôi + Chờ gửi. Gửi file, Tìm, Hỏi trợ lý ở thanh trên. ---------- */
 .loi-chao{color:var(--dna-chu2)}
 .vien.loi{gap:4px;color:var(--dna-loi);border-color:var(--dna-loi);text-decoration:none}.vien[hidden]{display:none}
 .vien{display:inline-flex;align-items:center;font-size:var(--co-nho);font-weight:600;line-height:20px;padding:0 var(--k2);border-radius:var(--bo-nho);border:1px solid var(--dna-vien2);color:var(--dna-chu2)}
-/* màn đầu (lệnh 07:17): chào, thanh hành động, rồi hai cột Cần bạn làm | bản đồ, cao đúng khung nhìn (1366x768 và 1366x690 không cuộn mới thấy) */
-.man-dau{display:flex;flex-direction:column;height:calc(100vh - var(--cao-dau) - var(--k4) - var(--k3));min-height:500px;margin-bottom:var(--k4)}
+.man-dau{display:flex;flex-direction:column}
 .man-dau>*{flex:none}
-.hang-chinh{flex:1 1 0;min-height:0;display:grid;grid-template-columns:minmax(300px,380px) minmax(0,1fr);gap:var(--k4)}
-.cot-can{display:flex;flex-direction:column;gap:var(--k3);min-height:0}
-.cot-can>[data-o="cho-gui"]{flex:none;max-height:38%;overflow:auto}
-.cot-can>.can-ngay{flex:1 1 0;min-height:0;display:flex;flex-direction:column}
-.hanh-dong{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:var(--k3);margin-bottom:var(--k4)}
-.nut.lon{min-height:64px;justify-content:flex-start;gap:var(--k3);padding:var(--k2) var(--k4);font-size:var(--co-lon);border-radius:var(--bo-lon);text-align:left}
-.nut.lon svg.i{width:26px;height:26px}
-.nut.lon span{display:grid;line-height:1.3}
-.nut.lon small{font-weight:400;font-size:var(--co-nho);color:var(--dna-chu2)}
-.nut.lon.chinh small{color:var(--dna-nen)}
-/* Cần bạn làm: việc được giao, file chờ, duyệt; từng việc là một ô lớn xếp ngang */
-.can-ngay{border-color:var(--dna-vien2)}
-.can-ngay .ds-viec{display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:var(--k2);flex:1 1 0;min-height:0;overflow:auto;margin-right:calc(-1 * var(--k2));padding-right:var(--k2)}
+/* Cần bạn làm (cột đầu hàng dưới): việc được giao, file chờ, duyệt; mỗi việc một ô. Mất máy chủ thì thẻ Chờ gửi lên đầu cột (hom-nay.js) */
+.cot-can{display:flex;flex-direction:column;gap:var(--k3);min-width:0}
+.cot-can>.the{margin-bottom:0}
+.can-ngay .ds-viec{display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:var(--k2)}
 .can-ngay .viec,.can-ngay .viec:first-child{border:1px solid var(--dna-vien2);border-radius:var(--bo);padding:var(--k2) var(--k3);background:color-mix(in srgb,var(--dna-p2) 5%,var(--dna-nen2))}
 .can-ngay .viec.rong{grid-column:1/-1}
 /* tên việc trải hết bề ngang dòng, tối đa hai dòng; dòng phụ đầu tiên và nút ở hàng dưới, dòng phụ khác dưới nữa (review delta B24-DNA 2: tên một dòng cạnh nút chỉ còn
@@ -75,6 +64,5 @@
 .ba-viec{display:grid;gap:var(--k2);margin-bottom:var(--k3)}
 .ba-viec li{display:grid;gap:2px}
 .ba-viec span{color:var(--dna-chu2);font-size:14px}
-@media (max-width:1400px){.hang-chinh{grid-template-columns:minmax(300px,320px) minmax(0,1fr)}}
-@media (max-width:1100px){.man-dau{height:auto}.hang-chinh{flex:none;grid-template-columns:minmax(0,1fr)}.cot-can>.can-ngay,.can-ngay .ds-viec{flex:none;overflow:visible}.cot-can>[data-o="cho-gui"]{max-height:none}.hai-cot{flex-wrap:wrap}.hai-cot>section:not(.tu){flex-basis:320px}.ba-so{grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}}
-@media (max-width:760px){.hai-cot>.tu{flex-basis:100%}.hanh-dong{grid-auto-flow:row}.nut.lon{min-height:52px}}
+@media (max-width:1100px){.hai-cot{flex-wrap:wrap}.hai-cot>section:not(.tu){flex-basis:320px}.ba-so{grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}}
+@media (max-width:760px){.hai-cot>.tu{flex-basis:100%}}
