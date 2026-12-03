@@ -476,7 +476,13 @@ def vp(t):
 
 
 def _vp_mo(t):
-    """Mở M21 với văn phòng mẫu. Theo chế độ của khung: thuong, giam là dạng 3D; khong-webgl là dạng phẳng."""
+    """Mở M21 với văn phòng mẫu. Theo chế độ của khung: thuong, giam là dạng 3D; khong-webgl là dạng phẳng.
+
+    P8 cộng dồn các cửa sổ chậm qua mọi ca trên cùng một trang. Trên CI (bộ vẽ phần mềm, chừng 20 khung/giây) các ca có chuyển động
+    (bay, Tham quan, Tự xoay) cộng lại đủ 5 cửa sổ chậm nên 3D tự tắt đúng như máy yếu thật, và các ca 3D sau đó thấy dạng phẳng (CI #272).
+    Ca nào mở M21 mà 3D đã tắt vì máy yếu thì tải lại trang để bắt đầu P8 mới. Lý do tắt khác vẫn HỎNG ở kiểm dạng dưới đây."""
+    if t.che_do in ('thuong', 'giam') and t.tinh("(BV.canh.tt()||{}).tat") == 'may-yeu':
+        t.td.tai_lai()
     if t.che_do == 'thuong':
         t.td.gui('Emulation.setEmulatedMedia', features=[{'name': 'prefers-reduced-motion', 'value': 'no-preference'}])
     mau(t, CHUNG + "VP(s);")
