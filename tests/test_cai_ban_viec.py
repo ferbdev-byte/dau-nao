@@ -2,8 +2,8 @@
 """Cài Bàn Việc bằng một tệp, phần trên máy nhân sự (specs 020-b12-mot-tep-cai, nhóm B; B43): chỗ cài và máy Windows của tệp cài
 (tram/may_cai.py), tệp cài (tram/cai_mot_tep.py) và phần cài đặt lần đầu của tram/khoi_dong.py.
 
-B43 (luật của chủ): Bàn Việc không còn cài, bật hay cấu hình Syncthing; tệp cài chỉ có BanViec.exe và ghim.json bản 2. Các bài về
-Syncthing đi kèm (bật, sinh cấu hình, hỏi cổng, chờ đồng bộ, xin nối) đã bỏ cùng phần mã đó; việc dừng bản cũ ở tests/test_b43_bo_syncthing.py.
+B49 (chủ): Syncthing đi kèm trở lại, chỉ chở tin nhắn; tệp cài có BanViec.exe, syncthing.exe ghim mã, giấy phép, nguồn và ghim.json bản 3.
+Phần .stignore danh sách trắng và bật Syncthing ở tests/test_b49_syncthing_tin_nhan.py.
 
 Mọi việc đụng máy đi qua một máy giả (lớp con của may_cai.May) ghi lại lời gọi: không chạy BanViec.exe thật, không tạo lối tắt thật trên
 Desktop thật. Mỗi bài đặt LOCALAPPDATA, APPDATA, USERPROFILE vào một thư mục tạm riêng rồi mới nạp lại mô-đun, vì chỗ cài (GOC_CAI, CAI_TAM)
@@ -19,7 +19,7 @@ import types
 from khung import *  # noqa: F401,F403  (kho tạm, các mô-đun Bàn Việc đã nạp)
 
 AN, TACH = 0x08000000, 0x00000008       # CREATE_NO_WINDOW, DETACHED_PROCESS
-HAI_TEN = ('BanViec.exe', 'ghim.json')
+HAI_TEN = ('BanViec.exe', 'syncthing.exe', 'LICENSE-syncthing.txt', 'NGUON-syncthing.txt', 'ghim.json')   # B49: Syncthing đi kèm trở lại
 
 
 def _sha(b):
@@ -183,10 +183,13 @@ class CaiBanViecHoSo(unittest.TestCase):
         return MayGia()
 
     def goi(self, sua=None, ban_viec=b'ban-viec-gia'):
-        """Hàng gói giả đúng hai tên của contracts mục 3 (B43), ghim.json bản 2. sua(ghim) đổi ghim.json trước khi ghi."""
+        """Hàng gói giả đúng năm tên (B49: Syncthing đi kèm trở lại), ghim.json bản 3. sua(ghim) đổi ghim.json trước khi ghi."""
         g = os.path.join(self.T, 'goi')
         _viet(os.path.join(g, 'BanViec.exe'), ban_viec)
-        ghim = {'v': 2, 'ban_viec_sha256': _sha(ban_viec), 'phien_ban': 67}
+        _viet(os.path.join(g, 'syncthing.exe'), b'syncthing-gia')
+        _viet(os.path.join(g, 'LICENSE-syncthing.txt'), b'MPL-2.0')
+        _viet(os.path.join(g, 'NGUON-syncthing.txt'), b'nguon')
+        ghim = {'v': 3, 'syncthing_ban': '2.1.7', 'syncthing_sha256': _sha(b'syncthing-gia'), 'ban_viec_sha256': _sha(ban_viec), 'phien_ban': 67}
         if sua:
             ghim = sua(ghim)
         _viet(os.path.join(g, 'ghim.json'), ghim if isinstance(ghim, (str, bytes)) else json.dumps(ghim))
@@ -222,7 +225,7 @@ class CaiBanViecCho(CaiBanViecHoSo):
     def test_cho_cai_dung_hop_dong(self):
         sk = self.sk()
         self.assertEqual((sk.CAI_TAM, sk.TEN_LOI_TAT), (os.path.join(self.goc_cai, 'cai-tam'), 'Bàn Việc.lnk'))
-        self.assertEqual(sk.ST_EXE, os.path.join(self.goc_cai, 'syncthing', 'syncthing.exe'))   # chỉ để nhận ra bản cũ do Bàn Việc cài
+        self.assertEqual(sk.ST_EXE, os.path.join(self.goc_cai, 'syncthing', 'syncthing.exe'))   # B49: Syncthing đi kèm
         self.assertTrue(sk.la_goc_cai(self.goc_cai) and sk.la_goc_cai(self.goc_cai + os.sep))
         self.assertFalse(sk.la_goc_cai(os.path.join(self.T, 'BanViec')) or sk.la_goc_cai(''))
 
@@ -247,7 +250,8 @@ class CaiMotTep(CaiBanViecHoSo):
         self.assertEqual(cm.cai(may, self.goi()), 0)
         exe = os.path.join(sk.GOC_CAI, 'BanViec.exe')
         self.assertEqual(_doc(exe), b'ban-viec-gia')
-        self.assertEqual(sorted(_anh(sk.GOC_CAI)), [exe])                                 # B43: không syncthing.exe, may-chu.txt, cấu hình đồng bộ
+        self.assertEqual(sorted(_anh(sk.GOC_CAI)), sorted([exe, sk.ST_EXE] + [os.path.join(sk.ST_DIR, t) for t in ('LICENSE-syncthing.txt', 'NGUON-syncthing.txt')]))
+        self.assertEqual(_doc(sk.ST_EXE), b'syncthing-gia')                               # B49: Syncthing đi kèm; cấu hình do Bàn Việc tạo lúc bật
         self.assertEqual(may.tat, [(os.path.join(self.desk, 'Bàn Việc.lnk'), exe)])
         bat = self.bat_ban_viec(may)
         self.assertEqual(len(bat), 1)
@@ -270,7 +274,7 @@ class CaiMotTep(CaiBanViecHoSo):
         self.assertEqual(_anh(cu), truoc)                                                # tram.json, mật khẩu nguyên byte
         tam = os.path.join(sk.CAI_TAM, 'BanViec.exe')
         self.assertEqual(_doc(tam), b'ban-viec-gia')
-        self.assertEqual(sorted(_anh(sk.GOC_CAI)), [tam])                                # chỉ chép vào CAI_TAM
+        self.assertEqual(sorted(_anh(sk.GOC_CAI)), sorted([tam, sk.ST_EXE] + [os.path.join(sk.ST_DIR, t) for t in ('LICENSE-syncthing.txt', 'NGUON-syncthing.txt')]))   # Bàn Việc chỉ vào CAI_TAM
         self.assertEqual((may.tat, os.listdir(self.desk)), ([], []))
         self.assertEqual([(g[1], g[2]) for g in may.goi], [([tam], sk.CAI_TAM)])
 
@@ -313,7 +317,8 @@ class CaiMotTep(CaiBanViecHoSo):
 
     def test_ma_3_hang_goi_hong_khong_ghi_gi(self):
         sk, cm = self.cmt()
-        hong = (lambda g: dict(g, v=1), lambda g: dict(g, v=3), lambda g: dict(g, v=True), lambda g: dict(g, phien_ban=0),
+        hong = (lambda g: dict(g, v=1), lambda g: dict(g, v=2), lambda g: dict(g, syncthing_ban='2.1.6'),
+                lambda g: dict(g, syncthing_sha256=_sha(b'khac')), lambda g: {k: v for k, v in g.items() if k != 'syncthing_sha256'}, lambda g: dict(g, v=True), lambda g: dict(g, phien_ban=0),
                 lambda g: dict(g, phien_ban=True), lambda g: dict(g, phien_ban='67'), lambda g: dict(g, ban_viec_sha256=g['ban_viec_sha256'].upper()),
                 lambda g: dict(g, ban_viec_sha256=g['ban_viec_sha256'][:63]), lambda g: {k: v for k, v in g.items() if k != 'phien_ban'},
                 lambda g: {k: v for k, v in g.items() if k != 'v'}, lambda g: dict(g, ban_viec_sha256=_sha(b'khac')), lambda g: [g],
@@ -448,14 +453,15 @@ class CaiBanViecKhoiDong(CaiBanViecHoSo):
         self.doi(kd, 'subprocess', _KhongChay)
         self.assertEqual(kd.ban_da_cai(), [(os.path.join(self.goc_cai, 'BanViec.exe'), [])])
 
-    def test_main_go_dong_bo_cu_sau_kiem_dang_truc(self):
-        """B43: mở Bàn Việc thì gỡ đường đồng bộ cũ ở luồng nền, sau phép thử "đang trực rồi"; kết quả chỉ vào tram.log, không lên luồng ra."""
+    def test_main_go_loi_tat_cu_sau_kiem_dang_truc(self):
+        """B43, B49: mở Bàn Việc thì gỡ lối tắt cũ ở luồng nền, sau phép thử "đang trực rồi"; kết quả chỉ vào tram.log, không lên luồng ra."""
         kd, goi = self.kd, []
         khong_cai_claude(self, kd)
         self.doi(kd, 'GOC', self.T)
         self.doi(sys, 'argv', ['BanViec.exe', '--nen'])
         self.doi(kd, 'la_may_chu', lambda: False)
-        self.doi(kd.may_cai, 'go_dong_bo_cu', lambda *a, **k: goi.append('go') or 'dung-1 go-Gửi lên máy chủ.lnk')
+        self.doi(kd.may_cai, 'go_loi_tat_cu', lambda *a, **k: goi.append('go') or 'go-Gửi lên máy chủ.lnk')
+        self.doi(kd.may_cai, 'bat_dong_bo', lambda *a, **k: goi.append('bat') or 'chua-cai')
         self.doi(kd, 'tiep_quan', lambda nen=False: False)
         self.doi(kd.giao_dien, 'dang_chay', lambda cong: True)
         with contextlib.redirect_stdout(io.StringIO()):                                # main đổi bảng mã luồng ra: không để lan sang bài khác
@@ -471,10 +477,10 @@ class CaiBanViecKhoiDong(CaiBanViecHoSo):
             self.assertEqual(goi, ['doc'])
             return
         log, het = os.path.join(self.T, 'tram.log'), time.time() + 10
-        while time.time() < het and not (os.path.isfile(log) and 'go-dong-bo-cu:' in _doc(log).decode('utf-8')):
+        while time.time() < het and not (os.path.isfile(log) and 'go-loi-tat-cu:' in _doc(log).decode('utf-8')):
             time.sleep(0.05)                                                           # luồng nền: chờ dòng nhật ký
         self.assertEqual(sorted(goi), ['doc', 'go'])
-        self.assertIn('go-dong-bo-cu: dung-1', _doc(log).decode('utf-8'))              # mã máy chỉ vào tram.log
+        self.assertIn('go-loi-tat-cu: go-', _doc(log).decode('utf-8'))                 # mã máy chỉ vào tram.log; không cấu hình thì không bật Syncthing
 
 
 # ---------------------------------------------------------------- review vòng 1 (review-b-v1.md): P2, NÊN SỬA 1-3, 5, 6, 9
@@ -515,12 +521,14 @@ class CaiBanViecSuaV1(CaiBanViecHoSo):
         self.kd.ban_da_cai()
         self.assertEqual([g[0] for g in goi], [ps])
 
-    def test_p2_go_dong_bo_cu_goi_powershell_bang_duong_day_du(self):
+    def test_p2_syncthing_dang_chay_goi_powershell_bang_duong_day_du(self):
+        if os.name != 'nt':
+            self.skipTest('chỉ Windows hỏi tiến trình')
         sk = self.sk()
         _goi, ps = self.ghi_lenh()
-        _viet(sk.ST_EXE, b'syncthing-cu')
         goi = []
-        sk.go_dong_bo_cu(lambda argv, **k: goi.append(list(argv)) or types.SimpleNamespace(stdout='0', returncode=0), thu_muc=lambda ma: None)
+        self.doi(sk.subprocess, 'run', lambda argv, **k: goi.append(list(argv)) or types.SimpleNamespace(stdout=b'', returncode=0))
+        sk.May().syncthing_dang_chay()
         self.assertEqual([g[0] for g in goi], [ps])
 
     def test_p2_tiep_quan_goi_taskkill_bang_duong_day_du(self):
@@ -757,7 +765,8 @@ class BamDupLaLen(CaiBanViecHoSo):
         self.doi(sys, 'argv', ['BanViec.exe'])
         self.doi(kd, 'tiep_quan', lambda nen=False: goi.append('tiep') or False)
         self.doi(kd.giao_dien, 'dang_chay', lambda cong: False)                        # bên giữ chưa mở cổng lúc hỏi lần đầu
-        self.doi(sk, 'go_dong_bo_cu', lambda *a, **k: goi.append('go') or 'khong-co')
+        self.doi(sk, 'go_loi_tat_cu', lambda *a, **k: goi.append('go') or 'khong-co')
+        self.doi(sk, 'bat_dong_bo', lambda *a, **k: goi.append('bat') or 'chua-cai')
         self.doi(kd, 'doc_cau_hinh', lambda: goi.append('doc'))
         self.doi(kd, 'cai_dat', lambda: None)
         with contextlib.redirect_stdout(io.StringIO()):

@@ -3,6 +3,8 @@
 Đặc tả cách trung tâm và các Tác nhân (Claude trên máy từng người) trao đổi Việc và trạng thái. Hai bên không gọi nhau qua mạng; chúng đọc và ghi file trong một thư mục được Syncthing đồng bộ.
 
 > **B43 (12/2026, chưa phát hành tới khi có kênh mới).** Bỏ Syncthing. Hộp thư `_hop-thu` giữ nguyên dạng file và nghĩa, nhưng chỉ còn chở tin nhắn JSON của hệ thống (mật khẩu, cập nhật, góp ý, việc, trạng thái). Các mục chở file người dùng ngừng dùng: `Gui-len` và biên nhận gửi (bản 59), lấy lại file đã xoá (mục 16), thư mục được chia sẻ (mục 17), sổ sách `Ke-toan` về máy chủ (mục 12). Bàn Việc trả lời các đường đó bằng "Hệ thống không tự lấy file của bạn" kèm nút Mở Drive; máy chủ chỉ lấy file người dùng từ bản kéo Drive. Đường đưa hộp thư giữa hai máy thay bằng kênh LAN (B44).
+>
+> **B49 (12/2026).** Syncthing trở lại làm đường dự phòng mọi mạng, chỉ chở tin nhắn: hai phía đặt cùng `.stignore` danh sách trắng ở gốc thư mục bàn (chỉ `.json`, `.md` trong `_hop-thu`). Dạng và nghĩa các tệp hộp thư không đổi; tệp khác trong `_hop-thu` không được chở, Bàn Việc báo "Bỏ file vào Drive".
 
 Bên phía nhân viên có hai cách làm đúng giao thức này. Cách chính là Bàn Việc (`tram/tram.py`): một chương trình nhỏ tự làm các bước nhận, báo, trả, và chỉ nhờ Claude làm phần việc. Cách thứ hai là người dùng mở Claude và bảo nó làm theo các bước trong `C:\Kho\Chung\Claude\CLAUDE.md`. Tài liệu này là bản gốc; có gì lệch thì bản này đúng.
 
