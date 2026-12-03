@@ -33,7 +33,13 @@
   var hai = function (n) { return (n < 10 ? '0' : '') + n; };
   var ngayIso = function (t) { var d = new Date(t * 1000); return d.getFullYear() + '-' + hai(d.getMonth() + 1) + '-' + hai(d.getDate()); };
   var kd = function (x) { return String(x).normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase(); };
-  var dong = function (b, phu) { var li = el('li'); li.appendChild(el('b', null, b)); li.appendChild(el('small', 'phu', ' ' + phu)); return li; };
+  var dong = function (b, phu) {
+    var li = el('li');
+    if (phu && String(phu).indexOf(b) === 0) { li.appendChild(el('b', null, String(phu))); return li; }   // lời máy chủ đã mở đầu bằng nhãn: không in "Máy chủ đã ghi Máy chủ đã ghi…"
+    li.appendChild(el('b', null, b));
+    li.appendChild(el('small', 'phu', ' ' + phu));
+    return li;
+  };
 
   function veSl(d) {
     var bs = Array.from(new Set((d.so_lay || []).map(function (x) { return x.ban; }))).sort(), sb = sec.querySelector('[data-sl="ban"]'), kb = JSON.stringify(bs);
