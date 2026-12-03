@@ -3,7 +3,7 @@
    từng màn nằm ở man/<màn>.css (ghép sau tệp này, xếp theo tên). Một nền tối than; tương phản WCAG AA tính trong tests/test_b24_tuong_phan.py:
    chữ phụ trên thẻ dùng --dna-chu2, --dna-mo chỉ cho viền ô nhập. Nhãn trạng thái: chữ màu, viền cùng màu, nền trong. Không tải gì từ mạng. */
 :root{
-  --co-nho:13px;--co:15px;--co-lon:17px;--co-h2:20px;--co-h1:24px;--dong:1.55;
+  --co-nho:13px;--co:16px;--co-lon:18px;--co-h2:20px;--co-h1:24px;--dong:1.55;
   --k1:4px;--k2:8px;--k3:12px;--k4:16px;--k5:20px;--k6:24px;--k8:32px;--k12:48px;
   --bo-nho:4px;--bo:var(--dna-r2);--bo-lon:var(--dna-r);
   --bong:0 18px 40px -12px rgba(0,0,0,.6);
@@ -11,7 +11,7 @@
   --t-nhanh:100ms;--t-vua:200ms;--t-cham:300ms;
   --ra:var(--dna-em);
   --z-dau:10;--z-hop:1000;--z-bao:1010;--z-noi:1050;
-  --rong-ben:232px;--cao-dau:56px;
+  --cao-dau:60px;
   color-scheme:dark;
 }
 *{box-sizing:border-box}
@@ -47,24 +47,24 @@ svg.i{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-widt
 a.nut{text-decoration:none}
 .lien{border:0;background:none;padding:0;color:var(--dna-chu);text-decoration:underline;min-height:24px}
 
-/* ---------- khung: lưới cố định, không lớp nào đè lớp nào ---------- */
-.khung{display:grid;grid-template-columns:var(--rong-ben) minmax(0,1fr);grid-template-rows:var(--cao-dau) minmax(0,1fr);grid-template-areas:"ben dau" "ben giua";height:100vh}
-.ben{grid-area:ben;background:var(--dna-nen2);border-right:1px solid var(--dna-vien);display:flex;flex-direction:column;min-height:0}
-.hieu{display:flex;align-items:center;gap:var(--k3);padding:var(--k2) var(--k4);min-height:var(--cao-dau);font-weight:600}
-.hieu span{display:grid;line-height:1.3}
+/* ---------- khung: thanh trên mỏng + vùng giữa (không còn thanh bên: màn chính là bản đồ của bàn, mọi màn mở từ bản đồ, menu Mọi màn hay Ctrl K) ---------- */
+.khung{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:var(--cao-dau) minmax(0,1fr);grid-template-areas:"dau" "giua";height:100vh}
+.hieu{display:flex;align-items:center;gap:var(--k2);font-weight:600;text-decoration:none;flex:none;border-radius:var(--bo);padding:var(--k1) var(--k2) var(--k1) 0}
+.hieu span{display:grid;line-height:1.25}
 .hieu small{font-weight:400;color:var(--dna-chu2);font-size:12px;overflow-wrap:anywhere}
 .bl{flex:none;width:32px;height:32px;border-radius:8px;background:linear-gradient(140deg,var(--dna-cho),var(--dna-p2));display:grid;place-items:center;color:var(--dna-nen)}
 .bl svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
-.ben nav{flex:1;overflow:auto;padding:var(--k2);overscroll-behavior:contain}
-.ben nav a{position:relative;display:flex;align-items:center;gap:var(--k3);min-height:40px;padding:0 var(--k3);border-radius:var(--bo);color:var(--dna-chu2);text-decoration:none;
+/* menu Mọi màn: bảng nổi cạnh tài khoản; mục ít dùng nằm ở đây, không chiếm chỗ */
+.moi-man{width:min(300px,calc(100vw - 32px));padding:var(--k2)}
+.moi-man a{position:relative;display:flex;align-items:center;gap:var(--k3);min-height:40px;padding:0 var(--k3);border-radius:var(--bo);color:var(--dna-chu2);text-decoration:none;
   transition:background-color var(--t-nhanh) var(--ra),color var(--t-nhanh) var(--ra)}
-.ben nav a[aria-current="page"]{background:var(--dna-the2);color:var(--dna-chu);font-weight:600}
-.ben nav a[aria-current="page"]::before{content:"";position:absolute;left:0;top:10px;bottom:10px;width:2px;border-radius:2px;background:var(--dna-p2)}
-@media (hover:hover){.ben nav a:not([aria-current]):hover{background:var(--dna-the);color:var(--dna-chu)}}
-.ben nav h2{font-size:11px;font-weight:600;letter-spacing:.14em;color:var(--dna-chu2);padding:var(--k3) var(--k3) var(--k1)}
+.moi-man a[aria-current="page"]{background:var(--dna-the2);color:var(--dna-chu);font-weight:600}
+.moi-man a[aria-current="page"]::before{content:"";position:absolute;left:0;top:10px;bottom:10px;width:2px;border-radius:2px;background:var(--dna-p2)}
+@media (hover:hover){.moi-man a:not([aria-current]):hover{background:var(--dna-the2);color:var(--dna-chu)}}
+.moi-man h2{font-size:11px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--dna-chu2);padding:var(--k3) var(--k3) var(--k1);border-top:1px solid var(--dna-vien);margin-top:var(--k1)}
+.mn-o>.nut{width:auto;gap:var(--k2)}
 .the-nho{margin-left:auto;font-size:12px;font-weight:600;line-height:18px;padding:0 6px;border-radius:var(--bo-nho);color:var(--dna-cho);border:1px solid var(--dna-cho);font-variant-numeric:tabular-nums;font-family:var(--dna-mono)}
 .the-nho:empty{display:none}
-.ben-chan{border-top:1px solid var(--dna-vien);padding:var(--k3) var(--k4) var(--k4);display:grid;gap:6px;font-size:14px}
 .tt{display:flex;align-items:center;gap:var(--k2)}
 .cham{width:8px;height:8px;border-radius:50%;flex:none;background:var(--dna-mo)}
 .cham.tot{background:var(--dna-ok)}.cham.canh{background:var(--dna-cho)}.cham.loi{background:var(--dna-loi)}
@@ -90,6 +90,9 @@ a.nut{text-decoration:none}
 .noi p.phu{padding:var(--k1) var(--k4)}
 
 .giua{grid-area:giua;overflow:auto;padding:var(--k4) var(--k6) var(--k12);min-width:0}
+/* mở một màn (từ bản đồ, menu hay Ctrl K): màn hiện dần sau khi bản đồ phóng vào nhóm; chỉ opacity, chỗ bấm không xê dịch */
+@keyframes man-vao{from{opacity:0}}
+[data-man]:not([hidden]){animation:man-vao var(--t-vua) var(--ra)}
 /* thẻ: viền mờ trên nền than, không bóng */
 .the{background:var(--dna-the);border-radius:var(--bo-lon);border:1px solid var(--dna-vien);padding:var(--k4) var(--k5)}
 .the>h2{font-size:var(--co-lon);font-weight:600;line-height:1.4;margin-bottom:var(--k2)}
@@ -130,8 +133,9 @@ details summary{cursor:pointer;font-weight:600;min-height:32px;display:flex;alig
 .tim{display:flex;gap:var(--k2);align-items:center;flex:1;max-width:520px;margin-left:var(--k4);min-width:0}
 .o-tim{position:relative;flex:1;min-width:0}
 .o-tim>svg.i{position:absolute;left:10px;top:50%;translate:0 -50%;color:var(--dna-chu2);pointer-events:none}
-.o-tim input{width:100%;min-height:var(--cao-nut);padding:0 var(--k3) 0 36px;border:1px solid var(--dna-mo);border-radius:var(--bo);background:var(--dna-nen2)}
+.o-tim input{width:100%;min-height:var(--cao-nut);padding:0 64px 0 36px;border:1px solid var(--dna-mo);border-radius:var(--bo);background:var(--dna-nen2)}
 .o-tim input::placeholder{color:var(--dna-chu2)}
+.phim{position:absolute;right:8px;top:50%;translate:0 -50%;font-family:var(--dna-mono);font-size:11px;line-height:18px;padding:0 6px;border-radius:var(--bo-nho);border:1px solid var(--dna-vien2);color:var(--dna-chu2);pointer-events:none}
 .kq-tim{position:absolute;top:calc(100% + 6px);left:0;right:0;z-index:var(--z-noi);background:var(--dna-the);border-radius:var(--bo-lon);box-shadow:var(--bong);border:1px solid var(--dna-vien2);
   padding:var(--k1) 0;max-height:min(60vh,420px);overflow:auto;overscroll-behavior:contain}
 .kq-tim [role="option"]{display:grid;grid-template-columns:1fr auto;align-items:center;gap:var(--k2);padding:var(--k2) var(--k3);cursor:pointer;overflow-wrap:anywhere}
@@ -154,8 +158,8 @@ dialog.hop::backdrop{background:rgba(0,0,0,.6)}
 dialog.hop h2{font-size:var(--co-h2);font-weight:600;margin-bottom:var(--k2)}
 dialog.hop .hang{display:flex;gap:var(--k2);justify-content:flex-end;margin-top:var(--k4);flex-wrap:wrap}
 
-/* hộp "vừa lên bản" ở thanh bên: không phủ trang, không lấy tiêu điểm */
-.vua-len{margin:0 var(--k2) var(--k2);padding:var(--k3);border-radius:var(--bo-lon);background:var(--dna-the2);border:1px solid var(--dna-vien);display:grid;gap:var(--k1);max-height:40vh;overflow:auto;font-size:14px}
+/* hộp "vừa lên bản" đầu vùng giữa: không phủ trang, không lấy tiêu điểm */
+.vua-len{margin:0 0 var(--k3);padding:var(--k3);border-radius:var(--bo-lon);background:var(--dna-the2);border:1px solid var(--dna-vien);display:grid;gap:var(--k1);max-height:40vh;overflow:auto;font-size:14px}
 .vua-len h2{font-size:var(--co);font-weight:600}
 .vua-len ul{list-style:disc;padding-left:var(--k5);display:grid;gap:2px}
 .vua-len .nut{justify-self:start;margin-top:var(--k1)}
@@ -168,20 +172,20 @@ dialog.hop .hang{display:flex;gap:var(--k2);justify-content:flex-end;margin-top:
 :root[data-giam] .nut:active{scale:none}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{transition-duration:0s!important;animation-duration:0s!important}}
 
-/* ≤ 1180 px: thanh bên 208 */
-@media (max-width:1180px){:root{--rong-ben:208px}}
-/* hẹp (phóng to 200 %, cửa sổ nhỏ): một cột; "Mở thư mục của tôi" vẫn có */
+/* ≤ 1180 px: bỏ ngày ở thanh trên cho ô tìm đủ rộng */
+@media (max-width:1180px){.dau [data-o="ngay"],.dau [data-o="ban"]{display:none}}
+/* hẹp (phóng to 200 %, cửa sổ nhỏ): thanh trên xuống dòng, ô tìm một dòng riêng */
 @media (max-width:760px){
-  .khung{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto;grid-template-areas:"dau" "ben" "giua";height:auto;min-height:100vh}
-  .ben{border-right:0;border-bottom:1px solid var(--dna-vien)}
-  .ben nav{display:flex;flex-wrap:wrap;overflow:visible}.ben nav h2{flex-basis:100%}
+  .khung{grid-template-rows:auto auto;height:auto;min-height:100vh}
   .dau{padding:var(--k2);flex-wrap:wrap;min-height:var(--cao-dau)}
+  .dau .ten-man{display:none}
   .giua{overflow:visible;padding:var(--k4)}
   .tim{order:3;flex-basis:100%;max-width:none;margin-left:0}
+  .mn-o>.nut span{display:none}
 }
 @media (forced-colors:active){
-  .the,.noi,.bao,dialog.hop,.ben,.dau,.kq-tim{border:1px solid CanvasText}
+  .the,.noi,.bao,dialog.hop,.dau,.kq-tim{border:1px solid CanvasText}
   .ngan[aria-pressed="true"],button.dong[aria-pressed="true"],.kq-tim [aria-selected="true"]{outline:2px solid Highlight}
   .cham,.vach,.bl{forced-color-adjust:none}
-  .ben nav a[aria-current="page"]{outline:2px solid Highlight}
+  .moi-man a[aria-current="page"],.dna-chip.loi{outline:2px solid Highlight}
 }

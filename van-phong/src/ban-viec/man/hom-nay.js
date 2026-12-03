@@ -63,6 +63,14 @@
       li.appendChild(hg);
       ds.appendChild(li);
     }
+    /* việc được giao đang chờ hay đang làm (tối đa hai): Cần bạn làm là chỗ đầu tiên nhân viên nhìn */
+    var v0 = t.viec || {}, keToan = ((t.khoa && t.khoa.quyen) || []).indexOf('ke-toan') >= 0;
+    [['lam', 'Việc được giao, trợ lý đang làm'], ['cho', 'Việc được giao, đang chờ']].forEach(function (k) {
+      ((v0[k[0]] || {}).ds || []).forEach(function (y) {
+        if (ds.querySelectorAll('.viec-giao').length >= 2 || !y || !y.ten) return;
+        ds.appendChild(dongViec('canh', el('b', null, String(y.ten)), k[1], lien('Mở việc', keToan ? 'so-sach' : 'viec-giao'))).classList.add('viec-giao');
+      });
+    });
     var phuDem = 0;
     x.nhac.slice(0, 2).forEach(function (n) {
       phuDem++;
@@ -123,8 +131,11 @@
   }
 
   function veChoGui(t) {
-    var h = t.hop_gui, c = $('cho-gui');
+    var h = t.hop_gui, c = $('cho-gui'), mat = (t.noi || {}).tt === 'mat';
     c.hidden = !h;
+    /* mất kết nối: thẻ Chờ gửi lên ngay dưới thanh hành động (Rút lại thấy ngay ở 1366x690); nối lại thì về chỗ cũ cạnh File của tôi */
+    var cho = mat ? document.querySelector('[data-man="hom-nay"] .hanh-dong') : document.querySelector('[data-man="hom-nay"] .hai-cot');
+    if (mat && c.previousElementSibling !== cho) cho.after(c); else if (!mat && c.parentNode !== cho) cho.appendChild(c);
     if (!h) return;
     var o = BV.lai($('cho-gui-ds'));
     /* Rút lại đứng đầu thẻ: ở 1366x690 thấy ngay, không phải cuộn (design-decision mục 8) */

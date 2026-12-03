@@ -82,7 +82,7 @@
   };
 
   /* ---------- mở màn theo #man= ---------- */
-  var nav = document.querySelector('aside.ben nav');
+  var nav = $('moi-man');   // mọi màn nằm trong menu "Mọi màn" và bảng tìm (Ctrl K); màn chính là bản đồ của bàn
   var manDang = '';
   function mo(ten, doiTieuDiem) {
     var khoa = goc.dataset.khoa !== undefined;      // chưa đăng nhập: chỉ có màn khoá; đã vào thì không mở được màn khoá
@@ -100,11 +100,33 @@
     if (ten !== manDang && BV.canh && BV.canh.datMan) BV.canh.datMan(ten);
     manDang = ten;
   }
+  /* điều hướng chung (B24-DNA lượt 2; specs/028 ban-do-man-moi.md mục "Điều hướng B24-DNA lượt 2"): một màn khai một dòng
+     BV.khai({ man: 'ma-man', ten: 'Tên màn', noi: 'ban-do' | 'menu', chi: 'ke-toan' | 'van-phong' | 'an-giang', dem: function (t) { return { so, ds, can }; } })
+     là có mục trong menu Mọi màn, dòng trong bảng lệnh Ctrl K (đọc từ menu) và, khi noi là 'ban-do', một nút trên bản đồ (man/ban-do.js đọc BV.khu).
+     chi như data-chi cũ (ẩn theo quyền); dem(t) nhận /api/state .tram, trả số thật, tên việc thật (ds) và số việc đang chờ bạn (can). */
+  BV.khu = [];
+  BV.khai = function (k) {
+    if (!k || !/^[a-z0-9-]+$/.test(k.man || '') || !k.ten || BV.khu.some(function (x) { return x.man === k.man; })) return;
+    var a = document.createElement('a');
+    a.href = '#man=' + k.man;
+    a.dataset.den = k.man;
+    a.textContent = String(k.ten);
+    if (k.chi) a.dataset.chi = k.chi;
+    if (k.noi === 'ban-do') nav.insertBefore(a, nav.querySelector('h2')); else nav.appendChild(a);
+    BV.khu.push({ man: k.man, ten: String(k.ten), noi: k.noi === 'ban-do' ? 'ban-do' : 'menu', chi: k.chi || '', dem: typeof k.dem === 'function' ? k.dem : null, a: a });
+    khoaVe = '';                                                    // lần vẽ sau xét lại quyền của mục mới
+  };
   var manTrenDuong = function () { var m = /^#man=([a-z-]+)$/.exec(location.hash); return m ? m[1] : 'hom-nay'; };
-  window.addEventListener('hashchange', function () { mo(manTrenDuong(), true); });
+  window.addEventListener('hashchange', function () { moMenu(false); mo(manTrenDuong(), true); });
+  document.addEventListener('keydown', function (e) {         // Esc ở màn khác: về bản đồ (khi không có hộp, bảng nổi hay ô nhập đang mở)
+    if (e.key !== 'Escape' || e.defaultPrevented || manDang === 'hom-nay' || manDang === 'khoa') return;
+    if (document.querySelector('dialog[open],.noi.mo,.kq-tim:not([hidden])') || e.target.closest && e.target.closest('input,textarea,select,[contenteditable]')) return;
+    location.hash = '#man=hom-nay';
+  });
   nav.addEventListener('click', function (e) {
     var a = e.target.closest('a[data-den]');
     if (a && a.getAttribute('href') === location.hash) mo(manTrenDuong(), true);   // bấm lại mục đang mở: không có hashchange
+    if (a) moMenu(false);
   });
   nav.addEventListener('keydown', function (e) {
     var k = { ArrowDown: 1, ArrowUp: -1, Home: 'dau', End: 'cuoi' }[e.key];
@@ -115,19 +137,29 @@
     ds[j].focus();
   });
 
-  /* ---------- bảng chuông ---------- */
-  var chuong = $('chuong'), bang = $('bang-chuong');
-  function moBang(m) {
-    bang.classList.toggle('mo', m);
-    chuong.setAttribute('aria-expanded', String(m));
+  /* ---------- bảng chuông và menu Mọi màn: cùng một kiểu bảng nổi ---------- */
+  function bangNoi(nut, bang) {
+    function bat(m) {
+      bang.classList.toggle('mo', m);
+      nut.setAttribute('aria-expanded', String(m));
+    }
+    nut.addEventListener('click', function () {
+      var m = !bang.classList.contains('mo');
+      bat(m);
+      var a = m && bang.querySelector('a[aria-current]:not([hidden]),a:not([hidden])');
+      if (a && bang === nav) a.focus();
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && bang.classList.contains('mo')) { bat(false); nut.focus(); }
+    });
+    document.addEventListener('click', function (e) {
+      if (bang.classList.contains('mo') && !nut.parentNode.contains(e.target)) bat(false);
+    });
+    return bat;
   }
-  chuong.addEventListener('click', function () { moBang(!bang.classList.contains('mo')); });
-  document.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape' && bang.classList.contains('mo')) { moBang(false); chuong.focus(); }
-  });
-  document.addEventListener('click', function (e) {
-    if (bang.classList.contains('mo') && !e.target.closest('.noi-o')) moBang(false);
-  });
+  var chuong = $('chuong'), bang = $('bang-chuong');
+  bangNoi(chuong, bang);
+  var moMenu = bangNoi($('mo-man'), nav);
   $('mo-thu-muc').addEventListener('click', function () { BV.post('/api/lo-drive', { lenh: 'mo-thu-muc' }); });
 
   /* ---------- vẽ khung ---------- */

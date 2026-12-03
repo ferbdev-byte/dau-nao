@@ -2,7 +2,7 @@
    Canvas nằm dưới, không nhận chuột (aria-hidden); thẻ nhóm là HTML nằm trên canvas, mỗi thẻ là liên kết tới màn của nhóm. ---------- */
 [data-o="ban-do"]{padding-bottom:var(--k3)}
 .bd-loi{color:var(--dna-loi);border:1px solid var(--dna-loi);border-radius:var(--bo);padding:var(--k2) var(--k3);margin-bottom:var(--k2)}
-.bd-san{position:relative;display:grid;grid-template-columns:minmax(0,220px) minmax(0,1fr) minmax(0,220px);min-height:340px;margin:0 calc(-1 * var(--k2))}
+.bd-san{position:relative;display:grid;grid-template-columns:minmax(0,220px) minmax(0,1fr) minmax(0,220px);min-height:max(380px,calc(100vh - 300px));margin:0 calc(-1 * var(--k2))}
 .bd-san>canvas{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
 .bd-cot{position:relative;z-index:1;display:grid;align-content:center;gap:var(--k2);padding:var(--k2)}
 .bd-phai{grid-column:3}
@@ -16,6 +16,7 @@
 li.sang .bd-the{background:var(--dna-the2)}
 li.sang .bd-ds li.sang{color:var(--dna-chu)}
 /* màu nhấn của từng nhóm (canvas đọc lại màu chấm ở đầu thẻ) */
+[data-bd-nhom] .bd-dau::before{background:var(--dna-chu2)}
 [data-bd-nhom="ho"] .bd-dau::before{background:var(--dna-p6)}[data-bd-nhom="ho"].sang .bd-the,[data-bd-nhom="ho"].sang .bd-ds li.sang{border-color:var(--dna-p6)}[data-bd-nhom="ho"].sang .bd-the{box-shadow:0 0 0 1px var(--dna-p6),0 0 24px -4px var(--dna-p6)}
 [data-bd-nhom="drive"] .bd-dau::before{background:var(--dna-p4)}[data-bd-nhom="drive"].sang .bd-the,[data-bd-nhom="drive"].sang .bd-ds li.sang{border-color:var(--dna-p4)}[data-bd-nhom="drive"].sang .bd-the{box-shadow:0 0 0 1px var(--dna-p4),0 0 24px -4px var(--dna-p4)}
 [data-bd-nhom="gui"] .bd-dau::before{background:var(--dna-p2)}[data-bd-nhom="gui"].sang .bd-the,[data-bd-nhom="gui"].sang .bd-ds li.sang{border-color:var(--dna-p2)}[data-bd-nhom="gui"].sang .bd-the{box-shadow:0 0 0 1px var(--dna-p2),0 0 24px -4px var(--dna-p2)}
@@ -35,11 +36,23 @@ li.mo .bd-the{opacity:.7}
 @keyframes bd-hien{from{opacity:0;translate:0 -6px}}
 /* dải Đầu vào: chip viền sáng khi nguồn đang hoạt động, biểu tượng đơn sắc, mũi tên xuống bản đồ */
 .bd-vao{display:flex;flex-wrap:wrap;justify-content:center;gap:var(--k3);margin:var(--k2) 0 var(--k4)}
-.bd-vao .dna-chip{position:relative}
+.bd-vao .dna-chip{position:relative;text-decoration:none;min-height:36px}
 .bd-vao .dna-chip.tat{color:var(--dna-chu2)}
 .bd-vao svg.i{width:16px;height:16px}
-.bd-vao .dna-chip.bat{border-color:var(--dna-chu2);box-shadow:0 0 14px -6px var(--dna-chu2)}
-.bd-vao .dna-chip.bat svg.i{color:var(--dna-chu)}
+.bd-vao .dna-chip.bat{border-color:var(--dna-ok);box-shadow:0 0 14px -6px var(--dna-ok)}
+.bd-vao .dna-chip.bat svg.i{color:var(--dna-ok)}
+.bd-vao .dna-chip.loi{color:var(--dna-loi);border-color:var(--dna-loi);box-shadow:0 0 14px -6px var(--dna-loi)}
+@media (hover:hover){.bd-vao .dna-chip:hover{border-color:var(--dna-chu)}}
+/* dòng trạng thái máy chủ, Drive ngay dưới dải Đầu vào */
+.tt-ban{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:var(--k1) var(--k4);font-size:14px;margin:calc(-1 * var(--k2)) 0 var(--k3)}
+.tt-ban .nut.rong{width:auto}
+/* thả file vào bản đồ: khung sáng báo sẽ gửi lên máy chủ */
+.bd.tha-vao{outline:2px dashed var(--dna-p2);outline-offset:-6px}
+/* nhóm có việc chờ bạn: viền thẻ thở nhẹ (giảm chuyển động thì đứng yên) */
+/* nhóm có việc chờ bạn: viền thẻ vàng, quầng thở nhẹ bằng opacity (lớp riêng, không vẽ lại thẻ; giảm chuyển động thì đứng yên) */
+.bd-cot li.can .bd-the{border-color:var(--dna-cho);position:relative}
+.bd-cot li.can .bd-the::after{content:"";position:absolute;inset:-1px;border-radius:inherit;box-shadow:0 0 18px -4px var(--dna-cho);opacity:0;pointer-events:none;animation:bd-tho 2.4s ease-in-out infinite}
+@keyframes bd-tho{50%{opacity:1}}
 .bd-vao .dna-chip::after{content:"";position:absolute;left:50%;top:100%;width:1px;height:var(--k3);background:currentColor;opacity:.5}
 .bd-vao .dna-chip::before{content:"";position:absolute;left:calc(50% - 3px);top:calc(100% + var(--k3) - 5px);width:5px;height:5px;border:solid currentColor;border-width:0 1px 1px 0;rotate:45deg;opacity:.5}
 /* ô số: ô viền, biểu tượng góc phải (ký hiệu trang trí, máy đọc màn hình bỏ qua) */

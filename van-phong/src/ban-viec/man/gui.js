@@ -33,11 +33,23 @@
     chon.value = '';
     if (ds.length) guiTha(ds);
   });
-  var dangGui = function () { return !sec.hidden; };
+  /* nhận file thả ở màn Gửi, hay thả thẳng vào bản đồ của bàn ở Hôm nay (rồi mở màn Gửi để thấy tiến độ) */
+  var banDo = document.querySelector('[data-man="hom-nay"] [data-o="ban-do"]');
+  var vaoBanDo = function (e) {
+    return !!(banDo && !banDo.closest('[hidden]') && banDo.contains(e.target) && e.dataTransfer && [].indexOf.call(e.dataTransfer.types || [], 'Files') >= 0);
+  };
+  var dangGui = function (e) { return !sec.hidden || vaoBanDo(e); };
   ['dragenter', 'dragover'].forEach(function (k) {
-    document.addEventListener(k, function (e) { if (dangGui()) { e.preventDefault(); tha.classList.add('tren'); } });
+    document.addEventListener(k, function (e) {
+      if (!dangGui(e)) { if (banDo) banDo.classList.remove('tha-vao'); return; }
+      e.preventDefault();
+      (sec.hidden ? banDo : tha).classList.add(sec.hidden ? 'tha-vao' : 'tren');
+    });
   });
-  document.addEventListener('dragleave', function () { tha.classList.remove('tren'); });
+  document.addEventListener('dragleave', function (e) {
+    tha.classList.remove('tren');
+    if (banDo && !banDo.contains(e.relatedTarget)) banDo.classList.remove('tha-vao');
+  });
   /* thả cả thư mục: lấy mọi file bên trong (sâu tối đa 5 tầng), giữ cây thư mục */
   function moTha(e, ra, sau) {
     if (ra.length >= THA_MAX) return Promise.resolve(0);
@@ -60,9 +72,10 @@
     return lo();
   }
   document.addEventListener('drop', function (e) {
-    if (!dangGui()) return;
+    if (!dangGui(e)) return;
     e.preventDefault();
     tha.classList.remove('tren');
+    if (sec.hidden) { banDo.classList.remove('tha-vao'); location.hash = '#man=gui'; }
     var dt = e.dataTransfer, en = dt.items ? [].map.call(dt.items, function (i) { return i.webkitGetAsEntry ? i.webkitGetAsEntry() : null; }).filter(Boolean) : [];
     if (!en.length) return guiTha([].map.call(dt.files || [], function (f) { return { f: f, duong: '' }; }));
     var ra = [], rong = [];
