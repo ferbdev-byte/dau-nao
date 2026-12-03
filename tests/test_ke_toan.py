@@ -202,7 +202,7 @@ class KeToan(unittest.TestCase):
         self.assertEqual(ph.su_kien(t2, t3, time.time()), ['Phòng Tự Động vừa đọc màn hình một ứng dụng trên máy host'])
         self.assertEqual(ph.su_kien(t3, dict(t3, last=t3['last'] + 30), time.time()), [])   # không quá một dòng mỗi mười phút
         self.assertEqual((ph.the(t2, time.time())['st'], ph.lenh(t2)), ('ready', []))       # máy chủ không có lệnh nào để chạy công cụ này
-        self.assertEqual([p['ma'] for p in srv.snapshot(0)['phong']], ['ketoan', 'screen', 'marketing', 'nganhang', 'drive', 'ban-thu'])
+        self.assertEqual([p['ma'] for p in srv.snapshot(0)['phong']], ['ketoan', 'screen', 'marketing', 'nganhang', 'drive', 'ban-thu', 'ky-nang'])
 
     def test_thu_kho_chi_sao_luu_khi_co_noi_nhan_va_moi_luc_mot_luot(self):
         from thienkhu.phong.thu_kho import ThuKho
@@ -344,7 +344,7 @@ class KeToan(unittest.TestCase):
         self.addCleanup(go)
         with urllib.request.urlopen(BASE + '/api/state', timeout=10) as r:
             s = json.loads(r.read().decode('utf-8'))
-        self.assertEqual([p['ma'] for p in s['phong']], ['ketoan', 'screen', 'marketing', 'nganhang', 'drive', 'ban-thu', 'hong'])   # các phòng khác vẫn hiện
+        self.assertEqual([p['ma'] for p in s['phong']], ['ketoan', 'screen', 'marketing', 'nganhang', 'drive', 'ban-thu', 'ky-nang', 'hong'])   # các phòng khác vẫn hiện
         self.assertEqual(next(p for p in s['phong'] if p['ma'] == 'hong')['text'], 'Phòng ban này đang gặp lỗi')
         self.assertIn('phong-loi-hong', [w['ma'] for w in s['watch']])
         Hong.lenh = lambda self, tt: [('lam', 'Làm')]

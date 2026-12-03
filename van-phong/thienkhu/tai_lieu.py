@@ -996,6 +996,30 @@ def tim(db, hoi, n=SO_KET_QUA, khu=None):
         c.close()
 
 
+def drive_moi(kho, db, sau, n=20, chu=True):
+    """Tài liệu Drive (khu 'drive', bản máy chủ kéo về, chỉ đọc) vào sổ sau mốc `sau`, cũ trước: ([{'duong','ten','loai','chu'}], mốc mới).
+    B46: Claude trên máy chủ đề xuất mục và tên chuẩn cho chúng. Giấy tờ nhạy cảm (nhay_cam) và tệp không có chữ (ảnh, bản scan: không biết có
+    nhạy cảm không) không bao giờ được đưa ra, nhưng mốc vẫn đi qua để không xét lại mãi. chu=False: không đọc chữ (chỉ đếm, tóm tắt cuối ngày)."""
+    c = mo(db)
+    try:
+        rs = c.execute("SELECT duong, ten, loai, them FROM tl WHERE khu = 'drive' AND them > ? ORDER BY them LIMIT ?", (float(sau or 0), int(n))).fetchall()
+    finally:
+        c.close()
+    ra, moc = [], float(sau or 0)
+    for duong, ten, loai, them in rs:
+        moc = max(moc, them or 0)
+        if not chu:
+            ra.append({'duong': duong, 'ten': ten, 'loai': loai or ''})
+            continue
+        try:
+            t = doc_chu(os.path.join(kho, duong)) or ''
+        except Exception:
+            t = ''
+        if len(t.strip()) >= 40 and not nhay_cam(duong, 'drive', t):
+            ra.append({'duong': duong, 'ten': ten, 'loai': loai or '', 'chu': t[:CHU_CHO_GAN]})
+    return ra, moc
+
+
 def lay(db, rid):
     c = mo(db)
     try:
