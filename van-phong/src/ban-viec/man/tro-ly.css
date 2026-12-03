@@ -2,7 +2,7 @@
 :root[data-tl]{--rong-tl:304px}
 .tl{grid-area:tl;background:var(--dna-nen2);border-left:1px solid var(--dna-vien);display:flex;flex-direction:column;min-width:0;min-height:0;overflow:auto;overscroll-behavior:contain}
 .tl-ray{display:flex;flex-direction:column;align-items:center;gap:var(--k2);padding:var(--k3) var(--k2)}
-.tl-nhan{font-size:11px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--dna-chu2);writing-mode:vertical-rl}
+.tl-nhan{font-size:14px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--dna-chu2);writing-mode:vertical-rl}
 :root[data-tl] .tl-ray{flex-direction:row;padding:var(--k2) var(--k4)}
 :root[data-tl] .tl-nhan{writing-mode:horizontal-tb}
 :root:not([data-tl]) .tl-ray svg{rotate:0deg}:root[data-tl] .tl-ray svg{rotate:180deg}

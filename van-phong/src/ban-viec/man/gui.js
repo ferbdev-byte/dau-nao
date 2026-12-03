@@ -33,11 +33,31 @@
     chon.value = '';
     if (ds.length) guiTha(ds);
   });
-  var dangGui = function () { return !sec.hidden; };
+  /* nhận file thả ở màn Gửi, hay thả bất cứ đâu khi Hôm nay đang mở: bản đồ, nút Gửi file, Cần bạn làm, thanh trên (rồi mở màn Gửi để thấy tiến độ) */
+  var banDo = document.querySelector('[data-man="hom-nay"] [data-o="ban-do"]'), homNay = document.querySelector('[data-man="hom-nay"]');
+  var coFile = function (e) { return !!(e.dataTransfer && [].indexOf.call(e.dataTransfer.types || [], 'Files') >= 0); };
+  var vaoBanDo = function (e) { return !!(banDo && homNay && !homNay.hidden && !banDo.closest('[hidden]') && coFile(e)); };
+  var dangGui = function (e) { return !sec.hidden || vaoBanDo(e); };
   ['dragenter', 'dragover'].forEach(function (k) {
-    document.addEventListener(k, function (e) { if (dangGui()) { e.preventDefault(); tha.classList.add('tren'); } });
+    document.addEventListener(k, function (e) {
+      if (!dangGui(e)) { if (banDo) banDo.classList.remove('tha-vao'); return; }
+      e.preventDefault();
+      (sec.hidden ? banDo : tha).classList.add(sec.hidden ? 'tha-vao' : 'tren');
+    });
   });
-  document.addEventListener('dragleave', function () { tha.classList.remove('tren'); });
+  document.addEventListener('dragleave', function (e) {
+    tha.classList.remove('tren');
+    if (banDo && !e.relatedTarget) banDo.classList.remove('tha-vao');      // kéo ra khỏi cửa sổ
+  });
+  // chỗ không màn nào nhận file: chặn trình duyệt tự mở file thay cho trang. Gắn trên window để chạy sau mọi trình nghe của document:
+  // ô thả riêng của màn khác (Sổ sách, W-255) đã nhận thì để yên, không đặt dropEffect none đè lên (review delta B24-DNA 2)
+  ['dragenter', 'dragover', 'drop'].forEach(function (k) {
+    window.addEventListener(k, function (e) {
+      if (!coFile(e) || e.defaultPrevented) return;
+      e.preventDefault();
+      if (k !== 'drop') e.dataTransfer.dropEffect = 'none';
+    });
+  });
   /* thả cả thư mục: lấy mọi file bên trong (sâu tối đa 5 tầng), giữ cây thư mục */
   function moTha(e, ra, sau) {
     if (ra.length >= THA_MAX) return Promise.resolve(0);
@@ -60,9 +80,10 @@
     return lo();
   }
   document.addEventListener('drop', function (e) {
-    if (!dangGui()) return;
+    if (!dangGui(e)) return;
     e.preventDefault();
     tha.classList.remove('tren');
+    if (sec.hidden) { banDo.classList.remove('tha-vao'); location.hash = '#man=gui'; }
     gom(e.dataTransfer).then(function (g) { guiTha(g[0], g[1]); });
   });
 

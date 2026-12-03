@@ -466,6 +466,7 @@ class B24KhongLui(unittest.TestCase):
         print('\nKhung không lùi: %d dòng đã bấm, %d dòng chưa có ca, %d màn chưa có, %d lần mở trình duyệt, %.1f giây'
               % (len(kq['da_bam']), len(kq['chua_co_ca']), len(kq['man_chua_co']), kq['lan_mo'], time.time() - t0), file=sys.stderr)
         self.assertLessEqual(kq['lan_mo'], 6, 'khung mở trình duyệt tối đa 6 lần (research R-05)')
+        self.maxDiff = None
         self.assertEqual(kq['loi'], [])
 
 

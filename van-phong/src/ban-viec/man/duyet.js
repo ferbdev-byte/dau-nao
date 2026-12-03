@@ -4,6 +4,11 @@
 (function () {
   'use strict';
   var BV = window.BV, el = BV.el;
+  /* M35 có nút trên bản đồ khi bàn được giao duyệt: số là tài liệu chờ duyệt, cũng là việc chờ bạn */
+  BV.khai({ man: 'duyet', ten: 'Duyệt tài liệu', noi: 'ban-do', chi: 'duyet', dem: function (t) {
+    var ds = (t.duyet && t.duyet.ds) || [];
+    return { so: ds.length, ds: ds.map(function (x) { return x.ten; }).filter(Boolean), can: ds.length };
+  } });
   var CACH = { 'tu-dong': 'Tự động', 'duoc-duyet': 'Được duyệt', link: 'Theo link' };
   var loc = { ban: '', ngay: '', ten: '' }, khoa = '', khoaSl = '';
 

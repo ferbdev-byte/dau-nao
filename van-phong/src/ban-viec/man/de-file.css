@@ -16,4 +16,4 @@
 .o-duyet{border-left-color:var(--dna-ok);background:color-mix(in srgb,var(--dna-ok) 14%,var(--dna-the))}
 .nhom-ke{display:flex;gap:var(--k2);flex-wrap:wrap;margin-top:var(--k1)}
 .ba-dieu{padding-left:var(--k5);display:grid;gap:var(--k2);list-style:decimal}
-.ba-dieu code,.nhom-ke code{font-family:var(--dna-mono);font-size:13px;overflow-wrap:anywhere}
+.ba-dieu code,.nhom-ke code{font-family:var(--dna-mono);font-size:15px;overflow-wrap:anywhere}

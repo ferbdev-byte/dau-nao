@@ -1,5 +1,7 @@
 /* M12 ô tìm ở đầu trang: mẫu combobox (ARIA APG, danh sách tự gợi ý). Tìm trong hồ sơ, file của tôi và kệ đã duyệt ngay trên máy (không dấu,
-   mọi từ phải khớp), tối đa 7 dòng, dòng cuối luôn là tìm trong kho công ty. Kết quả dựng bằng textContent (F8): tên file không bao giờ thành mã. */
+   mọi từ phải khớp), tối đa 7 dòng, dòng cuối luôn là tìm trong kho công ty. Kết quả dựng bằng textContent (F8): tên file không bao giờ thành mã.
+   Ô tìm cũng là bảng lệnh của bàn (một lối vào duy nhất: nút Tìm, Ctrl K, phím /): ô trống thì liệt kê hành động rồi mọi màn; gõ thì tài liệu,
+   hành động, màn trùng tên cùng một danh sách. */
 (function () {
   'use strict';
   var BV = window.BV, el = BV.el, G = BV.gio;
@@ -26,7 +28,8 @@
     if (!v) return;
     dong();
     o.value = '';
-    if (v.ho) BV.hoSo.mo(v.ho, v.chon);
+    if (v.man) location.hash = '#man=' + v.man;
+    else if (v.ho) BV.hoSo.mo(v.ho, v.chon);
     else if (v.lenh) BV.lam[v.lenh](BV.nut('', v.lenh, { tep: v.tep }));
     else BV.kho.tim(q);
   }
@@ -40,16 +43,42 @@
     li.appendChild(nd);
     if (tag) li.appendChild(tag);
     li.dataset.i = viec.length;
+    if (v.man) li.dataset.den = v.man;   // không dùng data-man: đó là dấu của phần màn (ui.js mo)
+    if (v.hd) li.dataset.loai = 'hanh-dong';
     viec.push(v);
     ds.appendChild(li);
   }
-  function tim() {
+  /* mọi màn bàn này mở được: lấy từ danh sách màn trong menu tài khoản, kể cả màn chính menu không hiện (mục bị ẩn theo quyền thì không có) */
+  function moiMan() {
+    var co = {};
+    return [].filter.call(document.querySelectorAll('[data-o="moi-man"] a[data-den]'), function (a) {
+      var m = a.getAttribute('href').slice(5), k = m + a.firstChild.textContent;
+      if (a.hidden || co[k]) return false;
+      co[k] = 1;
+      return true;
+    }).map(function (a) { return { ten: a.firstChild.textContent, man: a.getAttribute('href').slice(5) }; });
+  }
+  /* hành động: các nút của thanh Làm nhanh (trừ chính nút Tìm, nút bị ẩn thì không có) và mở thư mục của tôi */
+  function hanhDong() {
+    return [].filter.call(document.querySelectorAll('.hanh-dong a[href^="#man="]'), function (a) { return !a.hidden; }).map(function (a) {
+      var s = a.querySelector('span');
+      return { ten: s.firstChild.textContent, phu: s.querySelector('small').textContent, v: { man: a.getAttribute('href').slice(5), hd: 1 } };
+    }).concat([{ ten: 'Mở thư mục của tôi', phu: 'Mở thư mục Drive của bạn trên máy này', v: { lenh: 'mo-thu-muc', hd: 1 } }]);
+  }
+  function tim(tatCa) {
     var q = o.value.trim(), tu = kd(q).split(/\s+/).filter(Boolean);
     BV.lai(ds);
     viec = [];
     dang = -1;
     o.removeAttribute('aria-activedescendant');
-    if (!tu.length) return dong();
+    if (!tu.length && tatCa !== true) return dong();
+    if (!tu.length) {
+      hanhDong().forEach(function (h) { them(el('b', null, h.ten), h.phu, null, h.v); });
+      moiMan().forEach(function (m) { them(el('b', null, m.ten), 'Đi tới', null, { man: m.man }); });
+      ds.hidden = false;
+      o.setAttribute('aria-expanded', 'true');
+      return;
+    }
     var x = BV.hs.H(), hs = BV.hs, khop = function (s) { var k = kd(s); return tu.every(function (w) { return k.indexOf(w) >= 0; }); }, kq = [];
     var b = function (chu) { return el('b', null, chu); };
     /* thứ tự: hồ sơ, bản đã duyệt trong hồ sơ, file chưa vào hồ sơ, kệ đã duyệt, file trong hồ sơ; mỗi loại có mặt trước khi cắt ở 7 */
@@ -62,20 +91,34 @@
     x.ke.forEach(function (t) { if (khop(t.ten)) kq.push([3, b(t.ten), 'Kệ đã duyệt, từ ' + G.ngay(t.tu) + '. Bấm để lấy về máy', hs.nhan('duyet'), { lenh: 'lay', tep: t.ma }]); });
     kq.sort(function (a, c) { return a[0] - c[0]; }).slice(0, 7).forEach(function (r) { them(r[1], r[2], r[3], r[4]); });
     if (!kq.length) { var p = el('li', 'phu', 'Không thấy trong hồ sơ, file của bạn và kệ đã duyệt.'); p.setAttribute('role', 'presentation'); ds.appendChild(p); }
+    hanhDong().filter(function (h) { return khop(h.ten); }).forEach(function (h) { them(el('b', null, h.ten), h.phu, null, h.v); });
+    moiMan().filter(function (m) { return khop(m.ten); }).slice(0, 3).forEach(function (m) { them(el('b', null, m.ten), 'Đi tới', null, { man: m.man }); });
     them(el('b', null, 'Tìm “' + q + '” trong kho công ty'), 'Máy chủ tìm trong những tài liệu bàn của bạn được xem', null, {});
     ds.hidden = false;
     o.setAttribute('aria-expanded', 'true');
   }
   o.addEventListener('input', tim);
+  function moBangLenh() { o.focus(); tim(true); }
+  document.addEventListener('keydown', function (e) {
+    var go = e.target.closest && e.target.closest('input,textarea,select,[contenteditable]');
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && (e.key === 'k' || e.key === 'K') || e.key === '/' && !go && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      if (document.querySelector('[data-man="khoa"]:not([hidden])')) return;     // chưa đăng nhập: không có bảng lệnh
+      e.preventDefault();
+      moBangLenh();
+    }
+  });
+  var hdTim = document.querySelector('[data-o="hd-tim"]');
+  if (hdTim) hdTim.addEventListener('click', moBangLenh);
   o.addEventListener('keydown', function (e) {
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       e.preventDefault();
       if (ds.hidden) tim();
       chon(dang < 0 ? (e.key === 'ArrowDown' ? 0 : -1) : dang + (e.key === 'ArrowDown' ? 1 : -1));
-    } else if (e.key === 'Enter' && o.value.trim()) {
+    } else if (e.key === 'Enter' && (o.value.trim() || dang >= 0 && !ds.hidden)) {
       e.preventDefault();
       if (ds.hidden) tim();
-      ds.querySelectorAll('[role="option"]')[dang >= 0 ? dang : 0].click();   // Enter bấm dòng đang chọn, chưa chọn thì dòng đầu (W-179)
+      // Enter bấm dòng đang chọn (cả khi ô trống: bảng lệnh), chưa chọn thì dòng đầu (W-179)
+      ds.querySelectorAll('[role="option"]')[dang >= 0 ? dang : 0].click();
     } else if (e.key === 'Escape' && !ds.hidden) { e.preventDefault(); dong(); }
   });
   form.addEventListener('submit', function (e) {
@@ -86,6 +129,6 @@
   });
   ds.addEventListener('mousedown', function (e) { e.preventDefault(); });   // giữ tiêu điểm ở ô khi bấm một dòng
   ds.addEventListener('click', function (e) { var li = e.target.closest('[role="option"]'); if (li) lam(Number(li.dataset.i)); });
-  document.addEventListener('click', function (e) { if (!ds.hidden && !form.contains(e.target)) dong(); });
+  document.addEventListener('click', function (e) { if (!ds.hidden && !form.contains(e.target) && !(hdTim && hdTim.contains(e.target))) dong(); });
   form.addEventListener('focusout', function (e) { if (!ds.hidden && e.relatedTarget && !form.contains(e.relatedTarget)) dong(); });
 })();

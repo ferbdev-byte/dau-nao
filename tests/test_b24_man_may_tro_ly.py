@@ -12,8 +12,8 @@ toán; không đổi bộ dữ liệu giữa chừng (mỗi lần đổi bộ l�
 
 Hợp đồng trang dùng ở đây (van-phong/src/ban-viec): màn section[data-man=may-nay|gap-chuyen]; cột Trợ lý aside.tl (lưới, không đè) có nút
 thu/mở [data-o="tl-nut"] (aria-expanded, aria-controls) và phần thân section[data-man="tro-ly"]; chỗ [data-o=…]; nút mang data-lam; bảng
-chuông [data-o="bang-chuong"] mở bằng [data-o="chuong"]; bảng tên người dùng [data-o="bang-nguoi"] mở bằng [data-o="nut-nguoi"]; nền tối là
-data-nen="toi" trên gốc; màn Claude [data-o="cl-man"], thanh nhắc [data-o="cl-nhac"]; hộp hỏi [data-o="hop"] (M22).
+chuông [data-o="bang-chuong"] mở bằng [data-o="chuong"]; bảng tên người dùng [data-o="bang-nguoi"] mở bằng [data-o="nut-nguoi"]; trang một nền (W-192 gỡ).
+màn Claude [data-o="cl-man"], thanh nhắc [data-o="cl-nhac"]; hộp hỏi [data-o="hop"] (M22).
 """
 import inspect
 import re
@@ -379,7 +379,8 @@ def test_W_028_W_163_W_172_W_231_tro_ly(t):
         mau(t, "HO.ho[0].ten='Hợp đồng <img src=x onerror=window.__xss=1>';t.ho_so=HO", "{'/api/ho-so':{ok:true}}")
         t.tinh("window.__chep=null;BV.chep=function(s){window.__chep=s;return Promise.resolve()}")
         t.man('hom-nay')
-        bam(t, 'Trợ lý', 'aside.ben nav')
+        t.tinh("document.querySelector('[data-o=\"hd-hoi\"]').click()")      # lượt 3: Hỏi trợ lý ở thanh Làm nhanh (không còn thanh bên)
+        cho(t, 80)
         kiem(t.tinh("location.hash") == '#man=tro-ly' and hien(t, TL), 'W-028: mục Trợ lý mở cột Trợ lý')
         kiem(t.tinh("document.querySelector('[data-o=\"tl-nut\"]').getAttribute('aria-expanded')") == 'true', 'W-164: cột đang rộng')
         kiem((chu_o(t, TL + ' h2') or '').startswith('Trợ lý'), 'W-163: tiêu đề cột')
@@ -416,9 +417,9 @@ def test_W_028_W_163_W_172_W_231_tro_ly(t):
         co_trong(chu_o(t, '[data-o="tl-tt"]') or '', 'claude-1', 'và 1 trợ lý nữa', 'Đang làm “Soạn báo giá”')
         mau(t, "t.ho_so=HO;t.song=0")
         kiem('Trợ lý đã dừng' in (chu_o(t, '[data-o="tl-dung"]') or '') and tim_nut(t, 'Cách bật lại trợ lý', '[data-o="tl-dung"]'), 'khung Trợ lý đã dừng')
-        kiem(t.tinh("document.querySelector('aside.ben [data-dem=\"tro-ly\"]').textContent") == 'đã dừng', 'nhãn đã dừng ở thanh bên')
+        kiem(t.tinh("document.querySelector('[data-dem=\"tro-ly\"]').textContent") == 'đã dừng', 'nhãn đã dừng ở thanh bên')
         mau(t, "t.ho_so=HO;t.tro_ly=false;t.song=0;t.tac_nhan=[]")
-        kiem(not hien(t, '[data-o="tl-dung"]') and t.tinh("document.querySelector('aside.ben [data-dem=\"tro-ly\"]').textContent") == '',
+        kiem(not hien(t, '[data-o="tl-dung"]') and t.tinh("document.querySelector('[data-dem=\"tro-ly\"]').textContent") == '',
              'bàn chưa có trợ lý không báo dừng, không tô đỏ')
         kiem('Máy này chưa có Claude Code.' in (chu_o(t, '[data-o="tl-tt"]') or ''), 'W-231, W-337: chưa có trợ lý')
     finally:
@@ -438,10 +439,12 @@ def test_W_164_W_165_tro_ly_khong_che(t):
                     "(document.querySelector('%s'))" % (TL, TL, b)), 'nút thu/mở trỏ vào cột Trợ lý (aria-controls)')
         kiem(t.tinh("document.querySelector('%s').getAttribute('aria-expanded')" % b) == 'false' and not hien(t, TL), 'trạng thái nghỉ: cột thu gọn')
         kiem(thay(t, b), 'nút tròn mở rộng bấm được ở trạng thái nghỉ')
-        for c in CHE:
+        for c in CHE:                   # lượt 3 mục 2: File của tôi, Chờ gửi nằm dưới nếp gấp ở 1366x768; cuộn tới rồi mới xét bị che
+            t.tinh("(function(e){if(e)e.scrollIntoView({block:'center'})})(document.querySelector(%s))" % json.dumps(c))
             kiem(thay(t, c), 'trạng thái nghỉ: %s bị che hay không thấy' % c)
         kiem(mo_tl(t) == 'true' and hien(t, TL), 'W-164: bấm nút tròn mở rộng cột')
         for c in CHE[:2]:
+            t.tinh("(function(e){if(e)e.scrollIntoView({block:'center'})})(document.querySelector(%s))" % json.dumps(c))
             kiem(thay(t, c), 'cột rộng: %s bị che' % c)
         kiem(t.tinh("(function(a,g){var x=a.getBoundingClientRect(),y=g.getBoundingClientRect();return x.left>=y.right-1})"
                     "(document.querySelector('aside.tl'),document.querySelector('main.giua'))"), 'cột Trợ lý nằm cạnh phần giữa, không đè lên')
@@ -525,15 +528,9 @@ def test_W_297_W_310_W_312_gap_chuyen(t):
 
 
 # ---------------- bảng tên người dùng (M01) ----------------
-def tuong_phan(t, chon):
-    return t.tinh("""(function(e){if(!e)return 0;function l(c){var m=c.match(/[\\d.]+/g).map(Number).slice(0,3).map(function(v){v/=255;return v<=0.04045?v/12.92:Math.pow((v+0.055)/1.055,2.4)});
-      return 0.2126*m[0]+0.7152*m[1]+0.0722*m[2]}function nen(x){while(x){var b=getComputedStyle(x).backgroundColor;if(b&&!/rgba\\(.*,\\s*0\\)$/.test(b)&&b!=='transparent')return b;x=x.parentElement}return 'rgb(255,255,255)'}
-      var a=l(getComputedStyle(e).color),b=l(nen(e));return (Math.max(a,b)+0.05)/(Math.min(a,b)+0.05)})(document.querySelector(%s))""" % json.dumps(chon))
-
-
-def test_W_024_W_029_W_035_W_192_nguoi_dung(t):
+def test_W_024_W_029_W_035_nguoi_dung(t):
     """Bấm tên người dùng mở bảng có Máy này, Đăng xuất, Thoát Bàn Việc, mỗi mục một dòng giải thích (FR-025); nhóm "Công cụ khác" ở thanh bên
-    thay menu Thêm; đổi nền tối đạt tương phản (FR-046)."""
+    thay menu Thêm; không còn nút đổi nền (W-192 gỡ)."""
     n = '[data-o="nut-nguoi"]'
     try:
         mau(t, "t.nguoi_dung='Nguyễn Thị Mẫu'", "{'/api/dung':{ok:true},'/api/dang-xuat':{ok:true}}")
@@ -558,25 +555,19 @@ def test_W_024_W_029_W_035_W_192_nguoi_dung(t):
         t.tinh("document.querySelector('%s').click()" % n)
         t.tinh("document.querySelector('main.giua').dispatchEvent(new MouseEvent('click',{bubbles:true}))")
         kiem(t.tinh("document.querySelector('%s').getAttribute('aria-expanded')" % n) == 'false', 'bấm ra ngoài đóng bảng tên')
-        kiem(t.tinh("[].map.call(document.querySelectorAll('aside.ben nav h2'),function(h){return h.textContent}).join('|')") == 'Công cụ khác',
+        kiem(t.tinh("[].map.call(document.querySelectorAll('[data-o=\"moi-man\"] h2'),function(h){return h.textContent}).join('|')") == 'Công cụ khác',
              'W-030: "Những thứ dùng thưa hơn" đổi thành "Công cụ khác"')
         for den, ten in (('de-file', 'Để file ở đâu'), ('kho', 'Tìm trong kho công ty'), ('gui', 'Gửi file lên máy chủ'), ('xoa', 'File đã xoá'), ('may-nay', 'Máy này')):
-            bam(t, ten, 'aside.ben nav', dung=False)
+            t.tinh("(function(b){if(b.getAttribute('aria-expanded')!=='true')b.click()})(document.querySelector('[data-o=\"nut-nguoi\"]'))")
+            bam(t, ten, '[data-o="bang-nguoi"]', dung=False)
             kiem(t.tinh("location.hash") == '#man=' + den, 'W-031 đến W-035: %s mở %s' % (ten, den))
         t.man('hom-nay')
         t.tinh("document.querySelector('%s').click()" % n)
-        bam(t, 'Đổi sang nền tối', '[data-o="bang-nguoi"]')
-        kiem(t.tinh("document.documentElement.dataset.nen") == 'toi', 'W-192: đổi sang nền tối')
-        cho(t, 150)
-        for c in ('body', 'aside.ben nav a', '.loi-chao', n, '[data-o="bang-nguoi"] small'):
-            r = tuong_phan(t, c)
-            kiem(r and r >= 4.5, 'FR-046: nền tối, %s tương phản %.2f < 4,5' % (c, r or 0))
-        kiem(tim_nut(t, 'Đổi sang nền sáng', '[data-o="bang-nguoi"]'), 'W-192: nút đổi lại nền sáng')
-        bam(t, 'Đổi sang nền sáng', '[data-o="bang-nguoi"]')
-        kiem(t.tinh("document.documentElement.dataset.nen") is None, 'W-192: về nền sáng')
+        # W-192 gỡ: DNA lượt 1 bỏ cặp sáng/tối (lệnh 38c), trang chỉ một nền; nút đổi nền không đổi màu gì nên không còn ở menu (review B24-DNA 2)
+        kiem(not tim_nut(t, 'Đổi sang nền tối', '[data-o="bang-nguoi"]') and not t.tinh("!!document.querySelector('[data-lam=\"nd-nen\"]')"),
+             'W-192 gỡ: menu tài khoản còn nút đổi nền chết')
     finally:
-        t.tinh("delete document.documentElement.dataset.nen;try{localStorage.removeItem('bls-nen')}catch(e){};"
-               "var b=document.querySelector('[data-o=\"nut-nguoi\"]');if(b&&b.getAttribute('aria-expanded')==='true')b.click()")
+        t.tinh("var b=document.querySelector('[data-o=\"nut-nguoi\"]');if(b&&b.getAttribute('aria-expanded')==='true')b.click()")
         bo(t)
 
 
@@ -653,8 +644,8 @@ _DK = (
     ('W-231', test_W_028_W_163_W_172_W_231_tro_ly), ('W-164..W-165', test_W_164_W_165_tro_ly_khong_che),
     ('W-025', test_W_025_W_173_chuong), ('W-173', test_W_025_W_173_chuong),
     ('W-297..W-310', test_W_297_W_310_W_312_gap_chuyen), ('W-312', test_W_297_W_310_W_312_gap_chuyen),
-    ('W-024', test_W_024_W_029_W_035_W_192_nguoi_dung), ('W-029..W-035', test_W_024_W_029_W_035_W_192_nguoi_dung),
-    ('W-192', test_W_024_W_029_W_035_W_192_nguoi_dung),
+    ('W-024', test_W_024_W_029_W_035_nguoi_dung), ('W-029..W-035', test_W_024_W_029_W_035_nguoi_dung),
+    ('W-192', test_W_024_W_029_W_035_nguoi_dung),   # W-192 gỡ: ca kiểm menu không còn nút đổi nền
     ('W-338..W-339', test_W_338_W_339_claude),
 )
 

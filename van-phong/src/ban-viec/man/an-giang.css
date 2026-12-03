@@ -9,7 +9,7 @@
 .ag-dx ol{padding:0;list-style:none;display:grid;gap:var(--k2)}
 .ag-dx-n{width:100%;text-align:left;padding:var(--k2) var(--k3);border-radius:var(--bo);border:1px solid var(--dna-vien2);background:var(--dna-the);color:var(--dna-chu)}
 .ag-dx-n[aria-pressed="true"]{border-color:var(--dna-chu)}
-.ag-dx-x{font-size:13px;margin-top:2px}
+.ag-dx-x{font-size:15px;margin-top:2px}
 .ag-than{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:var(--k4);align-items:start}
 @media (max-width:900px){.ag-than{grid-template-columns:1fr}}
 .ag-bd{position:relative;margin:0;border-radius:var(--bo);border:1px solid var(--dna-vien);background:var(--dna-nen2);overflow:hidden}
@@ -20,12 +20,12 @@
 .ag-rg circle{fill:var(--dna-loi)}.ag-rg text{fill:var(--dna-chu);font-size:28px}
 .ag-zoom{position:absolute;top:var(--k2);right:var(--k2);display:grid;gap:4px}
 .ag-nhan-lop{position:absolute;inset:0;pointer-events:none;overflow:hidden}
-.ag-nhan{position:absolute;left:0;top:0;display:grid;padding:2px 6px;border-radius:var(--bo-nho);background:var(--dna-the);border:1px solid var(--dna-vien2);font-size:11px;line-height:1.25;white-space:nowrap}
+.ag-nhan{position:absolute;left:0;top:0;display:grid;padding:2px 6px;border-radius:var(--bo-nho);background:var(--dna-the);border:1px solid var(--dna-vien2);font-size:14px;line-height:1.25;white-space:nowrap}
 .ag-nhan small{color:var(--dna-chu2)}
 .ag-nhan.chon{border-color:var(--dna-chu)}
-.ag-osm{position:absolute;left:var(--k2);top:var(--k2);padding:0 4px;border-radius:var(--bo-nho);background:var(--dna-the);font-size:11px}
-.ag-osm a{color:var(--dna-chu)}
-.ag-chu{display:flex;gap:var(--k3);padding:var(--k2) var(--k3);font-size:12px;color:var(--dna-chu2)}
+.ag-osm{position:absolute;left:var(--k2);top:var(--k2);padding:0 4px;border-radius:var(--bo-nho);background:var(--dna-the);font-size:14px;color:var(--dna-chu2)}
+.ag-osm a{color:var(--dna-chu2)}
+.ag-chu{display:flex;gap:var(--k3);padding:var(--k2) var(--k3);font-size:14px;color:var(--dna-chu2)}
 .ag-chu span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px;background:var(--dna-mo)}
 .ag-chu .gui::before{background:var(--dna-p6)}.ag-chu .chot::before{background:var(--dna-ok)}
 .ag-ben{display:grid;gap:var(--k3)}
@@ -40,9 +40,10 @@
 .ag-pl{font-size:14px}.ag-em{display:flex;flex-wrap:wrap;gap:var(--k2);align-items:center;overflow-wrap:anywhere}
 .ag-em .thieu{color:var(--dna-cho)}
 .ag-hop,.ag-ngay,.ag-nut{flex-wrap:wrap;gap:var(--k3);align-items:end}
-.ag-o{display:grid;gap:4px;font-size:13px;color:var(--dna-chu2)}.ag-o .o{width:100%}
+.ag-o{display:grid;gap:4px;font-size:14px;color:var(--dna-chu2)}.ag-o .o{width:100%}
 .ag-ls{margin-top:var(--k4)}
 .ag-ls summary{cursor:pointer;font-weight:600}
 .ag-ls ol{padding:0;list-style:none}
 .ag-ls li{padding:6px 0;border-top:1px solid var(--dna-vien);font-size:14px;overflow-wrap:anywhere}
 .ag .lnk{min-height:0;padding:0;border:0;background:none;color:var(--dna-chu);text-decoration:underline;font-weight:400}
+[data-man="an-giang"] .nhan{font-size:15px;line-height:20px}

@@ -1,4 +1,4 @@
-# goc 19a037d5b346e6029b627d14bb682d285934f0bf
+# goc 2f96d5638569c133b7402c60a7fccc4a90548632
 id	loai	man	pr	fr	ca	can_cu
 W-001	man-moi	M25	B24-7	FR-005,FR-006,FR-016	(tasks)	-
 W-002	a	-	B24-7	FR-005,FR-006	-	đường về giao diện cũ (phiếu BỔ SUNG mục 3); gỡ ở B24-7
@@ -23,18 +23,18 @@ W-020	man-moi	M01	B24-1b	FR-022	test_W_019_W_023_khung_va_tieu_de	-
 W-021	c	M25	B24-7	FR-005,FR-006	(tasks)	FR-006 (vẫn giao diện mới, phần Drive báo rõ)
 W-022	man-moi	M01	B24-1b	-	test_W_019_W_023_khung_va_tieu_de	-
 W-023	man-moi	M01	B24-1b	-	test_W_019_W_023_khung_va_tieu_de	-
-W-024	man-moi	M01	B24-4	FR-025	test_W_024_W_029_W_035_W_192_nguoi_dung	-
+W-024	man-moi	M01	B24-4	FR-025	test_W_024_W_029_W_035_nguoi_dung	-
 W-025	man-moi	M15	B24-4	FR-026	test_W_025_W_173_chuong	-
 W-026	man-moi	M01	B24-1b	-	test_W_026_W_027_thanh_ben_hom_nay_ho_so	-
 W-027	man-moi	M01	B24-1b	-	test_W_026_W_027_thanh_ben_hom_nay_ho_so	-
 W-028	man-moi	M14	B24-4	FR-016	test_W_028_W_163_W_172_W_231_tro_ly	-
-W-029	man-moi	M01	B24-4	FR-025	test_W_024_W_029_W_035_W_192_nguoi_dung	-
-W-030	man-moi	M01	B24-4	FR-025	test_W_024_W_029_W_035_W_192_nguoi_dung	-
-W-031	man-moi	M01	B24-4	-	test_W_024_W_029_W_035_W_192_nguoi_dung	-
-W-032	man-moi	M01	B24-4	-	test_W_024_W_029_W_035_W_192_nguoi_dung	-
-W-033	man-moi	M01	B24-4	-	test_W_024_W_029_W_035_W_192_nguoi_dung	-
-W-034	man-moi	M01	B24-4	-	test_W_024_W_029_W_035_W_192_nguoi_dung	-
-W-035	man-moi	M01	B24-4	FR-025	test_W_024_W_029_W_035_W_192_nguoi_dung	-
+W-029	man-moi	M01	B24-4	FR-025	test_W_024_W_029_W_035_nguoi_dung	-
+W-030	man-moi	M01	B24-4	FR-025	test_W_024_W_029_W_035_nguoi_dung	-
+W-031	man-moi	M01	B24-4	-	test_W_024_W_029_W_035_nguoi_dung	-
+W-032	man-moi	M01	B24-4	-	test_W_024_W_029_W_035_nguoi_dung	-
+W-033	man-moi	M01	B24-4	-	test_W_024_W_029_W_035_nguoi_dung	-
+W-034	man-moi	M01	B24-4	-	test_W_024_W_029_W_035_nguoi_dung	-
+W-035	man-moi	M01	B24-4	FR-025	test_W_024_W_029_W_035_nguoi_dung	-
 W-036	man-moi	M01	B24-1b	FR-004	test_W_036_W_040_chan_thanh_ben	-
 W-037	man-moi	M01	B24-1b	-	test_W_037_W_186_khong_tra_loi	-
 W-038	man-moi	M01	B24-1b	-	test_W_036_W_040_chan_thanh_ben	-
@@ -191,7 +191,7 @@ W-188	man-moi	M01	B24-1b	-	test_W_187_W_191_khung_cu_doi_moi	-
 W-189	e	-	-	-	-	nút "Thu gọn thanh bên" bị ẩn và không có trình nghe trên Bàn Việc. Ẩn: `.gon-nut{display:none}` ngoài lớp `tc` (`van-phong/src/css/tc-khung.css:5`); lớp `tc` chỉ có khi `HQ=ANH&&!tramOn` (`van-phong/src/js/trang.js:138-139`), nên Bàn Việc không có. Trình nghe bấm chỉ gắn trong `khungMoi()` (`trang.js:141-147`), mà `khungMoi()` chỉ gọi khi `TC` đúng (`trang.js:139`)
 W-190	man-moi	M01	B24-1b	-	test_W_187_W_191_khung_cu_doi_moi	-
 W-191	man-moi	M01	B24-1b	-	test_W_187_W_191_khung_cu_doi_moi	-
-W-192	man-moi	M01	B24-4	-	test_W_024_W_029_W_035_W_192_nguoi_dung	-
+W-192	a	-	B24-4	-	test_W_024_W_029_W_035_nguoi_dung	DNA lượt 1 bỏ cặp sáng/tối, lệnh 38c (Bàn Việc chỉ một nền theo `van-phong/src/css/dna.css`; nút đổi nền ở menu tài khoản không đổi màu gì nên gỡ, review B24-DNA 2 mục 9); ID không tái dùng
 W-193	man-moi	M12	B24-3	-	test_W_193_khong_bang_lenh	-
 W-194	man-moi	M01	B24-1b	-	test_W_194_W_198_thanh_ben_ban_ke_toan	-
 W-195	man-moi	M01	B24-1b	-	test_W_194_W_198_thanh_ben_ban_ke_toan	-

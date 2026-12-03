@@ -21,7 +21,7 @@ import re
 
 from khung import *  # noqa: F401,F403
 import khung as K
-from test_b24_man_khung import kiem, chu, hien
+from test_b24_man_khung import kiem, chu, hien, hen_chay, hen_giu, hen_tra
 from test_b24_man_hang_ngay import dat, bo, chu_o, man_chu, goi, co_trong, bao
 from test_b24_man_may_tro_ly import bam, cho
 
@@ -154,7 +154,7 @@ def test_W_014_hoi_ke_toan_dung_luc(t):
         kiem(n == 0, 'bàn không có quyền ke-toan vẫn hỏi /api/ke-toan %d lần' % n)
         mo(t, 'hom-nay')
         mau(t, KE_TOAN, GIA_KT)                             # quyền đổi: hỏi một lần (cả màn Hôm nay hỏi số của nó), số W-197 lên thanh bên
-        doi(t, "document.querySelector('aside.ben [data-dem=\"viec-ban\"]').textContent==='2'", loi='W-197: số trên Việc của bàn sau khi quyền đổi')
+        doi(t, "document.querySelector('[data-dem=\"viec-ban\"]').textContent==='2'", loi='W-197: số trên Việc của bàn sau khi quyền đổi')
         t.tinh("window.__goi=[]")
         for i in range(4):
             t.tinh(nhip % (20 + i))
@@ -240,7 +240,7 @@ def test_W_015_W_244_W_247_chia_se(t):
     D = '[data-o="ctm-ds"]'
     try:
         mau(t, CHUNG + "t.chung={so_muc:2,so_tep:5};", "'/api/thu-muc-chung':CTM,'/api/lay-chung':{ok:true,ma:'c1'},'/api/tra-chung':{tt:'da-giao',file:'Tai-lieu-nhan/Anh.jpg'}")
-        kiem(hien(t, 'aside.ben a[data-den="chia-se"]'), 'W-244: mục Thư mục được chia sẻ ở thanh bên khi có mục chia sẻ')
+        kiem(not t.tinh("document.querySelector('[data-o=\"moi-man\"] a[data-den=\"chia-se\"]').hidden"), 'W-244: mục Thư mục được chia sẻ (Ctrl K, bản đồ) khi có mục chia sẻ')
         mo(t, 'chia-se')
         doi(t, "document.querySelector('[data-o=\"ctm-ds\"] button[data-ctm-di]')", loi='W-015: đọc /api/thu-muc-chung')
         co_trong(man_chu(t, 'chia-se'), 'Thư mục được chia sẻ', '(5 file)', 'máy chủ giữ bản', 'Hop dong', '3 file, máy chủ giữ qua bàn An', 'Le')
@@ -265,7 +265,7 @@ def test_W_015_W_244_W_247_chia_se(t):
         bam(t, 'Excel 1', '[data-man="chia-se"] [aria-label="Loại file"]')
         kiem('BG.xlsx' in chu_o(t, D) and 'Anh.jpg' not in chu_o(t, D), 'W-245: lọc Excel')
         mau(t, CHUNG + "t.chung={so_muc:0,so_tep:0};")
-        doi(t, "!(function(e){return e&&!e.hidden&&e.getClientRects().length})(document.querySelector('aside.ben a[data-den=\"chia-se\"]'))",
+        doi(t, "!(function(e){return e&&!e.hidden&&e.getClientRects().length})(document.querySelector('[data-o=\"moi-man\"] a[data-den=\"chia-se\"]'))",
             loi='W-244: không có mục chia sẻ thì không có mục ở thanh bên')
     finally:
         bo(t)
@@ -277,7 +277,7 @@ def test_W_265_W_268_viec_giao(t):
     """W-265 đến W-268; tên vai theo P18 (vai_ten có dấu, không có thì mã vai như hôm nay); việc không tên ghi "(Việc chưa đặt tên)"."""
     try:
         mau(t, CHUNG + "t.khoa.quyen=[];t.viec=VG;t.tac_nhan=[{ten:'claude-1',vai:'ke-toan',vai_ten:'Kế toán',nguon:'claude',viec:'Đang chờ việc'},"
-                "{ten:'claude-2',vai:'kho',nguon:'claude',viec:'Đang làm: Kiểm kho rất dài '+Array(60).join('chữ ')}];")
+                "{ten:'claude-2',vai:'kho',nguon:'claude',viec:'Đang làm: Kiểm kho rất dài '+Array(160).join('chữ ')}];")
         mo(t, 'viec-giao')
         co_trong(man_chu(t, 'viec-giao'), 'Việc được giao', 'claude-1', 'vai Kế toán', 'claude-2', 'vai kho', 'Đang chờ việc', 'Kiểm kho rất dài')
         duong = chu_o(t, '[data-o="vg-duong"][aria-label="Đường việc"]')
@@ -412,7 +412,7 @@ def test_W_273_W_276_xa(t):
 def test_W_346_duyet_tai_lieu(t):
     try:
         mau(t, CHUNG + "t.duyet=DV;", "'/api/duyet':{ok:true}")
-        kiem(hien(t, 'aside.ben a[data-den="duyet"]'), 'W-346: mục Duyệt tài liệu khi bàn được giao duyệt')
+        kiem(not t.tinh("document.querySelector('[data-o=\"moi-man\"] a[data-den=\"duyet\"]').hidden"), 'W-346: mục Duyệt tài liệu khi bàn được giao duyệt')
         mo(t, 'duyet')
         co_trong(man_chu(t, 'duyet'), 'Duyệt tài liệu', 'Tài liệu các bàn đặt trong ngăn 2_ChoDuyet.', 'Chờ duyệt (2)', 'HD_A.docx', 'bàn An, bản 2',
                  'đã trả lại (Cường)', 'Phiếu vừa gửi', 'Máy chủ đã ghi', 'Máy chủ không nhận', 'Tài liệu đã đổi bản.', 'Ai lấy tài liệu nào', 'Tự động', 'Theo link')
@@ -429,16 +429,18 @@ def test_W_346_duyet_tai_lieu(t):
         kiem('BG_B.xlsx' in chu_o(t, '[data-o="sl-ds"]') and 'HD_A' not in chu_o(t, '[data-o="sl-ds"]'), 'W-346: lọc sổ theo bàn')
         mau(t, CHUNG + "t.duyet=null;")
         co_man(t, 'duyet', 'Bàn này không được giao duyệt tài liệu.')
-        kiem(not hien(t, 'aside.ben a[data-den="duyet"]'), 'W-346: bàn không được giao duyệt thì không có mục')
+        kiem(t.tinh("document.querySelector('[data-o=\"moi-man\"] a[data-den=\"duyet\"]').hidden"), 'W-346: bàn không được giao duyệt thì không có mục')
     finally:
         bo(t)
 
 
 def test_W_350_tu_dang_ky(t):
     """Màn khoá của bàn tự đăng ký chưa có mật khẩu (khoa.tu_dat, B36): ẩn ô mật khẩu, nút Vào gửi /api/dang-nhap không mật khẩu."""
+    # giữ lời hỏi /api/state suốt ca (như W-328): lời hỏi thật rơi giữa lúc vẽ màn khoá giả và lúc bấm Vào là đè màn khoá
     t.tinh(r"""(function(){var s=JSON.parse(JSON.stringify(BV.ui.s));s.tram.khoa={can:true,co_tk:true,tu_dat:true,ten:''};
       window.__fk=window.fetch;window.__goi=[];window.fetch=function(u,o){if(String(u)==='/api/dang-nhap'){window.__goi.push({d:'/api/dang-nhap',b:JSON.parse(o.body)});
-        return Promise.resolve(new Response(JSON.stringify({loi:'thử'})))}return window.__fk.apply(window,arguments)};
+        return Promise.resolve(new Response(JSON.stringify({loi:'thử'})))}
+        if(String(u).split('?')[0]==='/api/state')return new Promise(function(){});return window.__fk.apply(window,arguments)};
       BV.ui.moc.forEach(function(f){f(s)})})()""")
     try:
         cho(t, 30)
@@ -529,14 +531,22 @@ def _keo(t, dx, chon='[data-o="vp-canh"]'):
 
 
 def test_W_199_W_233_W_321_vp_chung(t):
-    """W-199 mục Sơ đồ văn phòng ở thanh bên, tiêu điểm về tiêu đề; W-233 mở từ Hôm nay một cú bấm; W-321 không có phần của trang điều hành."""
+    """W-199 mục Sơ đồ văn phòng ở menu tài khoản, tiêu điểm về tiêu đề; W-233 mở từ Hôm nay một thao tác: Ctrl K, gõ "Sơ đồ", Enter (lệnh anh
+    Cường 07:17: mục ít dùng vào menu tài khoản và Ctrl K); W-321 không có phần của trang điều hành."""
     try:
         mau(t, CHUNG + "VP(s);")
         mo(t, 'hom-nay')
-        a = 'aside.ben a[data-den="van-phong"]'
+        a = '[data-o="moi-man"] a[data-den="van-phong"]'      # lượt 3 mục 6: Sơ đồ văn phòng ở menu tài khoản (mở menu rồi bấm)
+        t.tinh("(function(b){if(b.getAttribute('aria-expanded')!=='true')b.click()})(document.querySelector('[data-o=\"nut-nguoi\"]'))")
         kiem(hien(t, a) and chu_o(t, a) == 'Sơ đồ văn phòng', 'W-199: mục "Sơ đồ văn phòng" ở thanh bên: %r' % chu_o(t, a))
         t.tinh("document.querySelector(%s).click()" % json.dumps(a))
-        doi(t, "location.hash==='#man=van-phong'&&!document.querySelector('[data-man=\"van-phong\"]').hidden", loi='W-233: một cú bấm mở M21')
+        doi(t, "location.hash==='#man=van-phong'&&!document.querySelector('[data-man=\"van-phong\"]').hidden", loi='W-199: mục menu mở M21')
+        mo(t, 'hom-nay')
+        t.tinh("document.dispatchEvent(new KeyboardEvent('keydown',{key:'k',ctrlKey:true,bubbles:true,cancelable:true}))")
+        t.tinh("(function(o){o.value='Sơ đồ';o.dispatchEvent(new Event('input',{bubbles:true}))})(document.querySelector('[data-o=\"o-tim\"]'))")
+        cho(t, 100)
+        t.phim('Enter')
+        doi(t, "location.hash==='#man=van-phong'&&!document.querySelector('[data-man=\"van-phong\"]').hidden", loi='W-233: Ctrl K, "Sơ đồ", Enter mở M21')
         doi(t, "document.activeElement&&document.activeElement.tagName==='H1'&&!!document.activeElement.closest('[data-man=\"van-phong\"]')", loi='W-199: tiêu điểm về tiêu đề')
         m = man_chu(t, 'van-phong')
         for c in ('Tốc độ', 'Giờ trong ngày', 'Thử tình huống', 'Định kỳ', 'AI tài liệu', 'Báo cáo điều hành'):
@@ -665,16 +675,20 @@ def test_W_316_vp_tham_quan(t):
         _vp_mo(t)
         _muc(t, 'ban:Cuc')   # không phải mục đầu: ca trước trên cùng trang có thể để lại mục đầu đang chọn
         c0 = vp(t)['chon']
+        hen_giu(t, 6500)        # hẹn lặp 6,5 giây của Tham quan do ca bấm, không chờ thật
         _bam_vp(t, 'vp-tq')
         b = "document.querySelector('[data-lam=\"vp-tq\"]')"
         kiem(t.tinh(b + ".getAttribute('aria-pressed')") == 'true' and t.tinh(b + ".textContent.trim()") == 'Dừng tham quan' and vp(t)['tham_quan'],
              'W-316 Tham quan bật')
         c1 = vp(t)['chon']
         kiem(c1 and c1 != c0, 'W-316: Tham quan bắt đầu từ mục đầu: %r -> %r' % (c0, c1))
-        doi(t, "window.__bvThu.vp.chon!==%s" % json.dumps(c1), han=7500, loi='W-316: tham quan đổi mục trong 6,5 giây')
+        kiem(hen_chay(t, 6500) == 1, 'W-316: Tham quan không hẹn đổi mục mỗi 6,5 giây')
+        doi(t, "window.__bvThu.vp.chon!==%s" % json.dumps(c1), han=2000, loi='W-316: tham quan đổi mục sau 6,5 giây')
         _bam_vp(t, 'vp-tq')
         kiem(t.tinh(b + ".getAttribute('aria-pressed')") == 'false' and t.tinh(b + ".textContent.trim()") == 'Tham quan' and not vp(t)['tham_quan'], 'W-316 Tham quan dừng')
+        kiem(not t.tinh("(window.__hen||[]).length"), 'W-316: dừng tham quan mà hẹn đổi mục còn chạy')
     finally:
+        hen_tra(t)
         bo(t)
 
 
@@ -683,14 +697,20 @@ def test_W_316_vp_tu_xoay(t):
         _vp_mo(t)
         _cho_yen(t)
         g0 = vp(t)['goc']
+        if t.che_do == 'giam':
+            hen_giu(t, 3000)    # giảm chuyển động: hẹn bước 45 độ mỗi 3 giây do ca bấm, không chờ thật
         _bam_vp(t, 'vp-xoay')
         kiem(t.tinh("document.querySelector('[data-lam=\"vp-xoay\"]').getAttribute('aria-pressed')") == 'true' and vp(t)['tu_xoay'], 'W-316 Tự xoay bật')
-        doi(t, "Math.abs(window.__bvThu.vp.goc-(%r))>0.05" % g0, han=3800 if t.che_do == 'giam' else 2500, loi='W-316: Tự xoay đổi góc theo thời gian')
+        if t.che_do == 'giam':
+            kiem(hen_chay(t, 3000) == 1, 'giảm chuyển động: Tự xoay không hẹn bước mỗi 3 giây')
+        doi(t, "Math.abs(window.__bvThu.vp.goc-(%r))>0.05" % g0, han=2500, loi='W-316: Tự xoay đổi góc theo thời gian')
         if t.che_do == 'giam':
             kiem(abs(abs(vp(t)['goc'] - g0) - 0.7854) < 0.02, 'giảm chuyển động: Tự xoay đổi 45 độ một bước: %r -> %r' % (g0, vp(t)['goc']))
         _bam_vp(t, 'vp-xoay')
         kiem(not vp(t)['tu_xoay'], 'W-316 Tự xoay tắt')
+        kiem(not t.tinh("(window.__hen||[]).length"), 'W-316: tắt Tự xoay mà hẹn bước còn chạy')
     finally:
+        hen_tra(t)
         bo(t)
 
 

@@ -4,6 +4,8 @@
 (function () {
   'use strict';
   var BV = window.BV, el = BV.el;
+  /* M18 có nút trên bản đồ khi bàn có mục được chia sẻ: số là file trong các mục (tram.chung) */
+  BV.khai({ man: 'chia-se', ten: 'Thư mục được chia sẻ', noi: 'ban-do', chi: 'chia-se', dem: function (t) { return { so: (t.chung && t.chung.so_tep) || 0, ds: [] }; } });
   var LOAI = [['', 'Tất cả'], ['w', 'Word'], ['x', 'Excel'], ['p', 'PowerPoint'], ['pdf', 'PDF'], ['a', 'Ảnh'], ['k', 'Khác']];
   var ds = null, khoa = '', lanTai = 0, cho = null, loai = '', xep = 'moi';      // cho: {id, p} thư mục đang mở; null là danh sách các mục
 
@@ -66,7 +68,7 @@
     LOAI.forEach(function (l) {
       if (l[0] && !dem[l[0]]) return;
       var b = BV.nut(l[1] + ' ', 'ctm-loai', { loai: l[0] }, ['nho', 'ctm-chip']);
-      b.appendChild(el('small', null, String(l[0] ? dem[l[0]] : pv.length)));
+      b.appendChild(el('small', 'phu', String(l[0] ? dem[l[0]] : pv.length)));
       b.setAttribute('aria-pressed', String(loai === l[0]));
       loc.appendChild(b);
     });
