@@ -31,10 +31,11 @@ from xml.sax.saxutils import escape
 
 import ghi_an_toan as gat
 
-PHIEN_BAN = 88
+PHIEN_BAN = 89
 # Mỗi bản có gì mới, viết cho người dùng Bàn Việc đọc: màn hình cập nhật bày những dòng này trước khi họ bấm, và nhắc lại một lần sau khi lên bản mới.
 # Thêm bản mới thì thêm một mục ở đây; dong_goi.py chép các mục gần nhất vào phiếu phien-ban.json đi cùng file cài.
 THAY_DOI = {
+    89: ['Bấm Chọn file hay kéo thả file vào bàn: file đi thẳng vào thư mục Drive của bạn trên máy này, không còn báo lỗi.'],
     88: ['Bàn Việc nhận được các bản cập nhật sau này mà không cần cài lại.',
          'Đưa file lên Drive ngay trong Bàn Việc: bấm Chọn file hoặc kéo thả file vào.'],
     87: ['Bàn Việc gọn lại: một màn bày bàn của bạn và những việc cần bạn làm.',
