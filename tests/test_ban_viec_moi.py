@@ -80,11 +80,16 @@ class BanViecMoiMa(unittest.TestCase):
         for t in ('ban-viec.html', 'host-moi.html'):
             with open(os.path.join(HERE, t), encoding='utf-8') as f:
                 self.assertEqual(f.read().count('HM.cd={'), 1, t)
-        c = doc('man', 'chinh.js')
-        self.assertEqual(c.count('requestAnimationFrame('), 2)                     # mở vòng và tự gọi lại: chỉ một vòng
-        self.assertNotIn('setInterval(', c)
-        for x in ('HM.cd.svgNut(', 'HM.cd.gan(', 'HM.cd.tho(', 'HM.cd.veHat(', 'HM.cd.ban(', 'document.hidden'):
-            self.assertIn(x, c, x)
+        ch = doc('man', '_chung.js')                                                # cảnh dùng chung của trang chính và màn Chuẩn bị máy
+        self.assertEqual(ch.count('requestAnimationFrame('), 2)                    # mở vòng và tự gọi lại: chỉ một vòng
+        for x in ('HM.cd.tho(', 'HM.cd.veHat(', 'document.hidden', 'HM.cd.bat()'):
+            self.assertIn(x, ch, x)
+        for t in ('chinh.js', 'cai-dat.js'):
+            c = doc('man', t)
+            for x in ('requestAnimationFrame(', 'setInterval('):
+                self.assertNotIn(x, c, t)
+            for x in ('HM.cd.svgNut(', 'HM.cd.gan(', 'HM.cd.ban(', 'HM.bv.canh('):
+                self.assertIn(x, c, t)
         for t in cac_tep('.js'):
             self.assertNotIn('prefers-reduced-motion', doc(*t.split('/')), t)      # người điều hành chọn: không tắt theo Windows, tắt bằng nút Thêm
         self.assertIn("data-lam=\"hieu-ung\"", doc('vo.js'))
@@ -313,14 +318,15 @@ class BanViecMoiTrinhDuyet(unittest.TestCase):
         chu = self.do('#hm-chinh', 'Chuẩn bị máy')
         self.assertIn(CAU_BLS, chu)
         nut = json.loads(T("JSON.stringify([].map.call(document.querySelectorAll('#hm-chinh button'),function(b){return b.textContent}))"))
-        self.assertEqual(nut, ['Mở Google Drive để đăng nhập', 'Đăng nhập trợ lý', 'Kiểm tra lại'], nut)
+        self.assertEqual(nut, ['Kiểm tra lại', 'Mở Google Drive để đăng nhập', 'Đăng nhập trợ lý'], nut)
+        self.assertEqual(json.loads(T("JSON.stringify([].map.call(document.querySelectorAll('#bd-sao .bd-nut'),function(n){return n.classList.contains('xong')}))")), [False, False])
         self.assertTrue(T("document.getElementById('bv-hoi').hidden&&document.getElementById('bv-them-o').hidden"))
         T("location.hash='#/man/viec'")                                             # đang bị chặn thì không mở được màn nào khác
         self.assertTrue(T("new Promise(function(r){setTimeout(function(){r(document.getElementById('hm-man').hidden)},150)})"))
         self.dat({'lo_drive': dict(DRIVE_SAI, tt='san-sang'), 'claude': TL_CHUA})   # mới xong một bước: vẫn chặn
-        self.assertTrue(T("!!document.querySelector('#hm-chinh .m-cai')"))
+        self.assertEqual(json.loads(T("JSON.stringify([].map.call(document.querySelectorAll('#hm-chinh .m-cai #bd-sao .bd-nut'),function(n){return n.classList.contains('xong')}))")), [True, False])   # vòng Drive đã sáng xanh
         self.dat({'lo_drive': dict(DRIVE_SAI, tt='san-sang'), 'claude': dict(TL_CHUA, buoc='san-sang')})
-        self.cho("document.querySelector('#hm-chinh .m-chinh')&&!document.getElementById('bv-hoi').hidden")
+        self.cho("document.querySelector('#hm-chinh .m-chinh:not(.m-cai)')&&!document.getElementById('bv-hoi').hidden")
 
         self.assertEqual(td.loi, [])
         self.assertEqual(T("HM.loi.length"), 0)
