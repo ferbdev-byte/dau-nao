@@ -140,7 +140,7 @@ class UpDriveLuuGui(unittest.TestCase):
     def test_ten_thiet_bi_windows(self):
         d = tempfile.mkdtemp(dir=TMP)
         self.addCleanup(shutil.rmtree, d, True)
-        for ten in ('CON', 'aux.txt', 'NUL .pdf', 'com9', 'Lpt1.docx'):
+        for ten in ('CON', 'aux.txt', 'NUL .pdf', 'com9', 'Lpt1.docx', 'COM¹.txt', 'lpt³'):
             with self.assertRaises(ValueError):
                 giao_dien.luu_gui(d, ten, io.BytesIO(b'abc').read, 3, con='')
         self.assertEqual(giao_dien.luu_gui(d, 'CONG van.pdf', io.BytesIO(b'abc').read, 3, con=''), 'CONG van.pdf')
