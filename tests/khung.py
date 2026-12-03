@@ -337,11 +337,13 @@ def ban_viec_thu(tc, bo='du-man', dang_nhap=True, trang=True):
         web = _WEB_THU.get('web')
         if not web:     # một thư mục trang thử cho cả tiến trình (không ca nào ghi vào): mỗi ca chép mới thì lần đọc đầu tệp mới chậm chừng nửa giây trên Windows
             web = _WEB_THU['web'] = tempfile.mkdtemp(dir=TMP)
-            for t in ('index.html', 'ban-viec.html', 'ban-viec-b24.html'):
+            for t in ('index.html', 'ban-viec.html', 'ban-viec-b24.html'):     # index.html chép theo để bài thấy nó không bao giờ được phục vụ
+                if not os.path.isfile(os.path.join(HERE, t)):
+                    continue
                 with open(os.path.join(HERE, t), encoding='utf-8') as f:
                     s = f.read()
                 with open(os.path.join(web, t), 'w', encoding='utf-8', newline='\n') as f:
-                    f.write(trang_thu(s) if t == 'ban-viec-b24.html' else s)
+                    f.write(s if t == 'index.html' else trang_thu(s))
             os.makedirs(os.path.join(web, 'vendor'))
             for t in ('three.min.js', 'OrbitControls.js', 'an-giang.json'):
                 shutil.copyfile(os.path.join(HERE, 'vendor', t), os.path.join(web, 'vendor', t))
