@@ -4,7 +4,8 @@ Làm một lần trên **máy làm việc (Windows)** của bạn. Không cần 
 
 ## 1. Tải tệp cài
 
-1. Bấm link tải người điều hành gửi bạn (dạng `https://drive.google.com/uc?export=download&id=...`). Chỉ dùng đúng link đó.
+1. Ở máy đang nối mạng của công ty, bấm link tải người điều hành gửi bạn (dạng `https://<tên máy chủ>:8770/tai-ban-viec`). Chỉ dùng đúng link đó. Ở ngoài công ty link không mở được.
+   Trình duyệt báo *"Kết nối không riêng tư"* (chứng chỉ do máy chủ công ty tự ký) thì bấm **Nâng cao** (**Advanced**) → **Tiếp tục** (**Proceed**).
 2. Tệp **`Cai-Ban-Viec.exe`** (hay `Cai-Ban-Viec-thu.exe` nếu bàn bạn được chọn thử bản mới) về thư mục **Tải về / Downloads**.
    Trình duyệt báo *"tệp này không thường được tải xuống"* thì bấm vào dòng tải xuống → **Giữ lại** (**Keep**).
 
@@ -37,7 +38,8 @@ Chụp màn hình chỗ báo lỗi, gửi người điều hành kèm bạn đan
 
 *Dành cho người điều hành.* Link nằm ở app Host, màn **Máy chủ**, thẻ **Link tải Bàn Việc** (bấm chuột phải vào link để chép):
 
-- **Link bản cho mọi bàn** (`Tai-Ban-Viec/Cai-Ban-Viec.exe` trên Drive): gửi mọi người. Mỗi lần máy chủ mở một bản cho mọi bàn, nó chép tệp cài mới đè lên cùng tệp, kiểm SHA-256 khớp rồi mới hiện link; link không đổi. Trên máy host: `http://localhost:8765/tai-ban-viec`.
-- **Link bản đang thử** (`Tai-Ban-Viec/Cai-Ban-Viec-thu.exe`): chỉ hiện khi có lượt thử, ghi rõ bàn thử. **Chỉ gửi cho bàn thử đó.** Hết lượt thử (đã mở cho mọi bàn, hay thôi bản đó) thì link ẩn. Trên máy host: `http://localhost:8765/tai-ban-viec-thu`.
+- Link tải thẳng từ máy chủ qua kênh bàn (cổng 8770, chỉ máy trong mạng nội bộ), không qua Google Drive: máy chủ không đặt tệp nào lên Drive (B51). Kênh bàn phải đang bật (`"kenh_ban": "1"` trong `cau-hinh.json`, mở tường lửa bằng `cong-cu\mo-cong-ban.ps1`); tắt thì thẻ báo "kênh bàn đang tắt".
+- **Link bản cho mọi bàn** (`https://<tên máy chủ>:8770/tai-ban-viec`): gửi mọi người. Máy chủ chỉ trả tệp cài khi tệp khớp sổ và mang bản đang phát cho mọi bàn; link không đổi khi có bản mới. Thẻ hiện mã SHA-256 tệp cài để đối chiếu nếu cần.
+- **Link bản đang thử** (`https://<tên máy chủ>:8770/tai-ban-viec-thu`): chỉ hiện khi có lượt thử, ghi rõ bàn thử. **Chỉ gửi cho bàn thử đó.** Hết lượt thử (đã mở cho mọi bàn, hay thôi bản đó) thì link trả 404.
 - Mở bản đang thử cho mọi bàn: phòng **Phát hành thử**, lệnh **Mở cho mọi bàn ngay**. Máy chủ chỉ tự mở sau 24 giờ ổn khi bàn thử báo được tình trạng về máy chủ (qua kênh mạng nội bộ); chưa có kênh thì người điều hành thử trên bàn thử rồi tự bấm. Việc mở không cần đồng bộ: máy chủ đặt bản vào chỗ phát hành và làm lại tệp cài cho link bản mọi bàn.
 - Link chỉ dùng cài **lần đầu**. Về sau Bàn Việc lên bản mới qua kênh của máy chủ trong mạng nội bộ; Bàn Việc báo **"Có bản Bàn Việc mới"** thì người dùng bấm **Cập nhật**.
