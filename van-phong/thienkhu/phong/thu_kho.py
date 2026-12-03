@@ -349,6 +349,7 @@ def _tt_ung_dung(kq):
 class ThuKho(Phong):
     ma, ten, mau, nhip, co_san = 'backup', 'Sao Lưu', '#e3a008', 3, True
     vai_tro = 'Phòng Sao Lưu: chép kho ra Google Drive (mã hoá) và ổ ngoài'
+    icon = 'sao_luu'
     HAN_DANG_NHAP = 300      # giây chờ người điều hành đăng nhập Google trong trình duyệt
     HAN_CHEP = 6 * 3600      # một lượt chép quá sáu giờ thì dừng
     HAN_KIEM = 3600          # lệnh kiểm toàn bộ khi thử khôi phục

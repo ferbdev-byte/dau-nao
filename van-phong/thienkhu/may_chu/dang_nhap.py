@@ -13,7 +13,7 @@ from thienkhu import khoa_trang  # noqa: E402
 
 TRANG_KHOA = os.path.join(CONF_DIR, 'trang.khoa')   # {"v","kieu","vong","muoi","bam","bi_mat","luc"}: không có mật khẩu; ngoài kho, ngoài git
 MAY_KHOA = os.path.join(CONF_DIR, 'may.khoa')       # {"v","khoa"}: khoá máy cho cửa MCP trên máy host; ngoài kho, ngoài git
-TRANG_CAN_PHIEN = ('/', '/index.html', '/thu-3d')   # trang điều hành; thư viện vẽ và trang đăng nhập thì mở
+TRANG_CAN_PHIEN = ('/', '/index.html', '/thu-3d', '/host-moi')   # trang điều hành; thư viện vẽ và trang đăng nhập thì mở
 LENH_CAN_PHIEN = ('/api/act', '/api/ask', '/api/skill', '/api/tai-lieu')
 DUONG_DN = ('/api/dang-nhap', '/api/dat-mat-khau', '/api/dang-xuat')
 DN = {'sai': 0, 'den': 0.0, 'huy': {}}               # sai liền mấy lần, khoá đăng nhập tới lúc nào, phiên đã đăng xuất (mã ngẫu nhiên → lúc bỏ khỏi sổ)

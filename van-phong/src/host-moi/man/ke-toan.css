@@ -1,0 +1,11 @@
+/* màn Kế toán và ngân hàng (B38-3 nhóm B) */
+.m-ke-toan{display:flex;flex-direction:column;gap:var(--dna-k3);max-width:980px}
+.m-ke-toan>.hm-mo{margin:0}
+.m-ke-toan .kt-ds{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:var(--dna-k3)}
+.m-ke-toan .kt-the{border-left:3px solid var(--mau,var(--dna-vien2))}
+.m-ke-toan .kt-chu{display:flex;align-items:center;gap:8px;margin:0;font-size:14px;color:var(--dna-chu)}
+.m-ke-toan .hm-mo{margin:0}
+.m-ke-toan .kt-nut{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 0}
+.m-ke-toan .kt-hoi{display:flex;flex-direction:column;gap:10px;max-width:520px}
+.m-ke-toan .kt-kq{margin:0;min-height:1.4em;font-size:13px;color:var(--dna-chu2)}
+.m-ke-toan .kt-kq.loi{color:var(--dna-loi)}
