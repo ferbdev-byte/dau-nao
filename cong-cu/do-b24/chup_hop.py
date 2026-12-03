@@ -125,16 +125,17 @@ def st_gia(duong, *a, **k):
 
 for ten, ham in (('ma_may_chu', lambda: 'MAYCHU1'), ('st_cho_thu_muc_moi', lambda: None), ('st_may_nay', st_gia),
                  ('thu_muc_syncthing', lambda: ([], '')), ('dat_ten_may', lambda g_: False)):
-    assert hasattr(kd, ten), ten
-    setattr(kd, ten, ham)
+    if hasattr(kd, ten):           # B43 bỏ Syncthing: bản sau không còn các hàm này, cũng không còn hai hộp nối máy và chờ đồng bộ
+        setattr(kd, ten, ham)
 
 CA = [('bao', lambda: kd.bao('Không tìm thấy thư mục làm việc nào đang đồng bộ về máy chủ.\n\nNếu máy đã đồng bộ, chọn thư mục làm việc ở cửa sổ '
                              'tiếp theo. Nếu chưa, bấm đúp tệp cài Bàn Việc người điều hành gửi: nó cài sẵn mọi thứ.')),
       ('hoi', lambda: kd.hoi_co('Cho Bàn Việc tự chạy mỗi khi bật máy?\n\nNên chọn Có: như vậy việc người điều hành giao luôn có người nhận.')),
       ('chon', lambda: kd.chon_mot('Máy này đồng bộ nhiều thư mục. Chọn thư mục làm việc của bạn:',
                                    ['C:\\Users\\Mau\\Kho-Mau', 'D:\\Dong-bo\\Kho-Mau-2'], 'C:\\Users\\Mau\\Kho-Mau')),
-      ('noi-may', kd.xin_noi),
-      ('cho', lambda: (CHE.update(cho=True), kd.cho_dong_bo()))]
+      ('noi-may', getattr(kd, 'xin_noi', None)),
+      ('cho', (lambda: (CHE.update(cho=True), kd.cho_dong_bo())) if hasattr(kd, 'cho_dong_bo') else None)]
+CA = [(loai, goi) for loai, goi in CA if goi]
 
 os.makedirs(RA, exist_ok=True)
 kq = {}

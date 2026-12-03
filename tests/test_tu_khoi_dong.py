@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
 """Trung tâm tự chạy cùng Windows không cần đăng nhập (cong-cu/tu-khoi-dong.py): tác vụ khởi động cùng Windows và lặp mỗi 5 phút, quyền thường,
 không chạy chồng, không giới hạn giờ chạy; mật khẩu Windows chỉ do schtasks hỏi trong cửa sổ, không nằm trong tệp hay dòng lệnh; mỗi lần chạy
-bật Syncthing khi chưa chạy rồi chạy lính canh. Máy chủ chạy nền (phiên 0) thì nút mở thư mục báo đường dẫn thay vì mở cửa sổ không ai thấy.
-Không đăng ký tác vụ thật, không bật Syncthing thật.
+chạy lính canh (B43: không bật Syncthing nữa). Máy chủ chạy nền (phiên 0) thì nút mở thư mục báo đường dẫn thay vì mở cửa sổ không ai thấy.
+Không đăng ký tác vụ thật.
 Chạy riêng: python van-phong/test_server.py test_tu_khoi_dong"""
 import xml.etree.ElementTree as ET
 
@@ -52,15 +52,13 @@ class TuKhoiDong(unittest.TestCase):
         self.assertNotIn('/RL', l)                              # mức quyền lấy từ định nghĩa: LeastPrivilege
         self.assertEqual(l[l.index('/TN') + 1], 'Bao Long\\Trung tam')
 
-    def test_moi_lan_chay_bat_syncthing_khi_chua_chay_roi_chay_linh_canh(self):
-        cu = (tkd.stctl, os.getcwd())
-        self.addCleanup(lambda: (setattr(tkd, 'stctl', cu[0]), os.chdir(cu[1])))
-        for co_st, dang_chay, mong in (('X:\\stctl.exe', False, [['X:\\stctl.exe', '--start']]), ('X:\\stctl.exe', True, []), ('', False, [])):
-            bat, canh = [], []
-            tkd.stctl = lambda: co_st
-            tkd.chay(bat=lambda l, **kw: bat.append(l), co=lambda: dang_chay, canh_gac=lambda: canh.append(os.getcwd()))
-            self.assertEqual(bat, mong)
-            self.assertEqual(canh, [os.path.dirname(tkd.CANH_GAC)])      # lính canh luôn chạy, trong thư mục van-phong
+    def test_moi_lan_chay_chay_linh_canh(self):
+        cu = os.getcwd()
+        self.addCleanup(os.chdir, cu)
+        canh = []
+        tkd.chay(canh_gac=lambda: canh.append(os.getcwd()))
+        self.assertEqual(canh, [os.path.dirname(tkd.CANH_GAC)])      # lính canh luôn chạy, trong thư mục van-phong
+        self.assertFalse(hasattr(tkd, 'stctl'))                       # B43: tác vụ không bật Syncthing
 
 
 class MoThuMucKhiChayNen(unittest.TestCase):

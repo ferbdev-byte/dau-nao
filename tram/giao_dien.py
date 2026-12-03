@@ -45,6 +45,10 @@ KHONG_KT = {'loi': 'Việc này chỉ dành cho tài khoản kế toán.'}
 CHUA_VAO = {'loi': 'Chưa đăng nhập. Mở lại cửa sổ Bàn Việc rồi gõ mật khẩu.', 'khoa': True}
 GUI_LEN = 'Gui-len'                       # file người dùng thả vào Bàn Việc nằm ở đây, trong thư mục làm việc
 GUI_TOI_DA = 300 * 1024 * 1024
+# B43 (luật của chủ): chỉ người dùng tự đẩy file lên Drive; hệ thống không tự lấy file nào. Các đường đưa file qua hộp thư đã bỏ.
+DA_BO_GUI_FILE = ('/api/gui', '/api/ke-toan/gui', '/api/hop-gui', '/api/drive', '/api/xin', '/api/lay-chung', '/api/lay-lai')
+KHONG_LAY_FILE = {'loi': 'Hệ thống không tự lấy file của bạn. Bấm Mở Drive rồi tự đưa file lên thư mục Drive của bạn.', 'mo_drive': True}
+URL_DRIVE = 'https://drive.google.com/drive/my-drive'
 NHAT = collections.deque(maxlen=120)      # nhật ký của Bàn Việc: (giờ, ai, lời)
 VIEC = {}                                 # tác nhân -> lời gần nhất
 DA_KE = set()                             # file máy chủ vừa lấy lại đã ghi vào nhật ký
@@ -215,7 +219,7 @@ def _claude(tk):
 
 # Lệnh POST vẫn qua khi đang ở màn chờ cài hay màn Đăng nhập Claude (Q3: thẻ Chuẩn bị máy làm việc và Google Drive)
 MIEN_CHAN = ('/api/claude', '/api/cap-nhat', '/api/dang-nhap', '/api/doi-mat-khau', '/api/dang-xuat', '/api/dung', '/api/da-hieu',
-             '/api/lo-drive', '/api/drive')
+             '/api/lo-drive', '/api/drive', '/api/mo-drive')
 
 
 def _dang_chan():
@@ -632,6 +636,12 @@ class H(http.server.BaseHTTPRequestHandler):
         if self.path not in MIEN_CHAN and _dang_chan():
             self._bo_than()                                # công ty đã cấp Claude mà bàn chưa đăng nhập (hay đang cài lần đầu): chốt sau màn chặn
             return self._json(423, {'loi': lo_claude.CAU['can-dang-nhap'], 'dang_nhap_claude': True})
+        if self.path in DA_BO_GUI_FILE:                    # B43: không đường nào đưa file người dùng lên máy chủ hay kéo file về qua hộp thư
+            self._bo_than()
+            return self._json(200, KHONG_LAY_FILE)
+        if self.path == '/api/mo-drive':                   # B43: người dùng tự đưa file lên thư mục Drive của mình
+            self._bo_than()
+            return self._json(200, {'ok': True} if mo_drive(self._tk()) else {'loi': 'Không mở được Drive. Bấm lại sau ít phút.'})
         if self.path == '/api/gui':
             return self._gui()
         if self.path == '/api/ke-toan/gui':     # kế toán thả file sổ sách: vào Ke-toan\<ngày hôm nay>, Syncthing tự đưa về máy chủ
@@ -1195,6 +1205,20 @@ def vung_lam_viec():
     except Exception:
         pass
     return None
+
+
+def mo_drive(tk):
+    """B43: mở đúng thư mục Drive của bàn (lo_drive biết mã thư mục máy chủ cấp), không thì trang Drive. Địa chỉ viết cứng, không nhận từ trang."""
+    ld = S.get('lo_drive')
+    try:
+        if ld and ld.lenh('mo-trang-ban', tk).get('ok'):
+            return True
+    except Exception:
+        pass
+    try:
+        return bool(webbrowser.open(URL_DRIVE))
+    except Exception:
+        return False
 
 
 def _mo_url(url):

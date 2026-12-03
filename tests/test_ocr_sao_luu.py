@@ -346,14 +346,14 @@ class DungB7:
 class ChungMinhChoHo(DungB7, unittest.TestCase):
     """US1, CỔNG của B7: trên bản hiện hành, chữ OCR đã nhớ của tài liệu kho mật hay tên giống bí mật có đi theo bản sao lưu không.
 
-    Bốn ảnh mẫu đọc qua sổ mục lục thật: (1) kho mật, (2) tên có dấu giống bí mật trong thư mục nhân viên (sổ có đọc vì luật của sổ chỉ bắt dạng
-    không dấu), (3) tên chứa 'secret' ở Chung, (4) bên đối chứng thường. Một lượt chép giả cho cả hai nơi nhận, dùng đúng luật chép và đúng bước
+    Bốn ảnh mẫu đọc qua sổ mục lục thật: (1) kho mật, (2) tên có dấu giống bí mật (sổ có đọc vì luật của sổ chỉ bắt dạng
+    không dấu), (3) tên chứa 'secret', (4) bên đối chứng thường. B43: sổ mục lục không đọc Nhan-vien hay Chung nữa nên mẫu nằm trong Luu-tru. Một lượt chép giả cho cả hai nơi nhận, dùng đúng luật chép và đúng bước
     trước lượt chép của máy chủ. Bài "không mang chữ" hỏng thì thông điệp nêu nơi nhận và tệp được chép có chữ đánh dấu."""
 
     MAU = (('mat', 'Luu-tru/Mat/B7 scan mat.png', 'scan kho mat'),
-           ('ten_dau', 'Nhan-vien/An/Mật khẩu B7.png', 'ten mat khau co dau'),
-           ('ten_secret', 'Chung/B7 secret scan.png', 'ten secret'),
-           ('thuong', 'Chung/B7 scan thuong.png', 'scan thuong'))
+           ('ten_dau', 'Luu-tru/An/Mật khẩu B7.png', 'ten mat khau co dau'),
+           ('ten_secret', 'Luu-tru/Chung/B7 secret scan.png', 'ten secret'),
+           ('thuong', 'Luu-tru/Chung/B7 scan thuong.png', 'scan thuong'))
 
     @classmethod
     def setUpClass(cls):
@@ -486,13 +486,13 @@ class NghiemThuOcrSaoLuu(DungB7, unittest.TestCase):
     # ---------- US2 và FR-010, FR-011 (T008) ----------
     def test_us2_1_2_doc_sau_ban_sua_kho_mat_va_ten_bi_mat_khong_theo_sao_luu(self):
         kin = {'kho mật': self.b7_anh('Luu-tru/Mat/B7 us2 mat.png', 'us2 kho mat'),
-               'tên có dấu ở thư mục nhân viên': self.b7_anh('Nhan-vien/An/B7 Mật khẩu us2.png', 'us2 nhan vien'),
-               'tên ở Chung': self.b7_anh('Chung/B7 secret us2.png', 'us2 chung'),
+               'tên có dấu ở thư mục nhân viên': self.b7_anh('Luu-tru/An/B7 Mật khẩu us2.png', 'us2 nhan vien'),
+               'tên ở Chung': self.b7_anh('Luu-tru/Chung/B7 secret us2.png', 'us2 chung'),
                'tên ở Luu-tru': self.b7_anh('Luu-tru/B7 Mật khẩu us2.png', 'us2 luu tru'),
                'tên trong kho mật': self.b7_anh('Luu-tru/Mat/B7 secret us2 mat.png', 'us2 mat ten'),
-               'tên thư mục có dấu': self.b7_anh('Chung/B7 Mật khẩu us2/anh us2.png', 'us2 thu muc co dau'),
-               'tên thư mục không dấu': self.b7_anh('Nhan-vien/An/B7 password us2/anh us2.png', 'us2 thu muc khong dau')}
-        pt, dt = self.b7_anh('Chung/B7 us2 thuong.png', 'us2 thuong')
+               'tên thư mục có dấu': self.b7_anh('Luu-tru/Chung/B7 Mật khẩu us2/anh us2.png', 'us2 thu muc co dau'),
+               'tên thư mục không dấu': self.b7_anh('Luu-tru/An/B7 password us2/anh us2.png', 'us2 thu muc khong dau')}
+        pt, dt = self.b7_anh('Luu-tru/Chung/B7 us2 thuong.png', 'us2 thuong')
         self.b7_quet()
         self.da_doc(pt, *[p for p, _ in kin.values()])
         st = self.b7_luot()
@@ -500,7 +500,7 @@ class NghiemThuOcrSaoLuu(DungB7, unittest.TestCase):
         self.khong_mang(st, kin)
 
     def test_us2_3_4_doc_lai_sau_khoi_dong_lai_khong_ocr_lai(self):
-        pt, dt = self.b7_anh('Chung/B7 us2-3 thuong.png', 'us2-3 thuong')
+        pt, dt = self.b7_anh('Luu-tru/Chung/B7 us2-3 thuong.png', 'us2-3 thuong')
         pk, dk = self.b7_anh('Luu-tru/Mat/B7 us2-4 mat.png', 'us2-4 kho mat')
         self.b7_quet()
         self.assertEqual([self.b7_so_lan(pt), self.b7_so_lan(pk)], [1, 1])
@@ -518,7 +518,7 @@ class NghiemThuOcrSaoLuu(DungB7, unittest.TestCase):
     def test_us2_5_cung_noi_dung_o_hai_cho_ap_muc_chat_hon_ca_hai_thu_tu(self):
         nx, ny = self.b7_noi_dung('us2-5 x'), self.b7_noi_dung('us2-5 y')
         # thứ tự 1: đọc ở thư mục thường trước, rồi cùng nội dung trong kho mật
-        px = self.b7_viet('Chung/B7 us2-5 x.png', nx)
+        px = self.b7_viet('Luu-tru/Chung/B7 us2-5 x.png', nx)
         self.b7_quet()
         kx = self.khoa(px)
         self.assertEqual(self.chung_doc(kx), dau_ocr(nx))
@@ -528,11 +528,11 @@ class NghiemThuOcrSaoLuu(DungB7, unittest.TestCase):
         self.assertIsNone(self.chung_doc(kx))                               # mức chặt hơn thắng: chữ rời ngăn chung ngay lúc đọc
         self.assertEqual(self.kin_doc(kx), (dau_ocr(nx), 3))
         # thứ tự 2: đọc dưới tên giống bí mật trước, rồi cùng nội dung ở thư mục thường
-        pym = self.b7_viet('Nhan-vien/An/B7 Mật khẩu us2-5 y.png', ny)
+        pym = self.b7_viet('Luu-tru/An/B7 Mật khẩu us2-5 y.png', ny)
         self.b7_quet()
         ky = self.khoa(pym)
         ocr._nho.clear()
-        py = self.b7_viet('Chung/B7 us2-5 y.png', ny)
+        py = self.b7_viet('Luu-tru/Chung/B7 us2-5 y.png', ny)
         self.b7_quet()
         self.assertIsNone(self.chung_doc(ky))
         self.assertEqual(self.kin_doc(ky), (dau_ocr(ny), 3))
@@ -544,14 +544,14 @@ class NghiemThuOcrSaoLuu(DungB7, unittest.TestCase):
         self.khong_mang(st, {'kho mật và thường': (pxm, dau_ocr(nx)), 'tên bí mật và thường': (py, dau_ocr(ny))}, cho_phep=(ban_chup,))
 
     def test_us2_6_doi_cho_doi_ten_roi_quet_lai(self):
-        p1, d1 = self.b7_anh('Chung/B7 us2-6 p1.png', 'us2-6 doi vao kho mat')
-        p2, d2 = self.b7_anh('Chung/B7 us2-6 p2.png', 'us2-6 doi ten co dau')
-        p3, d3 = self.b7_anh('Chung/B7 us2-6 p3.png', 'us2-6 doi ten khong dau')
+        p1, d1 = self.b7_anh('Luu-tru/Chung/B7 us2-6 p1.png', 'us2-6 doi vao kho mat')
+        p2, d2 = self.b7_anh('Luu-tru/Chung/B7 us2-6 p2.png', 'us2-6 doi ten co dau')
+        p3, d3 = self.b7_anh('Luu-tru/Chung/B7 us2-6 p3.png', 'us2-6 doi ten khong dau')
         self.b7_quet()
         self.da_doc(p1, p2, p3)
         p1 = self.b7_doi(p1, 'Luu-tru/Mat/B7 us2-6 p1.png')
-        p2 = self.b7_doi(p2, 'Chung/B7 Mật khẩu us2-6 p2.png')
-        p3 = self.b7_doi(p3, 'Chung/B7 matkhau us2-6 p3.png')
+        p2 = self.b7_doi(p2, 'Luu-tru/Chung/B7 Mật khẩu us2-6 p2.png')
+        p3 = self.b7_doi(p3, 'Luu-tru/Chung/B7 matkhau us2-6 p3.png')
         self.b7_quet()
         c = sqlite3.connect(srv.TL_DB)
         try:
@@ -590,8 +590,8 @@ class NghiemThuOcrSaoLuu(DungB7, unittest.TestCase):
         self.khong_mang(st, {'kho mật': (pk, dk)})
 
     def test_fr011_xep_hong_thi_luot_bo_ca_thu_muc_nho_va_bao(self):
-        pt, dt = self.b7_anh('Chung/B7 fr011 thuong.png', 'fr011 thuong')
-        ph = self.b7_viet('Nhan-vien/An/B7 fr011 ho so.txt', 'b7 fr011 ho so khac')
+        pt, dt = self.b7_anh('Luu-tru/Chung/B7 fr011 thuong.png', 'fr011 thuong')
+        ph = self.b7_viet('Luu-tru/An/B7 fr011 ho so.txt', 'b7 fr011 ho so khac')
         self.b7_quet()
         self.assertEqual(self.chung_doc(self.khoa(pt)), dt)
         loi = []
@@ -616,7 +616,7 @@ class NghiemThuOcrSaoLuu(DungB7, unittest.TestCase):
         self.assertNotIn('.png', nhan)
 
     def test_chk031_truoc_chep_khong_bao_gio_nem_loi(self):
-        self.b7_anh('Chung/B7 chk031 thuong.png', 'chk031 thuong')
+        self.b7_anh('Luu-tru/Chung/B7 chk031 thuong.png', 'chk031 thuong')
         self.b7_quet()
         self.thay_logerr(lambda: None)
 
@@ -642,7 +642,7 @@ class NghiemThuOcrSaoLuu(DungB7, unittest.TestCase):
         kin = ocr.NHO_KIN
         self.b7_quet()                                                      # sổ đọc xong mọi thứ đang chờ (ảnh của lớp khác) trước khi đếm
         _xoa(kin)                                                           # bản cũ (nếu có) đã được giữ, trả lại khi dọn
-        pt, _ = self.b7_anh('Chung/B7 chk034 thuong.png', 'chk034 thuong')
+        pt, _ = self.b7_anh('Luu-tru/Chung/B7 chk034 thuong.png', 'chk034 thuong')
         self.b7_quet()
         self.da_doc(pt)
         self.assertFalse(os.path.exists(kin), 'chỉ đọc tài liệu thường mà đã có ngăn kín')
@@ -687,8 +687,8 @@ class NghiemThuOcrSaoLuu(DungB7, unittest.TestCase):
 
     def test_us3_1_3_tep_nho_cu_duoc_xep_o_luot_dau(self):
         pm, dm = self.b7_anh('Luu-tru/Mat/B7 us3 mat.png', 'us3 kho mat')
-        pb, db = self.b7_anh('Nhan-vien/An/B7 Mật khẩu us3.png', 'us3 ten bi mat')
-        pt, dt = self.b7_anh('Chung/B7 us3 thuong.png', 'us3 thuong')
+        pb, db = self.b7_anh('Luu-tru/An/B7 Mật khẩu us3.png', 'us3 ten bi mat')
+        pt, dt = self.b7_anh('Luu-tru/Chung/B7 us3 thuong.png', 'us3 thuong')
         self.b7_quet(ocr_co=False)                                          # sổ đã có ba tài liệu từ trước
         km, kb, kt = self.khoa(pm), self.khoa(pb), self.khoa(pt)
         kl = secrets.token_hex(32) + kt[64:]                                 # khoá không rõ nguồn: không tài liệu nào có nội dung này
@@ -724,7 +724,7 @@ class NghiemThuOcrSaoLuu(DungB7, unittest.TestCase):
         return {k: v.encode('utf-8') for k, v in la.items()}
 
     def test_tep_la_doi_sang_cho_xoa_khong_xoa(self):
-        self.b7_anh('Chung/B7 tep la thuong.png', 'tep la thuong')
+        self.b7_anh('Luu-tru/Chung/B7 tep la thuong.png', 'tep la thuong')
         self.b7_quet()
         la = self.dat_tep_la()
         st = self.b7_luot()
@@ -755,7 +755,7 @@ class NghiemThuOcrSaoLuu(DungB7, unittest.TestCase):
                 self.assertEqual([p for p, nd in st['chep'][key].items() if b in nd], [], key)
 
     def test_tep_la_doi_khong_duoc_thi_that_bai_thi_dong(self):
-        self.b7_anh('Chung/B7 tep la hong.png', 'tep la hong')
+        self.b7_anh('Luu-tru/Chung/B7 tep la hong.png', 'tep la hong')
         self.b7_quet()
         la = self.dat_tep_la()
         self.thay_logerr(lambda: None)
@@ -810,7 +810,7 @@ class NghiemThuOcrSaoLuu(DungB7, unittest.TestCase):
             self.assertEqual([x for x in st['nhan'] if 'chữ nhớ' in x or 'bước trước lượt chép' in x], [], ca)
 
     def test_chua_co_so_thi_bo_ca_thu_muc_nho_den_khi_co_so(self):
-        pt, dt = self.b7_anh('Chung/B7 chua so thuong.png', 'chua so thuong')
+        pt, dt = self.b7_anh('Luu-tru/Chung/B7 chua so thuong.png', 'chua so thuong')
         self.b7_quet()
         kl = secrets.token_hex(32) + self.khoa(pt)[64:]
         self.dat_tep_nho(kl, 'B7OCR KHONG RO NGUON ' + secrets.token_hex(8).upper())

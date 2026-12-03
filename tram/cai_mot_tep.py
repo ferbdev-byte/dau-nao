@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Lối vào của tệp cài Cai-Ban-Viec.exe: bấm đúp là cài Bàn Việc (và Syncthing đi kèm nếu máy chưa có Syncthing), rồi mở Bàn Việc.
+"""Lối vào của tệp cài Cai-Ban-Viec.exe: bấm đúp là cài Bàn Việc rồi mở Bàn Việc. Từ B43 tệp cài không có Syncthing hay phần đồng bộ nào.
 
 Hàng gói nằm trong tệp cài dưới thư mục goi/ (contracts/hang-so.md mục 3). Thứ tự (data-model mục 2): kiểm máy chủ (mã 2) → kiểm hàng gói và
 ghim.json (mã 3) → dọn chỗ cài tạm → phần còn lại. Mọi tệp chép qua tệp tạm cạnh đích, băm lại rồi mới thay; đích đã đúng mã thì để nguyên.
@@ -14,17 +14,16 @@ import sys
 
 import ghi_an_toan as gat
 import mot_tien_trinh
-import syncthing_kem as sk
+import may_cai as sk
 
-BAN_GHIM = '2.1.7'        # contracts/hang-so.md mục 3 (A2): ghim.json phải ghi đúng bản Syncthing này
-HANG = ('BanViec.exe', 'syncthing.exe', 'may-chu.txt', 'LICENSE-syncthing.txt', 'NGUON-syncthing.txt', 'ghim.json')
+GHIM_V = 2                # B43: ghim.json bản 2 chỉ ghim BanViec.exe (bản 1 ghim cả Syncthing đi kèm)
+HANG = ('BanViec.exe', 'ghim.json')
 _HEX = re.compile(r'[0-9a-f]{64}')
 
 LOI_MAY_CHU = 'Đây là máy chủ, không phải máy làm việc.\n\nGửi tệp cài này sang máy làm việc của nhân viên rồi bấm đúp nó ở đó.'
 LOI_GOI = 'Tệp cài này bị hỏng hay không trọn, nên chưa cài gì. Xin người điều hành gửi lại tệp cài.'
 LOI_GHI = 'Chưa chép được Bàn Việc vào máy (ổ đầy hay không có quyền ghi). Giải phóng chỗ trống rồi bấm đúp tệp cài lại.'
 LOI_KHOA = 'Bàn Việc đang chạy nên chưa thay được. Đóng Bàn Việc (bấm Thoát Bàn Việc) rồi bấm đúp tệp cài lại.'
-LOI_DONG_BO = 'Chưa cài xong phần đồng bộ của máy này. Bấm đúp tệp cài lại; vẫn vậy thì báo người điều hành.'
 LOI_MO = 'Đã chép Bàn Việc vào máy nhưng chưa mở được. Bấm đúp lối tắt Bàn Việc trên Desktop, hay bấm đúp tệp cài lại.'
 CHO_CAI = 'Đang cài Bàn Việc, chừng một phút.\nKhông cần bấm lại.'
 
@@ -46,15 +45,15 @@ def doc_ghim(goi):
             g = json.load(f)
     except (OSError, ValueError):
         return None
-    if not isinstance(g, dict) or not {'v', 'syncthing_ban', 'syncthing_sha256', 'ban_viec_sha256', 'phien_ban'} <= set(g):
+    if not isinstance(g, dict) or not {'v', 'ban_viec_sha256', 'phien_ban'} <= set(g):
         return None
     so = lambda x: isinstance(x, int) and not isinstance(x, bool)    # noqa: E731
-    if not (so(g['v']) and g['v'] == 1 and g['syncthing_ban'] == BAN_GHIM and so(g['phien_ban']) and g['phien_ban'] > 0):
+    if not (so(g['v']) and g['v'] == GHIM_V and so(g['phien_ban']) and g['phien_ban'] > 0):
         return None
-    if not all(isinstance(g[k], str) and _HEX.fullmatch(g[k]) for k in ('syncthing_sha256', 'ban_viec_sha256')):
+    if not (isinstance(g['ban_viec_sha256'], str) and _HEX.fullmatch(g['ban_viec_sha256'])):
         return None
     try:
-        if _bam(os.path.join(goi, 'syncthing.exe')) != g['syncthing_sha256'] or _bam(os.path.join(goi, 'BanViec.exe')) != g['ban_viec_sha256']:
+        if _bam(os.path.join(goi, 'BanViec.exe')) != g['ban_viec_sha256']:
             return None
     except OSError:
         return None
@@ -77,7 +76,7 @@ class _DangChay(PermissionError):
 
 
 def _chep(nguon, dich, bam=None):
-    """Chép nguon vào dich qua một tệp tạm cạnh đích, so mã băm trước khi thay. Đích đã đúng mã thì bỏ qua (ví dụ syncthing.exe đang chạy bị khoá)."""
+    """Chép nguon vào dich qua một tệp tạm cạnh đích, so mã băm trước khi thay. Đích đã đúng mã thì bỏ qua (ví dụ tệp đang chạy bị khoá)."""
     bam = bam or _bam(nguon)
     if os.path.isfile(dich) and _bam(dich) == bam:
         return
@@ -180,17 +179,6 @@ def _cai_giu_khoa(may, goi, g, cho):
             exe = os.path.join(sk.GOC_CAI, 'BanViec.exe')
             if not _da_len_hon(exe, g['phien_ban']):
                 _chep(os.path.join(goi, 'BanViec.exe'), exe, g['ban_viec_sha256'])
-            _chep(os.path.join(goi, 'may-chu.txt'), os.path.join(sk.GOC_CAI, 'may-chu.txt'))
-        # máy mới, hay máy cài bằng tệp cài mà người dùng đã tự xoá phần đồng bộ đi kèm (spec Edge Cases): cài từ chính tệp cài
-        if not dang_dung_tam and (not da_cai or (sk.la_goc_cai(os.path.dirname(da_cai[0][0])) and not os.path.isfile(sk.ST_EXE))) and not sk.co_syncthing_khac(may):
-            _chep(os.path.join(goi, 'syncthing.exe'), sk.ST_EXE, g['syncthing_sha256'])
-            for t in ('LICENSE-syncthing.txt', 'NGUON-syncthing.txt'):
-                _chep(os.path.join(goi, t), os.path.join(sk.ST_DIR, t))
-            try:
-                sk.tao_cau_hinh(may)                               # hỏng thì đã xoá cấu hình dở (hay giữ tệp có sẵn); lần chạy sau làm tiếp
-            except Exception:
-                bao(LOI_DONG_BO)
-                return 4, None
         if not (da_cai or dang_dung_tam):
             try:                                                   # thiếu lối tắt thì Bàn Việc vẫn chạy và vẫn tự chạy khi bật máy
                 desk = may.desktop()

@@ -156,7 +156,6 @@ def dv_tick(now=None):
             except OSError:
                 logerr()
             DV_GHI.pop(ai, None)            # danh sách của bàn duyệt đổi: ghi lại ngay lượt sau
-            mc.dong_bo.st_day(ai, (hop_thu.TEN,))
 
 
 def dv_loop():

@@ -1,6 +1,8 @@
 # Hướng dẫn cho nhân viên: nối máy của bạn với kho Bảo Long Scrap
 
-Làm một lần, mất khoảng 10 phút. Sau đó mọi file bạn để trong thư mục làm việc sẽ tự về kho trung tâm.
+Làm một lần, mất khoảng 10 phút.
+
+> Bàn Việc từ bản sau 86 không còn Syncthing và không tự lấy file nào trên máy bạn: giấy tờ muốn công ty giữ thì bạn tự đưa lên thư mục Drive của mình (nút **Mở Drive**). Bản đó chỉ phát hành khi có đường nối mới giữa máy bạn và máy chủ; tới lúc đó các bước nối máy dưới đây được viết lại.
 
 ## 1. Cài Bàn Việc bằng một tệp
 

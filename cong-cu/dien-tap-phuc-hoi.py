@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
-"""Diễn tập mất toàn bộ máy host, trên dữ liệu mẫu, trong một thư mục riêng: không đụng kho thật, máy chủ đang chạy, Syncthing đang chạy,
+"""Diễn tập mất toàn bộ máy host, trên dữ liệu mẫu, trong một thư mục riêng: không đụng kho thật, máy chủ đang chạy,
 cấu hình rclone của máy hay Google.
 
-    python cong-cu\\dien-tap-phuc-hoi.py [--thu-muc D:\\DienTap] [--nguon <repo git>] [--nhanh main] [--bo-phat-hanh] [--bo-syncthing]
+    python cong-cu\\dien-tap-phuc-hoi.py [--thu-muc D:\\DienTap] [--nguon <repo git>] [--nhanh main] [--bo-phat-hanh]
 
 Máy cũ: kho mẫu có đủ các loại tệp như máy host thật; máy chủ thật (mã của nhánh đã chọn) chạy ở một cổng riêng để đặt mật khẩu trang và cấp
 tài khoản Bàn Việc; một bàn đặt mật khẩu riêng như trên máy nhân viên; người điều hành tự xếp một tài liệu; khoá tạo bằng khoa-sao-luu.py tao;
@@ -11,7 +11,7 @@ Rồi máy cũ mất hết. Chỉ còn: Drive, ổ ngoài, "trình quản lý m�
 Máy mới làm đúng các bước của docs/PHUC-HOI-HOST.md và kiểm: dữ liệu (SHA-256 từng tệp), máy chủ chạy, đăng nhập trang, các bàn và hộp thư,
 sổ tài liệu (kể cả việc người điều hành tự xếp), nối lại khoá cũ (tao bị chặn, nhap đạt), thử khôi phục, chép tiếp vào đúng thư mục cũ,
 bản cũ trước sự cố vẫn mở được, dựng lại Bàn Việc và rclone cho các bàn (phat-hanh.py, chỉ trên Windows có PyInstaller); dựng từ ổ ngoài
-thì Bàn Việc đăng nhập bằng mật khẩu cũ. Có syncthing thì thêm hai Syncthing riêng (máy chủ, máy nhân viên) để so hai thứ tự dựng lại.
+thì Bàn Việc đăng nhập bằng mật khẩu cũ.
 In ĐẠT/KHÔNG ĐẠT từng bước, ghi ket-qua.json vào thư mục diễn tập. Mã thoát 0 khi mọi bước đạt."""
 import argparse
 import glob
@@ -29,12 +29,10 @@ import tempfile
 import time
 import urllib.error
 import urllib.request
-import xml.etree.ElementTree as ET
 
 DAY = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))     # repo chứa tệp này (nguồn mặc định khi không có --nguon)
 MK_TRANG = 'Dien-tap-trang-2026'          # mật khẩu mẫu: chỉ có trong diễn tập
 MK_AN = 'Dien-tap-ban-An-2026'
-GIA_ST = 'AAAAAAA-BBBBBBB-CCCCCCC-DDDDDDD-EEEEEEE-FFFFFFF-GGGGGGG-HHHHHHH'
 DAU = 'MAU-DIEN-TAP-'                     # mọi tệp mẫu chứa chuỗi này: bản trên Drive không được chứa nó
 KQ = []
 
@@ -94,12 +92,6 @@ def tim_rclone():
     la = os.environ.get('LOCALAPPDATA', '')
     g = glob.glob(os.path.join(la, 'Microsoft', 'WinGet', 'Packages', 'Rclone.Rclone*', '*', 'rclone.exe')) if la else []
     return next((p for p in [r'C:\rclone\rclone.exe'] + g if os.path.exists(p)), None) or shutil.which('rclone')
-
-
-def tim_syncthing():
-    la = os.environ.get('LOCALAPPDATA', '')
-    p = os.path.join(la, 'Programs', 'Syncthing', 'syncthing.exe') if la else ''
-    return p if p and os.path.exists(p) else shutil.which('syncthing')
 
 
 def trong_kho(d):
@@ -336,172 +328,6 @@ def loai_bo(p):
     return ''
 
 
-# ---------------------------------------------------------------- Syncthing riêng (máy chủ / máy nhân viên)
-class St:
-    def __init__(self, exe, home, ten):
-        self.exe, self.home, self.ten, self.p = exe, home, ten, None
-        self.gui, self.nghe = cong_trong(), cong_trong()
-        subprocess.run([exe, 'generate', '--home=' + home], capture_output=True, timeout=120, env=self.env())
-        x = ET.parse(os.path.join(home, 'config.xml'))
-        r = x.getroot()
-        self.id = r.find('device').get('id')
-        g = r.find('gui')
-        g.set('tls', 'false')
-        g.find('address').text = '127.0.0.1:%d' % self.gui
-        self.key = g.find('apikey').text
-        o = r.find('options')
-        for la in o.findall('listenAddress'):
-            o.remove(la)
-        ET.SubElement(o, 'listenAddress').text = 'tcp://127.0.0.1:%d' % self.nghe
-        for k, v in (('globalAnnounceEnabled', 'false'), ('localAnnounceEnabled', 'false'), ('relaysEnabled', 'false'), ('natEnabled', 'false'),
-                     ('urAccepted', '-1'), ('crashReportingEnabled', 'false'), ('startBrowser', 'false'), ('autoUpgradeIntervalH', '0')):
-            e = o.find(k)
-            if e is None:
-                e = ET.SubElement(o, k)
-            e.text = v
-        for f in r.findall('folder'):
-            r.remove(f)
-        x.write(os.path.join(home, 'config.xml'))
-
-    def env(self):
-        e = {k: v for k, v in os.environ.items() if not k.upper().startswith(('STHOME', 'STCONF', 'STDATA', 'STGUI'))}
-        e.update(STNODEFAULTFOLDER='1', STNOUPGRADE='1')
-        return e
-
-    def chay(self):
-        self.p = subprocess.Popen([self.exe, 'serve', '--home=' + self.home, '--no-browser', '--no-restart', '--no-upgrade'], env=self.env(),
-                                  stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        for _ in range(120):
-            try:
-                self.goi('/rest/system/ping')
-                return True
-            except Exception:
-                time.sleep(0.5)
-        return False
-
-    def goi(self, duong, body=None, cach=None):
-        rq = urllib.request.Request('http://127.0.0.1:%d%s' % (self.gui, duong), data=None if body is None else json.dumps(body).encode(),
-                                    headers={'X-API-Key': self.key, 'Content-Type': 'application/json'}, method=cach)
-        with urllib.request.urlopen(rq, timeout=20) as r:
-            t = r.read()
-            return json.loads(t) if t.strip() else None
-
-    def tat(self):
-        try:
-            self.goi('/rest/system/shutdown', {}, 'POST')
-        except Exception:
-            pass
-        try:
-            self.p.wait(60)
-        except Exception:
-            self.p.kill()
-
-    def nghe_ban(self, ban):
-        self.goi('/rest/config/devices/' + ban.id, {'deviceID': ban.id, 'name': ban.ten, 'addresses': ['tcp://127.0.0.1:%d' % ban.nghe]}, 'PUT')
-
-    def thu_muc(self, duong, ban, bo_xoa=False):
-        self.goi('/rest/config/folders/nv-an', {'id': 'nv-an', 'label': 'An', 'path': duong, 'type': 'sendreceive', 'rescanIntervalS': 3,
-                                                'fsWatcherEnabled': False, 'ignoreDelete': bo_xoa,
-                                                'devices': [{'deviceID': self.id}, {'deviceID': ban.id}]}, 'PUT')
-
-    def trang_thai(self):
-        try:
-            return self.goi('/rest/db/status?folder=nv-an')
-        except Exception as e:
-            return {'state': 'loi-goi', 'error': str(e)}
-
-
-def cho_dong_bo(a, b, da, db_, giay=120):
-    t = time.time()
-    while time.time() - t < giay:
-        sa, sb = a.trang_thai(), b.trang_thai()
-        if sa.get('state') == 'idle' and sb.get('state') == 'idle' and not sa.get('needTotalItems') and not sb.get('needTotalItems') \
-                and ds_tep(da, ('.stfolder', '.stversions')) == ds_tep(db_, ('.stfolder', '.stversions')):
-            return True
-        for s in (a, b):
-            try:
-                s.goi('/rest/db/scan?folder=nv-an', {}, 'POST')
-            except Exception:
-                pass
-        time.sleep(2)
-    return False
-
-
-def kich_ban_syncthing(exe, goc, thu_tu, tram_khoa):
-    """Một lượt: máy chủ H và máy nhân viên N (Bàn Việc bật ignoreDelete) đồng bộ thư mục bàn An; sao lưu; sau đó nhân viên còn làm việc;
-    máy chủ mất (mất cơ sở dữ liệu và thư mục, giữ danh tính); dựng lại theo thu_tu ('chep-truoc' hay 'dong-bo-truoc'). Trả về điều quan sát được."""
-    H, N = St(exe, os.path.join(goc, 'H'), 'may-chu'), St(exe, os.path.join(goc, 'N'), 'An')
-    dh, dn = os.path.join(goc, 'H-Kho', 'Nhan-vien', 'An'), os.path.join(goc, 'N-An')
-    os.makedirs(dh)
-    os.makedirs(dn)
-    cu = time.time() - 7200
-    for p in ('Hop dong 01.txt', 'Xoa sau.txt', 'Bao gia.txt'):
-        viet(os.path.join(dn, p), DAU + 'nhân viên ' + p + '\n', cu)
-    viet(os.path.join(dh, '_hop-thu', 'viec-moi', '20261121-0900-aaaa.md'), DAU + 'việc máy chủ giao, bản 1\n', cu)
-    ra = {}
-    try:
-        H.chay(), N.chay()
-        H.nghe_ban(N), N.nghe_ban(H)
-        H.thu_muc(dh, N), N.thu_muc(dn, H, bo_xoa=True)
-        ra['dong_bo_dau'] = cho_dong_bo(H, N, dh, dn)
-        sys.path.insert(0, os.path.dirname(tram_khoa))
-        import tai_khoan as tkh                     # máy chủ cấp tài khoản, Bàn Việc đặt mật khẩu riêng: đúng định dạng thật
-        import khoa as kb
-        tkh.VONG = kb.VONG = 100000             # ít vòng cho nhanh, vẫn trong khoảng Bàn Việc nhận (100.000 trở lên)
-        tam = tkh.sinh_mat_khau()
-        tkh.ghi(os.path.join(goc, 'H-Kho'), 'An', tkh.soan('An', tam, [], time.time()))
-        ra['tk_ve_may_nv'] = cho_dong_bo(H, N, dh, dn)
-        ma, _ = kb.dang_nhap(dn, tam)
-        ra['dat_mk_rieng'] = kb.doi_mat_khau(dn, ma, 'An Nguyễn', MK_AN) == ''
-        ra['dong_bo_mk'] = cho_dong_bo(H, N, dh, dn)
-        sao = os.path.join(goc, 'ban-sao-luu')       # bản sao lưu cloud của thư mục bàn: không .stfolder, không tài khoản và mật khẩu Bàn Việc
-        shutil.copytree(dh, sao, ignore=shutil.ignore_patterns('.stfolder', '.stversions', 'tai-khoan', 'mat-khau'))
-        # sau lượt sao lưu: nhân viên sửa một tệp, xoá một tệp, thêm một tệp; máy chủ giao việc mới
-        time.sleep(1.5)
-        viet(os.path.join(dn, 'Hop dong 01.txt'), DAU + 'nhân viên sửa sau lượt sao lưu\n')
-        os.remove(os.path.join(dn, 'Xoa sau.txt'))
-        viet(os.path.join(dn, 'Moi sau sao luu.txt'), DAU + 'tệp mới của nhân viên\n')
-        viet(os.path.join(dh, '_hop-thu', 'viec-moi', '20261121-0900-aaaa.md'), DAU + 'việc máy chủ giao, bản 2\n')
-        ra['dong_bo_sau'] = cho_dong_bo(H, N, dh, dn)
-        truoc = ds_tep(dn, ('.stfolder', '.stversions'))
-        # máy chủ mất: tắt, xoá cơ sở dữ liệu và thư mục; danh tính (cert.pem, key.pem, config.xml) lấy lại từ trình quản lý mật khẩu
-        H.tat()
-        giu = {f: open(os.path.join(H.home, f), 'rb').read() for f in ('cert.pem', 'key.pem', 'config.xml')}
-        xoa_cay(H.home)
-        xoa_cay(os.path.join(goc, 'H-Kho'))
-        os.makedirs(H.home)
-        for f, b in giu.items():
-            with open(os.path.join(H.home, f), 'wb') as g:
-                g.write(b)
-        if thu_tu == 'chep-truoc':                   # cách cũ: chép bản sao lưu vào kho rồi mới mở Syncthing
-            shutil.copytree(sao, dh)
-        else:                                         # cách mới: thư mục bàn trống, chỉ có dấu .stfolder; mở Syncthing, máy nhân viên đưa về
-            os.makedirs(os.path.join(dh, '.stfolder'))
-        H.chay()
-        time.sleep(8)
-        st = H.trang_thai()
-        ra['trang_thai_luc_mo'] = {'state': st.get('state'), 'error': (st.get('error') or '')[:160]}
-        if not os.path.isdir(os.path.join(dh, '.stfolder')):
-            os.makedirs(os.path.join(dh, '.stfolder'))       # người điều hành thấy báo thiếu dấu thư mục thì tạo, rồi mở lại thư mục
-            H.goi('/rest/config/folders/nv-an', {'paused': True}, 'PATCH')
-            time.sleep(1)
-            H.goi('/rest/config/folders/nv-an', {'paused': False}, 'PATCH')
-        ra['dong_bo_lai'] = cho_dong_bo(H, N, dh, dn, 180)
-        sau = ds_tep(dn, ('.stfolder', '.stversions'))
-        ra['nv_doi'] = sorted(p for p in set(truoc) | set(sau) if truoc.get(p) != sau.get(p))
-        ra['nv_hop_dong_con_ban_moi'] = open(os.path.join(dn, 'Hop dong 01.txt'), encoding='utf-8').read().endswith('sau lượt sao lưu\n')
-        ra['nv_tep_xoa_hien_lai'] = os.path.exists(os.path.join(dn, 'Xoa sau.txt'))
-        ra['nv_viec_moi'] = open(os.path.join(dn, '_hop-thu', 'viec-moi', '20261121-0900-aaaa.md'), encoding='utf-8').read().strip()[-6:]
-        ra['tk_ve_lai_may_chu'] = os.path.isdir(os.path.join(dh, '_hop-thu', 'mat-khau')) and os.path.isdir(os.path.join(dh, '_hop-thu', 'tai-khoan'))
-        ra['dang_nhap_tu_ban_may_chu'] = bool(kb.dang_nhap(dh, MK_AN)[0])
-    finally:
-        for s in (H, N):
-            if s.p and s.p.poll() is None:
-                s.tat()
-    return ra
-
-
-# ---------------------------------------------------------------- diễn tập
 def main(argv=None):
     if argv is None and len(sys.argv) > 1 and sys.argv[1] == '_thao-tac':
         return _con(sys.argv[2], sys.argv[3], json.loads(sys.argv[4]))
@@ -513,7 +339,6 @@ def main(argv=None):
     ap.add_argument('--nguon', default=DAY, help='repo git lấy mã cho máy cũ và máy mới (mặc định: repo chứa tệp này)')
     ap.add_argument('--nhanh', default=None, help='nhánh (mặc định: nhánh đang mở của repo chứa tệp này)')
     ap.add_argument('--bo-phat-hanh', action='store_true')
-    ap.add_argument('--bo-syncthing', action='store_true')
     a = ap.parse_args(argv)
     nhanh = a.nhanh
     if not nhanh:
@@ -657,7 +482,7 @@ def main(argv=None):
     finally:
         s.tat()
     an = os.path.join(B.kho, 'Nhan-vien', 'An')
-    buoc('Chỉ có Drive: Bàn Việc An chưa có tài khoản cho tới khi Syncthing đưa về từ máy An (hay cấp lại)', 'chưa có tài khoản' in kb.dang_nhap(an, MK_AN)[1])
+    buoc('Chỉ có Drive: Bàn Việc An chưa có tài khoản cho tới khi cấp lại', 'chưa có tài khoản' in kb.dang_nhap(an, MK_AN)[1])
     buoc('Bàn Binh đăng nhập bằng mật khẩu tạm vừa cấp', bool(kb.dang_nhap(os.path.join(B.kho, 'Nhan-vien', 'Binh'), mk_binh)[0]))
     sys.path.insert(0, os.path.join(B.repo, 'van-phong'))
     from thienkhu import tai_lieu
@@ -697,13 +522,6 @@ def main(argv=None):
         e = B.env()                                   # %LOCALAPPDATA% của máy mới: rclone ở chỗ winget cài (đã đặt sẵn), bộ nhớ đệm PyInstaller
         e['APPDATA'] = os.environ.get('APPDATA', e['APPDATA'])   # PyInstaller cài kiểu --user nằm theo %APPDATA% của người dùng: chỉ đọc
         p = subprocess.run([sys.executable, os.path.join(B.repo, 'cong-cu', 'phat-hanh.py'), '--kho', B.kho], capture_output=True, env=e, timeout=1800)
-        buoc('phat-hanh.py trên máy mới chưa có app\\may-chu.txt: dừng trước khi dựng, chưa phát hành gì', p.returncode == 1
-             and not os.path.exists(os.path.join(B.kho, 'Chung', 'Claude', 'tram', 'Tram.exe')), p.stdout.decode('utf-8', 'replace')[-200:])
-        viet(os.path.join(B.repo, 'app', 'may-chu.txt'), GIA_ST)
-        st = os.path.join(DAY, 'app', 'syncthing')    # Syncthing đã tải và so mã ở repo đang chạy: chép sẵn để khỏi tải mạng; phat-hanh.py vẫn so mã lại
-        if os.path.isdir(st):
-            shutil.copytree(st, os.path.join(B.repo, 'app', 'syncthing'), ignore=shutil.ignore_patterns('*.tam'), dirs_exist_ok=True)
-        p = subprocess.run([sys.executable, os.path.join(B.repo, 'cong-cu', 'phat-hanh.py'), '--kho', B.kho], capture_output=True, env=e, timeout=1800)
         tr = os.path.join(B.kho, 'Chung', 'Claude', 'tram')
         try:
             pb = json.load(open(os.path.join(tr, 'phien-ban.json'), encoding='utf-8'))
@@ -718,7 +536,6 @@ def main(argv=None):
         buoc('Dựng từ ổ ngoài: bỏ qua ở đây', True, 'đường dẫn ổ ngoài là đường dẫn Windows')
     else:
         dung_o_ngoai(R, a, nhanh, rc, ngoai, kb, tam)
-    kich_ban_st(a, R, B)
     with open(os.path.join(R, 'ket-qua.json'), 'w', encoding='utf-8') as f:
         json.dump(KQ, f, ensure_ascii=False, indent=1)
     dat = sum(x['dat'] for x in KQ)
@@ -741,29 +558,6 @@ def dung_o_ngoai(R, a, nhanh, rc, ngoai, kb, tam):
          bool(kb.dang_nhap(an, MK_AN)[0]) and bool(kb.dang_nhap(os.path.join(C.kho, 'Nhan-vien', 'Binh'), tam['Binh'])[0])
          and os.path.isfile(os.path.join(C.kho, 'Luu-tru', 'Mat', 'Bảng lương', 'Bảng lương tháng mười.txt')))
 
-
-
-def kich_ban_st(a, R, B):
-    """Syncthing: thứ tự dựng lại không đụng tệp của nhân viên."""
-    exe = None if a.bo_syncthing else tim_syncthing()
-    if not exe:
-        buoc('Syncthing: bỏ qua', True, 'không thấy syncthing' if not a.bo_syncthing else '--bo-syncthing')
-    else:
-        v = subprocess.run([exe, '--version'], capture_output=True).stdout.decode('utf-8', 'replace').split('"')[0].strip()
-        tk_dir = os.path.join(B.repo, 'van-phong', 'thienkhu', 'tai_khoan.py')
-        for thu_tu in ('chep-truoc', 'dong-bo-truoc'):
-            g = os.path.join(R, 'syncthing-' + thu_tu)
-            os.makedirs(g)
-            try:
-                kq = kich_ban_syncthing(exe, g, thu_tu, tk_dir.replace('tai_khoan.py', ''))
-            except Exception as ex:
-                kq = {'loi': repr(ex)[:300]}
-            sach = kq.get('dong_bo_lai') and not kq.get('nv_doi') and kq.get('nv_hop_dong_con_ban_moi') and kq.get('tk_ve_lai_may_chu')
-            if thu_tu == 'chep-truoc':
-                buoc('Syncthing %s, cách cũ (chép bản sao lưu vào kho rồi mới mở Syncthing): ghi lại điều xảy ra' % v, True, kq)
-            else:
-                buoc('Syncthing %s, cách mới (thư mục bàn trống, máy nhân viên đưa về): máy nhân viên không đổi gì, tài khoản Bàn Việc về lại máy chủ' % v,
-                     sach and kq.get('dang_nhap_tu_ban_may_chu'), kq)
 
 
 

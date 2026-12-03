@@ -71,8 +71,7 @@ if __name__ == '__main__':
     vong.chay('kh', mc.ke_hoach.kh_loop)
     vong.chay('tl', mc.tai_lieu.tl_loop)
     vong.chay('tl_gan', mc.tai_lieu.tl_gan_loop)
-    vong.chay('lay_lai', mc.lay_lai.ll_loop)
-    vong.chay('chia_se', mc.chia_se.cs_loop)
+    # B43: máy chủ chỉ lấy file từ bản kéo Drive. Không chạy lấy lại (Gui-len), thư mục chung, sổ quỹ (Ke-toan): ba vòng đó đọc file trong thư mục bàn
     vong.chay('an_giang', mc.an_giang.ag_loop)
     vong.chay('an_giang_cu', mc.an_giang.ag_cu_loop)
     vong.chay('tt', mc.ban.tt_loop)
@@ -85,9 +84,8 @@ if __name__ == '__main__':
     vong.chay('lich', mc.lich.lich_loop)
     nap('doi_may_nap', mc.doi_may.doi_may_nap)
     vong.chay('doi_may', mc.doi_may.doi_may_loop)
-    vong.chay('so_quy', mc.so_sach.so_quy_loop)
     vong.chay('ban_viec_bu', mc.ban.ban_viec_bu_loop)
-    for ph in mc.phong.PHONG + mc.phong.co_san():          # mọi phòng ban, kể cả ba toà có sẵn, chạy cùng một vòng lặp
+    for ph in mc.phong.PHONG + mc.phong.co_san():          # mọi phòng ban, kể cả các toà có sẵn, chạy cùng một vòng lặp
         vong.chay('phong-' + ph.ma, mc.phong.phong_loop, ph)
     nap('xong_khoi_dong', mc.phuc_hoi.xong_khoi_dong)   # giờ sẵn sàng; có phục hồi thì ghi phuc-hoi.json, báo một lần
     srv.serve_forever()

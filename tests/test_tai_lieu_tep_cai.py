@@ -141,15 +141,14 @@ class TaiLieuTepCai(unittest.TestCase):
         self.assertEqual(len(mo), 1, mo)
         self.assertIn('lối tắt', mo[0])                                        # :91
         self.assertIn('BanViec.exe', mo[0])                                    # máy cài từ trước không có lối tắt (FR-017)
-        gui = self.muc(HANG_NGAY, '## Gửi giấy tờ lên máy chủ').strip().splitlines()[0]
-        self.assertIn('lối tắt', gui)                                          # :11
-        self.assertIn('Desktop', gui)
-        for d in self.dong(HANG_NGAY, 'Chưa thấy máy chủ'):                    # Syncthing đi kèm vô hình: không bảo nhân sự kiểm nó
+        dua = self.muc(HANG_NGAY, '## Đưa giấy tờ lên Drive')                 # B43: người dùng tự đưa lên Drive, hệ thống không tự lấy
+        self.assertIn('Hệ thống không tự lấy file của bạn', dua.strip().splitlines()[0])
+        self.assertIn('**Mở Drive**', dua)
+        self.assertNotIn('## Gửi giấy tờ lên máy chủ', h)
+        for d in self.dong(HANG_NGAY, 'Chưa thấy máy chủ'):                    # B43: không còn phần đồng bộ để bảo nhân sự kiểm
             self.assertIn(THOAT, d)
-            self.assertIn('tệp cài', d)                                        # hai ca (review-c-v2 N3): máy cài bằng tệp cài
-            self.assertIn('máy cài từ trước', d)                               # và máy cài từ trước (không có phần đồng bộ đi kèm)
-            if 'Syncthing' in d:                                               # chỉ máy cài từ trước mới được nhắc Syncthing
-                self.assertGreater(d.index('Syncthing'), d.index('máy cài từ trước'))
+            self.assertNotIn('Syncthing', d)
+            self.assertNotIn('đồng bộ', d)
 
     def test_so_tay_dung_trang_thai(self):
         s = doc(*SO_TAY)
@@ -219,7 +218,7 @@ class TaiLieuTepCai(unittest.TestCase):
         self.assertIn('đi kèm', so4[0])
         for chu in (('2.1.7', 'đường cập nhật'), ('127.0.0.1', 'mật khẩu', 'nhiều tài khoản Windows')):   # CHK008; CHK007, R18
             self.dong(KIEN_TRUC, *chu)
-        for m in ('tram/syncthing_kem.py', 'tram/cai_mot_tep.py'):             # bảng mô-đun
+        for m in ('tram/may_cai.py', 'tram/cai_mot_tep.py'):                   # bảng mô-đun (B43: syncthing_kem.py đổi tên thành may_cai.py)
             self.assertTrue([d for d in k.splitlines() if d.startswith('| `%s`' % m)], m)
 
     def test_gop_y_b23(self):

@@ -807,17 +807,15 @@ class BanViecTuLo(unittest.TestCase):
         self.kd = khoi_dong
         self.goc = tempfile.mkdtemp(prefix='tu-lo-', dir=TMP)
         self.addCleanup(shutil.rmtree, self.goc, True)
-        cu = (khoi_dong.thu_muc_syncthing, dict(os.environ), dict(giao_dien.S), khoi_dong.sys)
-        self.tms = cu[0]
-        khoi_dong.thu_muc_syncthing = lambda: ([], '')
+        cu = (dict(os.environ), dict(giao_dien.S), khoi_dong.sys)
         khoi_dong._NHA.update(luc=0.0, ds=[])
 
         def tra():
-            khoi_dong.thu_muc_syncthing, khoi_dong.sys = cu[0], cu[3]
+            khoi_dong.sys = cu[2]
             os.environ.clear()
-            os.environ.update(cu[1])
+            os.environ.update(cu[0])
             giao_dien.S.clear()
-            giao_dien.S.update(cu[2])
+            giao_dien.S.update(cu[1])
             khoi_dong._NHA.update(luc=0.0, ds=[])
         self.addCleanup(tra)
 
@@ -832,11 +830,7 @@ class BanViecTuLo(unittest.TestCase):
         viet(os.path.join(that, 'trang-thai.json'), json.dumps({'staff': [], 'phong': []}))
         self.assertEqual(kd.chung_trong_nha(), [])                               # vừa quét xong thì năm phút sau mới quét lại
         kd._NHA['luc'] = 0.0
-        self.assertEqual((kd.chung_trong_nha(), kd.tim_chung(lam)), ([that], that))               # Syncthing tự nhận thư mục vào chỗ riêng của người dùng, không cạnh thư mục làm việc
-        os.environ.update(LOCALAPPDATA=os.path.join(nha, 'AppData', 'Local'), APPDATA=os.path.join(nha, 'AppData', 'Roaming'), PROGRAMDATA=os.path.join(self.goc, 'ProgramData'))
-        tep = kd.st_tep()
-        self.assertEqual(tep[0], os.path.join(nha, 'AppData', 'Local', 'Syncthing', 'config.xml'))
-        self.assertTrue(os.path.join(nha, 'AppData', 'Local', 'SyncTrayzor', 'syncthing', 'config.xml') in tep and os.path.join(self.goc, 'ProgramData', 'Syncthing', 'config.xml') in tep)
+        self.assertEqual((kd.chung_trong_nha(), kd.tim_chung(lam)), ([that], that))               # thư mục Chung trong chỗ riêng của người dùng, không cạnh thư mục làm việc
         # người dùng chỉ chỗ bằng tay: nhận thư mục Chung hoặc thư mục Claude bên trong, từ chối chỗ không phải
         xa = os.path.join(self.goc, 'E', 'Dong bo', 'Chung')
         viet(os.path.join(xa, 'Claude', 'trang-thai.json'), json.dumps({'staff': [], 'phong': []}))
@@ -867,60 +861,6 @@ class BanViecTuLo(unittest.TestCase):
         self.assertEqual((goi({'duong': xa}), giao_dien.S['chung'], da_luu[-1]), ({'ok': True}, os.path.join(xa, 'Claude'), xa))
         self.assertEqual(giao_dien.xem_may_chu()[2], '')                          # chỉ chỗ xong là thấy máy chủ ngay, không phải mở lại
 
-    def test_syncthing_ghi_duong_dan_tuong_doi_thi_tim_duoi_cho_syncthing_dang_chay(self):
-        """Máy thật đã gặp: Syncthing nhận thư mục Chung với đường dẫn chỉ là "Chung". Thư mục đó nằm dưới chỗ Syncthing chạy; Bàn Việc tìm dưới chỗ của mình
-        nên báo mãi "Chưa thấy máy chủ" dù máy chủ thấy thư mục đã về đủ."""
-        kd, nha = self.kd, os.path.join(self.goc, 'Users', 'Cuong')
-        cho_st, cho_exe, lam = os.path.join(nha, 'AppData', 'Local', 'Programs', 'Syncthing'), os.path.join(self.goc, 'Tai-ve'), os.path.join(self.goc, 'ThienKhu')
-        tep = os.path.join(nha, 'AppData', 'Local', 'Syncthing', 'config.xml')
-        os.makedirs(lam)
-        os.environ.update(HOME=nha, USERPROFILE=nha, LOCALAPPDATA=os.path.join(nha, 'AppData', 'Local'), APPDATA=os.path.join(nha, 'AppData', 'Roaming'),
-                          PROGRAMDATA=os.path.join(self.goc, 'P'), STCONFDIR='', STHOMEDIR='')
-        viet(tep, '<configuration><folder id="chung" label="Chung" path="Chung"><device id="X"/></folder>'
-                  '<folder id="kho-cuong" label="Kho-Cuong" path="%s"><device id="X"/></folder></configuration>' % lam)
-        cu = (kd._st_dang_chay, kd._thu_muc_hien_hanh, kd.ma_may_chu, dict(kd._ST_GOC), dict(kd._ST_DA))
-
-        def tra():
-            kd._st_dang_chay, kd._thu_muc_hien_hanh, kd.ma_may_chu = cu[:3]
-            kd._ST_GOC.clear()
-            kd._ST_GOC.update(cu[3])
-            kd._ST_DA.clear()
-            kd._ST_DA.update(cu[4])
-        self.addCleanup(tra)
-        kd._ST_GOC.update(luc=0.0, ds=[])
-        kd._ST_DA.clear()
-        hoi, dung = [], [cho_st + os.sep]
-        kd.ma_may_chu = lambda: ''
-        kd._st_dang_chay = lambda: (hoi.append(1), [(4321, os.path.join(cho_exe, 'syncthing.exe'))])[1]
-        kd._thu_muc_hien_hanh = lambda pid: dung[0] if pid == 4321 else ''
-        kd.thu_muc_syncthing = self.tms
-        self.assertEqual((kd.thu_muc_syncthing(), kd.st_duong('Chung', tep)), (([lam], ''), ''))       # chưa thấy ở đâu thì không đoán bừa
-        os.makedirs(os.path.join(nha, 'Chung', 'Claude'))                          # một thư mục trùng tên không có dấu của Syncthing: không nhận
-        self.assertEqual(kd.st_duong('Chung', tep), '')
-        d = kd.chan_doan(lam)['st']
-        self.assertEqual([(x['nhan'], x['duong'], x['co']) for x in d['thu_muc']], [('Chung', 'Chung', False), ('Kho-Cuong', lam, True)])
-        self.assertEqual(d['goc'], [cho_st, cho_exe, os.path.dirname(tep), nha])   # kể về máy chủ những chỗ đã thử, chỗ chắc nhất trước
-        that = os.path.join(cho_st, 'Chung')
-        viet(os.path.join(that, 'Claude', 'trang-thai.json'), json.dumps({'staff': [], 'phong': []}))
-        os.makedirs(os.path.join(that, '.stfolder'))
-        self.assertEqual((kd.st_duong('Chung', tep), kd.thu_muc_syncthing()), (that, ([lam], os.path.join(that, 'Claude'))))
-        self.assertEqual((kd.tim_chung(lam), kd.ten_nhan_vien(lam)), (os.path.join(that, 'Claude'), 'Cuong'))
-        d = kd.chan_doan(lam)['st']
-        self.assertEqual(([(x['duong'], x['co']) for x in d['thu_muc']], 'goc' in d), ([(that, True), (lam, True)], False))
-        self.assertEqual(len(hoi), 1)                                             # hỏi Windows danh sách tiến trình một lần, không phải mỗi lượt tìm
-        self.assertEqual((kd.st_duong(lam, tep), kd.st_duong('', tep), kd.st_duong(None)), (os.path.normpath(lam), '', ''))    # đường dẫn đầy đủ thì giữ nguyên
-        # không đọc được chỗ Syncthing đang đứng: thử chỗ chứa syncthing.exe, rồi chỗ chứa file cấu hình
-        shutil.rmtree(that)
-        dung[0] = ''
-        kd._ST_GOC.update(luc=0.0, ds=[])
-        self.assertEqual(kd.st_duong('Chung', tep), '')                            # chỗ đã nhớ mà không còn thì tìm lại, không dùng chỗ cũ
-        os.makedirs(os.path.join(os.path.dirname(tep), 'Chung', '.stfolder'))
-        self.assertEqual(kd.st_duong('Chung', tep), os.path.join(os.path.dirname(tep), 'Chung'))
-        os.makedirs(os.path.join(cho_exe, 'Chung', '.stfolder'))
-        kd._ST_DA.clear()
-        self.assertEqual(kd.st_duong('Chung', tep), os.path.join(cho_exe, 'Chung'))
-        self.assertEqual(len(hoi), 2)
-
     def test_khong_co_claude_code_ban_viec_van_chay_va_van_duoc_cap_nhat(self):
         """Máy chỉ gửi, lấy giấy tờ và làm sổ sách không buộc phải có Claude Code; Claude Code cài kiểu khác thì Bàn Việc vẫn tìm ra."""
         nha = os.path.join(self.goc, 'Users', 'Hoa')
@@ -943,48 +883,6 @@ class BanViecTuLo(unittest.TestCase):
         self.assertTrue(giao_dien.trang_thai()['tro_ly'])
         giao_dien.S.clear()
         giao_dien.S.update(cu)
-
-    def test_truoc_khi_xin_noi_dat_cho_cho_thu_muc_moi_ve_thu_muc_rieng(self):
-        """Syncthing trên Windows để trống đường dẫn mặc định, nên thư mục máy chủ chia sẻ rơi vào chỗ cài Syncthing với đường dẫn tương đối."""
-        kd, goi, tra = self.kd, [], [{'id': '', 'path': '', 'type': 'sendreceive'}]
-        cu = kd.st_may_nay
-
-        def gia(duong, body=None, method=None):
-            goi.append((duong, method, (body or {}).get('path')))
-            if body is not None:
-                tra[0] = body
-            return dict(tra[0])
-        kd.st_may_nay = gia
-        self.addCleanup(setattr, kd, 'st_may_nay', cu)
-        self.assertTrue(kd.st_cho_thu_muc_moi())
-        self.assertEqual((goi[-1], tra[0]['type']), (('/rest/config/defaults/folder', 'PUT', '~'), 'sendreceive'))      # chỉ đổi đường dẫn, mọi thứ khác giữ nguyên
-        self.assertFalse(kd.st_cho_thu_muc_moi())                                 # đã có đường dẫn thì thôi
-        tra[0] = {'path': 'D:\\DongBo'}
-        self.assertFalse(kd.st_cho_thu_muc_moi())                                 # người dùng đã chọn chỗ khác: giữ nguyên
-        self.assertEqual(tra[0]['path'], 'D:\\DongBo')
-        kd.st_may_nay = lambda *a, **k: (_ for _ in ()).throw(OSError('không có Syncthing'))
-        self.assertFalse(kd.st_cho_thu_muc_moi())
-
-    def test_may_chu_xoa_thi_file_tren_may_nhan_vien_khong_mat(self):
-        """Bàn Việc bật ignoreDelete cho thư mục làm việc trên máy nhân viên: lệnh xoá từ máy chủ không áp xuống; chỉ vá đúng một trường."""
-        kd, goi, tra = self.kd, [], {'id': 'nv-lan', 'type': 'sendreceive', 'path': 'C:\\Lam'}
-        cu = (kd.st_may_nay, kd.st_ma)
-
-        def gia(duong, body=None, method=None):
-            goi.append((duong, method, body))
-            if body is not None:
-                tra.update(body)
-            return dict(tra)
-        kd.st_may_nay, kd.st_ma = gia, lambda t: 'nv-lan'
-        self.addCleanup(lambda: (setattr(kd, 'st_may_nay', cu[0]), setattr(kd, 'st_ma', cu[1])))
-        self.assertTrue(kd.st_chan_xoa('C:\\Lam'))
-        self.assertIn(('/rest/config/folders/nv-lan', 'PATCH', {'ignoreDelete': True}), goi)
-        self.assertEqual(tra['type'], 'sendreceive')
-        n = len(goi)
-        self.assertTrue(kd.st_chan_xoa('C:\\Lam'))
-        self.assertEqual(len(goi), n + 1)                                         # đã bật: chỉ đọc, không ghi lại
-        kd.st_ma = lambda t: None
-        self.assertFalse(kd.st_chan_xoa('C:\\Lam'))                             # chưa có thư mục làm việc: báo chưa chặn
 
     def test_ban_moi_co_gi_di_cung_phieu_va_toi_man_hinh_cap_nhat(self):
         """Cập nhật thì phải nói cho người dùng biết cập nhật cái gì: các dòng thay đổi đi theo phiếu phát hành, qua cả đường hộp thư, tới màn hình cập nhật."""
@@ -1038,29 +936,8 @@ class BanViecTuLo(unittest.TestCase):
         giao_dien.S.clear()
         giao_dien.S.update(cu_s)
 
-    def test_vua_ghi_xong_thi_bao_syncthing_dua_di_lien(self):
-        """Xin tài liệu mà chờ hơn nửa phút: phần lớn thời gian là chờ Syncthing tự thấy file mới. Ghi xong thì bảo nó quét ngay đúng thư mục con đó."""
-        kd, lam = self.kd, os.path.join(self.goc, 'ThienKhu')
-        os.makedirs(lam)
-        tep = os.path.join(self.goc, 'st', 'config.xml')
-        viet(tep, '<configuration><folder id="kho cuong/1" label="Kho-Cuong" path="%s"/><folder id="chung" label="Chung" path="%s"/></configuration>' % (lam, os.path.join(self.goc, 'C')))
-        goi, cu = [], (kd.st_tep, kd.st_may_nay, dict(kd._ST_MA))
-        kd.st_tep, kd.st_may_nay = (lambda: [tep]), (lambda duong, body=None, method=None: goi.append((duong, method)))
-
-        def tra():
-            kd.st_tep, kd.st_may_nay = cu[:2]
-            kd._ST_MA.clear()
-            kd._ST_MA.update(cu[2])
-        self.addCleanup(tra)
-        kd._ST_MA.clear()
-        kd.st_quet_ngay(lam, ('_hop-thu', 'Gửi lên'))
-        kd.st_quet_ngay(os.path.join(self.goc, 'khong-dong-bo'), ('x',))
-        for _ in range(40):
-            if goi:
-                break
-            time.sleep(0.05)
-        time.sleep(0.1)
-        self.assertEqual(goi, [('/rest/db/scan?folder=kho%20cuong%2F1&sub=_hop-thu&sub=G%E1%BB%ADi%20l%C3%AAn', 'POST')])     # chỉ quét thư mục con vừa ghi; thư mục không đồng bộ thì không gọi
+    def test_day_ngay_hong_thi_khong_lam_hong_viec_vua_ghi(self):
+        """B43: Bàn Việc không còn bảo Syncthing quét (st_quet_ngay đã gỡ); day_ngay của giao diện vẫn chịu được móc hỏng hay vắng."""
         cu_s = dict(giao_dien.S)
         da = []
         giao_dien.S['quet_ngay'] = lambda *con: da.append(con)
@@ -1083,8 +960,8 @@ class BanViecTuLo(unittest.TestCase):
             with self.assertRaises(ValueError) as e:      # người dùng có tài liệu trên Google Drive: lối tắt của ổ Drive trên máy không có nội dung, phải nói rõ cách lấy file thật
                 giao_dien.luu_gui(self.goc, ten, io.BytesIO(b'{"doc_id": "x"}').read, 15)
             self.assertIn(can, str(e.exception))
-        viet(os.path.join(self.goc, 'Kho2', 'Nhan-vien', 'An', 'Hop dong.gdoc'), '{"doc_id": "x"}')       # lưu thẳng vào thư mục làm việc: máy chủ không cho vào sổ, không tốn lượt đầu não
-        viet(os.path.join(self.goc, 'Kho2', 'Nhan-vien', 'An', 'that.docx.txt'), 'noi dung that ' * 10)
+        viet(os.path.join(self.goc, 'Kho2', tai_lieu.LUU_TRU, 'An', 'Hop dong.gdoc'), '{"doc_id": "x"}')   # lối tắt nằm trong kho: máy chủ không cho vào sổ, không tốn lượt đầu não
+        viet(os.path.join(self.goc, 'Kho2', tai_lieu.LUU_TRU, 'An', 'that.docx.txt'), 'noi dung that ' * 10)   # B43: sổ không đọc Nhan-vien nữa, thử ở Luu-tru
         self.assertEqual([os.path.basename(d) for d, _k, _c in tai_lieu._liet_ke(os.path.join(self.goc, 'Kho2'))], ['that.docx.txt'])
         self.assertFalse(os.path.exists(os.path.join(self.goc, giao_dien.GUI_LEN)))                  # bị từ chối thì không để lại gì
         self.assertEqual((giao_dien.luu_gui(self.goc, 'a.txt', io.BytesIO(b'xin chao').read, 8), giao_dien.luu_gui(self.goc, 'a.txt', io.BytesIO(b'xin chao').read, 8)), ('a.txt', 'a (2).txt'))
@@ -1093,17 +970,16 @@ class BanViecTuLo(unittest.TestCase):
         kd, nha = self.kd, os.path.join(KHO, 'Nhan-vien', 'Binh')
         p = os.path.join(nha, '_hop-thu', 'may-nay.json')
         self.addCleanup(lambda: os.path.exists(p) and os.remove(p))
-        os.environ.update(HOME=self.goc, USERPROFILE=self.goc, COMPUTERNAME='MAY-BINH', LOCALAPPDATA=os.path.join(self.goc, 'L'), APPDATA=os.path.join(self.goc, 'R'),
-                          PROGRAMDATA=os.path.join(self.goc, 'P'), STCONFDIR='', STHOMEDIR='')     # máy chạy kiểm thử có Syncthing thật: không để cấu hình của nó lẫn vào
+        os.environ.update(HOME=self.goc, USERPROFILE=self.goc, COMPUTERNAME='MAY-BINH', LOCALAPPDATA=os.path.join(self.goc, 'L'), APPDATA=os.path.join(self.goc, 'R'))
         d = {'phien_ban': 12, 'may': 'MAY-BINH', 'thu_muc': nha, 'chung': '', 'thay': False, 'ly_do': 'chua-tim-thay-thu-muc-chung'}
-        d = dict(d, **kd.chan_doan(nha))
-        self.assertEqual((d['st'], d['nha'], d['canh'], d['co_ma_may_chu']), ({'tep': '', 'thu_muc': []}, [], '', bool(kd.ma_may_chu())))
+        d = dict(d, canh=kd.chung_gan(nha)[:200], nha=[p[:200] for p in kd.chung_trong_nha()])     # như chay_ca kể khi chưa thấy thư mục Chung (B43)
+        self.assertEqual((d['nha'], d['canh']), ([], ''))
         lan1 = kd.ghi_may_nay(nha, d)
         with open(p, encoding='utf-8') as f:
             j = json.load(f)
         self.assertEqual((j['thay'], j['ly_do'], j['may'], j['v']), (False, 'chua-tim-thay-thu-muc-chung', 'MAY-BINH', 1))
         gio = os.stat(p).st_mtime_ns
-        self.assertIs(kd.ghi_may_nay(nha, d, lan1), lan1)                         # không đổi gì thì mười phút mới ghi lại, để Syncthing không phải chép liên tục
+        self.assertIs(kd.ghi_may_nay(nha, d, lan1), lan1)                         # không đổi gì thì mười phút mới ghi lại, không ghi liên tục
         self.assertEqual(os.stat(p).st_mtime_ns, gio)
         now = time.time()
         self.assertEqual(hop_thu.may_nay(os.path.join(nha, '_hop-thu'), now), {'may': 'MAY-BINH', 'ban': 12, 'thay': False, 'luc': os.path.getmtime(p), 'van_de': []})
@@ -1410,7 +1286,7 @@ class PhieuVaSoBan(_GocB27, unittest.TestCase):
         kd.sys.argv = ['BanViec.exe', '--nen']
         self.doi(kd, 'tiep_quan', lambda nen=False: False)
         self.doi(kd.giao_dien, 'dang_chay', lambda cong=None: False)
-        self.doi(kd.syncthing_kem, 'bat_neu_can', lambda may=None: 'chua-cai')
+        self.doi(kd.may_cai, 'go_dong_bo_cu', lambda *a, **k: 'khong-co')
         self.doi(kd, 'doc_cau_hinh', lambda: {'thu_muc': self.nha, 'chung': self.chung})
         self.doi(kd, 'tim_chung', lambda thu_muc, dang_co='': self.chung)
         self.doi(kd, 'chay_ca', lambda c, nen=False, vua_cai=False, **k: (vao.append(c['thu_muc']), 0)[1])
@@ -2042,7 +1918,7 @@ class ChotMainB27(_GocB27, unittest.TestCase):
         self.vao = []
         self.doi(self.kd, 'tiep_quan', lambda nen=False: False)
         self.doi(self.kd.giao_dien, 'dang_chay', lambda cong=None: False)
-        self.doi(self.kd.syncthing_kem, 'bat_neu_can', lambda may=None: 'chua-cai')
+        self.doi(self.kd.may_cai, 'go_dong_bo_cu', lambda *a, **k: 'khong-co')
         self.doi(self.kd, 'doc_cau_hinh', lambda: dict(self.c))
         self.doi(self.kd, 'tim_chung', lambda thu_muc, dang_co='': '')
         self.doi(self.kd, 'ban_moi', lambda chung, thu_muc='': None)
@@ -2096,7 +1972,7 @@ class ChotMainB27(_GocB27, unittest.TestCase):
                 s.hoi += 1
                 return s.hoi > 1 or None                                                            # lần đầu bận, lần sau lấy được
         l = self.luot(nen=False)
-        self.doi(self.kd.syncthing_kem, 'May', May)
+        self.doi(self.kd.may_cai, 'May', May)
         self.assertEqual((self.main('--luot'), self.vao), (0, [l]))
 
     def test_khong_luot_co_nguoi_canh_thi_thoat_em(self):
@@ -2207,7 +2083,6 @@ class ChotMainB27(_GocB27, unittest.TestCase):
         self.doi(g, 'bat', bat_gd)
         self.doi(g, 'mo_cua_so', lambda cong: None)
         self.doi(g.khoa, 'nhan_phien', lambda p: 0)
-        self.doi(kd, 'ten_nhan_vien', lambda tm: 'An')
         self.doi(kd.giu_tam, 'kho_tam', lambda tm: os.path.join(self.goc, 'giu-tam', 'k'))
         self.doi(kd.giu_tam, 'GiuTam', lambda *a, **k: types.SimpleNamespace(vong=lambda **k: None))
         self.doi(kd.ngoai, 'don_sach', lambda *a: 0)
@@ -2259,7 +2134,8 @@ class ChotMainB27(_GocB27, unittest.TestCase):
             d = json.load(f)
         self.assertEqual((d['v'], d['ban'], d['bam']), (1, tram.PHIEN_BAN, self.bm))
         self.assertFalse(self.co('luot-thay.json'))
-        self.assertEqual((ra['hop_gui'], ra['drive'], ra['lo'], tram.NGUNG_NHAN.is_set()), (1, 1, 1, False))   # sau dấu: nhận việc
+        self.assertEqual((ra['lo'], tram.NGUNG_NHAN.is_set()), (1, False))                       # sau dấu: nhận việc
+        self.assertEqual((ra['hop_gui'], ra['drive']), (0, 0))                                   # B43: không còn hộp Gửi lên máy chủ, không kéo Drive về
 
     def test_giao_uoc_giao_dien_khong_len_thi_khong_co_dau(self):
         for bat in (None, RuntimeError('giao diện hỏng')):
@@ -2280,7 +2156,7 @@ class ChotMainB27(_GocB27, unittest.TestCase):
 
     def test_giao_uoc_xoa_tep_luot_hong_mai_van_nhan_viec(self):
         ra = self.chay_ca(self.luot(), xoa_hong=True)
-        self.assertEqual((self.co('da-len.json'), tram.NGUNG_NHAN.is_set(), ra['hop_gui'], ra['drive']), (True, False, 1, 1))   # (4) G2
+        self.assertEqual((self.co('da-len.json'), tram.NGUNG_NHAN.is_set(), ra['lo']), (True, False, 1))   # (4) G2
         self.assertIn('luot', self.nhat_ky())
 
     def test_rieng_b27_vao_ca_hong_khong_chan_dau(self):
@@ -2326,7 +2202,7 @@ class ChotMainB27(_GocB27, unittest.TestCase):
         ra = self.chay_ca(None)
         with open(os.path.join(self.goc, 'da-len.json'), encoding='utf-8') as f:
             self.assertEqual(json.load(f)['bam'], self.bm)                                          # FR-002: mọi lần mở mà dấu chưa đúng bản đang chạy
-        self.assertEqual((ra['luc_bat']['ngung'], ra['hop_gui']), (False, 1))
+        self.assertEqual((ra['luc_bat']['ngung'], ra['lo'], ra['hop_gui']), (False, 1, 0))             # B43: không còn hộp Gửi lên máy chủ
 
     def test_quay_ve_vao_nhat_ky(self):
         self.kd.nho_ban('hong', 'd' * 64, tram.PHIEN_BAN + 1, quay_ve={'tu': tram.PHIEN_BAN + 1, 've': tram.PHIEN_BAN, 'luc': 5})

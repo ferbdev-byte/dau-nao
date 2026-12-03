@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
 """B36: nhân viên tự vào bàn, không cần danh sách Gmail (specs/036-b36-tu-vao-ban).
 
-Đổi luồng 03/12 03:10 (plan.md QĐ-10..15): máy báo Gmail bls.<tên> qua tên thiết bị Syncthing thì tự vào bàn <tên>, bị bó tới khi
-chứng minh sở hữu Gmail bằng mã trong thư mục Drive. Gmail và mã máy gửi là dữ liệu không tin. Máy chủ không ghi gì lên Google: chỉ
+Đổi luồng 03/12 03:10 (plan.md QĐ-10..15): máy báo Gmail bls.<tên> thì tự vào bàn <tên>, bị bó tới khi chứng minh sở hữu Gmail
+bằng mã trong thư mục Drive. B43 bỏ Syncthing: máy chủ không còn tự nối máy mới; bàn đã vào sổ vẫn xác minh, khoá, mở khoá như cũ. Gmail và mã máy gửi là dữ liệu không tin. Máy chủ không ghi gì lên Google: chỉ
 mở trang ghi của tài khoản mẹ trên trình duyệt của chính nó (bài Apps Script ở cong-cu/drive-chuan-bi/kiem-thu.js).
 Chạy riêng: python van-phong/test_server.py test_b36_tu_vao_ban."""
 import csv
@@ -119,43 +119,21 @@ class DriveGia:
 
 
 class BanDaDuyet(unittest.TestCase):
-    """data-model.md mục 2: bàn có máy đã duyệt, tính từ tệp cấu hình Syncthing của máy chủ (không cần Syncthing trả lời)."""
+    """data-model.md mục 2, sau B43: bàn là thư mục ngay dưới Nhan-vien (chỉ đọc tên thư mục), tên đúng mẫu, khác đội máy chủ."""
 
     def setUp(self):
-        from unittest import mock
         self.kho = tempfile.mkdtemp(dir=TMP)
-        self.nha = os.path.join(self.kho, 'Nhan-vien')
-        self.cfg = os.path.join(self.kho, 'config.xml')
-        for p in (mock.patch.object(mc.ban, 'KHO', self.kho), mock.patch.object(mc.ban, 'ST_CFG', self.cfg)):
-            p.start()
-            self.addCleanup(p.stop)
-        mc.ban.BDD.update(mt=None, ds=None)
+        p = mock.patch.object(mc.ban, 'KHO', self.kho)
+        p.start()
+        self.addCleanup(p.stop)
 
-    def test_luat_thuan(self):
-        n = self.nha
-        tm = [(os.path.join(n, 'NhanvienD'), 2), (os.path.join(n, 'NhanvienD') + os.sep, 2), (os.path.join(n, 'Hoa'), 1), (os.path.join(n, 'Mai'), 3),
-              (os.path.join(n, 'Tu', 'Con'), 2), (os.path.join(self.kho, 'Chung'), 5), (os.path.join(n, 'Bad_Ten'), 2), (os.path.join(n, '02_BaoCao_DaDuyet'), 2),
-              (os.path.join(n, 'Doi-may'), 2), (os.path.join(n, '..', 'NhanvienD'), 2), ('', 2), (None, 2), (os.path.join(n, 'Ba'), '2')]
-        self.assertEqual(mien.ban_co_may(tm, n, ('doi-may',)), ['NhanvienD', 'Mai'])
-
-    def xml(self, *thu_muc):
-        with open(self.cfg, 'w', encoding='utf-8') as f:
-            f.write('<configuration version="37">' + ''.join(
-                '<folder id="nv-%s" label="%s" path="%s" type="sendreceive">%s</folder>' % (t.lower(), t, os.path.join(self.nha, t), ''.join('<device id="%s"></device>' % d for d in ds))
-                for t, ds in thu_muc) + '<device id="MAYCHU" name="may chu"></device></configuration>')
-        t = time.time() + len(thu_muc)                     # giờ sửa đổi mỗi lần viết
-        os.utime(self.cfg, (t, t))
-
-    def test_doc_tep(self):
-        self.assertEqual(mc.ban.ban_da_duyet(), [])        # chưa có tệp: không bàn nào
-        self.xml(('NhanvienD', ['MAYCHU', 'NHANVIEND-PC']), ('Hoa', ['MAYCHU']), ('Mai', ['MAYCHU', 'MAYCHU']), (mc.doi_may.DOI_NGUOI, ['MAYCHU', 'X']))
-        self.assertEqual(mc.ban.ban_da_duyet(), ['NhanvienD'])
-        with open(self.cfg, 'w', encoding='utf-8') as f:   # Syncthing đang ghi lại tệp (hỏng giữa chừng): giữ lần đọc được gần nhất
-            f.write('<configuration><folder')
-        os.utime(self.cfg, (time.time() + 99, time.time() + 99))
-        self.assertEqual(mc.ban.ban_da_duyet(), ['NhanvienD'])
-        self.xml(('NhanvienD', ['MAYCHU']), ('Hoa', ['MAYCHU', 'HOA-PC']))   # gỡ máy của NhanvienD, duyệt máy của Hoa
-        self.assertEqual(mc.ban.ban_da_duyet(), ['Hoa'])
+    def test_doc_thu_muc(self):
+        self.assertEqual(mc.ban.ban_da_duyet(), [])        # chưa có Nhan-vien: không bàn nào
+        nv = os.path.join(self.kho, 'Nhan-vien')
+        for t in ('NhanvienD', 'Hoa', 'Bad_Ten', '02_BaoCao_DaDuyet', mc.doi_may.DOI_NGUOI):
+            os.makedirs(os.path.join(nv, t))
+        viet(os.path.join(nv, 'Mai'), 'tệp, không phải thư mục')
+        self.assertEqual(mc.ban.ban_da_duyet(), ['Hoa', 'NhanvienD'])
 
 
 class TranKeo(unittest.TestCase):
@@ -291,77 +269,28 @@ class HopThuXacMinh(unittest.TestCase):
         self.assertEqual(hop_thu.may_nay_xac_minh(os.path.join(TMP, 'khong-co'), now), '')
 
 
-class StGia:
-    """Syncthing giả của máy chủ: máy xin nối, thiết bị, thư mục, mẫu bỏ qua. Cùng chữ ký mc.dong_bo.st_goi(path, body, method)."""
-
-    def __init__(self, kho):
-        self.cho, self.tb = {}, {'MAYCHU': {'deviceID': 'MAYCHU', 'name': 'may chu'}}
-        self.tm = [{'id': 'chung', 'label': 'Chung', 'path': os.path.join(kho, 'Chung'), 'devices': [{'deviceID': 'MAYCHU'}]}]
-        self.bo_qua, self.goi = {}, []
-
-    def __call__(self, path, body=None, method=None):
-        import copy
-        self.goi.append((method or ('POST' if body is not None else 'GET'), path))
-        if path == '/rest/cluster/pending/devices':
-            return {i: {'name': n, 'address': '10.0.0.9:22000'} for i, n in self.cho.items()}
-        if path.startswith('/rest/cluster/pending/devices?') and method == 'DELETE':
-            self.cho.pop(urllib.parse.parse_qs(path.split('?', 1)[1])['device'][0], None)
-            return {}
-        if path == '/rest/system/status':
-            return {'myID': 'MAYCHU'}
-        if path == '/rest/config/defaults/device':
-            return {'deviceID': '', 'name': '', 'addresses': ['dynamic'], 'autoAcceptFolders': False}
-        if path == '/rest/config/defaults/folder':
-            return {'id': '', 'label': '', 'path': '', 'type': 'sendreceive', 'devices': []}
-        if path == '/rest/config/devices' and body is not None:
-            self.tb[body['deviceID']] = copy.deepcopy(body)
-            self.cho.pop(body['deviceID'], None)
-            return {}
-        if path.startswith('/rest/config/devices/') and method == 'DELETE':
-            self.tb.pop(urllib.parse.unquote(path.rsplit('/', 1)[1]), None)
-            return {}
-        if path == '/rest/config/folders' and body is None:
-            return copy.deepcopy(self.tm)
-        if path == '/rest/config/folders':
-            self.tm.append(copy.deepcopy(body))
-            return {}
-        if path.startswith('/rest/config/folders/') and method == 'PUT':
-            fid = urllib.parse.unquote(path.rsplit('/', 1)[1])
-            self.tm = [copy.deepcopy(body) if f['id'] == fid else f for f in self.tm]
-            return {}
-        if path.startswith('/rest/db/ignores?'):
-            self.bo_qua[urllib.parse.parse_qs(path.split('?', 1)[1])['folder'][0]] = list(body['ignore'])
-            return {}
-        raise AssertionError('Syncthing giả không biết lời gọi %s %s' % (method, path))
-
-    def may(self, fid):
-        return [d['deviceID'] for f in self.tm if f['id'] == fid for d in f['devices']]
-
-
 class TuDangKy(unittest.TestCase):
-    """plan.md QĐ-10..15: máy báo Gmail bls.<tên> thì máy chủ tự nối, bó tới khi khớp mã; khoá, trần, quá hạn, quá cỡ."""
+    """plan.md QĐ-10..15 sau B43: bàn đã vào sổ chờ xác minh (mã, hạn, số lần sai, trang ghi); khoá, mở khoá. Máy chủ không còn Syncthing
+    nên không tự nối máy mới (bàn mới vào qua kênh B44)."""
 
     def setUp(self):
         self.kho = tempfile.mkdtemp(dir=TMP)
         os.makedirs(os.path.join(self.kho, 'Nhan-vien', 'Cuong'))
-        os.makedirs(os.path.join(self.kho, 'Chung'))
-        self.st = StGia(self.kho)
         self.drive = DriveGia({'ban': {'cuong'}, 'gmail': {'blsvongoccuong@gmail.com'}}, ma={'Cuong': 'MaCuong000000001', 'lan': 'MaNhanvienD00000000001'})
         self.mo, self.su = [], []
         for p in (mock.patch.object(mc.ban, 'KHO', self.kho), mock.patch.object(mc.ban, 'TDK_FILE', os.path.join(self.kho, 'tu-dang-ky.json')),
-                  mock.patch.object(mc.ban, '_phong_drive', lambda: self.drive), mock.patch.object(mc.dong_bo, 'st_goi', self.st),
+                  mock.patch.object(mc.ban, '_phong_drive', lambda: self.drive),
                   mock.patch.object(mc.so_sach, 'mo_trang', lambda u: self.mo.append(u)),
                   mock.patch.object(mc.ban, 'emit', lambda loai, chu, **k: self.su.append(chu))):
             p.start()
             self.addCleanup(p.stop)
-        mc.ban.TDK.update(so=None, vuot=0.0, bao={})
-        self.addCleanup(mc.ban.TDK.update, so=None, vuot=0.0, bao={})
+        mc.ban.TDK.update(so=None)
+        self.addCleanup(mc.ban.TDK.update, so=None)
         getattr(mc.ban, 'TDK_MA', {}).clear()
         self.addCleanup(getattr(mc.ban, 'TDK_MA', {}).clear)
         self.now = 10 ** 9
 
     def chay(self, them=0):
-        mc.ban.may_quet()
         mc.ban.tu_dang_ky(self.now + them)
 
     def so(self):
@@ -376,22 +305,24 @@ class TuDangKy(unittest.TestCase):
         ghi_may_nay(os.path.join(self.kho, 'Nhan-vien', ban, '_hop-thu'), {'v': 1, 'xac_minh': ma})
 
     def dang_ky_lan(self):
-        self.st.cho['NHANVIENDPC'] = 'bls.nhanviend@gmail.com'
+        """Bàn lan đã vào sổ (trước B43), đang chờ xác minh: lượt đầu mở trang ghi."""
+        os.makedirs(os.path.join(self.kho, 'Nhan-vien', 'lan', '_hop-thu'), exist_ok=True)
+        with open(mc.ban.TDK_FILE, 'w', encoding='utf-8') as f:
+            json.dump({'v': 1, 'ban': {'lan': {'tt': 'cho', 'gmail': 'bls.nhanviend@gmail.com', 'may': 'NHANVIENDPC', 'luc': self.now, 'sai': 0, 'bam': ''}},
+                       'lich': [self.now]}, f)
+        mc.ban.TDK['so'] = None
         self.chay()
         self.assertEqual(self.so()['ban']['lan']['tt'], 'cho')
 
-    def test_ban_moi_noi_bo(self):
+    def test_khong_tu_noi_may_moi(self):
+        """B43: sổ rỗng thì một lượt không tạo bàn, không mở trang ghi, không ghi sổ."""
+        self.chay()
+        self.assertEqual((self.mo, os.listdir(os.path.join(self.kho, 'Nhan-vien'))), ([], ['Cuong']))
+        self.assertFalse(os.path.exists(mc.ban.TDK_FILE))
+
+    def test_mo_trang_ghi_mot_lan(self):
         self.dang_ky_lan()
-        nha = os.path.join(self.kho, 'Nhan-vien', 'lan')
-        self.assertIn('NHANVIENDPC', self.st.tb)
-        self.assertEqual(self.st.may('nv-lan'), ['MAYCHU', 'NHANVIENDPC'])
-        self.assertEqual(self.st.may('chung'), ['MAYCHU'])                 # chưa xác minh: không chia sẻ thư mục Chung
-        with open(os.path.join(nha, '.stignore'), encoding='utf-8') as f:
-            bo = [x for x in f.read().splitlines() if x and not x.startswith('//')]
-        self.assertEqual(bo[-1], '*')
-        self.assertEqual(sorted(bo[:-1]), ['!/_hop-thu/ban-nay.json', '!/_hop-thu/may-nay.json', '!/_hop-thu/tai-khoan'])
         r = self.so()['ban']['lan']
-        self.assertEqual((r['gmail'], r['may'], r['luc'], r['sai']), ('bls.nhanviend@gmail.com', 'NHANVIENDPC', self.now, 0))
         self.assertEqual(len(self.mo), 1)                                   # mở trang ghi đúng một lần
         u = urllib.parse.urlsplit(self.mo[0])
         self.assertEqual(urllib.parse.urlunsplit(u._replace(query='')), TG)
@@ -403,66 +334,26 @@ class TuDangKy(unittest.TestCase):
         with open(mc.ban.TDK_FILE, encoding='utf-8') as f:
             self.assertNotIn(ma, f.read())                                  # sổ chỉ giữ mã băm
         chu = json.dumps([self.su, mc.ban.tdk_can_de_y()], ensure_ascii=False)
-        self.assertIn('bls.nhanviend@gmail.com', chu)                            # nhật ký và trang có Gmail, máy, bàn
+        self.assertIn('bls.nhanviend@gmail.com', chu)                            # trang có Gmail, máy, bàn
         self.assertNotIn(ma, chu)
         self.assertNotIn(r['bam'], chu)
-        tk = tai_khoan.moi_nhat(self.kho, 'lan')
-        self.assertEqual((tk['quyen'], tk['tu_dat'], tk['tam']), ([], True, True))     # tài khoản văn phòng, người dùng tự đặt mật khẩu
         self.assertEqual(mc.ban.tdk_chan(), {'lan'})
         self.chay(60)
         self.assertEqual(len(self.mo), 1)
 
-    def test_gmail_sai_khong_lam_gi(self):
-        for i, g in enumerate(x for x in GMAIL_SAI if isinstance(x, str)):
-            self.st.cho['PC%02d' % i] = g
-        self.chay()
-        self.assertEqual(sorted(self.st.tb), ['MAYCHU'])
-        self.assertEqual((self.mo, sorted(os.listdir(os.path.join(self.kho, 'Nhan-vien')))), ([], ['Cuong']))
-        self.assertFalse(os.path.exists(mc.ban.TDK_FILE))
-
-    def test_trung_chi_bao(self):
-        for g, sua in (('bls.cuong@gmail.com', None),                                   # thư mục Nhan-vien\\Cuong đã có (không phân biệt hoa thường)
-                       ('bls.hoa@gmail.com', {'ban': {'cuong', 'hoa'}, 'gmail': set()}),  # bảng đã có bàn hoa
-                       ('bls.mai@gmail.com', {'ban': {'cuong'}, 'gmail': {'blsmai@gmail.com'}}),   # bảng đã có Gmail đó
-                       ('bls.hung@gmail.com', {'ban': {'cuong'}, 'gmail': set(), 'thu_muc': {'cuong', 'hung'}}),   # F4: thư mục Drive có sẵn
-                       ('bls.tuan@gmail.com', 'chua')):                                   # bảng chưa đọc được lần nào
-            self.drive.dong = None if sua == 'chua' else (sua or {'ban': {'cuong'}, 'gmail': set()})
-            self.st.cho = {'X1': g}
-            self.chay()
-            self.assertEqual(sorted(self.st.tb), ['MAYCHU'], g)
-            self.assertEqual(self.mo, [], g)
-            self.assertTrue(any(g in m['text'] for m in mc.ban.tdk_can_de_y()), g)
-
-    def test_xet_du_danh_sach_may_xin_noi(self):
-        """NÊN SỬA 5: mười máy rác đứng trước không làm máy thật mất lượt tự đăng ký (trang vẫn chỉ hiện 10 máy chờ duyệt tay)."""
-        for i in range(12):
-            self.st.cho['AAA%02d' % i] = 'may-rac-%d' % i
-        self.st.cho['ZZNHANVIEND'] = 'bls.nhanviend@gmail.com'
-        self.chay()
-        self.assertEqual(self.so()['ban']['lan']['may'], 'ZZNHANVIEND')
-        self.assertEqual(len(mc.ban.may_can_de_y()), 10)
-
-    def test_mot_gmail_mot_ban_va_may_khong_doi_ban(self):
+    def test_mo_khoa_ban_chua_xac_minh_cho_kenh_moi(self):
         self.dang_ky_lan()
-        self.st.cho['KHAC'] = 'bls.nhanviend@gmail.com'          # máy khác khai Gmail của bàn đã có
-        self.chay(60)
-        self.assertNotIn('KHAC', self.st.tb)
-        self.assertEqual(self.st.may('nv-lan'), ['MAYCHU', 'NHANVIENDPC'])
-        self.assertTrue(any('đã có bàn' in m['text'] and 'bls.nhanviend@gmail.com' in m['text'] for m in mc.ban.tdk_can_de_y()))
-        mc.web.act({'do': 'tdk_khoa', 'ban': 'lan'})        # máy NHANVIENDPC bị gỡ, rồi khai Gmail khác để sang bàn khác
-        self.st.cho = {'NHANVIENDPC': 'bls.mai@gmail.com'}
+        mc.web.act({'do': 'tdk_khoa', 'ban': 'lan'})
+        self.assertIn('kênh', mc.web.act({'do': 'tdk_mo', 'ban': 'lan'})['msg'])
         self.chay(120)
-        self.assertNotIn('NHANVIENDPC', self.st.tb)
-        self.assertNotIn('mai', self.so()['ban'])
-        self.assertFalse(os.path.exists(os.path.join(self.kho, 'Nhan-vien', 'mai')))
+        self.assertEqual((self.so()['ban']['lan']['tt'], len(self.mo)), ('lai', 1))
+        self.assertEqual(mc.ban.tdk_chan(), {'lan'})                        # chưa xác minh: vẫn bị chặn
 
     def test_xac_minh_dung(self):
         self.dang_ky_lan()
         self.nhan(self.ma())
         self.chay(60)
         self.assertEqual(self.so()['ban']['lan']['tt'], 'xong')
-        self.assertEqual(self.st.may('chung'), ['MAYCHU', 'NHANVIENDPC'])
-        self.assertEqual(self.st.bo_qua['nv-lan'], [])                     # bỏ mẫu bỏ qua: bàn thành bàn thường
         self.assertEqual(mc.ban.tdk_chan(), set())
 
     def test_sai_nam_lan_thi_khoa(self):
@@ -472,102 +363,32 @@ class TuDangKy(unittest.TestCase):
             self.chay(60 + i)
             self.chay(60 + i)                                               # cùng một mã sai đọc lại không tính thêm
         self.assertEqual(self.so()['ban']['lan']['sai'], 4)
-        self.assertIn('NHANVIENDPC', self.st.tb)
         self.nhan('%032x' % 9)
         self.chay(90)
         r = self.so()['ban']['lan']
         self.assertEqual((r['tt'], r['ly_do']), ('khoa', 'sai'))
-        self.assertNotIn('NHANVIENDPC', self.st.tb)
-        self.assertEqual((self.st.may('nv-lan'), self.st.may('chung')), (['MAYCHU'], ['MAYCHU']))
-        self.st.cho = {'NHANVIENDPC': 'bls.nhanviend@gmail.com'}                        # máy báo lại: đang khoá thì không tự nối
         self.chay(200)
-        self.assertNotIn('NHANVIENDPC', self.st.tb)
         self.assertEqual(mc.ban.tdk_chan(), {'lan'})
 
-    def test_qua_han_go_noi(self):
+    def test_qua_han_thi_khoa(self):
         self.dang_ky_lan()
         self.chay(mien.TDK_HAN - 60)
-        self.assertIn('NHANVIENDPC', self.st.tb)
+        self.assertEqual(self.so()['ban']['lan']['tt'], 'cho')
         self.chay(mien.TDK_HAN + 1)
         self.assertEqual(self.so()['ban']['lan']['ly_do'], 'het-han')
-        self.assertNotIn('NHANVIENDPC', self.st.tb)
         self.assertTrue(any('quá' in x or 'hạn' in x for x in self.su))
-
-    def test_qua_co_go_noi(self):
-        self.dang_ky_lan()
-        d = os.path.join(self.kho, 'Nhan-vien', 'lan', 'rac')
-        os.makedirs(d)
-        for i in range(mien.TDK_TEP + 1):
-            open(os.path.join(d, '%d.txt' % i), 'w').close()
-        self.chay(60)
-        self.assertEqual(self.so()['ban']['lan']['ly_do'], 'qua-co')
-        self.assertNotIn('NHANVIENDPC', self.st.tb)
-        self.assertTrue(os.path.isdir(d))                                   # không xoá gì trong thư mục bàn
-
-    def test_qua_co_dung_luong(self):
-        self.dang_ky_lan()
-        with open(os.path.join(self.kho, 'Nhan-vien', 'lan', '_hop-thu', 'may-nay.json'), 'wb') as f:
-            f.write(b' ' * (mien.TDK_CO + 1))
-        self.chay(60)
-        self.assertEqual(self.so()['ban']['lan']['ly_do'], 'qua-co')
-
-    def test_tran_toan_cuc(self):
-        for i in range(mien.TDK_GIO + 2):
-            self.st.cho['PC%d' % i] = 'bls.nv%03d@gmail.com' % i
-        self.chay()
-        self.assertEqual(len(self.so()['ban']), mien.TDK_GIO)
-        self.assertEqual(len(self.st.cho), 2)                               # máy còn lại vẫn chờ, không tự nối
-        cao = [m for m in mc.ban.tdk_can_de_y() if m['muc'] == 'cao']
-        self.assertEqual(len(cao), 1)
-        self.chay(3601)                                                     # giờ sau: nối tiếp
-        self.assertEqual(len(self.so()['ban']), mien.TDK_GIO + 2)
-        so = self.so()
-        so['lich'] = [self.now + 3601] * mien.TDK_NGAY
-        with open(mc.ban.TDK_FILE, 'w', encoding='utf-8') as f:
-            json.dump(so, f)
-        mc.ban.TDK['so'] = None
-        self.st.cho = {'PCX': 'bls.nvx001@gmail.com'}
-        self.chay(4 * 3600)                                                 # đủ hai mươi trong một ngày
-        self.assertNotIn('nvx001', self.so()['ban'])
 
     def test_khoa_mo_tren_trang(self):
         self.dang_ky_lan()
         self.nhan(self.ma())
         self.chay(60)
         self.assertIn('msg', mc.web.act({'do': 'tdk_khoa', 'ban': 'lan'}))
-        self.assertNotIn('NHANVIENDPC', self.st.tb)
         self.assertEqual(mc.ban.tdk_chan(), {'lan'})
-        self.assertIn('msg', mc.web.act({'do': 'tdk_mo', 'ban': 'lan'}))   # đã xác minh: nối lại đúng máy cũ
-        self.assertEqual((self.st.may('nv-lan'), self.st.may('chung')), (['MAYCHU', 'NHANVIENDPC'], ['MAYCHU', 'NHANVIENDPC']))
+        self.assertIn('error', mc.web.act({'do': 'tdk_khoa', 'ban': 'lan'}))      # đang khoá rồi
+        self.assertIn('msg', mc.web.act({'do': 'tdk_mo', 'ban': 'lan'}))   # đã xác minh: thành bàn thường như trước
         self.assertEqual(mc.ban.tdk_chan(), set())
         for sai in ('../lan', 'NhanvienD\n', '', None, 5, 'cuong', 'mai'):
             self.assertIn('error', mc.web.act({'do': 'tdk_khoa', 'ban': sai}), repr(sai))
-
-    def test_mo_khoa_ban_chua_xac_minh_dang_ky_lai(self):
-        self.dang_ky_lan()
-        ma_cu = self.ma()
-        mc.web.act({'do': 'tdk_khoa', 'ban': 'lan'})
-        self.st.cho = {'NHANVIENDPC': 'bls.nhanviend@gmail.com'}
-        self.chay(60)
-        self.assertNotIn('NHANVIENDPC', self.st.tb)
-        mc.web.act({'do': 'tdk_mo', 'ban': 'lan'})
-        self.chay(120)                                                      # đăng ký lại vào thư mục cũ
-        self.assertEqual(self.so()['ban']['lan']['tt'], 'cho')
-        self.assertEqual(self.st.may('nv-lan'), ['MAYCHU', 'NHANVIENDPC'])
-        self.assertEqual(self.st.bo_qua['nv-lan'][-1], '*')
-        self.assertEqual((len(self.mo), self.ma()), (2, ma_cu))            # C4: trang ghi không thay mã đang chờ, nên máy chủ mở lại đúng mã cũ
-        mc.web.act({'do': 'tdk_khoa', 'ban': 'lan'})
-        mc.ban.TDK_MA.clear()                                               # máy chủ khởi động lại: mã thô chỉ nằm trong bộ nhớ
-        mc.web.act({'do': 'tdk_mo', 'ban': 'lan'})
-        self.st.cho = {'NHANVIENDPC': 'bls.nhanviend@gmail.com'}                        # máy báo lại
-        self.chay(150)
-        self.assertNotEqual(self.ma(), ma_cu)
-        self.nhan(ma_cu)                                                    # mã cũ không còn khớp mã băm
-        self.chay(180)
-        self.assertEqual(self.so()['ban']['lan']['tt'], 'cho')
-        self.nhan(self.ma())
-        self.chay(240)
-        self.assertEqual(self.so()['ban']['lan']['tt'], 'xong')
 
     def xac_minh_lan(self):
         self.dang_ky_lan()
@@ -619,78 +440,17 @@ class TuDangKy(unittest.TestCase):
             else:
                 self.assertEqual(n, 0, p)
 
-    def test_khoa_luc_syncthing_loi_thu_lai(self):
-        """F2: bấm khoá lúc Syncthing từ chối: sổ ghi khoá kèm cờ còn phải gỡ, trang báo đúng (mức cao), mỗi lượt thử gỡ lại tới khi xong."""
-        self.xac_minh_lan()
-        goc, hong = self.st, {'on': True}
-
-        def st(path, body=None, method=None):
-            if hong['on'] and method in ('PUT', 'DELETE'):
-                raise OSError('Syncthing từ chối')
-            return goc(path, body, method)
-        with mock.patch.object(mc.dong_bo, 'st_goi', st):
-            kq = mc.web.act({'do': 'tdk_khoa', 'ban': 'lan'})
-            self.assertIn('chưa gỡ', kq.get('error', ''))
-            r = self.so()['ban']['lan']
-            self.assertEqual((r['tt'], r.get('go')), ('khoa', True))
-            self.assertIn('NHANVIENDPC', self.st.may('chung'))
-            m = [x for x in mc.ban.tdk_can_de_y(self.now + 60) if x['ma'] == 'tdk-lan'][0]
-            self.assertEqual((m['muc'], m['do']['do']), ('cao', 'tdk_khoa'))
-            self.assertIn('chưa gỡ', m['text'])
-            self.chay(120)                                                  # Syncthing còn lỗi: lượt sau thử lại, vòng không vỡ
-            self.assertIn('NHANVIENDPC', self.st.may('chung'))
-            hong['on'] = False
-            self.chay(180)
-        self.assertNotIn('NHANVIENDPC', self.st.tb)
-        self.assertEqual((self.st.may('chung'), self.st.may('nv-lan')), (['MAYCHU'], ['MAYCHU']))
-        self.assertFalse(self.so()['ban']['lan'].get('go'))
-        m = [x for x in mc.ban.tdk_can_de_y(self.now + 200) if x['ma'] == 'tdk-lan'][0]
-        self.assertEqual((m['do']['do'], m['nut']), ('tdk_mo', 'Mở khoá'))
-
-    def test_mo_khoa_loi_syncthing_khong_ghi_xong(self):
-        """NÊN SỬA 8: mở khoá bàn đã xác minh mà Syncthing lỗi: sổ vẫn khoá (không ghi xong khi máy chưa nối lại)."""
-        self.xac_minh_lan()
-        mc.web.act({'do': 'tdk_khoa', 'ban': 'lan'})
-
-        def hong(path, body=None, method=None):
-            if method in ('PUT', 'POST') or body is not None:
-                raise OSError('Syncthing từ chối')
-            return self.st(path, body, method)
-        with mock.patch.object(mc.dong_bo, 'st_goi', hong):
-            self.assertIn('error', mc.web.act({'do': 'tdk_mo', 'ban': 'lan'}))
-        r = self.so()['ban']['lan']
-        self.assertEqual((r['tt'], r.get('go')), ('khoa', True))        # review delta NÊN SỬA 2b: phần máy đã thêm lại được gỡ ở lượt sau
-        self.chay(60)
-        self.assertNotIn('NHANVIENDPC', self.st.tb)
-        self.assertEqual((self.so()['ban']['lan']['tt'], self.so()['ban']['lan'].get('go')), ('khoa', None))
-
-    def test_mo_khoa_khi_chua_go_xong_bi_tu_choi(self):
-        """Review delta NÊN SỬA 2a: còn cờ phải gỡ (Syncthing lỗi lúc khoá) thì không mở khoá: sổ giữ khoá và cờ, máy chủ vẫn thử gỡ."""
-        self.dang_ky_lan()
-
-        def hong(path, body=None, method=None):
-            if method in ('PUT', 'DELETE'):
-                raise OSError('Syncthing từ chối')
-            return self.st(path, body, method)
-        with mock.patch.object(mc.dong_bo, 'st_goi', hong):
-            mc.web.act({'do': 'tdk_khoa', 'ban': 'lan'})
-            self.assertIn('chưa gỡ', mc.web.act({'do': 'tdk_mo', 'ban': 'lan'}).get('error', ''))
-        r = self.so()['ban']['lan']
-        self.assertEqual((r['tt'], r.get('go')), ('khoa', True))
-        self.chay(60)
-        self.assertNotIn('NHANVIENDPC', self.st.tb)
-
     def test_ban_da_xac_minh_van_co_nut_khoa(self):
-        """F3: bàn tự đăng ký đã xác minh vẫn có mục với nút Gỡ và khoá: mức vừa trong bảy ngày đầu, sau đó ở mục nhẹ (không bao giờ mất)."""
+        """F3: bàn tự đăng ký đã xác minh vẫn có mục với nút Khoá bàn: mức vừa trong bảy ngày đầu, sau đó ở mục nhẹ (không bao giờ mất)."""
         self.xac_minh_lan()
         m = [x for x in mc.ban.tdk_can_de_y(self.now + 3600) if x['ma'] == 'tdk-lan']
         self.assertEqual(len(m), 1)
-        self.assertEqual((m[0]['muc'], m[0]['do'], m[0]['nut']), ('vua', {'do': 'tdk_khoa', 'ban': 'lan'}, 'Gỡ và khoá'))
+        self.assertEqual((m[0]['muc'], m[0]['do'], m[0]['nut']), ('vua', {'do': 'tdk_khoa', 'ban': 'lan'}, 'Khoá bàn'))
         self.assertIn('đã xác minh', m[0]['text'])
         m = [x for x in mc.ban.tdk_can_de_y(self.now + mien.TDK_HAN + 120) if x['ma'] == 'tdk-lan']
         self.assertEqual((m[0]['muc'], m[0]['do']['do']), ('thap', 'tdk_khoa'))
         self.assertIn('msg', mc.web.act({'do': 'tdk_khoa', 'ban': 'lan'}))
-        self.assertNotIn('NHANVIENDPC', self.st.may('chung'))
+        self.assertEqual(mc.ban.tdk_chan(), {'lan'})
 
     def test_khong_dat_ban_viec_vao_ban_chua_xac_minh(self):
         """F5: máy chủ không đặt bản Bàn Việc (tệp lớn) vào hộp thư bàn chưa xác minh, kẻo chính nó làm bàn đó quá cỡ rồi tự khoá."""
@@ -800,18 +560,18 @@ class TuDangKy(unittest.TestCase):
         with mock.patch.object(mc.duyet, 'KHO', self.kho), \
                 mock.patch.object(mc.duyet, 'dv_quyen', return_value={mc.duyet.dv_quy.khoa('lan'), mc.duyet.dv_quy.khoa('Cuong')}), \
                 mock.patch.object(mc.duyet, 'dv_xet', side_effect=lambda ai, j, now, ngan: (xet.append(ai), (None, ''))[1]), \
-                mock.patch.object(mc.duyet, 'dv_tra'), mock.patch.object(mc.duyet, '_ngan', return_value={}), \
-                mock.patch.object(mc.dong_bo, 'st_day'):
+                mock.patch.object(mc.duyet, 'dv_tra'), mock.patch.object(mc.duyet, '_ngan', return_value={}):
             mc.duyet.dv_tick(self.now)
         self.assertEqual(xet, ['Cuong'])
-        with open(os.path.join(self.kho, 'Nhan-vien', 'lan', 'bao-cao.md'), 'w', encoding='utf-8') as f:     # tệp lọt qua mẫu bỏ qua cũng không vào mục lục
+        with open(os.path.join(self.kho, 'Nhan-vien', 'lan', 'bao-cao.md'), 'w', encoding='utf-8') as f:
             f.write('x')
         with open(os.path.join(self.kho, 'Nhan-vien', 'Cuong', 'bao-cao.md'), 'w', encoding='utf-8') as f:
             f.write('x')
-        self.assertEqual([c for _d, _k, c in tai_lieu._liet_ke(self.kho, [], bo={'lan'}) if c], ['Cuong'])
+        self.assertEqual([c for _d, _k, c in tai_lieu._liet_ke(self.kho, [], bo={'lan'}) if c], [])    # B43: mục lục không đọc thư mục bàn nào
         tai_khoan.ghi(self.kho, 'lan', tai_khoan.soan('lan', 'x' * 12, ['ke-toan'], self.now + 1))    # máy lạ tự ghi tài khoản kế toán
         with mock.patch.object(mc.so_sach, 'KHO', self.kho), mock.patch.dict(mc.so_sach.snap, {'staff_base': [{'name': 'lan'}, {'name': 'Cuong'}]}):
             self.assertEqual(mc.so_sach.ban_ke_toan(), [])
+
 
 
 class BanViecTuDat(unittest.TestCase):
@@ -864,31 +624,12 @@ class BanViecGmail(unittest.TestCase):
                 continue
             self.assertEqual(lo_drive.gmail_noi(g), '', repr(g))
 
-    def test_dat_ten_may(self):
+    def test_khong_con_dat_ten_may(self):
+        """B43: Bàn Việc không còn Syncthing nên không đặt tên máy theo Gmail; mã xác minh vẫn gửi trong may-nay.json."""
         import khoi_dong
-        cfg, goi = {'deviceID': 'TOI', 'name': 'DESKTOP-1', 'addresses': ['dynamic']}, []
-
-        def st(duong, body=None, method=None):
-            goi.append((method or ('POST' if body is not None else 'GET'), duong))
-            if duong == '/rest/system/status':
-                return {'myID': 'TOI'}
-            if duong == '/rest/config/devices/TOI':
-                if method == 'PUT':
-                    cfg.update(body)
-                    return None
-                return dict(cfg)
-            return None
-        with mock.patch.object(khoi_dong, 'st_may_nay', st), mock.patch.object(khoi_dong, 'ma_may_chu', lambda: 'MAYCHU'):
-            self.assertFalse(khoi_dong.dat_ten_may('bls.nhanviend@yahoo.com'))
-            self.assertEqual(goi, [])
-            self.assertTrue(khoi_dong.dat_ten_may(' Bls.NhanvienD@gmail.com'))
-        self.assertEqual((cfg['name'], cfg['addresses']), ('bls.nhanviend@gmail.com', ['dynamic']))
-        self.assertIn(('POST', '/rest/system/pause?device=MAYCHU'), goi)          # nối lại để máy chủ thấy tên mới
-        self.assertEqual(goi[-1], ('POST', '/rest/system/resume?device=MAYCHU'))
+        self.assertFalse(hasattr(khoi_dong, 'dat_ten_may'))
         with open(os.path.join(GOC, 'tram', 'khoi_dong.py'), encoding='utf-8') as f:
-            src = f.read()
-        self.assertIn('dat_ten_may(', src[src.index('def xin_noi'):src.index('def xin_noi') + 6000])
-        self.assertIn("d['xac_minh'] = ", src)
+            self.assertIn("d['xac_minh'] = ", f.read())
 
     def test_ma_xac_minh(self):
         import lo_drive
