@@ -2397,3 +2397,4 @@ file đang gửi
 Đã nối máy chủ
 Mất kết nối máy chủ
 Bàn Việc không trả lời
+Máy chủ: không rõ
