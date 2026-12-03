@@ -9,7 +9,7 @@ Mỗi dòng bảng kê phải có đường tới trong app mới:
 Dòng `id`, `ham`, `chu`, `phim` là chỗ chức năng nằm ở trang cũ: đường tới của chúng là màn app mới. Bỏ hẳn một chức năng thì ghi
 `H2-xxx<TAB>bo<TAB>lý do` (phải được chủ duyệt trong PR).
 Chặn theo từng màn: màn chưa có thì bỏ qua; màn đã đăng ký thì mọi lệnh, api của các dòng thuộc nó phải có, trừ dòng riêng ghi
-`H2-xxx<TAB>màn<TAB>cho: <việc còn nợ, ai làm>` (vẫn hiện trong báo cáo, vẫn bị đòi ở bước bỏ trang cũ). Khi trang cũ đã xoá
+`H2-xxx<TAB>màn<TAB>cho: <việc còn nợ, ai làm>` (vẫn hiện trong báo cáo, vẫn bị đòi ở bước bỏ trang cũ). Khi máy chủ phục vụ app mới ở `/` (web.STATIC) hay trang cũ đã xoá
 (không còn van-phong/src/than.html) thì 100% dòng phải có đường tới.
 Báo cáo dòng nào chưa có: `python tests/test_b38_host_moi_bang_ke.py --bao`.
 """
@@ -128,8 +128,9 @@ class B38BangKeHostMoi(unittest.TestCase):
         self.assertEqual(thieu, [], 'màn đã có mà còn thiếu lệnh hay api\n' + bao(self.kq))
 
     def test_du_100_khi_bo_trang_cu(self):
-        if os.path.isfile(THAN_CU):
-            self.skipTest('trang cũ còn (than.html): chưa đòi đủ 100%%. %s' % bao(self.kq).splitlines()[0])
+        # B38-4: máy chủ phục vụ app mới ở / (than.html có thể còn cho Bàn Việc) hay than.html đã xoá thì đòi đủ
+        if os.path.isfile(THAN_CU) and 'host-moi' not in str(mc.web.STATIC.get('/', ('',))[0]):
+            self.skipTest('/ còn là trang cũ: chưa đòi đủ 100%%. %s' % bao(self.kq).splitlines()[0])
         self.assertEqual([d['ma'] for d, _, th in self.kq if th], [], bao(self.kq))
 
     def test_bai_bat_duoc(self):
