@@ -293,10 +293,11 @@ class B24BanDoManChinh(unittest.TestCase):
         kiem(hien(t, '[data-o="bd-vao"]'), 'màn chính thiếu dải Đầu vào')
         hd = t.tinh("[].map.call(document.querySelectorAll('.hanh-dong .nut.lon span'),function(e){return e.firstChild.textContent.trim()})")
         kiem(hd == ['Gửi file', 'Tìm', 'Hỏi trợ lý'], 'thanh hành động lớn: %r' % hd)
-        # Cần bạn làm ngang tầm mắt: trên bản đồ, ở màn đầu 1366x768
-        r = t.tinh("""(function(c,b){var x=c.getBoundingClientRect(),y=b.getBoundingClientRect();return {can:x.top,bd:y.top,cao:innerHeight}})(
+        # Cần bạn làm ngang tầm mắt: cột trái cùng hàng với bản đồ (lượt 3), trước bản đồ theo thứ tự đọc, ở màn đầu 1366x768
+        r = t.tinh("""(function(c,b){var x=c.getBoundingClientRect(),y=b.getBoundingClientRect();return {can:x.top,bd:y.top,trai:x.right<=y.left,
+          truoc:!!(c.compareDocumentPosition(b)&Node.DOCUMENT_POSITION_FOLLOWING),cao:innerHeight}})(
           document.querySelector('[data-o="can-lam"]'),document.querySelector('[data-o="ban-do"]'))""")
-        kiem(r['can'] < r['bd'] and r['can'] < r['cao'] - 120, 'Cần bạn làm phải ở trên bản đồ, trong màn đầu: %r' % r)
+        kiem(r['can'] <= r['bd'] and r['trai'] and r['truoc'] and r['can'] < r['cao'] - 120, 'Cần bạn làm phải ở cột trái, trước bản đồ, trong màn đầu: %r' % r)
         kiem('Soạn báo giá khách D' in (chu(t, 'can-lam') or ''), 'Cần bạn làm thiếu việc được giao: %r' % chu(t, 'can-lam'))
         self.assertEqual(t.loi, [], 'lỗi JavaScript')
 
@@ -456,4 +457,23 @@ class B24BanDoLuot3(unittest.TestCase):
         with open(os.path.join(GOC, 'van-phong', 'src', 'ban-viec', 'man', 'ban-do.js'), encoding='utf-8') as f:
             nho = [int(x) for x in re.findall(r"cx\.font = '(?:\d+ )?(\d+)px", f.read())]
         kiem(nho and min(nho) >= 14, 'chữ trên canvas bản đồ phải >= 14 px: %r' % nho)
+        self.assertEqual(t.loi, [], 'lỗi JavaScript')
+
+    def test_ban_do_va_can_lam_tren_nep_gap(self):
+        """Lệnh 07:17: ở 1366x768 và 1366x690 (laptop thật), bản đồ (dải Đầu vào và sân bản đồ) và ô Cần bạn làm nằm trọn trong màn đầu, không cuộn,
+        kể cả khi Cần bạn làm đầy (hồ sơ, hai việc giao, hai lời nhắc, trợ lý, kệ) và khi mất máy chủ (thẻ Chờ gửi hiện lên)."""
+        nhieu = (SUA + ";t.viec={cho:{so:3,ds:[{ten:'Soạn báo giá khách D',luc:N-300},{ten:'Đối chiếu phiếu cân',luc:N-200}]},"
+                 "lam:{so:2,ds:[{ten:'Viết biên bản kho',luc:N-100}]},xong:{so:4,ds:[]}};t.tac_nhan=[{ten:'claude-1',viec:'Viết biên bản kho'}]")
+        t = self.mo('giam', sua=nhieu)
+        for h in (768, 690):
+            t.gui('Emulation.setDeviceMetricsOverride', width=1366, height=h, deviceScaleFactor=1, mobile=False)
+            for sua in (nhieu, nhieu + ";t.noi={tt:'mat'}"):
+                dat(t, sua)
+                cho(t, 150)
+                r = t.tinh("""(function(){var o={cao:innerHeight,cuon:document.querySelector('main.giua').scrollTop};
+                  ['can-lam','bd-vao','bd-san'].forEach(function(k){var b=document.querySelector('[data-o="'+k+'"]').getBoundingClientRect();o[k]=[Math.round(b.top),Math.round(b.bottom)]});
+                  return o})()""")
+                ngoai = [k for k in ('can-lam', 'bd-vao', 'bd-san') if r[k][0] < 0 or r[k][1] > r['cao'] or r[k][1] - r[k][0] < 40]
+                kiem(not ngoai and r['cuon'] == 0, '1366x%d%s: nằm ngoài màn đầu %r: %r' % (h, ' mất máy chủ' if 'mat' in sua else '', ngoai, r))
+                kiem(t.tinh("document.querySelector('[data-o=\"ds-viec\"]').textContent.indexOf('Hợp đồng khách A')>=0"), 'Cần bạn làm mất việc đầu')
         self.assertEqual(t.loi, [], 'lỗi JavaScript')

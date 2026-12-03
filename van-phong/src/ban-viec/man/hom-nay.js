@@ -133,9 +133,9 @@
   function veChoGui(t) {
     var h = t.hop_gui, c = $('cho-gui'), mat = (t.noi || {}).tt === 'mat';
     c.hidden = !h;
-    /* mất kết nối: thẻ Chờ gửi lên ngay dưới thanh hành động (Rút lại thấy ngay ở 1366x690); nối lại thì về chỗ cũ cạnh File của tôi */
-    var cho = mat ? document.querySelector('[data-man="hom-nay"] .hanh-dong') : document.querySelector('[data-man="hom-nay"] .hai-cot');
-    if (mat && c.previousElementSibling !== cho) cho.after(c); else if (!mat && c.parentNode !== cho) cho.appendChild(c);
+    /* mất kết nối: thẻ Chờ gửi lên đầu cột Cần bạn làm trong màn đầu (Rút lại thấy ngay ở 1366x690); nối lại thì về chỗ cũ cạnh File của tôi */
+    var cho = document.querySelector(mat ? '[data-man="hom-nay"] .cot-can' : '[data-man="hom-nay"] .hai-cot');
+    if (mat && c.parentNode !== cho) cho.prepend(c); else if (!mat && c.parentNode !== cho) cho.appendChild(c);
     if (!h) return;
     var o = BV.lai($('cho-gui-ds'));
     /* Rút lại đứng đầu thẻ: ở 1366x690 thấy ngay, không phải cuộn (design-decision mục 8) */
