@@ -29,13 +29,13 @@ addEventListener('load',function(){setTimeout(function(){
 # chuyển động thật: lấy mẫu 6 lần, 1,4 giây một lần (sau 1 giây đầu): nhóm đang soi, độ trôi của nút đầu, độ dài tia đầu.
 # Trình duyệt không cửa sổ in DOM (--dump-dom) chỉ gọi requestAnimationFrame một lần và giờ ảo không đẩy performance.now(): thay bằng hẹn giờ 16 ms,
 # đồng hồ Date.now() (giờ ảo đẩy cả hai).
-# ?bat-tay=1: anh đã bấm "Bật hiệu ứng trên bản đồ" trên máy này.
+# ?tat-tay=1: anh đã bấm "Tắt hiệu ứng (theo Windows)" trên trình duyệt này.
 MAU = r"""<script>(function(){var loi=[];addEventListener('error',function(e){if(e instanceof ErrorEvent)loi.push('JS: '+e.message)},true);
 var T0=Date.now();window.requestAnimationFrame=function(cb){return setTimeout(function(){cb(Date.now()-T0)},16)};window.cancelAnimationFrame=clearTimeout;
 var F=window.fetch;window.fetch=function(u){return F.apply(this,arguments).then(function(r){if(String(u).indexOf('/api/state')<0||!r.ok)return r;      // kho mẫu chưa có vai: thêm hai vai để đồ thị có nhóm, tia
  return r.json().then(function(j){if(!(j.vai||[]).length)j.vai=[{name:'mua-hang',ten:'Mua hàng',skills:['can','bao-gia','so-quy']},{name:'ban-hang',ten:'Bán hàng',skills:['hop-dong','cong-no']}];
   return new Response(JSON.stringify(j),{status:200,headers:{'Content-Type':'application/json'}})})})};
-if(/bat-tay/.test(location.search))try{localStorage.setItem('hm-hieu-ung','bat')}catch(e){}
+if(/tat-tay/.test(location.search))try{localStorage.setItem('hm-hieu-ung','tat')}catch(e){}
 addEventListener('load',function(){var kq={tieu:[],vi_tri:[],tia:[]},n=0,$=function(i){return document.getElementById(i)};
  setTimeout(function lay(){var t=document.querySelector('#bd-sao .bd-nut.tieu'),v=document.querySelector('#bd-sao .bd-nut'),a=document.querySelector('#bd-sao .bd-ra');
   kq.tieu.push(t?t.dataset.i:'');kq.tia.push(a?a.getAttribute('transform')||'':'');kq.vi_tri.push(v?v.getAttribute('transform')||'':'');
@@ -101,19 +101,19 @@ class HostMoiTrinhDuyet(unittest.TestCase):
         self.assertEqual(kq['loi_vo'], '', kq)                                     # máy chậm hay ít nhân (CI 2 nhân bắt đầu bậc 1) không phải lỗi
         self.assertNotEqual(kq['chip'], 'Hiệu ứng: tắt', kq)
 
-    def test_bot_chuyen_dong_dung_yen(self):
-        """Windows bớt chuyển động: bản đồ đứng yên, chip "Hiệu ứng: tắt" ở dải Đầu vào (bấm xem lý do và nút bật), không dải lỗi."""
+    def test_windows_bot_chuyen_dong_van_chay(self):
+        """B38-6: máy chủ của anh tắt Hiệu ứng hoạt ảnh của Windows mà trang vẫn chạy, không cần bấm gì; chip "Hiệu ứng" hiện để tắt."""
         kq = self.mo(['--force-prefers-reduced-motion'], mau=True)
-        self.assertEqual((kq['cd'], kq['hu'], kq['chip']), ('dung', True, 'Hiệu ứng: tắt'), kq)
-        self.assertEqual(len(set(kq['tieu'])), 1, kq)
-
-    def test_bat_tay_khi_windows_bot_chuyen_dong(self):
-        """Máy chủ của anh tắt Hiệu ứng hoạt ảnh của Windows: anh bấm bật trên bản đồ thì bản đồ chạy đủ, chip ghi "Hiệu ứng: bật"."""
-        kq = self.mo(['--force-prefers-reduced-motion'], mau=True, tham='?bat-tay=1')
-        self.assertEqual(kq['cd'], 'chay', kq)
+        self.assertEqual((kq['cd'], kq['hu']), ('chay', True), kq)
         self.assertIn(kq['chip'], ('Hiệu ứng: bật', 'Hiệu ứng: nhẹ'), kq)     # nhẹ: máy ít nhân hay chậm thì vẫn hạ bậc
         self.assertGreaterEqual(len(set(kq['tieu'])), 2, kq)
         self.assertGreaterEqual(len(set(kq['tia'])), 3, kq)
+
+    def test_tat_tay_thi_dung_yen(self):
+        """Anh bấm tắt trên trình duyệt này (Windows bớt chuyển động): bản đồ đứng yên, chip "Hiệu ứng: tắt", không dải lỗi."""
+        kq = self.mo(['--force-prefers-reduced-motion'], mau=True, tham='?tat-tay=1')
+        self.assertEqual((kq['cd'], kq['hu'], kq['chip']), ('dung', True, 'Hiệu ứng: tắt'), kq)
+        self.assertEqual(len(set(kq['tieu'])), 1, kq)
 
 
 class HostMoiMa(unittest.TestCase):
@@ -124,7 +124,10 @@ class HostMoiMa(unittest.TestCase):
             return f.read()
 
     def test_may_chu_phuc_vu(self):
-        h = urllib.request.urlopen(BASE + '/host-moi', timeout=10).read().decode('utf-8')
+        r = urllib.request.urlopen(BASE + '/host-moi', timeout=10)
+        self.assertEqual(r.headers.get('Cache-Control'), 'no-store')               # B38-6: Chrome, Edge --app, WebView2 lấy bản mới ngay sau khi máy chủ tự cập nhật
+        h = r.read().decode('utf-8')
+        self.assertNotRegex(h, r'<script[^>]+src=|<link[^>]+stylesheet')        # một tệp: không có JS, CSS riêng nào để trình duyệt giữ bản cũ
         self.assertIn('id="hm-chinh"', h)
         self.assertIn('HM.chay();', h)
 
