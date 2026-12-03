@@ -20,6 +20,8 @@ from khung import *  # noqa: F401,F403
 import test_giao_dien as gd
 
 TRANG = os.path.join(HERE, 'host-moi.html')
+# màn không cần lối vào trên bản đồ trực tiếp (vẫn phải vào được qua địa chỉ và Ctrl K): mã màn → lý do
+NGOAI_BAN_DO = {'mo-phong': 'bản mô phỏng: mở bằng ?mo-phong=1 hay Ctrl K; bản đồ trực tiếp chỉ bày số thật (host-moi/README.md, nhóm D)'}
 CHEN = r"""<script>(function(){var loi=[];
 addEventListener('error',function(e){if(e instanceof ErrorEvent)loi.push('JS: '+e.message);else if(e.target&&(e.target.src||e.target.href))loi.push('TAI: '+(e.target.src||e.target.href))},true);
 addEventListener('unhandledrejection',function(e){loi.push('PROMISE: '+(e.reason&&e.reason.message||e.reason))});
@@ -107,7 +109,7 @@ class ManTungMan(unittest.TestCase):
     def test_tung_man_qua_ban_do(self):
         if not self.kq['goc']:
             self.skipTest('chưa có bản đồ (màn gốc)')
-        self.assertEqual(sorted(set(self.kq['ds']) - set(self.kq['loi_vao'])), [], 'màn không có lối vào trên bản đồ hay thanh trên')
+        self.assertEqual(sorted(set(self.kq['ds']) - set(self.kq['loi_vao']) - set(NGOAI_BAN_DO)), [], 'màn không có lối vào trên bản đồ hay thanh trên')
 
 
 @unittest.skipUnless(os.environ.get('DO_HOST_MOI'), 'đo máy yếu và chụp ảnh chỉ chạy trên máy host: đặt DO_HOST_MOI=<thư mục ảnh>')
