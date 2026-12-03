@@ -880,7 +880,7 @@ def su_viec_khay(gy, xong):
             d['gy:%s' % g.get('ma')] = ('gop_y_dap', '', 'may-nay')
     for v in xong or []:
         if isinstance(v, dict):
-            loai = 'viec_tra_lai' if str(v.get('ket_qua') or '').startswith('Không làm') else 'viec_xong'
+            loai = 'viec_tra_lai' if str(v.get('ket_qua') or '').startswith(('Không làm', 'Chưa làm')) else 'viec_xong'   # ngoài vai, hay Claude làm hỏng (tram.py)
             d['vx:%s:%s' % (v.get('luc'), v.get('ten'))] = (loai, str(v.get('ten') or '')[:60], 'viec-giao')
     return d
 
