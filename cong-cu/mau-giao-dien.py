@@ -618,7 +618,7 @@ CHU_CAM = (('BanViec.exe', 'FR-022: tên tệp chương trình'), ('Tram.exe', '
 def dau_cu(ref):
     """Dấu nhận thành phần cũ ở commit gốc: (loai, gia_tri, nguon)."""
     ra = []
-    for tep, loc in (('van-phong/src/ban-moi/than.html', None), ('van-phong/src/than.html', r'^(tram|khoa|cn-)')):
+    for tep, loc in (('van-phong/src/ban-moi/than.html', None), ('van-phong/src/than.html', r'^(tram|khoa|cn-|ban$)')):
         for i in re.findall(r'\bid="([^"]+)"', doc_o(ref, tep) or ''):
             if (loc is None or re.match(loc, i)) and ('id', i, tep) not in ra:
                 ra.append(('id', i, tep))

@@ -26,15 +26,12 @@ CSS = ("nen",              # biến màu, chữ, bo góc (sáng và tối), nề
        "ke-toan",          # bàn kế toán: sổ sách, tiền qua ngân hàng chờ giải trình
        "so-do",            # sơ đồ công ty ở đáy văn phòng, hình đại diện, linh vật AI
        "lenh-va-viec",     # bảng lệnh, cột việc, ô giao việc, đường việc, phiếu bay
-       "ban-viec-trang",   # Bàn Việc: ô thả, ô lấy giấy tờ, máy này
        "astryx",           # lớp thành phần dùng chung theo Astryx
        "tong-quan",        # trang Tổng quan: công ty đang chạy
        "trang-chia-doi",   # Phòng ban, Bàn làm việc, Sơ đồ: danh sách và ô chi tiết
-       "ban-viec-ban",     # Bàn Việc: bàn của nhân viên
        "an-giang",         # trang An Giang: bản đồ và danh sách 105 xã, máy chủ lẫn Bàn Việc
        "ai-tai-lieu",      # trang AI tài liệu: hỏi, so sánh, kết quả kèm nguồn, lịch sử và đối chiếu phiên bản
        "bao-cao-dieu-hanh",  # trang Báo cáo điều hành: tổng quan, vấn đề, biến động, báo cáo chi tiết
-       "khoa",             # màn khoá và màn cập nhật
        "hq",               # Tổng quan kiểu trụ sở và lớp áo vàng đồng của nền tối
        "tc-khung",         # khung mới của trang máy chủ (lớp tc): nền than chì, thanh bên thu gọn được, đầu trang, lưới Tổng quan
        "tc-cot",           # khung mới, cột phải của Tổng quan: Agent đang chạy tác vụ, Hoạt động trực tiếp, Trạng thái hệ thống

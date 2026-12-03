@@ -101,6 +101,16 @@ class B24DieuHanhCauTruc(unittest.TestCase):
             thieu = thieu_so_voi_mau(f.read())
         self.assertEqual(dict(thieu), {}, 'trang điều hành mất thẻ hay định danh so với main (ngoài phần giao diện Bàn Việc cũ trong dau-cu.txt)')
 
+    def test_khong_con_ban_cu_trong_trang_dieu_hanh(self):
+        """Review B24-7 (38d, T084): khối bàn cũ #ban, luật [data-tram], nhánh dataset.tram, agSua (An Giang luôn sửa được), lớp ban-san, kiểu màn
+        khoá cũ (khoa-hop, khoa-man) và ba tệp kiểu của bàn cũ gỡ hẳn, không chỉ ẩn."""
+        with open(os.path.join(HERE, 'index.html'), encoding='utf-8') as f:
+            chu = f.read()
+        self.assertEqual(re.findall(r'\bid="(ban|cb)"', chu), [], 'khối bàn cũ #ban còn trong index.html')
+        self.assertEqual([d for d in ('data-tram', 'dataset.tram', 'agSua', 'ban-san', 'khoa-hop', 'khoa-man') if d in chu], [])
+        self.assertEqual([t for t in ('ban-viec-ban.css', 'ban-viec-trang.css', 'khoa.css') if os.path.exists(os.path.join(HERE, 'src', 'css', t))], [])
+        self.assertIn('ban', dinh_danh_cu()[0], 'dau-cu.txt ghi #ban là cây cũ, để mẫu so với main bỏ cả khối')
+
     def test_tu_kiem_bat_mat_the(self):
         with open(os.path.join(HERE, 'index.html'), encoding='utf-8') as f:
             chu = f.read()
