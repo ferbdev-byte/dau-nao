@@ -214,7 +214,6 @@ window.doiTrang=(b,p)=>{
   const so=p&&p.querySelector('[data-san]'),san=$('san');if(so&&san.parentNode!==so)so.appendChild(san);
   {const cu=HQ3D.p;if(p)p.classList.toggle('lien',!!(HQ3D_DOI&&HQ3D.ok&&cu&&cu!==p&&hq3dNoi(cu)&&hq3dNoi(p)))}      /* Tổng quan sang Sơ đồ hay ngược lại: cùng một sân khấu nên trang hiện ngay, không mờ dần */
   hq3dTheo(p);
-  if(so)$('nogl').inert=so.classList.contains('ban-san');   /* Bàn Việc, trang Giấy tờ: văn phòng chỉ là ô xem trước, bấm Xem cả văn phòng mới mở */
   if(p&&p.id==='tq'){if(card.parentNode!==view){view.appendChild(card);card.classList.remove('insp');cardMo(false)}}
   else{const o=p&&p.querySelector('[data-insp]');if(o&&card.parentNode!==o){o.appendChild(card);card.classList.add('insp')}}
   /* mở Bàn làm việc mà thẻ đang là của một phòng ban (hay ngược lại) thì chọn sẵn mục đầu của trang đó */

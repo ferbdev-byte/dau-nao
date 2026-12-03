@@ -65,6 +65,7 @@ id	g-than	van-phong/src/ban-moi/than.html
 id	g-bong	van-phong/src/ban-moi/than.html
 id	g-vien	van-phong/src/ban-moi/than.html
 id	g-sang	van-phong/src/ban-moi/than.html
+id	ban	van-phong/src/than.html
 id	tram-tn	van-phong/src/than.html
 id	tram-log	van-phong/src/than.html
 id	tram-moi	van-phong/src/than.html

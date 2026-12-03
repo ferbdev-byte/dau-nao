@@ -41,7 +41,7 @@ function agDung(o){
     const b=ev.target.closest('[data-ag-loc]');if(b){AG.loc=b.dataset.agLoc;agVe(true);return}
     const dx=ev.target.closest('[data-ag-dx]');if(dx){AG.loc=AG.loc==='dx-'+dx.dataset.agDx?'tat':'dx-'+dx.dataset.agDx;agVe(true);return}
     const gi=ev.target.closest('[data-ag-giao]');if(gi){agGiao(gi.dataset.agGiao,gi);return}
-    if(ev.target.closest('[data-ag-hn]')&&AG.chon&&agSua()){agLuu(AG.chon,{lien_he:new Date().toLocaleDateString('sv-SE')});return}
+    if(ev.target.closest('[data-ag-hn]')&&AG.chon){agLuu(AG.chon,{lien_he:new Date().toLocaleDateString('sv-SE')});return}
     const mo=ev.target.closest('[data-ag-mo]');if(mo){agMo(+mo.dataset.agMo);return}
     if(ev.target.closest('[data-ag-noi-mo]')){const h=o.querySelector('.ag-dau');if(!o.querySelector('[data-ag-noi]')){h.insertAdjacentHTML('afterend',agNoiO());o.querySelector('[data-ag-noi] input').focus()}return}
     if(ev.target.closest('[data-ag-noi-dong]')){const f=o.querySelector('[data-ag-noi]');if(f)f.remove();return}
@@ -111,7 +111,6 @@ function agNoiO(){return'<form class="ag-noi" data-ag-noi><p>Gõ email và mật
 async function agNoi(f){const b=f.querySelector('[type=submit]'),e=f.elements.email.value.trim(),m=f.elements.mat_khau.value;b.disabled=true;let j;
   try{j=await(await fetch('/api/act',{method:'POST',headers:{'Content-Type':'application/json','X-DauNao':'1'},body:JSON.stringify({do:'ag_cu_noi',email:e,mat_khau:m})})).json()}catch(x){j={error:'Không gọi được máy chủ.'}}
   f.elements.mat_khau.value='';b.disabled=false;toast(j.error||j.msg,!!j.error);if(!j.error)f.remove()}
-function agSua(){return true}     /* trang điều hành chỉ chạy trên máy chủ: luôn sửa được */
 function agQ(d){const ds=(d&&d.quyen)||[];return ds.length?ds.map(x=>'<li><label><span>'+esc(x.ban)+'</span>'+(x.cau_hinh?'<b>Xem và sửa (theo cau-hinh.json)</b>'
   :'<select data-ag-q="'+esc(x.ban)+'">'+[['','Không dùng'],['xem','Chỉ xem'],['sua','Xem và sửa']].map(([v,t])=>'<option value="'+v+'"'+(x.muc===v?' selected':'')+'>'+t+'</option>').join('')+'</select>')+'</label></li>').join(''):'<li class="none">Chưa có bàn nào.</li>'}
 async function agQuyen(ban,muc,s){s.disabled=true;let j;
@@ -120,18 +119,18 @@ async function agQuyen(ban,muc,s){s.disabled=true;let j;
 async function agGiao(loai,nut){if(nut)nut.disabled=true;let j;
   try{j=await(await fetch('/api/act',{method:'POST',headers:{'Content-Type':'application/json','X-DauNao':'1'},body:JSON.stringify({do:'ag_giao',loai})})).json()}catch(e){j={error:'Không gọi được máy chủ.'}}
   if(nut)nut.disabled=false;toast(j.error||j.msg||'Đã giao.',!!j.error)}
-function agThe(x){const d=agDL(),sua=agSua(),kh=sua?'':' disabled',t=agTT(x.ma),m=agMuc(x),p=agPl(x.ma),em=agEmail(x),so=[x.km!=null?'cách Rạch Giá khoảng '+x.km+' km (chim bay)':'',x.dan_so?Number(x.dan_so).toLocaleString('vi-VN')+' người':'',x.dtich?x.dtich+' km²':''].filter(Boolean);
-  const o=(f,nhan,kieu,dai,goi)=>'<label class="ag-o"><span>'+nhan+'</span>'+(kieu==='ta'?'<textarea data-ag-f="'+f+'" maxlength="'+dai+'" rows="3" placeholder="'+goi+'"'+kh+'>'+esc(t[f]||'')+'</textarea>':'<input data-ag-f="'+f+'" type="'+kieu+'" maxlength="'+dai+'" value="'+esc(t[f]||'')+'" placeholder="'+goi+'"'+kh+'>')+'</label>';
+function agThe(x){const d=agDL(),t=agTT(x.ma),m=agMuc(x),p=agPl(x.ma),em=agEmail(x),so=[x.km!=null?'cách Rạch Giá khoảng '+x.km+' km (chim bay)':'',x.dan_so?Number(x.dan_so).toLocaleString('vi-VN')+' người':'',x.dtich?x.dtich+' km²':''].filter(Boolean);
+  const o=(f,nhan,kieu,dai,goi)=>'<label class="ag-o"><span>'+nhan+'</span>'+(kieu==='ta'?'<textarea data-ag-f="'+f+'" maxlength="'+dai+'" rows="3" placeholder="'+goi+'">'+esc(t[f]||'')+'</textarea>':'<input data-ag-f="'+f+'" type="'+kieu+'" maxlength="'+dai+'" value="'+esc(t[f]||'')+'" placeholder="'+goi+'">')+'</label>';
   return'<article class="ag-the '+m+'"><header><h3>'+esc(x.ten)+'</h3><span class="nhan '+m+'">'+AG_MUC[m]+'</span><button type="button" class="btn ico" data-ag-dong aria-label="Đóng">×</button></header>'
     +(p&&p.nhom!=='chot'?'<p class="ag-pl '+esc(p.nhom)+'"><b>'+esc(p.ten)+'.</b> '+esc(p.loi)+'</p>':'')
     +(so.length?'<p class="ag-phu">'+esc(so.join(', '))+'</p>':'')+(x.sap_nhap?'<p class="ag-phu">Sáp nhập từ: '+esc(x.sap_nhap)+'</p>':'')
     +'<p class="ag-em">'+(em?em.split(/[\s,;]+/).filter(Boolean).map(e=>'<a href="mailto:'+esc(e)+'">'+esc(e)+'</a><button type="button" class="lnk" data-ag-chep="'+esc(e)+'">Chép</button>').join(' '):'<span class="thieu">Chưa có email. Ghi vào ô Email bên dưới khi tìm được.</span>')+'</p>'
     +(d&&d.hd&&d.hd[x.ma]?'<p class="ag-em">File hợp đồng trong kho: '+d.hd[x.ma].map(f=>'<button type="button" class="lnk" data-ag-mo="'+(+f.id)+'">'+esc(f.ten)+'</button>').join(', ')+'</p>':'')
-    +'<div class="ag-hop"><label><input type="checkbox" data-ag-f="gui"'+(t.gui?' checked':'')+kh+'> Đã gửi email</label><label><input type="checkbox" data-ag-f="hop_dong"'+(t.hop_dong?' checked':'')+kh+'> Đã chốt hợp đồng</label><label><input type="checkbox" data-ag-f="tu_choi"'+(t.tu_choi?' checked':'')+kh+'> Xã từ chối</label></div>'
-    +'<div class="ag-ngay"><label class="ag-o"><span>Liên hệ lần cuối</span><span class="ag-o-h"><input data-ag-f="lien_he" type="date" value="'+esc(t.lien_he||'')+'"'+kh+'>'+(sua?'<button type="button" class="btn" data-ag-hn>Hôm nay</button>':'')+'</span></label>'
-    +'<label class="ag-o"><span>Hẹn liên hệ lại</span><input data-ag-f="hen" type="date" value="'+esc(t.hen||'')+'"'+kh+'></label></div>'
+    +'<div class="ag-hop"><label><input type="checkbox" data-ag-f="gui"'+(t.gui?' checked':'')+'> Đã gửi email</label><label><input type="checkbox" data-ag-f="hop_dong"'+(t.hop_dong?' checked':'')+'> Đã chốt hợp đồng</label><label><input type="checkbox" data-ag-f="tu_choi"'+(t.tu_choi?' checked':'')+'> Xã từ chối</label></div>'
+    +'<div class="ag-ngay"><label class="ag-o"><span>Liên hệ lần cuối</span><span class="ag-o-h"><input data-ag-f="lien_he" type="date" value="'+esc(t.lien_he||'')+'">'+'<button type="button" class="btn" data-ag-hn>Hôm nay</button>'+'</span></label>'
+    +'<label class="ag-o"><span>Hẹn liên hệ lại</span><input data-ag-f="hen" type="date" value="'+esc(t.hen||'')+'"></label></div>'
     +o('dt','Số điện thoại liên hệ','tel',40,'Ví dụ 0296 3841 234')+o('email','Email (khi danh sách thiếu hay sai)','text',200,'ten@angiang.gov.vn')+o('ghi','Ghi chú','ta',1000,'Ai đã nghe máy, hẹn gì, cần gửi gì')
-    +'<div class="ag-nut">'+(sua?'<button type="button" class="btn go" data-ag-luu>Lưu</button>':'<small>Bàn này chỉ được xem. Muốn sửa thì nhờ người điều hành cho phép.</small>')+(t.luc?'<small>Sửa lần cuối: '+esc(t.ai||'')+', '+esc(ago(t.luc))+(t.cho?' (đang chờ máy chủ ghi)':'')+'</small>':'')+'</div></article>'}
+    +'<div class="ag-nut">'+'<button type="button" class="btn go" data-ag-luu>Lưu</button>'+(t.luc?'<small>Sửa lần cuối: '+esc(t.ai||'')+', '+esc(ago(t.luc))+(t.cho?' (đang chờ máy chủ ghi)':'')+'</small>':'')+'</div></article>'}
 function agVe(ep){
   const o=agO(),d=agDL();if(!o||!AG.nen||AG.dung!==o.id)return;
   const ct=o.querySelector('.ag-ct'),dg=document.activeElement,go=dg&&ct.contains(dg)&&dg.dataset&&dg.dataset.agF&&dg.type!=='checkbox';
@@ -148,13 +147,12 @@ function agVe(ep){
   o.querySelector('.ag-ls ol').innerHTML=agLs(d);
   const q=o.querySelector('.ag-q ul');if(q&&!q.contains(document.activeElement))q.innerHTML=agQ(d)}
 async function agLuu(ma,thay){
-  if(!agSua()){toast('Bàn này chỉ được xem trang An Giang. Muốn sửa thì nhờ người điều hành cho phép.',true);agVe(true);return false}
   AG.tam[ma]={thay:Object.assign({},(AG.tam[ma]||{}).thay,thay),luc:Date.now()/1000};agVe(true);
   let j;const x=agXa(ma);
   try{j=await(await fetch('/api/act',{method:'POST',headers:{'Content-Type':'application/json','X-DauNao':'1'},body:JSON.stringify({do:'ag_sua',ma,thay})})).json()}catch(e){j={error:'Không gọi được máy chủ.'}}
   const loi=j&&(j.loi||j.error);if(loi){delete AG.tam[ma];toast(loi,true);agVe(true);return false}
   toast('Đã lưu.');return true}
-function agLuuTay(){const o=agO(),ma=AG.chon,t=agTT(ma),th={};if(!ma||!agSua())return;
+function agLuuTay(){const o=agO(),ma=AG.chon,t=agTT(ma),th={};if(!ma)return;
   o.querySelectorAll('.ag-ct [data-ag-f]').forEach(f=>{if(f.type==='checkbox')return;const v=f.value.trim();if(v!==(t[f.dataset.agF]||'').trim())th[f.dataset.agF]=v});
   if(!Object.keys(th).length){toast('Không có gì thay đổi.');return}document.activeElement&&document.activeElement.blur&&document.activeElement.blur();agLuu(ma,th)}
 function agCsv(){const xa=AG.nen.xa.filter(x=>agKhop(x,AG.loc)),c=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"',
@@ -164,7 +162,7 @@ function agCsv(){const xa=AG.nen.xa.filter(x=>agKhop(x,AG.loc)),c=v=>'"'+String(
   a.href=URL.createObjectURL(b);a.download='An Giang '+((AG_LOC.find(l=>l[0]===AG.loc)||[])[1]||(agDxLoc()||{}).tieu||'')+' '+new Date().toISOString().slice(0,10)+'.csv';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
 function renderAg(){
   if(!AG)return;                       /* trang vẽ lần đầu trước khi tới đoạn mã này: lần cập nhật sau sẽ vẽ */
-  const o=agO(),d=agDL(),kia=$('bag');if(kia&&!kia.hidden)kia.hidden=true;if(!o)return;
+  const o=agO(),d=agDL();if(!o)return;
   if(!d){if(!o.hidden)o.hidden=true;return}if(o.hidden)o.hidden=false;
   if(!AG.nen){if(!AG.dang){AG.dang=true;fetch('/an-giang.json').then(r=>r.json()).then(j=>{AG.nen=j;AG.dang=false;renderAg()}).catch(()=>{AG.dang=false})}return}
   if(AG.dung!==o.id)agDung(o);agVe(false)}
