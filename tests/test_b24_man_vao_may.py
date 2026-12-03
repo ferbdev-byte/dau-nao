@@ -673,4 +673,14 @@ class B24ManVaoMay(unittest.TestCase):
         td.tinh(CHO % 300)
         p = td.tinh(PHAI_THAY % json.dumps('[data-o="chuan-bi"] [data-phai-thay]'))
         self.assertTrue(p['n'] >= 4 and not p['ngoai'], 'M05: mục phải thấy nằm ngoài màn đầu ở 1366x690: %r' % p)
+        # phông rộng như CI Linux (#274: DejaVu Sans; Host: Verdana cùng cỡ chữ rộng): địa chỉ Gmail chữ lớn xuống hai dòng, khe giữa hai dòng
+        # là thẻ cha nên mục không còn "thấy" được; bố cục M05 không được dựa vào bề rộng chữ của phông Windows
+        td.tinh("(function(){var e=document.createElement('style');e.id='phong-rong';e.textContent='*{font-family:Verdana,DejaVu Sans,sans-serif!important}';"
+                "document.head.appendChild(e)})()")
+        try:
+            td.tinh(CHO % 100)
+            p = td.tinh(PHAI_THAY % json.dumps('[data-o="chuan-bi"] [data-phai-thay]'))
+            self.assertTrue(p['n'] >= 4 and not p['ngoai'], 'M05 phông rộng: mục phải thấy nằm ngoài màn đầu ở 1366x690: %r' % p)
+        finally:
+            td.tinh("(function(e){if(e)e.remove()})(document.getElementById('phong-rong'))")
         self.assertEqual(list(td.loi), [], 'lỗi JavaScript trên trang thật')
