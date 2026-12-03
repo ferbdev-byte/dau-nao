@@ -71,8 +71,7 @@
     else { cv.parentNode.remove(); keo.cv = null; }
   }
   function boKeo() { delete goc.dataset.keo; }
-  /* nghe ở window, sau trình nghe của gui.js / so-sach.js trên document: chỉ sáng khi màn đang mở thật nhận file (họ đã preventDefault).
-     _dong.js nạp trước gui.js nên trình nghe window của gui.js (chặn trình duyệt mở file) chạy sau trình này */
+  /* nghe ở window, sau trình nghe của gui.js / so-sach.js trên document: chỉ sáng khi màn đang mở thật nhận file (họ đã preventDefault) */
   ['dragenter', 'dragover'].forEach(function (k) {
     window.addEventListener(k, function (e) {
       if (!coFile(e) || !e.defaultPrevented) return;

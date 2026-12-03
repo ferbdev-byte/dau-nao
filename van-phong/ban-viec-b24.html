@@ -283,10 +283,10 @@ dialog.hop .hang{display:flex;gap:var(--k2);justify-content:flex-end;margin-top:
 .hanh-dong a[aria-disabled="true"]{opacity:.45;pointer-events:none}
 /* ---------- chuyển động tương tác của Bàn Việc (B24-UX4), mã ở man/_dong.js ----------
    Mọi chuyển động ≤ 400 ms (trừ chấm thở của trợ lý đang làm và viền ô thả khi đang kéo file), nằm dưới :root:not([data-giam]):
-   tắt hiệu ứng hay Windows xin bớt chuyển động thì chỉ còn đổi màu và thanh tiến độ. Chỉ token của css/dna.css và kieu.css. */
+   tắt hiệu ứng, Windows xin bớt chuyển động hay máy không có 3D (data-khong3d) thì chỉ còn đổi màu và thanh tiến độ. Chỉ token của css/dna.css và kieu.css. */
 
 /* 6. chuyển màn: màn mới trượt lên và hiện dần */
-:root:not([data-giam]) main.giua>section[data-man]:not([hidden]){animation:bv-man-vao .22s cubic-bezier(.2,.7,.2,1) both}
+:root:not([data-giam]):not([data-khong3d]) main.giua>section[data-man]:not([hidden]){animation:bv-man-vao .22s cubic-bezier(.2,.7,.2,1) both}
 @keyframes bv-man-vao{from{opacity:0;transform:translateY(8px)}}
 
 /* 1. gửi giấy tờ: đang kéo file thì mọi ô thả đang thấy sáng viền; hạt và thẻ bay nằm trên tấm phủ riêng */
@@ -300,12 +300,12 @@ dialog.hop .hang{display:flex;gap:var(--k2);justify-content:flex-end;margin-top:
 /* thanh tiến độ của lượt gửi: cả khi tắt hiệu ứng (chỉ thôi trượt) */
 [data-o="gui-tien"].dang-gui::before{content:"";display:block;height:4px;margin-bottom:var(--k2);border-radius:2px;
   background:linear-gradient(var(--dna-ok),var(--dna-ok)) left/calc(var(--tien,0)*100%) 100% no-repeat,var(--dna-vien)}
-:root:not([data-giam]) [data-o="gui-tien"].dang-gui::before{transition:background-size .3s ease}
+:root:not([data-giam]):not([data-khong3d]) [data-o="gui-tien"].dang-gui::before{transition:background-size .3s ease}
 /* không gửi được: rung nhẹ một lần (chữ đỏ và lý do đã có ở từng dòng) */
-:root:not([data-giam]) .rung{animation:bv-rung .32s ease-in-out}
+:root:not([data-giam]):not([data-khong3d]) .rung{animation:bv-rung .32s ease-in-out}
 @keyframes bv-rung{20%{transform:translateX(-4px)}40%{transform:translateX(4px)}60%{transform:translateX(-2px)}80%{transform:translateX(2px)}}
 /* máy chủ vừa nhận: chớp xanh (chữ "máy chủ đã nhận" của dòng ở lại) */
-:root:not([data-giam]) .dong.vua-nhan{animation:bv-nhan .4s ease-out}
+:root:not([data-giam]):not([data-khong3d]) .dong.vua-nhan{animation:bv-nhan .4s ease-out}
 @keyframes bv-nhan{from{background:color-mix(in srgb,var(--dna-ok) 28%,transparent)}}
 
 /* 2. Cần bạn làm: rê chuột thì viền trái theo màu loại việc, nút hành động nổi lên */
@@ -315,25 +315,25 @@ dialog.hop .hang{display:flex;gap:var(--k2);justify-content:flex-end;margin-top:
 .can-ngay .viec:has(>.bieu[data-loai="nhac"]):is(:hover,:focus-within){border-color:var(--dna-cho);box-shadow:inset 3px 0 0 var(--dna-cho)}
 .can-ngay .viec:has(>.bieu[data-loai="tro-ly"]):is(:hover,:focus-within){border-color:var(--dna-p2);box-shadow:inset 3px 0 0 var(--dna-p2)}
 .can-ngay .viec:has(>.bieu[data-loai="ke"]):is(:hover,:focus-within){border-color:var(--dna-p5);box-shadow:inset 3px 0 0 var(--dna-p5)}
-:root:not([data-giam]) .can-ngay .viec{transition:border-color .18s,box-shadow .18s}
-:root:not([data-giam]) .can-ngay .viec>.nut{transition:transform .18s,box-shadow .18s}
-:root:not([data-giam]) .can-ngay .viec:hover>.nut{transform:translateY(-2px);box-shadow:0 4px 12px color-mix(in srgb,var(--dna-nen) 70%,transparent)}
+:root:not([data-giam]):not([data-khong3d]) .can-ngay .viec{transition:border-color .18s,box-shadow .18s}
+:root:not([data-giam]):not([data-khong3d]) .can-ngay .viec>.nut{transition:transform .18s,box-shadow .18s}
+:root:not([data-giam]):not([data-khong3d]) .can-ngay .viec:hover>.nut{transform:translateY(-2px);box-shadow:0 4px 12px color-mix(in srgb,var(--dna-nen) 70%,transparent)}
 /* dòng vừa hết việc: bản sao nằm đè, loé sáng toả ra rồi thu gọn */
 .dong-roi{position:fixed;z-index:59;pointer-events:none;overflow:visible}
 .dong-roi>.ds-viec{margin:0;padding:0;list-style:none;height:100%}
 .dong-roi .viec{height:100%;box-sizing:border-box;border-color:var(--dna-ok)}
-:root:not([data-giam]) .dong-roi{animation:bv-roi .4s cubic-bezier(.4,0,.2,1) both;transform-origin:50% 0}
-:root:not([data-giam]) .dong-roi .viec{animation:bv-toa .4s ease-out both}
+:root:not([data-giam]):not([data-khong3d]) .dong-roi{animation:bv-roi .4s cubic-bezier(.4,0,.2,1) both;transform-origin:50% 0}
+:root:not([data-giam]):not([data-khong3d]) .dong-roi .viec{animation:bv-toa .4s ease-out both}
 @keyframes bv-roi{0%{opacity:1}35%{opacity:1;transform:none}100%{opacity:0;transform:scaleY(.15)}}
 @keyframes bv-toa{from{box-shadow:0 0 0 0 color-mix(in srgb,var(--dna-ok) 70%,transparent)}to{box-shadow:0 0 0 14px transparent}}
 /* số đếm đổi: tăng thì nảy, giảm thì chìm xuống */
-:root:not([data-giam]) [data-dem].dem-tang{animation:bv-nay .35s cubic-bezier(.3,1.6,.5,1)}
-:root:not([data-giam]) [data-dem].dem-giam{animation:bv-chim .35s ease-out}
+:root:not([data-giam]):not([data-khong3d]) [data-dem].dem-tang{animation:bv-nay .35s cubic-bezier(.3,1.6,.5,1)}
+:root:not([data-giam]):not([data-khong3d]) [data-dem].dem-giam{animation:bv-chim .35s ease-out}
 @keyframes bv-nay{40%{transform:scale(1.35)}}
 @keyframes bv-chim{from{transform:translateY(-6px);opacity:.3}}
 
 /* 3. tìm: danh sách vừa mở thì kết quả hiện dần từng dòng (gõ tiếp thì không), chữ khớp tô sáng; không thấy thì gợi ý cách gõ khác */
-:root:not([data-giam]) .kq-tim.vua-mo>li{animation:bv-hien .2s ease-out both}
+:root:not([data-giam]):not([data-khong3d]) .kq-tim.vua-mo>li{animation:bv-hien .2s ease-out both}
 .kq-tim>li:nth-child(2){animation-delay:30ms}.kq-tim>li:nth-child(3){animation-delay:60ms}.kq-tim>li:nth-child(4){animation-delay:90ms}
 .kq-tim>li:nth-child(5){animation-delay:120ms}.kq-tim>li:nth-child(6){animation-delay:150ms}.kq-tim>li:nth-child(n+7){animation-delay:180ms}
 @keyframes bv-hien{from{opacity:0;transform:translateY(4px)}}
@@ -342,11 +342,11 @@ dialog.hop .hang{display:flex;gap:var(--k2);justify-content:flex-end;margin-top:
 /* 4. trợ lý đang làm: chấm thở ở góc biểu tượng; làm xong một việc: chuông rung nhẹ, thẻ Vừa xong loé */
 .viec.dang-lam>.bieu{position:relative}
 .viec.dang-lam>.bieu::after{content:"";position:absolute;top:0;right:0;width:8px;height:8px;border-radius:50%;background:var(--dna-ok);box-shadow:0 0 0 2px var(--dna-nen2)}
-:root:not([data-giam]) .viec.dang-lam>.bieu::after{animation:bv-tho 1.6s ease-in-out infinite}
+:root:not([data-giam]):not([data-khong3d]) .viec.dang-lam>.bieu::after{animation:bv-tho 1.6s ease-in-out infinite}
 @keyframes bv-tho{50%{opacity:.35;transform:scale(.7)}}
-:root:not([data-giam]) [data-o="chuong"].rung>svg{animation:bv-chuong .4s ease-in-out;transform-origin:50% 10%}
+:root:not([data-giam]):not([data-khong3d]) [data-o="chuong"].rung>svg{animation:bv-chuong .4s ease-in-out;transform-origin:50% 10%}
 @keyframes bv-chuong{20%{transform:rotate(14deg)}40%{transform:rotate(-12deg)}60%{transform:rotate(8deg)}80%{transform:rotate(-4deg)}}
-:root:not([data-giam]) section.loe{animation:bv-loe .4s ease-out}
+:root:not([data-giam]):not([data-khong3d]) section.loe{animation:bv-loe .4s ease-out}
 @keyframes bv-loe{from{box-shadow:0 0 0 0 color-mix(in srgb,var(--dna-ok) 60%,transparent);border-color:var(--dna-ok)}to{box-shadow:0 0 0 10px transparent}}
 /* ---------- màn con của Bàn Việc (B24-UX3B): mọi màn mở từ bản đồ theo khuôn màn Host đã duyệt (B38-3) ----------
    Đầu màn: tên màn đóng khung, ôm vừa chữ (trùng tên mục cột lối đi); thẻ đen trung tính viền mờ, tiêu đề thẻ là nhãn. Không viết hoa bằng CSS (innerText đổi theo).
@@ -1973,8 +1973,7 @@ button.nguoi{border:0;background:transparent;border-radius:var(--bo);min-height:
     else { cv.parentNode.remove(); keo.cv = null; }
   }
   function boKeo() { delete goc.dataset.keo; }
-  /* nghe ở window, sau trình nghe của gui.js / so-sach.js trên document: chỉ sáng khi màn đang mở thật nhận file (họ đã preventDefault).
-     _dong.js nạp trước gui.js nên trình nghe window của gui.js (chặn trình duyệt mở file) chạy sau trình này */
+  /* nghe ở window, sau trình nghe của gui.js / so-sach.js trên document: chỉ sáng khi màn đang mở thật nhận file (họ đã preventDefault) */
   ['dragenter', 'dragover'].forEach(function (k) {
     window.addEventListener(k, function (e) {
       if (!coFile(e) || !e.defaultPrevented) return;
