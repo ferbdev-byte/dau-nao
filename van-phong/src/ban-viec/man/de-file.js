@@ -4,8 +4,8 @@
   'use strict';
   var BV = window.BV, el = BV.el;
   var khoa = '';
-  var NGAN = [['lam', '1_DangLam', 'đang soạn, còn sửa'], ['cho', '2_ChoDuyet', 'đã xong phần mình, chờ người duyệt xem'],
-    ['xong', '3_DaXong', 'việc của bạn đã xong. Chưa phải đã duyệt']];
+  var NGAN = [['lam', '1_DangLam', 'ngăn Đang làm: đang soạn, còn sửa'], ['cho', '2_ChoDuyet', 'ngăn Chờ duyệt: đã xong phần mình, chờ người duyệt xem'],
+    ['xong', '3_DaXong', 'ngăn Đã xong: việc của bạn đã xong. Chưa phải đã duyệt']];   // tên thư mục thật kèm tên ngăn các màn khác dùng (review N4)
 
   var sec = el('section');
   sec.dataset.man = 'de-file';
@@ -21,17 +21,17 @@
   ba.appendChild(el('h2', null, 'Ba điều cần nhớ'));
   ol.appendChild(el('li', null, 'Đổi trạng thái là kéo file sang ngăn khác trên Drive. Bàn Việc tự cập nhật sau lượt lấy kế tiếp.'));
   var li = el('li');
-  li.appendChild(document.createTextNode('Tên file theo luật '));
+  li.appendChild(document.createTextNode('Tên file theo mẫu '));
   li.appendChild(el('b', null, 'Loai_DoiTac_Ngay'));
   li.appendChild(document.createTextNode(', ví dụ '));
   li.appendChild(el('code', null, 'HD_KhachA_2026-11-20.docx'));
   li.appendChild(document.createTextNode('. Thêm phần ở giữa cũng được: '));
   li.appendChild(el('code', null, 'HD_KhachA_PL01_2026-11-20.docx'));
-  li.appendChild(document.createTextNode('.'));
+  li.appendChild(document.createTextNode('. Tên theo mẫu Loai_DoiTac_Ngay chỉ cần cho file trong Drive công ty; file gửi lên máy chủ thì không cần đặt tên.'));   // một câu như màn Gửi file (review N6)
   ol.appendChild(li);
   ol.appendChild(el('li', null, 'Chỉ file trong 02_BaoCao_DaDuyet mới là bản đã duyệt, do người duyệt tạo bản sao vào. Bàn Việc chỉ ghi ngày duyệt, không kết luận bản nào đang có hiệu lực.'));
   ba.appendChild(ol);
-  var hs = el('a', ['nut', 'nho'], 'Mở hồ sơ');
+  var hs = el('a', ['nut', 'nho'], 'Giấy tờ của tôi');   // tên nút là tên màn (review N3)
   hs.href = '#man=ho-so';
   ba.appendChild(hs);
   document.querySelector('main.giua').appendChild(sec);

@@ -28,7 +28,7 @@
   sec.setAttribute('aria-labelledby', 'bv-t-gc');
   sec.hidden = true;
   sec.innerHTML = '<div class="chao"><h1 id="bv-t-gc" tabindex="-1"></h1></div><div class="gc-ds"></div><div class="hang"></div>';
-  sec.querySelector('h1').textContent = 'Gặp chuyện thì làm gì';
+  sec.querySelector('h1').textContent = 'Trợ giúp';   // tên mục ở cột lối đi (review N3)
   var xoaNham = null;
   NHOM.forEach(function (n) {
     var d = el('details', ['the', 'nhom']), s = el('summary');

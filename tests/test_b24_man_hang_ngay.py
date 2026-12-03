@@ -132,7 +132,7 @@ def test_W_049_W_050_W_229_W_230_chao(t):
         loi = chu(t, 'loi-chao') or ''
         kiem(re.match(r'^Chào buổi (sáng|trưa|chiều|tối), Nguyễn Thị Lan!$', loi), 'W-229: lời chào theo buổi: %r' % loi)
         kiem(chu(t, 'cau-hoi') == 'Tiếp tục công việc của bạn?', 'W-049: có hồ sơ thì hỏi tiếp tục: %r' % chu(t, 'cau-hoi'))
-        n = t.tinh("[].filter.call(document.querySelectorAll('[data-o=\"ds-viec\"]>li.viec:not(.rong)'),function(l){return !l.querySelector('.bieu[data-loai=\"tro-ly\"]')}).length")  # chip đếm việc của Cần bạn làm, trừ dòng trợ lý (review B24-DNA 2, delta)
+        n = t.tinh("[].filter.call(document.querySelectorAll('[data-o=\"ds-viec\"]>li.viec:not(.rong):not(.giup)'),function(l){return !l.querySelector('.bieu[data-loai=\"tro-ly\"]')}).length")  # chip đếm việc của Cần bạn làm, trừ nhóm Trợ lý đang làm giúp bạn (review UX C2)
         kiem(n and chu(t, 'vien-viec') == '%d việc cần xử lý' % n, 'W-050: %r, Cần bạn làm %d dòng' % (chu(t, 'vien-viec'), n))
         kiem(chu(t, 'gioi-thieu') == 'Gửi giấy tờ lên hay lấy giấy tờ về, làm ngay ở đây.', 'W-230 bàn văn phòng: %r' % chu(t, 'gioi-thieu'))
         kiem(re.search(r'\d\d/\d\d/\d{4}', chu(t, 'ngay') or ''), 'W-050: ngày trên đầu trang')
@@ -237,7 +237,7 @@ def test_W_067_W_071_can_lam_phu(t):
             cho(t, 50)
         kiem(bao(t) == 'Đã lấy về: BaoGia_KhachC_2026-11-01.pdf', 'W-070: vòng hỏi của Lấy về chưa xong: %r' % bao(t))
         dat(t, "t.ho_so=Object.assign(HO,{nhac:[],ke:[]});t.tac_nhan=[{ten:'claude-1',viec:''},{ten:'claude-2',viec:'Soạn báo giá'}]")
-        co_trong(chu_o(t, '[data-o="can-lam"]') or '', 'Trợ lý claude-1')
+        co_trong(chu_o(t, '[data-o="can-lam"]') or '', 'Trợ lý 1')   # BV.tenTl: số thứ tự, không tên máy
         dat(t, "t.ho_so=Object.assign(HO,{nhac:[],ke:[]});t.tac_nhan=[]")
         co_trong(chu_o(t, '[data-o="can-lam"]') or '', 'Không có lời nhắc nào từ máy chủ.')
     finally:
@@ -313,7 +313,7 @@ def test_W_072_W_078_danh_sach_ho_so(t):
         dat(t, "t.ho_so=HO;t.lo_drive=LD", "{'/api/ho-so':function(d,o,b){return b.ten?{ok:true,ma:'HS-0003'}:{loi:'Đặt tên cho hồ sơ, ví dụ: Hợp đồng Tân Á.'}}}")
         t.man('ho-so')
         m = man_chu(t, 'ho-so')
-        co_trong(m, 'Hồ sơ của tôi', 'Mỗi hồ sơ có mã riêng và do bạn mở.', 'HS-0001', 'Hợp đồng khách A', 'Tài liệu có duyệt', '3 file, 1 bản đã duyệt',
+        co_trong(m, 'Giấy tờ của tôi', 'Mỗi hồ sơ có mã riêng và do bạn mở.', 'HS-0001', 'Hợp đồng khách A', 'Tài liệu có duyệt', '3 file, 1 bản đã duyệt',
                  'HS-0002', 'Việc thường', 'Mở hồ sơ mới', 'Lưu file của hồ sơ vào G:\\Drive của tôi\\Lan', 'Tên hồ sơ')
         o = t.tinh("(function(e){return e&&{ph:e.placeholder,ml:e.maxLength,nhan:e.labels.length}})(document.querySelector('[data-man=\"ho-so\"] input[name=\"ten\"]'))")
         kiem(o == {'ph': 'Ví dụ: Hợp đồng khách A', 'ml': 120, 'nhan': 1}, 'W-075 ô tên: %r' % o)
@@ -346,19 +346,19 @@ def _mo_ho(t, ma='HS-0001', sua='', gia="{'/api/ho-so':{ok:true,ma:'T1'},'/api/t
     t.man('ho-so')
     bam(t, ma, '[data-man="ho-so"]', dung=False)
     kiem(t.tinh("(function(){var h=[].find.call(document.querySelectorAll('[data-man=\"ho-so\"] h1'),function(x){return !x.closest('[hidden]')});"
-                "return h&&h.textContent})()") != 'Hồ sơ của tôi', 'không mở được hồ sơ %s' % ma)
+                "return h&&h.textContent})()") != 'Giấy tờ của tôi', 'không mở được hồ sơ %s' % ma)
 
 
 def test_W_079_W_082_dau_ho_so(t):
     try:
         _mo_ho(t)
         m = man_chu(t, 'ho-so')
-        co_trong(m, 'Hôm nay', 'Hồ sơ', 'HS-0001', 'Hợp đồng khách A', 'Tài liệu có duyệt', 'Hồ sơ này đang vướng ở đâu?')
+        co_trong(m, 'Hôm nay', 'Giấy tờ của tôi', 'HS-0001', 'Hợp đồng khách A', 'Tài liệu có duyệt', 'Hồ sơ này đang vướng ở đâu?')
         kiem(chu(t, 'ten-man') == 'Hợp đồng khách A', 'W-080: tên màn trên đầu trang theo hồ sơ: %r' % chu(t, 'ten-man'))
         bam(t, 'Hồ sơ này đang vướng ở đâu?', '[data-man="ho-so"]')
         co_trong(chu_o(t, '[data-o="tra-ho"]') or '', 'PhieuCan_PC0457_2026-11-25.pdf', 'không còn thấy trên Drive')
-        bam(t, 'Hồ sơ', '[data-man="ho-so"] nav')
-        kiem(chu(t, 'ten-man') == 'Hồ sơ của tôi', 'W-079: đường dẫn Hồ sơ về danh sách')
+        bam(t, 'Giấy tờ của tôi', '[data-man="ho-so"] nav')
+        kiem(chu(t, 'ten-man') == 'Giấy tờ của tôi', 'W-079: đường dẫn Giấy tờ của tôi về danh sách')
         bam(t, 'HS-0001', '[data-man="ho-so"]', dung=False)
         bam(t, 'Hôm nay', '[data-man="ho-so"] nav')
         kiem(t.tinh("location.hash") == '#man=hom-nay', 'W-079: đường dẫn Hôm nay')
@@ -370,7 +370,7 @@ def test_W_083_W_087_file_trong_ho_so(t):
     try:
         _mo_ho(t)
         ct = chu_o(t, '[data-o="ct-ho"]') or ''
-        co_trong(ct, 'File của tôi', 'HD_KhachA_PL01_2026-11-16.docx', 'Chờ duyệt', 'trong ngăn 2_ChoDuyet từ', 'đã 4 ngày', 'Mở trên Drive',
+        co_trong(ct, 'File của tôi', 'HD_KhachA_PL01_2026-11-16.docx', 'Chờ duyệt', 'trong ngăn Chờ duyệt từ', 'đã 4 ngày', 'Mở trên Drive',
                  'Soạn tin nhắc người duyệt', 'Gỡ khỏi hồ sơ', 'Muốn đổi trạng thái thì kéo file sang ngăn khác trên Drive.')
         bam(t, 'Mở trên Drive', '[data-o="ct-ho"]')
         kiem(goi(t, '/api/ho-so')[-1]['b'] == {'lenh': 'mo-drive', 'tep': 'f1'} and bao(t) == 'Đã mở file trong trình duyệt.', 'W-084: %r' % bao(t))
@@ -432,7 +432,7 @@ def test_W_091_W_094_gan_file(t):
         kiem(not t.tinh("document.querySelector('[data-o=\"gan\"]').open"), 'hồ sơ có file thì mục gập đóng')
         t.tinh("document.querySelector('[data-o=\"gan\"] summary').click()")
         g = chu_o(t, '[data-o="gan"]') or ''
-        co_trong(g, 'Gắn thêm file (3 file chưa vào hồ sơ nào)', 'HD_KhachA_PL02_2026-11-28', 'Ngăn 1_DangLam', 'Ngoài ba ngăn', 'Kệ đã duyệt, BaoGia')
+        co_trong(g, 'Gắn thêm file (3 file chưa vào hồ sơ nào)', 'HD_KhachA_PL02_2026-11-28', 'Ngăn Đang làm', 'Ngoài ba ngăn', 'Kệ đã duyệt, BaoGia')
         bam(t, 'Gắn', '[data-o="gan"]')
         kiem(goi(t, '/api/ho-so')[-1]['b'] == {'lenh': 'gan', 'hs': 'HS-0001', 'tep': 'f9'}, 'W-093: %r' % goi(t))
         kiem(bao(t) == 'Đã gắn vào hồ sơ HS-0001.', 'W-093: %r' % bao(t))
@@ -450,13 +450,13 @@ def test_W_095_W_097_doi_goi_y(t):
         _mo_ho(t)
         co_trong(man_chu(t, 'ho-so'), 'Dòng đời hồ sơ', 'Bạn mở hồ sơ.', 'Bạn gắn BaoGia_KhachB_2026-11-20.xlsx.')
         g = chu_o(t, '[data-o="goi-y"]') or ''
-        co_trong(g, 'HD_KhachA_PL02_2026-11-28.docx', 'trong ngăn 1_DangLam', 'có tên gần giống', 'Bàn Việc chỉ gợi ý, không tự gắn.',
+        co_trong(g, 'HD_KhachA_PL02_2026-11-28.docx', 'trong ngăn Đang làm', 'có tên gần giống', 'Bàn Việc chỉ gợi ý, không tự gắn.',
                  'File này có thuộc hồ sơ HS-0001 không?', 'Gắn vào hồ sơ', 'Không phải')
         bam(t, 'Không phải', '[data-o="goi-y"]')
         kiem(goi(t, '/api/ho-so')[-1]['b'] == {'lenh': 'bo-goi', 'hs': 'HS-0001', 'tep': 'f9'}, 'W-096: %r' % goi(t))
         kiem(bao(t) == 'Sẽ không gợi ý file này cho hồ sơ HS-0001 nữa.', 'W-096: %r' % bao(t))
         dat(t, "HO.ho.shift();t.ho_so=HO")
-        kiem(chu(t, 'ten-man') == 'Hồ sơ của tôi', 'W-097: hồ sơ không còn thì về danh sách: %r' % chu(t, 'ten-man'))
+        kiem(chu(t, 'ten-man') == 'Giấy tờ của tôi', 'W-097: hồ sơ không còn thì về danh sách: %r' % chu(t, 'ten-man'))
     finally:
         bo(t)
 
@@ -509,7 +509,7 @@ def test_W_013_W_103_W_111_W_240_W_242_tim_kho(t):
         dat(t, "", "{'/api/xin':{ok:true,ma:'X1'},'/api/tra':{},'/api/mo':{ok:true}}")
         t.man('kho')
         m = man_chu(t, 'kho')
-        co_trong(m, 'Tìm trong kho công ty', 'Máy chủ tìm trong những tài liệu bàn của bạn được xem.', 'Tìm')
+        co_trong(m, 'Tài liệu đã duyệt', 'Máy chủ tìm trong những tài liệu bàn của bạn được xem.', 'Tìm')
         o = t.tinh("(function(e){return e&&{ph:e.placeholder,ml:e.maxLength,ten:e.getAttribute('aria-label')}})(document.querySelector('[data-man=\"kho\"] input'))")
         kiem(o == {'ph': 'Ví dụ: hợp đồng khách A tháng 11', 'ml': 300, 'ten': 'Tài liệu cần tìm trong kho công ty'}, 'W-104: %r' % o)
         go = "(function(i){i.value=%s;i.dispatchEvent(new Event('input',{bubbles:true}));i.form.requestSubmit()})(document.querySelector('[data-man=\"kho\"] input'))"
@@ -561,7 +561,7 @@ def test_W_112_W_115_W_243_tai_lieu_da_lay(t):
         tai(t)
         t.man('kho')
         m = man_chu(t, 'kho')
-        co_trong(m, 'Tài liệu đã lấy (3)', 'Bien-ban-giao-hang-0457.pdf', 'Hop-dong-mua-ban-Nguyen-Van-A.docx', 'Mở thư mục Tài liệu nhận')
+        co_trong(m, 'Đã lấy về (3)', 'Bien-ban-giao-hang-0457.pdf', 'Hop-dong-mua-ban-Nguyen-Van-A.docx', 'Mở thư mục Tài liệu nhận')
         kiem('Tai-lieu-nhan' not in m, 'FR-022: không hiện tên thư mục kỹ thuật')
         bam(t, 'Mở cai-dat.exe', '[data-man="kho"]')
         cho(t, 150)
@@ -571,7 +571,7 @@ def test_W_112_W_115_W_243_tai_lieu_da_lay(t):
         kiem(goi(t, '/api/mo')[-1]['b'] == {}, 'W-113: %r' % goi(t))
         kiem(bao(t) == 'Không mở được.', 'W-115: không hiện đường dẫn máy: %r' % bao(t))
         dat(t, "t.nhan=[];t.so_nhan=0")
-        co_trong(man_chu(t, 'kho'), 'Tài liệu đã lấy (0)', 'Chưa lấy tài liệu nào về máy này.')
+        co_trong(man_chu(t, 'kho'), 'Đã lấy về (0)', 'Chưa lấy file nào về máy này.')
     finally:
         bo(t)
         if os.path.exists(p):
