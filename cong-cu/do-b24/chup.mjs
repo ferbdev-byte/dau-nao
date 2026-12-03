@@ -1,6 +1,7 @@
 // Chụp ảnh Bàn Việc ở 1366x768 cho báo cáo trước và sau (FR-037, SC-008). Bài Host: giữ khoá bộ kiểm, một trình duyệt một lúc.
 //   node cong-cu/do-b24/chup.mjs --ra <thư mục ảnh> [--man <màn,...>] [--che-do thuong|khong-3d|giam-chuyen-dong] [--hop-thu-lon] [--khoa]
-// Từ B24-7 Bàn Việc chỉ còn một trang. Không --man: chụp màn đầu rồi mọi màn có lối vào (#man=<tên> trong trang). --khoa: bàn chưa đăng nhập.
+// Trang Bàn Việc viết lại ở B45. Không --man: chụp trang chính rồi mọi màn có lối vào (liên kết #/man/<tên> trong trang; tên màn có "/" trong
+// tên ảnh thì dùng --man). --khoa: bàn chưa đăng nhập. B45: đã đổi địa chỉ màn theo trang mới nhưng CHƯA chạy lại trên máy host.
 // Mỗi ảnh kèm tệp .txt cùng tên: chữ đang hiện trên màn (innerText). Bàn Việc dựng trong tiến trình với thư mục tạm như do.mjs; không chạy exe, không cửa sổ thật.
 import { moTrinhDuyet, dungBan, ngu } from './cdp.mjs';
 import fs from 'node:fs';
@@ -25,11 +26,11 @@ const anh = [];
 try {
   await b.den(ban.url); await ngu(1500);
   const man = A.man ? String(A.man).split(',') : A.khoa ? [] : await b.tinh(
-    "[...new Set([...document.querySelectorAll('a[href^=\"#man=\"]')].map(x=>x.getAttribute('href').slice(5)))].filter(m=>m!=='hom-nay')", false);
+    "[...new Set([...document.querySelectorAll('a[href^=\"#/man/\"]')].map(x=>x.getAttribute('href').slice(6)))]", false);
   for (const m of ['dau', ...man]) {
     if (m !== 'dau') {
       await b.den(ban.url); await ngu(1200);
-      await b.tinh(`location.hash='#man='+${JSON.stringify(m)}`, false);
+      await b.tinh(`location.hash='#/man/'+${JSON.stringify(m)}`, false);
       await ngu(800);
     }
     const ten = `${gd}-${A['che-do'] || 'thuong'}-${m}-1366x768.png`;

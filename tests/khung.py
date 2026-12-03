@@ -222,7 +222,7 @@ atexit.register(don)
 
 # ---------- B24: cờ giao diện mới, sổ ca, trang thử, đường thử, trình duyệt qua DevTools (research R-05) ----------
 # Mọi lớp kiểm thử B24 đặt tên bắt đầu bằng "B24" và mỗi tệp test_b24_*.py gọi bat_dau_b24() trong setUpModule: bộ kiểm chạy lớp theo thứ tự
-# tên, nên khối B24 chạy liền nhau và B24ZzThoiGian (test_b24_zz_thoi_gian.py) đo được thời gian cả khối.
+# tên, nên khối B24 chạy liền nhau. (Bài đo thời gian cả khối, test_b24_zz_thoi_gian.py, đã bỏ ở B45 cùng khung sáu lần mở trình duyệt.)
 import re  # noqa: E402
 import subprocess  # noqa: E402
 import urllib.parse  # noqa: E402
@@ -239,7 +239,8 @@ def bat_dau_b24():
         B24['bat_dau'] = time.time()
 
 
-# Sổ ca của khung "không roll back" (test_b24_khong_lui.py). Mỗi PR màn đăng ký ca theo ID dòng bảng kê ('W-131') hay dải ('W-224..W-227').
+# Sổ ca: bài nào giữ dòng nào của bảng kê B24 (test_b24_diem_tot, test_b24_bieu_tuong, test_b24_tai_lieu tra ở đây). Khung "không roll back" bấm
+# qua mọi dòng đã bỏ ở B45 cùng trang cũ; từ đó không ai gọi hàm ca qua sổ nữa. Mỗi ca đăng ký theo ID dòng bảng kê ('W-131') hay dải ('W-224..W-227').
 # Hàm ca nhận một đối tượng có che_do, co, lan (tham số của lần mở, khung đặt; analyze-4 C15) và các thao tác tinh(js), phim(tên),
 # man(tên màn), bo(tên bộ). Ca màn web gây AssertionError khi hỏng; ca ngoài trình duyệt (phục vụ trang, hộp, khay, dòng lệnh, biểu tượng,
 # tài liệu) trả về chữ nó đọc được để khung tìm dấu cũ. Tên hàm ca chứa ID dòng hay dải ID (test_W_131_..., test_W_224_W_227_...).

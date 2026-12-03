@@ -503,6 +503,7 @@ def giao_viec(nguoi, text, now_dt, can=''):
         with kn_lock:
             chon = kinh_nghiem.chon(kn_ds(), nguoi, can, text)
     ma = hop_thu.dat_viec(KHO, nguoi, text + kinh_nghiem.loi_dan(chon), now_dt, can=can)
+    mc.su_kien_tram.phat('host-gui', nguoi, 'giao-viec', 'Máy chủ giao một việc')      # không kèm nội dung việc
     if chon:
         with kn_lock:
             for x in chon:

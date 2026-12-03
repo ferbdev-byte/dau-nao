@@ -65,17 +65,15 @@ const LUOT = {
   'giam-chuyen-dong': { intel: true, co: ['--force-prefers-reduced-motion'], gia_lap: 'giảm chuyển động (--force-prefers-reduced-motion) trên GPU Intel' },
   'chan-mang': { intel: true, mang: true, gia_lap: 'chặn mọi tên miền trừ 127.0.0.1 (--host-resolver-rules), ghi mọi yêu cầu trang gửi khi bộ đệm trống' },
 };
-// Giao diện đo. Từ B24-7 Bàn Việc chỉ còn một trang (ban-viec.html, màn đầu Hôm nay); số của trang cũ (cu) và bản 60 nằm ở bao-cao-do-b24-1.md.
-// moi: bàn đã đăng nhập; khoa: bàn chưa đăng nhập, trang dừng ở màn khoá (ô mật khẩu). Màn mở bằng #man=<tên> như mục trình đơn của trang.
-// dung: phần tử của thao tác chính đầu tiên (FR-012): nút đầu tiên của "Cần bạn làm", có sau lời /api/state đầu;
+// Giao diện đo. Từ B45 trang Bàn Việc viết lại (ban-viec.html, trang chính là bản đồ của bàn); số của các trang cũ nằm ở bao-cao-do-b24-1.md.
+// moi: bàn đã đăng nhập; khoa: bàn chưa đăng nhập, trang dừng ở màn khoá (ô mật khẩu). Màn mở bằng #/man/<tên> như mục trong nút Thêm.
+// dung: phần tử của thao tác chính đầu tiên (FR-012): nút Bỏ file vào Drive của trang chính, có sau lời /api/state đầu;
 // cuon: danh sách dài để cuộn (FR-033), vung là chỗ đặt con trỏ chuột khi lăn.
-const MO_HO = "location.hash='#man=hom-nay'; await new Promise(r=>setTimeout(r,300)); location.hash='#man=ho-so'; await new Promise(r=>setTimeout(r,400));";
+// B45: bộ chọn dưới đây theo trang mới nhưng CHƯA chạy lượt đo nào trên máy host; lượt đầu phải xem cột khong_toi_moc, ly_khong_toi.
 const GIAO_DIEN = {
-  moi: { dung: '[data-man="hom-nay"] [data-o="ds-viec"] button', cuon: [
-    { ten: 'ho-so-200-file', mo: MO_HO + " document.querySelector('[data-man=\"ho-so\"] [data-ho=\"HS-0001\"]').click()", vung: '[data-man="ho-so"]' },
-    { ten: 'danh-sach-ho-so', mo: MO_HO, vung: '[data-man="ho-so"]' },
-    { ten: 'viec-duoc-giao (danh sach phieu)', mo: "location.hash='#man=viec-giao'", vung: '[data-man="viec-giao"]' }] },
-  khoa: { khoa: true, dung: '#bv-khoa-mk', cuon: [] },
+  moi: { dung: '.m-chinh [data-lam="mo-drive"]', cuon: [
+    { ten: 'viec-cua-toi (danh sach phieu)', mo: "location.hash='#/man/viec'", vung: '#hm-man' }] },
+  khoa: { khoa: true, dung: '#k-mk', cuon: [] },
 };
 const luotChon = ds('luot', 'gpu-intel');
 const gdChon = ds('giao-dien', 'moi');
@@ -154,7 +152,7 @@ async function doCuon(b, c) {
 }
 
 async function veMan(b, man) {
-  return b.tinh(`(()=>{location.hash='#man='+${JSON.stringify(man)};return'hash'})()`, false);
+  return b.tinh(`(()=>{location.hash='#/man/'+${JSON.stringify(man)};return'hash'})()`, false);
 }
 
 async function doTre(b) {   // phím Tab 20 lần; Event Timing ghi mọi sự kiện ≥ 16 ms (kiểu INP, FR-014 CHK008)

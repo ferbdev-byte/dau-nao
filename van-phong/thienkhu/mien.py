@@ -1335,3 +1335,17 @@ def phuc_hoi_can_de_y(kq, now):
     qd = _quyet_dinh(kq)
     return [{'muc': CAO if chua or nap or thieu_cho or qd else VUA, 'ma': 'phuc-hoi', 'text': phuc_hoi_cau(kq), 'goi_y': _goi_y_quyet_dinh(qd, goi_y),
              'do': None, 'nut': '', 'ai': ''}]
+
+
+# ---------- luồng sự kiện bàn ⇄ máy chủ (B44, cho hình động B45) ----------
+SKT_LOAI = ('tram-gui', 'host-gui')
+SKT_VIEC = ('hoi', 'tim', 'drive', 'phan-hoi', 'ky-nang', 'giao-viec', 'tra-loi')
+SKT_NHAN = 80
+
+
+def su_kien_tram(loai, ban, viec, nhan, luc):
+    """Một sự kiện của /api/su-kien-tram: {loai, ban, viec, nhan, luc}, hoặc None khi loại hay việc không nằm trong danh mục.
+    nhan là câu ngắn máy chủ tự soạn (một dòng, tối đa 80 ký tự): không bao giờ đưa nội dung file hay nguyên câu hỏi vào đây."""
+    if loai not in SKT_LOAI or viec not in SKT_VIEC or not isinstance(ban, str) or not ban.strip():
+        return None
+    return {'loai': loai, 'ban': ban.strip()[:40], 'viec': viec, 'nhan': ' '.join(str(nhan or '').split())[:SKT_NHAN], 'luc': int(luc)}

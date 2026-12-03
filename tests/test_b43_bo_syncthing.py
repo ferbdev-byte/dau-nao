@@ -156,19 +156,17 @@ class BanViecKhongGuiFile(unittest.TestCase):
         self.assertEqual(mo, [giao_dien.URL_DRIVE])
 
     def test_trang_ghi_ro_khong_tu_lay_file(self):
-        with open(os.path.join(HERE, 'src', 'ban-viec', 'than.html'), encoding='utf-8') as f:
-            than = f.read()
-        self.assertIn('Hệ thống không tự lấy file của bạn', than)
-        self.assertIn('data-lam="mo-thu-muc-drive"', than)
-        # 'mo-drive' là việc mở một file trên Drive (ho-so.js): nút Mở Drive không được ghi đè nó
-        ma = ''
-        for thu, _ds, fs in os.walk(os.path.join(HERE, 'src', 'ban-viec')):
-            for f in fs:
-                if f.endswith('.js'):
-                    with open(os.path.join(thu, f), encoding='utf-8') as g:
-                        ma += g.read()
-        self.assertEqual(ma.count("BV.lam['mo-drive'] ="), 1)
-        self.assertEqual(ma.count("BV.lam['mo-thu-muc-drive'] ="), 1)
+        # B45: trang viết lại. Nút "Mở Drive của tôi" gọi cổng mo-drive; trang không còn gọi cổng nào trong DA_BO_GUI_FILE.
+        def doc(*ten):
+            with open(os.path.join(HERE, 'src', 'ban-viec', *ten), encoding='utf-8') as f:
+                return f.read()
+        chinh, api = doc('man', 'chinh.js'), doc('api.js')
+        self.assertIn('Hệ thống chỉ lấy file bạn tự bỏ vào đây.', chinh)
+        self.assertEqual(chinh.count("HM.lam(b,'mo-drive',{},"), 1)
+        cong = re.findall(r"'([a-z/-]+)'", api.split('const CONG=[', 1)[1].split('];', 1)[0])
+        self.assertIn('mo-drive', cong)
+        for duong in giao_dien.DA_BO_GUI_FILE:
+            self.assertNotIn(duong[len('/api/'):], cong, duong)
 
 
 class MayChuChiLayTuDrive(unittest.TestCase):

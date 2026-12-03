@@ -1,75 +1,48 @@
-/* Màn khoá M02: chưa đăng nhập thì chỉ có màn này (ui.js mo() ép về 'khoa'). Nối /api/dang-nhap thật; máy chủ đếm lần sai và bắt chờ
-   (tram/khoa.py), trang không đếm gì. Sai thì xoá ô, tiêu điểm về ô. Đúng thì tải lại cùng trang. Lần đầu đặt tên và mật khẩu (M03) do
-   man/dat-mat-khau.js lo phần riêng (BV.manDoi). Chữ động chỉ đặt qua textContent. */
-(function () {
-  'use strict';
-  var BV = window.BV, goc = document.documentElement;
-  var $ = function (o) { return document.querySelector('[data-o="' + o + '"]'); };
-  var SAI = 'Mật khẩu không đúng. Gõ lại, bấm hình con mắt để xem chữ vừa gõ, rồi bấm Đăng nhập.';   // design-decision mục 2
-  var dang = null, che = '', khoaVe = '';
-
-  var dat = function (o, chu) { var e = $(o); if (e.textContent !== chu) e.textContent = chu; e.hidden = !chu; };
-  function baoLoi(chu, o) { var e = $('khoa-loi'); e.textContent = chu; e.hidden = false; if (o) o.focus(); }
-
-  function ve(s) {
-    var t = s.tram || {}, k = t.khoa || {}, can = !!k.can;
-    if (can !== dang) {
-      dang = can;
-      if (can) goc.dataset.khoa = ''; else delete goc.dataset.khoa;
-      BV.ui.mo();
-    }
-    if (!can) { che = khoaVe = ''; return; }
-    var doi = !!k.doi, an = !doi && (!k.co_tk || !!k.bi_khoa), cty = s.cong_khai && s.org ? String(s.org) : '';
-    var tuDat = !doi && !an && !!k.tu_dat;      // B36 (W-350): bàn tự đăng ký chưa đặt mật khẩu: lần đầu vào không cần mật khẩu
-    var kv = JSON.stringify([k, t.ten, t.may, cty]);
-    if (kv === khoaVe) return;
-    khoaVe = kv;
-    document.title = 'Bàn Việc' + (cty ? ' · ' + cty : '');
-    dat('khoa-cty', cty);
-    $('khoa-ten').textContent = doi ? 'Đặt tên và mật khẩu của bạn' : 'Bàn Việc' + (k.ten ? ' của ' + k.ten : '');
-    dat('khoa-ban', 'Bàn: ' + (t.ten || 'chưa rõ tên'));
-    dat('khoa-may', t.may ? 'Máy tính: ' + t.may : '');
-    dat('khoa-dan', doi ? 'Mật khẩu được cấp chỉ dùng để vào lần đầu. Viết tên của bạn và đặt một mật khẩu mới, ít nhất 8 ký tự. Từ lần sau chỉ mật khẩu mới dùng được.'
-      : !k.co_tk ? 'Bàn này chưa có tài khoản. Báo người điều hành tên bàn và tên máy ở trên để được cấp mật khẩu. Máy này nhận sau khi đồng bộ, không cần mở lại.'
-      : k.bi_khoa ? 'Tài khoản của bàn này đang bị khoá. Hỏi người điều hành.'
-      : tuDat ? 'Bàn này tự đăng ký bằng Gmail công ty và chưa có mật khẩu. Bấm Vào, rồi viết tên của bạn và đặt mật khẩu.'
-      : k.ten ? 'Gõ mật khẩu của bạn để vào. Máy này nhớ đăng nhập 30 ngày, tới khi bạn bấm Đăng xuất.' : 'Gõ mật khẩu người điều hành cấp cho bàn này.');
-    $('khoa-f').hidden = an;
-    var kieu = an ? 'an' : doi ? 'doi' : tuDat ? 'tu' : 'vao';
-    if (kieu === che) return;
-    che = kieu;                                   // đổi kiểu màn: dựng lại ô, tiêu điểm vào ô đầu
-    $('khoa-loi').hidden = true;
-    if (BV.manDoi) BV.manDoi.ve(doi);
-    $('khoa-quen').hidden = doi || tuDat;
-    $('khoa-l-mk').hidden = $('khoa-mk').parentNode.hidden = tuDat;      // bàn tự đăng ký: không có ô mật khẩu, chỉ nút Vào
-    if (tuDat) $('khoa-nut').textContent = 'Vào';
-    if (!an) (tuDat ? $('khoa-nut') : doi && BV.manDoi ? $('khoa-ten-o') : $('khoa-mk')).focus();
-  }
-
-  function gui() {
-    var o = $('khoa-mk'), n = $('khoa-nut'), doi = che === 'doi' && BV.manDoi, tu = che === 'tu';
-    $('khoa-loi').hidden = true;
-    if (doi) { var x = BV.manDoi.kiem(); if (x) return baoLoi(x[0], x[1]); }
-    else if (!tu && !o.value) return o.focus();
-    n.disabled = true;
-    BV.goi(doi ? '/api/doi-mat-khau' : '/api/dang-nhap', doi ? BV.manDoi.than() : { mat_khau: tu ? '' : o.value }).then(function (j) {
-      n.disabled = false;
-      if (j && j.ok) { location.reload(); return; }       // vào được: tải lại cùng trang, máy chủ đã đặt phiên
-      if (!doi) o.value = '';
-      var loi = j && j.loi ? String(j.loi) : doi ? 'Chưa lưu được.' : 'Chưa vào được.';
-      baoLoi(loi === 'Mật khẩu không đúng.' ? SAI : loi, o);
-    });
-  }
-
-  $('khoa-f').addEventListener('submit', function (e) { e.preventDefault(); gui(); });
-  $('khoa-f').addEventListener('input', function () { $('khoa-loi').hidden = true; });
-  /* nút con mắt: hiện chữ vừa gõ; tên truy cập giữ nguyên, trạng thái nằm ở aria-pressed */
-  document.querySelector('[data-man="khoa"]').addEventListener('click', function (e) {
-    var b = e.target.closest('[data-mat]');
-    if (!b) return;
-    var o = $(b.dataset.mat), hien = o.type === 'password';
-    o.type = hien ? 'text' : 'password';
-    b.setAttribute('aria-pressed', String(hien));
-  });
-  BV.ui.moc.push(ve);
-})();
+/* ================= man/khoa.js: màn khoá của Bàn Việc (B45) =================
+   Chưa đăng nhập (tram.khoa.can) thì chỉ có màn này. Bốn kiểu: gõ mật khẩu để vào; lần đầu đặt tên và mật khẩu mới (khoa.doi); bàn tự đăng ký
+   chưa có mật khẩu thì chỉ bấm Vào (khoa.tu_dat); bàn chưa có tài khoản hay đang bị khoá thì chỉ có lời dặn. Bàn Việc trên máy đếm lần sai và
+   bắt chờ, trang không đếm gì. Vào được thì tải lại cùng trang. Biểu mẫu chỉ dựng lại khi đổi kiểu, nên chữ đang gõ không mất. */
+const MAT=id=>'<button type="button" class="dna-nut m-khoa-mat" data-lam="mat" data-o="'+id+'" aria-pressed="false">Hiện</button>';
+const O_MK=(id,nhan,goiY,moi)=>'<label class="bv-nhan" for="'+id+'">'+nhan+'</label><span class="m-khoa-mk"><input class="bv-o" id="'+id+'" type="password" maxlength="200" autocomplete="'+(moi?'new-password':'current-password')+'" placeholder="'+goiY+'">'+MAT(id)+'</span>';
+HM.dangKy({ten:'khoa',nhan:'Đăng nhập',uu:2,
+  chan:t=>!!(t.khoa&&t.khoa.can),
+  mount(goc,api){
+    goc.innerHTML='<div class="m-khoa"><section class="dna-the"><h1 id="k-ten" tabindex="-1">Bàn Việc</h1><p class="bv-phu" id="k-ban"></p><p id="k-dan"></p>'
+      +'<form id="k-f" novalidate></form><p class="bv-loi" id="k-loi" role="alert" hidden></p></section></div>';
+    const $=id=>goc.querySelector('#'+id);let kieu='';
+    const loi=(chu,o)=>{$('k-loi').textContent=chu;$('k-loi').hidden=!chu;if(o)o.focus()};
+    const ve=s=>{const t=(s&&s.tram)||{},k=t.khoa||{},doi=!!k.doi,an=!doi&&(!k.co_tk||!!k.bi_khoa),tu=!doi&&!an&&!!k.tu_dat;
+      $('k-ten').textContent=doi?'Đặt tên và mật khẩu của bạn':'Bàn Việc'+(k.ten?' của '+k.ten:'');
+      $('k-ban').textContent='Bàn: '+(t.ten||'chưa rõ tên')+(t.may?' · Máy tính: '+t.may:'');
+      $('k-dan').textContent=doi?'Mật khẩu được cấp chỉ dùng để vào lần đầu. Viết tên của bạn và đặt một mật khẩu mới, ít nhất 8 ký tự.'
+        :!k.co_tk?'Bàn này chưa có tài khoản. Báo người điều hành tên bàn và tên máy ở trên để được cấp mật khẩu.'
+        :k.bi_khoa?'Tài khoản của bàn này đang bị khoá. Hỏi người điều hành.'
+        :tu?'Bàn này chưa có mật khẩu. Bấm Vào, rồi viết tên của bạn và đặt mật khẩu.'
+        :'Gõ mật khẩu của bạn để vào. Máy này nhớ đăng nhập 30 ngày.';
+      const moi=an?'an':doi?'doi':tu?'tu':'vao';if(moi===kieu)return;kieu=moi;loi('');
+      $('k-f').hidden=an;
+      $('k-f').innerHTML=an?'':(doi?'<label class="bv-nhan" for="k-ho-ten">Tên của bạn</label><input class="bv-o" id="k-ho-ten" maxlength="40" autocomplete="name" placeholder="Ví dụ: Nguyễn Thị Mẫu">':'')
+        +(tu?'':O_MK('k-mk',doi?'Mật khẩu mới':'Mật khẩu',doi?'Ít nhất 8 ký tự':'Mật khẩu',doi))
+        +(doi?O_MK('k-mk2','Gõ lại mật khẩu mới','Gõ lại mật khẩu mới',true):'')
+        +'<button type="submit" class="dna-nut hm-nut-chinh">'+(doi?'Lưu và vào':tu?'Vào':'Đăng nhập')+'</button>'
+        +(doi||tu?'':'<p class="bv-phu">Quên mật khẩu? Nhắn người điều hành cấp mật khẩu tạm.</p>');
+      const dau=$('k-f').querySelector('input,button');if(dau)dau.focus()};
+    HM.bam(goc,{mat:b=>{const o=$(b.dataset.o),hien=o.type==='password';o.type=hien?'text':'password';b.setAttribute('aria-pressed',String(hien));b.textContent=hien?'Ẩn':'Hiện'}});
+    $('k-f').addEventListener('input',()=>loi(''));
+    $('k-f').addEventListener('submit',async e=>{e.preventDefault();
+      const doi=kieu==='doi',mk=$('k-mk'),nut=$('k-f').querySelector('[type=submit]');let than={mat_khau:mk?mk.value:''};
+      if(doi){const ten=$('k-ho-ten'),mk2=$('k-mk2');
+        if(ten.value.trim().length<2)return loi('Viết tên của bạn.',ten);
+        if(mk.value.length<8)return loi('Mật khẩu mới cần ít nhất 8 ký tự.',mk);
+        if(mk.value!==mk2.value)return loi('Hai lần gõ mật khẩu mới chưa giống nhau.',mk2);
+        than={ten:ten.value,mat_khau:mk.value}}
+      else if(mk&&!mk.value)return mk.focus();
+      nut.disabled=true;const j=await api.lam(doi?'doi-mat-khau':'dang-nhap',than);nut.disabled=false;
+      if(j&&j.ok){location.reload();return}
+      if(!doi&&mk)mk.value='';
+      const chu=j&&j.loi?HM.loiDoc(j.loi):doi?'Chưa lưu được.':'Chưa vào được.';
+      loi(chu==='Mật khẩu không đúng.'?'Mật khẩu không đúng. Gõ lại, bấm Hiện để xem chữ vừa gõ, rồi bấm Đăng nhập.':chu,mk)});
+    this.bo=api.nghe(ve);
+  },
+  unmount(){this.bo&&this.bo()}
+});

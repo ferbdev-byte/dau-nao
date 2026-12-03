@@ -1,131 +1,83 @@
-/* M35 Duyệt tài liệu (B35, W-346): chỉ bàn máy chủ cho quyền mới có tram.duyet. Chờ duyệt (xem trước, khác bản trước), Duyệt hay Trả lại
-   (/api/duyet: chỉ gửi phiếu mã tệp, mã băm máy chủ đưa; máy chủ xét lại quyền rồi ghi sổ, không đổi gì trên Drive), phiếu vừa gửi,
-   sổ ai lấy tài liệu nào (lọc theo bàn, ngày, tên). Lời như trang Bàn Việc B34. Chữ động chỉ qua textContent. */
-(function () {
-  'use strict';
-  var BV = window.BV, el = BV.el;
-  /* M35 có nút trên bản đồ khi bàn được giao duyệt: số là tài liệu chờ duyệt, cũng là việc chờ bạn */
-  BV.khai({ man: 'duyet', ten: 'Duyệt tài liệu', noi: 'ban-do', chi: 'duyet', dem: function (t) {
-    var ds = (t.duyet && t.duyet.ds) || [];
-    return { so: ds.length, ds: ds.map(function (x) { return x.ten; }).filter(Boolean), can: ds.length };
-  } });
-  var CACH = { 'tu-dong': 'Tự động', 'duoc-duyet': 'Được duyệt', link: 'Theo link' };
-  var loc = { ban: '', ngay: '', ten: '' }, khoa = '', khoaSl = '';
-
-  var sec = el('section');
-  sec.dataset.man = 'duyet';
-  sec.setAttribute('aria-labelledby', 'bv-t-dv');
-  sec.hidden = true;
-  sec.innerHTML = '<div class="chao"><h1 id="bv-t-dv" tabindex="-1"></h1></div><p class="phu dan" data-o="dv-dan"></p>' +
-    '<section class="the" data-o="dv-ds" aria-labelledby="bv-t-dvc"><h2 id="bv-t-dvc"></h2><div data-o="dv-cho"></div></section>' +
-    '<section class="the" data-o="dv-tra" aria-labelledby="bv-t-dvt" hidden><h2 id="bv-t-dvt"></h2><ul class="dv-ul" data-o="dv-tra-ds"></ul></section>' +
-    '<section class="the" data-o="dv-sl" aria-labelledby="bv-t-sl"><h2 id="bv-t-sl"></h2><form class="hang sl-loc">' +
-    '<select class="o" data-sl="ban"></select><select class="o" data-sl="ngay"></select><input class="o" data-sl="ten" maxlength="200"><button class="nut nho" type="submit">Lọc</button></form>' +
-    '<ul class="dv-ul" data-o="sl-ds"></ul></section>';
-  var $ = function (o) { return sec.querySelector('[data-o="' + o + '"]'); };
-  sec.querySelector('h1').textContent = 'Duyệt tài liệu';
-  sec.querySelector('#bv-t-dvt').textContent = 'Phiếu vừa gửi';
-  sec.querySelector('#bv-t-sl').textContent = 'Ai lấy tài liệu nào';
-  [['ban', 'Lọc theo bàn'], ['ngay', 'Lọc theo ngày'], ['ten', 'Lọc theo tên file']].forEach(function (x) { sec.querySelector('[data-sl="' + x[0] + '"]').setAttribute('aria-label', x[1]); });
-  sec.querySelector('[data-sl="ten"]').placeholder = 'Tên file';
-  document.querySelector('main.giua').appendChild(sec);
-
-  var hai = function (n) { return (n < 10 ? '0' : '') + n; };
-  var ngayIso = function (t) { var d = new Date(t * 1000); return d.getFullYear() + '-' + hai(d.getMonth() + 1) + '-' + hai(d.getDate()); };
-  var kd = function (x) { return String(x).normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase(); };
-  var dong = function (b, phu) {
-    var li = el('li');
-    if (phu && String(phu).indexOf(b) === 0) { li.appendChild(el('b', null, String(phu))); return li; }   // lời máy chủ đã mở đầu bằng nhãn: không in "Máy chủ đã ghi Máy chủ đã ghi…"
-    li.appendChild(el('b', null, b));
-    li.appendChild(el('small', 'phu', ' ' + phu));
-    return li;
-  };
-
-  function veSl(d) {
-    var bs = Array.from(new Set((d.so_lay || []).map(function (x) { return x.ban; }))).sort(), sb = sec.querySelector('[data-sl="ban"]'), kb = JSON.stringify(bs);
-    if (sb.dataset.k !== kb) {
-      sb.dataset.k = kb;
-      sb.textContent = '';
-      sb.appendChild(new Option('Mọi bàn', ''));
-      bs.forEach(function (b) { var op = new Option(b, b); op.selected = b === loc.ban; sb.appendChild(op); });
-      loc.ban = sb.value;
-    }
-    /* ô ngày là danh sách ngày có lượt lấy, ghi dd/mm/yyyy: ô date của trình duyệt hiện mm/dd/yyyy theo máy (review N5) */
-    var ng = Array.from(new Set((d.so_lay || []).map(function (x) { return ngayIso(x.luc); }))).sort().reverse(), sn = sec.querySelector('[data-sl="ngay"]'), kn = JSON.stringify(ng);
-    if (sn.dataset.k !== kn) {
-      sn.dataset.k = kn;
-      sn.textContent = '';
-      sn.appendChild(new Option('Mọi ngày', ''));
-      ng.forEach(function (n) { var op = new Option(n.split('-').reverse().join('/'), n); op.selected = n === loc.ngay; sn.appendChild(op); });
-      loc.ngay = sn.value;   // ngày đang lọc không còn trong sổ thì ô về Mọi ngày, lọc cũng về theo
-    }
-    var ds = (d.so_lay || []).filter(function (x) {
-      return (!loc.ban || x.ban === loc.ban) && (!loc.ngay || ngayIso(x.luc) === loc.ngay) && (!loc.ten || kd(x.ten).indexOf(kd(loc.ten)) >= 0);
+/* ================= man/duyet.js: màn Duyệt tài liệu của Bàn Việc (B45) =================
+   Chỉ người được giao duyệt mới có màn này (tram.duyet). Mỗi tài liệu chờ duyệt một dòng với ba nút: Xem (mở phần xem trước và chỗ khác bản
+   trước ngay dưới dòng), Trả lại (mở ô ghi lý do ngay dưới dòng), Duyệt (hỏi lại rồi mới gửi). Gửi qua cổng duyet: {lenh: duyet|tra, tep, sha, ly};
+   hệ thống xét lại quyền rồi ghi sổ, file trên Drive không đổi chỗ. Dưới danh sách: các lần vừa bấm (đang chờ ghi nhận, đã ghi nhận, chưa ghi
+   được kèm lý do) và sổ ai đã lấy tài liệu nào, có một ô tìm.
+   Khung dựng một lần. Ô lý do là một phần tử riêng, không nằm trong chuỗi HM.dat ghi: nó được nhấc ra trước khi danh sách ghi lại rồi đặt về
+   đúng dòng, nên chữ đang gõ không mất khi trạng thái về mỗi 5 giây. */
+const E=HM.esc,boDau=s=>String(s==null?'':s).normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/đ/g,'d').replace(/Đ/g,'D').toLowerCase();
+const CACH={'tu-dong':'tự động','duoc-duyet':'được duyệt',link:'theo link'};
+/* các lần bấm từ lúc mở trang: câu trả lời chỉ mang mã phiếu, nên tên file phải nhớ ở đây. {ma, tep, sha, ten, tra, kq} */
+const GUI=[];
+const lucPhieu=ma=>{const m=/^dv-\d{4}(\d\d)(\d\d)-(\d\d)(\d\d)/.exec(ma||'');return m?'Lần bấm lúc '+m[3]+':'+m[4]+' ngày '+m[2]+'/'+m[1]:'Một lần bấm trước'};
+const NUT=(lam,x,chu,them)=>'<button type="button" class="dna-nut" data-lam="'+lam+'" data-khoa="'+lam+':'+E(x.tep)+'" data-tep="'+E(x.tep)+'" aria-label="'+E(chu+' '+x.ten)+'"'+(them||'')+'>'+chu+'</button>';
+const XEM=x=>'<div class="m-duyet-xem">'
+  +((x.xem||[]).length?'<h3>Xem trước</h3><pre tabindex="0" aria-label="'+E('Xem trước '+x.ten)+'">'+E(x.xem.join('\n'))+'</pre>':'<p class="bv-phu">Không xem trước được loại file này. Mở bản trên Drive để xem.</p>')
+  +((x.khac||[]).length?'<h3>Khác bản trước</h3><pre tabindex="0" aria-label="'+E('Khác bản trước của '+x.ten)+'">'+x.khac.map(l=>{l=String(l);return'<span'+(l[0]==='+'?' class="bv-tot"':l[0]==='-'?' class="bv-loi"':'')+'>'+E(l)+'</span>'}).join('\n')+'</pre>':'')+'</div>';
+HM.dangKy({ten:'duyet',nhan:'Duyệt tài liệu',them:true,duoc:t=>!!t.duyet,
+  mount(goc,api){
+    goc.innerHTML='<div class="m-duyet bv-cot"><p class="bv-phu" id="d-dan"></p><div class="bv-cot" id="d-co" hidden>'
+      +'<section class="dna-the" aria-labelledby="d-cho-t"><h2 class="bv-t" id="d-cho-t">Chờ bạn duyệt</h2><ul class="bv-ds" id="d-ds"></ul></section>'
+      +'<section class="dna-the" id="d-tra-o" aria-labelledby="d-tra-t" hidden><h2 class="bv-t" id="d-tra-t">Các lần bạn vừa bấm</h2><ul class="bv-ds" id="d-tra" aria-live="polite"></ul></section>'
+      +'<section class="dna-the" id="d-so-o" aria-labelledby="d-so-t" hidden><h2 class="bv-t" id="d-so-t">Ai đã lấy tài liệu</h2>'
+        +'<input class="bv-o" id="d-loc" type="text" autocomplete="off" maxlength="200" aria-label="Tìm trong danh sách ai đã lấy tài liệu" placeholder="Gõ tên file hoặc tên người, không dấu cũng được">'
+        +'<ul class="bv-ds" id="d-so"></ul></section></div></div>';
+    const $=id=>goc.querySelector('#'+id),ds=$('d-ds'),oLoc=$('d-loc');
+    const ly=document.createElement('form');ly.className='m-duyet-ly';ly.noValidate=true;
+    ly.innerHTML='<label class="bv-nhan" for="d-ly">Lý do trả lại</label><textarea class="bv-o" id="d-ly" maxlength="300" placeholder="Ví dụ: thiếu chữ ký ở trang 2"></textarea>'
+      +'<div class="bv-hang"><button type="button" class="dna-nut" data-lam="thoi">Thôi</button><button type="submit" class="dna-nut hm-nut-chinh">Gửi trả lại</button></div>';
+    const oLy=ly.querySelector('textarea');
+    let D=null,xem='',traTep='',dsH=null,soN=20;
+    const tim=tep=>((D&&D.ds)||[]).find(x=>x.tep===tep),dongCua=tep=>[...ds.children].find(l=>l.dataset.tep===tep);
+    const dong=x=>{const cho=GUI.find(g=>g.tep===x.tep&&g.sha===x.sha&&!g.kq),mo=xem===x.tep,k=x.kq;
+      return'<li data-tep="'+E(x.tep)+'"><span>'+E(x.ten)+'<small>'+E(['Của '+x.ban,'bản '+x.n,x.tu?'chờ từ '+HM.ngay(x.tu):''].join(', ').replace(/, $/,''))+'</small>'
+        +(k?'<small class="'+(k.q==='duyet'?'bv-tot':'bv-canh')+'">'+E((k.q==='duyet'?'Đã duyệt':'Đã trả lại')+(k.ai?' ('+k.ai+')':''))+'</small>':'')
+        +(cho?'<small class="bv-canh">Bạn đã bấm '+(cho.tra?'Trả lại':'Duyệt')+'. Đang chờ ghi nhận.</small>':'')+'</span>'
+        +NUT('xem',x,mo?'Đóng xem':'Xem',' aria-expanded="'+mo+'"')+(cho?'':NUT('tra',x,'Trả lại')+NUT('duyet',x,'Duyệt'))+(mo?XEM(x):'')+'</li>'};
+    const veDs=()=>{const h=D.ds.length?D.ds.map(dong).join(''):'<li><span class="bv-phu">Không có tài liệu nào chờ bạn duyệt.</span></li>';
+      if(h===dsH)return;dsH=h;
+      const go=ly.contains(document.activeElement);ly.remove();HM.dat(ds,h);
+      const li=traTep?dongCua(traTep):null;
+      if(li){li.appendChild(ly);if(go)oLy.focus({preventScroll:true})}
+      else if(traTep){traTep='';HM.bao('Tài liệu bạn đang trả lại không còn chờ duyệt nữa.',true)}};
+    const veTra=tra=>{
+      const cho=GUI.filter(g=>!g.kq).map(g=>'<li><span class="bv-canh">'+E('“'+g.ten+'”: đã gửi lời '+(g.tra?'trả lại':'duyệt')+', đang chờ ghi nhận.')+'</span></li>');
+      const xong=tra.slice(0,5).map(x=>{const g=GUI.find(y=>y.ma===x.ma),ten=g?'“'+g.ten+'”':lucPhieu(x.ma);
+        return x.tt==='nhan'?'<li><span class="bv-tot">'+E(ten+': đã ghi nhận'+(g?(g.tra?' trả lại.':' duyệt.'):'.'))+'</span></li>'
+          :'<li><span class="bv-loi">'+E(ten+': chưa ghi được. '+HM.loiDoc(x.loi))+'</span></li>'});
+      $('d-tra-o').hidden=!(cho.length+xong.length);HM.dat($('d-tra'),cho.concat(xong).join(''))};
+    const veSo=()=>{const tat=(D&&D.so_lay)||[],q=boDau(oLoc.value.trim()),ra=q?tat.filter(x=>boDau(x.ten+' '+x.ban).indexOf(q)>=0):tat;
+      $('d-so-o').hidden=!tat.length;
+      HM.dat($('d-so'),ra.length?ra.slice(0,soN).map(x=>'<li><span>'+E(x.ten)+'<small>'+E([x.ban,x.luc?HM.gio(x.luc)+' ngày '+HM.ngay(x.luc):'',CACH[x.cach]||x.cach].filter(Boolean).join(', '))+'</small></span></li>').join('')
+        +(ra.length>soN?'<li><span class="bv-phu">Còn '+(ra.length-soN)+' dòng nữa.</span><button type="button" class="dna-nut" data-lam="them" data-khoa="them">Xem thêm</button></li>':'')
+        :'<li><span class="bv-phu">Không có dòng nào khớp.</span></li>')};
+    const ve=s=>{const d=((s&&s.tram)||{}).duyet||null;D=d&&{ds:d.ds||[],so_lay:d.so_lay||[]};
+      $('d-co').hidden=!d;
+      $('d-dan').textContent=d?'Đây là tài liệu mọi người để trong thư mục Chờ duyệt trên Drive. Bạn bấm Duyệt hay Trả lại thì hệ thống ghi vào sổ; file trên Drive vẫn ở chỗ cũ.':'Bạn chưa được giao duyệt tài liệu.';
+      if(!d)return;
+      const tra=d.tra||[];GUI.forEach(g=>{if(!g.kq)g.kq=tra.find(x=>x.ma===g.ma)||null});
+      $('d-cho-t').textContent='Chờ bạn duyệt ('+D.ds.length+')';
+      veDs();veTra(tra);veSo()};
+    const dongLy=()=>{const li=ly.parentNode;traTep='';oLy.value='';ly.remove();const n=li&&li.querySelector('[data-lam="tra"]');if(n)n.focus()};
+    const gui=async(nut,x,tra,chu)=>{
+      const j=await HM.lam(nut,'duyet',{lenh:tra?'tra':'duyet',tep:x.tep,sha:x.sha,ly:chu},'Đã gửi lời '+(tra?'trả lại':'duyệt')+'. Vài phút nữa hệ thống ghi nhận.');
+      if(!j)return;
+      GUI.unshift({ma:j.ma,tep:x.tep,sha:x.sha,ten:x.ten,tra,kq:null});if(tra)dongLy();ve(api.trang());
+      const li=dongCua(x.tep),n=li&&li.querySelector('button');if(n)n.focus({preventScroll:true})};
+    HM.bam(goc,{
+      xem:b=>{xem=xem===b.dataset.tep?'':b.dataset.tep;veDs()},
+      tra:b=>{const x=tim(b.dataset.tep);if(!x)return;if(traTep!==x.tep)oLy.value='';traTep=x.tep;oLy.setAttribute('aria-label','Lý do trả lại '+x.ten);b.closest('li').appendChild(ly);oLy.focus()},
+      thoi:dongLy,
+      /* bản đang xem (x) được giữ từ trước khi hỏi lại: trong lúc hộp hỏi mở mà có bản mới thì hệ thống từ chối mã băm cũ, không duyệt nhầm bản chưa xem */
+      duyet:async b=>{const x=tim(b.dataset.tep);if(x&&await HM.hoi('Duyệt tài liệu “'+x.ten+'” của '+x.ban+'?','Duyệt'))gui(b,x,false,'')},
+      them:()=>{soN+=20;veSo()}
     });
-    var ul = BV.lai($('sl-ds'));
-    ds.slice(0, 200).forEach(function (x) { ul.appendChild(dong(x.ten, x.ban + ', ' + BV.gio.gioPhut(x.luc) + ' ' + BV.gio.ngay(x.luc) + ', ' + (CACH[x.cach] || x.cach))); });
-    if (!ds.length) ul.appendChild(el('li', 'rong', 'Chưa có lượt lấy nào khớp.'));
-  }
-  function ve(d) {
-    var cho = BV.lai($('dv-cho'));
-    sec.querySelector('#bv-t-dvc').textContent = 'Chờ duyệt (' + d.ds.length + ')';
-    d.ds.forEach(function (x) {
-      var dt = el('details', 'dv'), s = el('summary'), h = el('form', 'hang dv-hang'), ly = el('input', ['o', 'dv-ly']);
-      s.appendChild(el('b', null, x.ten));
-      s.appendChild(el('span', 'phu', ' bàn ' + x.ban + ', bản ' + x.n + ', chờ từ ' + BV.gio.ngay(x.tu) +
-        (x.kq ? ', ' + (x.kq.q === 'duyet' ? 'đã duyệt' : 'đã trả lại') + ' (' + x.kq.ai + ')' : '')));
-      dt.appendChild(s);
-      if ((x.xem || []).length) { dt.appendChild(el('h3', null, 'Xem trước')); dt.appendChild(el('pre', 'dv-chu', x.xem.join('\n'))); } else dt.appendChild(el('p', 'phu', 'Không xem trước được loại file này; mở bản trên Drive để xem.'));
-      if ((x.khac || []).length) {
-        dt.appendChild(el('h3', null, 'Khác bản trước'));
-        var pre = el('pre', 'dv-chu');
-        x.khac.forEach(function (l, i) { pre.appendChild(el('span', l[0] === '+' ? 'dv-them' : l[0] === '-' ? 'dv-bot' : null, (i ? '\n' : '') + l)); });
-        dt.appendChild(pre);
-      }
-      h.appendChild(BV.nut('Duyệt', 'dv', { dv: 'duyet', tep: x.tep, sha: x.sha }, 'chinh'));
-      ly.maxLength = 300;
-      ly.placeholder = 'Lý do trả lại';
-      ly.setAttribute('aria-label', 'Lý do trả lại ' + x.ten);
-      h.appendChild(ly);
-      var tl = BV.nut('Trả lại', 'dv', { dv: 'tra', tep: x.tep, sha: x.sha });
-      tl.type = 'submit';   // W-179: Enter ở ô lý do là bấm Trả lại (trình duyệt bấm nút gửi mặc định)
-      h.appendChild(tl);
-      dt.appendChild(h);
-      cho.appendChild(dt);
-    });
-    if (!d.ds.length) cho.appendChild(el('p', 'phu', 'Không có tài liệu nào đang chờ duyệt.'));
-    var tra = d.tra || [], ul = BV.lai($('dv-tra-ds'));
-    $('dv-tra').hidden = !tra.length;
-    tra.slice(0, 5).forEach(function (x) { ul.appendChild(dong(x.tt === 'nhan' ? 'Máy chủ đã ghi' : 'Máy chủ không nhận', x.loi || x.ma)); });
-  }
-  BV.lam.dv = function (b) {
-    var tra = b.dataset.dv === 'tra', o = b.closest('.dv-hang').querySelector('.dv-ly'), ly = o ? o.value.trim() : '';
-    if (tra && ly.length < 3) { BV.bao('Ghi lý do trả lại, ít nhất 3 ký tự.', true); if (o) o.focus(); return; }
-    b.disabled = true;
-    BV.post('/api/duyet', { lenh: b.dataset.dv, tep: b.dataset.tep, sha: b.dataset.sha, ly: ly }).then(function (j) {
-      b.disabled = false;
-      if (j) BV.bao(tra ? 'Đã gửi phiếu trả lại. Máy chủ ghi sổ trong ít phút.' : 'Đã gửi phiếu duyệt. Máy chủ ghi sổ trong ít phút.');
-    });
-  };
-  var d0 = null;
-  sec.addEventListener('submit', function (e) { e.preventDefault(); });   // lọc chạy theo từng phím; Trả lại đi qua BV.lam.dv
-  sec.addEventListener('input', function (e) { var k = e.target.dataset.sl; if (k) { loc[k] = e.target.value; if (d0) veSl(d0); } });
-  sec.addEventListener('change', function (e) { var k = e.target.dataset.sl; if (k) { loc[k] = e.target.value; if (d0) veSl(d0); } });
-
-  BV.man.duyet = function (s) {
-    var d = ((s && s.tram) || {}).duyet || null;
-    d0 = d;
-    ['dv-ds', 'dv-sl'].forEach(function (o) { $(o).hidden = !d; });
-    if (!d) {
-      $('dv-tra').hidden = true;
-      $('dv-dan').textContent = 'Bàn này không được giao duyệt tài liệu.';
-      khoa = khoaSl = '';
-      return;
-    }
-    $('dv-dan').textContent = 'Tài liệu các bàn đặt trong ngăn Chờ duyệt trên Drive. Duyệt hay trả lại chỉ ghi vào sổ của máy chủ; file trên Drive không đổi chỗ.';
-    var k = JSON.stringify([d.ds, d.tra]);
-    if (k !== khoa) { khoa = k; ve(d); }
-    var ks = JSON.stringify(d.so_lay);
-    if (ks !== khoaSl) { khoaSl = ks; veSl(d); }
-  };
-})();
+    ly.addEventListener('submit',e=>{e.preventDefault();const x=tim(traTep),chu=oLy.value.trim().replace(/\s+/g,' ');
+      if(!x)return dongLy();
+      if(chu.length<3){HM.bao('Viết lý do trả lại, ít nhất 3 chữ cái.',true);return oLy.focus()}
+      gui(ly.querySelector('[type=submit]'),x,true,chu)});
+    oLoc.addEventListener('input',()=>{soN=20;veSo()});
+    this.bo=api.nghe(ve);
+  },
+  unmount(){this.bo&&this.bo()}
+});
