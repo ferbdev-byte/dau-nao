@@ -311,8 +311,8 @@ class B24BanDo(unittest.TestCase):
 # ---------------- B24-DNA lượt 2 (T215): bỏ thanh bên, bản đồ của bàn là màn chính ----------------
 # Mục của thanh bên cũ và màn của nó (than.html trước lượt 2): bàn văn phòng, bàn kế toán, An Giang. Mọi mục phải có đường tới qua thẻ nhóm
 # trên bản đồ, menu Mọi màn hay bảng lệnh Ctrl K (ô tìm), theo đúng quyền như cũ.
-CU_CHUNG = {'Hôm nay': 'hom-nay', 'Hồ sơ': 'ho-so', 'Để file ở đâu': 'de-file', 'Tìm trong kho công ty': 'kho', 'Gửi file lên máy chủ': 'gui',
-            'File đã xoá': 'xoa', 'Máy này': 'may-nay', 'Trợ lý': 'tro-ly', 'Gặp chuyện thì làm gì': 'gap-chuyen', 'Sơ đồ văn phòng': 'van-phong'}
+CU_CHUNG = {'Hôm nay': 'hom-nay', 'Hồ sơ': 'ho-so', 'Để file ở đâu': 'de-file', 'Tài liệu đã duyệt': 'kho', 'Gửi file lên máy chủ': 'gui',
+            'File đã xoá': 'xoa', 'Máy này': 'may-nay', 'Trợ lý': 'tro-ly', 'Trợ giúp': 'gap-chuyen', 'Sơ đồ văn phòng': 'van-phong'}
 CU_VAN_PHONG = dict(CU_CHUNG, **{'Việc được giao': 'viec-giao'})
 CU_KE_TOAN = dict(CU_CHUNG, **{'Sổ sách': 'so-sach', 'Việc của bàn': 'so-sach'})
 # tên và màn của mọi đường tới: thẻ nhóm trên bản đồ, mục menu Mọi màn, dòng bảng lệnh (Ctrl K, ô trống)
@@ -345,18 +345,27 @@ class B24BanDoManChinh(unittest.TestCase):
             dat(td, sua)
         return td
 
-    def test_man_chinh_khong_thanh_ben(self):
-        t = self.mo('giam', sua=SUA + ";t.noi={tt:'noi'}")
-        kiem(not t.tinh("!!document.querySelector('aside.ben,.ben-chan')"), 'còn thanh bên cũ')
-        kiem(hien(t, '[data-man="hom-nay"]') and hien(t, 'header.dau') and hien(t, '[data-o="ban-do"] canvas'), 'không #man= mà màn chính không có bản đồ')
-        kiem(hien(t, '[data-o="bd-vao"]'), 'màn chính thiếu dải Đầu vào')
-        hd = t.tinh("[].map.call(document.querySelectorAll('.hanh-dong .nut.lon span'),function(e){return e.firstChild.textContent.trim()})")
-        kiem(hd == ['Gửi file', 'Tìm', 'Hỏi trợ lý'], 'thanh hành động lớn: %r' % hd)
-        # Cần bạn làm ngang tầm mắt: cột trái cùng hàng với bản đồ (lượt 3), trước bản đồ theo thứ tự đọc, ở màn đầu 1366x768
-        r = t.tinh("""(function(c,b){var x=c.getBoundingClientRect(),y=b.getBoundingClientRect();return {can:x.top,bd:y.top,trai:x.right<=y.left,
-          truoc:!!(c.compareDocumentPosition(b)&Node.DOCUMENT_POSITION_FOLLOWING),cao:innerHeight}})(
-          document.querySelector('[data-o="can-lam"]'),document.querySelector('[data-o="ban-do"]'))""")
-        kiem(r['can'] <= r['bd'] and r['trai'] and r['truoc'] and r['can'] < r['cao'] - 120, 'Cần bạn làm phải ở cột trái, trước bản đồ, trong màn đầu: %r' % r)
+    def test_man_chinh_danh_sach_cot_loi_di(self):
+        """Anh chốt bố cục theo review UX (03/12): cột lối đi bên trái luôn thấy (năm mục chính, nhóm Ít dùng), Hôm nay là danh sách: Cần bạn làm
+        ở trên, bản đồ của bàn là một cách xem nằm dưới (mục "Bản đồ của bàn" cuộn tới); một viên trạng thái trên thanh trên."""
+        t = self.mo('giam', sua=SUA + VAN_PHONG + ";t.noi={tt:'noi'}")
+        ben = t.tinh("""[].filter.call(document.querySelectorAll('[data-o="ben"] a,[data-o="ben"] h2'),function(a){return !a.hidden})
+          .map(function(a){return a.firstChild.textContent.trim()})""")
+        ben = [x for x in ben if x not in ('Duyệt tài liệu', 'An Giang')]     # hai mục theo quyền của bàn mẫu, nằm sau Việc
+        kiem(ben[:5] == ['Hôm nay', 'Giấy tờ của tôi', 'Việc', 'Tài liệu đã duyệt', 'Trợ giúp'] and ben[5:] == ['Ít dùng', 'Bản đồ của bàn', 'Máy này', 'File đã xoá'],
+             'cột lối đi: %r' % ben)
+        kiem(hien(t, '[data-o="ben"]') and t.tinh("document.querySelector('[data-o=\"ben\"] a[aria-current=page]').dataset.den") == 'hom-nay', 'cột lối đi phải thấy, đánh dấu Hôm nay')
+        kiem(t.tinh("document.querySelector('[data-o=\"ben\"] [data-dem=\"viec-giao\"]').textContent") == '1', 'mục Việc phải mang số việc còn mở')
+        r = t.tinh("""(function(c,b){var x=c.getBoundingClientRect(),y=b.getBoundingClientRect();return {can:x.top,bd:y.top,cao:innerHeight,
+          truoc:!!(c.compareDocumentPosition(b)&Node.DOCUMENT_POSITION_FOLLOWING)}})(document.querySelector('[data-o="can-lam"]'),document.querySelector('[data-o="ban-do"]'))""")
+        kiem(r['truoc'] and r['can'] < r['bd'] and r['can'] < r['cao'] - 200, 'Cần bạn làm phải ở trên, trước bản đồ, trong màn đầu: %r' % r)
+        kiem(hien(t, '[data-o="ban-do"] canvas') and hien(t, '[data-o="bd-vao"]'), 'Hôm nay phải còn bản đồ của bàn và dải Đầu vào')
+        kiem('Đã nối máy chủ' in (chu(t, 'tt-chu') or '') and t.tinh("document.querySelectorAll('header .vien-tt').length") == 1, 'một viên trạng thái: %r' % chu(t, 'tt-chu'))
+        t.tinh("document.querySelector('[data-o=\"ben\"] a[data-den=\"ban-do\"]').click()")
+        cho(t, 200)
+        r = t.tinh("""[location.hash,(function(b){var r=b.getBoundingClientRect();return r.top>=-2&&r.top<innerHeight/2})(document.querySelector('[data-o="ban-do"]')),
+          document.querySelector('[data-o="ben"] a[aria-current=page]').dataset.den,!document.querySelector('[data-man="hom-nay"]').hidden]""")
+        kiem(r == ['#man=ban-do', True, 'ban-do', True], 'mục Bản đồ của bàn phải mở Hôm nay rồi cuộn tới bản đồ: %r' % r)
         kiem('Soạn báo giá khách D' in (chu(t, 'can-lam') or ''), 'Cần bạn làm thiếu việc được giao: %r' % chu(t, 'can-lam'))
         self.assertEqual(t.loi, [], 'lỗi JavaScript')
 
@@ -618,8 +627,9 @@ class B24BanDoLuot3(unittest.TestCase):
         self.assertEqual(t.loi, [], 'lỗi JavaScript')
 
     def test_ban_do_va_can_lam_tren_nep_gap(self):
-        """Lệnh 07:17: ở 1366x768 và 1366x690 (laptop thật), bản đồ (dải Đầu vào và sân bản đồ) và ô Cần bạn làm nằm trọn trong màn đầu, không cuộn,
-        kể cả khi Cần bạn làm đầy (hồ sơ, hai việc giao, hai lời nhắc, trợ lý, kệ) và khi mất máy chủ (thẻ Chờ gửi hiện lên)."""
+        """Anh chốt bố cục theo review UX: ở 1366x768 và 1366x690 (laptop thật) thấy ngay hai việc đầu của Cần bạn làm, không cuộn, kể cả khi
+        Cần bạn làm đầy (hồ sơ, hai việc giao, hai lời nhắc, trợ lý, kệ) và khi mất máy chủ (băng báo và thẻ Chờ gửi hiện lên, ô gửi nhường chỗ).
+        Bản đồ nằm dưới (một cách xem): thẻ nhóm của nó vẫn không bị cắt."""
         nhieu = (SUA + ";t.viec={cho:{so:3,ds:[{ten:'Soạn báo giá khách D',luc:N-300},{ten:'Đối chiếu phiếu cân',luc:N-200}]},"
                  "lam:{so:2,ds:[{ten:'Viết biên bản kho',luc:N-100}]},xong:{so:4,ds:[]}};t.tac_nhan=[{ten:'claude-1',viec:'Viết biên bản kho'}]")
         t = self.mo('giam', sua=nhieu)
@@ -629,16 +639,16 @@ class B24BanDoLuot3(unittest.TestCase):
                 dat(t, sua)
                 cho(t, 150)
                 r = t.tinh("""(function(){var o={cao:innerHeight,cuon:document.querySelector('main.giua').scrollTop};
-                  ['can-lam','bd-vao','bd-san'].forEach(function(k){var b=document.querySelector('[data-o="'+k+'"]').getBoundingClientRect();o[k]=[Math.round(b.top),Math.round(b.bottom)]});
+                  ['can-lam'].forEach(function(k){var b=document.querySelector('[data-o="'+k+'"]').getBoundingClientRect();o[k]=[Math.round(b.top),Math.round(b.bottom)]});
                   return o})()""")
-                ngoai = [k for k in ('can-lam', 'bd-vao', 'bd-san') if r[k][0] < 0 or r[k][1] > r['cao'] or r[k][1] - r[k][0] < 40]
+                ngoai = [k for k in ('can-lam',) if r[k][0] < 0 or r[k][0] > r['cao'] - 150]
                 kiem(not ngoai and r['cuon'] == 0, '1366x%d%s: nằm ngoài màn đầu %r: %r' % (h, ' mất máy chủ' if 'mat' in sua else '', ngoai, r))
                 kiem(t.tinh("document.querySelector('[data-o=\"ds-viec\"]').textContent.indexOf('Hợp đồng khách A')>=0"), 'Cần bạn làm mất việc đầu')
                 # review B24-DNA 2, PHẢI SỬA 5: ít nhất một dòng việc của Cần bạn làm thấy trọn (không phải cuộn), cả khi mất máy chủ
                 tron = t.tinh("""(function(d){var k=d.getBoundingClientRect();return [].filter.call(d.querySelectorAll(':scope>li'),function(e){var b=e.getBoundingClientRect();
                   return b.height&&b.top>=k.top-0.5&&b.bottom<=k.bottom+0.5&&b.bottom<=innerHeight})
                   .length})(document.querySelector('[data-o="ds-viec"]'))""")
-                kiem(tron >= 1, '1366x%d%s: Cần bạn làm không còn dòng nào thấy trọn' % (h, ' mất máy chủ' if 'mat' in sua else ''))
+                kiem(tron >= 2, '1366x%d%s: Cần bạn làm phải thấy trọn hai dòng đầu: %r' % (h, ' mất máy chủ' if 'mat' in sua else '', tron))
                 # review delta B24-DNA 2, NÊN SỬA 1: tên việc không bị cắt còn chừng 12 ký tự: lúc thường tên xuống tối đa hai dòng, tên mẫu (như
                 # "Hợp đồng khách A HS-0001") thấy đủ; lúc mất máy chủ mới ép một dòng. Lúc nào cũng có title mang tên đủ.
                 ten = t.tinh("""[].map.call(document.querySelectorAll('[data-o="ds-viec"]>li.viec>div>b'),function(b){
@@ -687,7 +697,7 @@ class B24BanDoLuot3(unittest.TestCase):
         self.assertEqual(t.loi, [], 'lỗi JavaScript')
 
     def test_mot_loi_vao_tim_la_bang_lenh(self):
-        """Lệnh 07:17 mục 5: một lối vào Tìm. Nút Tìm trên thanh hành động, Ctrl K và phím / cùng mở một ô (ô ở đầu trang); ô trống là bảng lệnh:
+        """Lệnh 07:17 mục 5: một lối vào Tìm. Ctrl K và phím / cùng mở một ô (ô ở đầu trang; nút Tìm riêng bỏ theo bố cục anh chốt); ô trống là bảng lệnh:
         liệt kê hành động (Gửi file, Mở thư mục của tôi) và các màn đi tới được; gõ thì tìm file, hành động và màn cùng một danh sách."""
         t = self.mo('giam', sua=SUA)
         DS = """(function(){var d=document.getElementById('bv-kq-tim');return {mo:!d.hidden,o:document.activeElement.dataset.o||'',
@@ -697,8 +707,7 @@ class B24BanDoLuot3(unittest.TestCase):
         kiem(t.tinh("[].filter.call(document.querySelectorAll('input[role=combobox],input[type=search]'),function(e){return !e.closest('[data-man]')}).length") == 1,
              'trang có hơn một ô tìm')
         for ten, lam in (('Ctrl K', "document.dispatchEvent(new KeyboardEvent('keydown',{key:'k',ctrlKey:true,bubbles:true,cancelable:true}))"),
-                         ('/', "document.dispatchEvent(new KeyboardEvent('keydown',{key:'/',bubbles:true,cancelable:true}))"),
-                         ('nút Tìm', "document.querySelector('[data-o=\"hd-tim\"]').click()")):
+                         ('/', "document.dispatchEvent(new KeyboardEvent('keydown',{key:'/',bubbles:true,cancelable:true}))")):
             t.tinh("document.activeElement.blur();document.body.click()")
             lam = t.tinh(lam)
             r = t.tinh(DS)
@@ -724,14 +733,14 @@ class B24BanDoLuot3(unittest.TestCase):
         t.tinh("document.querySelector('[data-o=\"nut-nguoi\"]').click()")
         thay = t.tinh("""[].filter.call(document.querySelectorAll('[data-o="bang-nguoi"] a,[data-o="bang-nguoi"] .muc button'),function(a){return a.getClientRects().length})
           .map(function(a){return a.firstChild.textContent.trim()})""")
-        for c in ('Để file ở đâu', 'File đã xoá', 'Máy này', 'Gặp chuyện thì làm gì', 'Sơ đồ văn phòng', 'Tìm trong kho công ty', 'Đăng xuất'):
+        for c in ('Để file ở đâu', 'File đã xoá', 'Máy này', 'Trợ giúp', 'Sơ đồ văn phòng', 'Tài liệu đã duyệt', 'Đăng xuất'):
             kiem(c in thay, 'menu tài khoản thiếu %s: %r' % (c, thay))
         for c in ('Hôm nay', 'Hồ sơ', 'Việc được giao', 'Trợ lý'):
             kiem(c not in thay, 'menu tài khoản lặp màn chính %s: %r' % (c, thay))
         kiem(t.tinh("!!document.activeElement.closest('[data-o=\"bang-nguoi\"]') && document.activeElement.getClientRects().length>0"), 'mở menu mà tiêu điểm không vào mục thấy được')
         t.phim('Escape')
         o = t.tinh(DUONG)
-        for ten, man in (('File đã xoá', 'xoa'), ('Máy này', 'may-nay'), ('Gặp chuyện thì làm gì', 'gap-chuyen'), ('Để file ở đâu', 'de-file'), ('Sơ đồ văn phòng', 'van-phong'), ('Hồ sơ', 'ho-so')):
+        for ten, man in (('File đã xoá', 'xoa'), ('Máy này', 'may-nay'), ('Trợ giúp', 'gap-chuyen'), ('Để file ở đâu', 'de-file'), ('Sơ đồ văn phòng', 'van-phong'), ('Hồ sơ', 'ho-so')):
             kiem(man in o.get(ten, []), 'Ctrl K thiếu %s: %r' % (ten, o))
         self.assertEqual(t.loi, [], 'lỗi JavaScript')
 
@@ -877,7 +886,7 @@ class B24BanDoLuot3(unittest.TestCase):
                "if(!s)return;if(cat){s.dataset.manCat=m;delete s.dataset.man}else{s.dataset.man=m;delete s.dataset.manCat}});BV.ui.ve(BV.ui.s)})(%s,%s)")
         t.tinh(CAT % (json.dumps(list(MAN_THIEU)), 'true'))
         self.assertEqual(t.loi, [], 'lỗi JavaScript khi màn chưa có')
-        THAY = """(function(){var co=function(m){return !!document.querySelector('[data-man="'+m+'"]')},o=[];
+        THAY = """(function(){var co=function(m){return !!document.querySelector(m==='ban-do'?'[data-o="ban-do"]':'[data-man="'+m+'"]')},o=[];
           [].forEach.call(document.querySelectorAll('a[href^="#man="]'),function(a){var m=a.getAttribute('href').slice(5);
             if(!co(m)&&a.getClientRects().length&&!a.closest('[data-o="moi-man"]'))o.push(m+':'+a.textContent.trim().slice(0,30))});
           [].forEach.call(document.querySelectorAll('[data-o="moi-man"] a'),function(a){if(!a.hidden&&!co(a.getAttribute('href').slice(5)))o.push('menu:'+a.textContent.trim())});

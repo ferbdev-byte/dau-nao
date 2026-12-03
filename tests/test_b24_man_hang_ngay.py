@@ -132,7 +132,7 @@ def test_W_049_W_050_W_229_W_230_chao(t):
         loi = chu(t, 'loi-chao') or ''
         kiem(re.match(r'^Chào buổi (sáng|trưa|chiều|tối), Nguyễn Thị Lan!$', loi), 'W-229: lời chào theo buổi: %r' % loi)
         kiem(chu(t, 'cau-hoi') == 'Tiếp tục công việc của bạn?', 'W-049: có hồ sơ thì hỏi tiếp tục: %r' % chu(t, 'cau-hoi'))
-        n = t.tinh("[].filter.call(document.querySelectorAll('[data-o=\"ds-viec\"]>li.viec:not(.rong)'),function(l){return !l.querySelector('.bieu[data-loai=\"tro-ly\"]')}).length")  # chip đếm việc của Cần bạn làm, trừ dòng trợ lý (review B24-DNA 2, delta)
+        n = t.tinh("[].filter.call(document.querySelectorAll('[data-o=\"ds-viec\"]>li.viec:not(.rong):not(.giup)'),function(l){return !l.querySelector('.bieu[data-loai=\"tro-ly\"]')}).length")  # chip đếm việc của Cần bạn làm, trừ nhóm Trợ lý đang làm giúp bạn (review UX C2)
         kiem(n and chu(t, 'vien-viec') == '%d việc cần xử lý' % n, 'W-050: %r, Cần bạn làm %d dòng' % (chu(t, 'vien-viec'), n))
         kiem(chu(t, 'gioi-thieu') == 'Gửi giấy tờ lên hay lấy giấy tờ về, làm ngay ở đây.', 'W-230 bàn văn phòng: %r' % chu(t, 'gioi-thieu'))
         kiem(re.search(r'\d\d/\d\d/\d{4}', chu(t, 'ngay') or ''), 'W-050: ngày trên đầu trang')

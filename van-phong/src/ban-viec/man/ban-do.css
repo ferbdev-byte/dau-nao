@@ -6,7 +6,7 @@
 [data-o="ban-do"]>*{flex:none}
 .bd-loi{color:var(--dna-loi);border:1px solid var(--dna-loi);border-radius:var(--bo);padding:var(--k2) var(--k3);margin-bottom:var(--k2)}
 .bd-san{position:relative;display:grid;grid-template-columns:minmax(0,260px) minmax(0,1fr) minmax(0,260px);grid-template-rows:minmax(0,1fr);
-  height:clamp(330px,calc(100vh - var(--cao-dau) - 300px),680px);margin:0 calc(-1 * var(--k2))}
+  height:clamp(480px,calc(100vh - var(--cao-dau) - 110px),680px);margin:0 calc(-1 * var(--k2))}
 .bd-ghi{grid-column:2;grid-row:1;align-self:end;justify-self:center;position:relative;z-index:1;font-size:14px;pointer-events:none;padding-bottom:var(--k1)}
 .bd-san>canvas{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
 .bd-cot{grid-row:1;position:relative;z-index:1;display:grid;align-content:safe center;gap:var(--k2);padding:var(--k2);min-height:0;overflow:hidden}
@@ -92,5 +92,3 @@ li.mo .bd-the{opacity:.7}
   .bd-ghi{display:none}
   .bd-duoi{grid-template-columns:minmax(0,1fr)}
 }
-/* băng báo sự cố đang hiện (kieu.css .su-co): bản đồ nhường đúng chỗ của băng, việc của bạn và nút Rút lại vẫn trong màn đầu ở 1366x690 */
-.giua:has(>.su-co:is([data-loai="mat"],[data-loai="chet"]):not([hidden])) .bd-san{height:clamp(280px,calc(100vh - var(--cao-dau) - 360px),680px)}

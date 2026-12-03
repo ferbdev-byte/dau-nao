@@ -1856,6 +1856,9 @@ Trợ lý đang làm giúp bạn
 Đang chờ gửi
 Đã lấy về máy này
 Đang hỏi máy chủ
+Gõ tên khách, số hợp đồng hoặc địa chỉ vào mục Tài liệu đã duyệt. File tự về máy này.
+Tài liệu công ty đã chuyển hết từ Drive lên máy chủ. Bàn Việc thôi lấy từ Drive; tìm tài liệu trên máy chủ ở mục Tài liệu đã duyệt.
+Bàn Việc không trả lời
 Điểm tốt phải giữ
 trước
 hội ý

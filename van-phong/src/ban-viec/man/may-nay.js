@@ -185,7 +185,7 @@
     k.hidden = !(d && d.duoc);
     if (k.hidden) return;
     var dang = d.dang === 'noi' ? 'Đang chờ bạn đăng nhập Google trong trình duyệt vừa mở. Chọn đúng tài khoản rồi bấm Cho phép.' : d.dang === 'keo' ? 'Đang lấy Drive về…' : '';
-    var tt = dang || (d.xong ? 'Tài liệu công ty đã chuyển hết từ Drive lên máy chủ. Bàn Việc thôi lấy từ Drive; tìm tài liệu trên máy chủ ở mục Tìm trong kho công ty.' : '') ||
+    var tt = dang || (d.xong ? 'Tài liệu công ty đã chuyển hết từ Drive lên máy chủ. Bàn Việc thôi lấy từ Drive; tìm tài liệu trên máy chủ ở mục Tài liệu đã duyệt.' : '') ||
       (d.noi ? (d.luc ? 'Đã nối. Lần lấy gần nhất ' + G.truoc(d.luc) + ', ' + Number(d.so || 0) + ' file trong thư mục ' + d.thu_muc + '.' : 'Đã nối, đang chờ lượt lấy đầu.')
         : d.loi ? '' : d.rclone ? 'Chưa nối.' : 'Máy này chưa có công cụ lấy Drive; máy chủ sẽ đặt sẵn trong vài phút.');
     var h2 = el('h2', null, 'Google Drive của tôi');
