@@ -12,11 +12,12 @@
 - **Thân trang:** `vo.html`
 - **JS:**
   1. `ui.js`
-  2. `api.js`
-  3. `vo.js`
-  4. `ban-do/*.js`
-  5. `man/*.js`, xếp theo tên
-  6. Cuối cùng `HM.chay()`
+  2. `chuyen-dong.js` (`HM.cd`: đám hạt, nút tròn có tia, nhịp thở, chấm chạy, gợn, hạt bắn giữa tâm và nút, số đếm. Bản đồ ở đây và trang chính của Bàn Việc, `../ban-viec/man/chinh.js`, cùng dùng; sửa ở đây là đổi cả hai trang)
+  3. `api.js`
+  4. `vo.js`
+  5. `ban-do/*.js`
+  6. `man/*.js`, xếp theo tên
+  7. Cuối cùng `HM.chay()`
 
 Mỗi tệp JS được bọc trong một khối `{ }` riêng, nên hằng của tệp này không đụng tệp khác. Chỉ những gì gắn vào `HM` mới dùng chung được.
 

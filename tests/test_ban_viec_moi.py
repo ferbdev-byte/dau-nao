@@ -1,0 +1,330 @@
+# -*- coding: utf-8 -*-
+"""Trang Bàn Việc mới (B45, van-phong/src/ban-viec): viết cho người ít dùng máy tính, vẽ bằng đúng bộ vẽ bản đồ của app Host.
+
+BanViecMoiMa không cần trình duyệt: giao diện cũ đã gỡ hết, chỉ api.js gọi Bàn Việc trên máy, cổng màn nào gọi cũng nằm trong danh sách, bộ
+chuyển động là một bản dùng chung với app Host, màn Chuẩn bị máy chặn đúng lúc, bộ đọc thư mục kỹ năng bỏ tệp lạ, tìm không dấu.
+BanViecMoiTrinhDuyet mở trang thật một lần (bàn mẫu tạm của khung.ban_viec_thu) và đi như một người ít dùng máy tính: hướng dẫn ba bước lần
+đầu, năm việc hay làm mỗi việc không quá hai lần bấm, nút Thêm đủ mục, mọi màn chữ từ 16 px và chỗ bấm từ 44 px, tắt hiệu ứng, mất kết nối,
+màn Kỹ năng và màn Chuẩn bị máy (trạng thái chèn thêm ngay trong trình duyệt vì bàn mẫu chưa kể hai phần đó). Không có trình duyệt thì bỏ qua."""
+import base64
+import re
+import subprocess
+
+from khung import *  # noqa: F401,F403
+import test_giao_dien as gd
+
+SRC = os.path.join(HERE, 'src', 'ban-viec')
+CU = ('canh.js', 'hop.js', 'kieu.css', 'than.html', 'man/hom-nay.js', 'man/gui.js', 'man/ho-so.js', 'man/van-phong.js', 'man/ban-do.js', 'man/de-file.js',
+      'man/kho.js', 'man/tim.js', 'man/tro-ly.js', 'man/claude.js', 'man/chuan-bi.js', 'man/nguoi-dung.js', 'man/viec-giao.js', 'man/_man-con.js')
+# chữ không được có trên trang của người ít dùng máy tính: chỗ gửi file lên, phím tắt, tên kỹ thuật, tên model, đường dẫn ổ đĩa
+CAM = ('Gửi giấy tờ lên', 'Chờ gửi', 'Thả file vào đây', 'Ctrl', 'Syncthing', 'Claude', 'Opus', 'Sonnet', 'C:\\', 'máy chủ', 'Máy chủ', 'đồng bộ')
+THEM = ['Máy này', 'File đã xoá', 'Kỹ năng của trợ lý', 'Phiên bản', 'Trợ giúp']        # mục ai cũng thấy trong nút Thêm, đúng thứ tự
+
+
+def doc(*p):
+    with open(os.path.join(SRC, *p), encoding='utf-8') as f:
+        return f.read()
+
+
+def cac_tep(duoi):
+    return [t for t in os.listdir(SRC) if t.endswith(duoi)] + ['man/' + t for t in sorted(os.listdir(os.path.join(SRC, 'man'))) if t.endswith(duoi)]
+
+
+def node(tc, js, *tham):
+    n = shutil.which('node')
+    if not n:
+        tc.skipTest('không có node')
+    r = subprocess.run([n, '-e', js] + list(tham), capture_output=True, timeout=60)
+    tc.assertEqual(r.returncode, 0, r.stderr.decode('utf-8', 'replace'))
+    return json.loads(r.stdout.decode('utf-8'))
+
+
+class BanViecMoiMa(unittest.TestCase):
+
+    def test_giao_dien_cu_da_go(self):
+        for t in CU:
+            self.assertFalse(os.path.exists(os.path.join(SRC, *t.split('/'))), t)
+        with open(os.path.join(HERE, 'ban-viec.html'), encoding='utf-8') as f:
+            h = f.read()
+        self.assertIn('<meta name="ban-viec-giao-dien" content="3">', h)
+        self.assertNotRegex(h, r'<script[^>]+src=|<link[^>]+stylesheet')        # một tệp: không thư viện, không cảnh 3D
+        for x in ('THREE.', 'OrbitControls', 'id="ben"', 'id="hm-lenh"') + CAM[:3]:
+            self.assertNotIn(x, h, x)
+
+    def test_chi_api_goi_ban_viec(self):
+        for t in cac_tep('.js'):
+            if t != 'api.js':
+                for x in ('fetch(', 'XMLHttpRequest', 'sendBeacon', 'WebSocket(', 'EventSource('):
+                    self.assertNotIn(x, doc(*t.split('/')), t)
+
+    def test_cong_man_goi_deu_trong_danh_sach(self):
+        a = doc('api.js')
+        cong = set(re.findall(r"'([a-z/-]+)'", re.search(r'const CONG=\[(.*?)\];', a, re.S).group(1)))
+        dc = set(re.findall(r"'([a-z/-]+)'", re.search(r'const DOC=\[(.*?)\];', a, re.S).group(1)))
+        self.assertTrue({'xin', 'lay-lai', 'gop-y', 'ky-nang', 'ky-nang-them'} <= cong and 'tra' in dc)
+        for x in ('gui', 'nhan', 'tai-len', 'tha'):                             # trang không có cổng gửi giấy tờ lên
+            self.assertNotIn(x, cong)
+        thay = 0
+        for t in cac_tep('.js'):
+            m = doc(*t.split('/'))
+            for c in re.findall(r"(?:api\.lam|HM\.api\.lam)\('([a-z/-]+)'", m) + re.findall(r"HM\.lam\([^,()]+(?:\([^()]*\))?,'([a-z/-]+)'", m):
+                self.assertIn(c, cong, t)
+                thay += 1
+            for c in re.findall(r"api\.doc\('([a-z/-]+)'", m):
+                self.assertIn(c, dc, t)
+                thay += 1
+        self.assertGreater(thay, 15)
+
+    def test_chuyen_dong_mot_ban_dung_chung(self):
+        """Trang Bàn Việc không có bộ vẽ riêng: cùng host-moi/chuyen-dong.js với app Host, một vòng requestAnimationFrame, mặc định bật."""
+        for t in ('ban-viec.html', 'host-moi.html'):
+            with open(os.path.join(HERE, t), encoding='utf-8') as f:
+                self.assertEqual(f.read().count('HM.cd={'), 1, t)
+        c = doc('man', 'chinh.js')
+        self.assertEqual(c.count('requestAnimationFrame('), 2)                     # mở vòng và tự gọi lại: chỉ một vòng
+        self.assertNotIn('setInterval(', c)
+        for x in ('HM.cd.svgNut(', 'HM.cd.gan(', 'HM.cd.tho(', 'HM.cd.veHat(', 'HM.cd.ban(', 'document.hidden'):
+            self.assertIn(x, c, x)
+        for t in cac_tep('.js'):
+            self.assertNotIn('prefers-reduced-motion', doc(*t.split('/')), t)      # người điều hành chọn: không tắt theo Windows, tắt bằng nút Thêm
+        self.assertIn("data-lam=\"hieu-ung\"", doc('vo.js'))
+        self.assertIn('.bv.tinh *', doc('vo.css'))
+
+    def test_khong_viet_cung_ten(self):
+        for t in cac_tep('.js') + cac_tep('.css') + ['vo.html']:
+            m = doc(*t.split('/'))
+            for x in ('Bảo Long', 'Thiên Khu'):
+                self.assertNotIn(x, m, t)
+
+    def test_man_chuan_bi_may_chan_dung_luc(self):
+        """Chỉ chặn khi Bàn Việc trên máy có báo và chưa đủ; trợ lý nghỉ, không kiểm được hay máy không hỗ trợ thì không khoá người dùng ở ngoài."""
+        m = doc('man', 'cai-dat.js')
+        js = m[m.index('const xongDrive'):m.index('HM.bv.cai=')] + r'''
+const xong=t=>xongDrive(t.lo_drive)&&xongTL(t.claude),S={tt:'san-sang'},kq={};
+kq.chua_bao=xong({});kq.null=xong({lo_drive:null,claude:null});
+kq.drive_chua=xong({lo_drive:{tt:'chua'}});kq.drive_dang=xong({lo_drive:{tt:'dang'}});kq.drive_xong=xong({lo_drive:S});
+kq.tl={};['san-sang','tro-ly-nghi','chua-kiem-duoc','khong-ho-tro','chua-dang-nhap','tim','tai','cai','loi-cai','dang-dang-nhap','kiem-dang-nhap'].forEach(b=>kq.tl[b]=xong({lo_drive:S,claude:{buoc:b}}));
+kq.ca_hai=xong({lo_drive:{tt:'chua-thay'},claude:{buoc:'san-sang'}});
+console.log(JSON.stringify(kq));'''
+        kq = node(self, js)
+        self.assertEqual((kq['chua_bao'], kq['null'], kq['drive_chua'], kq['drive_dang'], kq['drive_xong'], kq['ca_hai']), (True, True, False, False, True, False), kq)
+        self.assertEqual(sorted(b for b, v in kq['tl'].items() if v), ['chua-kiem-duoc', 'khong-ho-tro', 'san-sang', 'tro-ly-nghi'], kq)
+        self.assertNotRegex(m, r'>\s*Bỏ qua')                                    # không có nút bỏ qua
+
+    def test_doc_thu_muc_ky_nang(self):
+        """Màn Kỹ năng chỉ gửi tệp chữ nằm cùng thư mục với SKILL.md: bỏ tệp chạy được, bỏ đường dẫn thoát ra ngoài, không có SKILL.md thì từ chối."""
+        b = io.BytesIO()
+        with zipfile.ZipFile(b, 'w', zipfile.ZIP_DEFLATED) as z:
+            z.writestr('bao-gia/SKILL.md', '---\nname: bao-gia\n---\nSoạn báo giá theo mẫu.\n' * 20)
+            z.writestr('bao-gia/mau/bang.csv', 'a,b\n1,2\n')
+            z.writestr('bao-gia/chay.ps1', 'Remove-Item x')
+            z.writestr('bao-gia/../../ngoai.md', 'thoat')
+            z.writestr(zipfile.ZipInfo('bao-gia/ghi.txt'), 'để nguyên')         # kiểu nén 0
+        m = doc('man', 'ky-nang.js')
+        js = 'globalThis.window=globalThis;const HM={bv:{kd:s=>String(s).toLowerCase().replace(/[^a-z0-9]+/g," ").trim()}};' + m[m.index('const DUOI'):m.index('HM.dangKy(')] + r'''
+(async()=>{const buf=Buffer.from(process.argv[1],'base64'),ab=buf.buffer.slice(buf.byteOffset,buf.byteOffset+buf.length),T=t=>({size:t.length,text:async()=>t}),kq={};
+ const k=await gom([['Bao Gia.zip',{size:buf.length,arrayBuffer:async()=>ab}]]);kq.zip={ten:k.ten,tep:Object.keys(k.tep).sort(),dai:k.tep['SKILL.md'].length,ghi:k.tep['ghi.txt']};
+ const k2=await gom([['kn/SKILL.md',T('x')],['kn/a.txt',T('y')],['kn/b.exe',T('z')],['kn/sub/c.csv',T('1')],['kn/to.md',T('x'.repeat(400000))]]);kq.muc={ten:k2.ten,tep:Object.keys(k2.tep).sort()};
+ const loi=async ds=>{try{await gom(ds);return''}catch(e){return e.message}};
+ kq.thieu=await loi([['kn/a.txt',T('y')]]);kq.hong=await loi([['x.zip',{size:5,arrayBuffer:async()=>new ArrayBuffer(5)}]]);
+ kq.dai=await loi([['kn/SKILL.md',T('x'.repeat(200000))],['kn/a.md',T('x'.repeat(200000))]]);
+ console.log(JSON.stringify(kq))})()'''
+        kq = node(self, js, base64.b64encode(b.getvalue()).decode())
+        self.assertEqual(kq['zip'], {'ten': 'bao-gia', 'tep': ['SKILL.md', 'ghi.txt', 'mau/bang.csv'], 'dai': 900, 'ghi': 'để nguyên'})
+        self.assertEqual(kq['muc'], {'ten': 'kn', 'tep': ['SKILL.md', 'a.txt', 'sub/c.csv']})
+        self.assertIn('SKILL.md', kq['thieu'])
+        self.assertIn('zip', kq['hong'])
+        self.assertIn('dài quá', kq['dai'])
+
+    def test_tim_khong_dau(self):
+        m = doc('man', '_chung.js')
+        js = 'const HM={bv:{}};Object.assign(HM.bv,{' + m[m.index('  kd:s=>'):m.rindex('};')] + '});' + r'''
+const K=HM.bv.khop;console.log(JSON.stringify([K('hop dong khach a','HD_KhachA_2026-11-20.docx'),K('hợp đồng','Hop-dong-mua-ban-Nguyen-Van-A.docx'),K('bao gia','BG_KhachB_2026-12-01.txt'),
+ K('phieu can 0457','PC_0457_2026-12-03.pdf'),K('hop dong','BG_KhachB_2026-12-01.txt'),K('','x.txt')]))'''
+        self.assertEqual(node(self, js), [True, True, True, True, False, False])
+
+    def test_ban_moi_co_loi_ke(self):
+        self.assertIn(tram.PHIEN_BAN, tram.THAY_DOI)
+        for dong in tram.THAY_DOI[tram.PHIEN_BAN]:
+            for x in CAM:
+                self.assertNotIn(x, dong)
+
+
+# chèn thêm trường vào tram của /api/state ngay trong trình duyệt (window.__them), rồi hỏi lại trạng thái
+BOC = ("window.__them={};(function(){var F=window.fetch;window.fetch=function(u){return F.apply(this,arguments).then(function(r){"
+       "if(String(u).indexOf('/api/state')<0||!r.ok)return r;return r.json().then(function(j){Object.assign(j.tram,window.__them);"
+       "return new Response(JSON.stringify(j),{status:200,headers:{'Content-Type':'application/json'}})})})}})()")
+# đo màn đang mở: chữ nhỏ hơn 16 px (trừ nhãn IN HOA trang trí) và chỗ bấm thấp hơn 44 px (offsetHeight: không lệch khi bảng còn đang phóng ra)
+DO = r"""(function(goc){var hien=function(e){return e.offsetParent&&getComputedStyle(e).visibility!=='hidden'},g=document.querySelector(goc);
+return JSON.stringify({chu:g.innerText,nho:[].filter.call(g.querySelectorAll('*'),function(e){return hien(e)&&!e.closest('.dna-nhan,.m-chinh-nhan,svg,[hidden]')&&
+  [].some.call(e.childNodes,function(n){return n.nodeType===3&&n.textContent.trim()})&&parseFloat(getComputedStyle(e).fontSize)<16}).map(function(e){return e.tagName+'.'+e.className+':'+e.textContent.trim().slice(0,24)}),
+ thap:[].filter.call(g.querySelectorAll('button,a,input:not([type=file]),select,textarea,summary'),function(e){return hien(e)&&!e.closest('[hidden]')&&e.offsetHeight<44}).map(function(e){return e.tagName+'.'+e.className+':'+(e.textContent||e.placeholder||'').trim().slice(0,24)})})})"""
+KY_NANG = {'dang': [{'ma': 'soan-bao-gia', 'ten': 'Soạn báo giá', 'mo_ta': 'Lập báo giá theo mẫu.', 'nguon': 'cong-ty', 'bat': True},
+                    {'ma': 'doi-chieu', 'ten': 'Đối chiếu phiếu cân', 'mo_ta': '', 'nguon': 'vai', 'bat': True},
+                    {'ma': 'nhac-no', 'ten': 'Viết thư nhắc nợ <b>', 'mo_ta': '', 'nguon': 'toi', 'bat': True}],
+           'kho': [{'ma': 'ra-hop-dong', 'ten': 'Rà hợp đồng', 'mo_ta': '', 'ly_do': 'bạn hay làm hợp đồng', 'da_cai': False},
+                   {'ma': 'soan-bao-gia', 'ten': 'Soạn báo giá', 'mo_ta': '', 'ly_do': '', 'da_cai': True}]}
+CAU_BLS = 'Máy này đang đăng nhập Drive bằng lan@gmail.com. Hãy đăng nhập bằng tài khoản bls.lan của công ty.'
+DRIVE_SAI = {'tt': 'chua', 'buoc': 2, 'dang_chay': False, 'thu_lai': True, 'nut': {'lenh': 'mo-google-drive', 'nhan': 'Mở Google Drive để đăng nhập'}, 'nut_phu': None,
+             'dong': [{'ten': 'Cài Google Drive', 'tt': 'xong', 'cau': 'Google Drive đã cài.'}, {'ten': 'Đăng nhập', 'tt': 'loi', 'cau': CAU_BLS}]}
+TL_CHUA = {'buoc': 'chua-dang-nhap', 'cau': 'Trợ lý đã cài nhưng chưa đăng nhập.', 'nhac': '', 'loi': '', 'nut': ['dang-nhap']}
+
+
+@unittest.skipIf(os.environ.get('KIEM_GIAO_DIEN') == '0', 'KIEM_GIAO_DIEN=0')
+@unittest.skipUnless(gd.TRINH_DUYET, 'không có Chrome, Chromium hay Edge trên máy này')
+class BanViecMoiTrinhDuyet(unittest.TestCase):
+
+    def cho(self, js, han=8):
+        """Đợi tới khi biểu thức đúng (trang vẽ theo trạng thái, màn mở có hiệu ứng): không ngủ cứng."""
+        het = time.time() + han
+        while not self.td.tinh('!!(' + js + ')'):
+            if time.time() > het:
+                self.fail('chờ quá %d giây: %s' % (han, js))
+            time.sleep(0.05)
+
+    def dat(self, them):
+        self.td.tinh('window.__them=%s;HM.api.hoiNgay().then(function(){return 1})' % json.dumps(them, ensure_ascii=False))
+
+    def do(self, goc, ten, cam=CAM):
+        kq = json.loads(self.td.tinh(DO + '(%s)' % json.dumps(goc)))
+        self.assertEqual(kq['nho'], [], ten + ': chữ nhỏ hơn 16 px')
+        self.assertEqual(kq['thap'], [], ten + ': chỗ bấm thấp hơn 44 px')
+        for x in cam:
+            self.assertNotIn(x, kq['chu'], ten)
+        return kq['chu']
+
+    def test_nguoi_it_dung_may_tinh(self):
+        url = ban_viec_thu(self, 'chua-chuyen')
+        td = self.td = TrinhDuyet('thuong', '1366x768')
+        self.addCleanup(td.dong)
+        td.den(url)
+        T = td.tinh
+
+        # --- lần đầu mở: hướng dẫn ba bước, có nút Bỏ qua; lần sau không hiện lại ---
+        self.cho("document.querySelector('dialog.bv-hd[open]')")
+        self.assertIn('Bước 1 trong 3', T("document.querySelector('dialog.bv-hd').textContent"))
+        T("document.querySelector('dialog.bv-hd [value=tiep]').click()")
+        self.assertIn('Bước 2 trong 3', T("document.querySelector('dialog.bv-hd').textContent"))
+        self.assertEqual(T("document.querySelector('dialog.bv-hd [value=bo]').textContent"), 'Bỏ qua')
+        T("document.querySelector('dialog.bv-hd [value=bo]').click()")
+        self.cho("!document.querySelector('dialog.bv-hd')")
+        td.tai_lai()
+        self.cho("document.querySelector('#bd-sao .bd-nut')")
+        self.assertFalse(T("!!document.querySelector('dialog.bv-hd')"))
+        T(BOC)
+
+        # --- trang chính: bản đồ của bàn. Lõi, ba nút tròn lớn và nút Công ty, ba thẻ bên; không thanh bên, không băng đỏ ---
+        kq = json.loads(T(r"""JSON.stringify({nut:document.querySelectorAll('#bd-sao .bd-nut').length,the:document.querySelectorAll('.m-chinh .bd-cot li[data-i]').length,
+          nhan:[].map.call(document.querySelectorAll('.m-chinh-nhan'),function(e){return e.textContent.replace(/\s*\(\d+\)/,'')}),chao:document.getElementById('c-chao').textContent,
+          noi:document.getElementById('bv-noi-chu').textContent,lau:document.getElementById('bv-lau').hidden,ben:document.querySelectorAll('aside:not(#c-tra),nav:not(#bv-them-bang),#ben').length,
+          loi:document.getElementById('hm-loi').hidden,can:document.querySelectorAll('#c-can>*').length,cho:document.getElementById('bv-hoi-o').placeholder,
+          cd:document.querySelector('#hm-chinh>div').dataset.chuyenDong,nutChinh:[].map.call(document.querySelectorAll('.m-chinh .dna-the'),function(e){return e.querySelectorAll('.hm-nut-chinh').length})})"""))
+        self.assertEqual((kq['nut'], kq['the'], kq['ben']), (4, 3, 0), kq)
+        self.assertEqual(kq['nhan'], ['BỎ FILE VÀO DRIVE', 'TÌM TÀI LIỆU', 'VIỆC CỦA TÔI', 'CÔNG TY', 'LAN'], kq)
+        self.assertEqual(kq['chao'], 'Chào anh/chị Lan')
+        self.assertIn(kq['noi'], ('Đã kết nối', 'Đang kết nối lại…'))                # việc 5: biết máy có kết nối không, không cần bấm
+        self.assertTrue(kq['lau'] and kq['loi'], kq)
+        self.assertLessEqual(kq['can'], 3)
+        self.assertIn('Hỏi trợ lý', kq['cho'])
+        self.assertEqual(kq['cd'], 'chay', kq)                                      # chuyển động mặc định bật
+        self.assertLessEqual(max(kq['nutChinh'] or [0]), 1, kq)                     # mỗi khối nhiều nhất một nút chính
+        chu = self.do('#bv', 'trang chính')
+        for x in ('Hệ thống chỉ lấy file bạn tự bỏ vào đây.', 'Cách đặt tên file', 'Mở Drive của tôi'):
+            self.assertIn(x, chu)
+        self.assertTrue(T("!!document.querySelector('.m-chinh [data-lam=mo-drive]')"))  # việc 1: bỏ file, một lần bấm, nút nằm ngay trang chính
+
+        # --- việc 2: tìm hợp đồng. Gõ rồi bấm Tìm (một lần bấm): thẻ trả lời trượt vào ---
+        T("var o=document.getElementById('c-tim-o');o.value='hop dong';o.form.requestSubmit()")
+        self.cho("!document.getElementById('c-tra').hidden")
+        self.assertIn('hop dong', T("document.getElementById('c-tra').innerText"))
+        self.do('#c-tra', 'thẻ trả lời khi tìm')
+        T("document.querySelector('[data-lam=dong-tra]').click()")
+
+        # --- việc 4: hỏi trợ lý. Bấm ô hỏi, bấm một câu gợi ý (hai lần bấm) ---
+        T("var o=document.getElementById('bv-hoi-o');o.focus();o.click()")
+        self.assertEqual(T("document.querySelectorAll('#bv-goi button[data-lam=goi]').length"), 3)
+        self.assertTrue(T("!!document.querySelector('#bv-goi a[href=\"#/man/ky-nang\"]')"))
+        self.do('#bv-goi', 'câu gợi ý')
+        T("document.querySelector('#bv-goi button[data-lam=goi]').click()")
+        self.cho("!document.getElementById('c-tra').hidden")
+        T("document.querySelector('[data-lam=dong-tra]').click()")
+
+        # --- việc 3: xem việc được giao. Bấm nút tròn, nhãn hay thẻ đều mở cùng một màn (một lần bấm) ---
+        for sel in ("#bd-sao .bd-nut[data-i='2']", ".m-chinh-nhan[data-i='2']", ".m-chinh .bd-cot li[data-i='2'] .bd-pb"):
+            T("document.querySelector(%s).dispatchEvent(new MouseEvent('click',{bubbles:true}))" % json.dumps(sel))
+            self.cho("!document.getElementById('hm-man').hidden&&document.getElementById('hm-man-t').textContent==='Việc của tôi'")
+            self.cho("document.querySelector('#hm-chinh>div').dataset.chuyenDong==='dung'")                # màn phủ mở: vòng vẽ nghỉ
+            td.phim('Escape')
+            self.cho("document.getElementById('hm-man').hidden")
+
+        # --- nút Thêm: đủ mục, đúng thứ tự; mỗi màn mở được, chữ đủ lớn, chỗ bấm đủ cao ---
+        T("document.getElementById('bv-them').click()")
+        muc = json.loads(T("JSON.stringify([].map.call(document.querySelectorAll('#bv-them-bang a,#bv-them-bang button'),function(e){return e.textContent}))"))
+        self.assertEqual([m for m in muc if m in THEM], THEM, muc)
+        self.assertEqual(muc[-3:], ['Tắt hiệu ứng chuyển động', 'Đăng xuất', 'Thoát Bàn Việc'], muc)
+        for x in ('Sổ sách', 'An Giang', 'Hồ sơ', 'Gửi lên'):                       # bàn không có quyền thì không thấy mục theo quyền; mục đã bỏ thì không còn
+            self.assertFalse([m for m in muc if x in m], muc)
+        self.do('#bv-them-bang', 'bảng Thêm')
+        for ten, nhan in zip(('may-nay', 'da-xoa', 'ky-nang', 'phien-ban', 'tro-giup'), THEM):
+            T("location.hash='#/man/%s'" % ten)
+            self.cho("!document.getElementById('hm-man').hidden&&document.getElementById('hm-man-t').textContent===%s" % json.dumps(nhan))
+            chu = self.do('#hm-man', nhan, () if ten == 'phien-ban' else CAM)      # lời kể các bản cũ là dữ liệu của Bàn Việc trên máy, viết từ trước
+            if ten == 'ky-nang':
+                self.assertIn('Chưa có', chu)                                       # bàn mẫu chưa kể kỹ năng: ghi "chưa có", không bịa
+            if ten == 'phien-ban':
+                self.assertIn('Bản %d' % tram.PHIEN_BAN, chu)
+            if ten == 'tro-giup':
+                self.assertIn('CÁCH ĐẶT TÊN FILE', chu)                             # nhãn đầu thẻ in hoa bằng CSS
+                self.assertGreaterEqual(T("document.querySelectorAll('#tg-loai option').length"), 2)
+        T("location.hash='#/man/tro-giup/ten-file'")
+        self.cho("document.getElementById('tg-ten-file')&&document.getElementById('tg-ten-file').getBoundingClientRect().top<200")   # "Cách đặt tên file" ở trang chính dẫn thẳng tới đây
+
+        # --- màn Kỹ năng: của công ty và theo việc thì luôn bật (không nút); của tôi thì bật, tắt, xoá, đề xuất; thư viện có nút Cài ---
+        self.dat({'ky_nang': KY_NANG})
+        T("location.hash='#/man/ky-nang'")
+        self.cho("document.querySelectorAll('#kn-noi .bd-pb').length===3")
+        kq = json.loads(T(r"""JSON.stringify([].map.call(document.querySelectorAll('#kn-noi .bd-pb'),function(k){return[k.querySelector('h2').textContent,[].map.call(k.querySelectorAll('button'),function(b){return b.textContent})]}))"""))
+        self.assertEqual(kq, [['Của công ty', []], ['Theo việc của bạn', []], ['Của tôi', ['Tắt', 'Đề xuất cho công ty', 'Xoá']]], kq)
+        self.assertEqual(T("document.querySelectorAll('#kn-noi b').length"), 0)     # tên kỹ năng là dữ liệu, không thành thẻ HTML
+        self.assertFalse(T("document.getElementById('kn-them').hidden"))
+        T("document.getElementById('kn-t-kho').click()")
+        self.assertEqual(json.loads(T("JSON.stringify([].map.call(document.querySelectorAll('#kn-noi button'),function(b){return b.textContent+':'+b.dataset.ma}))")), ['Cài:ra-hop-dong'])
+        self.do('#hm-man', 'Kỹ năng có dữ liệu')
+
+        # --- tắt hiệu ứng trong nút Thêm: trang đứng yên; bật lại thì chạy ---
+        T("location.hash='#/'")
+        self.cho("document.querySelector('#hm-chinh>div').dataset.chuyenDong==='chay'")
+        T("document.getElementById('bv-them').click();document.querySelector('#bv-them-bang [data-lam=hieu-ung]').click()")
+        self.cho("document.getElementById('bv').classList.contains('tinh')&&document.querySelector('#hm-chinh>div').dataset.chuyenDong!=='chay'")
+        T("document.getElementById('bv-them').click();document.querySelector('#bv-them-bang [data-lam=hieu-ung]').click()")
+        self.cho("!document.getElementById('bv').classList.contains('tinh')&&document.querySelector('#hm-chinh>div').dataset.chuyenDong==='chay'")
+
+        # --- mất kết nối: chip xám, không băng đỏ; quá 30 phút mới có một dòng nhờ báo người điều hành ---
+        self.dat({'noi': {'tt': 'mat'}, 'tuoi': 600})
+        self.assertEqual(T("document.getElementById('bv-noi-chu').textContent"), 'Đang kết nối lại…')
+        self.assertTrue(T("document.getElementById('bv-lau').hidden"))
+        self.dat({'noi': {'tt': 'mat'}, 'tuoi': 4000})
+        self.assertFalse(T("document.getElementById('bv-lau').hidden"))
+        self.assertIn('Báo người điều hành giúp em', T("document.getElementById('bv-lau').textContent"))
+
+        # --- màn Chuẩn bị máy: Drive sai tài khoản hay trợ lý chưa đăng nhập thì chặn trang chính, vẽ đúng câu Bàn Việc trên máy gửi, không có nút bỏ qua ---
+        self.dat({'lo_drive': DRIVE_SAI, 'claude': TL_CHUA})
+        self.cho("document.querySelector('#hm-chinh .m-cai')")
+        chu = self.do('#hm-chinh', 'Chuẩn bị máy')
+        self.assertIn(CAU_BLS, chu)
+        nut = json.loads(T("JSON.stringify([].map.call(document.querySelectorAll('#hm-chinh button'),function(b){return b.textContent}))"))
+        self.assertEqual(nut, ['Mở Google Drive để đăng nhập', 'Đăng nhập trợ lý', 'Kiểm tra lại'], nut)
+        self.assertTrue(T("document.getElementById('bv-hoi').hidden&&document.getElementById('bv-them-o').hidden"))
+        T("location.hash='#/man/viec'")                                             # đang bị chặn thì không mở được màn nào khác
+        self.assertTrue(T("new Promise(function(r){setTimeout(function(){r(document.getElementById('hm-man').hidden)},150)})"))
+        self.dat({'lo_drive': dict(DRIVE_SAI, tt='san-sang'), 'claude': TL_CHUA})   # mới xong một bước: vẫn chặn
+        self.assertTrue(T("!!document.querySelector('#hm-chinh .m-cai')"))
+        self.dat({'lo_drive': dict(DRIVE_SAI, tt='san-sang'), 'claude': dict(TL_CHUA, buoc='san-sang')})
+        self.cho("document.querySelector('#hm-chinh .m-chinh')&&!document.getElementById('bv-hoi').hidden")
+
+        self.assertEqual(td.loi, [])
+        self.assertEqual(T("HM.loi.length"), 0)
+
+
+if __name__ == '__main__':
+    unittest.main()

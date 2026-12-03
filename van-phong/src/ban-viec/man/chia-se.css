@@ -1,12 +1,6 @@
-/* ---------- Thư mục được chia sẻ M18 ---------- */
-.ctm-ds{display:grid;gap:var(--k2);grid-template-columns:repeat(auto-fill,minmax(220px,1fr));padding:0;list-style:none}
-.ctm-muc{display:grid;gap:2px;width:100%;padding:var(--k3);border-radius:var(--bo);border:1px solid var(--dna-vien2);background:var(--dna-the);color:var(--dna-chu);text-align:left}
-.ctm-muc[aria-current="true"],.ctm-muc[aria-pressed="true"]{border-color:var(--dna-chu)}
-@media (hover:hover){.ctm-muc:hover{border-color:var(--dna-chu2)}}
-.ctm-loc,.ctm-dg{gap:var(--k2);flex-wrap:wrap;margin:var(--k3) 0}
-.ctm-loc [aria-pressed="true"]{border-color:var(--dna-chu);background:var(--dna-the2)}
-.ctm-ul{padding:0;list-style:none}
-.ctm-tep{display:flex;align-items:center;gap:var(--k3);padding:var(--k2) 0;border-top:1px solid var(--dna-vien)}
-.ctm-tep:first-child{border-top:0}
-.ctm-tep .nd{flex:1;min-width:0;overflow-wrap:anywhere}
-.ctm-timf{gap:var(--k2)}.ctm-timf .o{flex:1;min-width:0}
+/* ---------- màn Thư mục chia sẻ: một ô tìm lớn, dưới là danh sách file, mỗi dòng một nút ---------- */
+.m-chia-se .dna-the{display:grid;gap:12px}
+.m-chia-se .bv-o{min-height:60px;font-size:20px}
+.m-chia-se .bv-ds small.bv-tot{color:var(--dna-ok)}
+/* đang lấy về: nút vẫn nhận tiêu điểm bàn phím (aria-disabled), chỉ đổi dáng để biết là đang chờ */
+.m-chia-se .dna-nut[aria-disabled="true"]{cursor:default;border-style:dashed;color:var(--dna-cho);background:none}
