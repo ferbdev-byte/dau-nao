@@ -202,6 +202,21 @@ class KenhCho(_NenKenh):
         k.gui_len()                                                                     # bàn chưa có việc mới: bản kê không được xoá nó
         self.assertTrue(os.path.isfile(os.path.join(self.hop, 'viec-moi', ma + '.md')))
 
+    def test_tin_muc_21_qua_kenh_dang_chay(self):
+        kenh._K.clear()
+        with self.assertRaises(kenh.LoiKenh):
+            kenh.gui('ky_nang_ds', {})                                                    # chưa có kênh chạy: luat_ky_nang thử lại sau
+        k = self.vao()
+        kenh._K['k'] = k
+        self.addCleanup(kenh._K.clear)
+        goi = []
+        with mock.patch.object(mc.ky_nang_tt, 'kenh', lambda ban, loai, d: goi.append((ban, loai, d)) or {'ds': []}):
+            self.assertEqual(kenh.gui('ky_nang_ds', {'dang_dung': {}}), {'ds': []})
+        self.assertEqual(goi, [('An', 'ky_nang_ds', {'dang_dung': {}})])              # máy chủ biết bàn theo phiên, không theo lời bàn
+        k.phien = 'phien-gia-' + 'x' * 30
+        with self.assertRaises(kenh.LoiKenh):
+            kenh.gui('ky_nang_ds', {})
+
     def test_mat_mang_thi_tep_cho_nam_yen_va_lan_sau_gui(self):
         k = self.vao()
         hb = os.path.join(self.tm, '_hop-thu')

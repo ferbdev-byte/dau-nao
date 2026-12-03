@@ -382,6 +382,21 @@ def day():
     _DANH.set()
 
 
+_K = {}            # kênh đang chạy (chay), cho gui()
+
+
+def gui(loai, du_lieu):
+    """Một tin JSON mục 21 (B46: luật, kỹ năng, phản hồi, hồ sơ) qua kênh đang chạy; trả dict máy chủ trả (lỗi: {"error"}).
+    Chưa nối được máy chủ thì ném LoiKenh: luat_ky_nang bắt và thử lại lượt sau."""
+    k = _K.get('k')
+    if k is None or not k.dia_chi or not k.phien:
+        raise LoiKenh('Chưa kết nối được máy chủ.')
+    code, d = k._goi('/ban/tin', {'loai': loai, 'd': du_lieu})
+    if code == 401:
+        raise LoiKenh('Phiên hết hạn, chờ lượt sau.')
+    return d if isinstance(d, dict) else {'error': 'Máy chủ không nhận.'}
+
+
 MAT_KHAU = {}      # mật khẩu người dùng vừa gõ, chỉ trong bộ nhớ, chỉ tới khi nhận được thẻ máy
 
 
@@ -395,6 +410,7 @@ def nho_mat_khau(mat_khau):
 def chay(thu_muc, dung=None, ghi=None, k=None):
     """Vòng của kênh: một lượt mỗi NHIP giây khi thông; không thông thì nghỉ lâu dần. Tệp chờ gửi nằm yên trên đĩa tới lượt thông sau."""
     k, nghi = k or Kenh(thu_muc), NHIP
+    _K['k'] = k
     while not (dung and dung.is_set()):
         try:
             with _lk:

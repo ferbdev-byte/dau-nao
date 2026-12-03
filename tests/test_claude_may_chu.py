@@ -14,7 +14,8 @@ MAU = os.path.join(GOC, 'tests', 'mau-hop-thu', '_hop-thu')
 EMAIL_RIENG = 'claude.rieng.an@example.com'      # email Claude riêng của bài này: không bài nào khác ghi chữ này ra đĩa
 GMAIL_AN = 'bls.tranthilan@gmail.com'
 VAN_DE_GOC = ['cho-lau', 'dong-bo-loi', 'dong-bo-ngoai', 'dong-bo-tat', 'drive-bo-cai-hong', 'drive-can-quan-tri', 'drive-chua-thay-ban',
-              'drive-loi-tat-lap', 'drive-tai-hong', 'gui-ket', 'o-day', 'trung-sua']    # mã trên main d70c741
+              'drive-loi-tat-lap', 'drive-sai-tai-khoan', 'drive-tai-hong', 'gui-ket', 'o-day', 'quy-tac-bi-sua', 'trung-sua']
+# mã trên main d70c741, cộng hai mã của B46 phần B (tài khoản Drive không phải bls.<tên>, tệp luật công ty bị sửa): không mã nào của Claude
 
 
 def claude(**doi):

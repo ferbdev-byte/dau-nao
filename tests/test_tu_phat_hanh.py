@@ -363,7 +363,7 @@ class PhatHanhTuDong(unittest.TestCase):
         self.goi = goi = []
         ph.dung = lambda: goi.append('dung') or self.exe
         ph.dat_rclone = lambda k: goi.append('rclone')
-        ph.goi_tai_ve = lambda exe: goi.append('goi')
+        ph.goi_tai_ve = lambda exe, ten=ph.TEN_TEP_CAI: goi.append('goi' if ten == ph.TEN_TEP_CAI else ('goi', ten))   # B48: tệp cài bản thử ghi riêng
         ph.time = types.SimpleNamespace(time=time.time, sleep=lambda s: goi.append(('ngu', s)))
         self.tcn = tcn = types.ModuleType('thu_cap_nhat')
         tcn.thu = lambda exe, k: goi.append('thu') or (8, 8)
@@ -2302,7 +2302,8 @@ class LuotThuQuyTac(unittest.TestCase):
             l = luot_thu(tt, ly_do='ban-thu-bao-loi' if tt == 'dung-loi' else '', ma_loi=['gui-ket'] if tt == 'dung-loi' else [])
             self.assertEqual(self.buoc(l, dict(qs(2000, ban=63), quay_ve_tu=64), 2000), self.buoc(l, qs(2000, ban=63), 2000), tt)
         self.assertEqual(sorted(mien.VAN_DE), ['cho-lau', 'dong-bo-loi', 'dong-bo-ngoai', 'dong-bo-tat', 'drive-bo-cai-hong', 'drive-can-quan-tri',
-                                               'drive-chua-thay-ban', 'drive-loi-tat-lap', 'drive-tai-hong', 'gui-ket', 'o-day', 'trung-sua'])   # FR-022
+                                               'drive-chua-thay-ban', 'drive-loi-tat-lap', 'drive-sai-tai-khoan', 'drive-tai-hong', 'gui-ket', 'o-day',
+                                               'quy-tac-bi-sua', 'trung-sua'])   # FR-022; B46 phần B thêm hai mã của trạm
 
     def test_quay_ve_mot_muc_can_de_y_cua_luot_va_loi_tren_the(self):
         L, _ = self.buoc(luot_thu('dang-thu', dat_luc=1.0), dict(qs(2000, ban=63), quay_ve_tu=64), 2000)
@@ -2655,6 +2656,7 @@ class PhatHanhBanThu(unittest.TestCase):
         self.con_nguyen()
         self.assertIn('thu', self.goi)
         self.assertNotIn('goi', self.goi)                                      # tệp cài cho máy mới không đổi
+        self.assertIn(('goi', 'Cai-Ban-Viec-thu.exe'), self.goi)               # B48: tệp cài riêng cho bàn thử cài lần đầu qua link
         self.assertNotIn('rclone', self.goi)
         self.assertFalse(os.path.exists(sph.duong_so(self.kho)))
 
@@ -2737,7 +2739,7 @@ ph = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(ph)
 
 
-def goi(exe):
+def goi(exe, ten='Cai-Ban-Viec.exe'):
     with open(ghi, 'a') as f:
         f.write('goi\n')
     if hong == '1':
