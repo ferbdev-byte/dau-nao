@@ -99,6 +99,9 @@ class DungSyncthingCu(unittest.TestCase):
         p = mock.patch.object(may_cai, 'ST_EXE', self.st)
         p.start()
         self.addCleanup(p.stop)
+        h = mock.patch.object(may_cai.lo_drive, 'thu_muc_he_thong', lambda: self.d)   # CI Linux không có thư mục hệ thống Windows
+        h.start()
+        self.addCleanup(h.stop)
         self.goi = []
 
     def chay(self, lenh, **k):
