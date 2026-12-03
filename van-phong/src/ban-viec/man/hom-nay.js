@@ -14,6 +14,21 @@
     try { localStorage.setItem('bls-tram-hd', '1'); } catch (e) { /* không nhớ được thì chỉ ẩn lần này */ }
     $('ba-viec').hidden = true;
   };
+  /* nút Chọn file… của ô gửi: mở màn Gửi file và hộp chọn file của nó (cùng một đường gửi; thả file thì gui.js nhận ở mọi chỗ) */
+  BV.lam['chon-file'] = function () {
+    location.hash = '#man=gui';
+    var i = document.querySelector('[data-man="gui"] input[type="file"]');
+    if (i) i.click();
+  };
+  /* thẻ Câu hỏi thường gặp: các câu chung của cột Trợ lý; bấm thì mở cột và trả lời ở đó */
+  $('cau-ds').addEventListener('click', function (e) { if (e.target.closest('button') && BV.tl) BV.tl.mo(true); });
+  function veCau() {
+    var ds = BV.tl && BV.tl.cau ? BV.tl.cau() : [], o = $('cau-ds');
+    $('cau-thuong').hidden = !ds.length;
+    if (o.childElementCount === ds.length) return;
+    BV.lai(o);
+    ds.forEach(function (g) { o.appendChild(BV.nut(g[1], 'tl-hoi', { hoi: g[0] }, ['nho', 'tl-cau'])); });
+  }
   [].forEach.call(sec.querySelectorAll('[data-ngan]'), function (b) {
     b.addEventListener('click', function () { loc = loc === b.dataset.ngan ? '' : b.dataset.ngan; khoa = ''; ve(BV.ui.s); });
   });
@@ -241,6 +256,7 @@
     db.textContent = vd ? vd.text + ' ' + (vd.lam || '') : '';
     db.hidden = !vd;
     veCanLam(t, x);
+    veCau();
     // chip cạnh lời chào đếm đúng các dòng của Cần bạn làm ngay dưới nó (một nguồn, review B24-DNA 2)
     // dòng của nhóm trợ lý (trạng thái trợ lý, việc trợ lý đang làm) không phải việc của bạn: không đếm (review delta B24-DNA 2, review UX C2)
     var nViec = BV.canLam(t);

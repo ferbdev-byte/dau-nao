@@ -70,3 +70,17 @@
 .can-ngay .nhom-tl{grid-column:1/-1;padding-top:var(--k2);border-top:1px solid var(--dna-vien)}
 .can-ngay .nhom-tl h3{font-size:14px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--dna-chu2)}
 .can-ngay .viec.giup{background:transparent;border-style:dashed}
+/* Hôm nay dạng danh sách (anh chốt theo review UX): giữa là lời chào, ô gửi, Cần bạn làm, Vừa xong; phải là Câu hỏi thường gặp và lối vào bản đồ.
+   Ở 1366x690 thấy ngay hai việc đầu của Cần bạn làm. Bản đồ của bàn nằm dưới, là một cách xem (mục Bản đồ của bàn ở cột trái cuộn tới). */
+.hom{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:var(--k4);align-items:start;margin-bottom:var(--k6)}
+.hom-giua{display:grid;gap:var(--k3);min-width:0}
+.hom-giua>.the,.hom-phai>.the,.hom-giua .cot-can>.the{margin:0}
+.hom-phai{display:grid;gap:var(--k3);position:sticky;top:0}
+.loi-chao{font-size:var(--co-lon);font-weight:600;color:var(--dna-chu)}
+.loi-chao [data-o="cau-hoi"]{font-weight:400;color:var(--dna-chu2)}
+.tha-nhanh{display:flex;align-items:center;gap:var(--k4);padding:var(--k3) var(--k4);border:1px dashed var(--dna-vien2);border-radius:var(--bo);background:var(--dna-nen2)}
+.tha-nhanh>div{flex:1;min-width:0}
+.tha-nhanh .phu{font-size:14px}
+.cau-ds{display:grid;gap:var(--k2)}
+.cau-ds .nut{justify-content:flex-start;text-align:left;white-space:normal;padding:var(--k2) var(--k3)}
+@media (max-width:1250px){.hom{grid-template-columns:minmax(0,1fr)}.hom-phai{position:static;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}}
