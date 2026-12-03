@@ -25,3 +25,4 @@ app/syncthing/
 .dang-ghi/
 # tạm cạnh đích khi chưa đặt được .dang-ghi (sập đúng lúc đó không làm cây git bẩn)
 *.dang-ghi.tmp
+tram/tram.log
