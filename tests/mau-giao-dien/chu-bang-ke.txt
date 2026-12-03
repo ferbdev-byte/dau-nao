@@ -1842,6 +1842,9 @@ ngăn Đã xong: việc của bạn đã xong. Chưa phải đã duyệt
 Tên file theo mẫu
 đã gửi đi từ máy này. Bàn Việc chưa có tin máy chủ báo đã nhận file này
 Bản đã duyệt do người duyệt chép vào kệ đã duyệt, nhóm Hợp đồng (thư mục HopDong).
+Vừa xong
+Đang chờ tới lượt
+Trợ lý đang làm
 Điểm tốt phải giữ
 trước
 hội ý

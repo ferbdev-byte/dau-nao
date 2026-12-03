@@ -1,5 +1,5 @@
 /* Màn con của Bàn Việc (B24-UX3B): khuôn màn Host đã duyệt (B38-3) cho mọi màn mở từ bản đồ. Kiểu ở man/_man-con.css.
-   1. Đầu mỗi màn con có nút "← Bản đồ của bàn" (liên kết #man=hom-nay, như Esc) đứng trước tên màn.
+   1. Đầu mỗi màn con có nút "← Hôm nay" (liên kết #man=hom-nay, như Esc; tên nút là tên màn, review N3) đứng trước tên màn.
    2. Mở một màn: một tấm mờ bay từ nút vừa bấm (nút bản đồ, mục menu) tới vùng màn rồi tan, như khung phủ phóng ra của Host. Tấm nằm riêng,
       không đụng nội dung màn: chỗ bấm không xê dịch, chữ đọc được ngay. Xin bớt chuyển động hay máy yếu (data-giam, data-khong3d): không bay. */
 (function () {
@@ -20,7 +20,7 @@
         var a = BV.el('a', 've-ban-do');
         a.href = '#man=hom-nay';
         a.innerHTML = MUI;
-        a.appendChild(document.createTextNode('Bản đồ của bàn'));
+        a.appendChild(document.createTextNode('Hôm nay'));
         dau.insertBefore(a, dau.firstChild);
       });
     });
