@@ -9,7 +9,7 @@
 .man-dau>*{flex:none}
 .hang-chinh{flex:1 1 0;min-height:0;display:grid;grid-template-columns:minmax(300px,380px) minmax(0,1fr);gap:var(--k4)}
 .cot-can{display:flex;flex-direction:column;gap:var(--k3);min-height:0}
-.cot-can>[data-o="cho-gui"]{flex:none;max-height:55%;overflow:auto}
+.cot-can>[data-o="cho-gui"]{flex:none;max-height:38%;overflow:auto}
 .cot-can>.can-ngay{flex:1 1 0;min-height:0;display:flex;flex-direction:column}
 .hanh-dong{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:var(--k3);margin-bottom:var(--k4)}
 .nut.lon{min-height:64px;justify-content:flex-start;gap:var(--k3);padding:var(--k2) var(--k4);font-size:var(--co-lon);border-radius:var(--bo-lon);text-align:left}
@@ -22,6 +22,9 @@
 .can-ngay .ds-viec{display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:var(--k2);flex:1 1 0;min-height:0;overflow:auto;margin-right:calc(-1 * var(--k2));padding-right:var(--k2)}
 .can-ngay .viec,.can-ngay .viec:first-child{border:1px solid var(--dna-vien2);border-radius:var(--bo);padding:var(--k2) var(--k3);background:color-mix(in srgb,var(--dna-p2) 5%,var(--dna-nen2))}
 .can-ngay .viec.rong{grid-column:1/-1}
+/* mỗi việc hai dòng chữ: tên và một dòng phụ, chữ dài cắt bằng dấu ba chấm (đủ dòng thấy trọn ở 1366x690 kể cả khi mất máy chủ, review B24-DNA 2) */
+.can-ngay .viec>div{max-height:calc(16px * 1.35 + var(--co-nho) * 1.4 + 1px);overflow:hidden}
+.can-ngay .viec>div>b,.can-ngay .viec>div>.phu{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .hai-cot{display:flex;gap:var(--k4);align-items:flex-start;margin-bottom:var(--k4)}
 .hai-cot>.tu{flex:0 0 280px}
 .hai-cot>section:not(.tu){flex:1 1 0;min-width:0}
