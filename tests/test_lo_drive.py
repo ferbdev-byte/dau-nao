@@ -645,7 +645,8 @@ class LoDriveLuong(_NenLoDrive):
         self.ld.co_the_bat_dau(TK)
         with open(os.path.join(self.banviec, 'lo-drive.json'), encoding='utf-8') as f:
             j = json.load(f)
-        self.assertEqual(set(j), {'v', 'ma', 'buoc', 'loi', 'luc_cai', 'luc_san_sang', 'luc_co_o', 'loi_tat', 'luc'})
+        self.assertEqual(set(j), {'v', 'ma', 'buoc', 'loi', 'luc_cai', 'luc_san_sang', 'luc_co_o', 'loi_tat', 'luc', 'tk_ok'})   # B46 phần B: tk_ok chỉ số tài khoản
+        self.assertEqual(j['tk_ok'], [])
         self.assertEqual((j['v'], j['ma'], j['buoc']), (1, MA, 'san-sang'))
         self.assertNotIn('Gmail', json.dumps(j))
         viet(os.path.join(self.banviec, 'lo-drive.json'), '{hong')

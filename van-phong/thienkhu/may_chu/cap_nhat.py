@@ -223,6 +223,10 @@ def update_tick():
         mc.tai_ban_viec.tbv_tick()
     except Exception:
         logerr()
+    try:     # B48: tệp cài của bản đang thử lên link thứ hai, chỉ gửi cho bàn thử
+        mc.tai_ban_viec.tbv_thu_tick()
+    except Exception:
+        logerr()
 
 
 def update_loop():

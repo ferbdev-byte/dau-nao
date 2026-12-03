@@ -31,6 +31,10 @@ LOI = {   # mã -> (lời cho người dùng, việc cần làm)
                             'Bấm Mở trang thư mục bàn và thêm lối tắt; kiểm Google Drive trên máy đang dùng Gmail công ty cấp.'),
     'drive-loi-tat-lap': ('Thư mục bàn có một lối tắt đặt nhầm bên trong, làm thư mục lặp vòng.',
                           'Đừng xoá trên máy; báo người điều hành gỡ. Nếu là tệp hay thư mục bạn tự chép vào thì đổi tên nó.'),
+    # B46 phần B: luật bls. của chủ và tệp luật công ty được quản lý
+    'drive-sai-tai-khoan': ('Google Drive trên máy không đăng nhập bằng tài khoản bls. của bạn.',
+                            'Đăng xuất tài khoản khác trong Google Drive, đăng nhập tài khoản bls.<tên> của công ty rồi bấm Kiểm tra lại.'),
+    'quy-tac-bi-sua': ('Tệp luật công ty trên máy bị sửa hay xoá; Bàn Việc đã ghi lại bản của máy chủ.', 'Đừng sửa tệp luật công ty. Cần luật riêng thì viết vào LUAT-CUA-TOI.md.'),
     # B24 (research R-13): phần riêng của bàn (_hop-thu/ban-nay.json) có mà không đọc được
     'ban-nay-hong': ('Bàn Việc chưa đọc được phần riêng của bàn từ máy chủ.', 'Nhắn người điều hành: phần riêng của bàn bị hỏng.'),
 }

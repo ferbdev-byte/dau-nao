@@ -2,6 +2,7 @@
 """Link tải Bàn Việc cố định (thienkhu/may_chu/tai_ban_viec.py): chép tệp cài lên MỘT tệp Drive giữ mã, kiểm SHA-256, mở quyền ai có link,
 đường ngắn /tai-ban-viec. Drive giả lập bằng cong-cu/drive_gia.py (DriveGhiGia): không rclone, không mạng, chạy được trên Linux."""
 import http.client
+from unittest import mock
 from khung import *  # noqa: F401,F403
 
 _sp = importlib.util.spec_from_file_location('drive_gia_test_tbv', os.path.join(GOC, 'cong-cu', 'drive_gia.py'))
@@ -178,6 +179,81 @@ class LinkTai(unittest.TestCase):
 
     def test_remote_khong_bao_gio_la_ma_hoa_hay_chi_doc(self):
         self.assertNotIn(tbv.REMOTE_TBV, (srv.REMOTE_MA, srv.REMOTE_TL))
+
+
+
+class LinkBanThu(LinkTai):
+    """B48: ô thứ hai cho bản đang thử. Tệp cài bản thử lên tệp cố định Cai-Ban-Viec-thu.exe chỉ khi lượt thử còn chạy và sổ tệp cài mang
+    đúng bản, đúng mã băm BanViec.exe của lượt; hết lượt thì link ẩn. Kế thừa LinkTai: các bài của ô bản đang phát chạy lại khi có lượt thử."""
+    DICH_THU = 'Tai-Ban-Viec/Cai-Ban-Viec-thu.exe'
+
+    def setUp(self):
+        super().setUp()
+        cu = {k: getattr(ph, k) for k in ('TEP_CAI_THU', 'SO_TEP_CAI_THU')}
+        self.addCleanup(lambda: [setattr(ph, k, v) for k, v in cu.items()])
+        self.addCleanup(tbv.TBV_THU.update, dict(tbv.TBV_THU))
+        tbv.TBV_THU.update(ma='', sha='', phien_ban=0, luc=0.0, loi='', ngo=False, con=False, ban_thu='')
+        app = os.path.dirname(ph.TEP_CAI)
+        ph.TEP_CAI_THU, ph.SO_TEP_CAI_THU = os.path.join(app, 'Cai-Ban-Viec-thu.exe'), os.path.join(app, 'Cai-Ban-Viec-thu.json')
+        p = mock.patch.object(tbv.sph, 'doc_luot_may_chu', lambda kho: (self.luot_thu, 'chinh' if self.luot_thu else 'mac_dinh'))
+        p.start()
+        self.addCleanup(p.stop)
+        self.thu(70)
+
+    def thu(self, ban, tt='da-dat', so_ban=None):
+        """Lượt thử bản ban ở bàn Cuong và tệp cài bản thử khớp sổ (như phat-hanh.py --giu-thu làm)."""
+        sha_bv = hashlib.sha256(('Bàn Việc bản thử %d' % ban).encode('utf-8')).hexdigest()
+        self.luot_thu = {'ban': ban, 'sha256': sha_bv, 'ban_thu': 'Cuong', 'tt': tt}
+        viet(ph.TEP_CAI_THU, 'tệp cài bản thử %d' % ban)
+        viet(ph.SO_TEP_CAI_THU, json.dumps({'v': 1, 'ban_viec_sha256': sha_bv, 'phien_ban': so_ban or ban, 'sha256': self.bam(ph.TEP_CAI_THU),
+                                            'co': os.path.getsize(ph.TEP_CAI_THU), 'luc': time.time()}))
+
+    def test_chep_ban_thu_len_tep_rieng(self):
+        self.assertIs(tbv.tbv_thu_tick(), True)
+        self.assertEqual(self.lenh[0][2:], [ph.TEP_CAI_THU, 'tai-ban-viec:' + self.DICH_THU])
+        self.assertEqual(self.bam(os.path.join(self.cua.goc, *self.DICH_THU.split('/'))), self.bam(ph.TEP_CAI_THU))
+        ma = tbv.TBV_THU['ma']
+        self.assertEqual(self.cua.chia_se, {ma})
+        st = srv.snap['tai_ban_viec']
+        self.assertEqual(st['thu'], {'link': mien.link_tai_drive(ma), 'ngan': '/tai-ban-viec-thu', 'phien_ban': 70, 'ban_thu': 'Cuong', 'loi': ''})
+        self.assertEqual((st['link'], tbv.TBV['ma']), ('', ''))                     # ô bản đang phát không đổi
+        self.assertEqual(self.get('/tai-ban-viec-thu'), (302, mien.link_tai_drive(ma)))
+        self.lenh.clear()
+        self.assertIsNone(tbv.tbv_thu_tick())                                          # không có gì mới: không gọi rclone, không băm lại
+        self.assertEqual(self.lenh, [])
+        tbv.TBV_THU.update(con=False)
+        tbv.tbv_nap()                                                                   # khởi động lại: sổ giữ mã, link hiện lại sau lượt đầu
+        self.assertEqual(tbv.tbv_thu_link(), '')
+        self.assertIsNone(tbv.tbv_thu_tick())
+        self.assertEqual((tbv.tbv_thu_link(), self.lenh), (mien.link_tai_drive(ma), []))
+        self.thu(70, tt='da-mo')                                                        # lượt thử xong (đã mở cho mọi bàn): ẩn link
+        self.assertIsNone(tbv.tbv_thu_tick())
+        self.assertEqual((tbv.tbv_thu_link(), srv.snap['tai_ban_viec']['thu']['ban_thu']), ('', ''))
+        self.assertEqual(self.get('/tai-ban-viec-thu'), (404, None))
+        self.thu(71)                                                                    # bản thử mới: cùng tệp Drive, link không đổi
+        self.assertIs(tbv.tbv_thu_tick(), True)
+        self.assertEqual((tbv.TBV_THU['ma'], tbv.TBV_THU['phien_ban']), (ma, 71))
+
+    def test_tep_cai_thu_khong_khop_luot_thi_khong_chep(self):
+        self.thu(70, so_ban=69)                                                         # sổ mang bản khác lượt thử
+        self.assertIsNone(tbv.tbv_thu_tick())
+        self.thu(70)
+        self.luot_thu = dict(self.luot_thu, sha256='d' * 64)                           # BanViec.exe trong tệp cài không phải bản đang thử
+        self.assertIsNone(tbv.tbv_thu_tick())
+        self.thu(70)
+        viet(ph.TEP_CAI_THU, 'tệp cài bản thử đang làm dở')                            # tệp lệch sổ
+        self.assertIsNone(tbv.tbv_thu_tick())
+        self.luot_thu = None                                                            # không có lượt thử
+        self.assertIsNone(tbv.tbv_thu_tick())
+        self.assertEqual((self.lenh, tbv.tbv_thu_link()), ([], ''))
+
+    def test_loi_ban_thu_bao_rieng(self):
+        self.cua.hong = True
+        self.assertIs(tbv.tbv_thu_tick(), False)
+        self.assertIn('mã băm', tbv.TBV_THU['loi'])
+        self.assertEqual(tbv.TBV['loi'], '')
+        self.assertIn('bản đang thử', self.nhan[0])
+        self.assertEqual(self.cua.chia_se, set())
 
 
 if __name__ == '__main__':
