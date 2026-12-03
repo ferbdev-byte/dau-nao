@@ -174,8 +174,8 @@ return JSON.stringify({chu:g.innerText,nho:[].filter.call(g.querySelectorAll('*'
 # (mặc định: đã chép, tên thêm "(2)", Drive đang đẩy). Chỉ có trong bài kiểm; trang thật không có chế độ giả lập.
 UP_GIA = ("window.__up=[];window.XMLHttpRequest=function(){var x=this,h={};x.upload={};x.open=function(m,u){x.u=m+' '+u};x.setRequestHeader=function(k,v){h[k]=v};"
           "x.send=function(f){window.__up.push([x.u,decodeURIComponent(h['X-Ten']),h['X-Tram'],f.size]);setTimeout(function(){"
-          "x.upload.onprogress({lengthComputable:true,loaded:1,total:2});var r=window.__upTra||{ok:true,ten:decodeURIComponent(h['X-Ten']).replace('.',' (2).'),tt:'dang'};"
-          "x.status=r.ma||200;x.responseText=JSON.stringify(r);x.onload()},30)}}")
+          "x.upload.onprogress({lengthComputable:true,loaded:1,total:2});var r=window.__upTra||{ok:true,ten:decodeURIComponent(h['X-Ten']).replace('.',' (2).'),ma:'m'+window.__up.length,tt:'dang'};"
+          "x.status=r.http||200;x.responseText=JSON.stringify(r);x.onload()},30)}}")
 KY_NANG = {'dang': [{'ma': 'soan-bao-gia', 'ten': 'Soạn báo giá', 'mo_ta': 'Lập báo giá theo mẫu.', 'nguon': 'cong-ty', 'bat': True},
                     {'ma': 'doi-chieu', 'ten': 'Đối chiếu phiếu cân', 'mo_ta': '', 'nguon': 'vai', 'bat': True},
                     {'ma': 'nhac-no', 'ten': 'Viết thư nhắc nợ <b>', 'mo_ta': '', 'nguon': 'toi', 'bat': True}],
@@ -252,20 +252,35 @@ class BanViecMoiTrinhDuyet(unittest.TestCase):
 
         # --- B50: bỏ file vào Drive ngay trong trang. Kéo thả: gọi đúng một cổng, thân là file; máy trả "dang" thì vạch chạy và chốt sáng ra vòng Drive ---
         T(UP_GIA)
-        T("var d=new DataTransfer();d.items.add(new File(['x'],'PC_0457.pdf'));document.getElementById('bd').dispatchEvent(new DragEvent('drop',{bubbles:true,cancelable:true,dataTransfer:d}))")
-        self.cho("document.getElementById('c-up').textContent==='Đang đưa lên Drive: PC_0457 (2).pdf'&&document.querySelector('#c-up .m-chinh-tt.cho')")
-        self.assertEqual(json.loads(T("JSON.stringify(window.__up)")), [['POST /api/up-drive', 'PC_0457.pdf', '1', 1]])
+        tha = "var d=new DataTransfer();%s.forEach(function(t){d.items.add(new File(['x'],t))});document.getElementById('bd').dispatchEvent(new DragEvent('drop',{bubbles:true,cancelable:true,dataTransfer:d}))"
+        up = "document.getElementById('c-up').textContent"
+        T(tha % json.dumps(['PC_<b>0457.pdf']))
+        self.cho(up + "==='Đang đưa lên Drive: PC_<b>0457 (2).pdf'&&document.querySelector('#c-up .m-chinh-tt.cho')")      # tên máy đã lưu; tên file là dữ liệu, không thành thẻ HTML
+        self.assertEqual(json.loads(T("JSON.stringify(window.__up)")), [['POST /api/up-drive', 'PC_<b>0457.pdf', '1', 1]])
+        self.assertEqual(T("document.querySelectorAll('#c-up b').length"), 0)
         self.assertTrue(T("document.querySelector('#bd-sao .bd-nut[data-i=\"0\"]').classList.contains('dong')"))
-        self.dat({'up_drive': [{'ten': 'PC_0457 (2).pdf', 'tt': 'xong'}]})          # Bàn Việc trên máy kể Drive đã đẩy xong: vòng sáng xanh có dấu ✓
-        self.cho("document.getElementById('c-up').textContent==='✓ Đã lên Drive: PC_0457 (2).pdf'&&document.querySelector('#bd-sao .bd-nut.xong[data-i=\"0\"]')")
+        self.dat({'up_drive': [{'ma': 'cu', 'ten': 'PC_<b>0457 (2).pdf', 'tt': 'xong'}]})   # file cùng tên của lượt khác đã lên: lượt này vẫn đang chờ
+        self.assertEqual(T(up), 'Đang đưa lên Drive: PC_<b>0457 (2).pdf')
+        self.dat({'up_drive': [{'ma': 'm1', 'ten': 'PC_<b>0457 (2).pdf', 'tt': 'xong'}]})   # đúng mã lượt: vòng sáng xanh có dấu ✓
+        self.cho(up + "==='✓ Đã lên Drive: PC_<b>0457 (2).pdf'&&document.querySelector('#bd-sao .bd-nut.xong[data-i=\"0\"]')")
         self.assertEqual(T("document.querySelector('#bd-sao .bd-nut[data-i=\"0\"] .bd-so-nut').textContent"), '✓')
         self.do('#bv', 'đã lên Drive')
+        # hai file một lần: một file Drive không đẩy được thì thấy lỗi của đúng file đó, không báo đã xong
+        T(tha % json.dumps(['a.txt', 'b.txt']))
+        self.cho(up + "==='Đang đưa lên Drive: 2 file'")
+        self.dat({'up_drive': [{'ma': 'm3', 'tt': 'xong'}]})
+        self.assertEqual(T(up), 'Đang đưa lên Drive: 2 file')                         # còn một file chờ: chưa báo xong
+        self.dat({'up_drive': [{'ma': 'm2', 'tt': 'loi', 'cau': 'Google Drive trên máy đang tắt.'}, {'ma': 'm3', 'tt': 'xong'}]})
+        self.assertEqual(T(up), 'a (2).txt: Google Drive trên máy đang tắt.')
+        self.assertFalse(T("!!document.querySelector('#bd-sao .bd-nut.xong')"))
         # bấm Chọn file đi cùng đường; máy chưa có cổng (mã 404) thì báo lỗi thật và chỉ lối Mở Drive, không bao giờ báo đã xong
-        T("window.__upTra={ma:404,ok:true,tt:'xong'};var d=new DataTransfer();d.items.add(new File(['xy'],'BG.txt'));var o=document.getElementById('c-up-o');o.files=d.files;o.dispatchEvent(new Event('change',{bubbles:true}))")
+        T("window.__upTra={http:404,ok:true,tt:'xong'};var d=new DataTransfer();d.items.add(new File(['xy'],'BG.txt'));var o=document.getElementById('c-up-o');o.files=d.files;o.dispatchEvent(new Event('change',{bubbles:true}))")
         self.cho("document.querySelector('#c-up .bv-loi')")
-        self.assertIn('BG.txt: Chưa đưa được file vào Drive. Bấm "Mở Drive của tôi"', T("document.getElementById('c-up').textContent"))
+        self.assertIn('BG.txt: Chưa đưa được file vào Drive. Bấm "Mở Drive của tôi"', T(up))
         self.assertFalse(T("!!document.querySelector('#bd-sao .bd-nut.xong,#bd-sao .bd-nut.dong[data-i=\"0\"]')"))
-        self.assertEqual(T("window.__up.length"), 2)
+        self.assertEqual(T("window.__up.length"), 4)
+        # thả file lệch ra ngoài bản đồ: vỏ chặn, trình duyệt không mở file thay cho trang
+        self.assertTrue(T("var e=new DragEvent('drop',{bubbles:true,cancelable:true,dataTransfer:new DataTransfer()});document.getElementById('bv-hoi').dispatchEvent(e);e.defaultPrevented"))
 
         # --- việc 2: tìm hợp đồng. Gõ rồi bấm Tìm (một lần bấm): thẻ trả lời trượt vào ---
         T("var o=document.getElementById('c-tim-o');o.value='hop dong';o.form.requestSubmit()")
