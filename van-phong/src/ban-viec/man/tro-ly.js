@@ -150,7 +150,7 @@
       sec.querySelector('h2').textContent = 'Trợ lý' + cty;
       $('tl-dung').hidden = !dung;
       var dem = dung ? 'đã dừng' : '';
-      document.querySelector('aside.ben [data-dem="tro-ly"]').textContent = dem;
+      document.querySelector('.moi-man [data-dem="tro-ly"]').textContent = dem;
       cot.querySelector('[data-o="tl-dem"]').textContent = dem;
       var tt = BV.lai($('tl-tt')), lam = ds.map(function (a) { return [a, tlLam(t, a)]; }).filter(function (x) { return x[1]; });
       if (kt0) tt.textContent = 'Máy này chưa có Claude Code. Bàn Việc đang tự cài; cài xong và đăng nhập Claude thì trợ lý tự vào ca. Gửi và lấy giấy tờ vẫn dùng bình thường.';

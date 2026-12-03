@@ -228,7 +228,7 @@
     dat('may-chu-luc', luc ? (noi.tt === 'mat' ? 'Máy chủ ghi lần cuối lúc ' : 'Máy chủ ghi lúc ') + hai(dl.getHours()) + ':' + hai(dl.getMinutes()) + ' ' +
       (dl.toDateString() === hom.toDateString() ? 'hôm nay' : hai(dl.getDate()) + '/' + hai(dl.getMonth() + 1)) : '').hidden = !luc;
 
-    [].forEach.call(nav.querySelectorAll('[data-dem="viec-giao"],[data-dem="viec-ban"]'), function (e) { e.textContent = soViec ? String(soViec) : ''; });
+    nav.querySelector('[data-dem="viec-giao"]').textContent = soViec ? String(soViec) : '';   // viec-ban: so-sach.js đặt theo sổ kế toán (W-197)
     nav.querySelector('[data-dem="may"]').textContent = noi.tt !== 'noi' || (t.van_de || []).length ? '!' : '';
 
     mo(manDang || manTrenDuong(), false);

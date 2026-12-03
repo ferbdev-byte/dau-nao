@@ -19,7 +19,7 @@
 .vp:fullscreen .vp-canh{height:calc(100vh - 220px)}
 .vp-canh canvas{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
 .vp-nhan{position:absolute;inset:0;pointer-events:none;overflow:hidden}
-.vp-tag{position:absolute;left:0;top:0;padding:1px 6px;border-radius:var(--bo-nho);background:var(--dna-the);border:1px solid var(--dna-vien2);font-size:14px;line-height:1.4;white-space:nowrap;color:var(--dna-chu)}
+.vp-tag{position:absolute;left:0;top:0;padding:1px 6px;border-radius:var(--bo-nho);background:var(--dna-the);border:1px solid var(--dna-vien2);font-size:15px;line-height:1.4;white-space:nowrap;color:var(--dna-chu)}
 .vp-goi-y{margin-top:var(--k1);font-size:14px}
 .vp-phang{max-height:min(560px,calc(100vh - 260px));overflow:auto;border-radius:var(--bo);border:1px solid var(--dna-vien);background:var(--dna-nen2);padding:var(--k3)}
 .vp-mb{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:var(--k3)}

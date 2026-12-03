@@ -4,7 +4,7 @@
 .ss-tuan li{display:grid;justify-items:center;gap:4px;font-size:14px;color:var(--dna-chu2)}
 .ss-tuan .cot{display:block;width:100%;max-width:28px;border-radius:var(--bo-nho) var(--bo-nho) 0 0;background:var(--dna-vien2)}
 .ss-tuan li.co .cot{background:var(--dna-p6)}
-.ss-tuan li.nay{color:var(--dna-chu);font-weight:600}
+.ss-tuan li.nay,.ss-tuan li.nay small{color:var(--dna-chu);font-weight:600;font-size:15px}
 .ss-ds li,.nh-ds .nh,.nh-ds .nh-x,.kt-q{padding:var(--k2) 0;border-top:1px solid var(--dna-vien);overflow-wrap:anywhere}
 .ss-ds li:first-child,.nh-ds .nh:first-child,.kt-q:first-child{border-top:0}
 .ss-loi,.ss-hong{color:var(--dna-loi)}

@@ -68,7 +68,7 @@
     LOAI.forEach(function (l) {
       if (l[0] && !dem[l[0]]) return;
       var b = BV.nut(l[1] + ' ', 'ctm-loai', { loai: l[0] }, ['nho', 'ctm-chip']);
-      b.appendChild(el('small', null, String(l[0] ? dem[l[0]] : pv.length)));
+      b.appendChild(el('small', 'phu', String(l[0] ? dem[l[0]] : pv.length)));
       b.setAttribute('aria-pressed', String(loai === l[0]));
       loc.appendChild(b);
     });

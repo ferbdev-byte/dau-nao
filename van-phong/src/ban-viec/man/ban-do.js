@@ -446,8 +446,12 @@
 
   function trung(e) {
     var r = san.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, s = 1 + 0.7 * st.zoom;
-    for (var i = 0; i < st.nhom.length; i++) { var p = viTri(i); if (Math.abs(p.x - x) < 20 * s && Math.abs(p.y - y) < 20 * s) return i; }
-    return -1;
+    var tot = -1, gan = Infinity;                               // nút sát nhau (thêm nút màn khai): chọn nút gần nhất, không phải nút đầu tiên
+    for (var i = 0; i < st.nhom.length; i++) {
+      var p = viTri(i), dx = Math.abs(p.x - x), dy = Math.abs(p.y - y);
+      if (dx < 20 * s && dy < 20 * s && dx * dx + dy * dy < gan) { gan = dx * dx + dy * dy; tot = i; }
+    }
+    return tot;
   }
   /* bấm nút: phóng vào nhóm rồi mở màn của nhóm (màn đó hiện dần lên, kieu.css); bấm nền hay Esc khi đang phóng thì lùi ra */
   var zDi = '';
@@ -521,7 +525,7 @@
       var d = {};
       try { d = (k.dem && k.dem(t)) || {}; } catch (e) { if (window.console) console.error(e); }
       var dd = (Array.isArray(d.ds) ? d.ds : []).map(String);
-      return { ma: k.man, ten: k.ten, ngan: k.ten, man: k.man, ds: dd, so: typeof d.so === 'number' && d.so >= 0 ? Math.floor(d.so) : dd.length, can: Number(d.can) || 0 };
+      return { ma: 'man-' + k.man, ten: k.ten, ngan: k.ten, man: k.man, ds: dd, so: typeof d.so === 'number' && d.so >= 0 ? Math.floor(d.so) : dd.length, can: Number(d.can) || 0 };
     });
     var k = JSON.stringify([ds, so, nk, x.ho, can, keToan, khu]);
     veVao(t);
