@@ -130,7 +130,7 @@
   // cùng quy tắc với cột Trợ lý (tro-ly.js): Bàn Việc không còn luồng chạy (song = 0) thì trợ lý đã dừng, việc trong tac_nhan là việc cũ
   var tlDung = BV.tlDung = function (t) { return !t.song && t.tro_ly !== false; };
   function veVao(t) {
-    var noi = (t.noi || {}).tt, hg = t.hop_gui, tl = t.tac_nhan || [], ch = t.chung || {};
+    var noi = BV.mayChu(t), hg = t.hop_gui, tl = t.tac_nhan || [], ch = t.chung || {};
     var dr = BV.drive(t);   // cùng quy tắc với dòng trạng thái (ui.js): mất máy chủ thì "chưa rõ", không sáng
     // [sáng, chữ nhỏ, lỗi cần sửa]: chip lỗi đỏ, bấm ra Gặp chuyện thì làm gì (cách sửa); chip tốt bấm ra màn của nguồn đó
     var o = { 'may-chu': [noi === 'noi', noi === 'noi' ? 'đang nối' : noi === 'mat' ? 'mất kết nối' + (BV.coMan('gap-chuyen') ? ' · xem cách sửa' : '') : '', noi === 'mat'],

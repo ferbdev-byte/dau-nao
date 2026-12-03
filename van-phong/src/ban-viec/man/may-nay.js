@@ -126,21 +126,21 @@
   };
 
   /* ---------- tình trạng ---------- */
-  /* máy chủ nhìn từ máy này: hỏi đường đồng bộ trên máy trước (t.noi); không hỏi được thì theo tuổi bản trạng thái chung (t.tuoi, giây) */
+  /* thẻ Máy chủ: loại lấy từ BV.mayChu (ui.js, cùng nguồn với thanh trên); thẻ chỉ thêm chi tiết theo tuổi bản trạng thái chung (t.tuoi, giây) */
   function mayChu(t) {
     var n = t.noi || {}, tu = t.tuoi, d = tu == null ? null : new Date(Date.now() - tu * 1000), cn = d ? 'cập nhật lúc ' + hai(d.getHours()) + ':' + hai(d.getMinutes()) : '';
     var chung = ['loi', 'Chưa thấy thư mục Chung của công ty.', 'Nhờ người điều hành chia sẻ thư mục Chung cho máy này, hay tự chỉ chỗ ở mục Chỉ chỗ thư mục Chung ngay dưới.'];
-    if (n.tt !== 'mat' && (t.vang || {}).tt === 'tam') return { st: 'canh', gia: 'Đang nối lại', phu: cn,
+    var loai = BV.mayChu(t);   // một nguồn với thanh trên và băng báo (ui.js); thẻ này chỉ thêm chi tiết
+    if (loai === 'tam') return { st: 'canh', gia: 'Đang nối lại', phu: cn,
       viec: ['canh', 'Máy chủ đang khởi động lại.', 'Máy này tự nối lại khi máy chủ lên, bạn không cần bấm gì. File vẫn nằm trên máy này, không mất.'] };
-    if (n.tt === 'mat') return { st: 'loi', gia: 'Mất kết nối', phu: n.lien_lac ? 'liên lạc lần cuối ' + G.truoc(n.lien_lac) : '',
+    if (loai === 'mat') return { st: 'loi', gia: 'Mất kết nối', phu: n.lien_lac ? 'liên lạc lần cuối ' + G.truoc(n.lien_lac) : '',
       viec: ['loi', 'Mất kết nối với máy chủ.', 'Máy này không nối được máy chủ' + (n.lien_lac ? ' từ ' + G.gioPhut(n.lien_lac) : '') + '. Kiểm tra mạng rồi chờ một lúc. File vẫn nằm trên máy này, không mất.'] };
-    if (n.tt === 'noi') return tu == null ? { st: 'loi', gia: 'Đã kết nối', phu: 'chưa có thư mục Chung', viec: chung }
+    if (loai === 'noi') return tu == null ? { st: 'loi', gia: 'Đã kết nối', phu: 'chưa có thư mục Chung', viec: chung }
       : tu > 600 ? { st: 'canh', gia: 'Đã kết nối', phu: cn, viec: ['canh', 'Máy chủ im lặng ' + Math.round(tu / 60) + ' phút.', 'Máy này vẫn nối được máy chủ nhưng máy chủ chưa ghi trạng thái mới. Báo người điều hành xem máy chủ.'] }
         : { st: 'tot', gia: 'Đã kết nối', phu: cn, viec: null };
     if (tu == null) return { st: 'loi', gia: 'Chưa kết nối', phu: '', viec: ['loi', 'Chưa thấy máy chủ.', chung[2]] };
-    if (tu > 300) return { st: 'canh', gia: 'Không rõ', phu: cn, viec: ['canh', 'Không rõ máy chủ còn kết nối không.', 'Bản trạng thái máy chủ ' + cn +
+    return { st: 'canh', gia: 'Không rõ', phu: cn, viec: ['canh', 'Không rõ máy chủ còn kết nối không.', 'Bản trạng thái máy chủ ' + cn +   // 'ro': bản đã quá năm phút
       ', đã quá năm phút, và Bàn Việc chưa hỏi được đường đồng bộ trên máy này. Kiểm tra máy có mạng. File vẫn nằm trên máy này, không mất.'] };
-    return { st: 'tot', gia: 'Đã kết nối', phu: cn, viec: null };
   }
   /* vấn đề máy tự kiểm (suc_khoe.py): bàn đã lên Drive thì chữ "thư mục làm việc" đổi thành thư mục đồng bộ; bo-thang khuyên làm việc ở thư mục
      của bàn trên Google Drive thay vì bỏ vào Gửi lên máy chủ (YT-4, T056 chọn làm ở trang) */

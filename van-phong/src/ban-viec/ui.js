@@ -171,6 +171,15 @@
 
   /* ---------- vẽ khung ---------- */
   var MAY_CHU = { noi: ['đang nối', 'tot'], mat: ['mất kết nối', 'loi'], tam: ['đang nối lại', 'canh'] };   // tam: máy chủ đang khởi động lại (W-336)
+  /* máy chủ nhìn từ máy này, MỘT nguồn cho thanh trên, băng báo, dấu ở Máy này, chip trên bản đồ và thẻ Máy chủ (B24-7b): 'noi' | 'mat' | 'tam' | 'ro'.
+     Nối thật là bản trạng thái máy chủ còn mới trên máy này (về qua đường đồng bộ nào cũng được); t.noi chỉ thêm tin khi hỏi được.
+     Bàn chỉ dùng Drive hay không hỏi được đường đồng bộ (noi.tt rỗng) mà bản còn mới thì là đã nối, không báo "không rõ". */
+  BV.mayChu = function (t) {
+    var n = (t.noi || {}).tt, tu = t.tuoi;
+    if (n === 'mat') return 'mat';
+    if ((t.vang || {}).tt === 'tam') return 'tam';
+    return n === 'noi' || (tu != null && tu <= 300) ? 'noi' : 'ro';
+  };
   var DRIVE = { chua: 'chưa chuẩn bị', dang: 'đang chuẩn bị', 'chua-thay': 'chưa thấy thư mục bàn', 'san-sang': 'sẵn sàng' };
   /* một quy tắc Drive cho dòng trạng thái và chip Đầu vào (lượt 3): mất máy chủ thì tin Drive đã cũ, nói "chưa rõ", không sáng */
   BV.drive = function (t) {
@@ -244,7 +253,7 @@
       try { BV.man[m](s); } catch (e) { if (window.console) console.error(e); }   // một màn hỏng không làm hỏng khung
     });
     locMan(t);
-    var vang = noi.tt !== 'mat' && (t.vang || {}).tt === 'tam' ? 'tam' : noi.tt;   // máy này mất đường đồng bộ: báo mất kết nối, khuyên kiểm tra mạng
+    var vang = BV.mayChu(t);   // máy này mất đường đồng bộ: báo mất kết nối, khuyên kiểm tra mạng
     var k = JSON.stringify([s.cong_khai ? s.org : '', t.ten, t.phien_ban, t.phien_ban_thu, t.nguoi_dung, vang, t.may_chu_luc, quyen, ld && [ld.tt, ld.buoc],
       nhac, !!hs.co_drive, !!(t.an_giang && t.an_giang.duoc), soViec, (t.van_de || []).length, hom.toDateString(), !!(t.chung && t.chung.so_muc), !!t.duyet]);
     if (k === khoaVe) return;
@@ -274,7 +283,7 @@
       (dl.toDateString() === hom.toDateString() ? 'hôm nay' : hai(dl.getDate()) + '/' + hai(dl.getMonth() + 1)) : '').hidden = !luc;
 
     BV.dem('viec-giao', soViec ? String(soViec) : '');   // viec-ban: so-sach.js đặt theo sổ kế toán (W-197)
-    BV.dem('may', noi.tt !== 'noi' || (t.van_de || []).length ? '!' : '');
+    BV.dem('may', vang !== 'noi' || (t.van_de || []).length ? '!' : '');
     vien(vang, BV.so(t).choGui);
 
     mo(manDang === 'hom-nay' && manTrenDuong() === 'ban-do' ? 'ban-do' : manDang || manTrenDuong(), false);   // vẽ lại không làm mất cách xem bản đồ
