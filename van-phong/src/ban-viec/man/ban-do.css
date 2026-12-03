@@ -48,10 +48,7 @@ li.mo .bd-the{opacity:.7}
 .bd-nk tr.moi{animation:bd-hien .6s var(--dna-em) both}
 @keyframes bd-hien{from{opacity:0;translate:0 -6px}}
 /* dải Đầu vào: một dòng nhãn (giờ máy chủ ghi, lời báo khi mất máy chủ), rồi một hàng chip viền sáng khi nguồn đang hoạt động, mũi tên xuống bản đồ */
-.bd-dv{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:var(--k2) var(--k4);margin-bottom:var(--k3)}
-.bd-dv>.loi-chao{grid-column:1;margin:0;font-size:15px}
-.bd-dv>.tt-ban{grid-column:2}
-.bd-dv>.bd-vao{grid-column:1/-1}
+.bd-dv{display:grid;justify-items:center;gap:var(--k2);margin-bottom:var(--k3)}
 .bd-vao{display:flex;flex-wrap:wrap;justify-content:center;gap:var(--k2) var(--k3);margin:0 0 var(--k2)}
 .bd-vao .dna-chip{position:relative;text-decoration:none;min-height:36px;font-size:15px}.bd-vao .dna-chip small{font-size:14px}
 .bd-vao .dna-chip.tat{color:var(--dna-chu2)}
@@ -87,7 +84,7 @@ li.mo .bd-the{opacity:.7}
 .bd-cay .cay-tep{padding-left:var(--k2)}
 /* màn laptop (1366): cột thẻ hẹp lại cho vòng nút và tên nhóm đủ chỗ; hàng dưới hai cột khi hẹp */
 @media (max-width:1400px){.bd-san{grid-template-columns:minmax(0,230px) minmax(0,1fr) minmax(0,230px)}}
-@media (max-width:1250px){.bd-duoi{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.bd-dv{grid-template-columns:minmax(0,1fr)}.bd-dv>*{grid-column:1!important;justify-self:center}}
+@media (max-width:1250px){.bd-duoi{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
 @media (max-width:1100px){.bd-san{grid-template-columns:minmax(0,200px) minmax(0,1fr) minmax(0,200px);height:420px}}
 @media (max-width:760px){
   .bd-san{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto;height:auto;padding-top:220px}
