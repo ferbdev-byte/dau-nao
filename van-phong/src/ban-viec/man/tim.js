@@ -48,7 +48,7 @@
     viec.push(v);
     ds.appendChild(li);
   }
-  /* mọi màn bàn này mở được: lấy từ menu Mọi màn (mục bị ẩn theo quyền thì không có) */
+  /* mọi màn bàn này mở được: lấy từ danh sách màn trong menu tài khoản, kể cả màn chính menu không hiện (mục bị ẩn theo quyền thì không có) */
   function moiMan() {
     var co = {};
     return [].filter.call(document.querySelectorAll('[data-o="moi-man"] a[data-den]'), function (a) {

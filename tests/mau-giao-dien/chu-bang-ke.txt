@@ -1675,6 +1675,7 @@ Mở màn
 Mở việc
 Mở thư mục Drive của bạn trên máy này
 Đi tới
+Tài khoản và công cụ
 có đang đồng bộ
 đang dùng
 Có
