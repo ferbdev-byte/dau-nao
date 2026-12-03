@@ -33,6 +33,7 @@
 .may-chan{margin-top:var(--k4)}
 main.giua>section>.the+.the,main.giua .hai-cot>div>.the+.the{margin-top:var(--k4)}
 .gc-ds{display:grid;gap:var(--k3);margin-bottom:var(--k4);max-width:760px}
+[data-man] .gc-ds>.the{margin-bottom:0}   /* khoảng giữa các nhóm chỉ là gap của lưới, không cộng thêm lề thẻ */
 .nhom>summary,[data-o="may-moi"]>summary{gap:var(--k2)}
 .nhom .cau{border-top:1px solid var(--dna-vien);padding:var(--k1) 0}
 .nhom .cau>summary{font-weight:400}
