@@ -248,8 +248,6 @@ aside.ben nav	bộ chọn CSS trong mã (querySelector), không hiện ra	B24-1b
 =Tệp trong kho	chỉ trang điều hành (B38, bản đồ công ty): veBanDo thoát khi LIVE.tram (van-phong/src/js/ban-do.js:60), khối #bd chỉ hiện khi không phải Bàn Việc (van-phong/src/js/ke-hoach.js:118)	B38-1b
 =hôm nay thêm	chỉ trang điều hành (B38, bản đồ công ty): veBanDo thoát khi LIVE.tram (van-phong/src/js/ban-do.js:60), khối #bd chỉ hiện khi không phải Bàn Việc (van-phong/src/js/ke-hoach.js:118)	B38-1b
 =việc chờ nhận	chỉ trang điều hành (B38, bản đồ công ty): veBanDo thoát khi LIVE.tram (van-phong/src/js/ban-do.js:60), khối #bd chỉ hiện khi không phải Bàn Việc (van-phong/src/js/ke-hoach.js:118)	B38-1b
-=Lượt AI hôm nay	chỉ trang điều hành (B38, bản đồ công ty): veBanDo thoát khi LIVE.tram (van-phong/src/js/ban-do.js:60), khối #bd chỉ hiện khi không phải Bàn Việc (van-phong/src/js/ke-hoach.js:118)	B38-1b
-=không đặt trần	chỉ trang điều hành (B38, bản đồ công ty): veBanDo thoát khi LIVE.tram (van-phong/src/js/ban-do.js:60), khối #bd chỉ hiện khi không phải Bàn Việc (van-phong/src/js/ke-hoach.js:118)	B38-1b
 =Tài liệu trong mục lục	chỉ trang điều hành (B38, bản đồ công ty): veBanDo thoát khi LIVE.tram (van-phong/src/js/ban-do.js:60), khối #bd chỉ hiện khi không phải Bàn Việc (van-phong/src/js/ke-hoach.js:118)	B38-1b
 =chưa quét	chỉ trang điều hành (B38, bản đồ công ty): veBanDo thoát khi LIVE.tram (van-phong/src/js/ban-do.js:60), khối #bd chỉ hiện khi không phải Bàn Việc (van-phong/src/js/ke-hoach.js:118)	B38-1b
 =Bàn đang trực	chỉ trang điều hành (B38, bản đồ công ty): veBanDo thoát khi LIVE.tram (van-phong/src/js/ban-do.js:60), khối #bd chỉ hiện khi không phải Bàn Việc (van-phong/src/js/ke-hoach.js:118)	B38-1b
@@ -267,7 +265,6 @@ aside.ben nav	bộ chọn CSS trong mã (querySelector), không hiện ra	B24-1b
 =, sự cố	chỉ trang điều hành (B38, bản đồ công ty): veBanDo thoát khi LIVE.tram (van-phong/src/js/ban-do.js:60), khối #bd chỉ hiện khi không phải Bàn Việc (van-phong/src/js/ke-hoach.js:118)	B38-1b
 =Chưa có sự kiện nào từ lúc mở trang.	chỉ trang điều hành (B38, bản đồ công ty): veBanDo thoát khi LIVE.tram (van-phong/src/js/ban-do.js:60), khối #bd chỉ hiện khi không phải Bàn Việc (van-phong/src/js/ke-hoach.js:118)	B38-1b
 =bài học	chỉ trang điều hành (B38, bản đồ công ty): veBanDo thoát khi LIVE.tram (van-phong/src/js/ban-do.js:60), khối #bd chỉ hiện khi không phải Bàn Việc (van-phong/src/js/ke-hoach.js:118)	B38-1b
-=đang tắt	chỉ trang điều hành (B38, bản đồ công ty): veBanDo thoát khi LIVE.tram (van-phong/src/js/ban-do.js:60), khối #bd chỉ hiện khi không phải Bàn Việc (van-phong/src/js/ke-hoach.js:118)	B38-1b
 =chưa đủ dữ liệu về	chỉ trang điều hành (B38, bản đồ công ty): veBanDo thoát khi LIVE.tram (van-phong/src/js/ban-do.js:60), khối #bd chỉ hiện khi không phải Bàn Việc (van-phong/src/js/ke-hoach.js:118)	B38-1b
 =Từ 7:00 tới 7:00 . Số liệu lấy thẳng từ máy chủ.	chỉ trang điều hành (B38, bản đồ công ty): veBanDo thoát khi LIVE.tram (van-phong/src/js/ban-do.js:60), khối #bd chỉ hiện khi không phải Bàn Việc (van-phong/src/js/ke-hoach.js:118)	B38-1b
 =Việc đã xong	chỉ trang điều hành (B38, bản đồ công ty): veBanDo thoát khi LIVE.tram (van-phong/src/js/ban-do.js:60), khối #bd chỉ hiện khi không phải Bàn Việc (van-phong/src/js/ke-hoach.js:118)	B38-1b
@@ -296,3 +293,6 @@ aside.ben nav	bộ chọn CSS trong mã (querySelector), không hiện ra	B24-1b
 =Mở kho tài liệu	chỉ trang điều hành (B38, bản đồ công ty): veBanDo thoát khi LIVE.tram (van-phong/src/js/ban-do.js:60), khối #bd chỉ hiện khi không phải Bàn Việc (van-phong/src/js/ke-hoach.js:118)	B38-1b
 =Về bản đồ	chỉ trang điều hành (B38, bản đồ công ty): veBanDo thoát khi LIVE.tram (van-phong/src/js/ban-do.js:60), khối #bd chỉ hiện khi không phải Bàn Việc (van-phong/src/js/ke-hoach.js:118)	B38-1b
 =Đồ thị công ty: đầu não ở tâm, mỗi nút một nhóm trợ lý theo vai, nút KB là kho tri thức	chỉ trang điều hành (B38, bản đồ công ty): veBanDo thoát khi LIVE.tram (van-phong/src/js/ban-do.js:60), khối #bd chỉ hiện khi không phải Bàn Việc (van-phong/src/js/ke-hoach.js:118)	B38-1b
+=Số liệu, dòng việc, trợ lý, hoạt động trực tiếp	chỉ trang điều hành (B38-2B, nút mở màn ở khối Số liệu của bản đồ, js/h2-dieu-hanh.js): chỉ chạy khi H2B (giao diện máy chủ mới, không phải Bàn Việc)	#262 (kê ở B38-3)
+=Máy chủ tự lập sau mỗi lượt đồng bộ	chỉ trang điều hành (B38-2B, nút mở màn ở khối Số liệu của bản đồ, js/h2-dieu-hanh.js): chỉ chạy khi H2B (giao diện máy chủ mới, không phải Bàn Việc)	#262 (kê ở B38-3)
+=Gửi email, chốt hợp đồng với 105 xã	chỉ trang điều hành (B38-2B, nút mở màn ở khối Số liệu của bản đồ, js/h2-dieu-hanh.js): chỉ chạy khi H2B (giao diện máy chủ mới, không phải Bàn Việc)	#262 (kê ở B38-3)

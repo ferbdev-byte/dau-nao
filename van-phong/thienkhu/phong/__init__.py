@@ -23,6 +23,7 @@ import re
 CAO, VUA, THAP = 'cao', 'vua', 'thap'
 MA_HOP_LE = re.compile(r'[a-z][a-z0-9\-]{1,23}$')
 MAU_HOP_LE = re.compile(r'#[0-9a-fA-F]{6}$')
+ICON_HOP_LE = re.compile(r'[a-z_]{1,16}$')
 # mã của những toà có sẵn trên trang: một phòng ban không được đội lốt chúng
 DANH_RIENG = frozenset(('me', 'brain', 'sync', 'backup', 'report', 'vault', 'cloud', 'kho', 'sys'))
 TOI_DA = 8          # trang chỉ có tám lô đất cho phòng ban
@@ -33,6 +34,7 @@ class Phong:
     ten = ''           # tên hiện trên trang
     vai_tro = ''       # một câu: phòng này lo việc gì
     mau = '#8899aa'    # màu toà nhà và chấm trong nhật ký
+    icon = ''          # biểu tượng trên trang: tên một biểu tượng có sẵn của trang (host-moi/ui.js, HM_IC); trống thì trang dùng chữ cái đầu
     noi = 'brain'      # cáp nối về đâu: 'brain' hoặc mã một toà có sẵn
     nhip = 300         # giây giữa hai lần hỏi thăm khi mọi thứ ổn
     co_san = False     # True: toà có sẵn trên trang (Đồng Bộ, Sao Lưu, Báo Cáo): đứng ở lô cố định, không nằm trong server.PHONG (xem may_chu/phong.co_san)
@@ -106,7 +108,7 @@ def mo_ta(p, tt, now, bao_loi=None):
             bao_loi()
         the, lenh = {'st': 'off', 'off': False, 'pill': 'Lỗi', 'text': 'Phòng ban này đang gặp lỗi',
                      'detail': 'Mã của phòng ban này gặp lỗi khi soạn thẻ. Các phòng khác không bị ảnh hưởng. Chi tiết nằm trong nhật ký lỗi của máy chủ.'}, []
-    return {'ma': p.ma, 'ten': str(p.ten)[:40], 'vai_tro': str(p.vai_tro)[:200], 'mau': p.mau if MAU_HOP_LE.match(str(p.mau)) else Phong.mau,
+    return {'ma': p.ma, 'ten': str(p.ten)[:40], 'vai_tro': str(p.vai_tro)[:200], 'mau': p.mau if MAU_HOP_LE.match(str(p.mau)) else Phong.mau, 'icon': p.icon if ICON_HOP_LE.fullmatch(str(p.icon)) else '',
             'noi': p.noi if MA_HOP_LE.match(str(p.noi)) else Phong.noi,
             'st': the['st'] if the['st'] in ('ready', 'wait', 'off') else 'off', 'off': bool(the['off']),
             'pill': str(the['pill'])[:24], 'text': str(the['text'])[:200], 'detail': str(the['detail'])[:900], 'lenh': lenh}
