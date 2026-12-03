@@ -1,7 +1,8 @@
 # -*- coding: utf-8 -*-
 """B24 (T015): ngôn ngữ thiết kế của giao diện mới Bàn Việc, quét tĩnh van-phong/src/ban-viec/.
 
-- Token màu ở kieu.css, bộ sáng (:root) và bộ tối (:root[data-nen="toi"]), đạt WCAG 2.2 AA (FR-046; research R-11). Cách tính tỉ lệ chép từ
+- Màu theo DNA chung (B24-DNA, lệnh 03/12/2026 04:46): token ở van-phong/src/css/dna.css (của B38, một nền tối), đạt WCAG 2.2 AA (FR-046).
+  kieu.css và man/*.css của Bàn Việc không có token hay mã màu riêng, chỉ đọc var(--dna-*). Cách tính tỉ lệ chép từ
   specs/028-b24-lam-lai-ui-tram/thiet-ke/bang-chung/tuong-phan.py.
 - Không confirm(, alert(, prompt( (FR-020 CHK003; R-10); không đọc location.search (R-14); không @font-face; chỉ Segoe UI và Consolas
   (FR-035); không chữ nào của chu-cam.txt (E11).
@@ -20,11 +21,13 @@ BAN_VIEC = os.path.join(GOC, 'van-phong', 'src', 'ban-viec')
 MAU = os.path.join(GOC, 'tests', 'mau-giao-dien')
 OSM = 'https://www.openstreetmap.org/copyright'
 PHONG_DUOC = {'Segoe UI', 'Consolas', 'sans-serif', 'monospace', 'inherit'}
-# (chữ, nền, mức cần) theo tên token; mức 3 cho viền ô nhập, vòng tiêu điểm, biểu tượng (WCAG 1.4.11), 4,5 cho chữ (1.4.3)
-CAP = [('chu', 'mat', 4.5), ('chu', 'nen', 4.5), ('chu-2', 'mat', 4.5), ('chu-2', 'nen', 4.5), ('chu-3', 'mat', 4.5), ('chu-3', 'nen', 4.5),
-       ('vien-o', 'mat', 3), ('chu-tren-chinh', 'chinh', 4.5), ('chu-tren-chinh', 'chinh-re', 4.5), ('lien-ket', 'mat', 4.5),
-       ('lien-ket', 'chinh-nhat', 4.5), ('chinh-vong', 'mat', 3), ('tot', 'tot-nen', 4.5), ('canh', 'canh-nen', 4.5), ('loi', 'loi-nen', 4.5),
-       ('loi', 'mat', 4.5), ('xong', 'xong-nen', 4.5), ('canh-dau', 'mat', 3), ('tot-dau', 'mat', 3)]
+DNA = os.path.join(GOC, 'van-phong', 'src', 'css', 'dna.css')
+# (chữ, nền, mức cần) theo tên token DNA; 4,5 cho chữ (1.4.3); 3 cho viền ô nhập, vòng tiêu điểm, biểu tượng (1.4.11).
+# --dna-mo chỉ là chữ trên --dna-nen; trên thẻ nó là viền ô nhập (3:1), chữ phụ trên thẻ dùng --dna-chu2.
+CAP = [('dna-chu', 'dna-nen', 4.5), ('dna-chu', 'dna-the', 4.5), ('dna-chu', 'dna-the2', 4.5), ('dna-chu', 'dna-nen2', 4.5),
+       ('dna-chu2', 'dna-nen', 4.5), ('dna-chu2', 'dna-the', 4.5), ('dna-chu2', 'dna-the2', 4.5), ('dna-chu2', 'dna-nen2', 4.5),
+       ('dna-mo', 'dna-nen', 4.5), ('dna-mo', 'dna-the', 3), ('dna-mo', 'dna-the2', 3), ('dna-nen', 'dna-chu', 4.5),
+       ('dna-ok', 'dna-the', 4.5), ('dna-cho', 'dna-the', 4.5), ('dna-loi', 'dna-the', 4.5)] +       [('dna-p%d' % i, b, 4.5) for i in range(1, 9) for b in ('dna-nen', 'dna-the')] + [('dna-nen', 'dna-p%d' % i, 4.5) for i in range(1, 9)]
 
 
 def setUpModule():
@@ -113,20 +116,64 @@ def khop_ten(chu, ten):
 
 class B24TuongPhan(unittest.TestCase):
 
-    def test_token_mau_dat_wcag_aa_ca_hai_nen(self):
-        can_thu_muc(self)
-        with open(os.path.join(BAN_VIEC, 'kieu.css'), encoding='utf-8') as f:
-            css = f.read()
+    def test_token_dna_dat_wcag_aa(self):
+        with open(DNA, encoding='utf-8') as f:
+            tk = token(f.read(), ':root')
+        self.assertTrue(tk, 'thiếu bộ token :root của dna.css')
         sai = []
-        for ten, chon in (('sáng', ':root'), ('tối', ':root[data-nen="toi"]')):
-            tk = token(css, chon)
-            self.assertTrue(tk, 'kieu.css thiếu bộ token nền %s (%s)' % (ten, chon))
-            for a, b, can in CAP:
-                if a not in tk or b not in tk:
-                    sai.append('nền %s thiếu --%s hay --%s' % (ten, a, b))
-                elif ti_le(tk[a], tk[b]) < can:
-                    sai.append('nền %s: --%s %s / --%s %s = %.2f:1, cần %.1f' % (ten, a, tk[a], b, tk[b], ti_le(tk[a], tk[b]), can))
+        for a, b, can in CAP:
+            if a not in tk or b not in tk:
+                sai.append('dna.css thiếu --%s hay --%s' % (a, b))
+            elif ti_le(tk[a], tk[b]) < can:
+                sai.append('--%s %s / --%s %s = %.2f:1, cần %.1f' % (a, tk[a], b, tk[b], ti_le(tk[a], tk[b]), can))
         self.assertEqual(sai, [])
+
+    def test_the_mo_cua_ban_do_dat_aa(self):
+        """Review B24-DNA PHẢI SỬA 4: thẻ nhóm mờ (li.mo, opacity) vẫn là liên kết đang dùng, chữ trên đó phải đạt 4,5:1.
+        Thẻ nền --dna-nen2 nằm trên khối .the nền --dna-the; mờ o thì chữ và nền thẻ trộn với nền khối."""
+        with open(DNA, encoding='utf-8') as f:
+            tk = token(f.read(), ':root')
+        with open(os.path.join(BAN_VIEC, 'man', 'ban-do.css'), encoding='utf-8') as f:
+            m = re.search(r'li\.mo \.bd-the\{opacity:([\d.]+)\}', f.read())
+        self.assertTrue(m, 'ban-do.css thiếu luật li.mo .bd-the{opacity:...}')
+        o = float(m.group(1))
+        tron = lambda a, b: '#' + ''.join('%02x' % round(o * int(a[i:i + 2], 16) + (1 - o) * int(b[i:i + 2], 16)) for i in (1, 3, 5))
+        nen = tron(tk['dna-nen2'], tk['dna-the'])
+        for c in ('dna-chu', 'dna-chu2'):
+            r = ti_le(tron(tk[c], tk['dna-the']), nen)
+            self.assertGreaterEqual(r, 4.5, 'thẻ mờ opacity %s: --%s trên thẻ còn %.2f:1' % (o, c, r))
+
+    def test_chu_chip_tat_va_ten_nhom_mo_dat_aa(self):
+        """Review delta D2: tên chip đang tắt của dải Đầu vào (nền --dna-the) và tên nhóm mờ vẽ trên canvas (nền nhãn: --dna-nen độ trong 0,85
+        trên khối --dna-the) phải đạt 4,5:1. Chữ trên canvas mờ a thì trộn với nền nhãn."""
+        with open(DNA, encoding='utf-8') as f:
+            tk = token(f.read(), ':root')
+        with open(os.path.join(BAN_VIEC, 'man', 'ban-do.css'), encoding='utf-8') as f:
+            m = re.search(r'\.bd-vao \.dna-chip\.tat\{color:var\(--([\w-]+)\)\}', f.read())
+        self.assertTrue(m, 'ban-do.css thiếu luật .bd-vao .dna-chip.tat{color:var(--dna-...)} (dna.css đặt --dna-mo, 4,35:1 trên --dna-the)')
+        r = ti_le(tk[m.group(1)], tk['dna-the'])
+        self.assertGreaterEqual(r, 4.5, 'chip tắt: --%s trên --dna-the còn %.2f:1' % (m.group(1), r))
+        with open(os.path.join(BAN_VIEC, 'man', 'ban-do.js'), encoding='utf-8') as f:
+            m = re.search(r'cx\.globalAlpha = \(1 - z\) \* \(mo \? ([\d.]+) : 1\);\s*cx\.fillStyle = dang \? g\.mau : M\.chu2;', f.read())
+        self.assertTrue(m, 'ban-do.js: không thấy chỗ vẽ tên nhóm mờ')
+        tron = lambda a, b, o: '#' + ''.join('%02x' % round(o * int(a[i:i + 2], 16) + (1 - o) * int(b[i:i + 2], 16)) for i in (1, 3, 5))
+        nen = tron(tk['dna-nen'], tk['dna-the'], 0.85)
+        o = float(m.group(1))
+        r = ti_le(tron(tk['dna-chu2'], nen, o), nen)
+        self.assertGreaterEqual(r, 4.5, 'tên nhóm mờ độ trong %s còn %.2f:1' % (o, r))
+
+    def test_kieu_ban_viec_chi_doc_token_dna(self):
+        """kieu.css và man/*.css: không token tự đặt mang màu, không mã màu #…, rgb(, hsl(; màu nào cũng là var(--dna-*) (B24-DNA).
+        Bóng và lớp phủ đen rgba(0,0,0,…) được phép: không phải màu của DNA."""
+        can_thu_muc(self)
+        sai = []
+        for tep, chu in cac_tep(('.css',)).items():
+            chu = re.sub(r'/\*.*?\*/', '', chu, flags=re.S)
+            sai += ['%s: token màu riêng --%s' % (tep, m) for m in re.findall(r'--([\w-]+)\s*:\s*(?:#|rgb|hsl)', chu)]
+            sai += ['%s: mã màu %s' % (tep, m) for m in re.findall(r'#[0-9A-Fa-f]{3,8}\b|\b(?:rgb|hsl)a?\((?!0,\s*0,\s*0,)[^)]*\)', chu)]
+            sai += ['%s: var(--%s) không phải token DNA' % (tep, m) for m in re.findall(r'var\(--(?!dna-)([\w-]+)', chu)
+                    if re.search(r'--' + re.escape(m) + r'\s*:\s*(?:#|rgb|hsl|var\(--dna-(?:nen|the|vien|chu|mo|ok|cho|loi|tat|p\d))', chu)]
+        self.assertEqual(sai, [], 'Bàn Việc chỉ đọc màu từ dna.css')
 
     def test_tu_kiem_cach_tinh_tuong_phan(self):
         self.assertAlmostEqual(ti_le('#1F1F1F', '#FFFFFF'), 16.48, places=1)
@@ -146,8 +193,8 @@ class B24TuongPhan(unittest.TestCase):
                     if p and p not in PHONG_DUOC and not p.startswith('var('):
                         sai.append('%s: phông %s' % (tep, p))
             for v in re.findall(r'(?<![\w-])font\s*:\s*([^;}]*)', chu):
-                if not re.search(r'(var\(--phong[\w-]*\)|inherit)\s*$', v.strip()):
-                    sai.append('%s: font: %s (họ phông phải là var(--phong…))' % (tep, v.strip()))
+                if not re.search(r'(var\(--(?:phong|dna-font|dna-mono)[\w-]*\)|inherit)\s*$', v.strip()):
+                    sai.append('%s: font: %s (họ phông phải là var(--dna-font), var(--dna-mono) hay var(--phong…))' % (tep, v.strip()))
         self.assertEqual(sai, [])
 
     def test_khong_chu_cam(self):
