@@ -14,6 +14,7 @@ class BanThu(Phong):
     ma = 'ban-thu'
     ten = 'Phát hành thử'
     vai_tro = 'Đưa bản Bàn Việc mới tới bàn thử trước, đủ 24 giờ ổn mới mở cho mọi bàn.'
+    icon = 'mui'
     nhip = 300
     noi = 'brain'
 

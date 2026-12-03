@@ -1,0 +1,18 @@
+/* màn Máy chủ (B38-3 nhóm D) */
+.m-may-chu{display:flex;flex-direction:column;gap:var(--dna-k3);max-width:1100px}
+.m-may-chu>.hm-mo{margin:0}
+.m-may-chu .mc-ds{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr));gap:var(--dna-k3);align-items:start}
+.m-may-chu .mc-the{min-width:0;border-left:3px solid var(--dna-tat)}
+.m-may-chu .mc-the>table{display:block;overflow-x:auto}
+.m-may-chu .mc-the.ok{border-left-color:var(--dna-ok)}
+.m-may-chu .mc-the.cho{border-left-color:var(--dna-cho)}
+.m-may-chu .mc-the.loi{border-left-color:var(--dna-loi)}
+.m-may-chu .mc-chu{display:flex;align-items:center;gap:8px;margin:0;font-size:14px;color:var(--dna-chu)}
+.m-may-chu .hm-mo{margin:0}
+.m-may-chu .mc-so{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.m-may-chu .mc-nut{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 0}
+.m-may-chu .dna-bang{width:100%;font-size:12.5px}
+.m-may-chu .dna-bang th{letter-spacing:.06em}
+.m-may-chu .mc-kq{margin:0;min-height:1.4em;font-size:13px;color:var(--dna-chu2)}
+.m-may-chu .mc-kq.loi{color:var(--dna-loi)}
+@media (max-width:520px){.m-may-chu .mc-so{grid-template-columns:1fr 1fr}}

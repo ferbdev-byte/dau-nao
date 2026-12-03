@@ -5,8 +5,8 @@ HM.api=(()=>{
   let S=null,since=0,lan=0,mat=false,hen=0;const ev=[],nghe=new Set();
   const bao=()=>nghe.forEach(f=>{try{f(S)}catch(e){HM.baoLoi(e,'màn đang mở')}});
   async function hoi(){
-    try{const r=await fetch('/api/state?since='+since,{cache:'no-store'});if(!r.ok)throw new Error('máy chủ trả mã '+r.status);
-      const s=await r.json(),dau=!S;
+    try{const mp=HM.moPhong&&HM.moPhong.bat,r=mp?null:await fetch('/api/state?since='+since,{cache:'no-store'});if(r&&!r.ok)throw new Error('máy chủ trả mã '+r.status);
+      const s=mp?HM.moPhong.trang(since):await r.json(),dau=!S;     /* bản mô phỏng (man/mo-phong.js): không hỏi máy chủ */
       (s.events||[]).forEach(e=>{if(e.id>since){since=e.id;ev.push(e)}});if(ev.length>300)ev.splice(0,ev.length-300);
       if(dau)since=Math.max(since,s.last_event||0);
       S=s;lan=0;mat=false;bao()}
@@ -21,7 +21,8 @@ HM.api=(()=>{
     nghe(f){nghe.add(f);if(S)try{f(S)}catch(e){HM.baoLoi(e,'màn đang mở')}return()=>nghe.delete(f)},   /* trả hàm bỏ nghe; gọi trong unmount */
     hoiNgay(){clearTimeout(hen);return hoi()},
     /* gửi lệnh: body như /api/act của máy chủ ({do:'...', ...}); trả {msg} hay {error}, không ném lỗi */
-    async lam(body){try{const r=await fetch('/api/act',{method:'POST',headers:{'Content-Type':'application/json','X-DauNao':'1'},body:JSON.stringify(body)});
+    async lam(body){if(HM.moPhong&&HM.moPhong.bat){const j=HM.moPhong.lam(body);A.hoiNgay();return j}
+      try{const r=await fetch('/api/act',{method:'POST',headers:{'Content-Type':'application/json','X-DauNao':'1'},body:JSON.stringify(body)});
         const j=await r.json().catch(()=>({error:'Máy chủ trả lời không đọc được (mã '+r.status+').'}));A.hoiNgay();return j}
       catch(e){return{error:'Không gọi được máy chủ.'}}}
   };

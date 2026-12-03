@@ -8,7 +8,7 @@
    dừng khi trang ẩn hay có màn khác phủ lên, không chạy khi bớt chuyển động, dưới 30 khung/giây trong 2 giây thì về ảnh tĩnh.
    Chỉ số thật từ /api/state; thiếu thì ghi chưa có. Bấm bất cứ khối nào là mở màn tương ứng (mã màn: host-moi/README.md). */
 const BD={goc:null,dh:null,bo:null,G:[],pos:[],N:0,ev:[],nk:0,chay:0,ve:0,doTu:0,khung:0,dung:false,
-  yeu:(navigator.hardwareConcurrency||4)<=2||/[?&]giam=1/.test(location.search),hat:[],chu:[],tieu:-1,luc:0,giu:-1,hang:-1,ds:[],zoom:-1,so:{},dem:[]};
+  yeu:(navigator.hardwareConcurrency||4)<=2||/[?&]giam=1/.test(location.search),hat:[],chu:[],tieu:-1,luc:0,giu:-1,hang:-1,ds:[],zoom:-1,so:{},dem:[],cham:0};
 const BD_W=660,BD_H=600,BD_CX=330,BD_CY=300,BD_R=196;
 const bdLop=st=>st==='ready'?'ok':st==='loi'?'loi':st==='wait'?'cho':'tat';
 const bdTenBan=(s,n)=>s.doi_may&&s.doi_may.nguoi&&n===s.doi_may.nguoi?'Trợ lý máy chủ':n;     /* thư mục của đội trợ lý máy chủ là tên kỹ thuật */
@@ -16,7 +16,7 @@ const bdBan=u=>(u.may_nay&&u.may_nay.van_de||[]).length?'loi':(u.agents||[]).som
 const bdNgau=(i,j)=>{const x=Math.sin(i*78.233+j*12.9898)*43758.5453;return x-Math.floor(x)};      /* số giả ngẫu nhiên cố định theo chỉ số: chùm tia không nhảy giữa các lần vẽ */
 /* nhóm trợ lý theo vai (vai do công ty soạn), trợ lý chưa có vai vào nhóm chung; mỗi nhóm kèm bàn, việc 7 ngày qua, kỹ năng */
 function bdNhom(s){
-  const ds=(s.vai||[]).map(v=>({ma:v.name,ten:v.ten||String(v.name).replace(/-/g,' '),mo_ta:v.desc||'',ky:v.skills||[],tl:[],ban:[],viec:[]})),theo={},now=s.now||Date.now()/1000;
+  const ds=(s.vai||[]).map(v=>({ma:v.name,ten:v.ten||String(v.name).replace(/-/g,' '),mo_ta:v.desc||'',ky:v.skills||[],tl:[],ban:[],viec:[]})),theo=Object.create(null),now=s.now||Date.now()/1000;
   ds.forEach(g=>{theo[g.ma]=g});
   const T=s.tasks||[];
   (s.staff||[]).forEach(u=>{const tt=bdBan(u);(u.agents||[]).forEach(a=>{const m=a.vai||'';
@@ -36,7 +36,7 @@ function bdSao(s,G){
   o+='<circle cx="'+BD_CX+'" cy="'+BD_CY+'" r="70" fill="url(#bd-tam)"/>';
   nut.forEach((g,i)=>{const a=-Math.PI/2+i*2*Math.PI/N,x=BD_CX+BD_R*Math.cos(a),y=BD_CY+BD_R*Math.sin(a),mau=g.kb?'var(--dna-chu2)':HM.mau(i);BD.pos.push([x,y]);
     const tia=g.tia||g.tl.map(t=>({k:'tl',tt:t.tt,ten:t.ban+' · '+t.ten})).concat(g.ban.map(b=>({k:'ban',ten:'Bàn '+bdTenBan(s,b)})),g.viec.map(t=>({k:'viec',ten:String(t.title||'')})),g.ky.map(k=>({k:'ky',ten:k})),g.tl.length?(s.skills||[]).filter(x=>g.ky.indexOf(x.name)<0).map(x=>({k:'chung',ten:'Kỹ năng chung: '+x.name})):[]);      /* kỹ năng chung: mọi trợ lý của nhóm dùng được */
-    const n=Math.min(30,tia.length),sp=n>1?Math.min(.21,2.1/n):0;
+    const n=Math.min(30,tia.length),sp=n>1?Math.min(.5,4.4/n):0;
     o+='<g class="bd-nut'+(g.tl.some(t=>t.viec)?' dong':'')+'" data-i="'+i+'" style="--mau:'+mau+'"><line class="bd-tia" x1="'+BD_CX+'" y1="'+BD_CY+'" x2="'+f(x)+'" y2="'+f(y)+'"/>'
       +'<g class="bd-chum" style="transform-origin:'+f(x)+'px '+f(y)+'px;animation-delay:'+(-i*2.3).toFixed(1)+'s">';
     for(let j=0;j<n;j++){const t=tia[j],b=a+(j-(n-1)/2)*sp,d=48+56*bdNgau(i,j),px=x+d*Math.cos(b),py=y+d*Math.sin(b);
@@ -49,14 +49,14 @@ function bdSao(s,G){
 /* thẻ nhóm: tên nhóm đặt ngoài thẻ, phía đồ thị, mũi tên màu nối từ thẻ ra tên (như clip) */
 function bdThe(s,g,i,kb){
   const ml=s.muc_luc||{},dang=g.tl.filter(t=>t.viec);
-  const ds=kb?Object.entries(ml.muc||{}).sort((a,b)=>b[1]-a[1]).slice(0,4).map(x=>'<span>'+HM.icon('tep')+HM.esc(x[0])+'<em>'+x[1]+' tệp</em></span>').join('')||'<span class="hm-mo">Mục lục chưa có tài liệu</span>'
+  const ds=kb?Object.entries(ml.muc||{}).sort((a,b)=>b[1]-a[1]).slice(0,4).map(x=>'<span>'+HM.icon('tep')+HM.esc(x[0])+'<em>'+HM.esc(HM.so(x[1]))+' tệp</em></span>').join('')||'<span class="hm-mo">Mục lục chưa có tài liệu</span>'
     :g.tl.length?g.tl.slice(0,4).map(t=>'<span><i class="dna-cham '+bdLop(t.tt)+'" aria-hidden="true"></i>'+HM.esc(t.ban)+' · '+HM.esc(HM.ngan(t.viec||t.cho||'chờ việc',38))+'</span>').join(''):'<span class="hm-mo">Chưa bàn nào có trợ lý giữ vai này</span>';
   const phai=kb?'mọi trợ lý cùng đọc':g.tl.length+' trợ lý',duoi=kb?HM.so(ml.tong)+' tài liệu · '+(s.vai||[]).length+' vai · '+(s.skills||[]).length+' kỹ năng chung'
     :(g.ky.length?g.ky.length+' kỹ năng':'Chưa có kỹ năng')+(g.ban.length?' · '+g.ban.length+' bàn':'')+(g.viec.length?' · '+g.viec.length+' việc 7 ngày':'')+(dang.length?' · '+dang.length+' đang làm':'');
   return'<li style="--mau:'+(kb?'var(--dna-chu2)':HM.mau(i))+'"><button type="button" class="dna-the bam bd-pb" data-i="'+i+'" data-khoa="g-'+HM.esc(g.ma)+'" data-bd-mo="'+(kb?'tai-lieu':'phong-ban')+'"'+(kb?'':' data-bd-tham="'+HM.esc(g.ma)+'"')+'>'
     +'<span class="bd-pb-dau"><i class="dna-cham" aria-hidden="true"></i><span class="dna-nhan">'+HM.esc(g.ten)+'</span><em>'+HM.esc(phai)+'</em></span>'
     +(g.mo_ta?'<span class="bd-pb-mo">'+HM.esc(HM.ngan(g.mo_ta,64))+'</span>':'')+'<span class="bd-pb-ds">'+ds+'</span><span class="bd-pb-mo">'+HM.esc(duoi)+'</span></button>'
-    +'<span class="bd-ten" aria-hidden="true"><i></i>'+HM.esc(String(g.ten).toUpperCase())+'</span></li>';
+    +'<span class="bd-ten" aria-hidden="true"><i></i><b>'+HM.esc(String(g.ten).toUpperCase())+'</b></span></li>';
 }
 /* ---------- vẽ cả màn từ một trạng thái ---------- */
 function bdVeTrang(s){
@@ -67,12 +67,14 @@ function bdVeTrang(s){
   const staff=s.staff||[],banTruc=staff.filter(u=>bdBan(u)==='ready').length,sy=(s.sync||{}).devices||[],sOn=sy.filter(d=>d.connected).length;
   /* đầu vào: máy chủ (thay ô Máy chủ ở thanh bên cũ), Bàn Việc, Claude, rồi mọi toà và phòng máy chủ khai, màu và chữ đầu do phòng tự khai */
   const ph=(s.tu_phat_hanh||{}).luot||{},pb=ph.dang||(s.tai_ban_viec&&s.tai_ban_viec.phien_ban)||0;
-  const vao=[HM.ui.chip({ten:'Máy chủ',phu:'chạy '+HM.dai(now-(s.started||now))+' · đồng bộ '+sOn+'/'+sy.length+' máy',tt:HM.api.mat()?'loi':'ready',icon:'may',khoa:'v-may',du:{'bd-mo':'tong-quan'}}),
-    HM.ui.chip({ten:'Bàn Việc',phu:banTruc+'/'+staff.length+' bàn trực'+(pb?' · bản '+HM.so(pb):''),tt:banTruc?'ready':'wait',icon:'ban',khoa:'v-ban',du:{'bd-mo':'ban-lam-viec'}}),
+  const vao=[HM.ui.chip({ten:'Máy chủ',phu:'chạy '+HM.dai(now-(s.started||now))+' · đồng bộ '+sOn+'/'+sy.length+' máy',tt:HM.api.mat()?'loi':'ready',icon:'may',dang:!HM.api.mat(),khoa:'v-may',du:{'bd-mo':'may-chu'}}),
+    HM.ui.chip({ten:'Bàn Việc',phu:banTruc+'/'+staff.length+' bàn trực'+(pb?' · bản '+HM.so(pb):''),tt:banTruc?'ready':'wait',icon:'ban',dang:banTruc>0,khoa:'v-ban',du:{'bd-mo':'ban-lam-viec'}}),
     HM.ui.chip({ten:'Claude',phu:!b.cli?'chưa cài':g.tran?HM.so(g.so)+'/'+HM.so(g.tran)+' lượt hôm nay':b.busy?'đang trả lời':'chờ lệnh',tt:!b.cli?'off':g.tran&&g.so>=g.tran?'loi':'ready',icon:'claude',dang:!!(b.busy||b.active),khoa:'v-claude',du:{'bd-mo':'quan-ly'}})]
     .concat((s.toa||[]).concat(s.phong||[]).filter(d=>d&&/^[a-z][a-z0-9-]{1,23}$/.test(d.ma)&&d.ten).map(d=>{const mau=/^#[0-9a-f]{6}$/i.test(d.mau||'')?d.mau:'';
-      return HM.ui.chip({ten:d.ten,phu:d.pill||d.text||'',tt:d.st||'',mau,dang:vuaCo(d.ma),khoa:'v-'+d.ma,du:{'bd-mo':'phong-ban','bd-tham':d.ma}}).replace('<i class="dna-cham','<b class="bd-chu-dau" aria-hidden="true">'+HM.esc(String(d.ten).charAt(0))+'</b><i class="dna-cham')}));
+      const c=HM.ui.chip({ten:d.ten,phu:d.pill||d.text||'',tt:d.st||'',icon:d.icon||'',mau,dang:vuaCo(d.ma)||d.st==='ready'&&!d.off,khoa:'v-'+d.ma,du:{'bd-mo':'phong-ban','bd-tham':d.ma}});      /* sáng viền: phòng đang chạy hay vừa có sự kiện */
+      return d.icon?c:c.replace('<i class="dna-cham','<b class="bd-chu-dau" aria-hidden="true">'+HM.esc(String(d.ten).charAt(0))+'</b><i class="dna-cham')}));      /* phòng chưa khai biểu tượng: chữ cái đầu */
   HM.dat('bd-vao',vao.map(x=>'<li>'+x+'</li>').join(''));
+  goc.firstElementChild.style.setProperty('--bd-vao-h',goc.querySelector('.bd-vao').offsetHeight+'px');      /* đồ thị lấp phần còn lại của màn đầu dù dải đầu vào mấy hàng */
   /* đồ thị và thẻ */
   const G=bdNhom(s);BD.G=G;
   HM.dat('bd-sao',bdSao(s,G));
@@ -122,7 +124,7 @@ function bdVeTin(s){const t=bdTin(s),muc=(ten,n,ds,rong)=>'<section><h4>'+HM.esc
     +muc('Sự cố đang mở',t.loi,t.loiDs.slice(0,6).map(w=>HM.esc(w.text)),'Không có sự cố mức cao.')+'</div>'}
 /* ---------- chuyển động ---------- */
 for(let i=0;i<820;i++){const u=Math.random();BD.hat.push({r:Math.sqrt(-2*Math.log(1-u*.997))*72,a:Math.random()*6.283,v:(Math.random()-.5)*.05+.012,
-  s:.5+Math.random()*1.3,o:.2+Math.random()*.65,n:.5+Math.random()*2,f:Math.random()*6.283,m:['#fff4e6','#ffd9a8','#ff9f43','#ffb86b','#ffffff'][i%5]})}
+  s:.8+Math.random()*1.8,o:.35+Math.random()*.6,n:.5+Math.random()*2,f:Math.random()*6.283,m:['#fff4e6','#ffd9a8','#ff9f43','#ffb86b','#ffffff'][i%5]})}
 function bdKhung(w,h){const k=Math.min(w/BD_W,h/BD_H);return{k,ox:(w-BD_W*k)/2,oy:(h-BD_H*k)/2}}      /* SVG vẽ kiểu "vừa khung": tỉ lệ và lề để canvas khớp toạ độ */
 function bdVeHat(t){const c=BD.goc&&BD.goc.querySelector('#bd-hat');if(!c)return;const w=c.clientWidth,h=c.clientHeight;if(!w||!h)return;
   const dp=Math.min(2,window.devicePixelRatio||1);if(c.width!==Math.round(w*dp)||c.height!==Math.round(h*dp)){c.width=Math.round(w*dp);c.height=Math.round(h*dp)}
@@ -148,7 +150,7 @@ function bdVong(t){BD.chay=0;const goc=BD.goc;
   if(!goc.dataset.daChay)goc.dataset.daChay='1';      /* dấu cho bài kiểm: vòng đã chạy ít nhất một khung */
   if(t-BD.ve>=33){BD.ve=t;bdVeHat(t)}bdTieu(t);bdDem(t);      /* đám hạt trôi chậm: 30 lần mỗi giây là đủ */
   if(!BD.doTu){BD.doTu=t;BD.khung=0}else if(t-BD.doTu>=2000){      /* đo khung hình từng 2 giây: dưới 30 thì hạ về ảnh tĩnh */
-    if(BD.khung*1000/(t-BD.doTu)<30){BD.yeu=true;bdXongDem();goc.classList.add('nhe');bdTrangThai('nhe');HM.baoLoi('máy vẽ dưới 30 khung/giây nên tắt chuyển động','Bản đồ công ty');return}
+    if(BD.khung*1000/(t-BD.doTu)>=30)BD.cham=0;else if(++BD.cham>=2){BD.yeu=true;bdXongDem();goc.classList.add('nhe');bdTrangThai('nhe');HM.baoLoi('máy vẽ dưới 30 khung/giây nên tắt chuyển động','Bản đồ công ty');return}
     BD.doTu=t;BD.khung=0}
   BD.khung++;BD.chay=requestAnimationFrame(bdVong)}
 function bdChay(){const goc=BD.goc;if(BD.chay||!goc)return;goc.classList.toggle('nhe',BD.yeu);
