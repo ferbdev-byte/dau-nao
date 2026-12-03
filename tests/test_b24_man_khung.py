@@ -9,7 +9,7 @@ Lớp B24ManKhung mở thêm MỘT trình duyệt trên trang thật, KHÔNG mó
 org của bản chung (cong_khai), văn phòng trống thì không tên nào (FR-035; R-02; analyze-3 E32); trang không chờ 3D (FR-012); tiêu đề (FR-036).
 
 Hợp đồng trang dùng ở đây (van-phong/src/ban-viec): window.BV với ui.tai() (hỏi /api/state một lần), ui.ve(s) (vẽ một trạng thái), ui.lanVe,
-ui.chuKy, bao(chu, loi), hop({tieu, loi}) → Promise đúng/sai, post(đường, thân), canh.p8(dãy, hz), canh.p8Moi(hz), canh.phanMem(tên),
+ui.chuKy, bao(chu, loi), hop({tieu, loi}) → Promise đúng/sai, post(đường, thân), canh.p8(dãy, hz), canh.p8Moi(hz), canh.p8Lai(), canh.phanMem(tên),
 canh.tt(); các chỗ [data-o="…"] của khung; [data-o3d="tu"] là ô cảnh tủ, svg.du-phong là hình tĩnh.
 """
 import re

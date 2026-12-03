@@ -1,4 +1,4 @@
-# goc 66c6eeb0223c0eddc0b9c8d76238a3063745b0d0
+# goc 19a037d5b346e6029b627d14bb682d285934f0bf
 id	loai	man	pr	fr	ca	can_cu
 W-001	man-moi	M25	B24-7	FR-005,FR-006,FR-016	(tasks)	-
 W-002	a	-	B24-7	FR-005,FR-006	-	đường về giao diện cũ (phiếu BỔ SUNG mục 3); gỡ ở B24-7
@@ -13,8 +13,8 @@ W-010	man-moi	M01	B24-1b	FR-033	test_W_010_W_203_W_204_hoi_lai	-
 W-011	man-moi	M04	B24-2	-	test_W_009_W_011_co_ban_moi	-
 W-012	man-moi	M13	B24-4	FR-033	test_W_012_api_tt	-
 W-013	man-moi	M09	B24-3	-	test_W_013_W_103_W_111_W_240_W_242_tim_kho	-
-W-014	man-moi	M17	B24-5	FR-029	(tasks)	-
-W-015	man-moi	M18	B24-5	-	(tasks)	-
+W-014	man-moi	M17	B24-5	FR-029	test_W_014_W_252_W_255_so_sach	-
+W-015	man-moi	M18	B24-5	-	test_W_015_W_244_W_247_chia_se	-
 W-016	e	-	-	-	-	trên Bàn Việc chỉ trả lời việc này chỉ làm được trên máy chủ (`tram/giao_dien.py:508-509`); `/api` giữ nguyên (FR-002)
 W-017	man-moi	M23	B24-1b	-	test_W_017_W_018_loi_may_chu_len_dong_bao	-
 W-018	man-moi	M23	B24-1b	-	test_W_017_W_018_loi_may_chu_len_dong_bao	-
@@ -198,7 +198,7 @@ W-195	man-moi	M01	B24-1b	-	test_W_194_W_198_thanh_ben_ban_ke_toan	-
 W-196	man-moi	M01	B24-1b	-	test_W_194_W_198_thanh_ben_ban_ke_toan	-
 W-197	man-moi	M01	B24-1b	FR-029	test_W_194_W_198_thanh_ben_ban_ke_toan	-
 W-198	man-moi	M01	B24-1b	-	test_W_194_W_198_thanh_ben_ban_ke_toan	-
-W-199	man-moi	M21	B24-5	-	(tasks)	-
+W-199	man-moi	M21	B24-5	-	test_W_199_W_233_W_321_vp_chung	-
 W-200	man-moi	M01	B24-1b	-	test_W_200_phim_mui_ten	-
 W-201	man-moi	M23	B24-1b	-	test_W_201_W_202_bao_loi_khong_chu_ky_thuat	-
 W-202	man-moi	M23	B24-1b	FR-022	test_W_201_W_202_bao_loi_khong_chu_ky_thuat	-
@@ -232,7 +232,7 @@ W-229	man-moi	M06	B24-3	-	test_W_049_W_050_W_229_W_230_chao	-
 W-230	man-moi	M06	B24-3	-	test_W_049_W_050_W_229_W_230_chao	-
 W-231	man-moi	M14	B24-4	FR-022,FR-023	test_W_028_W_163_W_172_W_231_tro_ly	-
 W-232	man-moi	M06	B24-3	-	test_W_232_ba_con_so	-
-W-233	man-moi	M21	B24-5	-	(tasks)	-
+W-233	man-moi	M21	B24-5	-	test_W_199_W_233_W_321_vp_chung	-
 W-234	man-moi	M06	B24-3	-	test_W_234_ba_viec	-
 W-235	man-moi	M10	B24-3	-	test_W_116_W_120_W_235_W_239_tha_file	-
 W-236	man-moi	M10	B24-3	-	test_W_116_W_120_W_235_W_239_tha_file	-
@@ -243,39 +243,39 @@ W-240	man-moi	M09	B24-3	-	test_W_013_W_103_W_111_W_240_W_242_tim_kho	-
 W-241	man-moi	M09	B24-3	-	test_W_013_W_103_W_111_W_240_W_242_tim_kho	-
 W-242	man-moi	M09	B24-3	FR-022	test_W_013_W_103_W_111_W_240_W_242_tim_kho	-
 W-243	man-moi	M09	B24-3	FR-022	test_W_112_W_115_W_243_tai_lieu_da_lay	-
-W-244	man-moi	M18	B24-5	-	(tasks)	-
-W-245	man-moi	M18	B24-5	-	(tasks)	-
-W-246	man-moi	M18	B24-5	-	(tasks)	-
-W-247	man-moi	M18	B24-5	-	(tasks)	-
+W-244	man-moi	M18	B24-5	-	test_W_015_W_244_W_247_chia_se	-
+W-245	man-moi	M18	B24-5	-	test_W_015_W_244_W_247_chia_se	-
+W-246	man-moi	M18	B24-5	-	test_W_015_W_244_W_247_chia_se	-
+W-247	man-moi	M18	B24-5	-	test_W_015_W_244_W_247_chia_se	-
 W-248	man-moi	M11	B24-3	FR-004	test_W_131_W_138_W_248_W_251_lay_lai	-
 W-249	man-moi	M11	B24-3	-	test_W_131_W_138_W_248_W_251_lay_lai	-
 W-250	man-moi	M11	B24-3	FR-004	test_W_131_W_138_W_248_W_251_lay_lai	-
 W-251	man-moi	M11	B24-3	-	test_W_131_W_138_W_248_W_251_lay_lai	-
-W-252	man-moi	M17	B24-5	FR-004	(tasks)	-
-W-253	man-moi	M17	B24-5	-	(tasks)	-
-W-254	man-moi	M17	B24-5	-	(tasks)	-
-W-255	man-moi	M17	B24-5	FR-022	(tasks)	-
-W-256	man-moi	M17	B24-5	FR-029	(tasks)	-
-W-257	man-moi	M17	B24-5	FR-029	(tasks)	-
-W-258	man-moi	M17	B24-5	FR-029	(tasks)	-
-W-259	man-moi	M17	B24-5	FR-029	(tasks)	-
-W-260	man-moi	M17	B24-5	FR-029	(tasks)	-
-W-261	man-moi	M17	B24-5	FR-029	(tasks)	-
-W-262	man-moi	M17	B24-5	FR-029	(tasks)	-
-W-263	man-moi	M17	B24-5	FR-029	(tasks)	-
-W-264	man-moi	M17	B24-5	-	(tasks)	-
-W-265	man-moi	M19	B24-5	-	(tasks)	-
-W-266	man-moi	M19	B24-5	FR-023,FR-024	(tasks)	-
-W-267	man-moi	M19	B24-5	FR-024	(tasks)	-
-W-268	man-moi	M19	B24-5	FR-022	(tasks)	-
-W-269	man-moi	M20	B24-5	-	(tasks)	-
-W-270	man-moi	M20	B24-5	-	(tasks)	-
-W-271	man-moi	M20	B24-5	FR-015	(tasks)	-
-W-272	man-moi	M20	B24-5	-	(tasks)	-
-W-273	man-moi	M20	B24-5	-	(tasks)	-
-W-274	man-moi	M20	B24-5	-	(tasks)	-
-W-275	man-moi	M20	B24-5	-	(tasks)	-
-W-276	man-moi	M20	B24-5	-	(tasks)	-
+W-252	man-moi	M17	B24-5	FR-004	test_W_014_W_252_W_255_so_sach	-
+W-253	man-moi	M17	B24-5	-	test_W_014_W_252_W_255_so_sach	-
+W-254	man-moi	M17	B24-5	-	test_W_014_W_252_W_255_so_sach	-
+W-255	man-moi	M17	B24-5	FR-022	test_W_014_W_252_W_255_so_sach	-
+W-256	man-moi	M17	B24-5	FR-029	test_W_256_W_261_giai_trinh	-
+W-257	man-moi	M17	B24-5	FR-029	test_W_256_W_261_giai_trinh	-
+W-258	man-moi	M17	B24-5	FR-029	test_W_256_W_261_giai_trinh	-
+W-259	man-moi	M17	B24-5	FR-029	test_W_256_W_261_giai_trinh	-
+W-260	man-moi	M17	B24-5	FR-029	test_W_256_W_261_giai_trinh	-
+W-261	man-moi	M17	B24-5	FR-029	test_W_256_W_261_giai_trinh	-
+W-262	man-moi	M17	B24-5	FR-029	test_W_262_W_264_quy_trinh	-
+W-263	man-moi	M17	B24-5	FR-029	test_W_262_W_264_quy_trinh	-
+W-264	man-moi	M17	B24-5	-	test_W_262_W_264_quy_trinh	-
+W-265	man-moi	M19	B24-5	-	test_W_265_W_268_viec_giao	-
+W-266	man-moi	M19	B24-5	FR-023,FR-024	test_W_265_W_268_viec_giao	-
+W-267	man-moi	M19	B24-5	FR-024	test_W_265_W_268_viec_giao	-
+W-268	man-moi	M19	B24-5	FR-022	test_W_265_W_268_viec_giao	-
+W-269	man-moi	M20	B24-5	-	test_W_269_W_272_an_giang	-
+W-270	man-moi	M20	B24-5	-	test_W_269_W_272_an_giang	-
+W-271	man-moi	M20	B24-5	FR-015	test_W_269_W_272_an_giang	-
+W-272	man-moi	M20	B24-5	-	test_W_269_W_272_an_giang	-
+W-273	man-moi	M20	B24-5	-	test_W_273_W_276_xa	-
+W-274	man-moi	M20	B24-5	-	test_W_273_W_276_xa	-
+W-275	man-moi	M20	B24-5	-	test_W_273_W_276_xa	-
+W-276	man-moi	M20	B24-5	-	test_W_273_W_276_xa	-
 W-277	man-moi	M13	B24-4	FR-022	test_W_139_W_143_W_277_W_280_W_336_dau_may_nay	-
 W-278	man-moi	M13	B24-4	FR-004,FR-022,FR-023	test_W_139_W_143_W_277_W_280_W_336_dau_may_nay	-
 W-279	man-moi	M13	B24-4	FR-004,FR-022	test_W_139_W_143_W_277_W_280_W_336_dau_may_nay	-
@@ -314,13 +314,13 @@ W-311	man-moi	M13	B24-4	FR-029	test_W_152_W_311_co_gi_moi	-
 W-312	man-moi	M16	B24-4	-	test_W_297_W_310_W_312_gap_chuyen	-
 W-313	man-moi	M13	B24-4	FR-025	test_W_160_W_162_W_313_W_314_dang_xuat_thoat	-
 W-314	man-moi	M13	B24-4	FR-020,FR-022,FR-025	test_W_160_W_162_W_313_W_314_dang_xuat_thoat	-
-W-315	man-moi	M21	B24-5	FR-011,FR-013	(tasks)	-
-W-316	man-moi	M21	B24-5	FR-013	(tasks)	-
-W-317	man-moi	M21	B24-5	FR-013	(tasks)	-
-W-318	man-moi	M21	B24-5	FR-013,FR-046	(tasks)	-
-W-319	man-moi	M21	B24-5	FR-013	(tasks)	-
-W-320	man-moi	M21	B24-5	-	(tasks)	-
-W-321	man-moi	M21	B24-5	-	(tasks)	-
+W-315	man-moi	M21	B24-5	FR-011,FR-013	test_W_315_W_317_W_320_vp_chon	-
+W-316	man-moi	M21	B24-5	FR-013	test_W_316_vp_toan_man	-
+W-317	man-moi	M21	B24-5	FR-013	test_W_315_W_317_W_320_vp_chon	-
+W-318	man-moi	M21	B24-5	FR-013,FR-046	test_W_318_vp_enter	-
+W-319	man-moi	M21	B24-5	FR-013	test_W_319_vp_tu_tat	-
+W-320	man-moi	M21	B24-5	-	test_W_315_W_317_W_320_vp_chon	-
+W-321	man-moi	M21	B24-5	-	test_W_199_W_233_W_321_vp_chung	-
 W-322	a	-	B24-7	FR-005,FR-006	-	đường về giao diện cũ (phiếu BỔ SUNG mục 3); gỡ ở B24-7
 W-323	a	-	B24-7	FR-005,FR-006	-	đường về giao diện cũ (phiếu BỔ SUNG mục 3); gỡ ở B24-7
 W-324	e	-	-	-	-	`thu-3d.html` không có trong `TEP` (`tram/giao_dien.py:49-53`), Bàn Việc không phục vụ
@@ -330,7 +330,7 @@ W-327	man-moi	M31	B24-6	-	test_W_327_H_048_H_049_H_050_thong_bao	-
 W-328	man-moi	M01	B24-1b	FR-022	test_W_328_W_330_chu_trang_may_chu_va_chuong	-
 W-329	man-moi	M01	B24-1b	FR-022	test_W_328_W_330_chu_trang_may_chu_va_chuong	-
 W-330	c	M01	B24-1b	FR-026	test_W_328_W_330_chu_trang_may_chu_va_chuong	FR-026 (chuông không chấm đỏ khi không có lời nhắc)
-W-331	man-moi	M21	B24-5	FR-013	(tasks)	-
+W-331	man-moi	M21	B24-5	FR-013	test_W_331_vp_theo_doi	-
 W-332	e	-	-	-	-	nút "Đưa thành kỹ năng chung" / "Cập nhật bản chung" ở ô chi tiết bàn của mình. Trên Bàn Việc bấm chỉ nhận lời "Việc này chỉ làm được trên máy chủ. Bàn Việc chỉ xem được văn phòng." (`tram/giao_dien.py:508-509`, như W-016); kỹ năng chung chỉ do chủ đưa vào từ trang máy chủ (CLAUDE.md, mục `_ky-nang`)
 H-001	man-moi	M27	B24-6	FR-020	test_H_001_H_002_H_004_H_005_H_006_H_007_H_009_tep_cai	-
 H-002	man-moi	M27	B24-6	FR-020	test_H_001_H_002_H_004_H_005_H_006_H_007_H_009_tep_cai	-
@@ -451,10 +451,10 @@ H-100	man-moi	M13	B24-4	-	test_W_153_W_155_W_293_W_296_W_340_W_343_W_348_H_080_H
 W-343	man-moi	M13	B24-4	-	test_W_153_W_155_W_293_W_296_W_340_W_343_W_348_H_080_H_100_nhat_ky_gop_y	-
 W-344	man-moi	M04	B24-2	-	test_W_342_W_344_W_345_W_349_W_351_co_gi_moi	-
 W-345	man-moi	M04	B24-2	-	test_W_342_W_344_W_345_W_349_W_351_co_gi_moi	-
-W-346	man-moi	M35	B24-5	-	(tasks)	-
+W-346	man-moi	M35	B24-5	-	test_W_346_duyet_tai_lieu	-
 W-347	man-moi	M07	B24-3	-	test_W_347_ket_qua_duyet	-
 W-348	man-moi	M13	B24-4	-	test_W_153_W_155_W_293_W_296_W_340_W_343_W_348_H_080_H_100_nhat_ky_gop_y	-
 W-349	man-moi	M04	B24-3	-	test_W_342_W_344_W_345_W_349_W_351_co_gi_moi	-
-W-350	man-moi	M02	B24-5	-	(tasks)	-
+W-350	man-moi	M02	B24-5	-	test_W_350_tu_dang_ky	-
 W-351	man-moi	M04	B24-4	-	test_W_342_W_344_W_345_W_349_W_351_co_gi_moi	-
 H-101	man-moi	M30	B24-6	-	test_H_026_H_027_H_028_H_029_H_097_H_101_noi_may	-

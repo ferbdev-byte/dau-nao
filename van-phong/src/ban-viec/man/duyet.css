@@ -1,0 +1,13 @@
+/* ---------- Duyệt tài liệu M35 ---------- */
+.dv{padding:var(--k2) 0;border-top:1px solid var(--dna-vien)}
+.dv:first-of-type{border-top:0}
+.dv summary{cursor:pointer;overflow-wrap:anywhere}
+.dv h3{font-size:14px;font-weight:600;margin:var(--k3) 0 var(--k1)}
+.dv-chu{margin:0;padding:var(--k2) var(--k3);border-radius:var(--bo);background:var(--dna-nen2);font-family:var(--dna-mono);font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere;max-height:240px;overflow:auto}
+.dv-them{color:var(--dna-ok)}.dv-bot{color:var(--dna-loi)}
+.dv-hang{gap:var(--k2);flex-wrap:wrap;margin-top:var(--k3)}
+.dv-ly{flex:1 1 200px;min-width:0}
+.sl-loc{gap:var(--k2);flex-wrap:wrap;margin-bottom:var(--k3)}
+.dv-ul{padding:0;list-style:none}
+.dv-ul li{padding:6px 0;border-top:1px solid var(--dna-vien);overflow-wrap:anywhere}
+.dv-ul li:first-child{border-top:0}
