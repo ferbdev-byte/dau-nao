@@ -474,7 +474,7 @@ def test_W_164_W_165_tro_ly_khong_che(t):
 # ---------------- M15 bảng chuông ----------------
 def test_W_025_W_173_chuong(t):
     try:
-        mau(t, "HO.nhac=[];t.ho_so=HO")
+        mau(t, "t.ho_so=Object.assign({},HO,{nhac:[],ho:[],ke:[]});t.viec={}")   # review UX N2: "không có việc" chỉ khi Cần bạn làm cũng trống
         t.man('hom-nay')
         kiem(not hien(t, '[data-o="so-nhac"]'), 'FR-026: không lời nhắc thì không chấm đỏ')
         t.tinh("document.querySelector('[data-o=\"chuong\"]').click()")

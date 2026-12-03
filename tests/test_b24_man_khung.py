@@ -505,7 +505,8 @@ def test_W_328_W_330_chu_trang_may_chu_va_chuong(t):
     # giữ lời hỏi /api/state (5 giây) suốt ca: lời hỏi rơi vào giữa hai lệnh là đè màn vừa vẽ bằng BV.ui.ve (như giu() ở test_b24_man_vao_may.py)
     t.tinh("window.__fg328=window.fetch;window.fetch=function(u,o){return String(u).split('?')[0]==='/api/state'?new Promise(function(){}):window.__fg328(u,o)};0")
     try:
-        t.tinh("(function(){var s=JSON.parse(JSON.stringify(BV.ui.s));s.tram.ho_so=Object.assign({},s.tram.ho_so,{nhac:[]});BV.ui.ve(s)})()")
+        # review UX N2: chuông và chip Cần bạn làm cùng một số, nên "không có việc" chỉ khi Cần bạn làm cũng trống (không hồ sơ, kệ, việc được giao)
+        t.tinh("(function(){var s=JSON.parse(JSON.stringify(BV.ui.s));s.tram.ho_so=Object.assign({},s.tram.ho_so,{nhac:[],ho:[],ke:[]});s.tram.viec={};BV.ui.ve(s)})()")
         kiem(not hien(t, '[data-o="chuong"] [data-o="so-nhac"]'), 'W-330: không lời nhắc mà chuông có chấm số')
         t.tinh("document.querySelector('[data-o=\"chuong\"]').click()")
         cho(t)
