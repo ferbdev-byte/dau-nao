@@ -115,7 +115,7 @@ function dungThe(ben,dau){
   window.addEventListener('resize',()=>ve(false));if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>ve(false));
   ve(false);return t=>{if($(t)&&!$(t).hidden&&dang!==t){dang=t;ve(true)}};
 }
-if(!(live&&LIVE.tram)){const bd=HOST_MOI&&live&&!LIVE.cong_khai;$('bd').hidden=!bd;window.moThe=dungThe($('ben'),bd?'bd':'tq')}   /* cờ B38 bật: máy chủ trực tiếp mở Bản đồ công ty trước; bản mô phỏng không có bản đồ (chỉ số thật) */   /* Bàn Việc có danh sách trang riêng (cb); trang Sơ đồ chuyển sang đó */
+if(!(live&&LIVE.tram))window.moThe=dungThe($('ben'),'tq');   /* Bàn Việc có danh sách trang riêng (cb); trang Sơ đồ chuyển sang đó */
 new MutationObserver(()=>{const n=$('watch').querySelectorAll(':scope>li.cao,:scope>li.vua').length;$('the-n').textContent=n?String(n):''}).observe($('watch'),{childList:true});
 /* bảng và biểu đồ trong kết quả: máy chủ đã kiểm dữ liệu, trang chỉ dựng từ dữ liệu, không nhận mã nào từ trợ lý */
 const hienMo=new Set(),boKhoi=s=>String(s||'').replace(/```[ \t]*(bang|bieu-do|bảng|biểu đồ)[\s\S]*?```/gi,' ');
