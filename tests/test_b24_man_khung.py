@@ -523,7 +523,10 @@ class B24ManKhung(unittest.TestCase):
         self.assertTrue(td.tinh("BV.canh.phanMem('Microsoft Basic Render Driver')"))
         self.assertFalse(td.tinh("BV.canh.phanMem('ANGLE (Intel, Intel(R) UHD Graphics 620 Direct3D11 vs_5_0 ps_5_0, D3D11)')"))
         if tt['gpu'] and td.tinh("BV.canh.phanMem(%s)" % json.dumps(tt['gpu'])) or tt['tat'] in ('phan-mem', 'khong-webgl'):
-            self.assertEqual(td.tinh("document.querySelectorAll('canvas').length"), 0, 'bộ vẽ phần mềm mà vẫn có canvas: %r' % tt)
+            # Chỉ cảnh 3D (canh.js, [data-o3d]) tắt theo P8; bản đồ của bàn B24-DNA vẫn chạy bằng canvas 2D khi không WebGL (plan.md, mục P8 giữ)
+            self.assertEqual(td.tinh("document.querySelectorAll('[data-o3d] canvas').length"), 0, 'bộ vẽ phần mềm mà cảnh 3D vẫn có canvas: %r' % tt)
+            self.assertTrue(td.tinh("[].every.call(document.querySelectorAll('canvas'),function(c){return !c.closest('[data-o3d]')&&!!c.getContext('2d')})"),
+                            'bộ vẽ phần mềm: canvas ngoài cảnh 3D phải là canvas 2D, không dùng WebGL: %r' % tt)
             self.assertIn(tt['tat'], ('phan-mem', 'khong-webgl'))
             self.assertNotEqual(td.tinh("getComputedStyle(document.querySelector('[data-o3d=\"tu\"] svg.du-phong')).display"), 'none')
         else:
