@@ -729,9 +729,14 @@ class B24BanDoLuot3(unittest.TestCase):
         """Review B24-DNA 2, PHẢI SỬA 6: ở 1366x768 và 1366x690 (bàn văn phòng có Thư mục được chia sẻ, Duyệt tài liệu, có và không có An Giang),
         không hai nút nào cách nhau dưới đường kính nút; tên tâm và tên nhóm trên tia không đè nút; số của mỗi thẻ nằm trong khung thẻ."""
         t = self.mo('giam', sua=SUA + VAN_PHONG)
-        for ag, h in ((True, 768), (True, 690), (False, 768), (False, 690)):   # có An Giang: 9 nút; không: 8 nút, vòng nhỏ hơn (ảnh b24-ux)
+        # có An Giang: 8 nút; không: 7 nút, vòng nhỏ hơn (ảnh b24-ux). chat: cột giữa hẹp như khi phông chữ khác làm cột thẻ rộng ra (CI Linux #274:
+        # 27 px ở 1366x690): vòng xuống bán kính sàn, khoảng cách nút không được dựa vào bề rộng chữ của máy nào
+        for ag, h, chat in ((True, 768, False), (True, 690, False), (False, 768, False), (False, 690, False), (True, 690, True), (False, 690, True)):
             vp = SUA + VAN_PHONG + ";t.an_giang={duoc:%s}" % ('true' if ag else 'false')
             t.gui('Emulation.setDeviceMetricsOverride', width=1366, height=h, deviceScaleFactor=1, mobile=False)
+            t.tinh("(function(c){var e=document.getElementById('bd-chat');if(c&&!e){e=document.createElement('style');e.id='bd-chat';"
+                   "e.textContent='.bd-san{grid-template-columns:300px minmax(0,1fr) 300px!important}';document.head.appendChild(e)}if(!c&&e)e.remove()})(%s)"
+                   % ('true' if chat else 'false'))
             dat(t, vp)
             toi_ban_do(t)
             cho(t, 150)
