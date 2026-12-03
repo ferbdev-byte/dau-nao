@@ -419,3 +419,41 @@ class B24BanDoManChinh(unittest.TestCase):
         r = t.tinh("(function(a){return [a.className,a.getAttribute('href')]})(document.querySelector('[data-vao=\"may-chu\"]'))")
         kiem('loi' not in r[0].split() and 'bat' in r[0].split() and r[1] == '#man=may-nay', 'nối lại mà chip vẫn đỏ: %r' % r)
         self.assertEqual(t.loi, [], 'lỗi JavaScript')
+
+
+# ---------------- lượt 3 (dispatch 03/12 sau tự duyệt Fable): ấm hơn, chữ to, trên nếp gấp, số khớp, một lối Tìm, menu tài khoản ----------------
+# Mọi chữ đang thấy (không tính canvas, chữ chỉ cho máy đọc màn hình): cỡ < 14 px thì sai; chữ màu chính (--dna-chu) < 15 px thì sai.
+CO_CHU = """(function(){var sai=[],w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT),chinh=getComputedStyle(document.body).color;
+  for(var n;(n=w.nextNode());){var s=n.textContent.trim();if(!s)continue;var e=n.parentElement;if(!e||e.closest('[hidden],canvas,.an,script,style'))continue;
+    var r=e.getBoundingClientRect(),cs=getComputedStyle(e);if(!r.width||!r.height||cs.visibility==='hidden'||+cs.opacity===0)continue;
+    var f=parseFloat(cs.fontSize);if(f<14||(f<15&&cs.color===chinh))sai.push(f+'px '+e.tagName+'.'+e.className+' '+s.slice(0,24))}
+  return sai})()"""
+# màu nền đã tính: 'rgb(r, g, b)' hay 'color(srgb r g b)' (color-mix) ra [r, g, b] 0..255
+MAU_NEN = """(function(e){var c=getComputedStyle(e).backgroundColor,m=/color\(srgb ([\d.]+) ([\d.]+) ([\d.]+)/.exec(c);
+  if(m)return [m[1]*255,m[2]*255,m[3]*255];m=/rgba?\((\d+), (\d+), (\d+)/.exec(c);return m?[+m[1],+m[2],+m[3]]:null})(document.querySelector(%s))"""
+
+
+@unittest.skipIf(os.environ.get('KIEM_GIAO_DIEN') == '0', 'KIEM_GIAO_DIEN=0')
+class B24BanDoLuot3(unittest.TestCase):
+    mo = B24BanDoManChinh.mo
+
+    def test_am_hon_chu_to(self):
+        t = self.mo('giam', sua=SUA)
+        kiem(float(t.tinh("parseFloat(getComputedStyle(document.body).fontSize)")) >= 15, 'chữ chính dưới 15 px')
+        sai = {}
+        for man in ('hom-nay', 'gui', 'ho-so', 'kho', 'xoa', 'de-file'):
+            t.tinh("location.hash='#man=%s'" % man)
+            cho(t, 120)
+            s = t.tinh(CO_CHU)
+            if s:
+                sai[man] = s[:30]
+        kiem(not sai, 'chữ phụ phải >= 14 px, chữ chính >= 15 px: %r' % sai)
+        t.tinh("location.hash='#man=hom-nay'")
+        cho(t, 120)
+        for chon in ('body', '.the', '.bd-the'):
+            c = t.tinh(MAU_NEN % json.dumps(chon))
+            kiem(c and c[0] > c[2], 'nền %s chưa ấm (đỏ phải hơn xanh lam): %r' % (chon, c))
+        with open(os.path.join(GOC, 'van-phong', 'src', 'ban-viec', 'man', 'ban-do.js'), encoding='utf-8') as f:
+            nho = [int(x) for x in re.findall(r"cx\.font = '(?:\d+ )?(\d+)px", f.read())]
+        kiem(nho and min(nho) >= 14, 'chữ trên canvas bản đồ phải >= 14 px: %r' % nho)
+        self.assertEqual(t.loi, [], 'lỗi JavaScript')
