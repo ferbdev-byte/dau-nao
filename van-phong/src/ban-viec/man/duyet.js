@@ -14,8 +14,8 @@
   sec.innerHTML = '<div class="chao"><h1 id="bv-t-dv" tabindex="-1"></h1></div><p class="phu dan" data-o="dv-dan"></p>' +
     '<section class="the" data-o="dv-ds" aria-labelledby="bv-t-dvc"><h2 id="bv-t-dvc"></h2><div data-o="dv-cho"></div></section>' +
     '<section class="the" data-o="dv-tra" aria-labelledby="bv-t-dvt" hidden><h2 id="bv-t-dvt"></h2><ul class="dv-ul" data-o="dv-tra-ds"></ul></section>' +
-    '<section class="the" data-o="dv-sl" aria-labelledby="bv-t-sl"><h2 id="bv-t-sl"></h2><div class="hang sl-loc">' +
-    '<select class="o" data-sl="ban"></select><input class="o" type="date" data-sl="ngay"><input class="o" data-sl="ten" maxlength="200"></div>' +
+    '<section class="the" data-o="dv-sl" aria-labelledby="bv-t-sl"><h2 id="bv-t-sl"></h2><form class="hang sl-loc">' +
+    '<select class="o" data-sl="ban"></select><input class="o" type="date" data-sl="ngay"><input class="o" data-sl="ten" maxlength="200"><button class="nut nho" type="submit">Lọc</button></form>' +
     '<ul class="dv-ul" data-o="sl-ds"></ul></section>';
   var $ = function (o) { return sec.querySelector('[data-o="' + o + '"]'); };
   sec.querySelector('h1').textContent = 'Duyệt tài liệu';
@@ -49,7 +49,7 @@
     var cho = BV.lai($('dv-cho'));
     sec.querySelector('#bv-t-dvc').textContent = 'Chờ duyệt (' + d.ds.length + ')';
     d.ds.forEach(function (x) {
-      var dt = el('details', 'dv'), s = el('summary'), h = el('div', 'hang dv-hang'), ly = el('input', ['o', 'dv-ly']);
+      var dt = el('details', 'dv'), s = el('summary'), h = el('form', 'hang dv-hang'), ly = el('input', ['o', 'dv-ly']);
       s.appendChild(el('b', null, x.ten));
       s.appendChild(el('span', 'phu', ' bàn ' + x.ban + ', bản ' + x.n + ', chờ từ ' + BV.gio.ngay(x.tu) +
         (x.kq ? ', ' + (x.kq.q === 'duyet' ? 'đã duyệt' : 'đã trả lại') + ' (' + x.kq.ai + ')' : '')));
@@ -66,7 +66,9 @@
       ly.placeholder = 'Lý do trả lại';
       ly.setAttribute('aria-label', 'Lý do trả lại ' + x.ten);
       h.appendChild(ly);
-      h.appendChild(BV.nut('Trả lại', 'dv', { dv: 'tra', tep: x.tep, sha: x.sha }));
+      var tl = BV.nut('Trả lại', 'dv', { dv: 'tra', tep: x.tep, sha: x.sha });
+      tl.type = 'submit';   // W-179: Enter ở ô lý do là bấm Trả lại (trình duyệt bấm nút gửi mặc định)
+      h.appendChild(tl);
       dt.appendChild(h);
       cho.appendChild(dt);
     });
@@ -85,6 +87,7 @@
     });
   };
   var d0 = null;
+  sec.addEventListener('submit', function (e) { e.preventDefault(); });   // lọc chạy theo từng phím; Trả lại đi qua BV.lam.dv
   sec.addEventListener('input', function (e) { var k = e.target.dataset.sl; if (k) { loc[k] = e.target.value; if (d0) veSl(d0); } });
   sec.addEventListener('change', function (e) { var k = e.target.dataset.sl; if (k) { loc[k] = e.target.value; if (d0) veSl(d0); } });
 

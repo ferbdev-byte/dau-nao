@@ -12,7 +12,7 @@
   sec.setAttribute('aria-labelledby', 'bv-t-cs');
   sec.hidden = true;
   sec.innerHTML = '<div class="chao"><h1 id="bv-t-cs" tabindex="-1"></h1> <small class="phu" data-o="ctm-so"></small></div><p class="phu dan" data-o="cs-dan"></p>' +
-    '<section class="the"><input class="o" type="search" id="bv-ctm-tim" data-o="ctm-tim" autocomplete="off" maxlength="200">' +
+    '<section class="the"><form class="hang ctm-timf" role="search"><input class="o" type="search" id="bv-ctm-tim" data-o="ctm-tim" autocomplete="off" maxlength="200"><button class="nut nho" type="submit">Tìm</button></form>' +
     '<div class="ctm-ds" data-o="ctm-ds"></div></section>';
   var $ = function (o) { return sec.querySelector('[data-o="' + o + '"]'); };
   sec.querySelector('h1').textContent = 'Thư mục được chia sẻ';
@@ -131,6 +131,7 @@
   });
   sec.addEventListener('change', function (e) { if (e.target.dataset.o === 'ctm-xep') { xep = e.target.value; ve(); } });
   $('ctm-tim').addEventListener('input', ve);
+  sec.querySelector('.ctm-timf').addEventListener('submit', function (e) { e.preventDefault(); ve(); });   // W-179: Enter trong ô tìm
   BV.lam['ctm-loai'] = function (b) { loai = b.dataset.loai; ve(); var c = $('ctm-ds').querySelector('[data-loai="' + loai + '"]'); if (c) c.focus(); };
   BV.lam['ctm-lay'] = function (b) {
     var ca = b.dataset.thuMuc != null;

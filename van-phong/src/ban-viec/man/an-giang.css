@@ -3,7 +3,7 @@
 .ag-loc{flex-wrap:wrap;gap:var(--k1)}
 .ag-loc [aria-pressed="true"]{border-color:var(--dna-chu);background:var(--dna-the2)}
 .ag-c b{font-family:var(--dna-mono);font-weight:600;margin-left:4px}
-.ag-tim{flex:1 1 220px;min-width:0}.ag-tim .o{width:100%}
+.ag-tim{flex:1 1 220px;min-width:0;display:flex;gap:var(--k2)}.ag-tim .o{flex:1;min-width:0}
 .ag-dx{margin-bottom:var(--k3)}
 .ag-dx h2{font-size:15px;font-weight:600;margin-bottom:var(--k2)}
 .ag-dx ol{padding:0;list-style:none;display:grid;gap:var(--k2)}
