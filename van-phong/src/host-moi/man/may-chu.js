@@ -7,7 +7,7 @@
   /* lệnh của màn: mã nút → thân /api/act. Ngắt Google Drive phải bấm hai lần trong sáu giây */
   const LENH={'sao-luu':{do:'backup'},'thu':{do:'backup_thu'},'thu-cloud':{do:'backup_thu',dich:'cloud'},'bat-tu-dong':{do:'backup_tu_dong',bat:true},
     'tat-tu-dong':{do:'backup_tu_dong',bat:false},'noi-drive':{do:'cloud_noi'},'ngat-drive':{do:'cloud_ngat'},'quet':{do:'rescan'},'tin-thu':{do:'notify_test'},
-    'cap-nhat':{do:'update'},'mo-kho':{do:'open',target:'kho'},'mo-bao-cao':{do:'open',target:'bao-cao'}};
+    'cap-nhat':{do:'update'},'mo-kho':{do:'open',target:'kho'},'mo-bao-cao':{do:'open',target:'bao-cao'},'bao-cao':{do:'report'}};
   const lucNgay=t=>HM.gio(t)+' '+HM.ngay(t);
   const dungLuong=b=>{b=HM.so(b);const u=['B','KB','MB','GB','TB'];let i=0;while(b>=1024&&i<4){b/=1024;i++}return(i?b.toFixed(1).replace('.',','):b)+' '+u[i]};
   const nut=(ma,chu,loai)=>HM.ui.nut(chu,{khoa:'mc-'+ma,du:{mc:ma},loai,tat:dangCapNhat&&ma==='cap-nhat'});
@@ -83,7 +83,7 @@
     return the('Kho giấy tờ',c?['wait',c+' tên đáng ngờ']:['ready','Ổn'],k.files+' tệp, '+dungLuong(k.bytes)+'.',
       '<div class="mc-so">'+HM.ui.so('Tệp',''+k.files,'','tep')+HM.ui.so('Hôm nay thêm hay sửa',''+(k.today|0),'','lich')+HM.ui.so('Ổ còn trống',dungLuong(k.free),'','may')+'</div>'
         +dong([c?'Có '+c+' tệp tên nghi chứa cookie, mật khẩu hay token trong kho. Máy chủ chỉ xét tên, không đọc nội dung; nên chuyển sang kho mật khẩu riêng.':'']),
-      [nut('mo-kho','Mở kho trên máy host'),nut('mo-bao-cao','Mở thư mục báo cáo')])}
+      [nut('mo-kho','Mở kho trên máy host'),nut('bao-cao','Lập báo cáo ngay'),nut('mo-bao-cao','Mở thư mục báo cáo')])}
 
   function thongBao(s){return the('Thông báo',s.notify?['ready','Đã nối']:['off','Chưa nối'],s.notify?'Máy chủ gửi tin qua Telegram khi có việc cần để ý.':'Chưa nối Telegram. Xem docs\\SO-TAY-SU-CO.md, mục Thông báo.',
     '',s.notify?[nut('tin-thu','Gửi thử thông báo')]:[])}

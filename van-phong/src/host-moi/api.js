@@ -29,7 +29,12 @@ HM.api=(()=>{
     async taiKyNang(body){if(HM.moPhong&&HM.moPhong.bat)return{error:'Tải kỹ năng lên chỉ có ở bản trực tiếp trên máy host.'};
       try{const r=await fetch('/api/skill',{method:'POST',headers:{'Content-Type':'application/json','X-DauNao':'1'},body:JSON.stringify(body)});
         const j=await r.json().catch(()=>({error:'Máy chủ trả lời không đọc được (mã '+r.status+').'}));A.hoiNgay();return j}
-      catch(e){return{error:'Không gọi được máy chủ.'}}}
+      catch(e){return{error:'Không gọi được máy chủ.'}}},
+    /* hỏi đáp và AI tài liệu (B38-3A): chỉ hai cổng POST này, trả JSON hay {error}, không ném lỗi; máy chủ xét quyền ở mỗi lần gọi */
+    async goi(url,body){if(url!=='/api/ask'&&url!=='/api/tai-lieu')return{error:'Cổng không được phép.'};
+      if(HM.moPhong&&HM.moPhong.bat)return{error:'Bản mô phỏng: hỏi đáp và AI tài liệu chỉ có ở chế độ trực tiếp, không gửi gì tới máy chủ.'};
+      try{const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json','X-DauNao':'1'},body:JSON.stringify(body)});
+        return await r.json().catch(()=>({error:'Máy chủ trả lời không đọc được (mã '+r.status+').'}))}catch(e){return{error:'Không gọi được máy chủ.'}}}
   };
   return A;
 })();
