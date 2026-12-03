@@ -219,11 +219,13 @@
     var gio = new Date().getHours(), ten = String(t.nguoi_dung || '').trim();
     $('loi-chao').textContent = ten ? 'Chào buổi ' + (gio < 11 ? 'sáng' : gio < 13 ? 'trưa' : gio < 18 ? 'chiều' : 'tối') + ', ' + ten + '!' : 'Chào bạn!';
     $('cau-hoi').textContent = x.ho.length ? 'Tiếp tục công việc của bạn?' : 'Hôm nay bạn làm gì?';
-    $('vien-viec').textContent = x.nhac.length ? x.nhac.length + ' việc cần xử lý' : 'Không có gì cần xử lý';
     var db = $('drive-bao');
     db.textContent = vd ? vd.text + ' ' + (vd.lam || '') : '';
     db.hidden = !vd;
     veCanLam(t, x);
+    // chip cạnh lời chào đếm đúng các dòng của Cần bạn làm ngay dưới nó (một nguồn, review B24-DNA 2)
+    var nViec = $('ds-viec').querySelectorAll(':scope>li.viec:not(.rong)').length;
+    $('vien-viec').textContent = nViec ? nViec + ' việc cần xử lý' : 'Không có gì cần xử lý';
     veTu(x, ds);
     veChoGui(t);
     veSo(t, keToan);
