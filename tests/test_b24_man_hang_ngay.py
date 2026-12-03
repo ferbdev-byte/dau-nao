@@ -561,7 +561,7 @@ def test_W_112_W_115_W_243_tai_lieu_da_lay(t):
         tai(t)
         t.man('kho')
         m = man_chu(t, 'kho')
-        co_trong(m, 'Tài liệu đã lấy (3)', 'Bien-ban-giao-hang-0457.pdf', 'Hop-dong-mua-ban-Nguyen-Van-A.docx', 'Mở thư mục Tài liệu nhận')
+        co_trong(m, 'Đã lấy về (3)', 'Bien-ban-giao-hang-0457.pdf', 'Hop-dong-mua-ban-Nguyen-Van-A.docx', 'Mở thư mục Tài liệu nhận')
         kiem('Tai-lieu-nhan' not in m, 'FR-022: không hiện tên thư mục kỹ thuật')
         bam(t, 'Mở cai-dat.exe', '[data-man="kho"]')
         cho(t, 150)
@@ -571,7 +571,7 @@ def test_W_112_W_115_W_243_tai_lieu_da_lay(t):
         kiem(goi(t, '/api/mo')[-1]['b'] == {}, 'W-113: %r' % goi(t))
         kiem(bao(t) == 'Không mở được.', 'W-115: không hiện đường dẫn máy: %r' % bao(t))
         dat(t, "t.nhan=[];t.so_nhan=0")
-        co_trong(man_chu(t, 'kho'), 'Tài liệu đã lấy (0)', 'Chưa lấy tài liệu nào về máy này.')
+        co_trong(man_chu(t, 'kho'), 'Đã lấy về (0)', 'Chưa lấy file nào về máy này.')
     finally:
         bo(t)
         if os.path.exists(p):

@@ -424,7 +424,7 @@ def test_W_346_duyet_tai_lieu(t):
         co_trong(man_chu(t, 'duyet'), 'Duyệt tài liệu', 'Tài liệu các bàn đặt trong ngăn Chờ duyệt trên Drive.', 'Chờ duyệt (2)', 'HD_A.docx', 'bàn An, bản 2',
                  'đã trả lại (Cường)', 'Phiếu vừa gửi', 'Máy chủ đã ghi', 'Máy chủ không nhận', 'Tài liệu đã đổi bản.', 'Ai lấy tài liệu nào', 'Tự động', 'Theo link')
         t.tinh("document.querySelectorAll('[data-man=\"duyet\"] details').forEach(function(d){d.open=true})")
-        co_trong(man_chu(t, 'duyet'), 'Xem trước', 'Điều 1. Hai bên', 'Khác bản trước', '+ thêm điều 3', 'Không xem trước được loại tệp này; mở bản trên Drive để xem.')
+        co_trong(man_chu(t, 'duyet'), 'Xem trước', 'Điều 1. Hai bên', 'Khác bản trước', '+ thêm điều 3', 'Không xem trước được loại file này; mở bản trên Drive để xem.')
         t.tinh("document.querySelector('[data-man=\"duyet\"] [data-dv=\"tra\"]').click()")
         cho(t, 30)
         kiem(bao(t) == 'Ghi lý do trả lại, ít nhất 3 ký tự.', 'W-346: lý do ngắn: %r' % bao(t))

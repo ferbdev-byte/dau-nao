@@ -26,8 +26,8 @@
   sec.querySelector('h1').textContent = 'Duyệt tài liệu';
   sec.querySelector('#bv-t-dvt').textContent = 'Phiếu vừa gửi';
   sec.querySelector('#bv-t-sl').textContent = 'Ai lấy tài liệu nào';
-  [['ban', 'Lọc theo bàn'], ['ngay', 'Lọc theo ngày'], ['ten', 'Lọc theo tên tệp']].forEach(function (x) { sec.querySelector('[data-sl="' + x[0] + '"]').setAttribute('aria-label', x[1]); });
-  sec.querySelector('[data-sl="ten"]').placeholder = 'Tên tệp';
+  [['ban', 'Lọc theo bàn'], ['ngay', 'Lọc theo ngày'], ['ten', 'Lọc theo tên file']].forEach(function (x) { sec.querySelector('[data-sl="' + x[0] + '"]').setAttribute('aria-label', x[1]); });
+  sec.querySelector('[data-sl="ten"]').placeholder = 'Tên file';
   document.querySelector('main.giua').appendChild(sec);
 
   var hai = function (n) { return (n < 10 ? '0' : '') + n; };
@@ -73,7 +73,7 @@
       s.appendChild(el('span', 'phu', ' bàn ' + x.ban + ', bản ' + x.n + ', chờ từ ' + BV.gio.ngay(x.tu) +
         (x.kq ? ', ' + (x.kq.q === 'duyet' ? 'đã duyệt' : 'đã trả lại') + ' (' + x.kq.ai + ')' : '')));
       dt.appendChild(s);
-      if ((x.xem || []).length) { dt.appendChild(el('h3', null, 'Xem trước')); dt.appendChild(el('pre', 'dv-chu', x.xem.join('\n'))); } else dt.appendChild(el('p', 'phu', 'Không xem trước được loại tệp này; mở bản trên Drive để xem.'));
+      if ((x.xem || []).length) { dt.appendChild(el('h3', null, 'Xem trước')); dt.appendChild(el('pre', 'dv-chu', x.xem.join('\n'))); } else dt.appendChild(el('p', 'phu', 'Không xem trước được loại file này; mở bản trên Drive để xem.'));
       if ((x.khac || []).length) {
         dt.appendChild(el('h3', null, 'Khác bản trước'));
         var pre = el('pre', 'dv-chu');
@@ -120,7 +120,7 @@
       khoa = khoaSl = '';
       return;
     }
-    $('dv-dan').textContent = 'Tài liệu các bàn đặt trong ngăn Chờ duyệt trên Drive. Duyệt hay trả lại chỉ ghi vào sổ của máy chủ; tệp trên Drive không đổi chỗ.';
+    $('dv-dan').textContent = 'Tài liệu các bàn đặt trong ngăn Chờ duyệt trên Drive. Duyệt hay trả lại chỉ ghi vào sổ của máy chủ; file trên Drive không đổi chỗ.';
     var k = JSON.stringify([d.ds, d.tra]);
     if (k !== khoa) { khoa = k; ve(d); }
     var ks = JSON.stringify(d.so_lay);

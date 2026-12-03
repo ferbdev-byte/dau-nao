@@ -299,11 +299,11 @@
     /* thư mục */
     $('may-thu-muc').querySelector('h2').textContent = nl ? 'Thư mục đồng bộ với máy chủ và phiên làm việc' : 'Thư mục và phiên làm việc';
     $('ba-thu-muc').textContent = nl
-      ? 'Ba thư mục khác nhau: thư mục của bạn trên Google Drive là nơi làm việc; thư mục đồng bộ với máy chủ nhận tệp máy chủ gửi về; Tài liệu nhận chứa file bạn lấy từ kho công ty.'
+      ? 'Ba thư mục khác nhau: thư mục của bạn trên Google Drive là nơi làm việc; thư mục đồng bộ với máy chủ nhận file máy chủ gửi về; Tài liệu nhận chứa file bạn lấy từ kho công ty.'
       : 'Ba thư mục khác nhau: thư mục làm việc là nơi bạn làm, file trong đó tự lên máy chủ; Gửi lên máy chủ là chỗ bỏ file từ nơi khác để gửi; Tài liệu nhận chứa file bạn lấy từ kho công ty.';
     var tm = BV.lai($('tm-noi')), duong = el('p', 'duong', t.thu_muc || '');
     if (nl) {
-      tm.appendChild(el('p', 'phu', 'Thư mục dưới đây là chỗ nhận tệp từ máy chủ, không phải nơi làm việc. File làm việc để trong thư mục của bạn trên Google Drive: ' + nl));
+      tm.appendChild(el('p', 'phu', 'Thư mục dưới đây là chỗ nhận file từ máy chủ, không phải nơi làm việc. File làm việc để trong thư mục của bạn trên Google Drive: ' + nl));
       var nc = el('details', 'gap');
       nc.dataset.o = 'dong-bo-nc';
       nc.appendChild(el('summary', null, 'Thư mục đồng bộ (nâng cao)'));
