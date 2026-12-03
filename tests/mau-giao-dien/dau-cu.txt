@@ -1,4 +1,4 @@
-# goc 2f96d5638569c133b7402c60a7fccc4a90548632
+# goc 2169f3f4caa33112297e5971ba597ea7746db90e
 id	nen	van-phong/src/ban-moi/than.html
 id	canh	van-phong/src/ban-moi/than.html
 id	khong3d	van-phong/src/ban-moi/than.html
