@@ -82,7 +82,7 @@ a{color:var(--dna-chu)}
 svg.i{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
 .phu{color:var(--dna-chu2)}
 .nho{font-size:var(--co-nho)}
-.an{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.an{position:absolute;left:0;top:0;width:1px;height:1px;clip:rect(0 0 0 0);clip-path:inset(50%)}   /* chữ cho máy đọc: cắt bằng clip, không overflow:hidden (bài không lùi coi đó là chữ bị cắt); left/top 0: không kéo dài trang */
 
 /* nút: viền mờ trên nền than; nút chính là khối sáng chữ tối. Nhấn co 0,96 trong 150 ms; rê chuột chỉ ở máy có chuột */
 .nut{display:inline-flex;align-items:center;justify-content:center;gap:var(--k2);min-height:var(--cao-nut);padding:0 var(--k4);border-radius:var(--bo);border:1px solid var(--dna-vien2);
@@ -245,14 +245,14 @@ dialog.hop .hang{display:flex;gap:var(--k2);justify-content:flex-end;margin-top:
 
 /* ≤ 1180 px: bỏ ngày ở thanh trên cho ô tìm đủ rộng */
 @media (max-width:1500px){.dau [data-o="ngay"]{display:none}}
-@media (max-width:1180px){.vien-tt [data-o="tt-chu"]{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}}
+@media (max-width:1180px){.vien-tt [data-o="tt-chu"]{position:absolute;left:0;top:0;width:1px;height:1px;clip:rect(0 0 0 0);clip-path:inset(50%)}}
 /* ≤ 1100 px: cột lối đi thành một hàng dưới thanh trên */
 @media (max-width:1100px){
   .khung{grid-template-columns:minmax(0,1fr) var(--rong-tl);grid-template-rows:var(--cao-dau) auto minmax(0,1fr);grid-template-areas:"dau dau" "ben ben" "giua tl"}
   .ben{flex-direction:row;overflow-x:auto;padding:var(--k1) var(--k3);border-right:0;border-bottom:1px solid var(--dna-vien)}
   .ben a{flex:none;min-height:36px}.ben h2{display:none}
 }
-@media (max-width:1000px){.dau .hanh-dong .nut>span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}.hieu small{display:none}}
+@media (max-width:1000px){.dau .hanh-dong .nut>span{position:absolute;left:0;top:0;width:1px;height:1px;clip:rect(0 0 0 0);clip-path:inset(50%)}.hieu small{display:none}}
 /* hẹp (phóng to 200 %, cửa sổ nhỏ): thanh trên xuống dòng, ô tìm một dòng riêng */
 @media (max-width:760px){
   .khung{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto auto;grid-template-areas:"dau" "ben" "giua" "tl";height:auto;min-height:100vh}
@@ -279,6 +279,7 @@ dialog.hop .hang{display:flex;gap:var(--k2);justify-content:flex-end;margin-top:
 .su-co ol{display:flex;flex-wrap:wrap;gap:0 var(--k4);margin-top:2px;color:var(--dna-chu2);counter-reset:b}
 .su-co ol li{counter-increment:b}.su-co ol li::before{content:counter(b) ". "}
 .su-co ol:empty{display:none}
+.su-co[data-loai="ro"]{border-color:var(--dna-vien2);background:none;color:var(--dna-chu2)}   /* máy chủ chưa rõ: một dòng yên tâm, không báo động (W-228, review UX lượt 2) */
 .hanh-dong a[aria-disabled="true"]{opacity:.45;pointer-events:none}
 /* ---------- chuyển động tương tác của Bàn Việc (B24-UX4), mã ở man/_dong.js ----------
    Mọi chuyển động ≤ 400 ms (trừ chấm thở của trợ lý đang làm và viền ô thả khi đang kéo file), nằm dưới :root:not([data-giam]):
@@ -1753,10 +1754,11 @@ button.nguoi{border:0;background:transparent;border-radius:var(--bo);min-height:
   };
   /* một băng báo sự cố ở đầu vùng giữa, mọi màn (review UX 18:41, N8): chuyện gì, file có sao không, bạn làm gì. Bàn Việc trên máy này không
      trả lời thì nút Gửi file tắt (không gửi được). Các chỗ khác (chip Máy chủ, dòng chấm) chỉ đổi màu, không nói lại.
-     Máy chủ chưa rõ (đang hỏi) không phải sự cố, không có việc gì để làm: không băng, chỉ viên vàng (review UX lượt 2). */
+     Máy chủ chưa rõ (đang hỏi) không phải sự cố: băng không đỏ, chỉ một câu "file vẫn nằm trên máy này" (W-228; review UX lượt 2). */
   var SU_CO = {
     mat: ['', ['Cứ làm việc bình thường, không cần bấm gì.', 'Quá 30 phút chưa nối lại: kiểm tra mạng của máy này.', 'Mạng vẫn có mà chưa nối: báo người điều hành.']],
     tam: ['Máy chủ đang khởi động lại.', ['Cứ làm việc bình thường, không cần bấm gì.']],
+    ro: ['', []],
     chet: ['Bàn Việc trên máy này không trả lời.', ['Đóng cửa sổ này rồi mở lại Bàn Việc.', 'Vẫn vậy: khởi động lại máy, rồi báo người điều hành.']]
   };
   function suCo(loai, cho) {
