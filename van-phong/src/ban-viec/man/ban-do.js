@@ -55,18 +55,17 @@
   /* việc thật của từng nhóm (tên), từ trạng thái có sẵn */
   function gom(t, x) {
     var ten = function (a) { return (a || []).map(function (y) { return String((y && y.ten) || ''); }).filter(Boolean); };
-    var co = {}, drive = [], duyet = ten(x.ke), v = t.viec || {}, hg = t.hop_gui || {};
+    var co = {}, drive = [], duyet = ten(x.ke), v = t.viec || {};
     var tep = function (f) { if (f && !co[f.ma]) { co[f.ma] = 1; drive.push(String(f.ten || f.ma)); } };
     x.ho.forEach(function (h) { (h.tep || []).forEach(tep); duyet = duyet.concat(ten(h.duyet)); });
     x.le.forEach(tep);
-    var viec = [].concat(ten((v.cho || {}).ds), ten((v.lam || {}).ds), ten((v.xong || {}).ds));
-    return { ho: ten(x.ho), drive: drive, gui: ten(t.gui).concat(ten(hg.cho)), nhan: ten(t.nhan), viec: viec, duyet: duyet };
+    var viec = [].concat(ten((v.lam || {}).ds), ten((v.cho || {}).ds));          // việc còn mở (BV.so); việc đã xong ở Nhật ký
+    return { ho: ten(x.ho), drive: drive, gui: ten(t.gui), nhan: ten(t.nhan), viec: viec, duyet: duyet };
   }
-  /* tổng thật của từng nhóm: /api/state chỉ gửi đoạn đầu danh sách (gui[:5], nhan[:12], cho[:20], viec.*.ds), tổng nằm ở so_gui, so_nhan, so_cho, viec.*.so */
+  /* tổng thật của từng nhóm, cùng nguồn với menu và ô số (BV.so): gửi = đã gửi lên, việc = còn mở */
   function tong(t, ds) {
-    var v = t.viec || {}, hg = t.hop_gui || {}, n = function (so, d) { return typeof so === 'number' && so > d ? so : d; };
-    var vs = function (k) { var o = v[k] || {}; return n(o.so, ((o.ds) || []).length); };
-    return { gui: n(t.so_gui, (t.gui || []).length) + n(hg.so_cho, (hg.cho || []).length), nhan: n(t.so_nhan, ds.nhan.length), viec: vs('cho') + vs('lam') + vs('xong') };
+    var s = BV.so(t), n = Number(t.so_nhan);
+    return { gui: s.gui, nhan: n > ds.nhan.length ? n : ds.nhan.length, viec: s.mo };
   }
   /* trạng thái thật của một file đã gửi (tram/hop_gui.py _tt): máy chủ ký nhận là xong, chưa ký là chờ, lỗi là lỗi; đang rút hay đã rút thì không còn là "đã gửi" */
   var TT_GUI = { 'da-nhan': 'xong', 'cho-nhan': 'cho', khac: 'cho', '': 'cho', loi: 'loi' };
@@ -515,10 +514,11 @@
     try { veDuLieu(s); } catch (e) { hong(e); }                   // lỗi dữ liệu cũng hiện trong khối, không chỉ ở console
   };
   function veDuLieu(s) {
-    var t = (s && s.tram) || {}, x = BV.hs.H(), ds = gom(t, x), so = tong(t, ds), nk = nhatKy(t), v = t.viec || {};
+    var t = (s && s.tram) || {}, x = BV.hs.H(), ds = gom(t, x), so = tong(t, ds), nk = nhatKy(t);
+    so.choGui = BV.so(t).choGui;
     var keToan = ((t.khoa && t.khoa.quyen) || []).indexOf('ke-toan') >= 0;
     // việc đang chờ bạn của từng nhóm (nút nhấp nháy nhẹ): file chờ gửi, việc chờ hay đang làm, file Drive cần sửa
-    var can = { gui: Number((t.hop_gui || {}).so_cho) || 0, viec: (Number((v.cho || {}).so) || 0) + (Number((v.lam || {}).so) || 0), drive: x.nhac.length };
+    var can = { gui: so.choGui, viec: so.mo, drive: x.nhac.length };
     /* khu do màn khác khai (BV.khai, noi 'ban-do') theo quyền: số và tên việc thật lấy từ dem(t) của màn đó */
     var an = !(t.an_giang && t.an_giang.duoc), khu = (BV.khu || []).filter(function (k) {
       return k.noi === 'ban-do' && (k.chi === 'ke-toan' ? keToan : k.chi === 'van-phong' ? !keToan : k.chi === 'an-giang' ? !an : true);

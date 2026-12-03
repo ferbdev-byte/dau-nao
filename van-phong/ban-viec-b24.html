@@ -264,7 +264,7 @@ dialog.hop .hang{display:flex;gap:var(--k2);justify-content:flex-end;margin-top:
 .bd-dau::before{content:"";width:7px;height:7px;border-radius:50%;flex:none;background:var(--dna-chu2)}
 .bd-dau b{margin-left:auto;font-family:var(--dna-mono);font-size:16px;letter-spacing:0;color:var(--dna-chu);font-variant-numeric:tabular-nums}
 .bd-ds{display:grid;font-size:14px;line-height:1.45;color:var(--dna-chu2)}
-.bd-ds li{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:1px var(--k2);border:1px solid transparent;border-radius:6px;transition:color var(--t-cham) var(--ra),border-color var(--t-cham) var(--ra)}
+.bd-ds li{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:1;overflow:hidden;overflow-wrap:anywhere;padding:1px var(--k2);border:1px solid transparent;border-radius:6px;transition:color var(--t-cham) var(--ra),border-color var(--t-cham) var(--ra)}
 li.sang .bd-the{background:var(--dna-the2)}
 li.sang .bd-ds li.sang{color:var(--dna-chu)}
 /* màu nhấn của từng nhóm (canvas đọc lại màu chấm ở đầu thẻ) */
@@ -1118,6 +1118,13 @@ details[data-o="gan"]{margin-top:var(--k3)}
   };
   /* Bàn đã lên Drive (luồng Drive sẵn sàng, có nơi làm việc): trả đường thư mục của bàn trên Google Drive, không thì '' (FR-043). */
   BV.noiLam = function (t) { var d = t && t.lo_drive; return d && typeof d === 'object' && d.tt === 'san-sang' && d.noi_lam ? String(d.noi_lam) : ''; };
+  /* một nguồn số cho menu, nút bản đồ, ô số (lượt 3): việc còn mở = chờ + đang làm; file đã gửi lên; file chờ gửi.
+     /api/state chỉ gửi đoạn đầu danh sách, tổng nằm ở viec.*.so, so_gui, hop_gui.so_cho; số nào thiếu thì đếm danh sách */
+  BV.so = function (t) {
+    var v = t.viec || {}, hg = t.hop_gui || {}, n = function (so, ds) { var d = (ds || []).length; return typeof so === 'number' && so > d ? so : d; };
+    var c = function (k) { var o = v[k] || {}; return n(o.so, o.ds); }, cho = c('cho'), lam = c('lam');
+    return { cho: cho, lam: lam, xong: c('xong'), mo: cho + lam, gui: n(t.so_gui, t.gui), choGui: n(hg.so_cho, hg.cho) };
+  };
   BV.lai = function (cha) { var c = [].slice.call(arguments, 1); cha.textContent = ''; c.forEach(function (x) { if (x) cha.appendChild(x); }); return cha; };
   document.addEventListener('click', function (e) {
     var b = e.target.closest('[data-lam]');
@@ -1252,7 +1259,7 @@ details[data-o="gan"]{margin-top:var(--k3)}
   function ve(s) {
     var t = (s && s.tram) || {}, hs = t.ho_so || {}, noi = t.noi || {}, ld = t.lo_drive && DRIVE[t.lo_drive.tt] ? t.lo_drive : null;
     var quyen = (t.khoa && t.khoa.quyen) || [], keToan = quyen.indexOf('ke-toan') >= 0, nhac = hs.nhac || [];
-    var viec = t.viec || {}, soViec = ((viec.cho || {}).so || 0) + ((viec.lam || {}).so || 0), hom = new Date();
+    var soViec = BV.so(t).mo, hom = new Date();
     BV.ui.s = s;
     BV.ui.moc.forEach(function (f) { try { f(s); } catch (e) { /* một màn hỏng không chặn khung */ } });   // màn khoá, cập nhật, Chuẩn bị máy: mỗi màn tự so khoá vẽ của nó
     Object.keys(BV.man).forEach(function (m) {
@@ -1289,7 +1296,7 @@ details[data-o="gan"]{margin-top:var(--k3)}
       var c = a.dataset.chi;
       a.hidden = c === 'ke-toan' ? !keToan : c === 'van-phong' ? keToan : !(t.an_giang && t.an_giang.duoc);
     });
-    nav.querySelector('[data-dem="viec-giao"]').textContent = soViec ? String(soViec) : '';
+    [].forEach.call(nav.querySelectorAll('[data-dem="viec-giao"],[data-dem="viec-ban"]'), function (e) { e.textContent = soViec ? String(soViec) : ''; });
     nav.querySelector('[data-dem="may"]').textContent = noi.tt !== 'noi' || (t.van_de || []).length ? '!' : '';
 
     var so = $('so-nhac');
@@ -1416,18 +1423,17 @@ details[data-o="gan"]{margin-top:var(--k3)}
   /* việc thật của từng nhóm (tên), từ trạng thái có sẵn */
   function gom(t, x) {
     var ten = function (a) { return (a || []).map(function (y) { return String((y && y.ten) || ''); }).filter(Boolean); };
-    var co = {}, drive = [], duyet = ten(x.ke), v = t.viec || {}, hg = t.hop_gui || {};
+    var co = {}, drive = [], duyet = ten(x.ke), v = t.viec || {};
     var tep = function (f) { if (f && !co[f.ma]) { co[f.ma] = 1; drive.push(String(f.ten || f.ma)); } };
     x.ho.forEach(function (h) { (h.tep || []).forEach(tep); duyet = duyet.concat(ten(h.duyet)); });
     x.le.forEach(tep);
-    var viec = [].concat(ten((v.cho || {}).ds), ten((v.lam || {}).ds), ten((v.xong || {}).ds));
-    return { ho: ten(x.ho), drive: drive, gui: ten(t.gui).concat(ten(hg.cho)), nhan: ten(t.nhan), viec: viec, duyet: duyet };
+    var viec = [].concat(ten((v.lam || {}).ds), ten((v.cho || {}).ds));          // việc còn mở (BV.so); việc đã xong ở Nhật ký
+    return { ho: ten(x.ho), drive: drive, gui: ten(t.gui), nhan: ten(t.nhan), viec: viec, duyet: duyet };
   }
-  /* tổng thật của từng nhóm: /api/state chỉ gửi đoạn đầu danh sách (gui[:5], nhan[:12], cho[:20], viec.*.ds), tổng nằm ở so_gui, so_nhan, so_cho, viec.*.so */
+  /* tổng thật của từng nhóm, cùng nguồn với menu và ô số (BV.so): gửi = đã gửi lên, việc = còn mở */
   function tong(t, ds) {
-    var v = t.viec || {}, hg = t.hop_gui || {}, n = function (so, d) { return typeof so === 'number' && so > d ? so : d; };
-    var vs = function (k) { var o = v[k] || {}; return n(o.so, ((o.ds) || []).length); };
-    return { gui: n(t.so_gui, (t.gui || []).length) + n(hg.so_cho, (hg.cho || []).length), nhan: n(t.so_nhan, ds.nhan.length), viec: vs('cho') + vs('lam') + vs('xong') };
+    var s = BV.so(t), n = Number(t.so_nhan);
+    return { gui: s.gui, nhan: n > ds.nhan.length ? n : ds.nhan.length, viec: s.mo };
   }
   /* trạng thái thật của một file đã gửi (tram/hop_gui.py _tt): máy chủ ký nhận là xong, chưa ký là chờ, lỗi là lỗi; đang rút hay đã rút thì không còn là "đã gửi" */
   var TT_GUI = { 'da-nhan': 'xong', 'cho-nhan': 'cho', khac: 'cho', '': 'cho', loi: 'loi' };
@@ -1876,10 +1882,11 @@ details[data-o="gan"]{margin-top:var(--k3)}
     try { veDuLieu(s); } catch (e) { hong(e); }                   // lỗi dữ liệu cũng hiện trong khối, không chỉ ở console
   };
   function veDuLieu(s) {
-    var t = (s && s.tram) || {}, x = BV.hs.H(), ds = gom(t, x), so = tong(t, ds), nk = nhatKy(t), v = t.viec || {};
+    var t = (s && s.tram) || {}, x = BV.hs.H(), ds = gom(t, x), so = tong(t, ds), nk = nhatKy(t);
+    so.choGui = BV.so(t).choGui;
     var keToan = ((t.khoa && t.khoa.quyen) || []).indexOf('ke-toan') >= 0;
     // việc đang chờ bạn của từng nhóm (nút nhấp nháy nhẹ): file chờ gửi, việc chờ hay đang làm, file Drive cần sửa
-    var can = { gui: Number((t.hop_gui || {}).so_cho) || 0, viec: (Number((v.cho || {}).so) || 0) + (Number((v.lam || {}).so) || 0), drive: x.nhac.length };
+    var can = { gui: so.choGui, viec: so.mo, drive: x.nhac.length };
     /* khu do màn khác khai (BV.khai, noi 'ban-do') theo quyền: số và tên việc thật lấy từ dem(t) của màn đó */
     var an = !(t.an_giang && t.an_giang.duoc), khu = (BV.khu || []).filter(function (k) {
       return k.noi === 'ban-do' && (k.chi === 'ke-toan' ? keToan : k.chi === 'van-phong' ? !keToan : k.chi === 'an-giang' ? !an : true);
@@ -3021,6 +3028,8 @@ details[data-o="gan"]{margin-top:var(--k3)}
       li.appendChild(el('small', null, Number(x.kb) + ' KB'));
       ul.appendChild(li);
     });
+    var con = BV.so(t).choGui - Math.min(5, (h.cho || []).length);    // danh sách cắt ở 5 dòng: nói còn mấy file, số khớp dòng đếm và chip
+    if (con > 0) ul.appendChild(el('li', 'phu', '+' + con + ' file nữa'));
     o.appendChild(ul);
     var hg = el('div', 'hang'), gui = BV.nut('Gửi ngay', 'hg', { hg: 'gui', giu: h.giu || '' }, ['nho', 'chinh']);
     gui.disabled = !h.so_cho;
@@ -3030,13 +3039,13 @@ details[data-o="gan"]{margin-top:var(--k3)}
   }
 
   function veSo(t, keToan) {
-    var v = t.viec || {}, so = function (k) { return (v[k] || {}).so || 0; }, cho = so('cho'), lam = so('lam'), xong = so('xong');
+    var s = BV.so(t), cho = s.cho, lam = s.lam, xong = s.xong;          // cùng nguồn với menu và nút bản đồ
     var o = keToan ? [['Sổ hôm nay', kt ? kt.nay + ' file' : '…', kt && kt.nay ? 'đã bỏ vào thư mục Ke-toan' : 'chưa có file nào'],
       ['Bảy ngày qua', kt ? kt.tuan + ' file' : '…', 'sổ sách đã nộp'],
       ['Chờ giải trình', kt ? kt.cho + ' khoản' : '…', kt && kt.cho ? 'tiền qua ngân hàng' : 'không còn khoản nào']]
       : [['Đã gửi lên', (t.so_gui || 0) + ' file', t.gui && t.gui[0] ? 'gần nhất ' + G.truoc(t.gui[0].luc) : 'chưa gửi file nào'],
         ['Đã lấy về', (t.so_nhan || 0) + ' file', t.nhan && t.nhan[0] ? 'gần nhất ' + G.truoc(t.nhan[0].luc) : 'kệ còn trống'],
-        ['Việc được giao', lam ? lam + ' đang làm' : cho ? cho + ' đang chờ' : '0 việc', (cho && lam ? cho + ' chờ, ' : '') + xong + ' việc đã xong']];
+        ['Việc được giao', s.mo ? s.mo + ' việc' : '0 việc', [lam && lam + ' đang làm', cho && cho + ' chờ'].filter(Boolean).concat(xong + ' việc đã xong').join(', ')]];
     var dl = BV.lai($('so'));
     o.forEach(function (x) {
       var d = el('div');
