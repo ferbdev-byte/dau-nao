@@ -1347,7 +1347,7 @@ def su_kien_tram(loai, ban, viec, nhan, luc):
 
 
 # ---------- kênh bàn qua mạng nội bộ (B44): quy tắc thuần, máy chủ dùng; Bàn Việc giữ bản chép riêng trong tram/kenh.py ----------
-KENH_CONG = 8766                 # cổng riêng của kênh bàn; cổng điều hành 8765 không bao giờ mở ra mạng
+KENH_CONG = 8770                 # cổng riêng của kênh bàn; 8765 điều hành (không bao giờ mở ra mạng), 8766-8768 trang Bàn Việc trên máy
 KENH_PHIEN = 900                 # giây sống của một phiên bàn
 KENH_TOC = (240, 60)             # mỗi địa chỉ: tối đa 240 yêu cầu mỗi 60 giây
 KENH_SAI = (5, 300)              # mỗi địa chỉ: tối đa 5 lần vào sai mỗi 300 giây

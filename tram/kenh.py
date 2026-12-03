@@ -22,7 +22,7 @@ import time
 
 import ghi_an_toan as gat
 
-CONG = 8766
+CONG = 8770
 HOI = b'TIM-MAY-CHU 1'
 NHIP = 15                    # giây giữa hai lượt khi thông
 NGHI_TOI_DA = 120            # giây nghỉ tối đa khi không thông
