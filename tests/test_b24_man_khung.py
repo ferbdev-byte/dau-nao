@@ -83,7 +83,7 @@ def khi_mat_ket_noi(t, lam):
 def test_W_019_W_023_khung_va_tieu_de(t):
     """W-019, W-020, W-022, W-023: khung đủ phần, tiêu đề "Bàn Việc", trang ở 127.0.0.1, không số cổng; dòng "Bàn <tên> · bản <N>";
     văn phòng trống (bản chung không cong_khai, khung mặc định) thì không tên công ty nào, kể cả tên viết sẵn ở van_phong_trong()."""
-    for chon, ten in (('aside.ben', 'thanh bên'), ('header.dau', 'đầu trang'), ('.ben-chan', 'chân thanh bên'), ('[data-o="may-chu"]', 'trạng thái máy chủ'),
+    for chon, ten in (('a.hieu', 'tên Bàn Việc'), ('header.dau', 'đầu trang'), ('[data-o="mo-man"]', 'nút Mọi màn'), ('[data-o="may-chu"]', 'trạng thái máy chủ'),
                       ('[data-o="drive"]', 'trạng thái Drive'), ('[data-o="ban"]', 'dòng bàn và bản')):
         kiem(hien(t, chon), 'khung thiếu %s (%s)' % (ten, chon))
     kiem(t.tinh("document.title") == 'Bàn Việc', 'văn phòng trống: tiêu đề chỉ là "Bàn Việc", có %r' % t.tinh("document.title"))
@@ -97,12 +97,12 @@ def test_W_019_W_023_khung_va_tieu_de(t):
 
 def test_W_026_W_027_thanh_ben_hom_nay_ho_so(t):
     for den, nhan in (('hom-nay', 'Hôm nay'), ('ho-so', 'Hồ sơ')):
-        a = t.tinh("(function(a){return a?[a.getAttribute('href'),a.textContent.trim()]:null})(document.querySelector('aside.ben nav a[data-den=\"%s\"]'))" % den)
-        kiem(a and a[0] == '#man=' + den and nhan in a[1], 'thanh bên thiếu mục %s: %r' % (nhan, a))
-    t.tinh("document.querySelector('aside.ben nav a[data-den=\"hom-nay\"]').click()")
+        a = t.tinh("(function(a){return a?[a.getAttribute('href'),a.textContent.trim()]:null})(document.querySelector('[data-o=\"moi-man\"] a[data-den=\"%s\"]'))" % den)
+        kiem(a and a[0] == '#man=' + den and nhan in a[1], 'menu Mọi màn thiếu mục %s: %r' % (nhan, a))
+    t.tinh("document.querySelector('[data-o=\"moi-man\"] a[data-den=\"hom-nay\"]').click()")
     cho(t)
     kiem(t.tinh("location.hash") == '#man=hom-nay', 'bấm Hôm nay không mở #man=hom-nay')
-    kiem(t.tinh("document.querySelector('aside.ben nav a[data-den=\"hom-nay\"]').getAttribute('aria-current')") == 'page', 'mục đang mở thiếu aria-current')
+    kiem(t.tinh("document.querySelector('[data-o=\"moi-man\"] a[data-den=\"hom-nay\"]').getAttribute('aria-current')") == 'page', 'mục đang mở thiếu aria-current')
     kiem(t.tinh("document.activeElement&&document.activeElement.tagName") == 'H1', 'mở màn thì tiêu điểm về tiêu đề màn')
 
 
@@ -183,7 +183,7 @@ def test_W_044_W_046_W_184_W_185_lop_3d(t):
     kiem(d and d['ve'] <= 6 and d['tam_giac'] <= 462, 'vượt ngân sách vẽ (≤ 6 lần vẽ, ≤ 462 tam giác): %r' % d)
     if t.che_do == 'giam':
         kiem(r['tt']['giam'] is True, 'giảm chuyển động mà cảnh không biết')
-        tr = t.tinh("[].map.call(document.querySelectorAll('aside.ben nav a, button'),function(e){var s=getComputedStyle(e);return s.transitionDuration+'|'+s.animationDuration})")
+        tr = t.tinh("[].map.call(document.querySelectorAll('[data-o=\"moi-man\"] a, button'),function(e){var s=getComputedStyle(e);return s.transitionDuration+'|'+s.animationDuration})")
         kiem(all(set(re.findall(r'[\d.]+', x)) <= {'0'} for x in tr), 'giảm chuyển động mà còn transition/animation: %r' % sorted(set(tr))[:4])
     # P8 (research R-05; analyze-2 F23): hàm thuần trên dãy khung/giây theo cửa sổ 1 giây
     p8 = lambda day, hz=60: t.tinh('BV.canh.p8(%s,%s)' % (json.dumps(day), hz))  # noqa: E731
@@ -354,7 +354,7 @@ def test_W_037_W_186_khong_tra_loi(t):
 
 def test_W_187_W_191_khung_cu_doi_moi(t):
     kiem(t.tinh("document.title").startswith('Bàn Việc'), 'tiêu đề không bắt đầu bằng Bàn Việc')
-    kiem('Bàn Việc' in (t.tinh("document.querySelector('aside.ben .hieu').textContent") or ''), 'thanh bên thiếu tên Bàn Việc')
+    kiem('Bàn Việc' in (t.tinh("document.querySelector('header.dau a.hieu').textContent") or ''), 'thanh trên thiếu tên Bàn Việc')
     noi = t.tinh("document.body.innerText")
     kiem('Trực tiếp' not in noi, 'W-190: nhãn "Trực tiếp" của trang máy chủ')
     kiem(chu(t, 'ten-man') == 'Hôm nay', 'W-191: đầu trang thiếu tên màn: %r' % chu(t, 'ten-man'))
@@ -362,7 +362,7 @@ def test_W_187_W_191_khung_cu_doi_moi(t):
 
 
 def _muc(t):
-    return t.tinh("[].map.call(document.querySelectorAll('aside.ben nav a'),function(a){return a.hidden||a.closest('[hidden]')?'':a.textContent.replace(/\\s+/g,' ').trim()}).filter(Boolean)")
+    return t.tinh("[].map.call(document.querySelectorAll('[data-o=\"moi-man\"] a'),function(a){return a.hidden||a.closest('[hidden]')?'':a.textContent.replace(/\\s+/g,' ').trim()}).filter(Boolean)")
 
 
 def test_W_194_W_198_thanh_ben_ban_ke_toan(t):
@@ -375,7 +375,7 @@ def test_W_194_W_198_thanh_ben_ban_ke_toan(t):
     # W-197: Việc của bàn mở màn Sổ sách (bản đồ màn M17, T061), có chỗ hiện số. Màn Sổ sách làm ở PR sau: có màn rồi thì số phải đúng
     # "sổ tháng chưa tạo + khoản chờ" như trang bản 60 (chốt của review B24-1b PHẢI SỬA 3).
     a = t.tinh("""(function(a){return a?{h:a.getAttribute('href'),so:!!a.querySelector('[data-dem="viec-ban"]')}:null})(
-      [].find.call(document.querySelectorAll('aside.ben nav a'),function(a){return /Việc của bàn/.test(a.textContent)}))""")
+      [].find.call(document.querySelectorAll('[data-o=\"moi-man\"] a'),function(a){return /Việc của bàn/.test(a.textContent)}))""")
     kiem(a and a['h'] == '#man=so-sach' and a['so'], 'W-197: Việc của bàn phải mở #man=so-sach và có chỗ hiện số [data-dem="viec-ban"]: %r' % a)
     if t.tinh("!!document.querySelector('[data-man=\"so-sach\"]')"):
         tai(t)
@@ -394,13 +394,15 @@ def test_W_194_W_198_thanh_ben_ban_van_phong(t):
 
 
 def test_W_200_phim_mui_ten(t):
-    t.tinh("document.querySelector('aside.ben nav a:not([hidden])').focus()")
+    t.tinh("document.querySelector('[data-o=\"mo-man\"]').click()")      # menu Mọi màn mở thì tiêu điểm vào mục đang mở
     a = t.tinh("document.activeElement.textContent.trim()")
     t.phim('ArrowDown')
     b = t.tinh("document.activeElement.textContent.trim()")
-    kiem(a != b and t.tinh("!!document.activeElement.closest('aside.ben nav')"), 'mũi tên xuống không sang mục kế: %r → %r' % (a, b))
+    kiem(a != b and t.tinh("!!document.activeElement.closest('[data-o=\"moi-man\"]')"), 'mũi tên xuống không sang mục kế: %r → %r' % (a, b))
     t.phim('ArrowUp')
     kiem(t.tinh("document.activeElement.textContent.trim()") == a, 'mũi tên lên không về mục trước')
+    t.phim('Escape')
+    kiem(t.tinh("document.activeElement.dataset.o") == 'mo-man', 'Esc phải đóng menu Mọi màn, tiêu điểm về nút')
 
 
 def test_W_010_W_203_W_204_hoi_lai(t):
@@ -528,7 +530,7 @@ class B24ManKhung(unittest.TestCase):
             self.assertNotEqual(td.tinh("getComputedStyle(document.querySelector('[data-o3d=\"tu\"] svg.du-phong')).display"), 'none')
         else:
             print('\nTrình duyệt thử vẽ bằng GPU thật (%s): phần "bộ vẽ phần mềm" chỉ kiểm bằng hàm' % tt['gpu'], file=sys.stderr)
-        self.assertTrue(td.tinh("!!document.querySelector('aside.ben')&&!!document.querySelector('[data-man=\"hom-nay\"]:not([hidden])')"), 'khung không hiện')
+        self.assertTrue(td.tinh("!!document.querySelector('header.dau a.hieu')&&!!document.querySelector('[data-man=\"hom-nay\"]:not([hidden])')"), 'khung không hiện')
         # Văn phòng trống (khung thử ghi văn phòng không cong_khai): không tên công ty nào, kể cả tên viết sẵn ở van_phong_trong()
         ten = ten_cong_ty_viet_san()
         noi = td.tinh("document.title+'\\n'+document.body.innerText")
