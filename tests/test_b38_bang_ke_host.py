@@ -83,6 +83,10 @@ def con_khong(dau, nguon):
     raise AssertionError('dấu nhận lạ: ' + dau)
 
 
+# 38h mục 4: đủ bảng kê thì xoá hẳn trang cũ; từ đó bảng kê kiểm trên app mới (test_b38_host_moi_bang_ke.py), không trên mã cũ
+CU = unittest.skipUnless(os.path.isfile(os.path.join(GOC, 'van-phong', 'src', 'than.html')), 'trang cũ đã xoá: bảng kê kiểm trên app mới')
+
+
 def bam_goc(dong):
     return hashlib.sha256('\n'.join('\t'.join((d['ma'], d['loai'], d['man'], d['chuc_nang'])) for d in dong[:SO_DONG_GOC]).encode('utf-8')).hexdigest()
 
@@ -103,11 +107,13 @@ class B38BangKeHost(unittest.TestCase):
         self.assertEqual({d['loai'] for d in self.dong} - LOAI, set())
         self.assertEqual([d['ma'] for d in self.dong if d['loai'] != 'chu' and not (d['phan_tu'] or d['api'])], [], 'chức năng thiếu dấu nhận')
 
+    @CU
     def test_khong_mat_chuc_nang(self):
         mat = ['%s %s %s' % (d['ma'], dau, d['chuc_nang'][:60])
                for d in self.dong for dau in d['phan_tu'].split() if not con_khong(dau, self.nguon)]
         self.assertEqual(mat, [], 'chức năng Host bị mất (sửa ô phan_tu nếu chỉ đổi tên hay chuyển chỗ)')
 
+    @CU
     def test_api_con(self):
         mat = sorted({d['api'] for d in self.dong if d['api'] and not (
             re.search(r'["\'`]' + re.escape(d['api']), self.nguon) and re.search(r'["\'`]' + re.escape(d['api']) + r'["\'`?/]', self.may_chu))})
@@ -125,6 +131,7 @@ class B38BangKeHost(unittest.TestCase):
         self.assertEqual(sorted({'#the-tq', '#the-viec', '#the-ops', '#the-khotl', '#the-aitl', '#the-bcdh', '#the-ag', '#the-pb', '#the-nv',
                                  '#the-sodo', '#the-ql', '#the-lich', '#the-nk', '#btn-gon', '#may-dl', '#btn-tk'} - co), [])
 
+    @CU
     def test_bai_kiem_bat_duoc_mat(self):
         """Tự kiểm: bỏ một id, một hàm, một lệnh, một phím khỏi nguồn thì bài phải bắt được."""
         n = self.nguon

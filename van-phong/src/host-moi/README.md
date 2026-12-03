@@ -43,6 +43,7 @@ HM.dangKy({
   - `api.lam({do: ...})`: gửi lệnh tới `/api/act`, trả `{msg}` hay `{error}` và không ném lỗi.
   - `api.mat()`: cho biết đang mất kết nối hay không.
   - `api.taiKyNang({ten, files})`: tải kỹ năng chung lên `/api/skill` (chỉ file chữ), trả `{msg}` hay `{error}` như `lam`.
+  - `api.goi(url, body)`: POST tới `/api/ask` (hỏi đáp) hay `/api/tai-lieu` (AI tài liệu), trả JSON hay `{error}`, không ném lỗi. Cổng khác bị từ chối ngay ở trang.
 - **`dh`:**
   - `dh.mo(ten, tham)`: mở một màn khác.
   - `dh.ve()`: về bản đồ.
