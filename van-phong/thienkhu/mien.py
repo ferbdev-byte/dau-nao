@@ -34,6 +34,11 @@ VAN_DE = {   # mã vấn đề Bàn Việc tự kể (tram/suc_khoe.py) -> (lờ
                           'Mở thư mục bàn trên Drive bằng tài khoản mẹ, xem ngay trong thư mục bàn và ba ngăn, tìm mục mang tên bàn. '
                           'Lối tắt có biểu tượng kèm mũi tên nhỏ ở góc: chỉ Chuyển vào thùng rác lối tắt đó, không xoá thư mục thật. '
                           'Là tệp hay thư mục thật thì nhờ người đó đổi tên, không xoá.'),
+    # B46 phần B: luật bls. và tệp luật công ty được quản lý trên trạm
+    'drive-sai-tai-khoan': ('Google Drive trên máy đó không đăng nhập bằng tài khoản bls.<tên> của bàn (hay chưa đọc được tài khoản), bàn bị khoá ở màn Chuẩn bị máy',
+                            'Nhờ người đó đăng nhập Drive for desktop bằng tài khoản bls. của bàn. Mọi máy cùng báo thì có thể Drive đổi cách ghi nhật ký: báo người làm Bàn Việc.'),
+    'quy-tac-bi-sua': ('tệp luật công ty trên máy đó bị sửa hay xoá; Bàn Việc đã ghi lại bản máy chủ phát',
+                       'Hỏi người đó vì sao sửa. Cần luật riêng thì viết vào LUAT-CUA-TOI.md, không sửa tệp của công ty.'),
 }
 IM_LANG = 30 * 60      # Bàn Việc ở một bàn không kể gì quá chừng này giây trong giờ làm: có thể đã bị tắt
 

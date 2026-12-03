@@ -281,3 +281,4 @@ giao-dien: thiếu tệp giao diện	dòng tram.log của _thieu (tram/giao_dien
 =phieu can	chữ đủ của tên tắt PC trong ô tìm (bảng so khớp), không hiện ra	B24-UX3
 re:\b(rows|placeholder|maxlength)="	phần thuộc tính của mã HTML ghép trong chuỗi JS (agThe, ô nhập An Giang của trang điều hành), không hiện ra	B24-7
 re:^\$n=0; Get-CimInstance Win32_Process -Filter "Name='syncthing\.exe'"	lệnh PowerShell của may_cai.LENH_DUNG (gỡ Syncthing cũ do Bàn Việc cài, B43), không hiện ra	B43
+Luật cứng của công ty (máy chủ phát, phiên bản	tiêu đề tệp luật được quản lý (.claude/quy-tac-cong-ty.md) cho trợ lý đọc, không hiện trên trang	B46-B
