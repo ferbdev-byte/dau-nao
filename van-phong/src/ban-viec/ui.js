@@ -112,7 +112,10 @@
     var h = [].find.call(sec.querySelectorAll('h1'), function (x) { return !x.closest('[hidden]'); });
     $('ten-man').textContent = h ? h.textContent : '';
     if (doiTieuDiem && h) h.focus();
-    if (banDo && (doiTieuDiem || !cuonBd)) document.querySelector('[data-o="ban-do"]').scrollIntoView({ block: 'start' });   // mở thẳng #man=ban-do cũng cuộn tới
+    if (banDo && (doiTieuDiem || !cuonBd)) {   // mở thẳng #man=ban-do cũng cuộn tới; chỉ cuộn vùng giữa, thanh trên đứng yên (review UX lượt 2)
+      var giua = document.querySelector('main.giua'), bd = document.querySelector('[data-o="ban-do"]');
+      if (giua.scrollHeight > giua.clientHeight) giua.scrollTop += bd.getBoundingClientRect().top - giua.getBoundingClientRect().top; else bd.scrollIntoView({ block: 'start' });
+    }
     cuonBd = banDo;
     if (ten !== manDang && BV.canh && BV.canh.datMan) BV.canh.datMan(ten);
     manDang = ten;
@@ -176,11 +179,11 @@
     return (t.ho_so || {}).co_drive ? { sang: true, chu: 'máy chủ đã gửi' } : { sang: false, chu: 'chưa có dữ liệu' };
   };
   /* một băng báo sự cố ở đầu vùng giữa, mọi màn (review UX 18:41, N8): chuyện gì, file có sao không, bạn làm gì. Bàn Việc trên máy này không
-     trả lời thì nút Gửi file tắt (không gửi được). Các chỗ khác (chip Máy chủ, dòng chấm) chỉ đổi màu, không nói lại. */
+     trả lời thì nút Gửi file tắt (không gửi được). Các chỗ khác (chip Máy chủ, dòng chấm) chỉ đổi màu, không nói lại.
+     Máy chủ chưa rõ (đang hỏi) không phải sự cố, không có việc gì để làm: không băng, chỉ viên vàng (review UX lượt 2). */
   var SU_CO = {
     mat: ['', ['Cứ làm việc bình thường, không cần bấm gì.', 'Quá 30 phút chưa nối lại: kiểm tra mạng của máy này.', 'Mạng vẫn có mà chưa nối: báo người điều hành.']],
     tam: ['Máy chủ đang khởi động lại.', ['Cứ làm việc bình thường, không cần bấm gì.']],
-    ro: ['Đang hỏi máy chủ.', []],
     chet: ['Bàn Việc trên máy này không trả lời.', ['Đóng cửa sổ này rồi mở lại Bàn Việc.', 'Vẫn vậy: khởi động lại máy, rồi báo người điều hành.']]
   };
   function suCo(loai, cho) {
@@ -189,6 +192,7 @@
     $('su-co').dataset.loai = loai;
     $('vien-may-chu').hidden = loai !== 'mat';
     if (loai === 'chet') gui.setAttribute('aria-disabled', 'true'); else gui.removeAttribute('aria-disabled');
+    [].forEach.call(document.querySelectorAll('[data-lam="chon-file"]'), function (b) { b.disabled = loai === 'chet'; });
     if (!c) return;
     dat('sc-gi', c[0]).hidden = !c[0];
     dat('sc-cho', cho && loai !== 'chet' ? cho + ' file sẽ tự gửi khi nối lại.' : '');
@@ -198,7 +202,7 @@
   /* một viên trạng thái trên thanh trên (anh chốt theo review UX): máy chủ và số file đang gửi; có sự cố thì băng báo ở trên nói rõ */
   var VIEN = { noi: ['Đã nối máy chủ', 'tot'], mat: ['Mất kết nối máy chủ', 'loi'], tam: ['Máy chủ đang khởi động lại', 'canh'], chet: ['Bàn Việc không trả lời', 'loi'] };
   function vien(loai, cho) {
-    var v = VIEN[loai] || ['Đang hỏi máy chủ', 'canh'];
+    var v = VIEN[loai] || ['Máy chủ: không rõ', 'canh'];   // một tên với chip Máy chủ ở Đầu vào
     dat('tt-chu', v[0] + (cho && loai === 'noi' ? ' · ' + cho + ' file đang gửi' : ''));
     $('tt-cham').className = 'cham ' + v[1];
   }

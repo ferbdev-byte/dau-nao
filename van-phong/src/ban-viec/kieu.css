@@ -107,7 +107,7 @@ button.nguoi{display:flex;align-items:center;gap:var(--k2)}button.nguoi .vt{widt
 .noi .tb span{color:var(--dna-chu2);font-size:14px}
 .noi p.phu{padding:var(--k1) var(--k4)}
 
-.giua{grid-area:giua;overflow:auto;padding:var(--k4) var(--k6) var(--k12);min-width:0}
+.giua{grid-area:giua;overflow:auto;position:relative;padding:var(--k4) var(--k6) var(--k12);min-width:0}
 /* mở một màn (từ bản đồ, menu hay Ctrl K): màn hiện dần sau khi bản đồ phóng vào nhóm; chỉ opacity, chỗ bấm không xê dịch */
 @keyframes man-vao{from{opacity:0}}
 [data-man]:not([hidden]){animation:man-vao var(--t-vua) var(--ra)}
