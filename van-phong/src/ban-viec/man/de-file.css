@@ -15,5 +15,12 @@
 .o-xong{border-left-color:var(--dna-p4);background:color-mix(in srgb,var(--dna-p4) 14%,var(--dna-the))}
 .o-duyet{border-left-color:var(--dna-ok);background:color-mix(in srgb,var(--dna-ok) 14%,var(--dna-the))}
 .nhom-ke{display:flex;gap:var(--k2);flex-wrap:wrap;margin-top:var(--k1)}
+/* màn rộng: sơ đồ và Ba điều cần nhớ đứng cạnh nhau như hai thẻ Host, không để nửa phải trống */
+@media (min-width:1100px){
+  [data-man="de-file"]:not([hidden]){display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);column-gap:var(--k4);align-items:start}
+  [data-man="de-file"]>*{grid-column:1/-1}
+  [data-man="de-file"]>.so-do{grid-column:1;max-width:none}
+  [data-man="de-file"]>[data-o="ba-dieu"]{grid-column:2;max-width:none}
+}
 .ba-dieu{padding-left:var(--k5);display:grid;gap:var(--k2);list-style:decimal}
 .ba-dieu code,.nhom-ke code{font-family:var(--dna-mono);font-size:15px;overflow-wrap:anywhere}

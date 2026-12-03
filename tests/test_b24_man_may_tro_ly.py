@@ -275,7 +275,7 @@ def test_W_156_W_159_YT3_03_YT5_01_thu_muc(t):
             if ten == 'da-len-drive':
                 co_trong(ba, 'thư mục đồng bộ với máy chủ', 'Google Drive')
                 kiem('thư mục làm việc' not in tm, 'FR-043: bàn đã lên Drive không gọi "thư mục làm việc": %r' % tm)
-                co_trong(tm, 'Thư mục đồng bộ với máy chủ và phiên làm việc', 'Thư mục dưới đây là chỗ nhận tệp từ máy chủ, không phải nơi làm việc.',
+                co_trong(tm, 'Thư mục đồng bộ với máy chủ và phiên làm việc', 'Thư mục dưới đây là chỗ nhận file từ máy chủ, không phải nơi làm việc.',
                          'G:\\Drive của tôi\\NhanvienD')
                 kiem(chu_o(t, nc + ' summary') == 'Thư mục đồng bộ (nâng cao)', 'YT5-01: có mục thu gọn')
                 kiem(t.tinh("document.querySelector('%s').open" % nc) is False, 'YT5-01: mục thu gọn mặc định đóng')
@@ -383,8 +383,8 @@ def test_W_028_W_163_W_172_W_231_tro_ly(t):
         cho(t, 80)
         kiem(t.tinh("location.hash") == '#man=tro-ly' and hien(t, TL), 'W-028: mục Trợ lý mở cột Trợ lý')
         kiem(t.tinh("document.querySelector('[data-o=\"tl-nut\"]').getAttribute('aria-expanded')") == 'true', 'W-164: cột đang rộng')
-        kiem((chu_o(t, TL + ' h2') or '').startswith('Trợ lý'), 'W-163: tiêu đề cột')
-        kiem(chu_o(t, TL + ' [data-o="tl-ghi"]') == 'Trợ lý trả lời từ dữ liệu của bàn này. Chọn một câu gợi ý bên dưới, chưa gõ câu hỏi riêng được.',
+        kiem(chu_o(t, TL + ' h2') == 'Câu hỏi thường gặp', 'W-163, review C4: tiêu đề cột')
+        kiem(chu_o(t, TL + ' [data-o="tl-ghi"]') == 'Bấm một câu để xem trả lời, lấy từ dữ liệu của bàn này. Chưa gõ câu hỏi riêng được.',
              'FR-028: lời dưới tiêu đề: %r' % chu_o(t, TL + ' [data-o="tl-ghi"]'))
         kiem((chu_o(t, '[data-o="tl-nc"]') or '').startswith('Đang xem: HS-0001'), 'W-163: ngữ cảnh: %r' % chu_o(t, '[data-o="tl-nc"]'))
         for g in ('Hồ sơ này đang vướng ở đâu?', 'Bản nào đang có hiệu lực?', 'Soạn tin nhắc người duyệt', 'Tóm tắt hồ sơ này',
@@ -405,16 +405,29 @@ def test_W_028_W_163_W_172_W_231_tro_ly(t):
         bam(t, 'Tóm tắt hồ sơ này', '[data-o="tl-goi"]')
         kiem('Hồ sơ HS-0001' in (chu_o(t, '[data-o="tl-ds"]') or ''), 'W-171')
         bam(t, 'File nào chờ duyệt lâu nhất?', '[data-o="tl-goi"]')
-        kiem('HD_KhachA_PL01_2026-11-16.docx, vào ngăn 2_ChoDuyet' in (chu_o(t, '[data-o="tl-ds"]') or ''), 'W-172')
+        kiem('HD_KhachA_PL01_2026-11-16.docx, vào ngăn Chờ duyệt' in (chu_o(t, '[data-o="tl-ds"]') or ''), 'W-172')
         bam(t, 'Hôm nay tôi nên làm gì trước?', '[data-o="tl-goi"]')
         kiem('File chờ duyệt đã quá 3 ngày.' in (chu_o(t, '[data-o="tl-ds"]') or '') and tim_nut(t, 'Mở file trên Drive', '[data-o="tl-ds"]'), 'W-172: làm gì trước')
+        for g in ('Đặt tên file thế nào cho đúng?', 'File tôi vừa gửi đã tới máy chủ chưa?', 'Để hợp đồng ở thư mục nào?'):
+            kiem(tim_nut(t, g, '[data-o="tl-moi"]'), 'review C4: thiếu câu người mới "%s"' % g)
+        # thẻ Câu hỏi thường gặp ở Hôm nay đọc BV.tl.cau(): câu người mới cũng có ở đó (review C4)
+        o_hn = t.tinh("(function(o){return o?o.textContent:''})(document.querySelector('[data-o=cau-ds]'))") or ''
+        kiem(all(g in o_hn for g in ('Đặt tên file thế nào cho đúng?', 'Hôm nay tôi nên làm gì trước?')), 'review C4: thẻ Hôm nay thiếu câu người mới: %r' % o_hn)
+        bam(t, 'Đặt tên file thế nào cho đúng?', '[data-o="tl-moi"]')
+        kiem('chỉ cần cho file trong Drive công ty; file gửi lên máy chủ thì không cần đặt tên.' in (chu_o(t, '[data-o="tl-ds"]') or '')
+             and tim_nut(t, 'Để file ở đâu', '[data-o="tl-ds"]'), 'review C4, N6: câu đặt tên file')
+        bam(t, 'Để hợp đồng ở thư mục nào?', '[data-o="tl-moi"]')
+        kiem('ngăn Chờ duyệt' in (chu_o(t, '[data-o="tl-ds"]') or ''), 'review C4: để hợp đồng ở đâu')
+        bam(t, 'File tôi vừa gửi đã tới máy chủ chưa?', '[data-o="tl-moi"]')
+        tra = (chu_o(t, '[data-o="tl-ds"]') or '')[-200:]
+        kiem(('gửi' in tra or 'chưa gửi file nào' in tra) and tim_nut(t, 'Gửi file lên máy chủ', '[data-o="tl-ds"]'), 'review C4: file vừa gửi: %r' % tra)
         bam(t, 'File nào chờ duyệt lâu nhất?', '[data-o="tl-goi"]')
         bam(t, 'Mở HS-0001', TL)
         kiem(t.tinh("location.hash") == '#man=ho-so', 'W-172: nút Mở <mã> mở hồ sơ')
         # W-231: trợ lý đang làm việc; trợ lý dừng thì có khung đã dừng ở đầu cột và nhãn "đã dừng" ở mục Trợ lý của thanh bên
         mo_tl(t)
         mau(t, "t.ho_so=HO;t.tac_nhan=[{ten:'claude-1',vai:'',nguon:'claude',viec:'Đang làm: Soạn báo giá'},{ten:'claude-2',vai:'',nguon:'claude',viec:'Đang chờ việc'}]")
-        co_trong(chu_o(t, '[data-o="tl-tt"]') or '', 'claude-1', 'và 1 trợ lý nữa', 'Đang làm “Soạn báo giá”')
+        co_trong(chu_o(t, '[data-o="tl-tt"]') or '', 'Trợ lý 1', 'và 1 trợ lý nữa', 'Đang làm “Soạn báo giá”')
         mau(t, "t.ho_so=HO;t.song=0")
         kiem('Trợ lý đã dừng' in (chu_o(t, '[data-o="tl-dung"]') or '') and tim_nut(t, 'Cách bật lại trợ lý', '[data-o="tl-dung"]'), 'khung Trợ lý đã dừng')
         kiem(t.tinh("document.querySelector('[data-dem=\"tro-ly\"]').textContent") == 'đã dừng', 'nhãn đã dừng ở thanh bên')
@@ -461,7 +474,7 @@ def test_W_164_W_165_tro_ly_khong_che(t):
 # ---------------- M15 bảng chuông ----------------
 def test_W_025_W_173_chuong(t):
     try:
-        mau(t, "HO.nhac=[];t.ho_so=HO")
+        mau(t, "t.ho_so=Object.assign({},HO,{nhac:[],ho:[],ke:[]});t.viec={}")   # review UX N2: "không có việc" chỉ khi Cần bạn làm cũng trống
         t.man('hom-nay')
         kiem(not hien(t, '[data-o="so-nhac"]'), 'FR-026: không lời nhắc thì không chấm đỏ')
         t.tinh("document.querySelector('[data-o=\"chuong\"]').click()")
@@ -502,7 +515,7 @@ def test_W_297_W_310_W_312_gap_chuyen(t):
     try:
         mau(t, CHUA)
         t.man('gap-chuyen')
-        kiem(chu_o(t, GC + ' h1') == 'Gặp chuyện thì làm gì', 'W-297: màn Gặp chuyện thì làm gì')
+        kiem(chu_o(t, GC + ' h1') == 'Trợ giúp', 'W-297, review N3: màn Trợ giúp')
         nhom = t.tinh("[].map.call(document.querySelectorAll('%s details.nhom>summary'),function(s){return s.textContent.replace(/\\s+/g,' ').trim()})" % GC)
         kiem(len(nhom) == 4 and nhom[0].startswith('Gửi file lên máy chủ') and nhom[3].startswith('Tài khoản và máy'), 'W-297: bốn nhóm: %r' % nhom)
         t.tinh("[].forEach.call(document.querySelectorAll('%s details.nhom'),function(d){d.open=true})" % GC)
@@ -557,7 +570,7 @@ def test_W_024_W_029_W_035_nguoi_dung(t):
         kiem(t.tinh("document.querySelector('%s').getAttribute('aria-expanded')" % n) == 'false', 'bấm ra ngoài đóng bảng tên')
         kiem(t.tinh("[].map.call(document.querySelectorAll('[data-o=\"moi-man\"] h2'),function(h){return h.textContent}).join('|')") == 'Công cụ khác',
              'W-030: "Những thứ dùng thưa hơn" đổi thành "Công cụ khác"')
-        for den, ten in (('de-file', 'Để file ở đâu'), ('kho', 'Tìm trong kho công ty'), ('gui', 'Gửi file lên máy chủ'), ('xoa', 'File đã xoá'), ('may-nay', 'Máy này')):
+        for den, ten in (('de-file', 'Để file ở đâu'), ('kho', 'Tài liệu đã duyệt'), ('gui', 'Gửi file lên máy chủ'), ('xoa', 'File đã xoá'), ('may-nay', 'Máy này')):
             t.tinh("(function(b){if(b.getAttribute('aria-expanded')!=='true')b.click()})(document.querySelector('[data-o=\"nut-nguoi\"]'))")
             bam(t, ten, '[data-o="bang-nguoi"]', dung=False)
             kiem(t.tinh("location.hash") == '#man=' + den, 'W-031 đến W-035: %s mở %s' % (ten, den))

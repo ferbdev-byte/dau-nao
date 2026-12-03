@@ -1,7 +1,10 @@
 /* ---------- Duyệt tài liệu M35 ---------- */
 .dv{padding:var(--k2) 0;border-top:1px solid var(--dna-vien)}
 .dv:first-of-type{border-top:0}
-.dv summary{cursor:pointer;overflow-wrap:anywhere}
+/* mỗi tệp chờ là một hàng bấm được như thẻ Host: tên, dòng phụ cách nhau (không dính); mũi tên mở ở _man-con.css; mở ra là xem trước và nút Duyệt, Trả lại */
+.dv summary{overflow-wrap:anywhere;align-items:baseline;flex-wrap:wrap;gap:2px var(--k2);padding:var(--k2) var(--k8) var(--k2) var(--k3);margin:0 calc(-1 * var(--k3));border-radius:var(--bo)}
+@media (hover:hover){.dv summary:hover{background:var(--dna-the2)}}
+.sl-loc .o{flex:1 1 180px;width:auto;min-width:0}
 .dv h3{font-size:14px;font-weight:600;margin:var(--k3) 0 var(--k1)}
 .dv-chu{margin:0;padding:var(--k2) var(--k3);border-radius:var(--bo);background:var(--dna-nen2);font-family:var(--dna-mono);font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere;max-height:240px;overflow:auto}
 .dv-them{color:var(--dna-ok)}.dv-bot{color:var(--dna-loi)}
