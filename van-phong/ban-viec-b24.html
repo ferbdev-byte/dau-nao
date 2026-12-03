@@ -5370,10 +5370,11 @@ button.nguoi{border:0;background:transparent;border-radius:var(--bo);min-height:
       e.preventDefault();
       if (ds.hidden) tim();
       chon(dang < 0 ? (e.key === 'ArrowDown' ? 0 : -1) : dang + (e.key === 'ArrowDown' ? 1 : -1));
-    } else if (e.key === 'Enter' && o.value.trim()) {
+    } else if (e.key === 'Enter' && (o.value.trim() || dang >= 0 && !ds.hidden)) {
       e.preventDefault();
       if (ds.hidden) tim();
-      ds.querySelectorAll('[role="option"]')[dang >= 0 ? dang : 0].click();   // Enter bấm dòng đang chọn, chưa chọn thì dòng đầu (W-179)
+      // Enter bấm dòng đang chọn (cả khi ô trống: bảng lệnh), chưa chọn thì dòng đầu (W-179)
+      ds.querySelectorAll('[role="option"]')[dang >= 0 ? dang : 0].click();
     } else if (e.key === 'Escape' && !ds.hidden) { e.preventDefault(); dong(); }
   });
   form.addEventListener('submit', function (e) {
