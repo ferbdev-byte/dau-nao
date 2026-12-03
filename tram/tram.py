@@ -199,6 +199,7 @@ FILE_KHOI_DAU_MAY = (os.path.join('.claude', 'CLAUDE.md'), os.path.join('.codex'
 DAU_KHOI = '<!-- BAT DAU: quy tac cong ty do Tram tu ghi. Dung sua trong khoi nay: Tram ghi lai moi lan chay. -->'
 CUOI_KHOI = '<!-- KET THUC: quy tac cong ty -->'
 SKILL_CC = os.path.join('.claude', 'skills')
+CONG_TY = None   # B46 phần B: luat_ky_nang.LuatKyNang của tiến trình Bàn Việc (khoi_dong đặt khi đủ Chuẩn bị máy): luật cứng và kỹ năng từ máy chủ
 SO_CHEP = '.tram-da-chep.json'   # kỹ năng riêng của người dùng máy này: mỗi kỹ năng một thư mục con có SKILL.md
 BI_MAT = ('*cookie*', '*Cookie*', '*COOKIE*', '*password*', '*Password*', '*passwd*', '*token*', '*Token*', '*secret*',
           '*Secret*', '*credential*', '*session*', '*.env', '*id_rsa*', '*.pem', '*.pfx', '*.kdbx', '*mat-khau*',
@@ -1243,7 +1244,11 @@ def soan_khoi_dau(thu_muc, chung=None, vai_ds=(), may=False, liet_ke=True):
          '1. Việc khớp với kỹ năng nào trong danh sách dưới đây thì mở và đọc hết file SKILL.md của kỹ năng đó trước, rồi làm đúng các bước, đúng thứ tự, đúng mẫu.',
          '2. Không tự thêm bước, không tự chế cách làm khác, không lấy hiểu biết riêng thay cho điều kỹ năng đã quy định. Kỹ năng không nói tới thì hỏi người dùng, không tự đoán.',
          '3. Không có kỹ năng nào khớp thì nói rõ là chưa có kỹ năng cho việc này, rồi chỉ làm phần người dùng yêu cầu rõ ràng.',
-         '4. Thiếu thông tin thì không bịa. Làm phần làm được và nói rõ phần còn thiếu.', '',
+         '4. Thiếu thông tin thì không bịa. Làm phần làm được và nói rõ phần còn thiếu.', '']
+    luat, rieng = _luat_cong_ty()
+    if luat:      # B46 phần B: luật cứng máy chủ phát đứng trên mọi kỹ năng và mọi luật cá nhân
+        L += ['## Luật cứng của công ty (không kỹ năng hay luật cá nhân nào được vượt)', '', luat, '']
+    L += [
          '## Luôn giữ', '',
          ('- Việc của công ty làm trong thư mục làm việc `%s`. Không đọc, không chép, không nhắc tới nội dung cookie, mật khẩu, mã đăng nhập.' % thu_muc) if may else
          '- Chỉ đọc và ghi trong thư mục này. Không đọc, không chép, không nhắc tới nội dung cookie, mật khẩu, mã đăng nhập.',
@@ -1268,8 +1273,26 @@ def soan_khoi_dau(thu_muc, chung=None, vai_ds=(), may=False, liet_ke=True):
         L.append('')
     if cong_ty:
         L += ['## Quy tắc chung của công ty', '', cong_ty, '']
+    if rieng:     # nạp sau cùng: chỗ nào trái luật công ty thì luật công ty thắng
+        L += ['## Luật cá nhân của người dùng (nạp sau, không ghi đè được luật công ty)', '', rieng, '']
     L.append(CUOI_KHOI)
     return '\n'.join(L)
+
+
+def _luat_cong_ty():
+    """(chữ luật cứng từ máy chủ, chữ luật cá nhân) cho khối quy tắc; ('', '') khi chưa có. Lỗi đọc không bao giờ làm hỏng khối."""
+    ct = CONG_TY
+    if ct is None:
+        return '', ''
+    try:
+        luat = ct.luat()[:30000]
+        rieng = ct.tep_luat()[1]
+        if rieng:
+            with open(rieng, encoding='utf-8-sig', errors='replace') as f:
+                rieng = f.read(8000).strip()
+        return luat.split('\n', 1)[1].strip() if luat else '', rieng     # bỏ dòng tiêu đề của tệp: khối đã có tiêu đề riêng
+    except (OSError, ValueError):
+        return '', ''
 
 
 def _dat_khoi(p, khoi):
@@ -1316,6 +1339,11 @@ def _chep_skill_cc(thu_muc, chung, goc=None):
             nguon[t] = os.path.join(chung, 'ky-nang', t)
     for t, _ in doc_ky_nang(os.path.join(thu_muc, KY_NANG)):
         nguon[t] = os.path.join(thu_muc, KY_NANG, t)   # kỹ năng riêng trùng tên thì thắng
+    if CONG_TY is not None:                            # B46 phần B: kỹ năng của tôi đang bật, rồi công ty và vai trò (trùng tên thì công ty thắng)
+        try:
+            nguon.update(CONG_TY.ky_nang_cc())
+        except OSError:
+            pass
     moi = set()
     for t, src in nguon.items():
         dst = os.path.join(goc, t)
