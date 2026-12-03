@@ -1,11 +1,10 @@
 # -*- coding: utf-8 -*-
-"""B24 (T004): chữ Python đổi cho giao diện mới đi qua kieu_moi.chu(cu, moi), và cu là đúng chữ cũ ở gốc PR (research R-06; analyze-1 F1).
+"""B24 (T004, T085): chữ người đọc của tram/*.py không có chữ cấm FR-022 (tests/mau-giao-dien/chu-cam.txt), trừ chuỗi khớp loai-tru.txt
+(chuỗi không hiện ra, nhật ký kỹ thuật). PR cuối B24 (T085) đã gỡ cờ tram/kieu_moi.py: chữ mới là chữ duy nhất, nên bài quét MỌI chuỗi.
 
-cu so với tests/mau-giao-dien/chu-python-goc.txt, tệp do cong-cu/mau-giao-dien.py dựng ở gốc mỗi PR B24. Tách chuỗi bằng đúng hàm
-tach_chu() của công cụ (nạp theo đường tệp; analyze-3 C12). Bài không so chuỗi ngoài chu(): phần đó là lệnh trước PR --kiem-diff.
+Tách chuỗi bằng đúng hàm tach_chu() của cong-cu/mau-giao-dien.py (nạp theo đường tệp; analyze-3 C12).
 """
 import importlib
-import inspect
 import re
 
 from khung import *  # noqa: F401,F403
@@ -38,6 +37,10 @@ def chu_tram(m):
     return ra
 
 
+def chu_cam(m):
+    return [d.split('\t')[0] for d in m.doc_dong(os.path.join(MAU, 'chu-cam.txt'))]
+
+
 class B24ChuPython(unittest.TestCase):
 
     def test_mau_goc_co_commit_va_co_chuoi(self):
@@ -48,47 +51,51 @@ class B24ChuPython(unittest.TestCase):
         self.assertRegex(ds[0], r'^# goc [0-9a-f]{40}$')
         self.assertGreater(len([d for d in ds[1:] if d.strip()]), 0)
 
-    def test_cu_cua_chu_la_chu_o_goc(self):
+    def test_khong_con_co_giao_dien(self):
+        """T085: tram/kieu_moi.py đã gỡ; không tệp nào của Bàn Việc còn nhắc tới nó."""
+        self.assertFalse(os.path.exists(os.path.join(GOC, 'tram', 'kieu_moi.py')))
+        con = []
+        for t in sorted(os.listdir(os.path.join(GOC, 'tram'))):
+            if t.endswith('.py'):
+                with open(os.path.join(GOC, 'tram', t), encoding='utf-8') as f:
+                    if 'kieu_moi' in f.read():
+                        con.append(t)
+        self.assertEqual(con, [], 'tram/*.py còn nhắc kieu_moi')
+
+    def test_chu_tram_khong_co_chu_cam(self):
+        """FR-022, SC-010: mọi chuỗi người đọc của tram/*.py (hộp, khay, lời báo, trạng thái lên trang) không có chữ cấm."""
         m = cong_cu()
-        goc = {d.split('\t', 1)[1] for d in m.doc_dong(os.path.join(MAU, 'chu-python-goc.txt'))}
-        sai = [(b['tep'], b['dong'], b['chu']) for b in chu_tram(m) if b['nhom'] == 'chu-cu' and b['chu'] not in goc]
-        self.assertEqual(sai, [], 'đối số cu của kieu_moi.chu() phải là đúng chữ cũ ở gốc PR (chu-python-goc.txt)')
+        cam = chu_cam(m)
+        self.assertGreater(len(cam), 0)
+        kho = m.Kho((), m.doc_loai_tru())
+        sai = ['%s:%d %s: %s' % (b['tep'], b['dong'], c, b['chu'][:80]) for b in chu_tram(m) if not kho.tru(b) for c in cam if c in b['chu']]
+        self.assertEqual(sai, [], 'chữ cấm FR-022 trong chữ người đọc của Bàn Việc (sửa chữ; chuỗi không hiện ra thì thêm dòng loai-tru.txt)')
+
+    def test_tu_kiem_bat_chu_cam(self):
+        m = cong_cu()
+        ra = m.tach_chu("def f():\n    bao('Bộ đồng bộ (Syncthing) trên máy này không chạy.')\n", 'py', 'tram/thu.py')
+        kho = m.Kho((), m.doc_loai_tru())
+        self.assertEqual([c for b in ra if not kho.tru(b) for c in chu_cam(m) if c in b['chu']], ['Syncthing'])
 
     def test_luat_tach_python(self):
         m = cong_cu()
-        ra = m.tach_chu("def f(n):\n    '''Lời chú thích không tính.'''\n    kieu_moi.chu('Còn %d file' % n, 'Còn ' + str(n) + ' file nữa…')\n"
+        ra = m.tach_chu("def f(n):\n    '''Lời chú thích không tính.'''\n    bao('Còn ' + str(n) + ' file nữa…')\n"
                         "    ghi('tram', f'Đã gửi {n} file lên máy chủ')\n    x = 'utf-8'\n", 'py', 'tram/thu.py')
         self.assertEqual([(b['nhom'], b['chu'], b['manh']) for b in ra],
-                         [('chu-cu', 'Còn %d file', ['Còn', 'file']), ('chu-moi', 'Còn {} file nữa…', ['Còn', 'file nữa']),
-                          ('hien', 'Đã gửi {} file lên máy chủ', ['Đã gửi', 'file lên máy chủ'])])
+                         [('hien', 'Còn {} file nữa…', ['Còn', 'file nữa']), ('hien', 'Đã gửi {} file lên máy chủ', ['Đã gửi', 'file lên máy chủ'])])
 
-    def test_loi_buoc_lo_drive_cu_khop_mau_moi_co_nam_nhan(self):
-        """T025 (plan P11, F9): lời bước thêm lối tắt của tram/lo_drive.py đi qua kieu_moi.chu (hàm _cau): cờ tắt thì đúng chữ ở gốc PR;
-        cờ bật thì mỗi nhãn dùng đúng một trong năm nhãn của P11, lời cho-loi-tat có đủ năm; trang_thai lấy lời qua _cau."""
+    def test_loi_buoc_lo_drive_co_nam_nhan(self):
+        """T025 (plan P11, F9): lời bước thêm lối tắt của tram/lo_drive.py dùng đúng năm nhãn của P11 (kèm tiếng Anh của Google Drive);
+        lời cho-loi-tat có đủ năm."""
         lo_drive = importlib.import_module('lo_drive')
-        cau = getattr(lo_drive, '_cau', None)
-        self.assertIsNotNone(cau, 'tram/lo_drive.py chưa có _cau(k): lời bước chưa đi qua kieu_moi.chu')
-        goc = {d.split('\t', 1)[1] for d in cong_cu().doc_dong(os.path.join(MAU, 'chu-python-goc.txt'))}
-        for k in ('cho-loi-tat', 'loi-tat-lap'):
-            self.assertIn(cau(k), goc, 'cờ tắt: lời %s phải là đúng chữ cũ ở gốc PR' % k)
-        nguon = inspect.getsource(lo_drive.LoDrive.trang_thai)
-        self.assertNotRegex(nguon, r"CAU\['(cho-loi-tat|loi-tat-lap)'\]", 'trang_thai phải lấy lời bước thêm lối tắt qua _cau')
-        K.bat_co(self)
         p11 = ('Sắp xếp (Organize)', 'Thêm lối tắt (Add shortcut)', 'Tất cả vị trí (All locations)', 'Drive của tôi (My Drive)', 'Thêm (Add)')
         for k in ('cho-loi-tat', 'loi-tat-lap'):
-            x = cau(k)
+            x = lo_drive.CAU[k]
             anh = set(re.findall(r'\(([A-Z][A-Za-z ]+)\)', x))
-            self.assertTrue(anh and anh <= {n.split(' (')[1][:-1] for n in p11}, 'cờ bật: nhãn tiếng Anh của %s ngoài P11: %r' % (k, x))
+            self.assertTrue(anh and anh <= {n.split(' (')[1][:-1] for n in p11}, 'nhãn tiếng Anh của %s ngoài P11: %r' % (k, x))
             con = x
             for n in p11:
                 con = con.replace(n, '')
-            self.assertNotRegex(con, r'(Sắp xếp|Thêm lối tắt|Tất cả vị trí) →|→ (Drive của tôi|Thêm)\b', 'cờ bật: %s còn nhãn thiếu tiếng Anh: %r' % (k, x))
-        x = cau('cho-loi-tat')
+            self.assertNotRegex(con, r'(Sắp xếp|Thêm lối tắt|Tất cả vị trí) →|→ (Drive của tôi|Thêm)\b', '%s còn nhãn thiếu tiếng Anh: %r' % (k, x))
+        x = lo_drive.CAU['cho-loi-tat']
         self.assertEqual([n for n in p11 if n not in x], [], x)
-
-    def test_co_tat_chu_tra_cu_co_bat_tra_moi(self):
-        kieu_moi = importlib.import_module('kieu_moi')
-        self.assertFalse(kieu_moi.BAT)
-        self.assertEqual(kieu_moi.chu('chữ cũ', 'chữ mới'), 'chữ cũ')
-        K.bat_co(self)
-        self.assertEqual(kieu_moi.chu('chữ cũ', 'chữ mới'), 'chữ mới')

@@ -11,7 +11,7 @@ function aiEl(tag,cls,chu){const e=document.createElement(tag);if(cls)e.classNam
 function aiNut(chu,data,giaTri){const b=aiEl('button','btn',chu);b.type='button';b.dataset[data]=giaTri;return b}
 function aiDrive(fid){const a=aiEl('a','',' Mở trên Drive');a.href='https://drive.google.com/open?id='+encodeURIComponent(fid);a.target='_blank';a.rel='noopener noreferrer';return a}
 function renderAiTl(){
-  const el=$('aitl');if(!el||!aiSan)return;const an=!live||!!tramOn;if(el.hidden!==an)el.hidden=an;
+  const el=$('aitl');if(!el||!aiSan)return;const an=!live;if(el.hidden!==an)el.hidden=an;
   if(!an&&!aiMo&&!el.classList.contains('an')){aiMo=true;aiNap()}       /* mở thẻ lần đầu: hỏi máy chủ trạng thái và danh mục */
 }
 function aiKhoa(chu){const t=$('ai-tt');t.textContent=chu;t.classList.add('ai-xau');

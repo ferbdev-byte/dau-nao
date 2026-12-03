@@ -196,6 +196,10 @@ dialog.pal::backdrop{background:#0f1b2d59}
   @keyframes tho{50%{transform:scale(1.35)}}
   .hinh .nhun{animation:nhun 1s ease-in-out infinite alternate}.hinh .nhun2{animation:nhun 1s .5s ease-in-out infinite alternate}
   @keyframes nhun{to{transform:translateY(-4px)}}
+  /* ba khung dùng chung (an-giang, ke-toan, tong-quan, dna, khoa, so-do); trước nằm ở tệp kiểu của bàn cũ */
+  @keyframes bat{from{opacity:0;transform:translateY(7px) scale(.9)}}
+  @keyframes chop{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.08)}}
+  @keyframes go{0%,60%,100%{transform:none;opacity:.4}30%{transform:translateY(-4px);opacity:1}}
   .hinh .len{animation:len2 1.4s ease-in-out infinite}
   @keyframes len2{0%,100%{transform:translateY(2px)}50%{transform:translateY(-3px)}}
   .hinh .ve-nhip{stroke-dasharray:60;animation:nhip-tim 2s linear infinite}

@@ -15,7 +15,7 @@ H2-012	man	Sơ đồ văn phòng	màn/khối Sơ đồ văn phòng	#sodo
 H2-013	man	Quản lý	màn/khối Quản lý	#ql		
 H2-014	man	Định kỳ	màn/khối Định kỳ	#lich		
 H2-015	man	Nhật ký	màn/khối Nhật ký	#nk		
-H2-016	man	Màn khoá	màn/khối Màn khoá	#khoa-man		
+H2-016	man	Màn khoá	màn/khối Màn khoá	b24:W-205		
 H2-017	man	Bảng lệnh Ctrl K	màn/khối Bảng lệnh Ctrl K	#pal		
 H2-018	man	Thông báo nổi	màn/khối Thông báo nổi	#toast		
 H2-019	man	Giao việc	màn/khối Giao việc	#sub		
@@ -228,16 +228,16 @@ H2-225	id	Sơ đồ văn phòng	nút	#pw-room		Tuyển thêm một người
 H2-226	id	Sơ đồ văn phòng	nút	#pw-burst		Giờ cao điểm
 H2-227	id	Sơ đồ văn phòng	nút	#pw-net		Mất mạng 15 giây
 H2-228	id	Sơ đồ văn phòng	vùng hiện: Chi tiết	#card		
-H2-229	id	Màn khoá	vùng hiện	#khoa-man		
-H2-230	id	Màn khoá	biểu mẫu	#khoa-f		
-H2-231	id	Màn khoá	vùng hiện	#khoa-ten		Bàn Việc
-H2-232	id	Màn khoá	vùng hiện	#khoa-ban		
-H2-233	id	Màn khoá	vùng hiện	#khoa-dan		Gõ mật khẩu của bàn này để vào.
-H2-234	id	Màn khoá	ô nhập: Tên của bạn, ví dụ Nguyễn Thị Lan	#khoa-ten-o		
-H2-235	id	Màn khoá	ô nhập: Mật khẩu	#khoa-mk		
-H2-236	id	Màn khoá	ô nhập: Gõ lại mật khẩu mới	#khoa-mk2		
-H2-237	id	Màn khoá	vùng hiện	#khoa-err		
-H2-238	id	Màn khoá	nút	#khoa-nut		Đăng nhập
+H2-229	id	Màn khoá	vùng hiện	b24:W-205		
+H2-230	id	Màn khoá	biểu mẫu	b24:W-211		
+H2-231	id	Màn khoá	vùng hiện	b24:W-205		Bàn Việc
+H2-232	id	Màn khoá	vùng hiện	b24:W-206		
+H2-233	id	Màn khoá	vùng hiện	b24:W-207		Gõ mật khẩu của bàn này để vào.
+H2-234	id	Màn khoá	ô nhập: Tên của bạn, ví dụ Nguyễn Thị Lan	b24:W-215		
+H2-235	id	Màn khoá	ô nhập: Mật khẩu	b24:W-210		
+H2-236	id	Màn khoá	ô nhập: Gõ lại mật khẩu mới	b24:W-216		
+H2-237	id	Màn khoá	vùng hiện	b24:W-212		
+H2-238	id	Màn khoá	nút	b24:W-211		Đăng nhập
 H2-239	id	Bảng lệnh Ctrl K	vùng hiện: Tìm và ra lệnh	#pal		Lên xuống để chọn, Enter để làm, Esc để đóng Giao nhanh: gõ tên người, dấu hai chấm, rồi việc
 H2-240	id	Bảng lệnh Ctrl K	ô nhập: Gõ tên phòng ban, người, hoặc việc cần làm Tìm hoặc ra lệnh	#pal-in		
 H2-241	id	Bảng lệnh Ctrl K	vùng hiện	#pal-ls		
@@ -364,10 +364,10 @@ H2-361	chu	Sơ đồ văn phòng	chữ trên trang	#speed		Tốc độ
 H2-362	chu	Sơ đồ văn phòng	chữ trên trang	#speed		Dừng
 H2-363	chu	Sơ đồ văn phòng	chữ trên trang	#timebox		Giờ trong ngày
 H2-364	chu	Sơ đồ văn phòng	chữ trên trang	#powers		Thử tình huống
-H2-365	chu	Màn khoá	chữ trên trang	#khoa-f		Công Ty Bảo Long Scrap
-H2-366	chu	Màn khoá	chữ trên trang	#khoa-dan		Tên của bạn
-H2-367	chu	Màn khoá	chữ trên trang	#khoa-ten-o		Mật khẩu
-H2-368	chu	Màn khoá	chữ trên trang	#khoa-mk		Gõ lại mật khẩu mới
+H2-365	chu	Màn khoá	chữ trên trang	b24:W-205		Công Ty Bảo Long Scrap
+H2-366	chu	Màn khoá	chữ trên trang	b24:W-215		Tên của bạn
+H2-367	chu	Màn khoá	chữ trên trang	b24:W-210		Mật khẩu
+H2-368	chu	Màn khoá	chữ trên trang	b24:W-216		Gõ lại mật khẩu mới
 H2-369	chu	Bảng lệnh Ctrl K	chữ trên trang	#pal-ls		Lên xuống để chọn, Enter để làm, Esc để đóng
 H2-370	chu	Bảng lệnh Ctrl K	chữ trên trang	#pal-ls		Giao nhanh: gõ tên người, dấu hai chấm, rồi việc
 H2-371	phim	Bảng lệnh Ctrl K	phím Ctrl K (Cmd K) mở bảng lệnh	phim:ev.key==='k'||ev.key==='K'		
@@ -1478,7 +1478,7 @@ H2-1475	ham	An Giang	hàm agMo	agMo()
 H2-1476	ham	An Giang	hàm agCu	agCu()		
 H2-1477	ham	An Giang	hàm agNoiO	agNoiO()		
 H2-1478	ham	An Giang	hàm agNoi	agNoi()		
-H2-1479	ham	An Giang	hàm agSua	agSua()		
+H2-1479	ham	An Giang	hàm agSua	agLuu()		
 H2-1480	ham	An Giang	hàm: máy chủ luôn sửa được; bàn chỉ khi người điều hành cho	agQ()		
 H2-1481	ham	An Giang	hàm agQuyen	agQuyen()		
 H2-1482	ham	An Giang	hàm agGiao	agGiao()		
@@ -1497,7 +1497,7 @@ H2-1494	api	An Giang	gọi /api/act (trong agMo)	agMo()	/api/act
 H2-1495	api	An Giang	gọi /api/act (trong agNoi)	agNoi()	/api/act	
 H2-1496	api	An Giang	gọi /api/act (trong agQuyen)	agQuyen()	/api/act	
 H2-1497	api	An Giang	gọi /api/act (trong agGiao)	agGiao()	/api/act	
-H2-1498	api	An Giang	gọi /api/an-giang/sua (trong agLuu)	agLuu()	/api/an-giang/sua	
+H2-1498	api	An Giang	gọi /api/an-giang/sua (trong agLuu)	b24:W-274		
 H2-1499	api	An Giang	gọi /api/act (trong agLuu)	agLuu()	/api/act	
 H2-1500	chu	An Giang	chữ do mã hiện			Tất cả
 H2-1501	chu	An Giang	chữ do mã hiện			Chưa gửi

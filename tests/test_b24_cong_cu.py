@@ -40,6 +40,17 @@ class B24CongCu(unittest.TestCase):
         self.assertIsNone(kho.tru(mot('Đang làm: việc mới thêm sau này')), 'mẫu = chỉ khớp đúng chuỗi đó')
         self.assertEqual(kho.lot(mot('Đang làm: việc mới thêm sau này')), ['Đang làm: việc mới thêm sau này'])
 
+    def test_kiem_diff_pr_cuoi_nhan_chu_da_ke(self):
+        """B24-7 (T089): PR cuối không còn kieu_moi.chu(); chuỗi đổi qua được khi đã có trong bảng kê hay khớp loại trừ, chưa kê thì lọt.
+        Trước PR cuối (không đưa bảng kê) chuỗi đã kê vẫn lọt: phải đi qua kieu_moi.chu()."""
+        m = cong_cu()
+        mot = lambda s: m.tach_chu("print(%r)" % s, 'py', 'tram/thu.py')[0]  # noqa: E731
+        kho, bk = m.Kho((), [('=Dòng nhật ký', 'thử', 'B24-7')]), m.Kho(['Bộ đồng bộ trên máy này không chạy.'], [])
+        self.assertEqual(m.loai_doi(mot('Bộ đồng bộ trên máy này không chạy.'), kho, bk), 'tru')
+        self.assertEqual(m.loai_doi(mot('Dòng nhật ký'), kho, bk), 'tru')
+        self.assertEqual(m.loai_doi(mot('Câu mới chưa ai kê vào bảng'), kho, bk), 'lot')
+        self.assertEqual(m.loai_doi(mot('Bộ đồng bộ trên máy này không chạy.'), kho), 'lot')
+
     def test_kiem_id_so_muc_bo_sung_voi_phu_luc_a(self):
         """Review delta B24-1a: mảnh của mục bổ sung có ở Phụ lục A phải mang đúng ID phụ lục ghi; lệch là hỏng (--kiem-id)."""
         m = cong_cu()

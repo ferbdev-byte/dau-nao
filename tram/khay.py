@@ -9,13 +9,10 @@ import os
 import sys
 import threading
 
-import kieu_moi
-
 WM_APP, WM_DESTROY, WM_COMMAND = 0x8000, 0x0002, 0x0111
 WM_LBUTTONUP, WM_LBUTTONDBLCLK, WM_RBUTTONUP = 0x0202, 0x0203, 0x0205
 NIM_ADD, NIM_MODIFY, NIM_DELETE, NIF_MESSAGE, NIF_ICON, NIF_TIP, NIF_INFO = 0, 1, 2, 1, 2, 4, 0x10
 TPM_RIGHTBUTTON, MF_STRING, MF_SEPARATOR, LAN_MO, LAN_THOAT = 0x0002, 0, 0x0800, 1, 2
-MB_YESNO, MB_ICONQUESTION, MB_TOPMOST, MB_SETFOREGROUND, IDYES = 0x4, 0x20, 0x40000, 0x10000, 6
 NIN_BALLOONUSERCLICK = 0x0405
 _GIU = []      # giữ hàm gọi lại và lớp cửa sổ sống suốt đời Bàn Việc
 _GO = []       # hàm gỡ biểu tượng, đặt khi đã gắn
@@ -24,8 +21,8 @@ _MAN = ['']    # màn của bong bóng đang hiện: bấm bong bóng thì mở 
 
 
 def _ve(loai, chu):
-    """Bộ chuyển duy nhất đưa chữ khay ra Windows (research R-03): goi_y (chữ gợi ý), menu (danh sách dòng, '' là gạch ngăn), bong (tiêu đề, lời),
-    hoi (hộp hỏi Thoát cũ, trả đúng khi bấm Yes). Khay chưa gắn hay không phải Windows thì thôi. Bài kiểm thay hàm này trong tiến trình."""
+    """Bộ chuyển duy nhất đưa chữ khay ra Windows (research R-03): goi_y (chữ gợi ý), menu (danh sách dòng, '' là gạch ngăn), bong (tiêu đề, lời).
+    Khay chưa gắn hay không phải Windows thì thôi. Bài kiểm thay hàm này trong tiến trình."""
     f = _WIN.get(loai)
     return f(chu) if f else None
 
@@ -59,26 +56,20 @@ def bam(mo):
 
 
 def bam_bong(mo):
-    """Bấm vào dòng nhắc: cờ bật thì mở cửa sổ ở màn của thông báo đó. Cờ tắt: như main, không làm gì."""
+    """Bấm vào dòng nhắc: mở cửa sổ ở màn của thông báo đó."""
     man, _MAN[0] = _MAN[0], ''
-    if kieu_moi.BAT:
-        mo(man)
+    mo(man)
 
 
 def hoi_thoat(thoat):
-    """Menu Thoát Bàn Việc (chạy trong luồng riêng). Cờ bật: hộp hỏi tự vẽ, cùng lời với nút Thoát trên trang (W-161); hộp hỏng thì không thoát,
-    báo bằng dòng nhắc cách thoát khác. Cờ tắt: hộp Windows như cũ."""
-    if not kieu_moi.BAT:
-        if _ve('hoi', 'Thoát Bàn Việc? Máy này sẽ thôi giữ tạm file, thôi lấy Google Drive và trợ lý thôi nhận việc cho tới khi mở lại BanViec.exe. '
-                      'File đã lưu vẫn đồng bộ về máy chủ như thường.'):
-            thoat()
-        return
+    """Menu Thoát Bàn Việc (chạy trong luồng riêng): hộp hỏi tự vẽ, cùng lời với nút Thoát trên trang (W-161); hộp hỏng thì không thoát,
+    báo bằng dòng nhắc cách thoát khác."""
     import hop
-    if hop.hoi(kieu_moi.chu('', 'Máy này sẽ thôi giữ tạm file, thôi lấy Google Drive và trợ lý thôi nhận việc, cho tới khi mở lại Bàn Việc. '
-                                'File đã lưu vẫn an toàn và vẫn đồng bộ về máy chủ như thường.'), dam=kieu_moi.chu('', 'Thoát Bàn Việc?')):
+    if hop.hoi(('Máy này sẽ thôi giữ tạm file, thôi lấy Google Drive và trợ lý thôi nhận việc, cho tới khi mở lại Bàn Việc. '
+                'File đã lưu vẫn an toàn và vẫn đồng bộ về máy chủ như thường.'), dam='Thoát Bàn Việc?'):
         thoat()
     elif hop.vua_hong():
-        bao(hop.tieu_de(), kieu_moi.chu('', 'Không mở được hộp hỏi. Thoát bằng nút Thoát Bàn Việc ở thẻ Máy này.'))
+        bao(hop.tieu_de(), 'Không mở được hộp hỏi. Thoát bằng nút Thoát Bàn Việc ở thẻ Máy này.')
 
 
 def bat(ten, mo, bao_nen=False, thoat=None):
@@ -118,7 +109,6 @@ def _vong(ten, mo, bao_nen, thoat=None):
     u32.RegisterWindowMessageW.argtypes = (w.LPCWSTR,)
     u32.TrackPopupMenu.argtypes = (w.HMENU, w.UINT, ctypes.c_int, ctypes.c_int, ctypes.c_int, w.HWND, w.LPVOID)
     u32.AppendMenuW.argtypes = (w.HMENU, w.UINT, ctypes.c_size_t, w.LPCWSTR)
-    u32.MessageBoxW.argtypes = (w.HWND, w.LPCWSTR, w.LPCWSTR, w.UINT)
     u32.CreatePopupMenu.restype = w.HMENU
     u32.LoadIconW.argtypes = (w.HINSTANCE, w.LPVOID)
     u32.LoadIconW.restype = w.HICON
@@ -202,9 +192,7 @@ def _vong(ten, mo, bao_nen, thoat=None):
         s32.Shell_NotifyIconW(NIM_MODIFY, ctypes.byref(nid))
         nid.uFlags = NIF_MESSAGE | NIF_ICON | NIF_TIP          # Explorer chạy lại thì gắn lại không kèm dòng nhắc cũ
 
-    def hoi_cu(chu):
-        return u32.MessageBoxW(None, chu, 'Bàn Việc', MB_YESNO | MB_ICONQUESTION | MB_TOPMOST | MB_SETFOREGROUND) == IDYES
-    _WIN.update(goi_y=dat_goi_y, menu=ve_menu, hoi=hoi_cu)
+    _WIN.update(goi_y=dat_goi_y, menu=ve_menu)
     goi_y(ten)
     if not gan():
         raise OSError('Shell_NotifyIconW')

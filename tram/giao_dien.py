@@ -1,7 +1,8 @@
 # -*- coding: utf-8 -*-
-"""Giao diện của Bàn Việc: chính trang văn phòng 3D của công ty, chạy trên máy này và mở trong cửa sổ riêng. Không còn cửa sổ lệnh.
+"""Giao diện của Bàn Việc: trang Bàn Việc (ban-viec.html, giao diện mới B24) chạy trên máy này và mở trong cửa sổ riêng. Không còn cửa sổ lệnh.
+Một trang cho mọi ca (B24-7): không còn trang cũ, đường /cu, /moi; đường trang lạ, Host lạ hay thiếu tệp ra màn lỗi kiểu mới (M24).
 
-Nhân viên thấy cả văn phòng như trên máy chủ; phần bên dưới là bàn làm việc của họ: lấy tài liệu, tài liệu đã lấy, việc được giao.
+Bàn làm việc của nhân viên: lấy tài liệu, tài liệu đã lấy, việc được giao, và văn phòng của công ty như trên máy chủ.
 Máy chủ chỉ nghe ở 127.0.0.1 nên Bàn Việc không gọi thẳng được: nó đọc bản trạng thái máy chủ ghi vào file trang-thai.json trong thư mục Chung/Claude
 (đồng bộ về qua Syncthing), rồi thêm phần của riêng máy này. Bàn Việc chỉ xem được văn phòng; mọi lệnh điều hành đều bị từ chối.
 
@@ -30,8 +31,8 @@ import ke_toan
 import gop_y
 import ho_so
 import hop_gui
+import hop
 import khoa
-import kieu_moi
 import lo_claude
 import lay_lai
 import thu_muc_chung
@@ -48,20 +49,51 @@ NHAT = collections.deque(maxlen=120)      # nhật ký của Bàn Việc: (giờ
 VIEC = {}                                 # tác nhân -> lời gần nhất
 DA_KE = set()                             # file máy chủ vừa lấy lại đã ghi vào nhật ký
 S = {'thu_muc': '', 'chung': '', 'tac_nhan': [], 'luong': [], 'bat_dau': time.time(), 'cong': CONG}
-TEP = {'/': ('index.html', 'text/html; charset=utf-8'), '/index.html': ('index.html', 'text/html; charset=utf-8'),
+TRANG = 'ban-viec.html'                   # trang duy nhất của Bàn Việc (B24-7): giao diện mới cho mọi ca, không đường về trang cũ
+TEP = {'/': (TRANG, 'text/html; charset=utf-8'), '/index.html': (TRANG, 'text/html; charset=utf-8'),
        '/three.min.js': ('vendor/three.min.js', 'application/javascript'), '/OrbitControls.js': ('vendor/OrbitControls.js', 'application/javascript'),
-       '/gsap.min.js': ('vendor/gsap.min.js', 'application/javascript'), '/lenis.min.js': ('vendor/lenis.min.js', 'application/javascript'),
-       '/an-giang.json': ('vendor/an-giang.json', 'application/json; charset=utf-8'),
-       '/cu': ('index.html', 'text/html; charset=utf-8'), '/moi': ('ban-viec.html', 'text/html; charset=utf-8')}   # thư viện nằm trong thư mục vendor cạnh index.html
+       '/an-giang.json': ('vendor/an-giang.json', 'application/json; charset=utf-8')}   # thư viện nằm trong thư mục vendor cạnh trang
+DAU_TRANG = b'name="ban-viec-giao-dien"'   # dấu build_b24 đặt trong <head> của trang mới (P4)
 
 
 def thu_muc_web():
-    """Nơi để trang văn phòng: trong BanViec.exe (thư mục web), hoặc thư mục van-phong của mã nguồn khi chạy bằng Python."""
+    """Nơi để trang Bàn Việc: thư mục TRAM_WEB khi có đặt (chỉ thư mục đó), trong BanViec.exe (thư mục web), hay thư mục van-phong của mã nguồn
+    khi chạy bằng Python. Chỉ nhận thư mục có ban-viec.html mang dấu ban-viec-giao-dien (P4): thư mục chỉ có trang cũ coi như thiếu tệp (M24)."""
     goc = os.path.dirname(os.path.abspath(__file__))
-    for d in (os.environ.get('TRAM_WEB', ''), os.path.join(getattr(sys, '_MEIPASS', goc), 'web'), os.path.join(goc, '..', 'van-phong')):
-        if d and os.path.isfile(os.path.join(d, 'index.html')):
-            return d
+    ds = [os.environ['TRAM_WEB']] if os.environ.get('TRAM_WEB') else [os.path.join(getattr(sys, '_MEIPASS', goc), 'web'), os.path.join(goc, '..', 'van-phong')]
+    for d in ds:
+        try:
+            with open(os.path.join(d, TRANG), 'rb') as f:
+                if DAU_TRANG in f.read(4096):
+                    return d
+        except OSError:
+            pass
     return ''
+
+
+# Màn lỗi kiểu mới M24 cho GET đường trang (B24-7): thay chữ JSON thô. /api/* vẫn trả JSON như cũ (FR-002).
+MAN_LOI = {'khong-co': ('Không có trang này', 'Bàn Việc không có trang ở địa chỉ này.', 'Về bàn làm việc'),
+           'host': ('Không mở được trang này', 'Trang của Bàn Việc chỉ mở được trong cửa sổ Bàn Việc trên chính máy này. '
+                    'Bấm đúp lối tắt Bàn Việc trên Desktop để mở.', ''),
+           'thieu': ('Bàn Việc thiếu tệp giao diện', 'Chưa mở được bàn vì thiếu tệp giao diện. File của bạn vẫn an toàn trên máy này. '
+                     'Nhờ người điều hành gửi lại tệp cài, bấm đúp để cài lại.', 'Thử lại')}
+_DA_GHI_THIEU = set()                     # tệp thiếu đã ghi vào tram.log: mỗi tệp một dòng
+API = '/api/'                             # tiền tố tách đường /api (trả JSON) với đường trang (màn M24); không phải một đường
+
+
+def trang_loi(loai):
+    """HTML của màn lỗi M24: một tệp, không mã, không tải gì thêm; màu DNA chung (hop.MAU). Tiêu đề bắt đầu "Bàn Việc" (H-032)."""
+    tieu, chu, nut = MAN_LOI[loai]
+    m = hop.MAU
+    return ('<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
+            '<meta name="ban-viec-loi" content="1"><meta name="color-scheme" content="dark"><title>Bàn Việc · %s</title><style>'
+            'body{margin:0;min-height:100vh;display:grid;place-items:center;background:%s;color:%s;font:15px/1.55 "Segoe UI",system-ui,sans-serif}'
+            'main{max-width:30rem;margin:24px;padding:28px 32px;background:%s;border:1px solid %s;border-radius:12px}'
+            'h1{margin:0 0 10px;font-size:20px;font-weight:600}p{margin:0;color:%s}'
+            'a{display:inline-block;margin-top:20px;padding:8px 16px;border-radius:8px;background:%s;color:%s;text-decoration:none}'
+            'a:focus-visible{outline:2px solid %s;outline-offset:2px}</style></head><body><main role="alert"><h1>%s</h1><p>%s</p>%s</main></body></html>'
+            % (tieu, m['nen'], m['chu'], m['the'], m['tat'], m['chu2'], m['the2'], m['chu'], m['chu'], tieu, chu,
+               '<a href="/">%s</a>' % nut if nut else '')).encode('utf-8')
 
 
 def may_chu():
@@ -136,16 +168,6 @@ def giao_dien_moi(bn=None):
     """Máy chủ có bật giao diện mới (bản 60) cho bàn này không: cờ giao_dien trong ban-nay.json. Người dùng không tự bật được.
     bn: ban-nay.json đã đọc trong cùng lượt (tệp tới 500 KB, B24 T046); None thì đọc lại."""
     return (bn or doc_ban_nay(S['thu_muc']) or {}).get('giao_dien') == 'moi'
-
-
-def trang_dau(tk=None):
-    """B34: trang mở đầu của Bàn Việc, 'moi' (ban-viec.html) hay 'cu' (index.html). Mọi bàn luôn trang mới, cả lúc chưa đăng nhập (thẻ khoá của
-    trang mới lo), bỏ qua cờ giao_dien của máy chủ: không đường tự động nào về trang cũ. Ngoại lệ: bàn kế toán giữ trang cũ vì sổ sách chỉ có ở đó.
-    tk: tài khoản của phiên; chưa đăng nhập thì xét bản tài khoản máy chủ cấp cho bàn."""
-    tk = tk or khoa.doc(S['thu_muc']) or {}
-    if 'ke-toan' in (tk.get('quyen') or []) or not os.path.isfile(os.path.join(thu_muc_web(), 'ban-viec.html')):
-        return 'cu'
-    return 'moi'
 
 
 def drive_cua_ban(bn=None):
@@ -240,12 +262,12 @@ def trang_thai_chung(tk=None, doi=False):
                 t['ten'] = str(u.get('name') or t['ten'])
                 break
     t['tuoi'] = s.pop('_tuoi', None)
-    t['trang'] = trang_dau(tk)                            # B34: trang nào là trang đầu của bàn này; hai trang tự về đúng trang theo khoá này
+    t['trang'] = 'moi'                                    # B34: trang đầu của bàn; B24-7 chỉ còn một trang (giữ trường cho /api, FR-002)
     t['noi'] = dict(S.get('noi') or {})                   # máy này nối máy chủ không: hỏi thẳng Syncthing trên máy này, không đoán theo tuổi bản chung
     # máy chủ tạm vắng (đang khởi động lại): chỉ theo dõi đổi khi đã vào hẳn, lúc khoá không có bản trạng thái nên luôn là lối cũ
     t['vang'] = theo_doi_vang(t['tuoi'], t['noi'].get('tt'), time.time()) if tk else tinh_vang(None, None, time.time())
     try:
-        t['ver'] = int(os.path.getmtime(os.path.join(thu_muc_web(), 'index.html')))
+        t['ver'] = int(os.path.getmtime(os.path.join(thu_muc_web(), TRANG)))   # C7: giờ sửa trang mới; trang tự tải lại khi đổi
     except OSError:
         t['ver'] = 0
     s['ver'] = '%s-%s' % (s.get('ver', 0), t['ver'])
@@ -406,7 +428,7 @@ def trang_thai():
     return {'thu_muc': S['thu_muc'], 'ten': S.get('ten') or os.path.basename(S['thu_muc'].rstrip('\\/')), 'phien_ban': tram.PHIEN_BAN, 'now': time.time(),
             'bat_dau': S['bat_dau'], 'song': song, 'gop_y': gop_y.xem(S['thu_muc']), 'an_giang': an_giang.xem(S['thu_muc']), 'lay_lai': ll, 'drive': S['drive'].xem() if S.get('drive') else None, 'hop_gui': S['hop_gui'].xem() if S.get('hop_gui') else None, 'van_de': S.get('van_de') or [], 'chung': thu_muc_chung.tom(S['thu_muc']), 'tro_ly': S.get('tro_ly') is not False, 'ban_moi': bool(S.get('ban_moi')),
             'ban_moi_gi': list(S.get('ban_moi_gi') or []), 'thay_doi': tram.thay_doi_gan(), 'ban_da_xem': S.get('ban_da_xem') or tram.PHIEN_BAN,
-            'tac_nhan': [dict(t, viec=VIEC.get(t['ten'], 'Đang chờ việc'), **({'vai_ten': ten_vai(S['chung'], t.get('vai'))} if kieu_moi.BAT else {}))
+            'tac_nhan': [dict(t, viec=VIEC.get(t['ten'], 'Đang chờ việc'), vai_ten=ten_vai(S['chung'], t.get('vai')))
                          for t in S['tac_nhan']],
             'ho_so': ho_so.xem(S['thu_muc'], drive_cua_ban(bn), time.time()), 'giao_dien': 'moi' if giao_dien_moi(bn) else '',
             'duyet': _duyet_xem(),
@@ -478,10 +500,30 @@ class H(http.server.BaseHTTPRequestHandler):
         """Tài khoản của phiên đang đăng nhập, hoặc None."""
         return khoa.phien(S['thu_muc'], self._ma_phien())
 
+    def _man_loi(self, code, loai):
+        """Màn lỗi kiểu mới M24 cho GET đường trang (không phải /api)."""
+        b = trang_loi(loai)
+        self.send_response(code)
+        self.send_header('Content-Type', 'text/html; charset=utf-8')
+        self.send_header('Content-Length', str(len(b)))
+        self.send_header('Cache-Control', 'no-store')
+        self.end_headers()
+        self.wfile.write(b)
+
+    def _thieu(self, web, ten):
+        """Thiếu tệp giao diện: màn M24 trên cửa sổ, một dòng tram.log cho người gỡ lỗi (mỗi tệp một lần)."""
+        k = (web, ten)
+        if k not in _DA_GHI_THIEU:
+            _DA_GHI_THIEU.add(k)
+            hop._log('giao-dien: thiếu tệp giao diện %s (thư mục web: %s)' % (ten, web or 'không có thư mục nào mang trang mới'))
+        return self._man_loi(404, 'thieu')
+
     def do_GET(self):
-        if self.headers.get('Host', '').split(':')[0] not in ('127.0.0.1', 'localhost'):     # trang lạ đổi tên miền của nó sang 127.0.0.1 (DNS rebinding) không đọc được gì
-            return self._json(403, {'loi': 'Không được phép.'})
         duong = self.path.split('?', 1)[0]
+        if self.headers.get('Host', '').split(':')[0] not in ('127.0.0.1', 'localhost'):     # trang lạ đổi tên miền của nó sang 127.0.0.1 (DNS rebinding) không đọc được gì
+            if duong.startswith(API):
+                return self._json(403, {'loi': 'Không được phép.'})
+            return self._man_loi(403, 'host')
         if duong == '/' and '?' in self.path:     # B34: cửa sổ do chính Bàn Việc mở mang mã vào dùng một lần: đổi lấy phiên nhớ rồi về /
             vao = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query).get('vao', [''])[0][:100]
             ma = khoa.doi_ma_vao(S['thu_muc'], vao) if vao else ''
@@ -494,22 +536,23 @@ class H(http.server.BaseHTTPRequestHandler):
                 self.end_headers()
                 return None
         if duong in TEP:
-            ten, kieu = TEP[duong]
-            if kieu_moi.BAT and duong in ('/', '/index.html', '/moi'):     # B24: giao diện mới sau cờ trong tiến trình, chỉ bài kiểm bật
-                ten = 'ban-viec-b24.html'
-            elif duong in ('/', '/index.html', '/moi'):          # B34: trang đầu luôn trang mới (cả màn đăng nhập); bàn kế toán giữ sổ sách ở trang cũ. /cu: người dùng tự bấm
-                ten = TEP['/moi' if trang_dau(self._tk()) == 'moi' else '/'][0]
+            ten, kieu = TEP[duong]                  # B24-7: mọi ca một trang mới (chưa đăng nhập, bàn kế toán, phần riêng hỏng đều vậy)
+            web = thu_muc_web()
             try:
-                with open(os.path.join(thu_muc_web(), ten), 'rb') as f:
+                if not web:
+                    raise OSError(ten)
+                with open(os.path.join(web, ten), 'rb') as f:
                     b = f.read()
             except OSError:
-                return self._json(404, {'loi': 'Bàn Việc thiếu file giao diện %s. Chép lại BanViec.exe từ máy chủ.' % ten})
+                return self._thieu(web, ten)
             self.send_response(200)
             self.send_header('Content-Type', kieu)
             self.send_header('Content-Length', str(len(b)))
             self.send_header('Cache-Control', 'no-store')
             self.end_headers()
             self.wfile.write(b)
+        elif not duong.startswith(API):             # /cu, /moi và mọi đường trang khác: màn "không có trang này" kiểu mới (M24)
+            self._man_loi(404, 'khong-co')
         elif duong == '/api/state':
             S['xem_luc'] = time.time()                   # có cửa sổ đang mở: Bàn Việc không tự thay mình sau lưng người dùng, mà mời bấm cập nhật
             tk = self._tk()
@@ -1138,13 +1181,31 @@ def canh_cua_so(co, bao):
     return True
 
 
+def vung_lam_viec():
+    """(rộng, cao) vùng làm việc của màn hình chính (trừ thanh tác vụ), hay None khi không hỏi được. Bàn Việc không khai DPI nên Windows trả
+    theo điểm logic, cùng đơn vị với --window-size của Edge, Chrome."""
+    if os.name != 'nt':
+        return None
+    try:
+        import ctypes
+        from ctypes import wintypes as w
+        r = w.RECT()
+        if ctypes.WinDLL('user32').SystemParametersInfoW(0x30, 0, ctypes.byref(r), 0):     # SPI_GETWORKAREA
+            return r.right - r.left, r.bottom - r.top
+    except Exception:
+        pass
+    return None
+
+
 def _mo_url(url):
+    v = vung_lam_viec()
+    co = '%d,%d' % ((min(1360, v[0]), min(900, v[1])) if v and v[0] > 0 and v[1] > 0 else (1360, 900))   # P10: không tràn màn nhỏ
     for goc in (os.environ.get('ProgramFiles(x86)', ''), os.environ.get('ProgramFiles', ''), os.environ.get('LOCALAPPDATA', '')):
         for duoi in (r'Microsoft\Edge\Application\msedge.exe', r'Google\Chrome\Application\chrome.exe'):
             p = os.path.join(goc, duoi)
             if goc and os.path.isfile(p):
                 try:
-                    subprocess.Popen([p, '--app=' + url, '--window-size=1360,900'], close_fds=True)
+                    subprocess.Popen([p, '--app=' + url, '--window-size=' + co], close_fds=True)
                     return True
                 except OSError:
                     continue

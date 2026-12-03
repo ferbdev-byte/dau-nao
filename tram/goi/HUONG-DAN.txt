@@ -10,10 +10,10 @@ CẬP NHẬT VỀ SAU: không phải tải lại tệp này. Có bản mới th�
 
 1. Bấm đúp Cai-Ban-Viec.exe
    Chỉ chạy tệp do chính người điều hành gửi trực tiếp cho bạn. Windows hiện bảng xanh thì bấm More info, rồi Run anyway.
-   Tệp cài tự đặt Bàn Việc vào %LOCALAPPDATA%\BanViec, kèm Syncthing để đồng bộ (chạy ẩn, không phải mở hay chỉnh gì).
+   Tệp cài tự đặt Bàn Việc vào máy, kèm phần đồng bộ (chạy ẩn, không phải mở hay chỉnh gì).
    Không cần quyền quản trị. Trên Desktop có thêm lối tắt "Bàn Việc".
    Bấm đúp một lần là đủ: cửa sổ nhỏ "Đang cài Bàn Việc" hiện trong lúc chép. Lỡ bấm lại thì chỉ cửa sổ đang có hiện lên, không cài hai lần.
-   Windows hỏi về tường lửa cho Syncthing thì bấm Hủy (Cancel); Bàn Việc vẫn nối được.
+   Windows hỏi về tường lửa cho Syncthing (phần đồng bộ đi kèm Bàn Việc) thì bấm Hủy (Cancel); Bàn Việc vẫn nối được.
    Bàn Việc hiện cửa sổ "Đã gửi yêu cầu nối máy này tới máy chủ" kèm mã máy 7 ký tự. Để nguyên cửa sổ đó.
 
 2. Nhắn người điều hành mã máy 7 ký tự
@@ -30,11 +30,12 @@ CẬP NHẬT VỀ SAU: không phải tải lại tệp này. Có bản mới th�
 4. Lấy mật khẩu
    Cửa sổ Bàn Việc hỏi mật khẩu, và ghi tên bàn cùng tên máy của bạn. Báo người điều hành hai thứ đó để nhận một mật khẩu tạm.
    Gõ mật khẩu tạm, rồi viết tên của bạn và đặt một mật khẩu mới. Từ lần sau chỉ mật khẩu mới dùng được.
+   Vào xong là màn Hôm nay, có bản đồ bàn làm việc của bạn. Các màn khác (Hồ sơ, Trợ lý, Máy này...) nằm trong trình đơn hiện ra khi bấm tên bạn ở góc trên bên phải.
 
 5. Đăng nhập Claude
    Bàn Việc tự cài Claude Code, bạn không phải tải hay cài gì. Chưa cài xong thì màn hình ghi "Đang cài Claude Code": chờ vài phút.
    Công ty đã cấp cho bạn một tài khoản Claude thì đăng nhập Claude là bắt buộc: màn "Đăng nhập Claude" hiện ngay sau khi bạn gõ mật khẩu Bàn Việc. Bấm nút Đăng nhập Claude. Một cửa sổ đen của Claude sẽ mở cùng trình duyệt. Bạn đăng nhập trong trình duyệt. Nếu trình duyệt hiện một mã, chép mã đó dán vào cửa sổ đen rồi bấm Enter.
-   Chưa có tài khoản Claude thì bấm "Chưa có tài khoản Claude? Nhắn người điều hành". Công ty chưa cấp tài khoản thì Bàn Việc vẫn chạy, chỉ có thanh nhắc đỏ ở đáy màn hình.
+   Chưa có tài khoản Claude thì bấm "Chưa có tài khoản Claude? Nhắn người điều hành". Công ty chưa cấp tài khoản thì Bàn Việc vẫn chạy, chỉ có thanh nhắc đỏ ở đầu màn hình.
    Claude đăng xuất hay hết hạn thì có thanh nhắc đỏ: bấm Đăng nhập Claude trên thanh. Việc khác vẫn chạy.
 
 Đồng bộ:
@@ -42,6 +43,6 @@ CẬP NHẬT VỀ SAU: không phải tải lại tệp này. Có bản mới th�
    - Thư mục Chung: chỉ từ máy chủ xuống.
    - Đồng bộ đi qua Internet, kể cả khi máy ngồi cùng văn phòng với máy chủ. Mất Internet thì tạm ngừng; có lại, hay máy tắt rồi bật lại, là tự đồng bộ tiếp.
 
-Đóng cửa sổ thì Bàn Việc vẫn trực ngầm. Bấm đúp lối tắt Bàn Việc trên Desktop để mở lại; muốn Bàn Việc nghỉ thì bấm Thoát Bàn Việc (thẻ Máy này, hay bấm chuột phải vào biểu tượng Bàn Việc cạnh đồng hồ).
+Đóng cửa sổ thì Bàn Việc vẫn trực ngầm. Bấm đúp lối tắt Bàn Việc trên Desktop để mở lại; muốn Bàn Việc nghỉ thì bấm Thoát Bàn Việc (bấm tên bạn ở góc trên bên phải, hay bấm chuột phải vào biểu tượng Bàn Việc cạnh đồng hồ).
 Muốn cài lại: Thoát Bàn Việc, xoá file %LOCALAPPDATA%\BanViec\tram.json, rồi bấm đúp lối tắt Bàn Việc (máy cài kiểu cũ: bấm đúp BanViec.exe).
 Dùng hằng ngày: xin người điều hành tờ "Dùng hằng ngày" (DUNG-HANG-NGAY.md).

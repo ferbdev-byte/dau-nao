@@ -239,12 +239,12 @@ class B24TuongPhan(unittest.TestCase):
         ten = ten_cong_ty_viet_san()
         self.assertTrue(ten, 'không đọc được name, org của van_phong_trong()')
         chu = dict(('src/ban-viec/' + t, c) for t, c in cac_tep().items())
-        for p in ('tram/hop.py', 'tram/kieu_moi.py'):
-            if os.path.isfile(os.path.join(GOC, p)):
-                with open(os.path.join(GOC, p), encoding='utf-8') as f:
-                    chu[p] = f.read()
+        with open(os.path.join(GOC, 'tram', 'hop.py'), encoding='utf-8') as f:
+            chu['tram/hop.py'] = f.read()
         from test_b24_chu_python import chu_tram, cong_cu
-        chu['kieu_moi.chu(moi=…)'] = '\n'.join(b['chu'] for b in chu_tram(cong_cu()) if b['nhom'] == 'chu-moi')
+        m = cong_cu()
+        kho = m.Kho((), m.doc_loai_tru())          # loai-tru: tên thiết bị đồng bộ của máy chủ, không hiện cho nhân viên (FR-021)
+        chu['tram/*.py (chữ người đọc)'] = '\n'.join(b['chu'] for b in chu_tram(m) if not kho.tru(b))
         sai = ['%s: %s' % (t, ' / '.join(khop_ten(c, ten))) for t, c in chu.items() if khop_ten(c, ten)]
         self.assertEqual(sai, [], 'tên công ty lấy từ org của /api/state (cong_khai), không viết cứng')
 
@@ -256,10 +256,10 @@ class B24TuongPhan(unittest.TestCase):
 
     def test_tai_nguyen_trang_khong_qua_2mb(self):
         can_thu_muc(self)
-        p = os.path.join(HERE, 'ban-viec-b24.html')
+        p = os.path.join(HERE, 'ban-viec.html')
         with open(p, encoding='utf-8') as f:
             html = f.read()
-        tong, ds = os.path.getsize(p), ['ban-viec-b24.html']
+        tong, ds = os.path.getsize(p), ['ban-viec.html']
         for t in set(re.findall(r'<script src="/([\w.-]+)"', html)) | {'OrbitControls.js'}:     # OrbitControls.js: màn Văn phòng nạp khi mở
             q = os.path.join(HERE, 'vendor', t)
             self.assertTrue(os.path.isfile(q), 'trang gọi /%s mà vendor/ không có' % t)

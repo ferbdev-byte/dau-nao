@@ -11,9 +11,9 @@ export const ngu = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // Bàn Việc dựng trong tiến trình Python với thư mục tạm (ban_viec_tam.py; analyze-1 C2). moi: bàn được bật giao diện bản 60;
 // lon: bộ hộp thư lớn của FR-033. Trả về { url, bo, cpu(): giây CPU của tiến trình Bàn Việc, dong() }.
-export async function dungBan(thu, moi, lon, khoa = false) {
+export async function dungBan(thu, lon, khoa = false) {
   const p = spawn(process.env.PYTHON || 'python', [path.join(path.dirname(fileURLToPath(import.meta.url)), 'ban_viec_tam.py'), '--goc', thu,
-    ...(lon ? ['--lon'] : []), ...(moi ? ['--moi'] : []), ...(khoa ? ['--khoa'] : [])], { stdio: ['pipe', 'pipe', 'inherit'] });
+    ...(lon ? ['--lon'] : []), ...(khoa ? ['--khoa'] : [])], { stdio: ['pipe', 'pipe', 'inherit'] });
   const hang = []; let cho = null; let buf = '';
   p.stdout.on('data', (d) => { buf += d; let i; while ((i = buf.indexOf('\n')) >= 0) { const l = buf.slice(0, i).trim(); buf = buf.slice(i + 1); if (cho) { const c = cho; cho = null; c(l); } else hang.push(l); } });
   const thoat = new Promise((_, j) => p.on('exit', (c) => j(new Error('Bàn Việc tạm thoát, mã ' + c))));
