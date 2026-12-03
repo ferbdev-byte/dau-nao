@@ -281,13 +281,13 @@ dialog.hop .hang{display:flex;gap:var(--k2);justify-content:flex-end;margin-top:
 .su-co ol:empty{display:none}
 .hanh-dong a[aria-disabled="true"]{opacity:.45;pointer-events:none}
 /* ---------- màn con của Bàn Việc (B24-UX3B): mọi màn mở từ bản đồ theo khuôn màn Host đã duyệt (B38-3) ----------
-   Đầu màn: nút "← Bản đồ của bàn" + tên màn VIẾT HOA đóng khung; thẻ đen trung tính viền mờ, tiêu đề thẻ là nhãn VIẾT HOA giãn chữ.
+   Đầu màn: tên màn đóng khung, ôm vừa chữ (trùng tên mục cột lối đi); thẻ đen trung tính viền mờ, tiêu đề thẻ là nhãn. Không viết hoa bằng CSS (innerText đổi theo).
    Chỉ đọc token của css/dna.css và kieu.css. Màn chính (hom-nay), màn khoá và cột Trợ lý không theo khuôn này (khung của B24-UX3).
    Tệp xếp đầu man/*.css (dấu _): kiểu riêng của từng màn ghép sau, ghi đè được. Chữ không nhỏ hơn 14 px (nhân viên đọc). */
 [data-man]:not([data-man="hom-nay"],[data-man="khoa"],[data-man="tro-ly"])>.chao,
 [data-man="ho-so"] .dau-ho{display:flex;align-items:center;gap:var(--k3);flex-wrap:wrap;margin-bottom:var(--k4)}
 [data-man]:not([data-man="hom-nay"],[data-man="khoa"],[data-man="tro-ly"]) .chao h1{font-size:17px;font-weight:700;line-height:1.2;letter-spacing:.01em;
-  padding:5px 8px;border:1.5px solid var(--dna-chu);border-radius:3px;color:var(--dna-chu);overflow-wrap:anywhere;outline:none}
+  padding:5px 8px;border:1.5px solid var(--dna-chu);border-radius:3px;color:var(--dna-chu);overflow-wrap:anywhere;outline:none;width:fit-content;max-width:100%}
 [data-man]:not([data-man="hom-nay"],[data-man="khoa"],[data-man="tro-ly"]) .chao small{font-size:14px}
 /* thẻ: nền than trung tính như thẻ Host (không pha cam), tiêu đề thẻ thành nhãn */
 [data-man]:not([data-man="hom-nay"],[data-man="khoa"],[data-man="tro-ly"]) .the{background:var(--dna-the);border-color:var(--dna-vien);border-radius:var(--dna-r)}
