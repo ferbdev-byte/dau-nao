@@ -296,6 +296,13 @@ class LoDriveThu:
     def co_the_bat_dau(self, tk, luon=False):
         pass
 
+    def xong(self, tk):
+        return True
+
+    def thu_muc_lam(self, tk):          # B49-2: thư mục bàn trên "Drive" giả, cổng /api/up-drive chép vào đây
+        os.makedirs(self.noi, exist_ok=True)
+        return self.noi
+
     def van_de(self):
         return []
 
