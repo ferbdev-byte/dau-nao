@@ -326,6 +326,7 @@ def snapshot(since):
     tt = mc.phong.phong_xem()
     s['phong'] = [phong.mo_ta(ph, tt.get(ph.ma) or ph.dau(), s['now'], mc.phong.phong_bao_loi(ph.ma)) for ph in mc.phong.PHONG]
     s['toa'] = [phong.mo_ta(ph, tt.get(ph.ma) or ph.dau(), s['now'], mc.phong.phong_bao_loi(ph.ma)) for ph in mc.phong.co_san()]   # thẻ của ba toà có sẵn
+    s['kenh_ban'] = mc.kenh_ban.tinh_trang()     # B44: kênh bàn (cổng, mã chứng chỉ để đối chiếu, bàn nào vừa nói chuyện)
     s['name'] = TEN_NGAN
     s['org'] = TEN_CONG_TY
     s['notify'] = bool(notify_cfg())

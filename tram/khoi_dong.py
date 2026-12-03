@@ -33,6 +33,7 @@ import gop_y
 import hop as htv
 import khay
 import hop_gui
+import kenh
 import lo_claude
 import lo_drive
 import mot_tien_trinh
@@ -1639,6 +1640,8 @@ def chay_ca(c, nen=False, vua_cai=False, luot=None):
             print('Không dọn được Ngoai-thu-muc: %s' % e, flush=True)
     # B43: không còn thư mục "Gửi lên máy chủ" (hop_gui) hay kéo Drive về thư mục làm việc (drive_ban): hệ thống không tự lấy file của
     # người dùng. Người dùng tự đẩy file lên thư mục Drive của mình (nút Mở Drive); máy chủ chỉ kéo từ Drive.
+    if not luot or cong:   # B44: kênh mạng nội bộ chở hộp thư, Chung\Claude và Tai-lieu-nhan; không chở file người dùng
+        threading.Thread(target=kenh.chay, args=(c['thu_muc'],), kwargs={'ghi': ghi_tram_log}, daemon=True).start()
     try:      # bản 63: tự cài Google Drive for desktop, chờ đăng nhập một lần, chờ thư mục bàn hiện trên ổ (thẻ Chuẩn bị máy làm việc)
         if luot and not cong:
             raise _ChuaLen()

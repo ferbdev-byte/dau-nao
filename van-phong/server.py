@@ -85,6 +85,7 @@ if __name__ == '__main__':
     nap('doi_may_nap', mc.doi_may.doi_may_nap)
     vong.chay('doi_may', mc.doi_may.doi_may_loop)
     vong.chay('ban_viec_bu', mc.ban.ban_viec_bu_loop)
+    vong.chay('kenh_ban', mc.kenh_ban.kb_loop)       # B44: kênh bàn qua mạng nội bộ, chỉ khi người điều hành bật (kenh_ban)
     for ph in mc.phong.PHONG + mc.phong.co_san():          # mọi phòng ban, kể cả các toà có sẵn, chạy cùng một vòng lặp
         vong.chay('phong-' + ph.ma, mc.phong.phong_loop, ph)
     nap('xong_khoi_dong', mc.phuc_hoi.xong_khoi_dong)   # giờ sẵn sàng; có phục hồi thì ghi phuc-hoi.json, báo một lần
