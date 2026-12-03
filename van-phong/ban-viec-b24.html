@@ -402,6 +402,7 @@ details[data-o="gan"]{margin-top:var(--k3)}
 .chao{display:flex;align-items:baseline;gap:var(--k4);flex-wrap:wrap;margin-bottom:var(--k3)}
 .chao h1{font-size:var(--co-h1);font-weight:600;line-height:1.25;outline:none;letter-spacing:-.01em}
 .loi-chao{color:var(--dna-chu2)}
+.vien.loi{gap:4px;color:var(--dna-loi);border-color:var(--dna-loi);text-decoration:none}.vien.loi[hidden]{display:none}
 .vien{display:inline-flex;align-items:center;font-size:var(--co-nho);font-weight:600;line-height:20px;padding:0 var(--k2);border-radius:var(--bo-nho);border:1px solid var(--dna-vien2);color:var(--dna-chu2)}
 .hanh-dong{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--k3);margin-bottom:var(--k4)}
 .nut.lon{min-height:64px;justify-content:flex-start;gap:var(--k3);padding:var(--k2) var(--k4);font-size:var(--co-lon);border-radius:var(--bo-lon);text-align:left}
@@ -564,6 +565,7 @@ details[data-o="gan"]{margin-top:var(--k3)}
         <h1 id="bv-t-hom-nay" tabindex="-1">Hôm nay</h1>
         <p class="loi-chao"><span data-o="loi-chao"></span> <span data-o="cau-hoi"></span></p>
         <span class="vien" data-o="vien-viec"></span>
+        <a class="vien loi" data-o="vien-may-chu" href="#man=gap-chuyen" hidden><b>Máy chủ</b> mất kết nối · xem cách sửa</a>
       </div>
       <section class="the cb" data-o="chuan-bi" aria-labelledby="bv-t-cb" hidden>
         <h2 id="bv-t-cb" data-phai-thay>Chuẩn bị máy làm việc</h2>
@@ -3046,6 +3048,7 @@ details[data-o="gan"]{margin-top:var(--k3)}
     var k = JSON.stringify([x, t.nguoi_dung, keToan, t.tac_nhan, t.hop_gui, t.so_gui, t.gui && t.gui[0], t.so_nhan, t.nhan && t.nhan[0], t.viec, kt, loc, vd,
       new Date().getHours(), new Date().toDateString()]);
     bay(ds);
+    $('vien-may-chu').hidden = (t.noi || {}).tt !== 'mat';       // mất máy chủ thì báo ngay ngang mắt, bấm ra cách sửa
     if (k === khoa) return;
     khoa = k;
     var gio = new Date().getHours(), ten = String(t.nguoi_dung || '').trim();
