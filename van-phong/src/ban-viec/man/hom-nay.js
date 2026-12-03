@@ -83,7 +83,7 @@
         var ten = String(y.ten).trim();                            // FR-024: tên toàn gạch ngang thì không in ra
         var li = dongViec('viec', el('b', null, /^[-\s]*$/.test(ten) ? '(Việc chưa đặt tên)' : ten), k[1], lien('Mở việc', 'viec-giao'));
         li.classList.add('viec-giao');
-        if (k[0] === 'lam') { li.classList.add('tl'); tlDs.push(li); } else ds.appendChild(li);
+        if (k[0] === 'lam') { li.classList.add('giup'); tlDs.push(li); } else ds.appendChild(li);
       });
     });
     var phuDem = 0;
@@ -97,7 +97,7 @@
       var v = String(tn.viec || '').trim();
       tlDs.push(dongViec('tro-ly', el('b', null, tl.length === 1 ? 'Trợ lý của bàn' : 'Trợ lý ' + tn.ten),
         BV.tlDung && BV.tlDung(t) ? 'đã dừng' : !v ? 'Đang chờ việc' : /^[-\s]+$/.test(v) ? '(Việc chưa đặt tên)' : v, lien('Xem việc', 'tro-ly')));
-      tlDs[tlDs.length - 1].classList.add('tl');
+      tlDs[tlDs.length - 1].classList.add('giup');
     }
     if (x.ke[0]) {
       phuDem++;
@@ -159,8 +159,12 @@
   }
 
   function veChoGui(t) {
-    var h = t.hop_gui, c = $('cho-gui');
-    c.hidden = !h;                                                  // mất máy chủ: băng báo đầu trang nói số file chờ gửi; thẻ không chen lên Cần bạn làm (review UX N8)
+    var h = t.hop_gui, c = $('cho-gui'), mat = (t.noi || {}).tt === 'mat';
+    c.hidden = !h;
+    /* mất kết nối: thẻ Chờ gửi lên đầu cột Cần bạn làm trong màn đầu (Rút lại thấy ngay ở 1366x690, design-decision mục 8); nối lại thì về chỗ cũ.
+       Review UX N8 muốn thẻ không chen lên Cần bạn làm: hai điều này chờ chốt bố cục màn chính (danh sách hay bản đồ) */
+    var cho = document.querySelector(mat ? '[data-man="hom-nay"] .cot-can' : '[data-man="hom-nay"] .hai-cot');
+    if (mat && c.parentNode !== cho) cho.prepend(c); else if (!mat && c.parentNode !== cho) cho.appendChild(c);
     if (!h) return;
     var o = BV.lai($('cho-gui-ds'));
     /* Rút lại đứng đầu thẻ: ở 1366x690 thấy ngay, không phải cuộn (design-decision mục 8) */

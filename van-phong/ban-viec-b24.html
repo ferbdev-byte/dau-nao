@@ -257,10 +257,12 @@ dialog.hop .hang{display:flex;gap:var(--k2);justify-content:flex-end;margin-top:
 [data-hien]::before{content:attr(data-hien) / "";position:absolute;left:0;top:0;color:var(--dna-chu)}
 
 /* một băng báo sự cố ở đầu vùng giữa, mọi màn (review UX N8): chuyện gì, file có sao không, bạn làm gì */
-.su-co{margin:0 0 var(--k3);padding:var(--k3) var(--k4);border:1px solid var(--dna-loi);border-radius:var(--bo-lon);background:color-mix(in srgb,var(--dna-loi) 8%,var(--dna-nen));font-size:15px}
+.su-co{margin:0 0 var(--k3);padding:var(--k2) var(--k4);border:1px solid var(--dna-loi);border-radius:var(--bo-lon);background:color-mix(in srgb,var(--dna-loi) 8%,var(--dna-nen));font-size:15px}
 .su-co p{display:flex;flex-wrap:wrap;align-items:center;gap:var(--k1) var(--k2)}
 .su-co [data-o="sc-gi"]{color:var(--dna-loi)}
-.su-co ol{margin-top:var(--k1);padding-left:var(--k5);list-style:decimal;color:var(--dna-chu2)}
+/* các bước nằm một hàng (đánh số bằng CSS) để băng gọn, không đẩy việc của bạn xuống dưới mép màn */
+.su-co ol{display:flex;flex-wrap:wrap;gap:0 var(--k4);margin-top:2px;color:var(--dna-chu2);counter-reset:b}
+.su-co ol li{counter-increment:b}.su-co ol li::before{content:counter(b) ". "}
 .su-co ol:empty{display:none}
 .hanh-dong a[aria-disabled="true"]{opacity:.45;pointer-events:none}
 /* ---------- An Giang M20 (bản đồ SVG có sẵn; không ô ảnh nền) ---------- */
@@ -409,6 +411,8 @@ li.mo .bd-the{opacity:.7}
   .bd-ghi{display:none}
   .bd-duoi{grid-template-columns:minmax(0,1fr)}
 }
+/* băng báo sự cố đang hiện (kieu.css .su-co): bản đồ nhường đúng chỗ của băng, việc của bạn và nút Rút lại vẫn trong màn đầu ở 1366x690 */
+.giua:has(>.su-co:is([data-loai="mat"],[data-loai="chet"]):not([hidden])) .bd-san{height:clamp(280px,calc(100vh - var(--cao-dau) - 360px),680px)}
 /* ---------- Thư mục được chia sẻ M18 ---------- */
 .ctm-ds{display:grid;gap:var(--k2);grid-template-columns:repeat(auto-fill,minmax(220px,1fr));padding:0;list-style:none}
 .ctm-muc{display:grid;gap:2px;width:100%;padding:var(--k3);border-radius:var(--bo);border:1px solid var(--dna-vien2);background:var(--dna-the);color:var(--dna-chu);text-align:left}
@@ -592,7 +596,7 @@ details[data-o="gan"]{margin-top:var(--k3)}
 /* nhóm "Trợ lý đang làm giúp bạn" cuối Cần bạn làm (review UX C2): chỉ để xem, không đếm vào việc của bạn */
 .can-ngay .nhom-tl{grid-column:1/-1;padding-top:var(--k2);border-top:1px solid var(--dna-vien)}
 .can-ngay .nhom-tl h3{font-size:14px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--dna-chu2)}
-.can-ngay .viec.tl{background:transparent;border-style:dashed}
+.can-ngay .viec.giup{background:transparent;border-style:dashed}
 /* ---------- Kho M09, Gửi file M10, File đã xoá M11 ---------- */
 .tim-kho{display:flex;gap:var(--k2);max-width:640px;margin-bottom:var(--k2)}
 .tim-kho .o-nhap{flex:1;min-width:0}
@@ -1546,9 +1550,10 @@ button.nguoi{border:0;background:transparent;border-radius:var(--bo);min-height:
   function suCo(loai, cho) {
     var c = SU_CO[loai], gui = $('hd-gui');
     $('su-co').hidden = !c;
+    $('su-co').dataset.loai = loai;
+    $('vien-may-chu').hidden = loai !== 'mat';
     if (loai === 'chet') gui.setAttribute('aria-disabled', 'true'); else gui.removeAttribute('aria-disabled');
     if (!c) return;
-    $('vien-may-chu').hidden = loai !== 'mat';
     dat('sc-gi', c[0]).hidden = !c[0];
     dat('sc-cho', cho && loai !== 'chet' ? cho + ' file sẽ tự gửi khi nối lại.' : '');
     var ol = $('sc-lam');
@@ -4247,7 +4252,7 @@ button.nguoi{border:0;background:transparent;border-radius:var(--bo);min-height:
         var ten = String(y.ten).trim();                            // FR-024: tên toàn gạch ngang thì không in ra
         var li = dongViec('viec', el('b', null, /^[-\s]*$/.test(ten) ? '(Việc chưa đặt tên)' : ten), k[1], lien('Mở việc', 'viec-giao'));
         li.classList.add('viec-giao');
-        if (k[0] === 'lam') { li.classList.add('tl'); tlDs.push(li); } else ds.appendChild(li);
+        if (k[0] === 'lam') { li.classList.add('giup'); tlDs.push(li); } else ds.appendChild(li);
       });
     });
     var phuDem = 0;
@@ -4261,7 +4266,7 @@ button.nguoi{border:0;background:transparent;border-radius:var(--bo);min-height:
       var v = String(tn.viec || '').trim();
       tlDs.push(dongViec('tro-ly', el('b', null, tl.length === 1 ? 'Trợ lý của bàn' : 'Trợ lý ' + tn.ten),
         BV.tlDung && BV.tlDung(t) ? 'đã dừng' : !v ? 'Đang chờ việc' : /^[-\s]+$/.test(v) ? '(Việc chưa đặt tên)' : v, lien('Xem việc', 'tro-ly')));
-      tlDs[tlDs.length - 1].classList.add('tl');
+      tlDs[tlDs.length - 1].classList.add('giup');
     }
     if (x.ke[0]) {
       phuDem++;
@@ -4323,8 +4328,12 @@ button.nguoi{border:0;background:transparent;border-radius:var(--bo);min-height:
   }
 
   function veChoGui(t) {
-    var h = t.hop_gui, c = $('cho-gui');
-    c.hidden = !h;                                                  // mất máy chủ: băng báo đầu trang nói số file chờ gửi; thẻ không chen lên Cần bạn làm (review UX N8)
+    var h = t.hop_gui, c = $('cho-gui'), mat = (t.noi || {}).tt === 'mat';
+    c.hidden = !h;
+    /* mất kết nối: thẻ Chờ gửi lên đầu cột Cần bạn làm trong màn đầu (Rút lại thấy ngay ở 1366x690, design-decision mục 8); nối lại thì về chỗ cũ.
+       Review UX N8 muốn thẻ không chen lên Cần bạn làm: hai điều này chờ chốt bố cục màn chính (danh sách hay bản đồ) */
+    var cho = document.querySelector(mat ? '[data-man="hom-nay"] .cot-can' : '[data-man="hom-nay"] .hai-cot');
+    if (mat && c.parentNode !== cho) cho.prepend(c); else if (!mat && c.parentNode !== cho) cho.appendChild(c);
     if (!h) return;
     var o = BV.lai($('cho-gui-ds'));
     /* Rút lại đứng đầu thẻ: ở 1366x690 thấy ngay, không phải cuộn (design-decision mục 8) */
