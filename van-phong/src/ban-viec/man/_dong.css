@@ -21,8 +21,7 @@
 /* không gửi được: rung nhẹ một lần (chữ đỏ và lý do đã có ở từng dòng) */
 :root:not([data-giam]) .rung{animation:bv-rung .32s ease-in-out}
 @keyframes bv-rung{20%{transform:translateX(-4px)}40%{transform:translateX(4px)}60%{transform:translateX(-2px)}80%{transform:translateX(2px)}}
-/* máy chủ vừa nhận: chớp xanh và dấu tích */
-.dong.vua-nhan b::after{content:" ✓";color:var(--dna-ok)}
+/* máy chủ vừa nhận: chớp xanh (chữ "máy chủ đã nhận" của dòng ở lại) */
 :root:not([data-giam]) .dong.vua-nhan{animation:bv-nhan .4s ease-out}
 @keyframes bv-nhan{from{background:color-mix(in srgb,var(--dna-ok) 28%,transparent)}}
 
@@ -50,8 +49,8 @@
 @keyframes bv-nay{40%{transform:scale(1.35)}}
 @keyframes bv-chim{from{transform:translateY(-6px);opacity:.3}}
 
-/* 3. tìm: kết quả hiện dần từng dòng, chữ khớp tô sáng; không thấy thì gợi ý cách gõ khác */
-:root:not([data-giam]) .kq-tim>li{animation:bv-hien .2s ease-out both}
+/* 3. tìm: danh sách vừa mở thì kết quả hiện dần từng dòng (gõ tiếp thì không), chữ khớp tô sáng; không thấy thì gợi ý cách gõ khác */
+:root:not([data-giam]) .kq-tim.vua-mo>li{animation:bv-hien .2s ease-out both}
 .kq-tim>li:nth-child(2){animation-delay:30ms}.kq-tim>li:nth-child(3){animation-delay:60ms}.kq-tim>li:nth-child(4){animation-delay:90ms}
 .kq-tim>li:nth-child(5){animation-delay:120ms}.kq-tim>li:nth-child(6){animation-delay:150ms}.kq-tim>li:nth-child(n+7){animation-delay:180ms}
 @keyframes bv-hien{from{opacity:0;transform:translateY(4px)}}
