@@ -6,7 +6,7 @@ Phiếu xin của bàn là dữ liệu: máy chủ chỉ làm theo sổ của ch
 về đúng thư mục của bàn đó, và không đè file nào.
 """
 from thienkhu.may_chu.nen import *  # noqa: F401,F403  (cấu hình, trạng thái chung, emit, logerr và các mô-đun dùng chung)
-from thienkhu import may_chu as mc  # noqa: E402  (phần khác của máy chủ gọi theo tên phần: mc.dong_bo.st_day)
+from thienkhu import may_chu as mc  # noqa: E402  (phần khác của máy chủ gọi theo tên phần)
 from thienkhu import lay_lai  # noqa: E402
 from thienkhu import giao_dich  # noqa: E402  (bản 59: gửi lên và rút lại theo mã giao dịch)
 
@@ -133,7 +133,6 @@ def ll_bao(ban, mat, now):
         ll_luu()
     if moi:
         emit('xoa_nhieu', '%s vừa xoá %d file trong mười phút. Máy chủ còn giữ bản cũ; bàn đó lấy lại được cả loạt trong Bàn Việc' % (ban, c['so']), owner=ban)
-    mc.dong_bo.st_day(ban, (hop_thu.TEN,))
 
 
 def ll_lam(ban, j, now):
@@ -350,8 +349,6 @@ def gd_nhan(now):
     if viet:
         with gd_lock:
             gd_luu(now)
-        for ban in sorted(viet):
-            mc.dong_bo.st_day(ban, (hop_thu.TEN,))
 
 
 def _bat(R, b, now):
@@ -495,7 +492,6 @@ def _ghi_tra(R, now):
         giao_dich.ghi_json(os.path.join(KHO, 'Nhan-vien', R['ban'], hop_thu.TEN, lay_lai.RUT_TRA), R['ma'] + '.json', dict(_tra_rut(R), ma=R['ma'], luc=int(now)))
     except OSError:
         logerr()
-    mc.dong_bo.st_day(R['ban'], (hop_thu.TEN,))
 
 
 def _gd_thu_hoi(now):
@@ -671,7 +667,6 @@ def ll_tick(now=None):
             with ll_lock:
                 LL['phieu']['rut:' + ma] = now
                 ll_luu()
-            mc.dong_bo.st_day(ban, (hop_thu.TEN,))
         try:
             ten = sorted(f for f in os.listdir(os.path.join(hop, lay_lai.XIN)) if f.endswith('.json') and lay_lai.la_ma(f[:-5]))
         except OSError:
@@ -694,7 +689,6 @@ def ll_tick(now=None):
             if tra['so']:
                 ten_file = tra['ds'][0]['duong'].split('/')[-1] if tra['ds'] else ''
                 emit('lay_lai', '%s lấy lại %s' % (ban, '“%s”' % ten_file if tra['so'] == 1 else '%d file đã xoá' % tra['so']), owner=ban)
-            mc.dong_bo.st_day(ban, (hop_thu.TEN,) + tuple(sorted(c for c in con if c)))
 
 
 def ll_loop():

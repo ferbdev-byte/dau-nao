@@ -4,14 +4,13 @@
     python cong-cu\\tu-khoi-dong.py cai      (hay bấm đúp cong-cu\\Cai-tu-khoi-dong.cmd)
         Đăng ký tác vụ "Bao Long\\Trung tam" trong Task Scheduler, chạy bằng chính tài khoản đang đăng nhập, quyền thường (không nâng quyền),
         khi Windows khởi động (chờ 1 phút) và lặp lại mỗi 5 phút. Mỗi lần chạy (lệnh "chay" dưới đây):
-        - Syncthing chưa chạy thì bật bằng stctl.exe --start của bộ cài Syncthing (không chờ); đang chạy thì thôi;
         - chạy lính canh van-phong\\canh-gac.pyw. Lính canh chỉ chạy một bản (khoá cổng 127.0.0.1:8764): đã có lính canh thì bản mới thoát
           ngay; lính canh dựng lại máy chủ khi máy chủ không trả lời. Đăng xuất Windows làm tắt những gì chạy trong phiên đó: tối đa 5 phút sau
           tác vụ dựng lại trong phiên nền.
         "Chạy dù có ai đăng nhập hay không" cần mật khẩu Windows của tài khoản này: schtasks hỏi MỘT LẦN ngay trong cửa sổ (gõ không hiện chữ).
         Windows tự cất mật khẩu đó cho Task Scheduler; tệp này không đọc, không ghi, không in nó ra. Cần mật khẩu (không dùng kiểu "không lưu mật
         khẩu") vì máy chủ dùng Git Credential Manager để tự cập nhật, thứ chỉ mở được trong phiên có mật khẩu. Đổi mật khẩu Windows thì chạy lại.
-        Lối tắt cũ trong thư mục Startup và tác vụ "Start Syncthing at logon" vẫn giữ: tác vụ này hỏng thì lúc đăng nhập mọi thứ vẫn bật như trước.
+        B43 (luật của chủ): trung tâm không còn dùng Syncthing; tác vụ này không bật Syncthing nữa.
     python cong-cu\\tu-khoi-dong.py kiem     tác vụ có chưa, lần chạy gần nhất, lần kế tiếp
     python cong-cu\\tu-khoi-dong.py go       xoá tác vụ (máy chủ đang chạy không bị dừng)
 
@@ -35,10 +34,6 @@ def pythonw():
     return p if os.path.isfile(p) else sys.executable
 
 
-def stctl():
-    """Lệnh bật Syncthing của bộ cài Syncthing cho Windows (bộ cài này đặt tác vụ "Start Syncthing at logon"). Không có thì trả ''."""
-    p = os.path.join(os.environ.get('LOCALAPPDATA', ''), 'Programs', 'Syncthing', 'stctl.exe')
-    return p if os.path.isfile(p) else ''
 
 
 def nguoi():
@@ -55,7 +50,7 @@ def xml(ai, chay, tep):
     return '''<?xml version="1.0" encoding="UTF-16"?>
 <Task version="1.4" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">
   <RegistrationInfo>
-    <Description>Bao Long Scrap: bat Syncthing va linh canh cua trung tam khi Windows khoi dong va moi 5 phut (chi mot ban). Cai bang cong-cu\\tu-khoi-dong.py.</Description>
+    <Description>Bao Long Scrap: bat linh canh cua trung tam khi Windows khoi dong va moi 5 phut (chi mot ban). Cai bang cong-cu\\tu-khoi-dong.py.</Description>
   </RegistrationInfo>
   <Triggers>
     <BootTrigger><Enabled>true</Enabled><Delay>PT1M</Delay></BootTrigger>
@@ -95,20 +90,10 @@ def lenh_cai(tep_xml, ai):
     return ['schtasks', '/Create', '/TN', TEN, '/XML', tep_xml, '/RU', ai, '/RP', '*', '/F']
 
 
-def co_syncthing():
-    r = subprocess.run(['tasklist', '/FI', 'IMAGENAME eq syncthing.exe', '/NH', '/FO', 'CSV'], stdout=subprocess.PIPE,
-                       stderr=subprocess.DEVNULL, creationflags=AN)
-    return b'syncthing.exe' in r.stdout.lower()
 
 
-def chay(bat=subprocess.Popen, co=co_syncthing, canh_gac=lambda: runpy.run_path(CANH_GAC, run_name='__main__')):
-    """Việc của tác vụ: Syncthing chưa chạy thì bật (không chờ), rồi chạy lính canh ngay trong tiến trình này (một bản, chạy mãi)."""
-    s = stctl()
-    if s and not co():
-        try:
-            bat([s, '--start'], close_fds=True, creationflags=AN | getattr(subprocess, 'DETACHED_PROCESS', 0))
-        except OSError:
-            pass
+def chay(canh_gac=lambda: runpy.run_path(CANH_GAC, run_name='__main__')):
+    """Việc của tác vụ: chạy lính canh ngay trong tiến trình này (một bản, chạy mãi)."""
     os.chdir(os.path.dirname(CANH_GAC))
     canh_gac()
 
@@ -124,7 +109,6 @@ def cai():
     with open(p, 'w', encoding='utf-16') as f:
         f.write(xml(ai, pythonw(), TEP))
     print('Đăng ký tác vụ "%s" chạy bằng %s (quyền thường).' % (TEN, ai))
-    print('Syncthing: %s.' % ('tác vụ bật bằng ' + stctl() + ' khi chưa chạy' if stctl() else 'không thấy stctl.exe, Syncthing vẫn chỉ bật khi đăng nhập'))
     print('Windows sẽ hỏi mật khẩu Windows của tài khoản này: gõ rồi Enter (chữ không hiện ra). Mật khẩu do Windows giữ, không ghi ra tệp nào.')
     try:
         r = subprocess.run(lenh_cai(p, ai))

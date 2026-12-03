@@ -25,7 +25,7 @@ bị bỏ qua vì sẽ khớp mọi tài khoản.
 Hợp đồng: docs/GIAO-THUC.md mục 17.
 """
 from thienkhu.may_chu.nen import *  # noqa: F401,F403  (cấu hình, trạng thái chung, emit, logerr và các mô-đun dùng chung)
-from thienkhu import may_chu as mc  # noqa: E402  (phần khác của máy chủ gọi theo tên phần: mc.dong_bo.st_day)
+from thienkhu import may_chu as mc  # noqa: E402  (phần khác của máy chủ gọi theo tên phần)
 from thienkhu import lay_lai  # noqa: E402  (ghi_moi, doc: tạo file mới trong hộp thư, đọc phiếu)
 from thienkhu.phong.drive import _so_ten, ma_hoa_ten  # noqa: E402  (cách rclone đổi tên Drive khi ghi xuống ổ Windows)
 
@@ -123,7 +123,6 @@ def cs_quyen_tick():
         except OSError:
             logerr()
             continue
-        mc.dong_bo.st_day(ban, (hop_thu.TEN,))
 
 
 def drive_xong():
@@ -287,7 +286,6 @@ def cs_tick(now=None):
             with cs_lock:
                 CS['phieu'][ma] = now
                 cs_luu()
-            mc.dong_bo.st_day(ban, (hop_thu.TEN,))
 
 
 def cs_loop():
@@ -496,7 +494,6 @@ def cs_dang(now=None):
             logerr()
             continue
         CS_DANG[ban] = (bam, now, bo)
-        mc.dong_bo.st_day(ban, (hop_thu.TEN,))
 
 
 def _giao(ban, nguon, rel):
@@ -626,7 +623,6 @@ def cs_tick_lay(now=None):
             with cs_lock:
                 CS['phieu'][ma] = now
             lam += 1
-        if lam:                      # cả loạt: lưu sổ và bảo Syncthing đưa đi một lần
+        if lam:                      # cả loạt: lưu sổ một lần
             with cs_lock:
                 cs_luu()
-            mc.dong_bo.st_day(ban)

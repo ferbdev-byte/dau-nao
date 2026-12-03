@@ -14,12 +14,8 @@
     try { localStorage.setItem('bls-tram-hd', '1'); } catch (e) { /* không nhớ được thì chỉ ẩn lần này */ }
     $('ba-viec').hidden = true;
   };
-  /* nút Chọn file… của ô gửi: mở màn Gửi file và hộp chọn file của nó (cùng một đường gửi; thả file thì gui.js nhận ở mọi chỗ) */
-  BV.lam['chon-file'] = function () {
-    location.hash = '#man=gui';
-    var i = document.querySelector('[data-man="gui"] input[type="file"]');
-    if (i) i.click();
-  };
+  /* B43: hệ thống không tự lấy file; nút Mở Drive mở thư mục Drive của bàn để người dùng tự đưa file lên ('mo-drive' là mở một file, ho-so.js) */
+  BV.lam['mo-thu-muc-drive'] = function () { BV.post('/api/mo-drive', {}); };
   /* thẻ Câu hỏi thường gặp: các câu chung của cột Trợ lý; bấm thì mở cột và trả lời ở đó */
   $('cau-ds').addEventListener('click', function (e) { if (e.target.closest('button') && BV.tl) BV.tl.mo(true); });
   function veCau() {

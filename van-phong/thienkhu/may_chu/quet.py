@@ -21,14 +21,16 @@ _TAM_TRAM = re.compile(r'^(.+\.\d+(\.\d+)?|(claude|agents|gemini)\.md)\.tram$') 
 _HONG_GOC = re.compile(r'^so-tay\.md(\.bak|\.hong-\d{8}-\d{6}(?:-\d+)?)$')
 
 
+KHONG_QUET = ('nhan-vien', 'chung')     # B43: file người dùng chỉ vào máy chủ qua bản kéo Drive (Luu-tru\_Drive); không đi vào thư mục bàn hay Chung
+
+
 def walk():
     cur = {}
     goc_kho = os.path.normcase(KHO)
     for root, dirs, files in os.walk(KHO):
         inside_brain = os.path.basename(root).lower() == '_dau-nao'
-        cua_nguoi = os.path.normcase(os.path.dirname(root)) == os.path.normcase(os.path.join(KHO, 'Nhan-vien'))     # root la thu muc cua mot nguoi
-        dirs[:] = [d for d in dirs if d not in SKIP_DIRS and not (inside_brain and d.lower() == 'van-phong') and not (cua_nguoi and d == SO_SACH)]
         o_goc = os.path.normcase(root) == goc_kho
+        dirs[:] = [d for d in dirs if d not in SKIP_DIRS and not (inside_brain and d.lower() == 'van-phong') and not (o_goc and d.lower() in KHONG_QUET)]
         for n in files:
             if skip_file(n) or (o_goc and _HONG_GOC.match(n.lower())):
                 continue
@@ -65,10 +67,6 @@ def diff(prev, cur):
     # ma va du lieu van hanh cua trung tam (_DAU-NAO) khong phai ho so cua cong ty: khong dua vao nhat ky, tru bao cao
     bc = '_dau-nao' + os.sep + 'bao-cao' + os.sep
     changes = [c for c in changes if not c[1].lower().startswith('_dau-nao' + os.sep) or c[1].lower().startswith(bc)]
-    try:    # file của bàn bị xoá mà máy chủ còn giữ bản cũ: báo đúng bàn đó để tự lấy lại; xoá hàng loạt thì báo động (lay_lai.py). Trước khi cắt bớt danh sách
-        mc.lay_lai.ll_xoa([(rel, prev[rel]) for kind, rel, _size in changes if kind == 'file_del'], cur)
-    except Exception:
-        logerr()
     try:    # B35: sửa, xoá, đổi tên theo bàn cho chống phá (đếm trước khi cắt bớt danh sách)
         mc.duyet.cp_kho(changes)
     except Exception:

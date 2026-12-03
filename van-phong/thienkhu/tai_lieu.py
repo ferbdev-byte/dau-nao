@@ -606,11 +606,9 @@ def chu_drive(kho):
 def _liet_ke(kho, drive=None, bo=()):
     """Mọi tài liệu được phép vào sổ: (đường dẫn tương đối, khu, chủ). drive: các thư mục Drive đã đọc (None thì đọc sổ ở đây).
     bo: tên các bàn không vào sổ (B36: bàn tự đăng ký chưa xác minh Gmail); dòng cũ của bàn đó bị gạch ở cuối lượt quét."""
-    goc = [('Chung', 'chung', ''), (LUU_TRU, 'luu', '')]   # Luu-tru chỉ nằm trên máy chủ, không đồng bộ về máy nào
-    goc.append((os.path.join(LUU_TRU, '_Drive-chung'), 'chia', ''))      # mục Drive được chia sẻ: người được chia sẻ lấy thẳng (CHUNG); trùng bản trong thư mục nhân viên thì gộp
-    nv = os.path.join(kho, 'Nhan-vien')
-    if os.path.isdir(nv):
-        goc += [(os.path.join('Nhan-vien', n), 'rieng', n) for n in sorted(os.listdir(nv)) if n not in bo and os.path.isdir(os.path.join(nv, n))]
+    # B43: file người dùng chỉ vào sổ qua bản kéo Drive (vòng dưới). Không đọc thư mục bàn (Nhan-vien) hay Chung: hai chỗ đó trước đây do Syncthing đưa về
+    goc = [(LUU_TRU, 'luu', '')]   # Luu-tru chỉ nằm trên máy chủ, không đồng bộ về máy nào
+    goc.append((os.path.join(LUU_TRU, '_Drive-chung'), 'chia', ''))      # mục Drive được chia sẻ: người được chia sẻ lấy thẳng (CHUNG)
     for rel, khu, chu in goc:
         for thu, ds, fs in os.walk(os.path.join(kho, rel)):
             goc_khu = os.path.samefile(thu, os.path.join(kho, rel))

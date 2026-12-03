@@ -153,11 +153,6 @@ def act(b):
         except OSError:
             logerr()
             return {'error': 'Không ghi được file đội hình trên máy chủ.'}
-    if do in ('dev_ok', 'dev_no'):
-        try:
-            return mc.ban.may_act(do, b)
-        except Exception:
-            logerr()
             return {'error': 'Syncthing trên máy chủ không làm được việc này. Kiểm tra Syncthing đang chạy.'}
     if do in ('tdk_khoa', 'tdk_mo'):    # B36: gỡ và khoá, hay mở khoá, một bàn tự đăng ký bằng Gmail
         return mc.ban.tdk_act(do, b)
@@ -215,15 +210,6 @@ def act(b):
         return mc.sao_luu.THU_KHO.noi_drive()
     if do == 'cloud_ngat':
         return mc.sao_luu.THU_KHO.ngat_drive()
-    if do == 'rescan':
-        try:
-            base, key = mc.dong_bo.st_conf()
-            req = urllib.request.Request(base + '/rest/db/scan', data=b'', method='POST', headers={'X-API-Key': key})
-            ctx = ssl._create_unverified_context() if base.startswith('https') else None
-            urllib.request.urlopen(req, timeout=8, context=ctx).read()
-        except Exception:
-            return {'error': 'Không gọi được Syncthing trên máy host.'}
-        return {'msg': 'Phòng Đồng Bộ đã bảo Syncthing quét lại mọi thư mục đồng bộ.'}
     if do == 'task':
         hid = str(b.get('model', ''))
         text = ' '.join(str(b.get('text', '')).split())[:2000]
@@ -285,7 +271,6 @@ def snapshot(since):
                     'cho_chu': mc.quan_ly.QL['cho_chu'], 'qd': list(mc.quan_ly.QL['qd'])[-12:][::-1], 'hom_nay': [sum(c[0] for c in mc.quan_ly.ql_thong_ke()['ngay'].values()), sum(c[1] for c in mc.quan_ly.ql_thong_ke()['ngay'].values())]}
     try:
         s['watch'] += mc.dang_nhap.can_de_y()
-        s['watch'] += mc.ban.may_can_de_y()
         s['watch'] += mc.ban.tdk_can_de_y()
         s['watch'] += mc.quan_ly.ql_can_de_y()
         s['watch'] += mc.quan_ly.bt_can_de_y()
@@ -293,7 +278,6 @@ def snapshot(since):
             s['watch'].append({'muc': 'vua', 'ma': 'tran-ai', 'text': 'Hôm nay máy chủ đã gọi AI đủ %d lần, chạm trần.' % mc.tro_ly.AI_TRAN,
                                'goi_y': 'Đầu não, quản lý và đặt tên tài liệu nghỉ tới ngày mai. Nâng tran_goi_ai trong cau-hinh.json nếu mức này thấp quá.', 'ai': ''})
         s['watch'] += mc.tai_lieu.tl_can_de_y()
-        s['watch'] += mc.lay_lai.ll_can_de_y()
         s['watch'] += mc.duyet.cp_can_de_y()
         s['watch'] += mc.ban.gy_can_de_y()
         s['watch'] += ke_hoach.can_de_y(s['ke_hoach'], s['now'])
@@ -301,10 +285,9 @@ def snapshot(since):
         s['watch'] += mc.an_giang.ag_can_de_y()
     except Exception:
         logerr()
-    by = s['sync'].pop('by_staff', {})
     staff, tasks = s.pop('staff_base', []), []
     for u in staff:
-        u['devices'] = by.get(u['name'].lower(), [])
+        u['devices'] = []          # B43: không còn Syncthing nên máy chủ không biết máy nào của bàn đang nối
         u['tai_khoan'] = mc.ban.tk_xem(u['name'])          # B36 F1: quyền theo máy chủ, không theo tệp máy ghi được
         try:
             u['gmail'] = mc.ban.gmail_ban(u['name'])      # spec 018: Gmail chuẩn của bàn, chỉ trên trang điều hành
@@ -455,7 +438,7 @@ class H(http.server.BaseHTTPRequestHandler):
             try:
                 res = act(body)
                 do = str(body.get('do', ''))[:20]
-                if do in ('assign', 'task', 'task_lai', 'kn_xoa', 'tk_cap', 'tk_khoa', 'tk_quyen', 'backup', 'backup_thu', 'backup_tu_dong', 'cloud_noi', 'cloud_ngat', 'update', 'report', 'rescan', 'skill_share', 'phong', 'plan_ok', 'plan_drop', 'doc_ok', 'doc_no', 'dev_ok', 'dev_no', 'tdk_khoa', 'tdk_mo'):
+                if do in ('assign', 'task', 'task_lai', 'kn_xoa', 'tk_cap', 'tk_khoa', 'tk_quyen', 'backup', 'backup_thu', 'backup_tu_dong', 'cloud_noi', 'cloud_ngat', 'update', 'report', 'skill_share', 'phong', 'plan_ok', 'plan_drop', 'doc_ok', 'doc_no', 'tdk_khoa', 'tdk_mo'):
                     emit('act', 'Lệnh từ trang: %s → %s' % (do, str(res.get('msg') or res.get('error') or '')[:160]),
                          do=do, ok='msg' in res, staff=str(body.get('staff', ''))[:40], model=str(body.get('model', ''))[:30])
                 return self._json(200, res)

@@ -2482,3 +2482,8 @@ Chỉ có ở giao diện CŨ (B24 gỡ). Trang MỚI hôm nay có mục tương
 Chưa làm được
 : trả việc về hàng chờ.
 Người điều hành chưa duyệt máy này. Cứ để máy bật và cửa sổ này mở; được duyệt là Bàn Việc tự chạy tiếp. Mã máy này: %s Nhắn người điều hành mở trang điều hành, mục Cần để ý, rồi bấm
+Đưa giấy tờ lên Drive
+Hệ thống không tự lấy file của bạn. Bạn tự đưa phiếu cân, hoá đơn, hợp đồng lên thư mục Drive của mình. Máy chủ chỉ lấy những file bạn đã đưa lên Drive.
+Mở Drive
+Hệ thống không tự lấy file của bạn. Bấm Mở Drive rồi tự đưa file lên thư mục Drive của bạn.
+Không mở được Drive. Bấm lại sau ít phút.
