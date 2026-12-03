@@ -145,7 +145,7 @@ class Http(unittest.TestCase):
         self.assertIn("fetch('/api/state?since='", t)
         self.assertNotIn('/api/act', t)                           # trang thử không gửi lệnh nào lên máy chủ
         self.assertIn('Chạy thử (mô phỏng)', t)                   # phần chạy thử ghi rõ là mô phỏng
-        self.assertIn("f.src='thu-3d?nhung=1'", urllib.request.urlopen(BASE + '/', timeout=10).read().decode('utf-8'))   # Tổng quan của trang chính nhúng chính trang này làm sân khấu
+        self.assertIn('id="hm-chinh"', urllib.request.urlopen(BASE + '/', timeout=10).read().decode('utf-8'))   # B38-4: / là app Host mới (host-moi.html), không còn giao diện cũ
 
     def test_khong_phuc_vu_file_ngoai_danh_sach(self):
         for p in ('/server.py', '/../server.py', '/src/js/du-lieu.js', '/vendor/three.min.js', '/canh-gac.pyw'):
