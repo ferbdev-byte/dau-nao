@@ -1762,6 +1762,7 @@ Logo công ty (chữ BL trên nền cam) ở góc trên bên trái và trên th�
 Bấm vào biểu tượng Bàn Việc (hay bấm đúp lối tắt Bàn Việc trên Desktop) khi cửa sổ đang mở: đưa đúng cửa sổ đó lên trước, không mở thêm cửa sổ thứ hai.
 Máy mới nối vào kho: thư mục làm việc nằm trong thư mục riêng của bạn, không còn nằm trong chỗ cài phần đồng bộ.
 Bàn Việc có giao diện mới: cột bên trái dẫn tới các màn chính, màn Hôm nay bày những việc cần bạn làm trước.
+Bàn Việc báo đúng trạng thái kết nối máy chủ: hết cảnh báo vàng sai khi máy vẫn nối bình thường.
 Số liệu của bạn
 Đã giao
 Trợ lý làm
