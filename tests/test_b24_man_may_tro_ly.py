@@ -410,6 +410,9 @@ def test_W_028_W_163_W_172_W_231_tro_ly(t):
         kiem('File chờ duyệt đã quá 3 ngày.' in (chu_o(t, '[data-o="tl-ds"]') or '') and tim_nut(t, 'Mở file trên Drive', '[data-o="tl-ds"]'), 'W-172: làm gì trước')
         for g in ('Đặt tên file thế nào cho đúng?', 'File tôi vừa gửi đã tới máy chủ chưa?', 'Để hợp đồng ở thư mục nào?'):
             kiem(tim_nut(t, g, '[data-o="tl-moi"]'), 'review C4: thiếu câu người mới "%s"' % g)
+        # thẻ Câu hỏi thường gặp ở Hôm nay đọc BV.tl.cau(): câu người mới cũng có ở đó (review C4)
+        o_hn = t.tinh("(function(o){return o?o.textContent:''})(document.querySelector('[data-o=cau-ds]'))") or ''
+        kiem(all(g in o_hn for g in ('Đặt tên file thế nào cho đúng?', 'Hôm nay tôi nên làm gì trước?')), 'review C4: thẻ Hôm nay thiếu câu người mới: %r' % o_hn)
         bam(t, 'Đặt tên file thế nào cho đúng?', '[data-o="tl-moi"]')
         kiem('chỉ cần cho file trong Drive công ty; file gửi lên máy chủ thì không cần đặt tên.' in (chu_o(t, '[data-o="tl-ds"]') or '')
              and tim_nut(t, 'Để file ở đâu', '[data-o="tl-ds"]'), 'review C4, N6: câu đặt tên file')
@@ -512,7 +515,7 @@ def test_W_297_W_310_W_312_gap_chuyen(t):
     try:
         mau(t, CHUA)
         t.man('gap-chuyen')
-        kiem(chu_o(t, GC + ' h1') == 'Gặp chuyện thì làm gì', 'W-297: màn Gặp chuyện thì làm gì')
+        kiem(chu_o(t, GC + ' h1') == 'Trợ giúp', 'W-297, review N3: màn Trợ giúp')
         nhom = t.tinh("[].map.call(document.querySelectorAll('%s details.nhom>summary'),function(s){return s.textContent.replace(/\\s+/g,' ').trim()})" % GC)
         kiem(len(nhom) == 4 and nhom[0].startswith('Gửi file lên máy chủ') and nhom[3].startswith('Tài khoản và máy'), 'W-297: bốn nhóm: %r' % nhom)
         t.tinh("[].forEach.call(document.querySelectorAll('%s details.nhom'),function(d){d.open=true})" % GC)

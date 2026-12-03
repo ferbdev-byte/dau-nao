@@ -82,7 +82,7 @@
     '<div class="doi"><h2></h2><ol data-o="doi"></ol></div></aside></div>' +
     '<div class="the goi-y" data-o="goi-y" hidden></div></div>';
   var $ = function (o) { return sec.querySelector('[data-o="' + o + '"]'); };
-  $('ds-panel').querySelector('h1').textContent = 'Hồ sơ của tôi';
+  $('ds-panel').querySelector('h1').textContent = 'Giấy tờ của tôi';   // tên mục ở cột lối đi (review N3)
   $('ds-gioi').textContent = 'Mỗi hồ sơ có mã riêng và do bạn mở. Bàn Việc không tự gộp file theo tên đối tác: file chỉ vào hồ sơ khi bạn gắn.';
   var form = $('hs-moi');
   form.querySelector('h2').textContent = 'Mở hồ sơ mới';
