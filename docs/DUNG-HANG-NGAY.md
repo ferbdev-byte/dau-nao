@@ -11,7 +11,7 @@ Bấm đúp lối tắt "Bàn Việc" trên Desktop (máy cài từ trước kh�
 
 Vào xong là một trang duy nhất, trên cùng ghi "Chào anh/chị" kèm tên bạn. Giữa trang là tên bạn, quanh đó ba vòng tròn, mỗi vòng một việc và một nút:
 
-- **Bỏ file vào Drive**: bấm **Mở Drive của tôi** rồi bỏ file vào thư mục đó.
+- **Bỏ file vào Drive**: bấm **Chọn file** (hay kéo file thả vào bàn), hoặc bấm **Mở Drive của tôi** rồi bỏ file vào thư mục đó.
 - **Tìm tài liệu**: gõ tên khách hoặc tên giấy tờ rồi bấm **Tìm**.
 - **Việc của tôi**: số trong vòng là số việc người điều hành giao; bấm **Xem việc của tôi**.
 
@@ -25,10 +25,12 @@ Bấm vào vòng tròn, dòng chữ dưới vòng hay thẻ bên cạnh đều �
 ## Bỏ file vào Drive
 **Hệ thống không tự lấy file của bạn.** Công ty không đọc thư mục trên máy bạn và không có đường nào kéo file từ máy bạn về; giấy tờ muốn công ty giữ thì bạn tự bỏ vào thư mục của bạn trên Google Drive công ty. Mở Bàn Việc bằng lối tắt "Bàn Việc" trên Desktop, rồi:
 
-1. Ở trang chính bấm **Mở Drive của tôi** (thẻ Bỏ file vào Drive). Bàn Việc mở đúng thư mục Drive của bàn bạn trong trình duyệt; chưa biết thư mục thì mở trang Google Drive.
-2. Kéo file vào thư mục đó (hay bấm **Mới**, **Tải tệp lên**).
+- Cách nhanh: ở trang chính bấm **Chọn file** (thẻ Bỏ file vào Drive) rồi chọn một hay nhiều file, hoặc kéo file từ máy thả vào bàn. Bàn Việc chép đúng file bạn chọn vào thư mục làm việc của bàn bạn trên Google Drive của máy này (thư mục mà màn **Chuẩn bị máy** đã kiểm), Google Drive tự đẩy lên. Thẻ ghi "Đang đưa lên Drive" rồi "✓ Đã lên Drive: <tên file>": lúc đó file đã nằm trong thư mục Drive của bạn trên máy; máy có mạng thì Google Drive đẩy lên ngay (biểu tượng Google Drive ở góc dưới bên phải màn hình cho biết còn file nào đang tải lên). Trùng tên với file đã có thì Bàn Việc thêm "(2)", không ghi đè. File lớn hơn 300 MB, hay máy chưa xong màn Chuẩn bị máy, thì thẻ báo lỗi: dùng cách dưới.
+- Cách thường:
+  1. Ở trang chính bấm **Mở Drive của tôi** (thẻ Bỏ file vào Drive). Bàn Việc mở đúng thư mục Drive của bàn bạn trong trình duyệt; chưa biết thư mục thì mở trang Google Drive.
+  2. Kéo file vào thư mục đó (hay bấm **Mới**, **Tải tệp lên**).
 
-Không có nút gửi và không phải bấm gì thêm: trong giờ làm, cứ khoảng 15 phút công ty lấy file mới trên Drive một lần, đọc nội dung, đặt tên rõ ràng và xếp một bản vào đúng mục (Hợp đồng, Báo giá, Hoá đơn, Phiếu cân...). File trên Drive của bạn giữ nguyên tên và nội dung. File để ở Desktop, Tài liệu hay Tải về thì không ai lấy.
+Không phải bấm gì thêm: trong giờ làm, cứ khoảng 15 phút công ty lấy file mới trên Drive một lần, đọc nội dung, đặt tên rõ ràng và xếp một bản vào đúng mục (Hợp đồng, Báo giá, Hoá đơn, Phiếu cân...). File trên Drive của bạn giữ nguyên tên và nội dung. File để ở Desktop, Tài liệu hay Tải về thì không ai lấy.
 
 Tên file để sao cũng được, nhưng đặt tên rõ thì tìm lại nhanh hơn: bấm dòng **Cách đặt tên file** ngay dưới nút Mở Drive của tôi để xem gợi ý.
 
