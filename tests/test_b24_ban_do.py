@@ -355,7 +355,7 @@ class B24BanDoManChinh(unittest.TestCase):
         kiem(ben[:5] == ['Hôm nay', 'Giấy tờ của tôi', 'Việc', 'Tài liệu đã duyệt', 'Trợ giúp'] and ben[5:] == ['Ít dùng', 'Bản đồ của bàn', 'Máy này', 'File đã xoá'],
              'cột lối đi: %r' % ben)
         kiem(hien(t, '[data-o="ben"]') and t.tinh("document.querySelector('[data-o=\"ben\"] a[aria-current=page]').dataset.den") == 'hom-nay', 'cột lối đi phải thấy, đánh dấu Hôm nay')
-        kiem(t.tinh("document.querySelector('[data-o=\"ben\"] [data-dem=\"viec-giao\"]').textContent") == '1', 'mục Việc phải mang số việc còn mở')
+        kiem(not t.tinh("!!document.querySelector('[data-o=\"ben\"] [data-dem^=\"viec\"]')"), 'mục Việc ở cột lối đi không mang số (review UX lượt 2: khác chip việc cần xử lý)')
         r = t.tinh("""(function(c,b){var x=c.getBoundingClientRect(),y=b.getBoundingClientRect();return {can:x.top,bd:y.top,cao:innerHeight,
           truoc:!!(c.compareDocumentPosition(b)&Node.DOCUMENT_POSITION_FOLLOWING)}})(document.querySelector('[data-o="can-lam"]'),document.querySelector('[data-o="ban-do"]'))""")
         kiem(r['truoc'] and r['can'] < r['bd'] and r['can'] < r['cao'] - 200, 'Cần bạn làm phải ở trên, trước bản đồ, trong màn đầu: %r' % r)
@@ -871,9 +871,33 @@ class B24BanDoLuot3(unittest.TestCase):
         t.tinh("window.fetch=window.__f8")
         kiem(r['hien'] and 'Bàn Việc trên máy này không trả lời.' in r['chu'] and r['buoc'] == 2 and r['gui'] == 'true' and 'mất kết nối' not in r['chu'],
              'Bàn Việc không trả lời: băng nói đúng chuyện và nút Gửi file tắt: %r' % r)
+        kiem(t.tinh("document.querySelector('[data-man=\"hom-nay\"] [data-lam=\"chon-file\"]').disabled"), 'Bàn Việc không trả lời mà nút Chọn file… ở Hôm nay còn sáng')
+        dat(t, SUA + ";t.noi={tt:'ro'}")
+        r = t.tinh(BANG)
+        kiem(not r['hien'] and chu(t, 'tt-chu') == 'Máy chủ: không rõ', 'máy chủ chưa rõ không phải sự cố: không băng đỏ, viên vàng cùng tên với Đầu vào: %r %r' % (r, chu(t, 'tt-chu')))
         dat(t, SUA + ";t.noi={tt:'noi'}")
         r = t.tinh(BANG)
         kiem(not r['hien'] and r['gui'] is None, 'nối lại mà băng báo còn hay nút Gửi file còn tắt: %r' % r)
+        self.assertEqual(t.loi, [], 'lỗi JavaScript')
+
+    def test_review_ux_ban_do_chi_cuon_vung_giua(self):
+        """Review UX lượt 2 (NẶNG 3): bấm Bản đồ của bàn hay một câu hỏi thường gặp thì chỉ vùng giữa cuộn; trang không cao hơn cửa sổ,
+        thanh trên không trượt mất; về Hôm nay vẫn thấy thanh trên. Mục Việc ở cột lối đi không mang số khác chip "việc cần xử lý" (NẶNG 2)."""
+        t = self.mo('giam', sua=SUA)
+        man_gia(t)
+        DO = """JSON.stringify({doc:document.scrollingElement.scrollHeight-innerHeight,cuon:document.scrollingElement.scrollTop,
+          dau:Math.round(document.querySelector('.dau, header').getBoundingClientRect().top),
+          bd:Math.round(document.querySelector('[data-o="ban-do"]').getBoundingClientRect().top-document.querySelector('main.giua').getBoundingClientRect().top)})"""
+        kiem(json.loads(t.tinh(DO))['doc'] <= 0, 'trang cao hơn cửa sổ (hai thanh cuộn): %s' % t.tinh(DO))
+        t.tinh("document.querySelector('[data-o=\"ben\"] a[data-den=\"ban-do\"]').click()")
+        cho(t, 200)
+        r = json.loads(t.tinh(DO))
+        kiem(r['doc'] <= 0 and r['cuon'] == 0 and r['dau'] == 0 and abs(r['bd']) < 40, 'bấm Bản đồ của bàn: %r' % r)
+        t.tinh("document.querySelector('[data-o=\"ben\"] a[data-den=\"hom-nay\"]').click()")
+        cho(t, 200)
+        r = json.loads(t.tinh(DO))
+        kiem(r['cuon'] == 0 and r['dau'] == 0, 'về Hôm nay mà thanh trên còn trượt: %r' % r)
+        kiem(not t.tinh("!!document.querySelector('[data-o=\"ben\"] [data-dem^=\"viec\"]')"), 'mục ở cột lối đi mang số riêng, khác chip việc cần xử lý')
         self.assertEqual(t.loi, [], 'lỗi JavaScript')
 
     def test_man_chua_co_thi_chua_hien_nut(self):
