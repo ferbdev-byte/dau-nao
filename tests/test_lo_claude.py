@@ -677,7 +677,7 @@ class LoClaudeKhoiDong(unittest.TestCase):
         with mock.patch.object(kd, 'GOC', tempfile.mkdtemp(dir=TMP)), \
                 mock.patch.object(kd, 'tiep_quan', lambda nen=False: False), \
                 mock.patch.object(kd.giao_dien, 'dang_chay', lambda cong: False), \
-                mock.patch.object(kd.may_cai, 'go_dong_bo_cu', lambda *a, **k: 'khong-co'), \
+                mock.patch.object(kd.may_cai, 'go_loi_tat_cu', lambda *a, **k: 'khong-co'), \
                 mock.patch.object(kd, 'doc_cau_hinh', lambda: (goi.append('doc_cau_hinh'), None)[1]), \
                 mock.patch.object(kd, 'cai_dat', lambda: (goi.append('cai_dat'), None)[1]), \
                 mock.patch.object(kd, 'la_may_chu', lambda: la_may_chu, create=True), \
