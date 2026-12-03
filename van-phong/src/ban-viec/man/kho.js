@@ -1,4 +1,4 @@
-/* M09 Tìm trong kho công ty: cùng đường xin tài liệu của giao diện cũ (/api/xin, /api/tra, /api/mo). Máy chủ tìm theo quyền của bàn, trả
+/* M09 Tìm trong kho công ty: đường xin tài liệu có sẵn (/api/xin, /api/tra, /api/mo). Máy chủ tìm theo quyền của bàn, trả
    về một file, một danh sách để chọn, hay lời từ chối. File lấy về nằm trong thư mục Tài liệu nhận; trang không hiện tên thư mục kỹ thuật. */
 (function () {
   'use strict';

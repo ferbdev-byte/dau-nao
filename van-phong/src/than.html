@@ -470,7 +470,7 @@
                 </div>
               </section>
             </div>
-            <section class="o-may may-tl" aria-labelledby="may-tl-t"><header><h3 id="may-tl-t">Trợ lý của tôi</h3></header><ul class="tn" id="tram-tn"></ul></section>
+            <section class="o-may may-tl" aria-labelledby="may-tl-t"><header><h3 id="may-tl-t">Trợ lý của tôi</h3></header></section>
           </div>
           <section class="may-phu-k" aria-label="Nhật ký, góp ý và hướng dẫn">
             <div class="may-tab" role="group" aria-label="Phần phụ">
@@ -478,7 +478,7 @@
               <button type="button" data-phu="gy" aria-expanded="false" aria-controls="phu-gy">Góp ý <small id="gy-so"></small></button>
               <button type="button" data-phu="hoi" aria-expanded="false" aria-controls="phu-hoi">Hướng dẫn</button>
             </div>
-            <div class="phu" id="phu-log" hidden><h3 class="vh">Vừa xảy ra trên máy này</h3><ol class="log" id="tram-log"></ol></div>
+            <div class="phu" id="phu-log" hidden><h3 class="vh">Vừa xảy ra trên máy này</h3></div>
             <div class="phu may-gy" id="phu-gy" hidden><h3 class="vh" id="may-gy-t">Góp ý cho người điều hành</h3>
                 <form class="gy" id="gy-f" novalidate>
                   <label class="vh" for="gy-loai">Góp ý về việc gì</label><select id="gy-loai"></select>
@@ -514,8 +514,7 @@
             </div>
           </section>
           <footer class="may-chan">
-            <details class="ban-moi" id="tram-moi"><summary><span id="tram-moi-ten">Bàn Việc</span><span class="ban-moi-mo">Có gì mới</span></summary><div id="tram-moi-ds"></div></details>
-            <div class="may-nut"><button type="button" class="btn" id="tram-hd">Cách dùng Bàn Việc</button><button type="button" class="btn" id="tram-thoat">Đăng xuất</button><button type="button" class="btn nguy" id="tram-dung">Thoát Bàn Việc</button></div>
+            <div class="may-nut"></div>
           </footer>
           </div>
         </section>
@@ -524,36 +523,6 @@
   </main>
   </div>
 
-  <div id="claude-man" hidden></div>
-  <div id="claude-nhac" role="region" aria-label="Claude Code" hidden></div>
-  <div class="khoa-man cn-man" id="cn-man" hidden>
-    <div class="khoa-hop" role="alertdialog" aria-labelledby="cn-ten" aria-describedby="cn-dan">
-      <p class="khoa-hieu" aria-hidden="true"><i class="mk"></i><span class="khoa-org">Công Ty Bảo Long Scrap</span></p>
-      <svg viewBox="0 0 48 48" width="44" height="44" aria-hidden="true"><path d="M24 8v22M15 21l9 9 9-9M10 38h28"/></svg>
-      <h2 id="cn-ten">Có bản Bàn Việc mới</h2>
-      <p id="cn-dan">Bấm Cập nhật để dùng tiếp. Mất chừng nửa phút; không phải tải hay cài gì, và việc đang làm không mất.</p>
-      <ul class="cn-gi" id="cn-gi" hidden></ul>
-      <p class="err" id="cn-err" role="alert" hidden></p>
-      <button type="button" class="btn go" id="cn-nut">Cập nhật</button>
-    </div>
-  </div>
-  <div class="khoa-man" id="khoa-man" hidden>
-    <form class="khoa-hop" id="khoa-f" novalidate>
-      <p class="khoa-hieu" aria-hidden="true"><i class="mk"></i><span class="khoa-org">Công Ty Bảo Long Scrap</span></p>
-      <svg viewBox="0 0 48 48" width="44" height="44" aria-hidden="true"><rect x="9" y="21" width="30" height="20" rx="5"/><path d="M16 21v-6a8 8 0 0 1 16 0v6"/><circle cx="24" cy="31" r="2.6"/></svg>
-      <h2 id="khoa-ten">Bàn Việc</h2>
-      <p class="khoa-ban" id="khoa-ban"></p>
-      <p id="khoa-dan">Gõ mật khẩu của bàn này để vào.</p>
-      <label class="vh" for="khoa-ten-o">Tên của bạn</label>
-      <input id="khoa-ten-o" type="text" autocomplete="name" maxlength="40" placeholder="Tên của bạn, ví dụ Nguyễn Thị Mẫu" hidden>
-      <label class="vh" for="khoa-mk">Mật khẩu</label>
-      <input id="khoa-mk" type="password" autocomplete="current-password" maxlength="200" placeholder="Mật khẩu">
-      <label class="vh" for="khoa-mk2">Gõ lại mật khẩu mới</label>
-      <input id="khoa-mk2" type="password" autocomplete="new-password" maxlength="200" placeholder="Gõ lại mật khẩu mới" hidden>
-      <p class="err" id="khoa-err" role="alert" hidden></p>
-      <button type="submit" class="btn go" id="khoa-nut">Đăng nhập</button>
-    </form>
-  </div>
 
   <dialog class="pal" id="pal" aria-label="Tìm và ra lệnh">
     <input type="text" id="pal-in" autocomplete="off" spellcheck="false" placeholder="Gõ tên phòng ban, người, hoặc việc cần làm" aria-label="Tìm hoặc ra lệnh" aria-controls="pal-ls">

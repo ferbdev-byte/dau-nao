@@ -5,7 +5,7 @@
 var dhMo=false,dhDang=false,dhR=null,dhLoc='tat_ca',dhSan;    /* dhSan: đã gắn xong các nút (cuối tệp) */
 const DH_NANG={cao:'dh-cao',vua:'dh-vua',thap:'dh-thap'};
 function renderDh(){
-  const el=$('bcdh');if(!el||!dhSan)return;const an=!live||!!tramOn;if(el.hidden!==an)el.hidden=an;
+  const el=$('bcdh');if(!el||!dhSan)return;const an=!live;if(el.hidden!==an)el.hidden=an;
   if(!an&&!dhMo&&!el.classList.contains('an')){dhMo=true;dhNap()}       /* mở thẻ lần đầu: lấy báo cáo; sau đó chỉ lấy khi bấm Làm mới */
 }
 async function dhNap(){

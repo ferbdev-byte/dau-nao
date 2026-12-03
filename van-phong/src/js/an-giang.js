@@ -7,8 +7,8 @@ const AG_NHAN_RONG=1000;   /* khung nhìn hẹp hơn chừng này (đơn vị b�
 const AG_LOC=[['tat','Tất cả'],['cho','Chưa gửi'],['gui','Đã gửi'],['chot','Đã chốt'],['thieu','Thiếu email']];
 const AG_MUC={cho:'Chưa gửi',gui:'Đã gửi email',chot:'Đã chốt hợp đồng'};
 const agChuan=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/đ/gi,'d').toLowerCase();
-function agO(){return $(tramOn?'bag':'ag')}
-function agDL(){if(tramOn){const a=LIVE&&LIVE.tram&&LIVE.tram.an_giang;return a&&a.duoc?a:null}return live&&LIVE&&LIVE.an_giang?LIVE.an_giang:null}
+function agO(){return $('ag')}
+function agDL(){return live&&LIVE&&LIVE.an_giang?LIVE.an_giang:null}
 function agXa(ma){return((AG.nen&&AG.nen.xa)||[]).find(x=>x.ma===ma)}
 function agTT(ma){const d=agDL(),t=Object.assign({},(d&&d.tt&&d.tt[ma])||{}),m=AG.tam[ma];
   if(m){if(t.luc&&t.luc>=m.luc)delete AG.tam[ma];else Object.assign(t,m.thay)}return t}
@@ -34,7 +34,7 @@ function agDung(o){
     +'<figcaption class="ag-chu"><span class="cho">Chưa gửi</span><span class="gui">Đã gửi email</span><span class="chot">Đã chốt hợp đồng</span></figcaption></figure>'
     +'<div class="ag-ben"><div class="ag-ct" aria-live="polite"></div><ul class="ag-ds" aria-label="Danh sách xã"></ul></div></div>'
     +'<details class="ag-ls"><summary>Ai vừa sửa gì</summary><ol></ol></details>'
-    +(tramOn?'':'<details class="ag-ls ag-q"><summary>Bàn được dùng An Giang</summary><p class="ag-phu">Chưa cho thì bàn đó không thấy trang. Chỉ xem: thấy mà không sửa được gì.</p><ul></ul></details>')+'</div>';
+    +('<details class="ag-ls ag-q"><summary>Bàn được dùng An Giang</summary><p class="ag-phu">Chưa cho thì bàn đó không thấy trang. Chỉ xem: thấy mà không sửa được gì.</p><ul></ul></details>')+'</div>';
   AG.dung=o.id;AG.anh={};AG.nhan={};const svg=o.querySelector('svg');
   if(window.ResizeObserver)new ResizeObserver(()=>agVb()).observe(svg);
   o.addEventListener('click',ev=>{
@@ -97,11 +97,11 @@ function agDx(d){const dx=(d&&d.dx)||[];if(!dx.length)return'';
   return'<h2>Máy chủ đề xuất</h2><ol>'+dx.map(x=>{const g=d.giao&&d.giao[x.ma],ten=m=>{const a=agXa(m);return a?a.ten:m};
     return'<li class="'+esc(x.muc)+'"><button type="button" class="ag-dx-n" data-ag-dx="'+esc(x.ma)+'" aria-pressed="'+(AG.loc==='dx-'+x.ma)+'"><b>'+esc(x.tieu)+'</b><span>'+esc(x.goi_y)+'</span></button>'
       +'<p class="ag-dx-x">'+x.xa.slice(0,6).map((m,i,a)=>'<span><button type="button" class="lnk" data-ag-ma="'+esc(m)+'">'+esc(ten(m))+'</button>'+(i<a.length-1?',':'')+'</span>').join(' ')+(x.xa.length>6?' và '+(x.xa.length-6)+' xã khác':'')+'</p>'
-      +(!tramOn&&d.ban?'<p class="ag-dx-g"><button type="button" class="btn" data-ag-giao="'+esc(x.ma)+'">'+(g?'Giao lại cho ':'Giao cho ')+esc(d.ban)+'</button>'+(g?'<small>Đã giao '+esc(g.ban)+' '+esc(ago(g.luc))+'</small>':'')+'</p>':'')+'</li>'}).join('')+'</ol>'}
+      +(d.ban?'<p class="ag-dx-g"><button type="button" class="btn" data-ag-giao="'+esc(x.ma)+'">'+(g?'Giao lại cho ':'Giao cho ')+esc(d.ban)+'</button>'+(g?'<small>Đã giao '+esc(g.ban)+' '+esc(ago(g.luc))+'</small>':'')+'</p>':'')+'</li>'}).join('')+'</ol>'}
 async function agMo(id){let j;   /* mở file hợp đồng trên màn hình máy chủ */
   try{j=await(await fetch('/api/act',{method:'POST',headers:{'Content-Type':'application/json','X-DauNao':'1'},body:JSON.stringify({do:'doc_mo',id})})).json()}catch(e){j={error:'Không gọi được máy chủ.'}}
   toast(j.error||j.msg||'Đã mở.',!!j.error)}
-function agCu(d){const c=d&&d.cu;if(tramOn||!c)return'';
+function agCu(d){const c=d&&d.cu;if(!c)return'';
   return c.bat?(c.loi?'<span class="loi">Không đồng bộ được với app cũ: '+esc(c.loi)+'</span> <button type="button" class="lnk" data-ag-noi-mo>Nối lại</button>':'Đồng bộ với app cũ'+(c.luc?' '+esc(ago(c.luc)):''))
     :'Chưa nối app cũ. <button type="button" class="lnk" data-ag-noi-mo>Nối app cũ</button>'}
 function agNoiO(){return'<form class="ag-noi" data-ag-noi><p>Gõ email và mật khẩu tài khoản đang dùng app An Giang cũ, một lần. Máy chủ đăng nhập rồi chỉ giữ mã gia hạn, không giữ mật khẩu.</p>'
@@ -111,7 +111,7 @@ function agNoiO(){return'<form class="ag-noi" data-ag-noi><p>Gõ email và mật
 async function agNoi(f){const b=f.querySelector('[type=submit]'),e=f.elements.email.value.trim(),m=f.elements.mat_khau.value;b.disabled=true;let j;
   try{j=await(await fetch('/api/act',{method:'POST',headers:{'Content-Type':'application/json','X-DauNao':'1'},body:JSON.stringify({do:'ag_cu_noi',email:e,mat_khau:m})})).json()}catch(x){j={error:'Không gọi được máy chủ.'}}
   f.elements.mat_khau.value='';b.disabled=false;toast(j.error||j.msg,!!j.error);if(!j.error)f.remove()}
-function agSua(){const d=agDL();return!tramOn||!!(d&&d.sua)}     /* máy chủ luôn sửa được; bàn chỉ khi người điều hành cho */
+function agSua(){return true}     /* trang điều hành chỉ chạy trên máy chủ: luôn sửa được */
 function agQ(d){const ds=(d&&d.quyen)||[];return ds.length?ds.map(x=>'<li><label><span>'+esc(x.ban)+'</span>'+(x.cau_hinh?'<b>Xem và sửa (theo cau-hinh.json)</b>'
   :'<select data-ag-q="'+esc(x.ban)+'">'+[['','Không dùng'],['xem','Chỉ xem'],['sua','Xem và sửa']].map(([v,t])=>'<option value="'+v+'"'+(x.muc===v?' selected':'')+'>'+t+'</option>').join('')+'</select>')+'</label></li>').join(''):'<li class="none">Chưa có bàn nào.</li>'}
 async function agQuyen(ban,muc,s){s.disabled=true;let j;
@@ -126,7 +126,7 @@ function agThe(x){const d=agDL(),sua=agSua(),kh=sua?'':' disabled',t=agTT(x.ma),
     +(p&&p.nhom!=='chot'?'<p class="ag-pl '+esc(p.nhom)+'"><b>'+esc(p.ten)+'.</b> '+esc(p.loi)+'</p>':'')
     +(so.length?'<p class="ag-phu">'+esc(so.join(', '))+'</p>':'')+(x.sap_nhap?'<p class="ag-phu">Sáp nhập từ: '+esc(x.sap_nhap)+'</p>':'')
     +'<p class="ag-em">'+(em?em.split(/[\s,;]+/).filter(Boolean).map(e=>'<a href="mailto:'+esc(e)+'">'+esc(e)+'</a><button type="button" class="lnk" data-ag-chep="'+esc(e)+'">Chép</button>').join(' '):'<span class="thieu">Chưa có email. Ghi vào ô Email bên dưới khi tìm được.</span>')+'</p>'
-    +(!tramOn&&d&&d.hd&&d.hd[x.ma]?'<p class="ag-em">File hợp đồng trong kho: '+d.hd[x.ma].map(f=>'<button type="button" class="lnk" data-ag-mo="'+(+f.id)+'">'+esc(f.ten)+'</button>').join(', ')+'</p>':'')
+    +(d&&d.hd&&d.hd[x.ma]?'<p class="ag-em">File hợp đồng trong kho: '+d.hd[x.ma].map(f=>'<button type="button" class="lnk" data-ag-mo="'+(+f.id)+'">'+esc(f.ten)+'</button>').join(', ')+'</p>':'')
     +'<div class="ag-hop"><label><input type="checkbox" data-ag-f="gui"'+(t.gui?' checked':'')+kh+'> Đã gửi email</label><label><input type="checkbox" data-ag-f="hop_dong"'+(t.hop_dong?' checked':'')+kh+'> Đã chốt hợp đồng</label><label><input type="checkbox" data-ag-f="tu_choi"'+(t.tu_choi?' checked':'')+kh+'> Xã từ chối</label></div>'
     +'<div class="ag-ngay"><label class="ag-o"><span>Liên hệ lần cuối</span><span class="ag-o-h"><input data-ag-f="lien_he" type="date" value="'+esc(t.lien_he||'')+'"'+kh+'>'+(sua?'<button type="button" class="btn" data-ag-hn>Hôm nay</button>':'')+'</span></label>'
     +'<label class="ag-o"><span>Hẹn liên hệ lại</span><input data-ag-f="hen" type="date" value="'+esc(t.hen||'')+'"'+kh+'></label></div>'
@@ -151,10 +151,9 @@ async function agLuu(ma,thay){
   if(!agSua()){toast('Bàn này chỉ được xem trang An Giang. Muốn sửa thì nhờ người điều hành cho phép.',true);agVe(true);return false}
   AG.tam[ma]={thay:Object.assign({},(AG.tam[ma]||{}).thay,thay),luc:Date.now()/1000};agVe(true);
   let j;const x=agXa(ma);
-  if(tramOn)j=await tramPost('/api/an-giang/sua',{ma,thay,ten:x?x.ten:ma});
-  else try{j=await(await fetch('/api/act',{method:'POST',headers:{'Content-Type':'application/json','X-DauNao':'1'},body:JSON.stringify({do:'ag_sua',ma,thay})})).json()}catch(e){j={error:'Không gọi được máy chủ.'}}
+  try{j=await(await fetch('/api/act',{method:'POST',headers:{'Content-Type':'application/json','X-DauNao':'1'},body:JSON.stringify({do:'ag_sua',ma,thay})})).json()}catch(e){j={error:'Không gọi được máy chủ.'}}
   const loi=j&&(j.loi||j.error);if(loi){delete AG.tam[ma];toast(loi,true);agVe(true);return false}
-  toast(tramOn?'Đã lưu. Máy chủ ghi vào sổ trong vài giây.':'Đã lưu.');return true}
+  toast('Đã lưu.');return true}
 function agLuuTay(){const o=agO(),ma=AG.chon,t=agTT(ma),th={};if(!ma||!agSua())return;
   o.querySelectorAll('.ag-ct [data-ag-f]').forEach(f=>{if(f.type==='checkbox')return;const v=f.value.trim();if(v!==(t[f.dataset.agF]||'').trim())th[f.dataset.agF]=v});
   if(!Object.keys(th).length){toast('Không có gì thay đổi.');return}document.activeElement&&document.activeElement.blur&&document.activeElement.blur();agLuu(ma,th)}
@@ -165,7 +164,7 @@ function agCsv(){const xa=AG.nen.xa.filter(x=>agKhop(x,AG.loc)),c=v=>'"'+String(
   a.href=URL.createObjectURL(b);a.download='An Giang '+((AG_LOC.find(l=>l[0]===AG.loc)||[])[1]||(agDxLoc()||{}).tieu||'')+' '+new Date().toISOString().slice(0,10)+'.csv';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
 function renderAg(){
   if(!AG)return;                       /* trang vẽ lần đầu trước khi tới đoạn mã này: lần cập nhật sau sẽ vẽ */
-  const o=agO(),d=agDL(),kia=$(tramOn?'ag':'bag');if(kia&&!kia.hidden)kia.hidden=true;if(!o)return;
+  const o=agO(),d=agDL(),kia=$('bag');if(kia&&!kia.hidden)kia.hidden=true;if(!o)return;
   if(!d){if(!o.hidden)o.hidden=true;return}if(o.hidden)o.hidden=false;
   if(!AG.nen){if(!AG.dang){AG.dang=true;fetch('/an-giang.json').then(r=>r.json()).then(j=>{AG.nen=j;AG.dang=false;renderAg()}).catch(()=>{AG.dang=false})}return}
   if(AG.dung!==o.id)agDung(o);agVe(false)}

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Dựng van-phong/index.html của trang điều hành (cũng là trang của Bàn Việc) từ mã nguồn trong src/:
+"""Dựng van-phong/index.html của trang điều hành từ mã nguồn trong src/, cùng trang Bàn Việc (ban-viec.html) và app Host mới (host-moi.html):
 
     dau.html    tiêu đề, phông chữ, chọn nền sáng tối
     css/        kiểu trang, ghép theo thứ tự CSS dưới đây: luật đứng sau đè luật đứng trước
@@ -7,8 +7,8 @@
     js/         mã trang, ghép theo thứ tự JS dưới đây; cả trang là một hàm main(), mở ở du-lieu.js và đóng ở trang.js
     ../vendor/  thư viện viết sẵn; trang gọi theo tên, máy chủ và Bàn Việc chỉ đường tới vendor/
 
-    python van-phong/src/build.py           dựng lại index.html
-    python van-phong/src/build.py --check   chỉ so với index.html hiện có, không ghi
+    python van-phong/src/build.py           dựng lại index.html, ban-viec.html, host-moi.html
+    python van-phong/src/build.py --check   chỉ so với các tệp hiện có, không ghi
 """
 import pathlib
 import sys
@@ -38,8 +38,7 @@ CSS = ("nen",              # biến màu, chữ, bo góc (sáng và tối), nề
        "hq",               # Tổng quan kiểu trụ sở và lớp áo vàng đồng của nền tối
        "tc-khung",         # khung mới của trang máy chủ (lớp tc): nền than chì, thanh bên thu gọn được, đầu trang, lưới Tổng quan
        "tc-cot",           # khung mới, cột phải của Tổng quan: Agent đang chạy tác vụ, Hoạt động trực tiếp, Trạng thái hệ thống
-       "tc-so",            # khung mới, dải chỉ số dưới sân khấu
-       "claude-ban")       # Bàn Việc: màn chờ cài, màn Đăng nhập Claude, thanh nhắc Claude
+       "tc-so")            # khung mới, dải chỉ số dưới sân khấu
 JS = ("du-lieu",           # dữ liệu, thẻ, nhật ký, ô ra lệnh; mở hàm main()
       "canh-3d",           # cảnh 3D
       "mo-phong",          # mô phỏng một ngày và các mệnh lệnh
@@ -48,15 +47,12 @@ JS = ("du-lieu",           # dữ liệu, thẻ, nhật ký, ô ra lệnh; mở 
       "bang-dieu-hanh",    # cập nhật giao diện, cần để ý, việc đã giao
       "ke-hoach",          # việc lớn: kế hoạch của đầu não
       "vong-lap",          # vòng lặp, bảng lệnh Ctrl K
-      "claude-ban",        # khối vẽ Claude dùng chung với trang Bàn Việc mới (build_ban chép lại nguyên tệp)
-      "ban-viec",          # bàn của nhân viên trên Bàn Việc
       "an-giang",          # trang An Giang: gửi email, chốt hợp đồng với 105 xã
       "ai-tai-lieu",       # trang AI tài liệu: chỉ quản trị viên có phiên (máy chủ xét), hỏi, so sánh, lịch sử và đối chiếu phiên bản
       "so-lay",            # trong Kho tài liệu: sổ ai lấy tài liệu nào, lọc theo bàn, ngày, tên tệp
       "bao-cao-dieu-hanh",  # trang Báo cáo điều hành: máy chủ tự lập sau mỗi lượt đồng bộ, chỉ quản trị viên có phiên, nhận xét AI khi bấm
       "bao-cao-dieu-hanh-qd",  # trong Báo cáo điều hành: phân tích hỗ trợ quyết định một vấn đề khi bấm, phương án tham khảo, bản đã lưu
       "trang")           # chuyển động, các trang, đổi trang; đóng hàm main() rồi chạy
-OUT_BAN = SRC.parent / "ban-viec.html"      # trang Bàn Việc bản 60 (ban-moi/): một trang riêng, chỉ bàn được máy chủ bật mới thấy
 THU_VIEN = ("three.min.js", "OrbitControls.js", "gsap.min.js", "lenis.min.js")   # trong van-phong/vendor; gsap và lenis thiếu thì trang vẫn chạy
 
 
@@ -75,19 +71,7 @@ def build():
     return SHELL + page + "</body></html>\n"
 
 
-def build_ban():
-    """Trang Bàn Việc bản 60: ban-moi/kieu.css, than.html, canh.js (cảnh nền), js/claude-ban.js (khối vẽ Claude chung
-    với trang cũ), ui.js. Thư viện three gọi theo tên như trang chính."""
-    dau = ('<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
-           '<title>Bàn Việc</title>\n'
-           '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;1,500;1,600&display=swap">\n')
-    return (dau + "<style>\n" + read("ban-moi/kieu.css") + "</style></head><body>\n" + read("ban-moi/than.html")
-            + '<script src="three.min.js"></script>\n<script src="OrbitControls.js"></script>\n'
-            + "<script>\n" + read("ban-moi/canh.js") + "</script>\n<script>\n" + read("js/claude-ban.js") + read("ban-moi/ui.js")
-            + "</script>\n</body></html>\n")
-
-
-OUT_B24 = SRC.parent / "ban-viec-b24.html"  # giao diện mới của Bàn Việc (B24): chỉ bài kiểm bật (tram/kieu_moi.py), chưa đóng vào BanViec.exe
+OUT_B24 = SRC.parent / "ban-viec.html"      # trang Bàn Việc (giao diện mới B24, mọi bàn): tram/giao_dien.py phục vụ, tram/dong_goi.py đóng vào BanViec.exe
 B24 = ("canh.js", "hop.js", "ui.js")
 
 
@@ -129,7 +113,7 @@ def main():
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")  # bảng mã mặc định của Windows không in được tiếng Việt
     except Exception:
         pass
-    trang = ((OUT, build()), (OUT_BAN, build_ban()), (OUT_B24, build_b24()), (OUT_HM, build_host_moi()))
+    trang = ((OUT, build()), (OUT_B24, build_b24()), (OUT_HM, build_host_moi()))
     if "--check" in sys.argv:
         khop = True
         for ra, html in trang:

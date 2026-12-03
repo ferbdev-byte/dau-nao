@@ -66,7 +66,7 @@ function veHq(rd){
   const khoa=h+k;
   if(khoa===hqKey)return;hqKey=khoa;kp.innerHTML=k;tt.innerHTML=h;
   const t=$('hq-ten'),p=$('hq-phu'),ph=$('tieu-phu');if(t){t.textContent=SYS+' HQ';p.textContent='Trung tâm vận hành AI-Agent của '+ORG}if(ph)ph.textContent=TC?'Trung tâm điều hành AI Agent':'Trung tâm điều hành AI-Agent • '+ORG;
-  if(!tramOn){const o=$('org'),m=/^(Công Ty)\s+(.+)$/i.exec(ORG),d=$('desk-ten'),md=document.querySelector('.nav-chan .mode');   /* thương hiệu hai dòng và dòng tình hình ở chân thanh bên, như bản thiết kế */
+  {const o=$('org'),m=/^(Công Ty)\s+(.+)$/i.exec(ORG),d=$('desk-ten'),md=document.querySelector('.nav-chan .mode');   /* thương hiệu hai dòng và dòng tình hình ở chân thanh bên, như bản thiết kế */
     if(TC){if(o&&m&&o.textContent!==m[2]){o.textContent=m[2];o.title=ORG}}else if(o&&m&&!o.querySelector('br'))o.innerHTML=esc(m[1])+'<br>'+esc(m[2]);if(d&&d.textContent!=='AI Agent Company')d.textContent='AI Agent Company';
     if(md){let e=$('hq-on');if(!e){e=document.createElement('small');e.id='hq-on';md.insertBefore(e,md.children[1]||null)}const c=muc==='ok'?'Hệ thống ổn định':muc==='warn'?'Có việc cần để ý':'Có việc cần xử lý';if(e.textContent!==c)e.textContent=c}}}
 /* tín hiệu sống trên thẻ Máy chủ (chỉ bản trực tiếp không công khai, còn kết nối): một câu theo tt, rồi câu lần gửi gần nhất.
@@ -178,7 +178,7 @@ function renderOps(W,T){
   const mauCua=ten=>{const r=ownerOf[ten];return r?hex(r.e.col):''};
   const the=t=>{const luc=live?(t.state==='xong'?'xong '+ago(t.updated):'giao '+ago(t.created)):(t.state==='xong'?'xong lúc ':'giao lúc ')+t.at,st=t.state==='dang-lam'?'lam':t.state==='xong'?'xong':'cho',c=mauCua(t.staff),ai=t.agent?' ('+t.agent+')':'';
     return'<li data-pv="'+esc(t.id)+'"><button type="button" class="pv '+st+'" data-s="'+esc(t.staff)+'" title="Xem bàn của '+esc(t.staff)+'"><i class="nguoi" aria-hidden="true"'+(c?' style="--c:'+c+'"':'')+'>'+esc(String(t.staff||'?').charAt(0).toUpperCase())+'</i><span class="nd"><span class="tt">'+esc(t.title)+'</span><span class="tm">'
-      +esc(st==='cho'?'Chờ '+t.staff+' nhận, '+luc:st==='lam'?t.staff+ai+' đang làm, '+luc:t.staff+ai+', '+luc)+'</span>'+(t.ket_qua?'<span class="tk">'+esc(short(t.ket_qua,120))+'</span>':'')+'</span></button>'+hienKhoi(t.hien,'v'+t.id)+(live&&!tramOn&&st==='xong'?laiKhoi(t):'')+'</li>'};
+      +esc(st==='cho'?'Chờ '+t.staff+' nhận, '+luc:st==='lam'?t.staff+ai+' đang làm, '+luc:t.staff+ai+', '+luc)+'</span>'+(t.ket_qua?'<span class="tk">'+esc(short(t.ket_qua,120))+'</span>':'')+'</span></button>'+hienKhoi(t.hien,'v'+t.id)+(live&&st==='xong'?laiKhoi(t):'')+'</li>'};
   const bd=$('board');let dangLam=0;
   const dg=document.activeElement,dgMa=dg&&dg.dataset&&bd.contains(dg)?dg.dataset.laiChu:'',dgCho=dgMa?[dg.selectionStart,dg.selectionEnd]:null;   /* đang gõ góp ý thì vẽ lại không làm mất chỗ gõ */
   truotPhieu(bd,()=>{
@@ -296,7 +296,6 @@ function updOps(){
   renderAiTl();
   renderSl();
   renderDh();
-  renderTram();
   renderAg();
 }
 

@@ -5,7 +5,7 @@
    Dữ liệu chỉ từ /api/state có sẵn (BV.ui.s, BV.hs.H()); không gọi /api mới. Canvas 2D (không cần WebGL) nằm dưới thẻ nhóm HTML, không nhận chuột.
    Một vòng requestAnimationFrame, chỉ chạy khi khối trong khung nhìn và tab đang hiện. Tự hạ: giảm chuyển động thì không chạy vòng (vẽ một khung khi
    dữ liệu đổi hay rê chuột); dưới 30 khung/giây suốt 2 giây thì bớt hạt, thôi trôi, dừng vòng; máy ≤ 2 nhân thì bớt hạt, thôi trôi từ đầu.
-   Lỗi vẽ thì hiện lời trong khối và ghi console, không rơi về giao diện cũ. Chữ động chỉ textContent (BV.el). */
+   Lỗi vẽ thì hiện lời trong khối và ghi console, không đổi sang trang khác. Chữ động chỉ textContent (BV.el). */
 (function () {
   'use strict';
   var BV = window.BV, el = BV.el, G = BV.gio;
