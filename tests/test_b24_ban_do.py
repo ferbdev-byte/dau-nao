@@ -428,6 +428,20 @@ class B24BanDoManChinh(unittest.TestCase):
         kiem(t.tinh("location.hash") == '#man=' + ds[i], 'Ctrl K, ô trống, mũi tên %d lần, Enter phải mở %s: %r' % (i + 1, ds[i], t.tinh("location.hash")))
         self.assertEqual(t.loi, [], 'lỗi JavaScript')
 
+    def test_ke_toan_mo_viec_toi_dung_viec(self):
+        """Review B24-DNA 2, PHẢI SỬA 3: ở bàn kế toán, nút "Mở việc" của một việc được giao trong "Cần bạn làm" mở màn có chính việc đó
+        (Việc được giao), không phải Sổ sách (Việc của bàn ở Sổ sách là quy trình sổ kế toán, W-197)."""
+        t = self.mo('giam', sua=SUA + ";t.khoa=Object.assign({},t.khoa,{quyen:['ke-toan']});t.viec={cho:{so:0,ds:[]},"
+                    "lam:{so:1,ds:[{ten:'Viết biên bản kho XYZ',luc:N-100}]},xong:{so:0,ds:[]}}")
+        nut = "[].filter.call(document.querySelectorAll('[data-o=\"ds-viec\"] .viec-giao a'),function(a){return a.textContent.indexOf('Mở việc')>=0})[0]"
+        kiem(t.tinh("!!" + nut), 'không có nút Mở việc')
+        t.tinh(nut + ".click()")
+        cho(t, 100)
+        h = t.tinh("location.hash")
+        m = t.tinh("(function(s){return s&&!s.hidden?s.innerText:''})(document.querySelector('[data-man=\"'+location.hash.slice(5)+'\"]'))")
+        kiem('Viết biên bản kho XYZ' in m, 'bàn kế toán: Mở việc tới %s mà màn đó không có việc này' % h)
+        self.assertEqual(t.loi, [], 'lỗi JavaScript')
+
     def test_tha_file_khap_hom_nay_la_gui(self):
         """Review B24-DNA 2, PHẢI SỬA 1: ở Hôm nay thả file vào nút "Gửi file" (ghi "hoặc kéo thả"), cột "Cần bạn làm" hay thanh trên cũng là gửi,
         như thả vào bản đồ; không chỗ nào để trình duyệt tự mở file."""
