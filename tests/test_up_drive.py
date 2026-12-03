@@ -107,8 +107,10 @@ class UpDriveCong(tld._NenLoDrive):
         self.assertEqual((d, dich, b, co, kd), (self.lam, os.path.join(self.lam, 'a.pdf'), b'du noi dung', False, True))   # tạm cạnh đích, đủ rồi mới đổi tên
         self.assertRegex(tam, giao_dien.gat.MAU_TAM)
         # đĩa hỏng giữa chừng (Drive đầy, ổ treo): không để lại gì, trả lời câu dễ hiểu, không lộ đường dẫn
-        with mock.patch.object(giao_dien.gat, '_fsync', side_effect=OSError(28, 'No space left', self.lam)):
+        log = []
+        with mock.patch.object(giao_dien.gat, '_fsync', side_effect=OSError(28, 'No space left', self.lam)), mock.patch.object(giao_dien.hop, '_log', log.append):
             self.assertEqual(self.up('b.pdf', b'x' * 5000), (200, {'loi': giao_dien.KHONG_CHEP}))
+        self.assertEqual(log, ['up-drive: OSError'])                                 # tram.log không ghi đường dẫn hay tên file
         self.assertEqual(os.listdir(self.lam), ['a.pdf'])
         hong = io.BytesIO(b'x' * 10)
         with self.assertRaises(ValueError):                                          # thân ngắn hơn Content-Length: bỏ tệp tạm
