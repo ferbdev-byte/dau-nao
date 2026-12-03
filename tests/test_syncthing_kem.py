@@ -609,12 +609,16 @@ class SyncthingKemKhoiDong(SyncthingKemHoSo):
         c, ghi = self.cai_dat(os.path.join(self.T, 'BanViec-tay'))
         self.assertEqual(len(ghi['hoi']), 1)
         self.assertTrue(c and c['tu_chay'])
-        self.assertIn('Bấm đúp BanViec.exe', ghi['bao'][-1])
+        # B24 T085, FR-022: tên tệp chương trình là chữ cấm (tests/mau-giao-dien/chu-cam.txt); lời vẫn chỉ đúng cách mở lại bằng lời thường
+        self.assertIn('Bấm đúp tệp chương trình Bàn Việc', ghi['bao'][-1])
+        self.assertNotIn('BanViec.exe', ghi['bao'][-1])
 
     def test_loi_591_chi_toi_tep_cai(self):
         c, ghi = self.cai_dat(os.path.join(self.T, 'BanViec-tay'), lam=False)
         self.assertIsNone(c)
-        self.assertIn('Cai-Ban-Viec.exe', ghi['bao'][0])
+        # sự cố 591: lời chỉ tới tệp cài người điều hành gửi. B24 T085, FR-022: tên tệp cài là chữ cấm (chu-cam.txt), nên nói bằng lời thường
+        self.assertIn('bấm đúp tệp cài Bàn Việc người điều hành gửi', ghi['bao'][0])
+        self.assertNotIn('Cai-Ban-Viec.exe', ghi['bao'][0])
         self.assertNotIn('syncthing', ghi['bao'][0].lower())                           # luật 24/11: Syncthing vô hình với nhân sự
 
     def test_c1_ten_co_dau_tep_khoi_dong_khong_hong(self):

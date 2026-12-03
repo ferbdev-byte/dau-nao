@@ -19,7 +19,7 @@
   };
   // shortcut: tên file đoán từ lời kết quả, tên có dấu cách chỉ bắt được phần cuối; khi phiếu Xong có danh sách file riêng thì đọc danh sách đó
   var TEP = /[^\s"“”'(),:;]+\.(?:docx?|xlsx?|pptx?|pdf|txt|csv|jpe?g|png)\b/gi;
-  var KQ_TOI_DA = 200;   // /api/state chỉ gửi 200 chữ đầu của kết quả (tram/giao_dien.py)
+  var KQ_TOI_DA = 200;   // /api/state chỉ gửi 200 chữ đầu của kết quả (Bàn Việc cắt trước khi gửi)
   var LUC = { cho: ['giao ', 'vừa giao'], lam: ['nhận ', 'vừa nhận'], xong: ['xong ', 'vừa xong'] };
   var khoa = '', khoaCt = '', mo = {}, chon = null;   // chon: [nhóm, tên, lúc] của việc đang xem
 
