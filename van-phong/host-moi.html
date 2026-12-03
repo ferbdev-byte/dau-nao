@@ -392,6 +392,35 @@ button.hm-the:focus-visible{outline:2px solid var(--mau,var(--dna-chu));outline-
 .cv-cot-viec[data-cot=dang-lam].co header{border-image:linear-gradient(90deg,transparent,var(--cv),transparent) 1;background:linear-gradient(90deg,transparent 0,color-mix(in srgb,var(--cv) 18%,transparent) 50%,transparent 100%) 0 0/200% 100%;animation:cv-luot 2.4s linear infinite}
 .cv-moi{animation:cv-vao .4s var(--dna-em) both}
 @media (prefers-reduced-motion:reduce){.cv-man *,.cv-man{animation:none!important;transition:none!important}}
+/* màn Máy chủ (B38-3 nhóm D) */
+.m-may-chu{display:flex;flex-direction:column;gap:var(--dna-k3);max-width:1100px}
+.m-may-chu>.hm-mo{margin:0}
+.m-may-chu .mc-ds{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr));gap:var(--dna-k3);align-items:start}
+.m-may-chu .mc-the{min-width:0;border-left:3px solid var(--dna-tat)}
+.m-may-chu .mc-the>table{display:block;overflow-x:auto}
+.m-may-chu .mc-the.ok{border-left-color:var(--dna-ok)}
+.m-may-chu .mc-the.cho{border-left-color:var(--dna-cho)}
+.m-may-chu .mc-the.loi{border-left-color:var(--dna-loi)}
+.m-may-chu .mc-chu{display:flex;align-items:center;gap:8px;margin:0;font-size:14px;color:var(--dna-chu)}
+.m-may-chu .hm-mo{margin:0}
+.m-may-chu .mc-so{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.m-may-chu .mc-nut{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 0}
+.m-may-chu .dna-bang{width:100%;font-size:12.5px}
+.m-may-chu .dna-bang th{letter-spacing:.06em}
+.m-may-chu .mc-kq{margin:0;min-height:1.4em;font-size:13px;color:var(--dna-chu2)}
+.m-may-chu .mc-kq.loi{color:var(--dna-loi)}
+@media (max-width:520px){.m-may-chu .mc-so{grid-template-columns:1fr 1fr}}
+/* bản mô phỏng (B38-3 nhóm D): dải báo dưới thanh trên và màn Mô phỏng */
+.hm-mo-phong{position:sticky;top:56px;z-index:29;box-sizing:border-box;height:34px;margin:0;padding:8px var(--dna-k4);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px;color:var(--dna-chu);border-bottom:1px solid var(--dna-vien);
+  background:color-mix(in srgb,var(--dna-p3) 18%,var(--dna-nen))}
+.hm-mo-phong b{margin-right:8px;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--dna-p3)}
+.hm-mp .hm-man{top:90px}   /* khung màn nằm dưới dải mô phỏng, không bị che */
+.hm-mo-phong a{color:var(--dna-chu);margin-left:6px}
+.m-mo-phong{display:flex;flex-direction:column;gap:var(--dna-k3);max-width:760px}
+.m-mo-phong p{margin:0}
+.m-mo-phong .mp-nut{display:flex;flex-wrap:wrap;gap:8px}
+.m-mo-phong .mp-kq{min-height:1.4em;font-size:13px;color:var(--dna-chu2)}
+.m-mo-phong .mp-kq.loi{color:var(--dna-loi)}
 </style></head><body>
 <div class="hm dna" id="hm">
   <header class="hm-tren">
@@ -484,8 +513,8 @@ HM.api=(()=>{
   let S=null,since=0,lan=0,mat=false,hen=0;const ev=[],nghe=new Set();
   const bao=()=>nghe.forEach(f=>{try{f(S)}catch(e){HM.baoLoi(e,'màn đang mở')}});
   async function hoi(){
-    try{const r=await fetch('/api/state?since='+since,{cache:'no-store'});if(!r.ok)throw new Error('máy chủ trả mã '+r.status);
-      const s=await r.json(),dau=!S;
+    try{const mp=HM.moPhong&&HM.moPhong.bat,r=mp?null:await fetch('/api/state?since='+since,{cache:'no-store'});if(r&&!r.ok)throw new Error('máy chủ trả mã '+r.status);
+      const s=mp?HM.moPhong.trang(since):await r.json(),dau=!S;     /* bản mô phỏng (man/mo-phong.js): không hỏi máy chủ */
       (s.events||[]).forEach(e=>{if(e.id>since){since=e.id;ev.push(e)}});if(ev.length>300)ev.splice(0,ev.length-300);
       if(dau)since=Math.max(since,s.last_event||0);
       S=s;lan=0;mat=false;bao()}
@@ -500,11 +529,13 @@ HM.api=(()=>{
     nghe(f){nghe.add(f);if(S)try{f(S)}catch(e){HM.baoLoi(e,'màn đang mở')}return()=>nghe.delete(f)},   /* trả hàm bỏ nghe; gọi trong unmount */
     hoiNgay(){clearTimeout(hen);return hoi()},
     /* gửi lệnh: body như /api/act của máy chủ ({do:'...', ...}); trả {msg} hay {error}, không ném lỗi */
-    async lam(body){try{const r=await fetch('/api/act',{method:'POST',headers:{'Content-Type':'application/json','X-DauNao':'1'},body:JSON.stringify(body)});
+    async lam(body){if(HM.moPhong&&HM.moPhong.bat){const j=HM.moPhong.lam(body);A.hoiNgay();return j}
+      try{const r=await fetch('/api/act',{method:'POST',headers:{'Content-Type':'application/json','X-DauNao':'1'},body:JSON.stringify(body)});
         const j=await r.json().catch(()=>({error:'Máy chủ trả lời không đọc được (mã '+r.status+').'}));A.hoiNgay();return j}
       catch(e){return{error:'Không gọi được máy chủ.'}}},
     /* hỏi đáp và AI tài liệu (B38-3A): chỉ hai cổng POST này, trả JSON hay {error}, không ném lỗi; máy chủ xét quyền ở mỗi lần gọi */
     async goi(url,body){if(url!=='/api/ask'&&url!=='/api/tai-lieu')return{error:'Cổng không được phép.'};
+      if(HM.moPhong&&HM.moPhong.bat)return{error:'Bản mô phỏng: hỏi đáp và AI tài liệu chỉ có ở chế độ trực tiếp, không gửi gì tới máy chủ.'};
       try{const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json','X-DauNao':'1'},body:JSON.stringify(body)});
         return await r.json().catch(()=>({error:'Máy chủ trả lời không đọc được (mã '+r.status+').'}))}catch(e){return{error:'Không gọi được máy chủ.'}}}
   };
@@ -654,7 +685,7 @@ function bdVeTrang(s){
   const staff=s.staff||[],banTruc=staff.filter(u=>bdBan(u)==='ready').length,sy=(s.sync||{}).devices||[],sOn=sy.filter(d=>d.connected).length;
   /* đầu vào: máy chủ (thay ô Máy chủ ở thanh bên cũ), Bàn Việc, Claude, rồi mọi toà và phòng máy chủ khai, màu và chữ đầu do phòng tự khai */
   const ph=(s.tu_phat_hanh||{}).luot||{},pb=ph.dang||(s.tai_ban_viec&&s.tai_ban_viec.phien_ban)||0;
-  const vao=[HM.ui.chip({ten:'Máy chủ',phu:'chạy '+HM.dai(now-(s.started||now))+' · đồng bộ '+sOn+'/'+sy.length+' máy',tt:HM.api.mat()?'loi':'ready',icon:'may',dang:!HM.api.mat(),khoa:'v-may',du:{'bd-mo':'tong-quan'}}),
+  const vao=[HM.ui.chip({ten:'Máy chủ',phu:'chạy '+HM.dai(now-(s.started||now))+' · đồng bộ '+sOn+'/'+sy.length+' máy',tt:HM.api.mat()?'loi':'ready',icon:'may',dang:!HM.api.mat(),khoa:'v-may',du:{'bd-mo':'may-chu'}}),
     HM.ui.chip({ten:'Bàn Việc',phu:banTruc+'/'+staff.length+' bàn trực'+(pb?' · bản '+HM.so(pb):''),tt:banTruc?'ready':'wait',icon:'ban',dang:banTruc>0,khoa:'v-ban',du:{'bd-mo':'ban-lam-viec'}}),
     HM.ui.chip({ten:'Claude',phu:!b.cli?'chưa cài':g.tran?HM.so(g.so)+'/'+HM.so(g.tran)+' lượt hôm nay':b.busy?'đang trả lời':'chờ lệnh',tt:!b.cli?'off':g.tran&&g.so>=g.tran?'loi':'ready',icon:'claude',dang:!!(b.busy||b.active),khoa:'v-claude',du:{'bd-mo':'quan-ly'}})]
     .concat((s.toa||[]).concat(s.phong||[]).filter(d=>d&&/^[a-z][a-z0-9-]{1,23}$/.test(d.ma)&&d.ten).map(d=>{const mau=/^#[0-9a-f]{6}$/i.test(d.mau||'')?d.mau:'';
@@ -1205,6 +1236,211 @@ async function bamKh(ev){
 CV.dang({ten:'giao-viec',nhan:'Giao việc',nhom:'Điều hành',tu:'giao viec ke hoach quan ly hoi he thong tai lieu drive phieu cho nhan dang lam da xong',mount,unmount,
   lenh:()=>[['kh','Giao việc qua quản lý','Quản lý chia bước, chọn người'],['hoi','Hỏi hệ thống','Máy chủ, đồng bộ, sao lưu, tiến độ'],['tl','Hỏi tài liệu Drive','Trả lời có nguồn từng câu']]
     .map(x=>({nhan:x[1],phu:x[2],tu:'giao viec',chay:()=>CV.mo(HM.dh,'giao-viec',x[0])}))});
+})();
+}
+{
+/* ================= host-moi/man/may-chu.js: màn Máy chủ (B38-3 nhóm D) =================
+   Ô "Máy chủ" của dải Đầu vào mở màn này: Claude trên máy host, sao lưu và Google Drive, tín hiệu sống, mã máy chủ,
+   đồng bộ, kho giấy tờ, thông báo, Agent Orchestrator. Chỉ bày số đo thật trong /api/state; thiếu thì ghi "chưa có".
+   Lệnh chỉ là những lệnh /api/act có sẵn, gửi qua api.lam; không nhận đường dẫn hay tham số tự do từ trang. */
+(()=>{
+  let w=null,api=null,bo=null,kqCho=null,ngatLuc=0,dangCapNhat=false;
+  /* lệnh của màn: mã nút → thân /api/act. Ngắt Google Drive phải bấm hai lần trong sáu giây */
+  const LENH={'sao-luu':{do:'backup'},'thu':{do:'backup_thu'},'thu-cloud':{do:'backup_thu',dich:'cloud'},'bat-tu-dong':{do:'backup_tu_dong',bat:true},
+    'tat-tu-dong':{do:'backup_tu_dong',bat:false},'noi-drive':{do:'cloud_noi'},'ngat-drive':{do:'cloud_ngat'},'quet':{do:'rescan'},'tin-thu':{do:'notify_test'},
+    'cap-nhat':{do:'update'},'mo-kho':{do:'open',target:'kho'},'mo-bao-cao':{do:'open',target:'bao-cao'}};
+  const lucNgay=t=>HM.gio(t)+' '+HM.ngay(t);
+  const dungLuong=b=>{b=HM.so(b);const u=['B','KB','MB','GB','TB'];let i=0;while(b>=1024&&i<4){b/=1024;i++}return(i?b.toFixed(1).replace('.',','):b)+' '+u[i]};
+  const nut=(ma,chu,loai)=>HM.ui.nut(chu,{khoa:'mc-'+ma,du:{mc:ma},loai,tat:dangCapNhat&&ma==='cap-nhat'});
+  const dong=ds=>ds.filter(Boolean).map(x=>'<p class="hm-mo">'+HM.esc(x)+'</p>').join('');
+  const the=(tieu,tt,chu,noi,nuts)=>HM.ui.the({tieu,phai:tt[1],lop:'mc-the '+HM.ui.lop(tt[0]),
+    noi:'<p class="mc-chu"><i class="dna-cham '+HM.ui.lop(tt[0])+'" aria-hidden="true"></i>'+HM.esc(chu)+'</p>'+(noi||'')+(nuts&&nuts.length?'<p class="mc-nut">'+nuts.join('')+'</p>':'')});
+
+  function claude(s){const b=s.brain;if(!b)return the('Claude trên máy host',['off','Chưa có'],'Máy chủ chưa báo tình trạng Claude.');
+    return the('Claude trên máy host',b.cli?['ready',b.busy||b.active?'Đang chạy':'Sẵn sàng']:['off','Chưa cài'],
+      b.busy?'Đang trả lời người điều hành bằng Claude trên máy host':b.active?'Đang chạy một phiên Claude trong kho':b.cli?'Chờ lệnh':'Chưa tìm thấy Claude CLI trên máy host.',
+      dong([b.cli?'Claude CLI đã cài trên máy host.'+(b.last?' Phiên gần nhất trong kho: '+HM.truoc(b.last,s.now)+'.':' Chưa có phiên nào trong kho.'):'',
+        s.goi_ai&&s.goi_ai.so!=null?'Hôm nay máy chủ đã gọi AI '+s.goi_ai.so+(s.goi_ai.tran?' / '+s.goi_ai.tran:'')+' lần.':'']))}
+
+  /* sao lưu: cùng bảng quyết định với thẻ Drive của trang cũ (truc-tiep.js) nhưng viết lại cho màn mới */
+  function saoLuu(s){const k=s.backup;if(!k)return the('Sao lưu và Google Drive',['off','Chưa có'],'Máy chủ chưa báo tình trạng sao lưu.');
+    const ds=k.dich||{},dc=ds.cloud,goc=!!(k.goc||k.cloud),thieuKhoa=goc&&!k.cloud,dn=k.noi==='dang-cho',banRo=k.ban_ro||[],
+      coOk=Object.values(ds).some(d=>d&&d.ok),coThu=Object.values(ds).some(d=>d&&d.thu_dat),gio=(s.conf&&s.conf.sao_luu)||'22:00';
+    const tt=k.cloud?(banRo.length?['loi','Bản rõ']:dc&&dc.hong_gan_nhat?['loi','Lỗi']:dc&&dc.ok&&dc.thu_dat?['ready','Ổn']:['wait','Đã nối'])
+      :thieuKhoa?['wait',k.ma_tt==='sai-loai'?'Sai loại':'Chưa có khoá']:dn?['wait','Chờ đăng nhập']:k.installed?['off','Chưa đăng nhập']:['off','Chưa cài rclone'];
+    const chu=k.running?'Phòng Sao Lưu đang chép.':k.cloud?(banRo.length?'Gốc Drive có thư mục chép không mã hoá':dc&&dc.hong_gan_nhat?'Lần sao lưu gần nhất hỏng: '+(dc.chu_loi||'không rõ lý do')
+        :dc&&dc.ok?(dc.thu_dat?'Bản sao lưu đạt gần nhất '+HM.truoc(dc.ok,s.now):'Đã chép gần nhất '+HM.truoc(dc.ok,s.now)+', '+(dc.thu_chu||'chưa thử khôi phục')):'Đã nối Google Drive, chưa có bản sao lưu nào')
+      :thieuKhoa?(k.ma_tt==='sai-loai'?'Remote mã hoá không phải loại crypt, chưa chép gì lên Drive':'Đã nối Google Drive, chưa tạo khoá mã hoá')
+      :dn?'Đang chờ đăng nhập Google trên máy host':k.installed?'Chưa đăng nhập Google Drive':'Chưa cài rclone';
+    const UD={dung:'Đã thấy ứng dụng Google riêng của công ty (google-oauth.json): lần nối sẽ dùng ứng dụng này.',
+      thieu:'Chưa có tệp ứng dụng Google riêng của công ty (%APPDATA%\\TrungTam\\google-oauth.json), nên chưa nối được: làm theo docs\\HUONG-DAN-SAO-LUU.md, mục Chuẩn bị.',
+      'sai-loai':'Tệp google-oauth.json không phải loại ứng dụng Desktop app: tạo client loại Desktop app rồi tải lại JSON.',
+      hong:'Tệp google-oauth.json đọc không được hoặc thiếu client_id, client_secret: tải lại JSON từ Google Auth Platform.'};
+    const lac=(k.lac||[]).length;
+    const chiTiet=dong([k.cloud?'Mọi thứ chép lên Drive đều được mã hoá trước. Máy chủ chỉ thấy và sửa được tệp do chính nó tạo.':'',
+      thieuKhoa?'Drive chỉ nhận dữ liệu đã mã hoá. Người điều hành tự tạo khoá trong cửa sổ cmd thường: python cong-cu\\khoa-sao-luu.py tao (docs\\HUONG-DAN-SAO-LUU.md, mục Mã hoá).':'',
+      dn?'Trình duyệt trên máy host đang mở trang đăng nhập của Google. Quá 5 phút chưa xong thì máy chủ dừng chờ, bấm đăng nhập lại là được.':'',
+      !goc&&!dn&&k.installed?(UD[k.ung_dung]||'')+(k.noi_loi?' Lần thử gần nhất: '+k.noi_loi:''):'',
+      k.noi_luc?'Nối từ '+lucNgay(k.noi_luc)+(k.truy_cap_ok?', vào được Drive lần gần nhất '+lucNgay(k.truy_cap_ok):'')+'.':'',
+      k.thu&&k.thu.luc?'Thử khôi phục gần nhất '+lucNgay(k.thu.luc)+': '+(k.thu.chu||'')+'.':coOk?'Chưa thử khôi phục.':'',
+      k.tu_dong?(k.tiep?'Sao lưu tự động, lần kế tiếp '+lucNgay(k.tiep)+'.':'Sao lưu tự động lúc '+gio+' đang bật, chờ thử khôi phục đạt mới chạy.'):'Sao lưu tự động lúc '+gio+' đang tắt'+(coThu?': bấm Bật sao lưu tự động.':'; bật được sau khi thử khôi phục đạt.'),
+      banRo.length?'Gốc Google Drive có thư mục chép KHÔNG mã hoá: '+banRo.join(', ')+'. Xem docs\\SO-TAY-SU-CO.md.':'',
+      k.noi_voi==='chung'?'Đang nối qua ứng dụng chung của rclone: nên ngắt rồi nối lại bằng ứng dụng Google riêng của công ty.':'',
+      lac?'Có '+lac+' chỗ giữ cấu hình rclone không phải của máy chủ; cách dọn ở mục Cần để ý.':'']);
+    /* sổ từng nơi nhận: lần đạt, thử khôi phục, lần hỏng */
+    const noi=Object.keys(ds).map(m=>{const d=ds[m]||{};return[HM.esc(d.nhan||(m==='cloud'?'Google Drive':m)),HM.esc(d.ok?lucNgay(d.ok)+(d.chep!=null?', '+d.chep+' tệp':''):'chưa có'),
+      HM.esc(d.thu_dat?'đạt':d.thu_chu||'chưa thử'),HM.esc(d.loi?lucNgay(d.loi)+': '+(d.chu_loi||''):'không')]});
+    const n=[];if(!k.running)n.push(nut('sao-luu','Sao lưu ngay','chinh'));
+    if(dc&&dc.ok)n.push(nut('thu-cloud','Thử khôi phục từ Drive'));
+    if(Object.keys(ds).some(m=>m!=='cloud'&&ds[m]&&ds[m].ok))n.push(nut('thu',dc&&dc.ok?'Thử khôi phục nơi khác':'Thử khôi phục'));
+    if(k.tu_dong)n.push(nut('tat-tu-dong','Tắt sao lưu tự động'));else if(coThu)n.push(nut('bat-tu-dong','Bật sao lưu tự động'));
+    if(goc)n.push(nut('ngat-drive',Date.now()-ngatLuc<6000?'Bấm lần nữa để ngắt':'Ngắt Google Drive','nguy'));
+    else if(dn&&/^http:\/\/127\.0\.0\.1:53682\/auth\?state=[A-Za-z0-9_-]+$/.test(k.noi_link||''))n.push('<a class="dna-nut" href="'+HM.esc(k.noi_link)+'" target="_blank" rel="noopener noreferrer">Mở lại trang đăng nhập</a>');
+    else if(k.installed&&k.ung_dung==='dung')n.push(nut('noi-drive','Đăng nhập Google Drive'));
+    return the('Sao lưu và Google Drive',tt,chu,chiTiet+(noi.length?HM.ui.bang(['Nơi nhận','Đạt gần nhất','Thử khôi phục','Hỏng gần nhất'],noi):''),n)}
+
+  function tinHieuSong(s){const t=s.tin_hieu_song;
+    if(!t||typeof t!=='object')return the('Tín hiệu sống',['off','Chưa có'],'Máy chủ chưa báo tín hiệu sống.');
+    const B={bat:['ready','Bật','Dịch vụ canh ngoài sẽ báo khi cả máy host im lặng.'],tat:['off','Tắt','Tín hiệu sống đang tắt'+(t.ly_do?' ('+t.ly_do+')':'')+'.'],
+      'chua-chay':['wait','Chưa chạy','Đã đặt địa chỉ nhưng lính canh đang chạy là bản cũ: cần chạy lại lính canh.'],'gui-loi':['wait','Chưa gửi được','Đã bật, chưa gửi được lần nào.'],
+      'chua-biet':['wait','Chưa biết','Chưa đọc được tình trạng tín hiệu sống.']}[t.tt]||['off','Không rõ','Tình trạng tín hiệu sống không rõ.'];
+    const l=t.lan_cuoi&&typeof t.lan_cuoi.luc==='number'?t.lan_cuoi:null;
+    return the('Tín hiệu sống',B,B[2],dong([l?'Lần gửi gần nhất'+(l.loai==='hong'?' (báo hỏng)':'')+' '+HM.truoc(l.luc,s.now)+': '+(l.duoc?'được.':'lỗi'+(l.loi?', '+l.loi:'')+'.'):t.tt==='bat'?'Chưa gửi lần nào.':'',
+      'Cách đặt: docs\\HUONG-DAN-TIN-HIEU-SONG.md.']))}
+
+  function maMayChu(s){const u=s.update;if(!u)return the('Mã máy chủ',['off','Chưa có'],'Máy chủ chưa kiểm bản mã.');
+    const tt=!u.ok?['wait','Chưa kiểm được']:u.dirty?['wait','Có sửa dở']:u.behind?['wait','Có bản mới']:['ready','Mới nhất'];
+    return the('Mã máy chủ',tt,!u.ok?'Chưa kiểm được bản mã trên máy chủ.':u.behind?'Kém bản trên nhánh '+(u.branch||'chính')+' '+u.behind+' lần sửa.':'Đang chạy bản mới nhất của nhánh '+(u.branch||'chính')+'.',
+      dong([u.head?'Bản đang chạy: '+u.head+'.':'',u.dirty?'Thư mục mã trên máy chủ có sửa chưa lưu nên không tự cập nhật.':'',u.auto?'Tự cập nhật đang bật.':'Tự cập nhật đang tắt.',
+        u.checked?'Kiểm lần cuối '+HM.truoc(u.checked,s.now)+'.':'']),u.ok&&u.behind&&!u.dirty?[nut('cap-nhat',dangCapNhat?'Đang cập nhật…':'Cập nhật ngay','chinh')]:[])}
+
+  function dongBo(s){const y=s.sync;if(!y)return the('Đồng bộ',['off','Chưa có'],'Máy chủ chưa báo tình trạng Syncthing.');
+    const may=y.devices||[],on=may.filter(d=>d.connected).length,can=(y.folders||[]).reduce((a,f)=>a+HM.so(f.need),0);
+    return the('Đồng bộ',y.running?[can?'wait':'ready',on+'/'+may.length+' máy']:['loi','Không chạy'],y.running?(can?'Còn '+can+' tệp chờ đồng bộ.':'Mọi thư mục đã đồng bộ xong.'):'Syncthing trên máy host không chạy.',
+      (y.folders||[]).length?HM.ui.bang(['Thư mục','Tình trạng','Tệp chờ'],y.folders.map(f=>[HM.esc(f.label),HM.esc(f.state==='idle'?'đứng yên':f.state==='syncing'?'đang đồng bộ':f.state||''),HM.esc(HM.so(f.need))])):'',
+      y.running?[nut('quet','Quét lại đồng bộ ngay')]:[])}
+
+  function kho(s){const k=s.kho;if(!k)return the('Kho giấy tờ',['off','Chưa có'],'Máy chủ chưa đếm kho.');const c=(s.cookie||{}).count|0;
+    return the('Kho giấy tờ',c?['wait',c+' tên đáng ngờ']:['ready','Ổn'],k.files+' tệp, '+dungLuong(k.bytes)+'.',
+      '<div class="mc-so">'+HM.ui.so('Tệp',''+k.files,'','tep')+HM.ui.so('Hôm nay thêm hay sửa',''+(k.today|0),'','lich')+HM.ui.so('Ổ còn trống',dungLuong(k.free),'','may')+'</div>'
+        +dong([c?'Có '+c+' tệp tên nghi chứa cookie, mật khẩu hay token trong kho. Máy chủ chỉ xét tên, không đọc nội dung; nên chuyển sang kho mật khẩu riêng.':'']),
+      [nut('mo-kho','Mở kho trên máy host'),nut('mo-bao-cao','Mở thư mục báo cáo')])}
+
+  function thongBao(s){return the('Thông báo',s.notify?['ready','Đã nối']:['off','Chưa nối'],s.notify?'Máy chủ gửi tin qua Telegram khi có việc cần để ý.':'Chưa nối Telegram. Xem docs\\SO-TAY-SU-CO.md, mục Thông báo.',
+    '',s.notify?[nut('tin-thu','Gửi thử thông báo')]:[])}
+
+  function dieuPhoi(s){const a=s.ao;if(!a)return'';const m=(s.models||[]).length;
+    return the('Agent Orchestrator',a.ok?['ready','Đang chạy']:a.installed?['wait','Không chạy']:['off','Chưa cài'],
+      a.ok?'Đang chạy, dự án '+(a.project||'chưa chọn')+'.':a.installed?'Đã cài nhưng không chạy: mở ứng dụng Orchestrator trên máy host.':'Chưa cài Agent Orchestrator trên máy host.',
+      dong([m?m+' model đăng ký trên máy host.':'Chưa có model nào.',a.loi||'']))}
+
+  function ve(s){if(!w||!s)return;
+    HM.dat(w.querySelector('.mc-ds'),[claude,saoLuu,tinHieuSong,maMayChu,dongBo,kho,thongBao,dieuPhoi].map(f=>f(s)).join(''))}
+  function hien(j){if(!w){kqCho={j,luc:Date.now()};return}const kq=w.querySelector('.mc-kq');kq.textContent=j.error||j.msg||'Đã gửi.';kq.classList.toggle('loi',!!j.error)}
+  async function gui(ma){const b=LENH[ma];if(!b)return;
+    if(ma==='ngat-drive'&&Date.now()-ngatLuc<400)return;   /* bấm đúp không tính là xác nhận */
+    if(ma==='ngat-drive'&&Date.now()-ngatLuc>=6000){ngatLuc=Date.now();hien({msg:'Bấm Ngắt Google Drive lần nữa trong sáu giây để ngắt. Các bản sao lưu đã có trên Drive vẫn nằm đó.'});ve(api.trang());return}
+    if(ma==='ngat-drive')ngatLuc=0;
+    if(ma==='cap-nhat'){if(dangCapNhat)return;dangCapNhat=true;ve(api.trang())}
+    if(w)w.querySelector('.mc-kq').textContent='Đang gửi lệnh…';
+    const j=await api.lam(b);if(ma==='cap-nhat'){dangCapNhat=false;if(w)ve(api.trang())}hien(j)}
+
+  HM.dangKy({ten:'may-chu',nhan:'Máy chủ',nhom:'Đầu vào',tu:'claude sao luu drive cap nhat ma thong bao telegram dong bo syncthing kho tin hieu song orchestrator',
+    mount(noi,a){api=a;w=document.createElement('div');w.className='m-may-chu';
+      w.innerHTML='<p class="hm-mo">Tình trạng của chính máy host: số đo do máy chủ tự kiểm. Nút chỉ gửi những lệnh máy chủ đã có.</p><div class="mc-ds"></div><p class="mc-kq" role="status" aria-live="polite"></p>';
+      noi.append(w);if(kqCho&&Date.now()-kqCho.luc<10000)hien(kqCho.j);kqCho=null;
+      w.addEventListener('click',e=>{const b=e.target.closest('button[data-mc]');if(b)gui(b.dataset.mc)});
+      bo=a.nghe(ve)},
+    unmount(){bo&&bo();bo=null;w=null},
+    /* bảng lệnh: các việc hay làm; chạy xong thì mở màn này để thấy kết quả */
+    lenh(s,a,dh){const chay=ma=>async()=>{api=a;dh.mo('may-chu');hien(await a.lam(LENH[ma]))};
+      const ds=[{nhan:'Sao lưu ngay',phu:'Máy chủ',chay:chay('sao-luu')},{nhan:'Mở kho trên máy host',phu:'Máy chủ',chay:chay('mo-kho')}];
+      if(s.sync&&s.sync.running)ds.push({nhan:'Quét lại đồng bộ ngay',phu:'Máy chủ',chay:chay('quet')});
+      if(s.notify)ds.push({nhan:'Gửi thử thông báo',phu:'Máy chủ',chay:chay('tin-thu')});
+      return ds}
+  });
+})();
+}
+{
+/* ================= host-moi/man/mo-phong.js: bản mô phỏng của app Host mới (B38-3 nhóm D) =================
+   Mở bằng /host-moi?mo-phong=1 (hay /#mo-phong như trang cũ). Khi bật, api.js lấy trạng thái từ HM.moPhong.trang() thay cho /api/state,
+   và api.lam trả lời bằng HM.moPhong.lam(): không lệnh nào tới máy chủ. Mọi số liệu ở đây là ví dụ, mọi tên là tên mẫu;
+   dải "Bản mô phỏng" luôn hiện dưới thanh trên. Trạng thái giữ khuôn /api/state để các màn khác vẽ như thật.
+   Màn `mo-phong` có các việc chỉ bản mô phỏng có: họp giao ban, gửi hồ sơ thử, kiểm kê, thêm bàn, giả lập mất mạng. */
+(()=>{
+  if(location.hash==='#mo-phong')history.replaceState(null,'',location.pathname+'?mo-phong=1#/');
+  const BAT=/[?&]mo-phong(=1)?(&|$)/.test(location.search);
+  const now=()=>Date.now()/1000,T0=now();
+  let id=1,matDen=0,lanSao=0;
+  const VIEC=['Gửi báo giá cho khách','Đối chiếu phiếu cân','Soạn hợp đồng mua phế liệu','Quét web khách mới','Lập bảng công nợ','Viết caption bản tin','Rà hồ sơ xe vào bãi','Chấm công tuần'];
+  const LOAI=['Hợp đồng','Báo giá','Phiếu cân','Chấm công','Khác'];
+  const ban=(i,ten)=>({name:ten,files:20+i*7,bytes:(3+i)*4200000,today:i%3,last:T0-600*(i+1),inbox:0,doing:0,done:0,skills:[],quay_ve:null,inbox_old:null,doing_old:null,
+    agents:[{name:'claude-1',viec:'Đang chờ việc',t:T0,active:true,tram:60+i,vai:'',nguon:'claude',ky_nang:[]}],devices:[{name:'May-mau-'+(i+1),connected:i!==2,lien_lac:T0}],
+    tai_khoan:{co:true,khoa:false,quyen:i===1?['ke-toan']:[],luc:T0-86400,tam:false,ten:ten,doi_luc:T0-80000},gmail:{tt:'thieu-ho-ten',ho_ten:'',gmail:''},
+    claude:{tt:'da-dang-nhap',da_cap:true,co_email:false,gmail_khop:'khong-so',canh_bao:[]},may_nay:null});
+  const M={org:'Công ty mẫu (mô phỏng)',mo_phong:true,started:T0,ver:1,conf:{bao_cao:'07:35',sao_luu:'22:00',nhac_viec:'17:00',tu_cap_nhat:false},
+    staff:['Bàn mẫu An','Bàn mẫu Bình','Bàn mẫu Chi','Bàn mẫu Dũng'].map((t,i)=>ban(i,t)),tasks:[],watch:[],events:[],ke_hoach:[],so_lay:[],lich:[],phong:[],models:[],
+    toa:[['sync','Đồng Bộ','#1fa463'],['backup','Sao Lưu','#3b82f6'],['report','Báo Cáo','#e3a008']].map(([ma,ten,mau])=>({ma,ten,vai_tro:'Phòng '+ten+' (mô phỏng)',mau,noi:'brain',st:'ready',off:false,pill:'',text:'Mô phỏng: đang chạy bình thường',detail:'Số liệu ví dụ.',lenh:[]})),
+    kho:{files:96,bytes:3.1e8,today:0,free:4.2e11},cookie:{count:0},hourly:Array(24).fill(0),
+    backup:{installed:true,cloud:true,goc:true,running:false,noi:'',noi_link:'',tu_dong:true,tiep:null,ma_hoa:true,ma_tt:'',ung_dung:'dung',ban_ro:[],lac:[],thu:{luc:T0-3600*8,dich:'cloud',chu:'đạt, hai tệp lấy về khớp mã băm (mẫu)'},
+      dich:{cloud:{ok:T0-3600*9,thu_dat:true,chep:96,hong_gan_nhat:false,loi:null,chu_loi:'',lich:true}}},
+    sync:{running:true,devices:[],folders:[{label:'Chung',state:'idle',need:0}],syncing:0,unsafe:[]},
+    brain:{cli:true,active:false,busy:false,last:T0-1800},update:{ok:true,branch:'main',head:'mo-phong',behind:0,dirty:false,auto:false,checked:T0},notify:false,
+    ao:{installed:false,ok:false,project:'',projects:[],loi:''},guard:true,tin_hieu_song:{tt:'tat',ly_do:'bản mô phỏng',lan_cuoi:null,lan_duoc:null},
+    vai:[{name:'bao-gia',ten:'Báo giá',desc:'Soạn báo giá (mẫu)',skills:[]}],skills:[],kinh_nghiem:{bat:true,ds:[]},doi_may:{bat:false,vai:[],nguoi:'',thieu:[]},
+    quan_ly:{bat:true,tu_quyet:false,claude:true,nhip:T0,lan_cuoi:0,qd:[],hom_nay:[0,0],cho_chu:0,tien_le:0},
+    muc_luc:{tong:96,co_ten:90,cho_ten:6,muc:{'Hợp đồng':30,'Báo giá':24,'Phiếu cân':22,'Chấm công':10,'Khác':4},loai:LOAI,mau:0,goi:[0,300]},
+    goi_ai:{so:0,tran:300},report:{last:'',last_t:null,today:false}};
+  M.sync.devices=M.staff.map(u=>u.devices[0]);
+  const ngau=a=>a[Math.floor(Math.random()*a.length)];
+  function su(kind,text,them){const e=Object.assign({id:id++,t:now(),kind,text:'(mô phỏng) '+text},them||{});M.events.push(e);if(M.events.length>200)M.events.shift();M.last_event=e.id;return e}
+  function giao(u,title){const t={id:'mp-'+id,title,staff:u.name,state:'cho',created:now(),updated:now(),ket_qua:'',hien:[],tu:'trung-tam',cho:'',v:1};M.tasks.push(t);u.inbox++;su('task','Trung tâm giao “'+title+'” cho '+u.name,{staff:u.name});return t}
+  function dem(){M.staff.forEach(u=>{const ds=M.tasks.filter(t=>t.staff===u.name);u.inbox=ds.filter(t=>t.state==='cho').length;u.doing=ds.filter(t=>t.state==='dang-lam').length;u.done=ds.filter(t=>t.state==='xong').length;
+    u.agents[0].viec=u.doing?ds.find(t=>t.state==='dang-lam').title:'Đang chờ việc'});
+    M.watch=M.staff.filter(u=>!u.devices[0].connected).map(u=>({muc:'vua',ma:'mp-'+u.name,text:'(mô phỏng) Máy của '+u.name+' đang ngoại tuyến.',goi_y:'Đây là số liệu ví dụ.',do:null,nut:'',ai:''}))}
+  /* mỗi lượt hỏi (2 giây) nhích công ty mẫu một chút: hồ sơ về kho, việc chuyển bước */
+  let lanCuoi=T0;
+  function nhich(){const t=now();if(t-lanCuoi<5)return;lanCuoi=t;
+    const r=Math.random(),u=ngau(M.staff);
+    if(r<.35){M.kho.files++;M.kho.today++;M.muc_luc.tong++;u.files++;u.today++;u.last=t;su('file_new','Hồ sơ mới từ '+u.name+' vào kho',{staff:u.name})}
+    else if(r<.55)giao(u,ngau(VIEC));
+    else{const v=M.tasks.find(x=>x.state==='dang-lam')||M.tasks.find(x=>x.state==='cho');
+      if(v){v.state=v.state==='cho'?'dang-lam':'xong';v.updated=t;if(v.state==='xong')v.ket_qua='Đã làm xong (kết quả mẫu).';su('task',v.staff+(v.state==='xong'?' làm xong “':' nhận “')+v.title+'”',{staff:v.staff})}}
+    if(M.tasks.length>40)M.tasks.splice(0,M.tasks.length-40);dem()}
+  /* lệnh: các lệnh thật không tới máy chủ; trả lời ghi rõ là mô phỏng */
+  function lam(b){b=b||{};const d=String(b.do||''),u=M.staff.find(x=>x.name===b.staff);
+    if(d==='mp_giao_ban'){M.staff.forEach(x=>su('standup',x.name+' báo việc trong ngày',{staff:x.name}));return{msg:'Bản mô phỏng: đã họp giao ban, mỗi bàn báo một dòng.'}}
+    if(d==='mp_gui_ho_so'){const n=Math.max(1,Math.min(9,b.so|0||3));for(let i=0;i<n;i++){const x=ngau(M.staff);M.kho.files++;M.kho.today++;x.files++;su('file_new','Hồ sơ thử từ '+x.name,{staff:x.name})}return{msg:'Bản mô phỏng: các bàn gửi '+n+' hồ sơ thử vào kho.'}}
+    if(d==='mp_kiem_ke')return{msg:'Bản mô phỏng: kho có '+M.kho.files+' tệp ví dụ, hôm nay thêm '+M.kho.today+'.'};
+    if(d==='mp_them_ban'){if(M.staff.length>=12)return{error:'Bản mô phỏng chỉ giữ tối đa 12 bàn.'};const x=ban(M.staff.length,'Bàn mẫu '+(M.staff.length+1));M.staff.push(x);M.sync.devices.push(x.devices[0]);su('device','Kê thêm '+x.name);dem();return{msg:'Bản mô phỏng: đã kê thêm '+x.name+'.'}}
+    if(d==='mp_mat_mang'){matDen=now()+15;return{msg:'Bản mô phỏng: giả lập mất mạng 15 giây.'}}
+    if(d==='backup'){lanSao++;M.backup.dich.cloud.ok=now();M.backup.dich.cloud.chep=M.kho.files;su('backup','Phòng Sao Lưu chép '+M.kho.files+' tệp lên Drive (mẫu)');return{msg:'Bản mô phỏng: đã sao lưu (lần '+lanSao+'). Không có gì được chép thật.'}}
+    if(d==='report'){M.report.last='Bao-cao-mau';M.report.last_t=now();M.report.today=true;su('report','Phòng Báo Cáo lập báo cáo mẫu');return{msg:'Bản mô phỏng: đã lập báo cáo mẫu.'}}
+    if(d==='assign'){if(!u)return{error:'Không có bàn đó trong bản mô phỏng.'};const txt=String(b.text||'').trim();if(txt.length<8)return{error:'Viết rõ việc cần giao, ít nhất 8 ký tự.'};giao(u,txt.slice(0,120));dem();return{msg:'Bản mô phỏng: đã giao việc cho '+u.name+'.'}}
+    return{msg:'Bản mô phỏng: lệnh này không gửi tới máy chủ.'}}
+  HM.moPhong={bat:BAT,lam,
+    /* trạng thái theo khuôn /api/state; since như máy chủ: chỉ gửi sự kiện mới hơn. Đang giả lập mất mạng thì ném lỗi như lần hỏi hỏng */
+    trang(since){if(now()<matDen)throw new Error('mất mạng (mô phỏng)');nhich();M.now=now();
+      return Object.assign({},M,{events:M.events.filter(e=>e.id>(since|0))})}};
+  if(BAT){for(let i=0;i<3;i++)giao(M.staff[i],VIEC[i]);dem();
+    const tren=document.querySelector('.hm-tren');
+    document.documentElement.classList.add('hm-mp');
+    if(tren)tren.insertAdjacentHTML('afterend','<p class="hm-mo-phong" role="status"><b>Bản mô phỏng</b> Mọi số liệu và tên trên trang là ví dụ; lệnh không tới máy chủ. <a href="'+HM.esc(location.pathname)+'">Về bản trực tiếp</a></p>')}
+  const VIEC_MP=[['mp_giao_ban','Họp giao ban'],['mp_gui_ho_so','Gửi 3 hồ sơ thử'],['mp_kiem_ke','Kiểm kê kho'],['mp_them_ban','Kê thêm một bàn'],['backup','Sao lưu (mẫu)'],['report','Lập báo cáo (mẫu)'],['mp_mat_mang','Giả lập mất mạng 15 giây']];
+  let w=null;
+  HM.dangKy({ten:'mo-phong',nhan:'Mô phỏng',nhom:'Điều hành',tu:'mo phong demo vi du thu',
+    mount(noi,api){w=document.createElement('div');w.className='m-mo-phong';
+      w.innerHTML=BAT?'<p class="hm-mo">Đang ở bản mô phỏng: công ty mẫu tự chạy, hồ sơ và việc nhích dần mỗi vài giây. Các nút dưới đây chỉ có ở bản mô phỏng.</p>'
+          +'<p class="mp-nut">'+VIEC_MP.map(([ma,chu])=>HM.ui.nut(chu,{khoa:'mp-'+ma,du:{mp:ma}})).join('')+'</p><p class="mp-kq" role="status" aria-live="polite"></p>'
+          +'<p><a class="dna-nut" href="'+HM.esc(location.pathname)+'">Về bản trực tiếp</a></p>'
+        :'<p class="hm-mo">Bản mô phỏng dựng một công ty mẫu để xem thử trang mà không đụng máy chủ: số liệu và tên đều là ví dụ, lệnh không gửi đi đâu. Bản đang mở là bản trực tiếp, số liệu thật.</p>'
+          +'<p><a class="dna-nut hm-nut-chinh" href="'+HM.esc(location.pathname)+'?mo-phong=1#/">Mở bản mô phỏng</a></p>';
+      noi.append(w);
+      w.addEventListener('click',async e=>{const b=e.target.closest('button[data-mp]');if(!b)return;b.disabled=true;
+        const j=await api.lam({do:b.dataset.mp,so:3});b.disabled=false;if(!w)return;const kq=w.querySelector('.mp-kq');kq.textContent=j.error||j.msg;kq.classList.toggle('loi',!!j.error)})},
+    unmount(){w=null},
+    lenh(s,api,dh){return BAT?VIEC_MP.map(([ma,chu])=>({nhan:chu,phu:'Mô phỏng',chay:async()=>{dh.mo('mo-phong');const j=await api.lam({do:ma,so:3}),kq=w&&w.querySelector('.mp-kq');if(kq){kq.textContent=j.error||j.msg;kq.classList.toggle('loi',!!j.error)}}})):[]}
+  });
 })();
 }
 {
