@@ -110,7 +110,7 @@
     var tl = t.tac_nhan || [], tn = tl[0];
     if (tn) {
       var v = String(tn.viec || '').trim();
-      tlDs.push(dongViec('tro-ly', el('b', null, tl.length === 1 ? 'Trợ lý của bàn' : 'Trợ lý ' + tn.ten),
+      tlDs.push(dongViec('tro-ly', el('b', null, BV.tenTl ? BV.tenTl(t, tn.ten) : 'Trợ lý của bàn'),
         BV.tlDung && BV.tlDung(t) ? 'đã dừng' : !v ? 'Đang chờ việc' : /^[-\s]+$/.test(v) ? '(Việc chưa đặt tên)' : v, lien('Xem việc', 'tro-ly')));
       tlDs[tlDs.length - 1].classList.add('giup');
     }
