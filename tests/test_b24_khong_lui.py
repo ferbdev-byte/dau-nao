@@ -167,7 +167,7 @@ def chay_khung(dong, ca_cua, dau, mo, url, loai_tru=lambda s: False, phan=None, 
     phan: chỉ chạy các phần (lần mở, k, K) này, phần liền nhau cùng chế độ dùng chung trình duyệt, không xét điều kiện PR cuối (người gộp xét).
     ngoai: chạy ca ngoài trình duyệt."""
     lan, ca_ngoai, chua = lich(dong, ca_cua)
-    kq = {'lan_mo': 0, 'da_bam': set(), 'chua_co_ca': chua, 'loi': [], 'man_chua_co': set()}
+    kq = {'lan_mo': 0, 'da_bam': set(), 'chua_co_ca': chua, 'loi': [], 'man_chua_co': set(), 'chay': []}
     for ma, c in ca_ngoai if ngoai else ():   # ca ngoài trình duyệt: một lần, không chế độ, không cỡ
         try:
             chu = c['ham'](Ctx(None, None, None, None))
@@ -180,13 +180,14 @@ def chay_khung(dong, ca_cua, dau, mo, url, loai_tru=lambda s: False, phan=None, 
     td = None
     for i, (n, k, chia) in enumerate(ds):
         che_do, co = cua[n]
-        if td and phan is not None and cua[ds[i - 1][0]][0] == che_do:
-            td.doi_co(co)                   # cùng chế độ: dùng lại trình duyệt, đổi cỡ rồi tải lại trang
-        else:
+        dung_lai = td and phan is not None and cua[ds[i - 1][0]][0] == che_do
+        if not dung_lai:
             td = mo(che_do, co)
             kq['lan_mo'] += 1
         cuoi = i + 1 == len(ds) or phan is None or cua[ds[i + 1][0]][0] != che_do
         try:
+            if dung_lai:
+                td.doi_co(co)               # cùng chế độ: dùng lại trình duyệt, đổi cỡ rồi tải lại trang (den)
             ctx = Ctx(td, n, che_do, co)
             td.den(url)
             for m in MAN if k == 0 else ():
@@ -205,9 +206,11 @@ def chay_khung(dong, ca_cua, dau, mo, url, loai_tru=lambda s: False, phan=None, 
                         ctx.phim('Tab')
                         if not ctx.tinh("(function(e){return !!e&&e!==document.body&&e.getClientRects().length>0})(document.activeElement)"):
                             kq['loi'].append('màn %s: phím Tab không đưa tiêu điểm tới phần tử nào' % m)
-            thu_tu = {h: j % chia for j, h in enumerate(dict.fromkeys(c['ham'] for _, c in lan[n]))}   # chia theo hàm ca: mot_lan vẫn một lần
-            cua_phan = [x for x in lan[n] if thu_tu[x[1]['ham']] == k]
+            goc = lambda c: getattr(c['ham'], '__wrapped__', c['ham'])   # noqa: E731  chia theo hàm gốc: một hàm bọc mot_lan nhiều lần vẫn ở một phần
+            thu_tu = {h: j % chia for j, h in enumerate(dict.fromkeys(goc(c) for _, c in lan[n]))}
+            cua_phan = [x for x in lan[n] if thu_tu[goc(x[1])] == k]
             for ma, c in sorted(cua_phan, key=lambda x: (x[1]['bo'] != 'du-man', x[1]['bo'])):   # ca cùng bộ dữ liệu đi liền: ít lần đổi bộ (tải lại trang)
+                kq['chay'].append(dau_ca(n, ma, c))
                 ctx.bo(c['bo'])
                 ctx.man(MAN_CUA.get(next((d['man'] for d in dong if d['id'] == ma), ''), 'hom-nay'))
                 try:
@@ -239,6 +242,19 @@ def chay_khung(dong, ca_cua, dau, mo, url, loai_tru=lambda s: False, phan=None, 
     return kq
 
 
+def dau_ca(n, ma, c):
+    return '%d %s %s %s' % (n, ma, c['ham'].__name__, c['bo'])
+
+
+def giet(p):
+    """Dừng tiến trình con cùng các trình duyệt nó mở: kill thường chỉ dừng Python, Chrome con ở lại vẽ trang 3D và hỏi máy chủ mãi."""
+    if os.name == 'nt':
+        subprocess.run(['taskkill', '/T', '/F', '/PID', str(p.pid)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    else:
+        os.killpg(p.pid, 9)
+    p.wait()
+
+
 def xet_pr_cuoi(kq):
     if pr_cuoi():
         kq['loi'] += ['PR cuối: dòng chưa có ca %s' % i for i in kq['chua_co_ca']]
@@ -260,22 +276,23 @@ def chuan_bi(tc):
 
 def chay_song_song(tc, nhom=NHOM):
     """Bài thật: nhóm đầu chạy ở đây (kèm ca ngoài trình duyệt), mỗi nhóm sau một tiến trình con (python test_b24_khong_lui.py <phần> <tệp ra>).
-    Gộp kết quả rồi xét điều kiện PR cuối. Tiến trình con hỏng hay quá hạn là một lỗi trong 'loi', không im lặng."""
-    con = []
+    Gộp kết quả rồi xét điều kiện PR cuối. Tiến trình con hỏng hay quá hạn là một lỗi trong 'loi', không im lặng; ca theo lịch mà không phần
+    nào chạy (hai bên chia khác nhau) cũng là lỗi."""
+    con, thu = [], tempfile.mkdtemp(dir=TMP)
     try:
         for i, nh in enumerate(nhom[1:]):
-            ra, nk = os.path.join(TMP, 'khung-%d.json' % i), os.path.join(TMP, 'khung-%d.log' % i)
+            ra, nk = os.path.join(thu, 'khung-%d.json' % i), os.path.join(thu, 'khung-%d.log' % i)
             with open(nk, 'w', encoding='utf-8') as f:
                 con.append((nh, ra, nk, subprocess.Popen([sys.executable, os.path.abspath(__file__), json.dumps(nh), ra], cwd=GOC, stdout=f,
-                                                         stderr=subprocess.STDOUT, env=dict(os.environ, PYTHONIOENCODING='utf-8'))))
+                                                         stderr=subprocess.STDOUT, env=dict(os.environ, PYTHONIOENCODING='utf-8'),
+                                                         start_new_session=os.name != 'nt')))
         dong, dau, url, loai_tru = chuan_bi(tc)
         kq = chay_khung(dong, K.ca_cua, dau, K.TrinhDuyet, url, loai_tru, phan=list(nhom[0]))
         for nh, ra, nk, p in con:
             try:
-                p.wait(900)
+                p.wait(300)
             except subprocess.TimeoutExpired:
-                p.kill()
-                p.wait()
+                giet(p)
             if p.returncode != 0 or not os.path.isfile(ra):
                 with open(nk, encoding='utf-8', errors='replace') as f:
                     kq['loi'].append('tiến trình phần %s hỏng (mã %s): %s' % (nh, p.returncode, f.read()[-3000:]))
@@ -286,12 +303,17 @@ def chay_song_song(tc, nhom=NHOM):
             kq['da_bam'] |= set(r['da_bam'])
             kq['man_chua_co'] |= set(r['man_chua_co'])
             kq['lan_mo'] += r['lan_mo']
+            kq['chay'] += r['chay']
             K.B24['lan_mo'] += r['lan_mo']
     finally:
-        for _, _, _, p in con:
-            if p.poll() is None:
-                p.kill()
-                p.wait()
+        for _, _, _, p in con:          # phần ở đây hỏng: đợi tiến trình con tự xong (tự đóng trình duyệt, dọn kho tạm), quá hạn thì dừng cả cây
+            try:
+                p.wait(300)
+            except subprocess.TimeoutExpired:
+                giet(p)
+    lich_ca, lan_cua = lich(dong, K.ca_cua)[0], {x[0] for nh in nhom for x in nh}
+    can = {dau_ca(n, ma, c) for n in lan_cua & set(lich_ca) for ma, c in lich_ca[n]}
+    kq['loi'] += ['ca theo lịch không phần nào chạy: %s' % x for x in sorted(can - set(kq['chay']))]
     xet_pr_cuoi(kq)
     return kq
 
