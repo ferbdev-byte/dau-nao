@@ -828,10 +828,12 @@ HM.api=(()=>{
     hoiNgay(){clearTimeout(hen);return hoi()},
     /* trạm tương tác (B45): {loai:'tram-gui'|'host-gui', ban, viec, nhan, luc}. Nguồn là dòng sự kiện GET /api/su-kien-tram của máy chủ (SSE);
        bản mô phỏng tự gọi baoTram. Sự kiện là dữ liệu từ ngoài: dòng không đúng khuôn thì bỏ, màn chỉ được vẽ, không làm theo.
-       shortcut: máy chủ chưa có cổng này (hay trả mã khác 200) thì trình duyệt thôi hẳn cho tới lần tải trang sau; cần nối lại thì mở lại ở hoi(). */
+       shortcut: máy chủ chưa có cổng này (hay trả mã khác 200) thì trình duyệt thôi hẳn cho tới lần tải trang sau; cần nối lại thì mở lại ở hoi().
+       Trình duyệt không cửa sổ (chữ Headless trong tên trình duyệt) không nối: dòng sự kiện là một yêu cầu mạng không bao giờ xong, nên đồng hồ ảo
+       (--virtual-time-budget, --dump-dom) của nó đứng mãi và trang không bao giờ in ra. Không ai ngồi xem thì cũng không cần hình động. */
     baoTram(e){if(!e||typeof e.ban!=='string'||(e.loai!=='tram-gui'&&e.loai!=='host-gui'))return;ngheT.forEach(f=>{try{f(e)}catch(x){HM.baoLoi(x,'màn đang mở')}})},
     ngheTram(f){ngheT.add(f);
-      if(!dong&&window.EventSource&&!(HM.moPhong&&HM.moPhong.bat)){dong=new EventSource('/api/su-kien-tram');dong.onmessage=m=>{try{A.baoTram(JSON.parse(m.data))}catch(x){}}}
+      if(!dong&&window.EventSource&&!/Headless/.test(navigator.userAgent)&&!(HM.moPhong&&HM.moPhong.bat)){dong=new EventSource('/api/su-kien-tram');dong.onmessage=m=>{try{A.baoTram(JSON.parse(m.data))}catch(x){}}}
       return()=>ngheT.delete(f)},
     /* gửi lệnh: body như /api/act của máy chủ ({do:'...', ...}); trả {msg} hay {error}, không ném lỗi */
     async lam(body){if(HM.moPhong&&HM.moPhong.bat){const j=HM.moPhong.lam(body);await A.hoiNgay();return j}
