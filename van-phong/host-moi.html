@@ -358,6 +358,62 @@ button.hm-the:focus-visible{outline:2px solid var(--mau,var(--dna-chu));outline-
 .m-bao-cao :is(.dh-nx,.dh-qd){border-color:var(--dna-vien2)}
 .m-bao-cao :is(.dh-nx,.dh-qd)>h3{margin:0 0 8px}
 .m-bao-cao .dh-than{display:flex;flex-direction:column;gap:var(--dna-k3)}
+/* ================= host-moi/man/cong-ty.css: kiểu chung của năm màn nhóm C (phong-ban, ban-lam-viec, quan-ly, dinh-ky, nhat-ky) =================
+   Mọi luật nằm dưới .m-c (lớp gốc chung, màn nào cũng kèm lớp riêng .m-<ten>). Chỉ dùng token --dna-*. */
+.m-c{display:flex;flex-direction:column;gap:var(--dna-k3);max-width:1240px;margin:0 auto}
+.m-c .m-dau{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding-bottom:var(--dna-k1)}
+.m-c .m-dau h3{margin:0;font-size:24px;font-weight:650;letter-spacing:-.015em;color:var(--dna-chu)}
+.m-c .m-dau>.dna-cham{width:10px;height:10px;background:var(--mau,var(--dna-tat));box-shadow:0 0 12px var(--mau,transparent)}
+.m-c .m-dau p{margin:0;flex-basis:100%;color:var(--dna-chu2);font-size:13.5px}
+.m-c .m-so{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:var(--dna-k2)}
+.m-c .m-luoi{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:var(--dna-k2)}
+.m-c .m-hai{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:var(--dna-k3);align-items:start}
+.m-c .m-cot{display:flex;flex-direction:column;gap:var(--dna-k3);min-width:0}
+.m-c .m-nut{display:flex;flex-wrap:wrap;gap:8px}
+.m-c .m-chip{display:flex;flex-wrap:wrap;gap:8px}
+.m-c .hm-the{min-width:0}
+.m-c button.hm-the{border-left:2px solid var(--mau,var(--dna-vien));transition:box-shadow .2s,border-color .2s,background .2s}
+.m-c button.hm-the{box-shadow:0 0 26px -16px var(--mau,transparent)}
+.m-c button.hm-the:hover{box-shadow:0 0 30px -10px var(--mau,transparent)}
+.m-c .tt-ok .hm-the-dau em{color:var(--dna-ok)}.m-c .tt-cho .hm-the-dau em{color:var(--dna-cho)}.m-c .tt-loi .hm-the-dau em{color:var(--dna-loi)}.m-c .tt-tat .hm-the-dau em{color:var(--dna-mo)}
+.m-c .m-so .hm-so b{font-family:var(--dna-mono);letter-spacing:-.02em}
+.m-c .m-noi{border-color:color-mix(in srgb,var(--mau,var(--dna-chu)) 45%,transparent);box-shadow:0 0 36px -12px var(--mau,transparent)}
+.m-c .m-dong{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--dna-chu2)}
+.m-c .m-dong b{font:600 12px var(--dna-mono);color:var(--dna-chu)}
+.m-c>[data-ve],.m-c>[data-luoi]{display:flex;flex-direction:column;gap:var(--dna-k3)}
+.m-c .m-hai:has(>[data-tu][hidden]){grid-template-columns:1fr}
+.m-c>div:empty,.m-c .m-bao:empty{display:none}
+.m-c .hm-the-dau em{color:var(--dna-chu2)}
+/* danh sách có dòng kẻ: quyết định, tài khoản, việc định kỳ, trợ lý, kỹ năng */
+.m-c .m-ds{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.m-c .m-ds>li{display:flex;flex-direction:column;gap:5px;padding:12px 0;border-top:1px solid var(--dna-vien);font-size:13px;color:var(--dna-chu2)}
+.m-c .m-ds>li:first-child{border-top:0;padding-top:4px}
+.m-c .m-ds>li>b{display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:600;color:var(--dna-chu)}
+.m-c .m-ds>li.tat{opacity:.62}
+.m-c .m-ds small,.m-c .m-phu{font-size:12px;color:var(--dna-mo)}
+.m-c .m-ds .m-nut{margin-top:4px}
+.m-c .canh{color:var(--dna-cho)}
+.m-c .m-ds code{font:600 15px var(--dna-mono);letter-spacing:.06em;color:var(--dna-chu);background:var(--dna-nen2);border:1px solid var(--dna-vien2);border-radius:var(--dna-r2);padding:4px 10px;align-self:flex-start;user-select:all}
+.m-c .m-tam{display:flex;flex-direction:column;gap:6px;padding:10px 12px;border:1px solid color-mix(in srgb,var(--dna-cho) 50%,transparent);border-radius:var(--dna-r2);background:color-mix(in srgb,var(--dna-cho) 8%,transparent)}
+/* dòng báo kết quả lệnh */
+.m-c .m-bao{margin:0;min-height:1.45em;font-size:12.5px;color:var(--dna-chu2)}
+.m-c .m-bao.loi{color:var(--dna-loi)}
+.m-c .m-bao.ok{color:var(--dna-ok)}
+/* ô nhập */
+.m-c form{display:flex;flex-direction:column;gap:12px;margin:0}
+.m-c .m-hang{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}
+.m-c .m-hang>*{flex:1 1 150px;min-width:0}
+.m-c .hm-o select{appearance:none;padding-right:30px!important;background-image:linear-gradient(45deg,transparent 50%,var(--dna-chu2) 50%),linear-gradient(-45deg,transparent 50%,var(--dna-chu2) 50%);background-position:calc(100% - 16px) 55%,calc(100% - 11px) 55%;background-size:5px 5px;background-repeat:no-repeat}
+.m-c .hm-o select{font:inherit;font-size:13.5px;color:var(--dna-chu);background-color:var(--dna-nen2);border:1px solid var(--dna-vien2);border-radius:var(--dna-r2);padding:8px 10px}
+.m-c .hm-o select:focus-visible{outline:2px solid var(--dna-chu);outline-offset:1px}
+.m-c .hm-o textarea{resize:vertical;min-height:64px}
+.m-c fieldset{margin:0;padding:0;border:0;display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12.5px;color:var(--dna-chu2)}
+.m-c fieldset legend{padding:0;margin-bottom:4px;font-size:11px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--dna-mo)}
+.m-c fieldset label{display:inline-flex;align-items:center;gap:6px;cursor:pointer}
+.m-c input[type=radio]{accent-color:var(--dna-p2);margin:0}
+.m-c [aria-pressed="true"]{border-color:var(--dna-chu);background:var(--dna-the2)}
+@media (max-width:900px){.m-c .m-hai{grid-template-columns:1fr}.m-c .m-dau h3{font-size:20px}}
+@media (prefers-reduced-motion:reduce){.m-c button.hm-the{transition:none}}
 /* ================= App Host mới (B38-3A): kiểu của bốn màn Giao việc, Cần để ý, Tài liệu, AI tài liệu =================
    Mọi luật nằm dưới .cv-man (gốc của bốn màn), chỉ dùng token --dna-* của css/dna.css. Mỗi màn một màu nhấn (--cv): Giao việc cam, Cần để ý đỏ,
    Tài liệu ngọc, AI tài liệu tím. Chuyển động chỉ khi có việc thật (cột Đang làm có phiếu, dòng mới vào); xin bớt chuyển động thì đứng yên. */
@@ -678,8 +734,13 @@ HM.api=(()=>{
     nghe(f){nghe.add(f);if(S)try{f(S)}catch(e){HM.baoLoi(e,'màn đang mở')}return()=>nghe.delete(f)},   /* trả hàm bỏ nghe; gọi trong unmount */
     hoiNgay(){clearTimeout(hen);return hoi()},
     /* gửi lệnh: body như /api/act của máy chủ ({do:'...', ...}); trả {msg} hay {error}, không ném lỗi */
-    async lam(body){if(HM.moPhong&&HM.moPhong.bat){const j=HM.moPhong.lam(body);A.hoiNgay();return j}
+    async lam(body){if(HM.moPhong&&HM.moPhong.bat){const j=HM.moPhong.lam(body);await A.hoiNgay();return j}
       try{const r=await fetch('/api/act',{method:'POST',headers:{'Content-Type':'application/json','X-DauNao':'1'},body:JSON.stringify(body)});
+        const j=await r.json().catch(()=>({error:'Máy chủ trả lời không đọc được (mã '+r.status+').'}));await A.hoiNgay();return j}   /* chờ trạng thái mới: nút bật lại theo trạng thái mới */
+      catch(e){return{error:'Không gọi được máy chủ.'}}},
+    /* tải kỹ năng chung lên: POST /api/skill, thân {ten, files:[{path, text}]} như trang cũ; trả {msg, ten} hay {error}, không ném lỗi; chế độ mô phỏng không gửi */
+    async taiKyNang(body){if(HM.moPhong&&HM.moPhong.bat)return{error:'Tải kỹ năng lên chỉ có ở bản trực tiếp trên máy host.'};
+      try{const r=await fetch('/api/skill',{method:'POST',headers:{'Content-Type':'application/json','X-DauNao':'1'},body:JSON.stringify(body)});
         const j=await r.json().catch(()=>({error:'Máy chủ trả lời không đọc được (mã '+r.status+').'}));A.hoiNgay();return j}
       catch(e){return{error:'Không gọi được máy chủ.'}}},
     /* hỏi đáp và AI tài liệu (B38-3A): chỉ hai cổng POST này, trả JSON hay {error}, không ném lỗi; máy chủ xét quyền ở mỗi lần gọi */
@@ -1361,6 +1422,116 @@ CV.dang({ten:'ai-tai-lieu',nhan:'AI tài liệu',nhom:'Kho tri thức',tu:'hoi s
 })();
 }
 {
+/* ================= host-moi/man/ban-lam-viec.js: màn Bàn làm việc (nhóm C), tham số là tên bàn =================
+   Không tham số: lưới mọi bàn nhân viên (s.staff). Có tham số: một bàn: số việc trong hộp thư, trợ lý Claude của bàn, giao việc (assign),
+   kỹ năng riêng (đưa thành kỹ năng chung: skill_share), máy đã ghép, tài khoản Bàn Việc, mở thư mục bàn trên máy host (open staff:).
+   Lưới còn có kỹ năng chung của công ty (tải lên: HM.api.taiKyNang → /api/skill, chỉ file chữ) và tủ máy AI Lab (giao việc cho model: task).
+   Ô nhập nằm ngoài vùng vẽ lại, gõ dở không mất. Không đọc nội dung file của nhân viên: chỉ số đếm và tên máy chủ đã gửi. */
+const blE=HM.esc;
+const blMay=u=>{const d=u.devices||[],on=d.filter(x=>x.connected);return[on.length?'ready':d.length?'wait':'off',on.length?'Máy '+on[0].name+' đang kết nối':d.length?'Máy '+d[0].name+' ngoại tuyến':'Chưa ghép máy']};
+const blViec=u=>(u.agents||[]).filter(a=>a.active).length;
+function blLuoi(s){const ds=s.staff||[];
+  return'<header class="m-dau"><h3>Bàn làm việc</h3><p>Mỗi bàn là thư mục làm việc của một người trong kho, cùng máy đã ghép và trợ lý Claude của bàn đó. Bấm một bàn để xem và giao việc.</p></header>'
+    +'<div class="m-so">'+HM.ui.so('Bàn',String(ds.length),'','ban')+HM.ui.so('Đang kết nối',String(ds.filter(u=>blMay(u)[0]==='ready').length),'','may')
+    +HM.ui.so('Trợ lý đang trực',String(ds.reduce((n,u)=>n+blViec(u),0)),'','claude')+HM.ui.so('Việc đang chờ',String(ds.reduce((n,u)=>n+(u.inbox||0),0)),'trong hộp thư các bàn','viec')+'</div>'
+    +(ds.length?'<div class="m-luoi">'+ds.map((u,i)=>{const[tt,may]=blMay(u),n=blViec(u);
+      return HM.ui.the({bam:true,tieu:'Bàn '+u.name,phai:n?n+' trợ lý đang trực':'',mau:HM.mau(i),khoa:'bl-'+u.name,du:{mo:u.name},
+        noi:'<span class="m-dong"><span><i class="dna-cham '+HM.ui.lop(tt==='ready'?'ok':tt==='wait'?'cho':'')+'" aria-hidden="true"></i> '+blE(may)+'</span></span>'
+          +'<span class="m-dong"><span>Chờ <b>'+HM.so(u.inbox)+'</b></span><span>Đang làm <b>'+HM.so(u.doing)+'</b></span><span>Xong <b>'+HM.so(u.done)+'</b></span><span>File hôm nay <b>'+HM.so(u.today)+'</b></span></span>'})}).join('')+'</div>'
+      :HM.ui.rong('Chưa có bàn nhân viên nào trong kho.'));
+}
+/* kỹ năng chung (s.skills) và tủ máy AI Lab (s.models, dự án s.ao.projects): chỉ ở lưới, không tham số */
+const blKnChung=s=>{const sk=s.skills||[];return sk.length?'<ul class="m-ds">'+sk.slice(0,12).map(k=>'<li><b>'+blE(k.name)+'</b>'+(k.desc?'<span>'+blE(HM.ngan(k.desc,160))+'</span>':'')
+  +(k.t?'<small>'+blE('Cập nhật '+HM.truoc(k.t,s.now))+'</small>':'')+'</li>').join('')+'</ul>':HM.ui.rong('Chưa có. Tải một kỹ năng lên, hoặc mở một bàn rồi bấm “Đưa thành kỹ năng chung”.')};
+const BL_PHIEN={idle:'đang chờ lệnh',ready:'đang chờ lệnh',working:'đang làm',active:'đang làm',waiting_input:'chờ trả lời',blocked:'đang bị chặn',exited:'đã thoát'};
+const blTu=s=>'<ul class="m-ds">'+(s.models||[]).map(m=>'<li class="'+(m.auth==='authorized'?'':'tat')+'"><b><i class="dna-cham '+(m.auth==='authorized'?'ok':'')+'" aria-hidden="true"></i>'+blE(m.label||m.id)
+  +'<small>'+(m.auth==='authorized'?'sẵn sàng':'chưa sẵn sàng')+'</small></b>'+((m.sessions||[]).length?(m.sessions||[]).slice(0,3).map(x=>'<span>'+blE(HM.ngan(x.name||x.id||'',44)+': '+(x.role==='orchestrator'?'điều phối, ':'thợ, ')+(x.status==='merged'?'PR đã gộp':BL_PHIEN[x.activity]||BL_PHIEN[x.status]||x.activity||'không rõ')+(x.pr?', PR #'+x.pr:''))+'</span>').join(''):'<small>Chưa có phiên nào.</small>')+'</li>').join('')+'</ul>';
+function blMot(s,u){
+  const i=(s.staff||[]).indexOf(u),mau=HM.mau(i),[tt,may]=blMay(u),ag=u.agents||[],sk=u.skills||[],t=u.tai_khoan||{},now=s.now;
+  const dau='<header class="m-dau" style="--mau:'+mau+'"><i class="dna-cham" aria-hidden="true"></i><h3>Bàn '+blE(u.name)+'</h3>'+HM.ui.chip({ten:may,tt,icon:'may'})
+    +'<p>Thư mục Nhan-vien\\'+blE(u.name)+': '+HM.so(u.files)+' file'+(u.last?', file mới nhất '+blE(HM.truoc(u.last,now)):'')+'.</p></header>';
+  const so='<div class="m-so">'+HM.ui.so('Việc chờ',String(u.inbox||0),u.inbox_old?'việc cũ nhất '+HM.truoc(u.inbox_old,now):'trong hộp thư','viec')
+    +HM.ui.so('Đang làm',String(u.doing||0),u.doing_old?'lâu nhất '+HM.truoc(u.doing_old,now):'','claude')+HM.ui.so('Đã xong',String(u.done||0),'','sao_luu')+HM.ui.so('File hôm nay',String(u.today||0),'thêm hoặc sửa','tep')+'</div>';
+  const tro=ag.length?'<ul class="m-ds">'+ag.slice(0,12).map(a=>'<li class="'+(a.active?'':'tat')+'"><b><i class="dna-cham '+(a.active?'ok':'')+'" aria-hidden="true"></i>'+blE(a.name)
+      +(a.vai?'<small>vai '+blE(a.vai)+'</small>':'')+(a.nguon&&a.nguon!=='claude'?'<small>'+blE(a.nguon)+'</small>':'')+'</b>'
+      +'<span>'+blE((a.active?'Đang làm: ':'Lần cuối: ')+HM.ngan(a.viec||'không ghi việc',110))+'</span>'+(a.ky_nang&&a.ky_nang.length?'<small>Kỹ năng: '+blE(a.ky_nang.join(', '))+'</small>':'')
+      +(a.t?'<small>'+blE(HM.truoc(a.t,now))+'</small>':'')+'</li>').join('')+'</ul>':HM.ui.rong('Chưa có Claude nào của bàn này báo về.');
+  const kn=sk.length?'<ul class="m-ds">'+sk.slice(0,12).map((k,j)=>'<li><b>'+blE(k.name)+(k.chung?'<small>đã có bản chung</small>':'')+'</b>'+(k.desc?'<span>'+blE(HM.ngan(k.desc,160))+'</span>':'')
+      +(k.chay?'<small class="canh">Có '+HM.so(k.chay)+' file chạy được, không được chép sang phần chung.</small>':'')
+      +'<div class="m-nut">'+HM.ui.nut(k.chung?'Cập nhật bản chung':'Đưa thành kỹ năng chung',{khoa:'bl-sk-'+k.name,du:{skill:k.name}})+'</div></li>').join('')+'</ul>'
+    :HM.ui.rong('Chưa có kỹ năng nào. Người ở bàn này bỏ thư mục kỹ năng (có file SKILL.md) vào _ky-nang trong thư mục làm việc của mình thì kỹ năng tự hiện ở đây.');
+  const dv=(u.devices||[]).map(d=>HM.ui.chip({ten:d.name,phu:d.connected?'đang kết nối':d.lien_lac?'liên lạc '+HM.truoc(d.lien_lac,now):'ngoại tuyến',tt:d.connected?'ready':'wait',icon:'may'})).join('');
+  const tk=u.name===(s.doi_may||{}).nguoi?'Bàn của đội máy chủ: trợ lý chạy ngay trên máy chủ, không cần tài khoản Bàn Việc.':!t.co?'Chưa có tài khoản Bàn Việc.':t.khoa?'Tài khoản Bàn Việc đang khoá.':t.tam?'Đã cấp mật khẩu tạm, người dùng chưa đặt mật khẩu mới.':'Tài khoản Bàn Việc: '+(t.ten||'chưa ghi tên')+'.';
+  return{dau,so,
+    trai:HM.ui.the({tieu:'Trợ lý Claude của bàn',phai:ag.length?String(ag.length):'',mau,lop:ag.some(a=>a.active)?'m-noi':'',noi:tro})
+      +HM.ui.the({tieu:'Kỹ năng của bàn',phai:sk.length?String(sk.length):'',noi:kn}),
+    phai:HM.ui.the({tieu:'Máy và tài khoản',noi:(dv?'<div class="m-chip">'+dv+'</div>':HM.ui.rong('Chưa có máy nhân viên nào ghép vào thư mục này.'))
+      +'<span class="hm-mo">'+blE(tk)+'</span><div class="m-nut">'+HM.ui.nut('Mở thư mục bàn trên máy host',{khoa:'bl-mo',du:{'mo-tm':u.name},icon:'tep'})
+      +(u.name===(s.doi_may||{}).nguoi?'':HM.ui.nut('Tài khoản ở màn Quản lý',{khoa:'bl-ql',du:{'mo-ql':'1'},icon:'mui'}))+'</div>'})};
+}
+HM.dangKy({ten:'ban-lam-viec',nhan:'Bàn làm việc',nhom:'Phòng ban',tu:'ban lam viec nhan vien agent tro ly claude giao viec ky nang may',
+  mount(goc,api,dh,tham){
+    const ac=this.ac=new AbortController();
+    goc.innerHTML='<div class="m-c m-ban-lam-viec"><div data-dau></div><p class="m-bao" role="status" aria-live="polite" data-bao></p><div data-so></div>'
+      +'<div class="m-hai"><div class="m-cot" data-trai></div><div class="m-cot">'
+      +'<form class="dna-the" data-giao novalidate hidden><span class="hm-the-dau"><span class="dna-nhan">Giao việc cho bàn này</span></span>'
+      +HM.ui.o({id:'bl-viec',nhan:'Việc cần làm',kieu:'nhieu',dong:3,goiY:'Viết rõ việc và kết quả cần có, ít nhất 8 ký tự',bat:true})
+      +'<label class="hm-o"><span>Vai</span><select id="bl-vai"></select></label>'
+      +'<span class="m-phu">Việc vào hộp thư của bàn. Máy của bàn đang tắt thì việc chờ tới khi Bàn Việc mở lên.</span>'
+      +'<div class="m-nut"><button type="submit" class="dna-nut hm-nut-chinh">'+HM.icon('mui')+'Giao việc</button></div></form>'
+      +'<div data-phai></div></div></div><div data-luoi></div>'
+      +(tham?'':'<div class="m-hai"><section class="dna-the hm-the"><span class="hm-the-dau"><span class="dna-nhan">Kỹ năng chung của công ty</span><em data-kn-so></em></span><div data-kn></div>'
+        +'<div class="m-nut">'+HM.ui.nut('Tải thư mục kỹ năng lên',{loai:'chinh',du:{up:'dir'},icon:'tep'})+HM.ui.nut('Chọn file SKILL.md',{du:{up:'le'}})+'</div>'
+        +'<input type="file" hidden multiple webkitdirectory data-tep="dir" aria-label="Chọn thư mục kỹ năng"><input type="file" hidden multiple accept=".md,.txt,.csv" data-tep="le" aria-label="Chọn file kỹ năng">'
+        +'<span class="m-phu">Một kỹ năng là một thư mục có file SKILL.md. Chỉ nhận file chữ (.md, .txt, .csv); kỹ năng tải lên thành kỹ năng chung cho cả công ty.</span></section>'
+        +'<form class="dna-the" data-tu novalidate hidden><span class="hm-the-dau"><span class="dna-nhan">Tủ máy AI Lab</span></span><div data-tu-ds></div>'
+        +'<div class="m-hang"><label class="hm-o"><span>Model</span><select id="bl-model"></select></label><label class="hm-o"><span>Dự án</span><select id="bl-duan"></select></label></div>'
+        +HM.ui.o({id:'bl-task',nhan:'Việc cần giao',kieu:'nhieu',dong:2,goiY:'Viết rõ việc, ít nhất 8 ký tự',bat:true})
+        +'<div class="m-nut"><button type="submit" class="dna-nut hm-nut-chinh">'+HM.icon('mui')+'Giao cho model</button></div></form></div>')+'</div>';
+    const $=k=>goc.querySelector('[data-'+k+']'),fm=$('giao'),tu=$('tu');let khoaVai='',khoaTu='';
+    fm.querySelector('#bl-viec').maxLength=600;
+    const ve=()=>{const s=api.trang();if(!s)return;const u=tham&&(s.staff||[]).find(x=>x.name===tham);fm.hidden=!u;
+      if(!u){['dau','so','trai','phai'].forEach(k=>HM.dat($(k),''));
+        HM.dat($('luoi'),(tham?HM.ui.rong('Không thấy bàn “'+tham+'” trong kho.'):'')+blLuoi(s));if(tham)return;
+        HM.dat($('kn'),blKnChung(s));$('kn-so').textContent=(s.skills||[]).length||'';
+        const ms=s.models||[],pj=((s.ao||{}).projects||[]);tu.hidden=!ms.length;if(!ms.length)return;HM.dat($('tu-ds'),blTu(s));
+        const k=JSON.stringify([ms.map(m=>[m.id,m.label,m.auth]),pj.map(p=>[p.id,p.name])]);if(k===khoaTu)return;khoaTu=k;
+        [['#bl-model',ms.map(m=>[m.id,(m.label||m.id)+(m.auth==='authorized'?'':' (chưa sẵn sàng)')])],['#bl-duan',pj.length?pj.map(p=>[p.id,p.name||p.id]):[['','Dự án mặc định']]]].forEach(([id,ds])=>{
+          const sel=tu.querySelector(id),cu=sel.value;sel.innerHTML=ds.map(([v,t])=>'<option value="'+blE(v)+'">'+blE(t)+'</option>').join('');if(ds.some(x=>x[0]===cu))sel.value=cu});return}
+      HM.dat($('luoi'),'');const v=blMot(s,u);['dau','so','trai','phai'].forEach(k=>HM.dat($(k),v[k]));
+      const vs=(s.vai||[]).map(x=>x.name),k=vs.join('\n');if(k!==khoaVai){khoaVai=k;const sel=fm.querySelector('#bl-vai'),cu=sel.value;
+        sel.innerHTML='<option value="">Không cần vai</option>'+vs.map(n=>'<option>'+blE(n)+'</option>').join('');sel.value=vs.indexOf(cu)>=0?cu:''}};
+    const bao=j=>{const p=$('bao');if(!p||ac.signal.aborted)return;p.textContent=j.error||j.msg||'Đã gửi.';p.className='m-bao '+(j.error?'loi':'ok')};
+    const gui=async(body,b)=>{if(b)b.disabled=true;const j=await api.lam(body);if(b)b.disabled=false;bao(j);return j};
+    goc.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+      if(d.mo)return dh.mo('ban-lam-viec',d.mo);
+      if(d.moQl)return dh.mo('quan-ly');
+      if(d.moTm)return gui({do:'open',target:'staff:'+d.moTm},b);
+      if(d.skill)return gui({do:'skill_share',staff:tham,skill:d.skill},b);
+      if(d.up){const i=goc.querySelector('[data-tep="'+d.up+'"]');i.value='';i.click()}},{signal:ac.signal});
+    /* tải kỹ năng lên như trang cũ: chỉ file chữ tới 300 KB, tối đa 40 file; một file .md lẻ thì coi là SKILL.md */
+    goc.addEventListener('change',async e=>{const i=e.target;if(!i.dataset||!i.dataset.tep)return;const fs=Array.prototype.slice.call(i.files||[]);if(!fs.length)return;
+      const rel=f=>{const p=(f.webkitRelativePath||f.name).split('/');return p.length>1?p.slice(1).join('/'):p[0]},goc0=(fs[0].webkitRelativePath||'').split('/')[0]||'';
+      const chu=fs.filter(f=>/\.(md|txt|csv)$/i.test(f.name)&&f.size<=300000),bo=fs.length-chu.length;
+      if(!chu.length)return bao({error:'Không có file chữ nào (.md, .txt, .csv) trong những gì vừa chọn.'});
+      let files;try{files=await Promise.all(chu.slice(0,40).map(async f=>({path:rel(f),text:await f.text()})))}catch(x){return bao({error:'Không đọc được file vừa chọn trên máy này.'})}
+      if(!files.some(f=>/^skill\.md$/i.test(f.path))){const md=files.filter(f=>/\.md$/i.test(f.path));if(md.length===1)md[0].path='SKILL.md'}
+      bao({msg:'Đang gửi '+files.length+' file lên máy host…'});const j=await api.taiKyNang({ten:goc0||chu[0].name.replace(/\.[^.]+$/,''),files});
+      bao(j.error?j:{msg:(j.msg||'Đã gửi.')+(bo?' Bỏ qua '+bo+' file không phải chữ.':'')})},{signal:ac.signal});
+    if(tu)tu.addEventListener('submit',async e=>{e.preventDefault();const o=tu.querySelector('#bl-task'),t=o.value.trim();if(t.length<8)return bao({error:'Viết rõ việc cần giao, ít nhất 8 ký tự.'});
+      const j=await gui({do:'task',model:tu.querySelector('#bl-model').value,text:t,project:tu.querySelector('#bl-duan').value},tu.querySelector('[type=submit]'));if(!j.error)o.value=''},{signal:ac.signal});
+    fm.addEventListener('submit',async e=>{e.preventDefault();const o=fm.querySelector('#bl-viec'),t=o.value.trim();
+      if(t.length<8)return bao({error:'Viết rõ việc cần giao, ít nhất 8 ký tự.'});
+      const j=await gui({do:'assign',staff:tham,text:t,can:fm.querySelector('#bl-vai').value},fm.querySelector('[type=submit]'));if(!j.error)o.value=''},{signal:ac.signal});
+    goc.addEventListener('keydown',e=>{if(e.key==='Escape'&&/^(INPUT|TEXTAREA)$/.test(e.target.tagName)&&e.target.value){e.preventDefault();e.target.blur()}},{signal:ac.signal});   /* Esc trong ô đang gõ dở: rời ô, không về bản đồ mất chữ */
+    this.bo=api.nghe(ve);
+  },
+  unmount(){this.bo&&this.bo();this.ac&&this.ac.abort()},
+  lenh(s,api,dh){return(s.staff||[]).map(u=>({nhan:'Bàn '+u.name,phu:'Bàn làm việc',tu:'nhan vien giao viec',chay:()=>dh.mo('ban-lam-viec',u.name)}))
+    .concat([{nhan:'Tải kỹ năng chung lên',phu:'Bàn làm việc',tu:'ky nang skill',chay:()=>dh.mo('ban-lam-viec')}])}
+});
+}
+{
 /* ================= host-moi/man/bao-cao.js: màn Báo cáo điều hành (B38-3 nhóm B) =================
    Máy chủ tự lập báo cáo sau mỗi lượt đồng bộ (thienkhu/dieu_hanh.py); chỉ quản trị viên có phiên xem được, máy chủ xét ở mỗi lần gọi
    /api/tai-lieu. Màn chỉ bày đúng dữ liệu máy chủ gửi (mọi chữ qua HM.esc), không vẽ số liệu mẫu. Phân tích hỗ trợ quyết định
@@ -1574,6 +1745,70 @@ async function bam(ev){
 }
 CV.dang({ten:'can-de-y',nhan:'Cần để ý',nhom:'Điều hành',tu:'canh bao su co may moi xac minh cho duyet chuong',mount,unmount});
 })();
+}
+{
+/* ================= host-moi/man/dinh-ky.js: màn Định kỳ (nhóm C) =================
+   Việc định kỳ trung tâm tự giao đúng giờ (lich_add, lich_bat, lich_del), số lần gọi AI hôm nay, đội máy chủ (doi_may_bat, doi_may_tat)
+   và đội hình (doi_mau, doi_xuat, doi_nhap). Dữ liệu từ /api/state: lich, goi_ai, doi_may, staff, vai.
+   Ô đặt việc dựng một lần lúc mở màn, nằm ngoài vùng vẽ lại (gõ dở không bị vẽ đè); chỉ các lựa chọn "Giao cho" và "Vai" theo trạng thái. */
+const dkE=HM.esc,DK_XOA={id:'',luc:0};
+const DK_NHIP=[['ngay','Mỗi ngày'],['ngay-lam','Thứ Hai đến thứ Bảy'],['tuan','Mỗi tuần'],['thang','Mỗi tháng'],['tai-lieu','Khi có tài liệu mới']];
+const DK_THU=['Thứ Hai','Thứ Ba','Thứ Tư','Thứ Năm','Thứ Sáu','Thứ Bảy','Chủ nhật'];
+const DK_MUC=['Hợp đồng','Báo giá','Hoá đơn','Phiếu cân','Biên bản','Công nợ','Báo cáo'];
+const dkChon=(id,nhan,ds,gia)=>'<label class="hm-o"><span>'+dkE(nhan)+'</span><select id="'+id+'" name="'+id.slice(3)+'">'+ds.map(([v,t])=>'<option value="'+dkE(v)+'"'+(v===gia?' selected':'')+'>'+dkE(t)+'</option>').join('')+'</select></label>';
+function dkVe(s){
+  const ds=s.lich||[],ai=s.goi_ai||{},dm=s.doi_may||{},bat=ds.filter(l=>l.bat).length,loi=ds.filter(l=>l.loi).length;
+  const doi=dm.bat?'Đội máy chủ đang bật: '+((dm.vai||[]).length?dm.vai.length+' trợ lý giữ các vai '+dm.vai.join(', ')+', làm việc trong thư mục '+(dm.nguoi||'')+'.':'đang mở trợ lý.')
+    +((dm.thieu||[]).length?' Vai chưa ghi kỹ năng nên chưa có trợ lý: '+dm.thieu.join(', ')+'.':''):'Đội máy chủ đang tắt. Bật lên thì mỗi vai có một trợ lý chạy ngay trên máy chủ, nhận việc như một nhân viên.';
+  const li=ds.map(l=>'<li class="'+(l.bat?'':'tat')+'"><b><i class="dna-cham '+(!l.bat?'':l.loi?'loi':'ok')+'" aria-hidden="true"></i>'+dkE(l.ten)+'</b>'
+    +'<span>'+dkE((l.mo_ta||'')+(l.kieu==='lon'?', đầu não lập kế hoạch':', giao '+(l.nguoi||'')+(l.vai?' (vai '+l.vai+')':'')))+'</span>'
+    +'<small>'+dkE((l.bat?(l.toi?'Lần tới: '+l.toi+'. ':''):'Đang tạm dừng. ')+'Đã chạy '+(l.so_lan||0)+' lần.'+(l.lan_cuoi?' Lần gần nhất ngày '+l.lan_cuoi+'.':''))+'</small>'
+    +(l.loi?'<small class="canh">Kỳ gần nhất không giao được: '+dkE(l.loi)+'</small>':'')
+    +'<div class="m-nut">'+HM.ui.nut(l.bat?'Tạm dừng':'Chạy lại',{khoa:'dk-bat-'+l.id,du:{lich:'lich_bat',id:l.id}})+HM.ui.nut('Xoá',{khoa:'dk-xoa-'+l.id,du:{lich:'lich_del',id:l.id},loai:'nguy'})+'</div></li>').join('');
+  return{so:'<div class="m-so">'+HM.ui.so('AI hôm nay',String(ai.so||0),ai.tran?'trần '+ai.tran+' lần mỗi ngày':'lần gọi','claude')+HM.ui.so('Việc định kỳ',String(ds.length),'','lich')
+      +HM.ui.so('Đang chạy',String(bat),ds.length-bat?(ds.length-bat)+' việc tạm dừng':'','viec')+HM.ui.so('Kỳ lỗi',String(loi),loi?'xem dòng màu vàng':'không có','chuong')+'</div>',
+    ds:HM.ui.the({tieu:'Việc định kỳ',phai:ds.length?String(ds.length):'',noi:li?'<ul class="m-ds">'+li+'</ul>':HM.ui.rong('Chưa có việc định kỳ nào. Đặt một việc ở ô bên cạnh, trung tâm tự giao đúng giờ mỗi kỳ.')}),
+    doi:HM.ui.the({tieu:'Đội máy chủ',phai:dm.bat?'Đang bật':'Đang tắt',lop:dm.bat?'m-noi':'',mau:dm.bat?'var(--dna-ok)':'',noi:'<span class="hm-mo">'+dkE(doi)+'</span><div class="m-nut">'
+      +HM.ui.nut(dm.bat?'Tắt đội máy chủ':'Bật đội máy chủ',{khoa:'dk-doi',du:{doi:dm.bat?'doi_may_tat':'doi_may_bat'},loai:dm.bat?'':'chinh',icon:'may'})+'</div>'
+      +'<span class="m-phu">Đội hình là các vai và việc định kỳ gói trong một file chữ, để chép sang máy khác hay giữ lại.</span><div class="m-nut">'
+      +HM.ui.nut('Tạo đội hình mẫu',{khoa:'dk-mau',du:{doi:'doi_mau'}})+HM.ui.nut('Xuất ra file',{khoa:'dk-xuat',du:{doi:'doi_xuat'},icon:'tep'})+HM.ui.nut('Nhập từ file',{khoa:'dk-nhap',du:{doi:'doi_nhap'}})+'</div>'})};
+}
+HM.dangKy({ten:'dinh-ky',nhan:'Định kỳ',nhom:'Điều hành',tu:'dinh ky lich lap lai hen gio doi may chu doi hinh ai hom nay',
+  mount(goc,api){
+    const ac=this.ac=new AbortController();let khoaChon='';
+    const form='<form class="dna-the" data-dat novalidate><span class="hm-the-dau"><span class="dna-nhan">Đặt việc định kỳ</span></span>'
+      +HM.ui.o({id:'dk-ten',nhan:'Tên gọi',goiY:'Ví dụ: Tổng kết ngày',bat:true})+HM.ui.o({id:'dk-viec',nhan:'Việc cần làm mỗi kỳ',kieu:'nhieu',dong:3,goiY:'Viết rõ việc, kết quả cần có',bat:true})
+      +'<div class="m-hang"><label class="hm-o"><span>Giao cho</span><select id="dk-nguoi" name="nguoi"></select></label><label class="hm-o"><span>Vai</span><select id="dk-vai" name="vai"></select></label></div>'
+      +'<div class="m-hang">'+dkChon('dk-nhip','Lặp',DK_NHIP,'ngay')+'<span data-khi="tuan" hidden>'+dkChon('dk-thu','Vào',DK_THU.map((t,i)=>[String(i),t]),'0')+'</span>'
+      +'<span data-khi="thang" hidden>'+HM.ui.o({id:'dk-ngay',nhan:'Ngày trong tháng',kieu:'number',gia:'1'})+'</span>'
+      +'<span data-khi="tai-lieu" hidden>'+dkChon('dk-muc','Thuộc mục',DK_MUC.map(t=>[t,t]),DK_MUC[0])+'</span>'
+      +'<span data-khi="gio">'+HM.ui.o({id:'dk-gio',nhan:'Giờ (24 giờ)',gia:'08:00',goiY:'08:00'})+'</span></div>'
+      +'<div class="m-nut"><button type="submit" class="dna-nut hm-nut-chinh">'+HM.icon('lich')+'Đặt việc định kỳ</button></div></form>';
+    goc.innerHTML='<div class="m-c m-dinh-ky"><header class="m-dau"><h3>Định kỳ</h3><p>Việc trung tâm tự giao đúng giờ mỗi kỳ, cho một bàn hay cho đầu não lập kế hoạch; cùng đội máy chủ và số lần gọi AI hôm nay.</p></header>'
+      +'<p class="m-bao" role="status" aria-live="polite" data-bao></p><div data-so></div><div class="m-hai"><div class="m-cot" data-ds></div><div class="m-cot"><div data-doi></div>'+form+'</div></div></div>';
+    const $=k=>goc.querySelector('[data-'+k+']'),fm=$('dat');
+    const doiNhip=()=>{const v=fm.querySelector('#dk-nhip').value;fm.querySelectorAll('[data-khi]').forEach(x=>{const k=x.dataset.khi;x.hidden=k==='gio'?v==='tai-lieu':k!==v})};
+    fm.querySelector('#dk-ngay').min='1';fm.querySelector('#dk-ngay').max='28';fm.querySelector('#dk-ten').maxLength=60;fm.querySelector('#dk-viec').maxLength=1500;doiNhip();
+    const ve=()=>{const s=api.trang();if(!s)return;const v=dkVe(s);HM.dat($('so'),v.so);HM.dat($('ds'),v.ds);HM.dat($('doi'),v.doi);   /* ô đặt việc nằm ngoài các vùng vẽ lại: gõ dở không mất */
+      const ng=(s.staff||[]).map(u=>u.name),vs=(s.vai||[]).map(v=>v.name),k=JSON.stringify([ng,vs]);if(k===khoaChon)return;khoaChon=k;
+      [['#dk-nguoi',[['','Đầu não lập kế hoạch']].concat(ng.map(n=>[n,'Bàn '+n]))],['#dk-vai',[['','Không cần vai']].concat(vs.map(n=>[n,n]))]].forEach(([id,ds])=>{const sel=fm.querySelector(id),cu=sel.value;
+        sel.innerHTML=ds.map(([v,t])=>'<option value="'+dkE(v)+'">'+dkE(t)+'</option>').join('');sel.value=ds.some(x=>x[0]===cu)?cu:id==='#dk-nguoi'&&ng[0]?ng[0]:''})};
+    const bao=j=>{const p=$('bao');if(!p||ac.signal.aborted)return;p.textContent=j.error||j.msg||'Đã gửi.';p.className='m-bao '+(j.error?'loi':'ok')},
+      gui=async(body,b)=>{if(b)b.disabled=true;const j=await api.lam(body);if(b)b.disabled=false;bao(j);return j};
+    fm.addEventListener('change',e=>{if(e.target.id==='dk-nhip')doiNhip()},{signal:ac.signal});
+    fm.addEventListener('submit',async e=>{e.preventDefault();const g=id=>fm.querySelector('#dk-'+id).value,d={do:'lich_add',ten:g('ten').trim(),viec:g('viec').trim(),nguoi:g('nguoi'),vai:g('vai'),nhip:g('nhip'),thu:g('thu'),ngay:g('ngay'),gio:g('gio'),muc:g('muc')};
+      if(!d.ten||!d.viec)return bao({error:'Ghi tên gọi và việc cần làm mỗi kỳ.'});d.kieu=d.nguoi?'viec':'lon';
+      const j=await gui(d,fm.querySelector('[type=submit]'));if(!j.error){fm.querySelector('#dk-ten').value='';fm.querySelector('#dk-viec').value=''}},{signal:ac.signal});
+    goc.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!b.dataset)return;const d=b.dataset;
+      if(d.lich==='lich_del'&&!(DK_XOA.id===d.id&&Date.now()-DK_XOA.luc<6000)){DK_XOA.id=d.id;DK_XOA.luc=Date.now();return bao({msg:'Bấm Xoá lần nữa để xoá việc định kỳ này. Việc đã giao trước đó vẫn nằm trong hộp thư.'})}
+      if(d.lich){DK_XOA.id='';return gui({do:d.lich,id:d.id},b)}
+      if(d.doi)return gui({do:d.doi},b)},{signal:ac.signal});
+    goc.addEventListener('keydown',e=>{if(e.key==='Escape'&&/^(INPUT|TEXTAREA)$/.test(e.target.tagName)&&e.target.value){e.preventDefault();e.target.blur()}},{signal:ac.signal});   /* Esc trong ô đang gõ dở: rời ô, không về bản đồ mất chữ */
+    this.bo=api.nghe(ve);
+  },
+  unmount(){this.bo&&this.bo();this.ac&&this.ac.abort()},
+  lenh(s,api,dh){return[{nhan:'Đặt việc định kỳ mới',phu:'Định kỳ',chay:()=>{dh.mo('dinh-ky');setTimeout(()=>{const o=document.getElementById('dk-ten');if(o)o.focus()},60)}}]}
+});
 }
 {
 /* ================= App Host mới (B38-3A): màn Giao việc =================
@@ -1978,6 +2213,193 @@ CV.dang({ten:'giao-viec',nhan:'Giao việc',nhom:'Điều hành',tu:'giao viec k
     lenh(s,api,dh){return BAT?VIEC_MP.map(({do:ma,chu})=>({nhan:chu,phu:'Mô phỏng',chay:async()=>{dh.mo('mo-phong');const j=await api.lam({do:ma,so:3}),kq=w&&w.querySelector('.mp-kq');if(kq){kq.textContent=j.error||j.msg;kq.classList.toggle('loi',!!j.error)}}})):[]}
   });
 })();
+}
+{
+/* ================= host-moi/man/nhat-ky.js: màn Nhật ký (nhóm C) =================
+   Mọi sự kiện máy chủ gom từ lúc mở trang (HM.api.suKien), mới trên cũ dưới, dạng nhật ký chữ đơn cách của DNA.
+   Lọc theo loại (chip) và theo chữ (không cần dấu). Chỉ đọc: màn này không gửi lệnh nào. */
+const NK_LOAI={sys:'Hệ thống',update:'Cập nhật',plan:'Kế hoạch',manager:'Quản lý',ask:'Hỏi đáp',hub:'Đầu não',brain_on:'Đầu não',device:'Máy nhân viên',doc:'Tài liệu',
+  skill:'Kỹ năng',model:'Trợ lý',claude:'Claude',lay_lai:'Lấy lại',drive_chia:'Drive',phuc_hoi:'Phục hồi',remind:'Nhắc việc',duyet:'Duyệt',cookie:'Tên nhạy cảm',
+  chong_pha:'Chống phá',bulk:'Hàng loạt',xoa_nhieu:'Xoá nhiều',act:'Lệnh',phong:'Phòng ban',me:'Người điều hành'};
+const nkBo=s=>String(s).normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/đ/g,'d').replace(/Đ/g,'D').toLowerCase();
+/* tên hiện ở cột "ai": phòng ban hay toà lấy tên từ trạng thái (không viết cứng), loại khác theo bảng trên */
+function nkAi(e,s){const ma=e.phong||e.kind,p=(s.toa||[]).concat(s.phong||[]).find(x=>x.ma===ma);return p?p.ten:NK_LOAI[e.kind]||e.kind||'Máy chủ'}
+HM.dangKy({ten:'nhat-ky',nhan:'Nhật ký',nhom:'Điều hành',tu:'nhat ky su kien lich su hoat dong log',
+  mount(goc,api){
+    const st={loai:'',q:'',thay:0},ac=this.ac=new AbortController();
+    goc.innerHTML='<div class="m-c m-nhat-ky"><header class="m-dau"><h3>Nhật ký</h3><p>Mọi việc máy chủ ghi lại từ lúc mở trang này, mới nhất ở trên. Chỉ để xem, không thao tác gì.</p></header>'
+      +'<div data-so></div><div class="m-hang">'+HM.ui.o({id:'nk-tim',nhan:'Tìm trong nhật ký',kieu:'search',goiY:'Gõ chữ cần tìm, không cần dấu'})+'</div>'
+      +'<div class="m-chip" data-loc role="group" aria-label="Lọc theo loại"></div><section class="dna-the" data-ds></section></div>';
+    const q=k=>goc.querySelector('[data-'+k+']');
+    const ve=()=>{const s=api.trang();if(!s)return;const ev=api.suKien(),bay=Date.now()/1000,dem={};let gio=0,moiNhat=0;
+      ev.forEach(e=>{dem[e.kind]=(dem[e.kind]||0)+1;if(bay-e.t<3600)gio++;if(e.id>moiNhat)moiNhat=e.id});
+      HM.dat(q('so'),'<div class="m-so">'+HM.ui.so('Sự kiện đã gom',String(ev.length),'từ lúc mở trang','so')+HM.ui.so('Trong một giờ qua',String(gio),'','lich')
+        +HM.ui.so('Loại việc',String(Object.keys(dem).length),'','viec')+HM.ui.so('Mới nhất',ev.length?HM.gio(ev[ev.length-1].t):'chưa có',ev.length?HM.truoc(ev[ev.length-1].t):'','chuong')+'</div>');
+      const loai=Object.keys(dem).sort((a,b)=>dem[b]-dem[a]);if(st.loai&&!dem[st.loai])st.loai='';
+      HM.dat(q('loc'),[['','Tất cả',ev.length]].concat(loai.map(k=>[k,NK_LOAI[k]||nkAi({kind:k},s),dem[k]])).map(([k,ten,n])=>
+        HM.ui.chip({ten,phu:String(n),dang:st.loai===k,khoa:'nk-'+(k||'tat'),du:{loai:k}}).replace('<button ','<button aria-pressed="'+(st.loai===k)+'" ')).join(''));
+      const tu=nkBo(st.q.trim()),ds=[];
+      for(let i=ev.length-1;i>=0&&ds.length<200;i--){const e=ev[i],ai=nkAi(e,s);if(st.loai&&e.kind!==st.loai)continue;if(tu&&nkBo(ai+' '+e.text).indexOf(tu)<0)continue;
+        ds.push({t:e.t,ai,viec:e.text,moi:st.thay>0&&e.id>st.thay&&!HM.botCD.matches})}
+      HM.dat(q('ds'),HM.ui.nhatKy(ds,ev.length?'Không có dòng nào khớp. Bỏ bớt bộ lọc.':'Chưa có sự kiện nào từ lúc mở trang. Máy chủ ghi gì mới thì hiện ở đây ngay.'));
+      st.thay=Math.max(st.thay,moiNhat)};
+    goc.addEventListener('click',e=>{const b=e.target.closest('[data-loai]');if(b){st.loai=b.dataset.loai;ve()}},{signal:ac.signal});
+    goc.addEventListener('input',e=>{if(e.target.id==='nk-tim'){st.q=e.target.value;ve()}},{signal:ac.signal});
+    this.bo=api.nghe(ve);
+  },
+  unmount(){this.bo&&this.bo();this.ac&&this.ac.abort()}
+});
+}
+{
+/* ================= host-moi/man/phong-ban.js: màn Phòng ban (nhóm C), tham số là mã phòng =================
+   Không tham số: lưới mọi toà có sẵn (s.toa) và phòng ban mô-đun (s.phong). Có tham số: thẻ của một phòng (tình hình, chi tiết, lệnh, nhật ký của phòng).
+   Lệnh lấy từ chính phòng đó khai (lenh: {ma, nut, hoi}) và gửi {do:'phong', ma, lenh, gia_tri}; lệnh có câu hỏi thì hiện ô nhập ngay trong màn.
+   Chỉ bày lệnh phòng tự khai, không viết cứng mã phòng nào (lệnh máy chủ cũ như quét lại, gửi thử thông báo nằm ở màn máy chủ của nhóm khác).
+   Lệnh có chữ ngắt, thôi, xoá, tắt, bỏ phải bấm hai lần trong 6 giây, như nút Ngắt Google Drive của trang cũ. */
+const pbE=HM.esc;
+/* màu phòng: theo thứ tự toà rồi phòng ban, như bản đồ (HM.mau) */
+const pbDs=s=>(s.toa||[]).concat(s.phong||[]);
+const pbMau=(s,ma)=>{const i=pbDs(s).findIndex(x=>x.ma===ma);return HM.mau(i<0?0:i)};
+const pbTt=x=>x.off?'off':x.st==='ready'?'ready':x.st==='wait'?'wait':x.st==='loi'||x.st==='bad'?'loi':'off';
+const pbTtChu=x=>x.pill||(x.off?'Chưa bật':x.st==='ready'?'Ổn':x.st==='wait'?'Cần để ý':x.st==='loi'||x.st==='bad'?'Có lỗi':'Chưa rõ');
+/* shortcut: nhận lệnh nguy theo chữ trên nút; khi phòng khai được cờ nguy trong lenh thì đọc cờ đó */
+const PB_NGUY=/^(ngắt|thôi|xoá|xóa|tắt|bỏ|gỡ)/i,PB_HAI={k:'',luc:0};
+/* mọi lệnh của một phòng: [chữ trên nút, thân lệnh hay null (lệnh có câu hỏi), câu hỏi] */
+const pbLenh=(s,x)=>(x.lenh||[]).filter(l=>l&&l.ma&&l.nut).map(l=>[String(l.nut),l.hoi?null:{do:'phong',ma:x.ma,lenh:l.ma},l.hoi?String(l.hoi):'',l.ma]);
+function pbLuoi(s,dh){const ds=pbDs(s);
+  return'<header class="m-dau"><h3>Phòng ban</h3><p>Mỗi phòng là một hệ thống trung tâm canh. Bấm một phòng để xem tình hình, chi tiết và lệnh của phòng đó.</p></header>'
+    +'<div class="m-so">'+HM.ui.so('Phòng ban',String(ds.length),'','ban')+HM.ui.so('Ổn',String(ds.filter(x=>pbTt(x)==='ready').length),'','sao_luu')
+    +HM.ui.so('Cần để ý',String(ds.filter(x=>pbTt(x)==='wait'||pbTt(x)==='loi').length),'','chuong')+HM.ui.so('Chưa bật',String(ds.filter(x=>pbTt(x)==='off').length),'','dong')+'</div>'
+    +(ds.length?'<div class="m-luoi">'+ds.map((x,i)=>HM.ui.the({bam:true,tieu:x.ten,phai:pbTtChu(x),mau:HM.mau(i),khoa:'pb-'+x.ma,du:{mo:x.ma},lop:'tt-'+(HM.ui.lop(pbTt(x))||'tat'),
+      noi:'<span class="hm-mo">'+pbE(HM.ngan(x.text||x.vai_tro||'',140))+'</span>'+((x.lenh||[]).length?'<span class="m-dong"><span>'+HM.so((x.lenh||[]).length)+' lệnh</span></span>':'')})).join('')+'</div>':HM.ui.rong('Chưa có phòng ban nào.'));
+}
+function pbMot(s,x,api){
+  const mau=pbMau(s,x.ma),tt=pbTt(x),L=pbLenh(s,x),ev=api.suKien().filter(e=>e.phong===x.ma||e.kind===x.ma).slice(-40).reverse();
+  const khac=pbDs(s).filter(y=>y.ma!==x.ma);
+  return'<header class="m-dau" style="--mau:'+mau+'"><i class="dna-cham" aria-hidden="true"></i><h3>'+pbE(x.ten)+'</h3>'+HM.ui.chip({ten:pbTtChu(x),tt,mau})
+      +(x.vai_tro?'<p>'+pbE(x.vai_tro)+'</p>':'')+'</header>'
+    +'<div class="m-hai"><div class="m-cot">'
+      +HM.ui.the({tieu:'Tình hình',mau,lop:'m-noi',noi:'<span>'+pbE(x.text||'Chưa có tin.')+'</span>'+(x.detail?'<span class="hm-mo">'+pbE(x.detail)+'</span>':'')})
+      +HM.ui.the({tieu:'Nhật ký của phòng',phai:ev.length?String(ev.length):'',noi:HM.ui.nhatKy(ev.map(e=>({t:e.t,ai:x.ten,viec:e.text})),'Từ lúc mở trang chưa có việc gì của phòng này.')})
+    +'</div><div class="m-cot">'
+      +HM.ui.the({tieu:'Lệnh',phai:L.length?String(L.length):'',noi:L.length?'<div class="m-nut">'+L.map((l,i)=>HM.ui.nut(l[0],{khoa:'pbl-'+x.ma+'-'+i,du:{lam:i},loai:PB_NGUY.test(l[0])?'nguy':i?'':'chinh'})).join('')+'</div>'
+        :HM.ui.rong('Phòng này chưa khai lệnh nào để bấm từ trang.')})
+      +HM.ui.the({tieu:'Phòng khác',noi:'<div class="m-chip">'+khac.map(y=>HM.ui.chip({ten:y.ten,tt:pbTt(y),mau:pbMau(s,y.ma),khoa:'pbk-'+y.ma,du:{mo:y.ma}})).join('')+'</div>'})
+    +'</div></div>';
+}
+HM.dangKy({ten:'phong-ban',nhan:'Phòng ban',nhom:'Phòng ban',tu:'phong ban toa dong bo sao luu bao cao he thong',
+  mount(goc,api,dh,tham){
+    const ac=this.ac=new AbortController();let hoi=null;   /* lệnh đang chờ người điều hành gõ giá trị */
+    goc.innerHTML='<div class="m-c m-phong-ban"><p class="m-bao" role="status" aria-live="polite" data-bao></p>'
+      +'<form class="dna-the" data-hoi hidden novalidate>'+HM.ui.o({id:'pb-hoi',nhan:'',bat:true})+'<div class="m-nut"><button type="submit" class="dna-nut hm-nut-chinh">Gửi</button><button type="button" class="dna-nut" data-thoi>Thôi</button></div></form>'
+      +'<div data-ve></div></div>';
+    const $=k=>goc.querySelector('[data-'+k+']'),fm=$('hoi');
+    const tim=s=>pbDs(s).find(x=>x.ma===tham);
+    const ve=()=>{const s=api.trang();if(!s)return;const x=tham&&tim(s);
+      HM.dat($('ve'),!tham?pbLuoi(s,dh):x?pbMot(s,x,api):HM.ui.rong('Không thấy phòng ban có mã “'+tham+'”. Có thể phòng đã gỡ khỏi máy chủ.')+pbLuoi(s,dh))};
+    const bao=j=>{const p=$('bao');if(!p||ac.signal.aborted)return;p.textContent=j.error||j.msg||'Đã gửi.';p.className='m-bao '+(j.error?'loi':'ok')};
+    const gui=async(body,b)=>{if(b)b.disabled=true;const j=await api.lam(body);if(b)b.disabled=false;bao(j);return j};
+    goc.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+      if(d.mo)return dh.mo('phong-ban',d.mo);
+      if('thoi' in d){fm.hidden=true;hoi=null;return}
+      if(d.lam!=null){const s=api.trang(),x=s&&tim(s),l=x&&pbLenh(s,x)[+d.lam];if(!l)return;
+        if(l[1]&&PB_NGUY.test(l[0])&&!(PB_HAI.k===x.ma+l[3]&&Date.now()-PB_HAI.luc<6000)){PB_HAI.k=x.ma+l[3];PB_HAI.luc=Date.now();return bao({msg:'Bấm “'+l[0]+'” lần nữa trong 6 giây để làm.'})}
+        if(l[1]){PB_HAI.k='';return gui(l[1],b)}
+        hoi={ma:x.ma,lenh:l[3]};fm.querySelector('.hm-o span').textContent=l[2];const o=fm.querySelector('#pb-hoi');o.value='';o.maxLength=900;fm.hidden=false;o.focus()}},{signal:ac.signal});
+    fm.addEventListener('submit',async e=>{e.preventDefault();const v=fm.querySelector('#pb-hoi').value.trim();if(!hoi||!v)return;
+      const j=await gui({do:'phong',ma:hoi.ma,lenh:hoi.lenh,gia_tri:v.slice(0,900)},fm.querySelector('[type=submit]'));if(!j.error){fm.hidden=true;hoi=null}},{signal:ac.signal});
+    goc.addEventListener('keydown',e=>{if(e.key==='Escape'&&/^(INPUT|TEXTAREA)$/.test(e.target.tagName)&&e.target.value){e.preventDefault();e.target.blur()}},{signal:ac.signal});   /* Esc trong ô đang gõ dở: rời ô, không về bản đồ mất chữ */
+    this.bo=api.nghe(ve);
+  },
+  unmount(){this.bo&&this.bo();this.ac&&this.ac.abort()},
+  lenh(s,api,dh){return pbDs(s).map(x=>({nhan:'Phòng '+x.ten,phu:'Phòng ban',tu:x.ma+' '+(x.vai_tro||''),chay:()=>dh.mo('phong-ban',x.ma)}))}
+});
+}
+{
+/* ================= host-moi/man/quan-ly.js: màn Quản lý (nhóm C) =================
+   Quản lý tự quyết theo điều lệ: tình trạng trực, số quyết hôm nay, các quyết định gần đây (gỡ được: ql_undo);
+   tài khoản Bàn Việc của từng bàn (tk_cap, tk_khoa, tk_quyen, claude_cap); sổ kinh nghiệm (kn_xoa). Dữ liệu từ /api/state: quan_ly, staff, doi_may, kinh_nghiem.
+   Mật khẩu tạm máy chủ trả về chỉ giữ trong bộ nhớ của trang, hiện một lần cho người điều hành đưa tận tay, không ghi đâu khác. */
+const QL_CL={'khong-ro':'không rõ (Bàn Việc chưa báo gần đây)','chua-cai':'chưa cài','dang-cai':'đang cài','khong-ho-tro':'máy này không chạy được','da-dang-nhap':'đã đăng nhập',
+  'chua-dang-nhap':'chưa đăng nhập tài khoản Claude','chua-kiem-duoc':'chưa kiểm tra được đăng nhập','tro-ly-nghi':'bị lỗi khi chạy, trợ lý tạm nghỉ'};
+const QL_CL_LOI={'mat-mang':'mất mạng','bi-chan':'mạng bị chặn','mang-cham':'mạng chậm','sai-tep':'tệp cài không đúng','o-day':'ổ đĩa đầy','cai-hong':'lỗi khi cài'};
+const QL_TAM={},QL_LAI={ten:'',luc:0},QL_LOAI={};   /* mật khẩu tạm vừa cấp (theo tên bàn, mất khi tải lại trang); lần bấm cấp lại đầu tiên (phải bấm hai lần); loại tài khoản đã chọn cho bàn chưa có tài khoản */
+const qlE=HM.esc;
+function qlClaude(c){c=c||{tt:'khong-ro'};const cb=c.canh_bao||[];
+  return'Claude Code'+(c.ban?' bản '+qlE(c.ban):'')+': '+qlE(c.tt==='loi-cai'?'chưa cài được ('+(QL_CL_LOI[c.loi]||'lỗi khác')+')':QL_CL[c.tt]||QL_CL['khong-ro'])
+    +(c.email?' · '+qlE(c.email):'')+(c.xac_minh==='chua'?' · bản cài chưa xác minh':'')+(c.co_email&&c.gmail_khop==='khong-so'?' · chưa có Gmail chuẩn để so':'')
+    +(cb.indexOf('lech-gmail')>=0?' · <span class="canh">email khác Gmail chuẩn của bàn</span>':'')+(cb.indexOf('khong-phai-tai-khoan-claude')>=0?' · <span class="canh">không dùng tài khoản Claude</span>':'')
+    +' · '+(c.da_cap?'Đã cấp tài khoản Claude':'Chưa cấp tài khoản Claude')}
+function qlTinh(q,now){
+  return!q.bat?['off','Quản lý đang tắt trong cấu hình.']:!q.claude?['loi','Chưa tìm thấy Claude Code trên máy chủ nên quản lý chưa trực được.']
+    :!q.nhip||now-q.nhip>200?['loi','Quản lý không trực hơn ba phút. Thử khởi động lại máy chủ.']
+    :q.tu_quyet?['ready','Đang trực và tự quyết hết theo điều lệ, không chờ ai duyệt. Việc không chắc thì chọn cách an toàn.']:['ready','Đang trực, mỗi phút xem một lần có việc gì cần quyết.']}
+function qlVe(s){
+  const q=s.quan_ly||{},now=s.now||Date.now()/1000,[tt,cau]=qlTinh(q,now),hn=q.hom_nay||[0,0],ag=t=>t?HM.truoc(t,now):'chưa rõ lúc nào';
+  let h='<header class="m-dau"><h3>Quản lý</h3>'+HM.ui.chip({ten:tt==='ready'?'Đang trực':tt==='off'?'Đang tắt':'Không trực',tt,icon:'nguoi'})+'<p>'+qlE(cau)+'</p></header>'
+    +'<div class="m-so">'+HM.ui.so('Tự quyết hôm nay',String(hn[0]||0),'','viec')+HM.ui.so(q.tu_quyet?'Để nguyên hôm nay':'Chuyển lên hôm nay',String(hn[1]||0),'','chuong')
+    +HM.ui.so('Đang chờ người điều hành',String(q.cho_chu||0),'','tim')+HM.ui.so('Tiền lệ đã quyết',String(q.tien_le||0),q.lan_cuoi?'quyết gần nhất '+ag(q.lan_cuoi):'chưa quyết việc nào','sach')+'</div>';
+  const goDuoc=d=>!d.hoan&&((d.ma||'').indexOf('khd:')===0&&d.quyet==='duyet'||(d.ma||'').indexOf('khs:')===0&&d.quyet==='dat');
+  const qd=(q.qd||[]).slice(0,8).map(d=>'<li class="'+(d.hoan?'tat':'')+'"><b><i class="dna-cham '+(d.hoan?'':d.quyet==='hoi-chu'?'cho':'ok')+'" aria-hidden="true"></i>'
+    +qlE(d.hoan?'Đã gỡ: '+d.nghia:d.quyet==='hoi-chu'?(q.tu_quyet?'Để nguyên':'Chuyển lên người điều hành'):'Đã quyết: '+d.nghia)+'</b>'+qlE(HM.ngan(d.viec,150))
+    +'<small>'+qlE((d.ly_do||'không ghi lý do')+' · '+ag(d.luc))+'</small>'+(goDuoc(d)?'<div class="m-nut">'+HM.ui.nut('Gỡ quyết định này',{khoa:'ql-go-'+d.luc,du:{go:d.luc}})+'</div>':'')+'</li>').join('');
+  const so=[q.so_tay?'Sổ tay: '+q.so_tay:'',q.dieu_le?'Điều lệ: '+q.dieu_le:'Chưa có điều lệ; quản lý sẽ tạo bản mẫu ở lần quyết đầu.'].filter(Boolean);
+  const trai=HM.ui.the({tieu:'Quyết định gần đây',phai:(q.qd||[]).length?String((q.qd||[]).length):'',
+      noi:qd?'<ul class="m-ds">'+qd+'</ul>':HM.ui.rong('Chưa có quyết định nào. Khi có phiếu xin tài liệu cần duyệt, kế hoạch chờ duyệt hay bước việc bị trả lại, quyết định hiện ở đây.')})
+    +HM.ui.the({tieu:'Điều lệ và sổ tay',noi:'<div class="m-dong">'+so.map(x=>'<span>'+qlE(x)+'</span>').join('')+'</div>'});
+  /* tài khoản Bàn Việc: mọi bàn trừ bàn của đội máy chủ */
+  const dm=(s.doi_may||{}).nguoi,ds=(s.staff||[]).filter(u=>u.name!==dm),co=ds.filter(u=>(u.tai_khoan||{}).co).length;
+  const tk=ds.map(u=>{const t=u.tai_khoan||{},g=u.gmail||{},kt=t.co?(t.quyen||[]).indexOf('ke-toan')>=0:QL_LOAI[u.name]==='kt',may=(u.devices||[]).map(d=>d.name).filter(Boolean).join(', '),n=u.name;
+    return'<li class="'+(t.co&&!t.khoa?'':'tat')+'" data-ban="'+qlE(n)+'"><b><i class="dna-cham '+(t.co&&!t.khoa?'ok':t.co?'loi':'')+'" aria-hidden="true"></i>Bàn '+qlE(n)+'<small>'+qlE(may?'máy '+may:'chưa ghép máy nào')+'</small></b>'
+      +'<span>'+qlE(!t.co?'Chưa có tài khoản: Bàn Việc trên máy này chưa vào được.':t.khoa?'Tài khoản đang khoá.'+(t.ten?' Người dùng: '+t.ten+'.':''):t.tam?'Đã cấp mật khẩu tạm '+ag(t.luc)+'. Người dùng chưa đặt tên và mật khẩu mới.':'Người dùng: '+(t.ten||'chưa ghi tên')+'. Đã đặt mật khẩu riêng '+ag(t.doi_luc)+'.')
+      +qlE(t.co?(kt?' Tài khoản kế toán: Bàn Việc mở ra màn hình bỏ sổ sách.':' Tài khoản văn phòng.'):'')+'</span>'
+      +'<small>'+qlE(g.tt==='co'?'Họ và tên trên bảng: '+g.ho_ten+' · Gmail chuẩn: '+g.gmail:g.tt==='khong-chuan'?'Họ và tên trên bảng không tạo được Gmail chuẩn.':g.tt==='thieu-ho-ten'?'Bảng nhân sự chưa có họ và tên cho bàn này.':'Máy chủ chưa đọc thư mục Drive của bàn này nên chưa tính được Gmail chuẩn.')+'</small>'
+      +'<small>'+qlClaude(u.claude)+'</small>'
+      +(QL_TAM[n]?'<div class="m-tam" role="status"><span>Mật khẩu tạm của bàn '+qlE(n)+'. Hiện tới khi bấm Đã đưa xong, tải lại trang là mất: đưa tận tay người dùng bàn này, lần đầu mở Bàn Việc họ phải đặt tên và mật khẩu mới.</span><code>'+qlE(QL_TAM[n])+'</code><div class="m-nut">'
+        +HM.ui.nut('Chép',{khoa:'tk-chep-'+n,du:{'tk-chep':n}})+HM.ui.nut('Đã đưa xong',{khoa:'tk-an-'+n,du:{'tk-an':n}})+'</div></div>':'')
+      +'<fieldset><legend>Loại tài khoản</legend><label><input type="radio" name="tk-loai-'+qlE(n)+'" value="vp" data-khoa="tk-vp-'+qlE(n)+'" data-tk-loai="'+qlE(n)+'"'+(kt?'':' checked')+'> Văn phòng</label>'
+      +'<label><input type="radio" name="tk-loai-'+qlE(n)+'" value="kt" data-khoa="tk-kt-'+qlE(n)+'" data-tk-loai="'+qlE(n)+'"'+(kt?' checked':'')+'> Kế toán</label></fieldset>'
+      +'<div class="m-nut">'+HM.ui.nut(t.co?'Cấp lại mật khẩu tạm':'Cấp mật khẩu tạm',{khoa:'tk-cap-'+n,du:{'tk-cap':n},icon:'khoa'})
+      +(t.co?HM.ui.nut(t.khoa?'Mở khoá':'Khoá',{khoa:'tk-khoa-'+n,du:{'tk-khoa':n},loai:t.khoa?'':'nguy'}):'')
+      +((u.claude||{}).da_cap?HM.ui.nut('Bỏ đánh dấu đã cấp Claude',{khoa:'tk-cl-'+n,du:{'tk-claude':n,cap:'0'}}):HM.ui.nut('Đánh dấu đã cấp Claude',{khoa:'tk-cl-'+n,du:{'tk-claude':n,cap:'1'},icon:'claude'}))+'</div>'
+      +((u.claude||{}).da_cap?'':'<small>Chỉ đánh dấu khi người ở bàn này đã có tài khoản Claude. Sau đó họ phải đăng nhập Claude mới dùng được Bàn Việc.</small>')+'</li>'}).join('');
+  const kn=s.kinh_nghiem||{},kd=kn.ds||[];
+  const knH=kd.map(x=>'<li><b>Bàn '+qlE(x.ban)+(x.vai?' · vai '+qlE(x.vai):'')+'</b><span>Việc “'+qlE(HM.ngan(x.viec||'',80))+'”: '+qlE(x.chu)+'</span>'
+    +'<small>'+qlE((x.nguon==='chu'?'Người điều hành góp ý':x.nguon==='xem-lai'?'Quản lý tự rút khi xem lại việc':'Quản lý góp ý')+' '+ag(x.luc)+(x.dat?', làm lại thì đạt':'')+'. '+(x.dung?'Đã dặn lại '+x.dung+' lần.':'Chưa dặn lại lần nào.'))+'</small>'
+    +'<div class="m-nut">'+HM.ui.nut('Bỏ',{khoa:'kn-'+x.id,du:{kn:x.id},loai:'nguy'})+'</div></li>').join('');
+  const phai=HM.ui.the({tieu:'Tài khoản Bàn Việc',phai:ds.length?co+'/'+ds.length+' bàn đã có':'',noi:tk?'<ul class="m-ds">'+tk+'</ul>':HM.ui.rong('Chưa có bàn nhân viên nào trong kho.')})
+    +HM.ui.the({tieu:'Sổ kinh nghiệm',phai:kd.length?String(kd.length):'',noi:knH?'<ul class="m-ds">'+knH+'</ul>':HM.ui.rong(kn.bat===false?'Sổ kinh nghiệm đang tắt trong cấu hình.'
+      :'Chưa có kinh nghiệm nào. Mỗi ngày, lúc máy một bàn mở lên, quản lý xem lại việc bàn đó đã làm xong và ghi điều đáng nhớ ở đây; kết quả bị trả lại kèm góp ý cũng vào đây.')});
+  return h+'<div class="m-hai"><div class="m-cot">'+trai+'</div><div class="m-cot">'+phai+'</div></div>';
+}
+HM.dangKy({ten:'quan-ly',nhan:'Quản lý',nhom:'Điều hành',tu:'quan ly quyet dinh dieu le tai khoan ban viec mat khau tam kinh nghiem claude',
+  mount(goc,api){
+    const ac=this.ac=new AbortController();
+    goc.innerHTML='<div class="m-c m-quan-ly"><p class="m-bao" role="status" aria-live="polite" data-bao></p><div data-ve></div></div>';
+    const ve=()=>{const s=api.trang();if(s&&!ac.signal.aborted)HM.dat(goc.querySelector('[data-ve]'),qlVe(s))},
+      bao=(j)=>{const p=goc.querySelector('[data-bao]');if(!p||ac.signal.aborted)return;p.textContent=j.error||j.msg||'Đã gửi.';p.className='m-bao '+(j.error?'loi':'ok')},
+      gui=async(body,b)=>{if(b)b.disabled=true;const j=await api.lam(body);if(b)b.disabled=false;bao(j);return j};
+    goc.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset,s=api.trang()||{};
+      if(d.go)return gui({do:'ql_undo',luc:+d.go},b);
+      if(d.kn)return gui({do:'kn_xoa',id:d.kn},b);
+      if(d.tkChep){try{await navigator.clipboard.writeText(QL_TAM[d.tkChep]||'');bao({msg:'Đã chép mật khẩu tạm.'})}catch(x){bao({error:'Không chép được, bôi đen rồi chép tay.'})}return}
+      if(d.tkAn){delete QL_TAM[d.tkAn];return ve()}
+      if(d.tkCap){const u=(s.staff||[]).find(x=>x.name===d.tkCap),li=b.closest('li'),kt=!!(li&&li.querySelector('[data-tk-loai][value=kt]:checked'));
+        /* bàn đã có tài khoản: cấp lại làm mật khẩu đang dùng hết hiệu lực, nên phải bấm hai lần trong 6 giây */
+        if(u&&(u.tai_khoan||{}).co&&!(QL_LAI.ten===d.tkCap&&Date.now()-QL_LAI.luc<6000)){QL_LAI.ten=d.tkCap;QL_LAI.luc=Date.now();
+          return bao({msg:'Bấm lần nữa để cấp lại. Mật khẩu bàn '+d.tkCap+' đang dùng sẽ hết hiệu lực, người dùng phải đặt lại.'})}
+        QL_LAI.ten='';const j=await gui({do:'tk_cap',staff:d.tkCap,ke_toan:kt},b);if(j.mat_khau_tam){QL_TAM[d.tkCap]=j.mat_khau_tam;ve()}return}
+      if(d.tkKhoa)return gui({do:'tk_khoa',staff:d.tkKhoa},b);
+      if(d.tkClaude)return gui({do:'claude_cap',ban:d.tkClaude,cap:d.cap==='1'},b)},{signal:ac.signal});
+    /* đổi loại tài khoản: bàn chưa có tài khoản thì loại đi cùng lúc cấp mật khẩu */
+    goc.addEventListener('change',e=>{const c=e.target;if(!c.dataset||!c.dataset.tkLoai)return;const u=((api.trang()||{}).staff||[]).find(x=>x.name===c.dataset.tkLoai);
+      if(!u||!(u.tai_khoan||{}).co){QL_LOAI[c.dataset.tkLoai]=c.value;return ve()}
+      gui({do:'tk_quyen',staff:c.dataset.tkLoai,ke_toan:c.value==='kt'}).then(()=>{if(ac.signal.aborted)return;goc.querySelector('[data-ve]').__h=null;ve()})},{signal:ac.signal});   /* lỗi thì vẽ lại theo trạng thái thật */
+    this.bo=api.nghe(ve);
+  },
+  unmount(){this.bo&&this.bo();this.ac&&this.ac.abort()},
+  lenh(s,api,dh){const n=((s.quan_ly||{}).qd||[]).length;return n?[{nhan:'Xem quyết định của quản lý',phu:n+' quyết định gần đây',chay:()=>dh.mo('quan-ly')}]:[]}
+});
 }
 {
 /* ================= App Host mới (B38-3A): màn Tài liệu (kho tài liệu và sổ ai lấy tài liệu nào) =================
