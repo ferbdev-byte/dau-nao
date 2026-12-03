@@ -84,11 +84,11 @@ class SuKienTram(unittest.TestCase):
     def test_giao_viec_len_luong_khong_kem_noi_dung(self):
         dau = skt.tu_dau(None)
         os.makedirs(os.path.join(KHO, 'Nhan-vien', 'An'), exist_ok=True)
-        mc.tro_ly.giao_viec('An', 'Đối chiếu hợp đồng số 77 với khách Lâm', datetime.datetime.now())
+        mc.tro_ly.giao_viec('An', 'Đối chiếu hợp đồng HĐ-77 với khách Lâm', datetime.datetime.now())
         moi = [e for _, e in skt.sau(dau)]
         self.assertEqual([(e['loai'], e['ban'], e['viec']) for e in moi], [('host-gui', 'An', 'giao-viec')])
         chu = json.dumps(moi, ensure_ascii=False)
-        self.assertNotIn('77', chu)
+        self.assertNotIn('HĐ-77', chu)                     # không dò '77' trơn: dấu thời gian 'luc' có thể chứa nó
         self.assertNotIn('Lâm', chu)
 
 
