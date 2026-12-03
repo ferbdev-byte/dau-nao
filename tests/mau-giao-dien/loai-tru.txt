@@ -265,3 +265,6 @@ aside.ben nav	bộ chọn CSS trong mã (querySelector), không hiện ra	B24-1b
 =10px ui-monospace,Consolas,monospace	tên phông chữ, không hiện ra	B38-1b
 re:^hang [\w-]+( [\w-]+)*$	tên lớp CSS ghép trong chuỗi JS (BV.el), không hiện ra	B24-5
 px) translate(	giá trị CSS transform, không hiện ra	B24-5
+=hop dong	chữ đủ của tên tắt HD trong ô tìm (bảng so khớp), không hiện ra	B24-UX3
+=bao gia	chữ đủ của tên tắt BG trong ô tìm (bảng so khớp), không hiện ra	B24-UX3
+=phieu can	chữ đủ của tên tắt PC trong ô tìm (bảng so khớp), không hiện ra	B24-UX3

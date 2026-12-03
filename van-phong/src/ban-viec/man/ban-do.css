@@ -95,3 +95,5 @@ li.mo .bd-the{opacity:.7}
   .bd-ghi{display:none}
   .bd-duoi{grid-template-columns:minmax(0,1fr)}
 }
+/* băng báo sự cố đang hiện (kieu.css .su-co): bản đồ nhường đúng chỗ của băng, việc của bạn và nút Rút lại vẫn trong màn đầu ở 1366x690 */
+.giua:has(>.su-co:is([data-loai="mat"],[data-loai="chet"]):not([hidden])) .bd-san{height:clamp(280px,calc(100vh - var(--cao-dau) - 360px),680px)}
