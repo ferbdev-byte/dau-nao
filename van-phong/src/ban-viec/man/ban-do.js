@@ -297,7 +297,7 @@
       g.qx = C.x + Math.cos(a) * R + Math.sin(td * 0.00042 + i * 1.9) * 5 * troi;
       g.qy = C.y + Math.sin(a) * R * 0.9 + Math.cos(td * 0.00035 + i * 1.3) * 4 * troi;
     });
-    st.nhom.forEach(function (g) { if (g.loe === -1) g.loe = t; });
+    st.nhom.forEach(function (g) { if (g.loe === -1) g.loe = t; if (g.xung === -1) g.xung = t; });
     var f = st.nhom[st.focus];
     if (f && f.dong.length && !tinh()) {                               // dòng trong thẻ đang chọn sáng lần lượt, một giây một dòng
       var k = Math.floor(Math.max(0, t - tFocus) / DONG) % f.dong.length;
@@ -382,9 +382,19 @@
         cx.arc(px, py, 16 + el_ * 26, 0, PI2);
         cx.stroke();
       }
-      cx.globalAlpha = mo ? 0.5 : 1;                           // nút tròn viền màu nhấn, số mono; đang chọn thì tô đặc; thở rất nhẹ
+      if (g.xung > 0 && t - g.xung < 400) {                   // thao tác thật (gửi, lấy về, xong việc: số đổi): một tia sáng chạy từ tâm ra nút (B24-UX4)
+        var u2 = (t - g.xung) / 400, x0 = C.x + c * RM * 0.35, y0 = C.y + sn * RM * 0.3, dx = px - c * 17 - x0, dy = py - sn * 17 - y0;
+        cx.globalAlpha = 1;
+        cx.lineWidth = 2.5;
+        cx.strokeStyle = g.mau;
+        cx.beginPath();
+        cx.moveTo(x0 + dx * Math.max(0, u2 - 0.35), y0 + dy * Math.max(0, u2 - 0.35));
+        cx.lineTo(x0 + dx * u2, y0 + dy * u2);
+        cx.stroke();
+      }
+      cx.globalAlpha = mo ? 0.5 : 1;                           // nút tròn viền màu nhấn, số mono; đang chọn thì tô đặc và to ra (B24-UX4); thở rất nhẹ
       cx.beginPath();
-      cx.arc(px, py, 15 + (td ? 0.7 * Math.sin(td * 0.0017 + i * 1.1) : 0), 0, PI2);
+      cx.arc(px, py, (dang ? 18 : 15) + (td ? 0.7 * Math.sin(td * 0.0017 + i * 1.1) : 0), 0, PI2);
       cx.fillStyle = dang ? g.mau : M.nen;
       cx.fill();
       cx.lineWidth = 1.5;
@@ -628,6 +638,7 @@
     st.nhom = tat.map(function (g, i) {
       g.t0 = null;
       g.loe = cu[g.ma] != null && g.so > cu[g.ma] && !tinh() ? -1 : 0;   // số vừa tăng (việc, file mới): nút loé một lần
+      g.xung = cu[g.ma] != null && g.so !== cu[g.ma] && !tinh() ? -1 : 0;  // số đổi theo một thao tác thật: tia chạy từ tâm ra nút
       g.tia = Math.min(g.so, TRAN);
       g.hien = g.tu = cu[g.ma] == null || tinh() ? g.so : cu[g.ma];
       (i < TRAI ? trai : phai).appendChild(veThe(g));

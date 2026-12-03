@@ -113,6 +113,7 @@
       tlDs.push(dongViec('tro-ly', el('b', null, BV.tenTl ? BV.tenTl(t, tn.ten) : 'Trợ lý của bàn'),
         BV.tlDung && BV.tlDung(t) ? 'đã dừng' : !v ? 'Đang chờ việc' : /^[-\s]+$/.test(v) ? '(Việc chưa đặt tên)' : v, lien('Xem việc', 'tro-ly')));
       tlDs[tlDs.length - 1].classList.add('giup');
+      if (v && !(BV.tlDung && BV.tlDung(t))) tlDs[tlDs.length - 1].classList.add('dang-lam');   // chấm thở ở góc biểu tượng (B24-UX4, man/_dong.css)
     }
     if (x.ke[0]) {
       phuDem++;
