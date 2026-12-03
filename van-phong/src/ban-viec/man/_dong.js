@@ -2,16 +2,16 @@
    của nhân viên. Kiểu ở man/_dong.css. Chỉ thêm lớp, tấm phủ và hạt; không đổi bố cục, không đổi chữ của màn.
    - Tấm phủ, hạt, thẻ bay nằm riêng trong body (aria-hidden, không nhận chuột): danh sách của màn không có thêm dòng nào, chữ đọc được ngay.
    - Mỗi chuyển động ≤ 400 ms, không chặn thao tác. Tắt hiệu ứng (menu tài khoản, nhớ trên máy này) hay Windows xin bớt chuyển động thì
-     trang có data-giam: không chạy gì ở đây, chỉ còn đổi màu và thanh tiến độ. Máy yếu (bản đồ đã tự hạ bậc, hay không có 3D) thì bỏ hạt. */
+     trang có data-giam: không chạy gì ở đây, chỉ còn đổi màu và thanh tiến độ. Máy yếu (bản đồ đã tự hạ bậc, hay không có 3D) thì bỏ hạt, thẻ bay, bản sao. */
 (function () {
   'use strict';
   var BV = window.BV, el = BV.el, goc = document.documentElement;
-  var dong = function () { return goc.dataset.giam === undefined; };
-  var hat = function () {
-    if (!dong() || goc.dataset.khong3d !== undefined) return false;
+  var bat = function () { return goc.dataset.giam === undefined; };          // lựa chọn của người dùng (hay Windows)
+  var yeu = function () {                                                     // máy yếu: không có 3D, hay bản đồ đã tự hạ bậc
     var b = BV.banDo && BV.banDo.tt && BV.banDo.tt();
-    return !(b && b.cap > 0);
+    return goc.dataset.khong3d !== undefined || !!(b && b.cap > 0);
   };
+  var dong = function () { return bat() && !yeu(); };                         // máy yếu: chỉ còn màu và thanh tiến độ, không thẻ bay, hạt, bản sao
   var hien = function (e) { return !!(e && e.getClientRects().length && !e.closest('[hidden]')); };
   var phu = function (lop) {                       // tấm phủ riêng: không thuộc màn nào, bài đọc chữ của màn không thấy
     var d = el('div', lop);
@@ -24,20 +24,21 @@
     e.classList.remove(lop);
     void e.offsetWidth;
     e.classList.add(lop);
-    setTimeout(function () { e.classList.remove(lop); }, 450);
+    clearTimeout(e['go-' + lop]);                  // gọi lại giữa chừng: hẹn giờ cũ không gỡ lớp của lần mới
+    e['go-' + lop] = setTimeout(function () { e.classList.remove(lop); }, 450);
   };
 
   /* ---------- 7. bật / tắt hiệu ứng (menu tài khoản): nhớ 'tat' hay 'bat' trên máy này; chưa chọn thì theo Windows (ui.js datGiam) ---------- */
   BV.lam['hieu-ung'] = function () {
-    var bat = !dong();
-    try { localStorage.setItem('bv-hieu-ung', bat ? 'bat' : 'tat'); } catch (e) { /* không nhớ được thì chỉ đổi lần này */ }
-    if (BV.datGiam) BV.datGiam(bat ? 'bat' : 'tat');
+    var moi = bat() ? 'tat' : 'bat';
+    try { localStorage.setItem('bv-hieu-ung', moi); } catch (e) { /* không nhớ được thì chỉ đổi lần này */ }
+    if (BV.datGiam) BV.datGiam(moi);
   };
   function nutHu() {
     var b = document.querySelector('[data-lam="hieu-ung"]'), s = document.querySelector('[data-o="hu-chu"]');
     if (!b) return;
-    b.setAttribute('aria-pressed', String(dong()));
-    if (s) s.textContent = dong() ? 'Đang bật. Thấy rối mắt hay máy chậm thì bấm để tắt.' : 'Đang tắt: trang đứng yên, chỉ đổi màu. Bấm để bật lại.';
+    b.setAttribute('aria-pressed', String(bat()));
+    if (s) s.textContent = bat() ? 'Đang bật. Thấy rối mắt hay máy chậm thì bấm để tắt.' : 'Đang tắt: trang đứng yên, chỉ đổi màu. Bấm để bật lại.';
   }
   new MutationObserver(nutHu).observe(goc, { attributes: true, attributeFilter: ['data-giam'] });
 
@@ -53,12 +54,13 @@
     if (cv.width !== innerWidth || cv.height !== innerHeight) { cv.width = innerWidth; cv.height = innerHeight; }
     cx.clearRect(0, 0, cv.width, cv.height);
     if (o && con && keo.hat.length < 70) {
-      for (var k = 0; k < 2; k++) keo.hat.push({ x: keo.x + (Math.random() - 0.5) * 60, y: keo.y + (Math.random() - 0.5) * 60, t: 0 });
+      for (var k = 0; k < 2; k++) keo.hat.push({ x: keo.x + (Math.random() - 0.5) * 60, y: keo.y + (Math.random() - 0.5) * 60, b: Date.now() });
     }
     var r = o && o.getBoundingClientRect(), tx = r ? r.left + r.width / 2 : keo.x, ty = r ? r.top + r.height / 2 : keo.y;
     cx.fillStyle = getComputedStyle(goc).getPropertyValue('--dna-cho').trim() || '#e8a33d';
+    var bay_ = Date.now();
     keo.hat = keo.hat.filter(function (h) {
-      h.t += 0.045;
+      h.t = (bay_ - h.b) / 400;                    // tính theo giờ thật: máy chậm khung thì hạt vẫn sống 400 ms
       h.x += (tx - h.x) * 0.09;
       h.y += (ty - h.y) * 0.09;
       cx.globalAlpha = Math.max(0, Math.sin(Math.min(h.t, 1) * Math.PI)) * 0.9;
@@ -69,30 +71,32 @@
     else { cv.parentNode.remove(); keo.cv = null; }
   }
   function boKeo() { delete goc.dataset.keo; }
+  /* nghe ở window, sau trình nghe của gui.js / so-sach.js trên document: chỉ sáng khi màn đang mở thật nhận file (họ đã preventDefault).
+     _dong.js nạp trước gui.js nên trình nghe window của gui.js (chặn trình duyệt mở file) chạy sau trình này */
   ['dragenter', 'dragover'].forEach(function (k) {
-    document.addEventListener(k, function (e) {
-      if (!coFile(e)) return;
+    window.addEventListener(k, function (e) {
+      if (!coFile(e) || !e.defaultPrevented) return;
       goc.dataset.keo = '';
       keo.x = e.clientX; keo.y = e.clientY; keo.luc = Date.now();
       clearTimeout(keo.het);
       keo.het = setTimeout(boKeo, 400);           // dragleave không chắc tới (kéo ra ngoài cửa sổ): thôi sáng khi hết dragover
-      if (!hat()) return;
+      if (!dong()) return;
       if (!keo.cv) keo.cv = phu('dong-hat').appendChild(document.createElement('canvas'));
       if (!keo.raf) keo.raf = requestAnimationFrame(vongHat);
-    }, true);
+    });
   });
-  document.addEventListener('drop', function (e) {
+  window.addEventListener('drop', function (e) {
     boKeo();
-    if (!coFile(e) || !dong()) return;
+    if (!coFile(e) || !e.defaultPrevented || !dong()) return;
     var ten = [].slice.call(e.dataTransfer.files || [], 0, 5).map(function (f) { return f.name; }), x = e.clientX, y = e.clientY;
-    if (ten.length) setTimeout(function () { bay(ten, x, y); }, 60);   // chờ màn Gửi file mở (gui.js đổi màn ngay khi thả)
-  }, true);
+    if (ten.length) setTimeout(function () { bay(ten, x, y); }, 30);   // chờ màn Gửi file mở (gui.js đổi màn ngay khi thả)
+  });
   /* chọn file bằng hộp chọn (không kéo thả): thẻ bay từ ô thả */
   document.addEventListener('change', function (e) {
     var i = e.target;
     if (!dong() || !i.matches || !i.matches('input[type="file"]') || !i.files || !i.files.length) return;
     var r = (i.closest('label') || oTha() || document.body).getBoundingClientRect(), ten = [].slice.call(i.files, 0, 5).map(function (f) { return f.name; });
-    setTimeout(function () { bay(ten, r.left + r.width / 2, r.top + r.height / 2); }, 60);
+    setTimeout(function () { bay(ten, r.left + r.width / 2, r.top + r.height / 2); }, 30);
   }, true);
   function bay(ten, x, y) {
     var d = document.querySelector('[data-man="gui"] [data-o="gui-tien"]');
@@ -105,7 +109,7 @@
       if (!c.animate) return c.remove();
       var a = c.animate([{ transform: 'none', opacity: 1 },          // căn giữa bằng translate của CSS (.dong-the)
         { transform: 'translate(' + (r.left + 24 - x) + 'px,' + (r.top + 12 - y) + 'px)scale(.6)', opacity: 0 }],
-        { duration: 380, delay: i * 60, easing: 'cubic-bezier(.3,.7,.2,1)', fill: 'both' });
+        { duration: 280, delay: i * 20, easing: 'cubic-bezier(.3,.7,.2,1)', fill: 'both' });
       a.onfinish = a.oncancel = function () { c.remove(); };
     });
   }
@@ -130,6 +134,8 @@
       [].forEach.call(d.querySelectorAll('.dong'), function (r) {
         var b = r.querySelector('b'), k = b && b.textContent, nhan = r.textContent.indexOf('máy chủ đã nhận') >= 0;
         if (!k) return;
+        for (var n = 1; moi[k + '#' + n] !== undefined; n++);   // trùng tên (sửa rồi gửi lại): lần thứ n của tên đó
+        k = k + '#' + n;
         moi[k] = nhan;
         if (nhan && cu && cu[k] === false) go(r, 'vua-nhan');
       });
@@ -145,7 +151,8 @@
       var r0 = ds.getBoundingClientRect(), m = {};
       [].forEach.call(ds.querySelectorAll('li.viec:not(.rong)'), function (li) {
         var b = li.querySelector('b'), r = li.getBoundingClientRect();
-        if (b) m[b.textContent + '|' + li.className] = { li: li, x: r.left - r0.left, y: r.top - r0.top, w: r.width, h: r.height };
+        var lo = li.querySelector('.bieu[data-loai]');   // không lấy className: dòng trợ lý bật tắt dang-lam mà vẫn là dòng đó
+        if (b) m[b.textContent + '|' + (lo ? lo.getAttribute('data-loai') : '')] = { li: li, x: r.left - r0.left, y: r.top - r0.top, w: r.width, h: r.height };
       });
       return m;
     };
@@ -186,5 +193,11 @@
     if (n !== null) xong = n;
   };
 
-  document.addEventListener('DOMContentLoaded', function () { nutHu(); theoTien(); theoNhan(); theoCanLam(); });
+  /* 3. tìm: danh sách kết quả vừa mở thì hiện dần từng dòng; gõ tiếp (danh sách dựng lại mỗi phím) thì đứng yên, không nháy */
+  function theoTim() {
+    var ds = document.querySelector('.kq-tim');
+    if (ds) new MutationObserver(function () { if (!ds.hidden) go(ds, 'vua-mo'); }).observe(ds, { attributes: true, attributeFilter: ['hidden'] });
+  }
+
+  document.addEventListener('DOMContentLoaded', function () { nutHu(); theoTien(); theoNhan(); theoCanLam(); theoTim(); });
 })();

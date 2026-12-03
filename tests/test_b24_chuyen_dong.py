@@ -63,3 +63,22 @@ class B24ChuyenDong(unittest.TestCase):
         t.tinh("location.hash='#man=hom-nay'")
         cho(t, 300)
         kiem(t.tinh("!!document.querySelector('[data-o=\"ds-viec\"] li.viec.giup.dang-lam')"), 'trợ lý đang làm mà dòng của trợ lý không có chấm thở')
+
+    def test_keo_file_chi_sang_o_man_nhan_file(self):
+        t = self.mo('thuong', sua=BD.SUA + BD.VAN_PHONG)
+        keo = """(function(){var d=new DataTransfer();d.items.add(new File(['x'],'a.pdf',{type:'application/pdf'}));
+          document.body.dispatchEvent(new DragEvent('dragover',{bubbles:true,cancelable:true,dataTransfer:d}));
+          var c=document.documentElement.hasAttribute('data-keo');delete document.documentElement.dataset.keo;return c})()"""
+        for man, nhan in (('hom-nay', True), ('gui', True), ('kho', False)):
+            t.tinh("location.hash='#man=%s'" % man)
+            cho(t, 300)
+            kiem(t.tinh(keo) == nhan, 'kéo file ở màn %s: ô thả %s sáng' % (man, 'phải' if nhan else 'không được'))
+
+    def test_tro_ly_bat_tat_dang_lam_khong_loe_xong(self):
+        t = self.mo('thuong', sua=BD.SUA + BD.VAN_PHONG + ";t.song=true;t.tac_nhan=[{ten:'claude-1',viec:'Viết biên bản kho'}]")
+        t.tinh("location.hash='#man=hom-nay'")
+        cho(t, 600)    # bản sao của lượt dựng đầu (dữ liệu mẫu thay dữ liệu thật) tự dọn trước
+        kq = t.tinh("""(function(){var li=document.querySelector('[data-o="ds-viec"] li.viec.giup');if(!li||document.querySelector('.dong-roi'))return null;
+          var m=li.cloneNode(true);m.classList.remove('dang-lam');li.replaceWith(m);
+          return new Promise(function(r){setTimeout(function(){r(!!document.querySelector('.dong-roi'))},30)})})()""")
+        kiem(kq is False, 'dòng trợ lý chỉ đổi lớp dang-lam mà bị coi là vừa xong (bản sao loé): %r' % kq)
