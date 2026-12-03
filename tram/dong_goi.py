@@ -10,20 +10,20 @@ import sys
 GOC = os.path.dirname(os.path.abspath(__file__))
 RA = os.path.join(GOC, '..', 'app', 'build')
 TAM = os.path.join(RA, 'tram-dung')
-VP = os.path.abspath(os.path.join(GOC, '..', 'van-phong'))   # trang văn phòng 3D đi cùng BanViec.exe
+VP = os.path.abspath(os.path.join(GOC, '..', 'van-phong'))   # trang Bàn Việc (ban-viec.html), thư viện 3D và biểu tượng đi cùng BanViec.exe
+ICO = os.path.join(VP, 'vendor', 'ban-viec.ico')             # biểu tượng (B24, FR-042), dựng bằng cong-cu/bieu-tuong.py
 
 # python tram\dong_goi.py --tep-cai <thư mục hàng>: dựng app\build\Cai-Ban-Viec.exe, mọi tệp trong thư mục hàng vào goi/ của exe.
 # Thoát ngay sau lệnh dựng: chế độ này không bao giờ đặt gì vào thư mục Chung. --noupx: hai exe trong hàng phải giữ nguyên byte để đọc lại khớp.
 if '--tep-cai' in sys.argv:
     hang = os.path.abspath(sys.argv[sys.argv.index('--tep-cai') + 1])
-    sys.exit(subprocess.call([sys.executable, '-m', 'PyInstaller', '--onefile', '--windowed', '--clean', '--noconfirm', '--noupx', '--name', 'Cai-Ban-Viec',
+    sys.exit(subprocess.call([sys.executable, '-m', 'PyInstaller', '--onefile', '--windowed', '--clean', '--noconfirm', '--noupx', '--name', 'Cai-Ban-Viec', '--icon', ICO,
                               '--add-data', hang + os.pathsep + 'goi', '--distpath', RA, '--workpath', os.path.join(RA, 'tep-cai-dung'),
                               '--specpath', os.path.join(RA, 'tep-cai-dung'), '--paths', GOC, os.path.join(GOC, 'cai_mot_tep.py')]))
-ma = subprocess.call([sys.executable, '-m', 'PyInstaller', '--onefile', '--windowed', '--clean', '--noconfirm', '--name', 'BanViec',
-                          '--add-data', os.path.join(VP, 'index.html') + os.pathsep + 'web', '--add-data', os.path.join(VP, 'ban-viec.html') + os.pathsep + 'web',     # ban-viec.html: trang bản 60
+ma = subprocess.call([sys.executable, '-m', 'PyInstaller', '--onefile', '--windowed', '--clean', '--noconfirm', '--name', 'BanViec', '--icon', ICO,
+                          '--add-data', os.path.join(VP, 'ban-viec.html') + os.pathsep + 'web',     # trang Bàn Việc, giao diện duy nhất (B24)
                           '--add-data', os.path.join(VP, 'vendor', 'three.min.js') + os.pathsep + 'web/vendor',
-                          '--add-data', os.path.join(VP, 'vendor', 'OrbitControls.js') + os.pathsep + 'web/vendor', '--add-data', os.path.join(VP, 'vendor', 'gsap.min.js') + os.pathsep + 'web/vendor',
-                          '--add-data', os.path.join(VP, 'vendor', 'lenis.min.js') + os.pathsep + 'web/vendor',
+                          '--add-data', os.path.join(VP, 'vendor', 'OrbitControls.js') + os.pathsep + 'web/vendor',
                           '--add-data', os.path.join(VP, 'vendor', 'an-giang.json') + os.pathsep + 'web/vendor',   # danh sách và bản đồ 105 xã An Giang
                           '--distpath', RA, '--workpath', TAM, '--specpath', TAM, '--paths', GOC, os.path.join(GOC, 'khoi_dong.py')])
 
