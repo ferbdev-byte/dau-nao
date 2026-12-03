@@ -2047,7 +2047,7 @@ button.nguoi{border:0;background:transparent;border-radius:var(--bo);min-height:
   var nhe = (navigator.hardwareConcurrency || 4) <= 2, HAT = nhe ? 60 : 260, HAT_HA = 60;
   var st = { nhom: [], chay: false, ha: false, giam: false, xin: 0, khung: 0, focus: -1, zoom: 0, loi: '' };
   var M = null, quang = null, hat = [], khoa = '', nkCu = null;
-  var tamHop = null, hep = false, W = 0, H = 0, dpr = 1, C = { x: 0, y: 0 }, R = 60, id = 0, thay = !window.IntersectionObserver, du = thay, soO = [], soCu = {};
+  var nhanHop = [], hep = false, W = 0, H = 0, dpr = 1, C = { x: 0, y: 0 }, R = 60, id = 0, thay = !window.IntersectionObserver, du = thay, soO = [], soCu = {};
   var re = false, tDoi = null, tFocus = 0, tCuoi = 0, dongSang = -1, zTu = 0, zDen = 0, zT0 = null, zNhom = -1, fps = { t0: 0, n: 0, truoc: 0, bat: 0 }, tHoi = 0;
   var mq = window.matchMedia ? matchMedia('(prefers-reduced-motion: reduce)') : null;
   var laGiam = function () { return document.documentElement.hasAttribute('data-giam') || !!(mq && mq.matches); };
@@ -2208,7 +2208,7 @@ button.nguoi{border:0;background:transparent;border-radius:var(--bo);min-height:
     M = { nen: v('--dna-nen', '#0b0b0e'), chu: v('--dna-chu', '#f3f2ef'), chu2: v('--dna-chu2', '#b4b3b8'), mono: v('--dna-mono', 'monospace'),
       am: [v('--dna-p2', '#ff9f43'), v('--dna-cho', '#f5b942'), v('--dna-p5', '#facc15'), v('--dna-p1', '#ff5a4e')] };
     M.hat = [M.chu, M.chu2, M.am[0], M.am[1]];                // đám mây: nửa trắng xám, nửa ấm như clip
-    st.nhom.forEach(function (g) { g.mau = getComputedStyle(g.li.querySelector('.bd-dau'), '::before').backgroundColor || M.chu; g.w = 0; });
+    st.nhom.forEach(function (g) { g.mau = getComputedStyle(g.li.querySelector('.bd-dau'), '::before').backgroundColor || M.chu; g.w = 0; g.khe = null; });
   }
 
   /* hình học theo cỡ khối: tâm giữa hai cột thẻ, sáu nút trên vòng, điểm neo ở mép thẻ */
@@ -2248,6 +2248,14 @@ button.nguoi{border:0;background:transparent;border-radius:var(--bo);min-height:
       g.qx = g.px; g.qy = g.py; g.qa = g0;
     });
     quang = null;
+  }
+
+  function catNhan(chu, khe) {                                // bớt chữ cuối, thêm dấu ba chấm tới khi vừa khe (tên đủ vẫn ở thẻ cạnh đó)
+    for (var k = chu.length - 1; k > 1; k--) {
+      var c = chu.slice(0, k).trim() + '…', w = cx.measureText(c).width;
+      if (w <= khe) return [c, w];
+    }
+    return [chu.charAt(0) + '…', cx.measureText(chu.charAt(0) + '…').width];
   }
 
   function viTri(i) {
@@ -2382,7 +2390,7 @@ button.nguoi{border:0;background:transparent;border-radius:var(--bo);min-height:
     var tam = 'Trợ lý của bàn'.toUpperCase(), tw = cx.measureText(tam).width;
     // vòng nút hẹp hơn chữ: tên tâm xuống dưới vòng, không đè nút
     var ty = tw / 2 + 6 > R * (1 + 0.7 * z) - 17 ? C.y + R * 0.9 * (1 + 0.7 * z) + 26 : C.y;
-    tamHop = { x0: C.x - tw / 2 - 6, x1: C.x + tw / 2 + 6, y0: ty - 8, y1: ty + 12 };
+    nhanHop = [{ ten: tam, x0: C.x - tw / 2 - 6, x1: C.x + tw / 2 + 6, y0: ty - 8, y1: ty + 12 }];
     cx.globalAlpha = 0.85;
     cx.fillStyle = M.nen;
     cx.fillRect(C.x - tw / 2 - 6, ty - 8, tw + 12, 20);
@@ -2396,7 +2404,13 @@ button.nguoi{border:0;background:transparent;border-radius:var(--bo);min-height:
       st.nhom.forEach(function (g, i) {
         var p = viTri(i), ben = i < TRAI ? -1 : 1, dang = i === st.focus, mo = st.focus >= 0 && !dang, chu = g.ngan.toUpperCase();
         if (!g.w) g.w = cx.measureText(chu).width;
-        var y = Math.max(g.ct + 16, Math.min(g.cb - 6, p.y - 28)), x0 = g.mx - ben * 30, x1 = x0 - ben * g.w, ya = y - 3.5, dau = g.mx - ben * 3;
+        var y = Math.max(g.ct + 16, Math.min(g.cb - 6, p.y - 28)), x0 = g.mx - ben * 30, ya = y - 3.5, dau = g.mx - ben * 3, w = g.w;
+        var khe = ben * (x0 - C.x) - R * (1 + 0.7 * z) - 21;    // chỗ giữa cột thẻ và vòng nút: nhãn dài hơn thì cắt, không đè nút
+        if (w > khe) {
+          if (g.khe !== Math.round(khe)) { g.khe = Math.round(khe); g.cat = catNhan(chu, khe); }
+          chu = g.cat[0]; w = g.cat[1];
+        }
+        var x1 = x0 - ben * w;
         cx.globalAlpha = (1 - z) * (mo ? 0.3 : dang ? 0.6 : 0.35);  // đường mảnh từ nhãn về nút
         cx.strokeStyle = g.mau;
         cx.lineWidth = 1;
@@ -2418,7 +2432,8 @@ button.nguoi{border:0;background:transparent;border-radius:var(--bo);min-height:
         cx.fill();
         cx.globalAlpha = (1 - z) * 0.85;                       // nền sau chữ để tia không đè lên tên
         cx.fillStyle = M.nen;
-        cx.fillRect(Math.min(x0, x1) - 4, y - 13, g.w + 8, 17);
+        cx.fillRect(Math.min(x0, x1) - 4, y - 13, w + 8, 17);
+        nhanHop.push({ ten: chu, x0: Math.min(x0, x1) - 4, x1: Math.min(x0, x1) + w + 4, y0: y - 13, y1: y + 4 });
         // tên nhóm mờ vẫn đạt AA (5,6:1 trên nền nhãn)
         cx.globalAlpha = (1 - z) * (mo ? 0.75 : 1);
         cx.fillStyle = dang ? g.mau : M.chu2;
@@ -2597,9 +2612,9 @@ button.nguoi{border:0;background:transparent;border-radius:var(--bo);min-height:
       return { nhom: st.nhom.map(function (g, i) { var p = W ? viTri(i) : { x: 0, y: 0 }; return { ma: g.ma, ten: g.ten, so: g.so, tia: g.tia, x: Math.round(r.left + p.x), y: Math.round(r.top + p.y) }; }),
         chay: st.chay, ha: st.ha, giam: laGiam(), hat: hat.length, nhe: nhe, xin: st.xin, khung: st.khung, focus: st.focus, zoom: st.zoom, loi: st.loi };
     },
-    tamChu: function () {                                       // khung tên tâm theo toạ độ trang (bài kiểm tên tâm không đè nút)
-      var r = san.getBoundingClientRect(), h = tamHop || { x0: 0, x1: 0, y0: 0, y1: 0 };
-      return { x0: r.left + h.x0, x1: r.left + h.x1, y0: r.top + h.y0, y1: r.top + h.y1 };
+    nhanChu: function () {                                      // khung các nhãn chữ vẽ trên canvas theo toạ độ trang (bài kiểm nhãn không đè nút)
+      var r = san.getBoundingClientRect();
+      return nhanHop.map(function (h) { return { ten: h.ten, x0: r.left + h.x0, x1: r.left + h.x1, y0: r.top + h.y0, y1: r.top + h.y1 }; });
     },
     dung: dung,
     chay: chay,
