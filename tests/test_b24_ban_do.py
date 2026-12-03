@@ -442,6 +442,18 @@ class B24BanDoManChinh(unittest.TestCase):
         kiem('Viết biên bản kho XYZ' in m, 'bàn kế toán: Mở việc tới %s mà màn đó không có việc này' % h)
         self.assertEqual(t.loi, [], 'lỗi JavaScript')
 
+    def test_chip_viec_cung_nguon_can_lam(self):
+        """Review B24-DNA 2, PHẢI SỬA 4: chip cạnh lời chào đếm đúng các dòng của "Cần bạn làm" ngay dưới nó: danh sách có việc thì không được
+        nói "Không có gì cần xử lý"; danh sách trống thì mới nói vậy."""
+        CHIP = "[document.querySelector('[data-o=\"vien-viec\"]').textContent,document.querySelectorAll('[data-o=\"ds-viec\"]>li.viec:not(.rong)').length]"
+        t = self.mo('giam', sua=SUA)
+        c, n = t.tinh(CHIP)
+        kiem(n > 0 and c == '%d việc cần xử lý' % n, 'Cần bạn làm có %d dòng mà chip ghi %r' % (n, c))
+        dat(t, SUA + ";t.ho_so=Object.assign({},HO,{ho:[],nhac:[],ke:[]});t.viec={cho:{so:0,ds:[]},lam:{so:0,ds:[]},xong:{so:0,ds:[]}};t.tac_nhan=[];t.duyet=null")
+        c, n = t.tinh(CHIP)
+        kiem(n == 0 and c == 'Không có gì cần xử lý', 'Cần bạn làm trống (%d dòng) mà chip ghi %r' % (n, c))
+        self.assertEqual(t.loi, [], 'lỗi JavaScript')
+
     def test_tha_file_khap_hom_nay_la_gui(self):
         """Review B24-DNA 2, PHẢI SỬA 1: ở Hôm nay thả file vào nút "Gửi file" (ghi "hoặc kéo thả"), cột "Cần bạn làm" hay thanh trên cũng là gửi,
         như thả vào bản đồ; không chỗ nào để trình duyệt tự mở file."""
