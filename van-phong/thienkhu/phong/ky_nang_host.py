@@ -11,7 +11,7 @@ import os
 import time
 
 from . import Phong, THAP, VUA
-from .. import de_xuat as dx, kho_ky_nang as kkn
+from .. import de_xuat as dx, drive_nhac, kho_ky_nang as kkn
 
 TEN_DAT = 'quy-tac/cong-ty/dat-ten'                       # quy tắc đặt tên (nếu công ty soạn): đưa vào lời dặn phân loại
 MAU_HD = 'quy-tac/cong-ty/dieu-khoan-hop-dong'            # mẫu điều khoản hợp đồng (B40): chưa có thì không kiểm hợp đồng
@@ -36,7 +36,7 @@ class KyNang(Phong):
 
     # ---------- hỏi thăm ----------
     def dau(self):
-        return {'cho': [], 'so_cho': 0, 'kho': {}, 'moc': {}, 'luot': 0, 'tran': 0, 'ph_cho': 0, 'claude': False, 'mau_hd': False, 'tram': 0, 'checked': 0}
+        return {'cho': [], 'so_cho': 0, 'kho': {}, 'moc': {}, 'luot': 0, 'tran': 0, 'ph_cho': 0, 'claude': False, 'mau_hd': False, 'tram': 0, 'ten_chuan': [], 'checked': 0}
 
     def kiem(self, truoc, now):
         tt = kkn.tinh_trang(self.goc)
@@ -68,7 +68,8 @@ class KyNang(Phong):
                         'thoi_phat': sorted(k for k, v in tt.items() if v['tinh'] in ('moi', 'lech'))[:20]},
                 'moc': h['moc'], 'luot': dx.dem_luot(self._p(dx.LUOT), ngay), 'tran': self.tran(),
                 'ph_cho': sum(1 for x in ph if not x.get('gom')), 'claude': bool(self.co_claude()),
-                'mau_hd': tt.get(MAU_HD, {}).get('tinh') == 'dung', 'tram': len(hs), 'checked': now}
+                'mau_hd': tt.get(MAU_HD, {}).get('tinh') == 'dung', 'tram': len(hs),
+                'ten_chuan': kkn.doc_ten_chuan(self.goc)['loai'], 'checked': now}      # B52: bảng tên chuẩn đang phát cho các bàn
 
     # ---------- thẻ, điều cần để ý, báo cáo ----------
     def the(self, tt, now):
@@ -78,7 +79,9 @@ class KyNang(Phong):
                                     (' Thôi phát chờ duyệt lại: ' + ', '.join(k['thoi_phat'][:4])) if k.get('thoi_phat') else ''),
                                    'Trợ lý máy chủ hôm nay %d/%s lượt. %d phản hồi của các bàn chờ gom. %d trạm đã gửi hồ sơ.' % (
                                        tt.get('luot', 0), tt.get('tran') or 'không giới hạn', tt.get('ph_cho', 0), tt.get('tram', 0)),
-                                   '' if tt.get('mau_hd') else 'Chưa có mẫu điều khoản hợp đồng (%s): chưa kiểm hợp đồng.' % MAU_HD]).strip()
+                                   '' if tt.get('mau_hd') else 'Chưa có mẫu điều khoản hợp đồng (%s): chưa kiểm hợp đồng.' % MAU_HD,
+                                   'Bảng tên chuẩn %s đang phát cho các bàn: %s.' % (drive_nhac.TC_MAU, '; '.join(
+                                       '%s là %s (%s)' % (x['ma'], x['ten'], x['vi_du']) for x in tt['ten_chuan'])) if tt.get('ten_chuan') else '']).strip()
         if not tt.get('claude'):
             return {'st': 'wait', 'off': False, 'pill': 'Chưa có Claude', 'text': 'Máy chủ chưa chạy được Claude: chỉ phát kỹ năng, chưa đề xuất',
                     'detail': detail}
@@ -96,7 +99,9 @@ class KyNang(Phong):
         return ra
 
     def lenh(self, tt):
-        ra = [('chay', 'Chạy trợ lý ngay'), ('gan_vai', 'Gán vai cho bàn', 'Gõ tên bàn, dấu hai chấm, rồi các vai (ví dụ: Lan: ke-toan, kho). Để trống sau dấu hai chấm là bỏ gán.')]
+        ra = [('chay', 'Chạy trợ lý ngay'), ('gan_vai', 'Gán vai cho bàn', 'Gõ tên bàn, dấu hai chấm, rồi các vai (ví dụ: Lan: ke-toan, kho). Để trống sau dấu hai chấm là bỏ gán.'),
+              ('ten_chuan', 'Sửa bảng tên chuẩn', 'Gõ mã loại, dấu hai chấm, rồi tên đầy đủ (ví dụ: HD: Hợp đồng). Muốn ví dụ riêng thì thêm dấu hai chấm và tên file mẫu '
+               '(HD: Hợp đồng: HD_ThepTuanPhat_2026-11-05). Để trống sau dấu hai chấm là bỏ mã đó. Các bàn nhận bảng mới trong 15 phút.')]
         if tt.get('so_cho'):
             ra = [('duyet', 'Duyệt đề xuất', 'Gõ mã đề xuất cần duyệt (6 ký tự, có trên thẻ).'), ('bo', 'Bỏ đề xuất', 'Gõ mã đề xuất cần bỏ.')] + ra
         return ra
@@ -257,6 +262,8 @@ class KyNang(Phong):
             return self._quyet(lenh, gia_tri, now)
         if lenh == 'gan_vai':
             return self._gan_vai(gia_tri)
+        if lenh == 'ten_chuan':
+            return self._ten_chuan(gia_tri)
         viec = {'phan-loai': self._phan_loai, 'tom-tat': self._tom_tat, 'hoc': self._hoc, 'danh-gia': self._danh_gia}.get(lenh)
         if viec:
             return {'msg': 'Xong việc %s (%d mục).' % (lenh, viec(now) or 0)}
@@ -316,3 +323,14 @@ class KyNang(Phong):
         except OSError:
             return {'error': 'Máy chủ không ghi được sổ vai của bàn.'}
         return {'msg': ('Bàn %s giữ vai: %s.' % (ban, ', '.join(vai_ds))) if vai_ds else 'Đã bỏ gán vai cho bàn %s.' % ban, 'hoi_ngay': True}
+
+    def _ten_chuan(self, gia_tri):
+        """B52: thêm, sửa hay bỏ một mã loại của bảng tên chuẩn. Luật ở drive_nhac.ten_chuan_sua; bàn nhận bảng mới ở lượt hỏi kỹ năng kế."""
+        try:
+            ds, msg = drive_nhac.ten_chuan_sua(kkn.doc_ten_chuan(self.goc)['loai'], gia_tri)
+            kkn.ghi_ten_chuan(self.goc, ds)
+        except ValueError as e:
+            return {'error': str(e)}
+        except OSError:
+            return {'error': 'Máy chủ không ghi được bảng tên chuẩn.'}
+        return {'msg': msg, 'hoi_ngay': True}

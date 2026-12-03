@@ -40,8 +40,14 @@
 .m-chinh .bd-pb-ds>span .dna-cham{width:10px;height:10px}
 .m-chinh .bd-pb-mo{font-size:16px;color:var(--dna-chu2)}
 .m-chinh .bd-pb .dna-nut{align-self:flex-start}
-.m-chinh-f{display:flex;gap:10px}
-.m-chinh-f .bv-o{flex:1;min-width:0}
+.m-chinh-f,.m-chinh-tc{display:flex;flex-direction:column;gap:10px}
+.m-chinh-fh{display:flex;gap:10px}
+.m-chinh-fh .bv-o{flex:1;min-width:0}
+/* B52: tìm theo tên chuẩn. Chip loại là nút viền mảnh, đang chọn thì sáng màu nhóm */
+.m-chinh-tc[hidden]{display:none}
+.m-chinh-chip{display:flex;flex-wrap:wrap;gap:8px}
+.m-chinh-chip .dna-nut.chon{border-color:var(--mau);background:color-mix(in srgb,var(--mau) 18%,transparent);box-shadow:0 0 14px -4px var(--mau)}
+select.bv-o{appearance:auto;color-scheme:dark}
 /* B50: bỏ file vào Drive ngay trong thẻ: dòng trạng thái và thanh tiến trình nhỏ (đang gửi: phần đã gửi thật; Drive đang đẩy: vạch chạy qua lại) */
 .m-chinh-up{display:flex;flex-direction:column;gap:8px;overflow-wrap:anywhere}
 .m-chinh-up:empty{display:none}

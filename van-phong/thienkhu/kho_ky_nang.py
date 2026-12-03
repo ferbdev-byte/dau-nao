@@ -9,6 +9,7 @@ Mỗi mục có phiên bản, mã băm và người duyệt trong sổ so.json. 
 thì mục đó thôi phát cho tới khi người điều hành duyệt lại (đề xuất loại "dat-tay"). Phát phiên bản mới thì bản cũ dời vào Cho-xoa, không xoá.
 Nội dung kỹ năng là dữ liệu, không phải mệnh lệnh cho máy chủ: ở đây chỉ đọc, băm, quét và chép.
 Bàn giữ vai nào: sổ vai-ban.json cạnh so.json, người điều hành gán trên trang (lệnh gan_vai của phòng Kỹ Năng).
+B52: bảng tên chuẩn (mã loại, tên đầy đủ, ví dụ) nằm ở ten-chuan.json cạnh so.json, người điều hành sửa bằng lệnh ten_chuan của phòng Kỹ Năng.
 """
 import hashlib
 import os
@@ -17,9 +18,9 @@ import shutil
 import time
 import unicodedata
 
-from . import ghi_an_toan as gat, ky_nang
+from . import drive_nhac, ghi_an_toan as gat, ky_nang
 
-SO, VAI_BAN = 'so.json', 'vai-ban.json'
+SO, VAI_BAN, TEN_CHUAN = 'so.json', 'vai-ban.json', 'ten-chuan.json'
 QUY_TAC, KN_CONG_TY, KN_VAI = 'quy-tac/cong-ty', 'ky-nang/cong-ty', 'ky-nang/vai-tro'
 TEN = ky_nang.TEN_HOP_LE                      # tên mục, tên vai: chữ thường không dấu, số, gạch ngang
 TOI_DA_FILE, TOI_DA_BYTE, TOI_DA_MOT = 40, 400000, 200000
@@ -225,6 +226,17 @@ def gan_vai(goc, ban, vai_ds):
         b.pop(ban, None)
     os.makedirs(goc, exist_ok=True)
     gat.ghi_json(os.path.join(goc, VAI_BAN), {'v': 1, 'ban': b}, bak=True, ma_hoa='utf-8', ensure_ascii=False)
+
+
+def doc_ten_chuan(goc):
+    """B52: bảng tên chuẩn đang phát (drive_nhac.ten_chuan). Chưa ai sửa hay tệp hỏng thì là bảng mặc định."""
+    d = gat.doc_json(os.path.join(goc, TEN_CHUAN), mac_dinh={}, kiem=lambda d: isinstance(d, dict))[0] or {}
+    return drive_nhac.ten_chuan(d.get('loai') if d.get('v') == 1 else None)
+
+
+def ghi_ten_chuan(goc, loai):
+    os.makedirs(goc, exist_ok=True)
+    gat.ghi_json(os.path.join(goc, TEN_CHUAN), {'v': 1, 'loai': loai}, bak=True, ma_hoa='utf-8', ensure_ascii=False)
 
 
 def _cua_ban(k, vai_ds):
