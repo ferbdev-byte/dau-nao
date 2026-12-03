@@ -436,9 +436,11 @@ def test_W_346_duyet_tai_lieu(t):
 
 def test_W_350_tu_dang_ky(t):
     """Màn khoá của bàn tự đăng ký chưa có mật khẩu (khoa.tu_dat, B36): ẩn ô mật khẩu, nút Vào gửi /api/dang-nhap không mật khẩu."""
+    # giữ lời hỏi /api/state suốt ca (như W-328): lời hỏi thật rơi giữa lúc vẽ màn khoá giả và lúc bấm Vào là đè màn khoá
     t.tinh(r"""(function(){var s=JSON.parse(JSON.stringify(BV.ui.s));s.tram.khoa={can:true,co_tk:true,tu_dat:true,ten:''};
       window.__fk=window.fetch;window.__goi=[];window.fetch=function(u,o){if(String(u)==='/api/dang-nhap'){window.__goi.push({d:'/api/dang-nhap',b:JSON.parse(o.body)});
-        return Promise.resolve(new Response(JSON.stringify({loi:'thử'})))}return window.__fk.apply(window,arguments)};
+        return Promise.resolve(new Response(JSON.stringify({loi:'thử'})))}
+        if(String(u).split('?')[0]==='/api/state')return new Promise(function(){});return window.__fk.apply(window,arguments)};
       BV.ui.moc.forEach(function(f){f(s)})})()""")
     try:
         cho(t, 30)
