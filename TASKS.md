@@ -54,6 +54,7 @@ Mỗi dòng là một việc làm xong trong một lần ngồi. Làm xong thì 
 
 ## Tiếp theo (máy làm được)
 
+- [x] Sửa gấp: gói cập nhật `_hop-thu\cap-nhat\Tram.exe` bị `.stignore` B49 chặn; thêm vào danh sách trắng hai phía, Bàn Việc bản 88 (không phát 87). — Ai: máy
 - [x] B50: giao diện bỏ file vào Drive ngay trong Bàn Việc (nút Chọn file, kéo thả, tiến trình, vòng sáng khi xong). — Ai: máy
 - [ ] B49: phần máy của cổng `/api/up-drive` trong `tram/` theo hợp đồng ở `van-phong/src/ban-viec/README.md` (thân là nội dung file, tên ở `X-Ten`; trả `{ok, ma, ten, tt}` hay `{loi}`; kể `tram.up_drive` kèm `ma` trong `/api/state`). Chưa có thì nút Chọn file báo lỗi và chỉ nút Mở Drive. Xong thì thêm cách dùng vào `docs/DUNG-HANG-NGAY.md`. — Ai: máy
 
