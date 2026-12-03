@@ -45,7 +45,7 @@
 .bd-sao-o{position:relative;height:max(420px,min(calc(100vh - 100px - var(--bd-vao-h,120px)),820px));border-radius:var(--dna-r2)}
 .bd-sao-o.zoom{overflow:hidden}
 .bd-zoom{position:absolute;inset:0;transition:transform .7s cubic-bezier(.2,.7,.2,1)}
-#bd-hat,#bd-sao{position:absolute;inset:0;width:100%;height:100%;display:block}
+#bd-hat,#bd-sao,.bd-hat,.bd-sao{position:absolute;inset:0;width:100%;height:100%;display:block}      /* lớp: bản đồ thứ hai trên cùng trang (màn Kỹ năng của Bàn Việc) không lặp id */
 #bd-sao{overflow:visible;cursor:pointer}
 .bd-quang{fill:var(--mau);opacity:.15;pointer-events:none}      /* quầng màu nhóm: nút thở trong bdTho (ban-do.js) */
 .bd-tia{stroke:var(--mau);stroke-opacity:.28;stroke-width:1;stroke-dasharray:3 4}
@@ -103,3 +103,8 @@
   .bd-ten{display:none}.bd-duoi{grid-template-columns:1fr}}
 @media print{.bd-sao-o,.bd-mui{display:none}}
 .bd-mo-them{display:flex;flex-wrap:wrap;gap:8px;margin:var(--dna-k3) 0 0}
+/* trạm tương tác (B45): dòng chữ ngắn nổi lên cạnh nút rồi tự mờ; hạt và lóe sáng do bộ vẽ chung lo */
+.bd-su{position:absolute;z-index:3;transform:translate(-50%,-64px);padding:4px 10px;border:1px solid color-mix(in srgb,var(--mau) 60%,transparent);border-radius:999px;
+  background:color-mix(in srgb,var(--dna-nen) 86%,var(--mau));color:var(--dna-chu);font-size:13px;white-space:nowrap;pointer-events:none;box-shadow:0 0 14px -4px var(--mau);animation:bd-su 2.6s ease-out forwards}
+.bd-su::before{content:"←";margin-right:6px;color:var(--mau)}.bd-su.ra::before{content:"→"}
+@keyframes bd-su{0%{opacity:0;transform:translate(-50%,-52px)}12%,70%{opacity:1;transform:translate(-50%,-64px)}100%{opacity:0;transform:translate(-50%,-76px)}}

@@ -7,7 +7,7 @@
    Chuyển động: một vòng requestAnimationFrame (đám hạt, chữ mờ, soi lần lượt từng nhóm 5 giây, dòng trợ lý sáng lần lượt, số đếm lên);
    dừng khi trang ẩn hay có màn khác phủ lên, không chạy khi bớt chuyển động. Máy vẽ chậm thì hạ từng bậc (bdMuc), không tắt hẳn, 60 giây thử lại.
    Chỉ số thật từ /api/state; thiếu thì ghi chưa có. Bấm bất cứ khối nào là mở màn tương ứng (mã màn: host-moi/README.md). */
-const BD={goc:null,dh:null,bo:null,G:[],pos:[],N:0,ev:[],nk:0,chay:0,ve:0,dung:false,hat:[],chu:[],tieu:-1,luc:0,giu:-1,hang:-1,ds:[],zoom:-1,so:{},dem:[],
+const BD={goc:null,dh:null,bo:null,G:[],pos:[],N:0,ev:[],nk:0,chay:0,ve:0,dung:false,chu:[],tieu:-1,luc:0,giu:-1,hang:-1,ds:[],zoom:-1,so:{},dem:[],
   muc:/[?&]giam=1/.test(location.search)?0:(navigator.hardwareConcurrency||4)<=2?1:3,tran:/[?&]giam=1/.test(location.search)?0:3,batDau:0,tr:0,doTu:0,mau:[],doiLuc:0,fps:0,      /* muc: 3 đủ, 2 ít hạt, 1 ít tia, 0 không trôi; tran: bậc cao nhất được thử lại (?giam=1 giữ 0) */
   nut:[],tia:[],lech:[],loe:{},vh:0,tay:(()=>{try{return localStorage.getItem('hm-hieu-ung')!=='tat'}catch(e){return true}})()};      /* nút và tia đang thở, độ lệch trôi, lúc lóe sáng theo nút.
   tay (B38-6, người điều hành chọn): trang điều hành chạy trên máy chủ, máy mạnh, nên mặc định chạy hiệu ứng dù Windows bớt chuyển động; chip Hiệu ứng
@@ -16,7 +16,6 @@ const BD_W=660,BD_H=600,BD_CX=330,BD_CY=300,BD_R=196;
 const bdLop=st=>st==='ready'?'ok':st==='loi'?'loi':st==='wait'?'cho':'tat';
 const bdTenBan=(s,n)=>s.doi_may&&s.doi_may.nguoi&&n===s.doi_may.nguoi?'Trợ lý máy chủ':n;     /* thư mục của đội trợ lý máy chủ là tên kỹ thuật */
 const bdBan=u=>(u.may_nay&&u.may_nay.van_de||[]).length?'loi':(u.agents||[]).some(a=>a.active)?'ready':'off';
-const bdNgau=(i,j)=>{const x=Math.sin(i*78.233+j*12.9898)*43758.5453;return x-Math.floor(x)};      /* số giả ngẫu nhiên cố định theo chỉ số: chùm tia không nhảy giữa các lần vẽ */
 /* nhóm trợ lý theo vai (vai do công ty soạn), trợ lý chưa có vai vào nhóm chung; mỗi nhóm kèm bàn, việc 7 ngày qua, kỹ năng */
 function bdNhom(s){
   const ds=(s.vai||[]).map(v=>({ma:v.name,ten:v.ten||String(v.name).replace(/-/g,' '),mo_ta:v.desc||'',ky:v.skills||[],tl:[],ban:[],viec:[]})),theo=Object.create(null),now=s.now||Date.now()/1000;
@@ -39,12 +38,7 @@ function bdSao(s,G){
   o+='<circle cx="'+BD_CX+'" cy="'+BD_CY+'" r="70" fill="url(#bd-tam)"/>';
   nut.forEach((g,i)=>{const a=-Math.PI/2+i*2*Math.PI/N,x=BD_CX+BD_R*Math.cos(a),y=BD_CY+BD_R*Math.sin(a),mau=g.kb?'var(--dna-chu2)':HM.mau(i);BD.pos.push([x,y]);
     const tia=g.tia||g.tl.map(t=>({k:'tl',tt:t.tt,ten:t.ban+' · '+t.ten})).concat(g.ban.map(b=>({k:'ban',ten:'Bàn '+bdTenBan(s,b)})),g.viec.map(t=>({k:'viec',ten:String(t.title||'')})),g.ky.map(k=>({k:'ky',ten:k})),g.tl.length?(s.skills||[]).filter(x=>g.ky.indexOf(x.name)<0).map(x=>({k:'chung',ten:'Kỹ năng chung: '+x.name})):[]);      /* kỹ năng chung: mọi trợ lý của nhóm dùng được */
-    const n=Math.min(30,tia.length),sp=n>1?Math.min(.5,4.4/n):0;
-    o+='<g class="bd-nut'+(g.tl.some(t=>t.viec)?' dong':'')+'" data-i="'+i+'" style="--mau:'+mau+'"><line class="bd-tia" x1="'+BD_CX+'" y1="'+BD_CY+'" x2="'+f(x)+'" y2="'+f(y)+'"/>'
-      +'<g class="bd-chum">';
-    for(let j=0;j<n;j++){const t=tia[j],b=a+(j-(n-1)/2)*sp,d=48+56*bdNgau(i,j),px=x+d*Math.cos(b),py=y+d*Math.sin(b);
-      o+='<g class="bd-ra"><line class="bd-soi" x1="'+f(x)+'" y1="'+f(y)+'" x2="'+f(px)+'" y2="'+f(py)+'"/><circle class="bd-diem '+(t.k==='tl'?bdLop(t.tt):t.k)+'" cx="'+f(px)+'" cy="'+f(py)+'" r="'+(t.k==='tl'?3.4:t.k==='ky'?2.2:2.6)+'"><title>'+HM.esc(t.ten)+'</title></circle></g>'}
-    o+='</g><circle class="bd-quang" cx="'+f(x)+'" cy="'+f(y)+'" r="30"/><circle class="bd-vong" cx="'+f(x)+'" cy="'+f(y)+'" r="18"/><text class="bd-so-nut" x="'+f(x)+'" y="'+f(y+4)+'">'+(g.kb?'KB':HM.p2(i+1))+'</text></g>'});
+    o+=HM.cd.svgNut({i,a,x,y,cx:BD_CX,cy:BD_CY,mau,dong:g.tl.some(t=>t.viec),chu:g.kb?'KB':HM.p2(i+1),tia:tia.map(t=>({lop:t.k==='tl'?bdLop(t.tt):t.k,r:t.k==='tl'?3.4:t.k==='ky'?2.2:2.6,ten:t.ten}))})});
   (s.staff||[]).forEach((u,i,A)=>{const a=i*2*Math.PI/Math.max(1,A.length)+.4,r=26+(i%2)*12;
     o+='<circle class="bd-diem '+bdLop(bdBan(u))+'" cx="'+f(BD_CX+r*Math.cos(a))+'" cy="'+f(BD_CY+r*Math.sin(a))+'" r="4.2"><title>'+HM.esc(bdTenBan(s,u.name))+'</title></circle>'});
   return o+'<text class="bd-tam-chu" x="'+BD_CX+'" y="'+(BD_CY+88)+'">ĐẦU NÃO</text></g>';
@@ -128,44 +122,20 @@ function bdVeTin(s){const t=bdTin(s),muc=(ten,n,ds,rong)=>'<section><h4>'+HM.esc
     +muc('Ai lấy tài liệu nào',t.lay,t.layDs.slice(0,8).map(d=>HM.esc(d.ban)+' lấy '+HM.esc(d.ten)+' lúc '+HM.gio(d.luc)),t.layThieu?'Máy chủ chỉ còn giữ 500 lần lấy gần nhất, không đủ để đếm khung giờ này.':'Không ai lấy tài liệu.')
     +muc('Sự cố đang mở',t.loi,t.loiDs.slice(0,6).map(w=>HM.esc(w.text)),'Không có sự cố mức cao.')+'</div>'}
 /* ---------- chuyển động ---------- */
-for(let i=0;i<820;i++){const u=Math.random();BD.hat.push({r:Math.sqrt(-2*Math.log(1-u*.997))*72,a:Math.random()*6.283,v:(Math.random()-.5)*.05+.012,
-  s:.8+Math.random()*1.8,o:.35+Math.random()*.6,n:.5+Math.random()*2,f:Math.random()*6.283,m:['#fff4e6','#ffd9a8','#ff9f43','#ffb86b','#ffffff'][i%5]})}
-function bdKhung(w,h){const k=Math.min(w/BD_W,h/BD_H);return{k,ox:(w-BD_W*k)/2,oy:(h-BD_H*k)/2}}      /* SVG vẽ kiểu "vừa khung": tỉ lệ và lề để canvas khớp toạ độ */
-function bdVeHat(t){const c=BD.goc&&BD.goc.querySelector('#bd-hat');if(!c)return;const w=c.clientWidth,h=c.clientHeight;if(!w||!h)return;
-  const dp=Math.min(2,window.devicePixelRatio||1);if(c.width!==Math.round(w*dp)||c.height!==Math.round(h*dp)){c.width=Math.round(w*dp);c.height=Math.round(h*dp)}
-  const x=c.getContext('2d'),K=bdKhung(w,h),cx=K.ox+BD_CX*K.k,cy=K.oy+BD_CY*K.k,q=t/1000;x.setTransform(dp,0,0,dp,0,0);x.clearRect(0,0,w,h);
-  x.font='10px ui-monospace,Consolas,monospace';x.fillStyle='rgba(255,255,255,.075)';      /* chữ mờ tên việc và kỹ năng thật, trôi lên chậm ở hai dải */
-  BD.chu.forEach((s,i)=>{x.fillText(s,(i%2?w*.7:w*.03)+(i*29%40),((i*57-q*5)%h+h)%h)});
-  const th=.5+.5*Math.sin(q*1.2566);      /* đám mây tâm thở chu kỳ 5 giây: dày lại, nở ra rồi thưa */
-  BD.hat.forEach((p,i)=>{if(BD.muc<3&&i%3)return;const a=p.a+q*(p.v+.35/(p.r+10)),r=p.r*K.k*(.9+.12*th)*(1+.05*Math.sin(q*.4+p.f));      /* hạt trong quay nhanh hơn hạt ngoài: xoáy xoắn; hạ bậc: một phần ba số hạt */
-    const nh=Math.sin(q*p.n*2.3+p.f*7)>.985,s=nh?p.s*1.8:p.s;      /* thỉnh thoảng một hạt nháy */
-    x.globalAlpha=nh?1:p.o*(.45+.55*Math.sin(q*p.n+p.f))*(.55+.45*th);x.fillStyle=p.m;x.fillRect(cx+r*Math.cos(a)-s/2,cy+r*Math.sin(a)-s/2,s,s)});
-  /* chốt sáng chạy trên đường: tâm ra nút, nút ra đầu tia khi nhóm có việc đang làm hay vừa có việc, sự kiện; im thì một chốt chậm */
-  x.fillStyle='#ffe6c4';const P=(ax,ay,bx,by,u,al,z)=>{x.globalAlpha=al*Math.sin(Math.PI*u);x.beginPath();x.arc(ax+(bx-ax)*u,ay+(by-ay)*u,z,0,6.283);x.fill()};
-  BD.nut.forEach((n,i)=>{const l=BD.lech[i]||[0,0],nx=K.ox+(BD.pos[i][0]+l[0])*K.k,ny=K.oy+(BD.pos[i][1]+l[1])*K.k,tuoi=(t-(BD.loe[i]||-1e9))/1400,hd=n.dong||tuoi<4,so=hd?(BD.muc>2?3:1):1;
-    for(let k=0;k<so;k++)P(cx,cy,nx,ny,(q/(hd?1.6:4.5)+k/so+i*.37)%1,hd?.95:.45,hd?2.2:1.5);
-    if(hd)n.ra.forEach((r,j)=>{if(j%4!==Math.floor(q)%4)return;P(nx,ny,nx+r.dx*r.s*K.k,ny+r.dy*r.s*K.k,(q*1.1+j*.13)%1,.85,1.4)});
-    if(tuoi<1){x.globalAlpha=(1-tuoi)*.8;x.strokeStyle='#ffd9a8';x.lineWidth=2*(1-tuoi)+.5;x.beginPath();x.arc(nx,ny,(20+46*tuoi)*K.k,0,6.283);x.stroke()}});      /* gợn sóng lan ra */
-  x.globalAlpha=1}
-const BD_DO={ky:.7,chung:.45,tep:.75};      /* độ mờ gốc của chấm theo loại (khớp ban-do.css); nhịp nháy nhân lên */
-/* gom phần tử để thở sau mỗi lần vẽ đồ thị: mỗi tia một tần số 0,3-0,8 Hz, một pha, một biên độ 8-20% chiều dài (số cố định theo chỉ số) */
-function bdGan(){const sao=BD.goc&&BD.goc.querySelector('#bd-sao');BD.nut=[];BD.tia=[];if(!sao)return;
-  sao.querySelectorAll('.bd-nut').forEach((g,i)=>{const p=BD.pos[i],n={g,dong:g.classList.contains('dong'),tia:g.querySelector('.bd-tia'),vong:g.querySelector('.bd-vong'),quang:g.querySelector('.bd-quang'),ra:[]};
-    g.querySelectorAll('.bd-ra').forEach((e,j)=>{const c=e.lastElementChild,k=/matrix\(([\d.]+)/.exec(e.getAttribute('transform')||''),r={e,c,x:p[0],y:p[1],dx:+c.getAttribute('cx')-p[0],dy:+c.getAttribute('cy')-p[1],s:k?+k[1]:1,
-      o:BD_DO[c.classList[1]]||1,
-      f:6.283*(.3+.5*bdNgau(i+7,j)),ph:6.283*bdNgau(i,j+31),a:.08+.12*bdNgau(i+3,j+5),f2:6.283*(.2+.6*bdNgau(i+11,j)),ph2:6.283*bdNgau(j,i+13)};n.ra.push(r);BD.tia.push(r)});
-    BD.nut.push(n)})}
-/* nhịp thở mỗi khung: nút trôi tự nhiên (tổng sóng lệch tần, không quay tròn), vòng nút và quầng sáng phồng xẹp, mỗi tia dài ngắn riêng.
-   Hạ bậc: 1 chỉ một phần ba số tia thở, 0 không trôi không thở tia; nút vẫn thở */
-function bdTho(t){const q=t/1000,troi=BD.muc>0;
-  BD.nut.forEach((n,i)=>{const dx=troi?5*Math.sin(q*.23+i*1.7)+3*Math.sin(q*.61+i*4.1):0,dy=troi?5*Math.sin(q*.19+i*2.9)+3*Math.sin(q*.53+i*.7):0;BD.lech[i]=[dx,dy];
-    n.g.setAttribute('transform','translate('+dx.toFixed(2)+' '+dy.toFixed(2)+')');n.tia.setAttribute('x1',(BD_CX-dx).toFixed(2));n.tia.setAttribute('y1',(BD_CY-dy).toFixed(2));
-    const tieu=i===BD.tieu,tuoi=(t-(BD.loe[i]||-1e9))/1400,loe=tuoi<1?1-tuoi:0;
-    n.vong.setAttribute('r',(18*(1+(tieu?.045:.025)*Math.sin(q*(tieu?2.2:1.5)+i*1.3))+4*loe).toFixed(2));
-    n.quang.style.opacity=(Math.min(.9,.1+.08*Math.sin(q*1.05+i*2.1)+(tieu?.14:0)+.6*loe).toFixed(3))});      /* style, không phải thuộc tính: CSS của lớp đè thuộc tính trình bày SVG */
-  if(troi)BD.tia.forEach((r,j)=>{if(BD.muc<2&&j%3)return;const s=1+r.a*Math.sin(q*r.f+r.ph);r.s=s;
-    r.e.setAttribute('transform','matrix('+s.toFixed(4)+' 0 0 '+s.toFixed(4)+' '+(r.x*(1-s)).toFixed(2)+' '+(r.y*(1-s)).toFixed(2)+')');
-    r.c.style.opacity=(r.o*(.55+.45*Math.sin(q*r.f2+r.ph2))).toFixed(2)})}
+/* trạm tương tác (B45): nút của nhóm có bàn đó lóe sáng, một loạt hạt chạy từ nút về đầu não (trạm gửi) hay từ đầu não ra nút (máy chủ gửi),
+   kèm một dòng chữ ngắn tự mờ cạnh nút. Chỉ vẽ: chữ của sự kiện ghi bằng textContent, không mở gì, không gửi gì. */
+const BD_VIEC={hoi:'hỏi trợ lý',tim:'tìm tài liệu',drive:'mở Drive','phan-hoi':'báo chưa đúng','ky-nang':'cài kỹ năng','giao-viec':'nhận việc','tra-loi':'nhận câu trả lời'};
+function bdTram(e){const goc=BD.goc,i=BD.G.findIndex(g=>g.ban.indexOf(e.ban)>=0),z=goc&&goc.querySelector('.bd-zoom'),p=BD.pos[i];if(!z||!p||BD.dung)return;
+  const ra=e.loai==='host-gui';BD.loe[i]=performance.now();HM.cd.ban(BD,i,ra?1:-1);bdChay();
+  if(bdBot()||document.hidden)return;
+  const K=bdKhung(z.clientWidth,z.clientHeight),c=document.createElement('span'),cu=z.querySelector('.bd-su[data-i="'+i+'"]');if(cu)cu.remove();
+  c.className='bd-su'+(ra?' ra':'');c.dataset.i=i;c.setAttribute('aria-hidden','true');c.style.setProperty('--mau',HM.mau(i));
+  c.textContent=HM.ngan(bdTenBan(HM.api.trang()||{},e.ban),18)+' · '+HM.ngan(String(e.nhan||BD_VIEC[e.viec]||'vừa làm việc'),34);
+  c.style.left=(K.ox+p[0]*K.k).toFixed(1)+'px';c.style.top=(K.oy+p[1]*K.k).toFixed(1)+'px';c.addEventListener('animationend',()=>c.remove());z.appendChild(c)}
+const bdKhung=(w,h)=>HM.cd.vua(w,h,BD_W,BD_H);      /* bộ vẽ (đám hạt, nút thở, chốt sáng, gợn sóng) dùng chung với trang Bàn Việc: chuyen-dong.js */
+function bdVeHat(t){const c=BD.goc&&BD.goc.querySelector('#bd-hat');if(c)HM.cd.veHat(BD,c,t,BD_W,BD_H,BD_CX,BD_CY)}
+const bdGan=()=>HM.cd.gan(BD,BD.goc&&BD.goc.querySelector('#bd-sao'));
+const bdTho=t=>HM.cd.tho(BD,t,BD_CX,BD_CY);
 function bdDanh(i){const goc=BD.goc;if(!goc)return;
   goc.querySelectorAll('.tieu').forEach(n=>n.classList.remove('tieu'));goc.querySelectorAll('.bd-pb-ds>.sang').forEach(n=>n.classList.remove('sang'));
   const g=goc.querySelector('#bd-sao .bd-nut[data-i="'+i+'"]'),b=goc.querySelector('.bd-pb[data-i="'+i+'"]');if(g)g.classList.add('tieu');if(b)b.parentNode.classList.add('tieu');
@@ -246,8 +216,9 @@ HM.dangKy({ten:'ban-do',nhan:'Bản đồ công ty',goc:true,
     HM.$('bd-hu-doi').addEventListener('click',()=>{BD.tay=!BD.tay;try{BD.tay?localStorage.removeItem('hm-hieu-ung'):localStorage.setItem('hm-hieu-ung','tat')}catch(e){}bdChip();bdChay()});
     bdMuc(BD.muc,0);
     if(HM.botCD.addEventListener)HM.botCD.addEventListener('change',()=>{bdChip();bdChay()});
+    BD.boTram=api.ngheTram(bdTram);
     BD.bo=api.nghe(s=>{try{bdVeTrang(s)}catch(e){HM.baoLoi(e,'Bản đồ công ty')}})},
-  unmount(){if(BD.bo)BD.bo();BD.bo=null},
+  unmount(){if(BD.bo)BD.bo();BD.bo=null;if(BD.boTram)BD.boTram();BD.boTram=null},
   dung(){BD.dung=true},      /* có màn khác phủ lên: vòng tự dừng ở khung kế */
   tiep(){BD.dung=false;bdChay()},
   /* bảng lệnh: mỗi nhóm trợ lý và mỗi bàn mở thẳng màn của nó */
