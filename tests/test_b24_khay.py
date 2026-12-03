@@ -102,6 +102,11 @@ def test_W_327_H_048_H_049_H_050_thong_bao(t=None):
     ra3 = chay_vong([(0, gy(), [], False), (5, gy(), [tra], False), (70, gy(), [tra], False)])
     if len(ra3) != 1 or ra3[0][1] != ('Việc bị trả lại', 'Lập phiếu nhập kho', 'viec-giao'):
         raise AssertionError('H-050: việc bị trả lại: %r' % ra3)
+    for kq in ('Chưa làm được: Claude dừng giữa chừng (mã 1). hết lượt', 'Chưa làm xong: quá 30 phút nên trạm dừng việc này.'):
+        hong = vx('Lập phiếu xuất kho', kq)     # việc làm hỏng (tram.py chay_claude) cũng vào viec-xong: không được báo "đã xong"
+        ra7 = chay_vong([(0, gy(), [], False), (5, gy(), [hong], False), (70, gy(), [hong], False)])
+        if len(ra7) != 1 or ra7[0][1] != ('Việc bị trả lại', 'Lập phiếu xuất kho', 'viec-giao'):
+            raise AssertionError('H-050: việc làm hỏng ("%s") phải báo việc bị trả lại: %r' % (kq[:13], ra7))
     ra4 = chay_vong([(0, gy(''), [], False), (5, gy('x'), [], False), (30, gy('x'), [vx('Việc A', luc=1)], False),
                      (40, gy('x'), [vx('Việc A', luc=1), vx('Việc B', luc=2)], False), (65, gy('x'), [vx('Việc A', luc=1), vx('Việc B', luc=2)], False)])
     if len(ra4) != 1 or ra4[0][1][0] != 'Bàn Việc có 3 tin mới' or not re.match(r'^Việc [AB] và 2 việc khác$', ra4[0][1][1]):
