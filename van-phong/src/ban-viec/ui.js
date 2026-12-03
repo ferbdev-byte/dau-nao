@@ -181,10 +181,11 @@
   };
   /* một băng báo sự cố ở đầu vùng giữa, mọi màn (review UX 18:41, N8): chuyện gì, file có sao không, bạn làm gì. Bàn Việc trên máy này không
      trả lời thì nút Gửi file tắt (không gửi được). Các chỗ khác (chip Máy chủ, dòng chấm) chỉ đổi màu, không nói lại.
-     Máy chủ chưa rõ (đang hỏi) không phải sự cố, không có việc gì để làm: không băng, chỉ viên vàng (review UX lượt 2). */
+     Máy chủ chưa rõ (đang hỏi) không phải sự cố: băng không đỏ, chỉ một câu "file vẫn nằm trên máy này" (W-228; review UX lượt 2). */
   var SU_CO = {
     mat: ['', ['Cứ làm việc bình thường, không cần bấm gì.', 'Quá 30 phút chưa nối lại: kiểm tra mạng của máy này.', 'Mạng vẫn có mà chưa nối: báo người điều hành.']],
     tam: ['Máy chủ đang khởi động lại.', ['Cứ làm việc bình thường, không cần bấm gì.']],
+    ro: ['', []],
     chet: ['Bàn Việc trên máy này không trả lời.', ['Đóng cửa sổ này rồi mở lại Bàn Việc.', 'Vẫn vậy: khởi động lại máy, rồi báo người điều hành.']]
   };
   function suCo(loai, cho) {
