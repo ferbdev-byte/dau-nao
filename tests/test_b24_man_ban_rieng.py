@@ -529,7 +529,8 @@ def _keo(t, dx, chon='[data-o="vp-canh"]'):
 
 
 def test_W_199_W_233_W_321_vp_chung(t):
-    """W-199 mục Sơ đồ văn phòng ở thanh bên, tiêu điểm về tiêu đề; W-233 mở từ Hôm nay một cú bấm; W-321 không có phần của trang điều hành."""
+    """W-199 mục Sơ đồ văn phòng ở menu tài khoản, tiêu điểm về tiêu đề; W-233 mở từ Hôm nay một thao tác: Ctrl K, gõ "Sơ đồ", Enter (lệnh anh
+    Cường 07:17: mục ít dùng vào menu tài khoản và Ctrl K); W-321 không có phần của trang điều hành."""
     try:
         mau(t, CHUNG + "VP(s);")
         mo(t, 'hom-nay')
@@ -537,7 +538,13 @@ def test_W_199_W_233_W_321_vp_chung(t):
         t.tinh("(function(b){if(b.getAttribute('aria-expanded')!=='true')b.click()})(document.querySelector('[data-o=\"nut-nguoi\"]'))")
         kiem(hien(t, a) and chu_o(t, a) == 'Sơ đồ văn phòng', 'W-199: mục "Sơ đồ văn phòng" ở thanh bên: %r' % chu_o(t, a))
         t.tinh("document.querySelector(%s).click()" % json.dumps(a))
-        doi(t, "location.hash==='#man=van-phong'&&!document.querySelector('[data-man=\"van-phong\"]').hidden", loi='W-233: một cú bấm mở M21')
+        doi(t, "location.hash==='#man=van-phong'&&!document.querySelector('[data-man=\"van-phong\"]').hidden", loi='W-199: mục menu mở M21')
+        mo(t, 'hom-nay')
+        t.tinh("document.dispatchEvent(new KeyboardEvent('keydown',{key:'k',ctrlKey:true,bubbles:true,cancelable:true}))")
+        t.tinh("(function(o){o.value='Sơ đồ';o.dispatchEvent(new Event('input',{bubbles:true}))})(document.querySelector('[data-o=\"o-tim\"]'))")
+        cho(t, 100)
+        t.phim('Enter')
+        doi(t, "location.hash==='#man=van-phong'&&!document.querySelector('[data-man=\"van-phong\"]').hidden", loi='W-233: Ctrl K, "Sơ đồ", Enter mở M21')
         doi(t, "document.activeElement&&document.activeElement.tagName==='H1'&&!!document.activeElement.closest('[data-man=\"van-phong\"]')", loi='W-199: tiêu điểm về tiêu đề')
         m = man_chu(t, 'van-phong')
         for c in ('Tốc độ', 'Giờ trong ngày', 'Thử tình huống', 'Định kỳ', 'AI tài liệu', 'Báo cáo điều hành'):
