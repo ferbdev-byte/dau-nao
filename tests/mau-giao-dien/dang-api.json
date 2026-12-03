@@ -28,10 +28,13 @@
    "/api/gop-y",
    "/api/gui",
    "/api/ho-so",
+   "/api/ho-so-tram",
    "/api/hop-gui",
    "/api/ke-toan/giai-trinh",
    "/api/ke-toan/gui",
    "/api/ke-toan/so",
+   "/api/ky-nang",
+   "/api/ky-nang-them",
    "/api/lay-chung",
    "/api/lay-lai",
    "/api/lo-drive",
@@ -1303,6 +1306,10 @@
      "ban_moi": "bool",
      "ban_moi_gi": [],
      "bat_dau": "float",
+     "chuan_bi": {
+      "du": "bool",
+      "thieu": []
+     },
      "chung": {
       "so_muc": "int",
       "so_tep": "int"
@@ -1390,6 +1397,7 @@
        "str"
       ]
      },
+     "ky_nang": "null",
      "lay_lai": {
       "ds": [
        {

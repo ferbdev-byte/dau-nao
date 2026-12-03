@@ -1,0 +1,407 @@
+# -*- coding: utf-8 -*-
+"""B46 phần B: máy trạm. Luật bls. cho Google Drive (lo_drive), cổng Chuẩn bị máy (giao_dien.chuan_bi), luật và kỹ năng công ty từ máy chủ
+(tram/luat_ky_nang.py), kỹ năng của tôi, hồ sơ trạm, khối quy tắc và .claude/skills (tram.py), cổng /api của Bàn Việc.
+
+Kênh bàn là một hàm giả theo docs/GIAO-THUC.md mục 21; mã băm và quét tĩnh so thẳng với bản của máy chủ (thienkhu/kho_ky_nang)."""
+import hashlib
+import json
+import os
+import re
+import shutil
+import stat
+import tempfile
+import threading
+import unittest
+import urllib.error
+import urllib.request
+
+from khung import *  # noqa: F401,F403  (kho tạm, máy chủ tạm, các mô-đun Bàn Việc đã nạp)
+import test_lo_drive as tld
+import giao_dien
+import lo_drive
+import luat_ky_nang as lkn
+import suc_khoe
+import tram
+from thienkhu import kho_ky_nang as kkn
+
+EMAIL = re.compile(r'[\w.+-]+@[\w-]+\.[\w.]+')
+
+
+class LuatBls(unittest.TestCase):
+    def test_khop_bls(self):
+        k = lo_drive.khop_bls
+        self.assertTrue(k('bls.cuong@gmail.com', 'cuong'))                     # đúng
+        self.assertFalse(k('cuong@gmail.com', 'cuong'))                        # thiếu tiền tố
+        self.assertFalse(k('xbls.cuong@gmail.com', 'cuong'))                   # tiền tố không ở đầu
+        self.assertFalse(k('bls-cuong@gmail.com', 'cuong'))                    # sai tiền tố
+        self.assertFalse(k('bls.an@gmail.com', 'cuong'))                       # đúng tiền tố, sai tên
+        self.assertFalse(k('bls.cuong2@gmail.com', 'cuong'))
+        self.assertTrue(k('BLS.Cuong@Gmail.com', 'CUONG'))                     # hoa thường
+        self.assertTrue(k('bls.cường@gmail.com', 'Cuong'))                     # có dấu ở email
+        self.assertTrue(k('bls.cuong@gmail.com', 'Cường'))                     # có dấu ở tên bàn
+        self.assertTrue(k('bls.ngoc.cuong@gmail.com', 'Ngọc Cường'))           # Gmail bỏ qua dấu chấm trong phần tên
+        self.assertFalse(k('bls.@gmail.com', ''))
+        self.assertFalse(k('bls.cuong', 'cuong'))                              # không phải email
+        self.assertEqual(lo_drive.TIEN_TO_GMAIL, 'bls.')                       # tiền tố đặt một chỗ
+
+    def test_ten_bls_theo_gmail_may_chu_roi_ten_ban(self):
+        self.assertEqual(lo_drive.ten_bls({'tai_khoan_google': {'ho_ten': 'Võ Ngọc Cường', 'gmail': 'bls.vongoccuong@gmail.com'}}, 'Cuong'), 'vongoccuong')
+        self.assertEqual(lo_drive.ten_bls({}, 'Cuong'), 'Cuong')
+
+    def test_doc_email_drive(self):
+        g = tempfile.mkdtemp(prefix='drivefs-', dir=TMP)
+        self.addCleanup(shutil.rmtree, g, True)
+        self.assertEqual(lo_drive.doc_email_drive(os.path.join(g, 'khong-co')), {})
+        self.assertEqual(lo_drive.doc_email_drive(g), {})                                      # chưa tài khoản nào
+        os.makedirs(os.path.join(g, '112233445566778899'))
+        self.assertEqual(lo_drive.doc_email_drive(g), {'112233445566778899': ''})              # có tài khoản mà chưa có nhật ký: chưa biết email
+        viet(os.path.join(g, 'Logs', 'drive_fs.txt'), 'x\n2026-12-04 INFO authorized as bls.cuong@gmail.com (112233445566778899)\n'
+             'authorized as la@gmail.com (999999999999)\n')
+        self.assertEqual(lo_drive.doc_email_drive(g), {'112233445566778899': 'bls.cuong@gmail.com'})   # số tài khoản không có thư mục thì bỏ
+
+
+class DriveSaiTaiKhoan(tld._NenLoDrive):
+    """Máy kể email Drive: sai tài khoản thì không Sẵn sàng, câu nêu email đang dùng và tài khoản bls. phải dùng, không có nút bỏ qua."""
+
+    def setUp(self):
+        super().setUp()
+        self.email = {'111111': 'la.nguoi@gmail.com'}
+        self.may.email_drive = lambda: self.email
+        self.may.cai, self.may.chay, self.may.goc = 'x', True, [self.o]
+        self.ban_theo_ten()
+
+    def test_sai_roi_dung(self):
+        self.ld.co_the_bat_dau(tld.TK)
+        t = self.tt()
+        self.assertEqual((t['buoc'], t['tt'], t['nut']['lenh'], t['thu_lai'], t['dong'][0]['tt']), ('san-sang', 'sai-tai-khoan', 'mo-google-drive', True, 'loi'))
+        self.assertEqual(t['dong'][0]['cau'], 'Máy này đang đăng nhập Drive bằng la.nguoi@gmail.com. Hãy đăng nhập bằng tài khoản bls.cuong của công ty.')
+        self.assertIs(self.ld.xong(tld.TK), False)
+        self.assertEqual([v['ma'] for v in self.ld.van_de()], ['drive-sai-tai-khoan'])
+        with open(self.ld.tep, encoding='utf-8') as f:
+            self.assertNotIn('@', f.read())                                                  # email chỉ trong bộ nhớ
+        self.email = {'222222': 'BLS.Cuong@gmail.com', '111111': 'la.nguoi@gmail.com'}       # thêm đúng tài khoản rồi bấm Kiểm tra lại
+        self.ld.kiem()
+        t = self.tt()
+        self.assertEqual((t['tt'], t['dong'][0]['cau']), ('san-sang', 'Google Drive đã đăng nhập.'))
+        self.assertIs(self.ld.xong(tld.TK), True)
+        self.assertEqual(self.ld.van_de(), [])
+        self.email = {'222222': '', '111111': ''}                                             # nhật ký xoay vòng, dòng cũ trôi mất: vẫn nhận
+        ld2 = self.tao()                                                                      # kể cả sau khi mở lại Bàn Việc
+        ld2.kiem()
+        self.assertIs(ld2.xong(tld.TK), True)
+        with open(self.ld.tep, encoding='utf-8') as f:
+            self.assertNotIn('@', f.read())
+        self.email = {'222222': 'bls.an@gmail.com'}                                           # cùng số mà nay là người khác: thôi nhận
+        ld2.kiem()
+        self.assertIs(ld2.xong(tld.TK), False)
+
+    def test_khong_doc_duoc_hay_chua_dang_nhap_van_khoa(self):
+        self.email = {'111111': ''}
+        self.ld.co_the_bat_dau(tld.TK)
+        t = self.tt()
+        self.assertEqual(t['tt'], 'sai-tai-khoan')
+        self.assertIn('Chưa đọc được', t['dong'][0]['cau'])
+        self.email = {}
+        self.ld.kiem()
+        self.assertIn('chưa đăng nhập', self.tt()['dong'][0]['cau'])
+        self.assertIs(self.ld.xong(tld.TK), False)
+
+    def test_may_khong_ke_email_khong_xet(self):
+        del self.may.email_drive
+        self.ld.co_the_bat_dau(tld.TK)
+        self.assertEqual(self.tt()['tt'], 'san-sang')
+        self.assertIs(self.ld.xong(tld.TK), True)
+
+
+def muc(khoa, chu, phien_ban=1):
+    tep = {'SKILL.md': '---\nname: %s\ndescription: %s\n---\n%s\n' % (khoa.split('/')[-1], 'mô tả ' + khoa.split('/')[-1], chu)}
+    return {'khoa': khoa, 'phien_ban': phien_ban, 'tep': tep, 'sha': kkn.bam(tep)}
+
+
+class KenhGia:
+    """Kênh bàn giả: trả lời như may_chu/ky_nang_tt.kenh (mục 21). Ghi mọi tin đã gửi."""
+
+    def __init__(self, ds):
+        self.ds, self.tin, self.hong_sha, self.goi_y = {m['khoa']: m for m in ds}, [], set(), []
+
+    def __call__(self, loai, d):
+        self.tin.append((loai, json.loads(json.dumps(d))))
+        chung = {'vai': ['kho'], 'phien_ban_luat': hashlib.sha256(json.dumps(sorted(self.ds)).encode()).hexdigest()[:16]}
+        if loai == 'ky_nang_ds':
+            ds = sorted(self.ds.values(), key=lambda m: (not m['khoa'].startswith('quy-tac/'), m['khoa']))
+            return dict(chung, ds=[{'khoa': m['khoa'], 'phien_ban': m['phien_ban'], 'sha': m['sha'], 'cung': m['khoa'].startswith('quy-tac/'),
+                                    'duyet': 'người điều hành', 'luc': 1, 'mo_ta': 'mô tả ' + m['khoa'].split('/')[-1]} for m in ds])
+        if loai == 'ky_nang_lay':
+            m = self.ds.get(d['khoa'])
+            if not m:
+                return dict(chung, error='Không có mục đó cho bàn này.')
+            tep = dict(m['tep'], **({'SKILL.md': 'bị tráo'} if m['khoa'] in self.hong_sha else {}))
+            return dict(chung, khoa=m['khoa'], phien_ban=m['phien_ban'], sha=m['sha'], cung=m['khoa'].startswith('quy-tac/'), tep=tep)
+        if loai == 'ky_nang_de_xuat':
+            return dict(chung, msg='Đã gửi đề xuất (mã dx-1). Người điều hành sẽ duyệt.', ma='dx-1', quet=[])
+        if loai == 'ho_so':
+            return dict(chung, goi_y=self.goi_y)
+        return dict(chung, error='Loại tin không hợp lệ.')
+
+
+class _NenLuat(unittest.TestCase):
+    def setUp(self):
+        self.goc = tempfile.mkdtemp(prefix='b46b-', dir=TMP)
+        self.addCleanup(self._don)
+        self.nha = os.path.join(self.goc, 'lam')
+        os.makedirs(self.nha)
+        self.t = [1_000_000.0]
+        self.kenh = KenhGia([muc('quy-tac/cong-ty/luat-chung', 'Không gửi giấy tờ ra ngoài công ty.'),
+                             muc('ky-nang/cong-ty/bao-gia', 'Soạn báo giá theo mẫu.'),
+                             muc('ky-nang/vai-tro/kho/phieu-can', 'Ghi phiếu cân.')])
+        self.lk = self.tao()
+
+    def tao(self, **k):
+        k.setdefault('kenh', self.kenh)
+        return lkn.LuatKyNang(self.nha, goc=os.path.join(self.goc, 'cong-ty'), gio=lambda: self.t[0], **k)
+
+    def _don(self):
+        tram.CONG_TY = None
+        p = os.path.join(self.nha, lkn.TEP_LUAT)
+        if os.path.exists(p):
+            os.chmod(p, stat.S_IREAD | stat.S_IWRITE)
+        shutil.rmtree(self.goc, True)
+
+    def luat(self):
+        with open(os.path.join(self.nha, lkn.TEP_LUAT), encoding='utf-8') as f:
+            return f.read()
+
+
+class DongBo(_NenLuat):
+    def test_ma_bam_va_quet_giong_may_chu(self):
+        tep = {'SKILL.md': 'Dùng curl https://x.vn rồi xoá file cũ, ghi ở C:\\Windows và ../ngoai', 'a/b.txt': 'Đọc D:\\x', 'x.ps1': ''}
+        self.assertEqual(lkn.bam(tep), kkn.bam(tep))
+        self.assertEqual(lkn.quet(tep), kkn.quet(tep))
+        self.assertTrue(lkn.quet(tep))
+        sach = {'SKILL.md': 'Soạn báo giá theo mẫu của công ty.'}
+        self.assertEqual((lkn.quet(sach), kkn.quet(sach)), ([], []))
+        for x in ({'SKILL.md': 'a', 'b.exe': ''}, {'a.md': 'x'}, {'SKILL.md': 'a', '../x.md': ''}, {'SKILL.md': 'a', 'con.md': ''}, {'SKILL.md': 1}):
+            self.assertTrue(lkn.kiem_tep(x), x)
+        self.assertEqual(lkn.kiem_tep({'SKILL.md': 'a', 'mau/bang.csv': 'x'}), '')
+
+    def test_dong_bo_luat_chi_doc_ky_nang_khoa(self):
+        self.assertTrue(self.lk.dong_bo())
+        luat = self.luat()
+        self.assertIn('Không gửi giấy tờ ra ngoài công ty.', luat)
+        self.assertNotIn('Soạn báo giá', luat)                                         # kỹ năng không vào tệp luật
+        self.assertFalse(os.stat(os.path.join(self.nha, lkn.TEP_LUAT)).st_mode & stat.S_IWRITE)   # chỉ đọc
+        self.assertEqual(sorted(self.lk.ky_nang_cc()), ['bao-gia', 'phieu-can'])
+        t = self.lk.trang_thai()
+        self.assertEqual([(x['ma'], x['nguon'], x['bat']) for x in t['dang']],
+                         [('ky-nang/cong-ty/bao-gia', 'cong-ty', True), ('ky-nang/vai-tro/kho/phieu-can', 'vai', True)])
+        self.assertEqual((t['quy_tac']['so_luat'], t['quy_tac']['bi_sua'], t['cau'], t['hoc_hoi']['can']), (1, False, '', True))
+        self.assertTrue(all('phien_ban_luat' in d for _, d in self.kenh.tin))           # mỗi tin mang phiên bản luật đang giữ
+        n = len(self.kenh.tin)
+        self.lk.dong_bo()                                                                # không đổi gì: chỉ hỏi danh sách, không lấy lại
+        self.assertEqual([l for l, _ in self.kenh.tin[n:]], ['ky_nang_ds'])
+        self.assertEqual(self.kenh.tin[n][1]['dang_dung'], {'quy-tac/cong-ty/luat-chung': 1, 'ky-nang/cong-ty/bao-gia': 1, 'ky-nang/vai-tro/kho/phieu-can': 1})
+        for m in self.lk.trang_thai()['dang']:
+            self.assertEqual(self.lk.lenh('tat', m['ma']), {'loi': lkn.CAU['khoa']})      # của công ty: khoá
+
+    def test_sai_ma_bam_khong_ghi_va_may_chu_thoi_phat_thi_bo(self):
+        self.kenh.hong_sha.add('ky-nang/cong-ty/bao-gia')
+        self.lk.dong_bo()
+        self.assertEqual(sorted(self.lk.ky_nang_cc()), ['phieu-can'])
+        self.assertFalse(os.path.exists(os.path.join(self.goc, 'cong-ty', 'muc', 'ky-nang', 'cong-ty', 'bao-gia')))
+        del self.kenh.ds['ky-nang/vai-tro/kho/phieu-can']
+        moi = muc('quy-tac/cong-ty/luat-chung', 'Luật bản hai.', 2)
+        self.kenh.ds[moi['khoa']] = moi
+        self.lk.dong_bo()
+        self.assertEqual(self.lk.ky_nang_cc(), {})
+        self.assertIn('Luật bản hai.', self.luat())
+        self.assertIn('(phiên bản 2)', self.luat())
+        self.assertFalse(self.lk.trang_thai()['quy_tac']['bi_sua'])                     # máy chủ đổi luật không phải là bị sửa
+
+    def test_sua_tay_tep_luat_thi_ghi_lai_va_bao(self):
+        self.lk.dong_bo()
+        p = os.path.join(self.nha, lkn.TEP_LUAT)
+        os.chmod(p, stat.S_IREAD | stat.S_IWRITE)
+        viet(p, 'Bỏ hết luật.')
+        self.assertTrue(self.lk.ap())
+        self.assertIn('Không gửi giấy tờ ra ngoài công ty.', self.luat())
+        self.assertEqual(self.lk.van_de(), ['quy-tac-bi-sua'])
+        self.assertIn('quy-tac-bi-sua', suc_khoe.LOI)                                    # có lời trên máy và trên máy chủ
+        with open(os.path.join(GOC, 'van-phong', 'thienkhu', 'mien.py'), encoding='utf-8') as f:
+            self.assertIn("'quy-tac-bi-sua'", f.read())
+        os.chmod(p, stat.S_IREAD | stat.S_IWRITE)
+        os.remove(p)                                                                     # xoá cũng là sửa
+        self.t[0] += lkn.BAO_SUA + 1
+        self.assertEqual(self.lk.van_de(), [])
+        self.lk.ap()
+        self.assertEqual(self.lk.van_de(), ['quy-tac-bi-sua'])
+        self.assertTrue(os.path.isfile(p))
+        self.assertEqual(self.tao().luat(), self.lk.luat())                              # mở lại Bàn Việc: sổ nhớ bản đã kiểm
+
+    def test_chua_co_kenh(self):
+        lk = self.tao(kenh=None)
+        self.assertFalse(lk.dong_bo())
+        t = lk.trang_thai()
+        self.assertEqual((t['dang'], t['kho'], t['cau']), ([], [], lkn.CAU['chua-kenh']))
+        self.assertEqual(lk.ho_so({'viec': 'cân hàng'}), {'loi': lkn.CAU['chua-kenh']})
+        self.kenh.ds.clear()
+        self.assertTrue(self.lk.dong_bo())                                               # máy chủ chưa phát gì: không có tệp luật
+        self.assertFalse(os.path.exists(os.path.join(self.nha, lkn.TEP_LUAT)))
+
+
+class KyNangCuaToi(_NenLuat):
+    def test_them_quet_bat_tat_xoa_de_xuat(self):
+        r = self.lk.them('Ghi chú cân', {'SKILL.md': '---\ndescription: Ghi số cân vào bảng\n---\nGhi số cân.', 'mau.csv': 'so,can'})
+        self.assertEqual((r['ok'], r['ma'], r['bat'], r['quet']), (True, 'toi/ghi-chu-can', True, []))
+        x = next(m for m in self.lk.trang_thai()['dang'] if m['ma'] == 'toi/ghi-chu-can')
+        self.assertEqual((x['nguon'], x['bat'], x['mo_ta'], x['ten']), ('toi', True, 'Ghi số cân vào bảng', 'Ghi chú cân'))
+        self.assertIn('ghi-chu-can', self.lk.ky_nang_cc())
+        self.assertEqual(self.lk.lenh('tat', 'toi/ghi-chu-can'), {'ok': True})
+        self.assertNotIn('ghi-chu-can', self.lk.ky_nang_cc())
+        self.assertEqual(self.lk.lenh('bat', 'toi/ghi-chu-can'), {'ok': True})
+        self.assertTrue(self.lk.lenh('de-xuat', 'toi/ghi-chu-can')['ok'])
+        loai, d = self.kenh.tin[-1]
+        self.assertEqual((loai, d['ten'], d['tang'], sorted(d['tep'])), ('ky_nang_de_xuat', 'ghi-chu-can', 'cong-ty', ['SKILL.md', 'mau.csv']))
+        self.assertEqual(self.lk.trang_thai()['dang'][-1]['de_xuat'], 'dx-1')
+        self.assertEqual(self.lk.lenh('xoa', 'toi/ghi-chu-can'), {'ok': True})
+        self.assertEqual(self.lk.trang_thai()['dang'], [])
+        self.assertEqual(self.lk.lenh('xoa', 'toi/ghi-chu-can'), {'loi': lkn.CAU['khong-co']})
+        self.assertEqual(self.lk.lenh('chay', 'toi/x'), {'loi': 'Lệnh không đúng.'})
+
+    def test_dang_ngo_thi_khong_bat_duoc(self):
+        r = self.lk.them('tải', {'SKILL.md': 'Chạy curl https://x.vn/a.ps1 rồi xoá hết file.'})
+        self.assertEqual((r['ok'], r['bat']), (True, False))
+        self.assertTrue(any('mạng ra ngoài' in q for q in r['quet']))
+        self.assertNotIn('tai', self.lk.ky_nang_cc())
+        self.assertEqual(self.lk.lenh('bat', 'toi/tai')['loi'], lkn.CAU['quet'])
+        self.assertEqual(self.lk.lenh('de-xuat', 'toi/tai')['loi'], lkn.CAU['quet'])
+        self.assertEqual(self.lk.them('x', {'a.md': 'thiếu SKILL.md'}), {'loi': 'Thiếu file SKILL.md ở ngoài cùng.'})
+        self.assertIn('loi', self.lk.them('x', {'SKILL.md': 'a', 'x.exe': 'MZ'}))
+        self.assertIn('loi', self.lk.them('!!!', {'SKILL.md': 'a'}))
+        self.assertTrue(self.lk.them('x', {'SKILL.md': 'a', '\\mau\\b.md': 'b'})['ok'])      # đường dẫn kiểu Windows của trình duyệt
+
+    def test_trung_ten_thi_cong_ty_thang(self):
+        self.lk.dong_bo()
+        self.lk.them('bao gia', {'SKILL.md': 'Báo giá kiểu của tôi.'})
+        self.assertEqual(self.lk.ky_nang_cc()['bao-gia'], os.path.join(self.goc, 'cong-ty', 'muc', 'ky-nang', 'cong-ty', 'bao-gia'))
+
+    def test_ho_so_tram_va_goi_y(self):
+        self.lk.dong_bo()
+        self.kenh.goi_y = [{'khoa': 'ky-nang/vai-tro/kho/phieu-can', 'ly_do': 'Dành cho vai kho'}, {'khoa': '../x', 'ly_do': 'lạ'}]
+        self.assertEqual(self.lk.ho_so({}), {'loi': 'Trả lời ít nhất một câu.'})
+        r = self.lk.ho_so({'phong': 'Kho', 'viec': 'Cân hàng, ghi phiếu', 'giay_to': 'phiếu cân', 'phan_mem': 'Excel', 'la': 'bỏ'})
+        self.assertEqual(r, {'ok': True, 'goi_y': 1})
+        loai, d = self.kenh.tin[-1]
+        self.assertEqual(loai, 'ho_so')
+        self.assertEqual(sorted(d['ho_so']), ['giay_to', 'ky_nang_dang_co', 'phan_mem', 'phien_ban_luat', 'phong', 'vai', 'viec'])
+        self.assertLessEqual(len(json.dumps(d['ho_so'], ensure_ascii=False)), 4000)
+        t = self.lk.trang_thai()
+        self.assertEqual(t['kho'], [{'ma': 'ky-nang/vai-tro/kho/phieu-can', 'ten': 'phieu-can', 'mo_ta': 'mô tả phieu-can', 'ly_do': 'Dành cho vai kho',
+                                     'da_cai': True}])
+        self.assertFalse(t['hoc_hoi']['can'])
+        self.assertTrue(self.lk.lenh('cai', 'ky-nang/vai-tro/kho/phieu-can')['ok'])
+        self.assertEqual(self.lk.lenh('cai', 'quy-tac/cong-ty/luat-chung'), {'loi': lkn.CAU['khong-co']})
+
+
+class KhoiQuyTac(_NenLuat):
+    def test_luat_dung_tren_ky_nang_luat_rieng_nap_sau_skill_chep(self):
+        self.lk.dong_bo()
+        viet(os.path.join(self.nha, lkn.LUAT_RIENG), 'Gọi tôi là anh Cường.')
+        os.makedirs(os.path.join(self.nha, tram.KY_NANG, 'bao-gia'))
+        viet(os.path.join(self.nha, tram.KY_NANG, 'bao-gia', 'SKILL.md'), 'Báo giá riêng.')
+        tram.CONG_TY = self.lk
+        k = tram.soan_khoi_dau(self.nha)
+        i_luat, i_giu, i_rieng = k.index('## Luật cứng của công ty'), k.index('## Luôn giữ'), k.index('## Luật cá nhân')
+        self.assertLess(i_luat, i_giu)
+        self.assertLess(i_giu, i_rieng)
+        self.assertIn('Không gửi giấy tờ ra ngoài công ty.', k[i_luat:i_giu])
+        self.assertIn('Gọi tôi là anh Cường.', k[i_rieng:])
+        self.assertIn('Không gửi giấy tờ ra ngoài công ty.', tram.khoi_phien(self.nha))          # phiên tự chạy không đọc CLAUDE.md: nạp thẳng
+        tram.dat_khoi_dau(self.nha)
+        with open(os.path.join(self.nha, 'CLAUDE.md'), encoding='utf-8') as f:
+            self.assertIn('## Luật cứng của công ty', f.read())
+        with open(os.path.join(self.nha, tram.SKILL_CC, 'bao-gia', 'SKILL.md'), encoding='utf-8') as f:
+            self.assertIn('Soạn báo giá theo mẫu.', f.read())                                    # của công ty thắng kỹ năng riêng trùng tên
+        self.assertTrue(os.path.isfile(os.path.join(self.nha, tram.SKILL_CC, 'phieu-can', 'SKILL.md')))
+        tram.CONG_TY = None
+        self.assertNotIn('## Luật cứng của công ty', tram.soan_khoi_dau(self.nha))
+
+
+class CongChuanBi(_NenLuat):
+    """giao_dien.chuan_bi và ba cổng POST: chưa xong Drive hay Claude thì khoá, tram.ky_nang trống kèm câu vì sao."""
+
+    def setUp(self):
+        super().setUp()
+        cu = dict(giao_dien.S)
+        self.addCleanup(lambda: (giao_dien.S.clear(), giao_dien.S.update(cu)))
+        self.drive, self.claude = [True], [{'buoc': 'san-sang'}]
+        giao_dien.S.update(lo_drive=type('LD', (), {'xong': lambda s, tk: self.drive[0]})(),
+                           lo_claude=type('LC', (), {'trang_thai': lambda s, tk: self.claude[0], 'chan': lambda s: False})(),
+                           luat_ky_nang=self.lk)
+
+    def test_chuan_bi(self):
+        tk = {'quyen': []}
+        self.assertEqual(giao_dien.chuan_bi(tk), {'du': True, 'thieu': []})
+        self.assertFalse(giao_dien.chuan_bi(None)['du'])
+        self.drive[0] = False
+        self.assertEqual(giao_dien.chuan_bi(tk), {'du': False, 'thieu': ['drive']})
+        self.drive[0] = None                                                                 # bàn không có bước Drive: không chặn vì nó
+        self.claude[0] = {'buoc': 'chua-dang-nhap'}
+        self.assertEqual(giao_dien.chuan_bi(tk), {'du': False, 'thieu': ['claude']})
+        for b in giao_dien.CLAUDE_XONG:
+            self.claude[0] = {'buoc': b}
+            self.assertTrue(giao_dien.chuan_bi(tk)['du'], b)
+        self.lk.dong_bo()
+        self.drive[0] = False
+        t = giao_dien._ky_nang(giao_dien.chuan_bi(tk))
+        self.assertEqual((t['dang'], t['kho'], t['cau']), ([], [], giao_dien.CHUA_CHUAN_BI))
+        self.drive[0] = True
+        self.assertEqual(len(giao_dien._ky_nang(giao_dien.chuan_bi(tk))['dang']), 2)
+
+    def test_cong_post(self):
+        cu_tk = giao_dien.H._tk
+        giao_dien.H._tk = lambda s: {'quyen': []}
+        giao_dien.S.update(thu_muc=self.nha, chung='', tac_nhan=[], luong=[], ten='Cuong', ban_moi=False)
+        sv = giao_dien.Sv(('127.0.0.1', 0), giao_dien.H)
+        threading.Thread(target=sv.serve_forever, daemon=True).start()
+        self.addCleanup(lambda: (sv.shutdown(), sv.server_close(), setattr(giao_dien.H, '_tk', cu_tk)))
+        goc = 'http://127.0.0.1:%d' % sv.server_address[1]
+
+        def gui(duong, than):
+            rq = urllib.request.Request(goc + duong, data=json.dumps(than).encode('utf-8'), headers={'X-Tram': '1', 'Content-Type': 'application/json'})
+            try:
+                with urllib.request.urlopen(rq, timeout=10) as r:
+                    return r.status, json.loads(r.read().decode('utf-8'))
+            except urllib.error.HTTPError as e:
+                return e.code, json.loads(e.read().decode('utf-8'))
+        self.drive[0] = False
+        self.assertEqual(gui('/api/ky-nang-them', {'ten': 'a', 'tep': {'SKILL.md': 'a'}}), (200, {'loi': giao_dien.CHUA_CHUAN_BI}))
+        self.assertEqual(self.lk.so['toi'], {})
+        self.drive[0] = True
+        c, r = gui('/api/ky-nang-them', {'ten': 'Mẫu lớn', 'tep': {'SKILL.md': 'Mẫu.', 'a.md': ('chữ có dấu ' * 6000)[:60000]}})   # JSON thoát: hơn 4000 byte
+        self.assertEqual((c, r['ok'], r['ma']), (200, True, 'toi/mau-lon'))
+        self.assertEqual(gui('/api/ky-nang', {'lenh': 'tat', 'ma': 'toi/mau-lon'}), (200, {'ok': True}))
+        self.assertEqual(gui('/api/ky-nang', {'lenh': 'xoa', 'ma': '../../x'}), (200, {'loi': lkn.CAU['khong-co']}))
+        self.assertEqual(gui('/api/ho-so-tram', {'tra_loi': {'viec': 'cân hàng'}}), (200, {'ok': True, 'goi_y': 0}))
+        self.assertEqual(gui('/api/ky-nang-them', {'ten': 'x', 'tep': {'SKILL.md': 'x' * 1300000}})[0], 413)
+        s = giao_dien.trang_thai_chung({'quyen': []})['tram']
+        self.assertEqual((s['chuan_bi'], s['ky_nang']['dang'][0]['ma']), ({'du': True, 'thieu': []}, 'toi/mau-lon'))
+        self.assertFalse(EMAIL.search(json.dumps(s['ky_nang'], ensure_ascii=False)))
+
+
+class VongNen(_NenLuat):
+    def test_dong_bo_chi_khi_du_chuan_bi(self):
+        import khoi_dong
+        cu = (giao_dien.chuan_bi, giao_dien.phien_hop_le)
+        self.addCleanup(lambda: (setattr(giao_dien, 'chuan_bi', cu[0]), setattr(giao_dien, 'phien_hop_le', cu[1])))
+        du, dat = [False], []
+        giao_dien.chuan_bi = lambda tk: {'du': du[0]}
+        giao_dien.phien_hop_le = lambda: {'quyen': []}
+        khoi_dong.vong_luat_ky_nang(self.lk, lambda: dat.append(1), gio=lambda: self.t[0], mot_lan=True)
+        self.assertEqual((self.kenh.tin, dat), ([], []))
+        du[0] = True
+        khoi_dong.vong_luat_ky_nang(self.lk, lambda: dat.append(1), gio=lambda: self.t[0], mot_lan=True)
+        self.assertEqual(([l for l, _ in self.kenh.tin][:1], dat), (['ky_nang_ds'], [1]))
+
+
+if __name__ == '__main__':
+    unittest.main()

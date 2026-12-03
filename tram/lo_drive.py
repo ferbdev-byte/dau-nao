@@ -3,7 +3,9 @@
 thư mục bàn để nhân sự tự thêm lối tắt, chờ thư mục bàn hiện trên ổ, rồi báo "Sẵn sàng làm việc".
 
 Bàn Việc không xin quyền Google nào, không giữ mã truy cập nào, không đọc dữ liệu riêng của Drive for desktop: chỉ nhìn dấu hiệu bên ngoài
-(thư mục cài, tiến trình, ổ đĩa, tên thư mục). Lời trên trang theo đúng bảng chung ở specs/005-tram-lo-drive/contracts/tram-api-lo-drive.md.
+(thư mục cài, tiến trình, ổ đĩa, tên thư mục). Ngoại lệ duy nhất (B46 phần B, luật bls. của chủ): để biết Drive đăng nhập bằng Gmail nào,
+đọc tên thư mục tài khoản (chỉ là số) và phần cuối nhật ký drive_fs.txt của Drive, chỉ giữ cặp email và số tài khoản (doc_email_drive); email
+chỉ nằm trong bộ nhớ. Lời trên trang theo đúng bảng chung ở specs/005-tram-lo-drive/contracts/tram-api-lo-drive.md.
 
 Mọi chỗ đụng máy đi qua một đối tượng "máy" (MayWindows trên Windows; kiểm thử truyền máy giả), nên mô-đun nạp được trên mọi nền:
 winreg và ctypes chỉ được nhập bên trong MayWindows. Không ghi tệp nào vào thư mục làm việc hay hộp thư: tiến độ nằm ở
@@ -147,6 +149,64 @@ def doc_tai_khoan_google(ban_nay):
         return None
     g = gmail_chuan(h)
     return {'ho_ten': h, 'gmail': g if g and gmail_rut_gon(g) == gmail_rut_gon(tg.get('gmail')) else ''}
+
+
+def _bo_dau(s):
+    s = unicodedata.normalize('NFD', str(s or '')).replace('đ', 'd').replace('Đ', 'D')
+    return ''.join(c for c in s if not unicodedata.combining(c)).lower()
+
+
+def _ten_so(t):
+    """Tên để so: bỏ dấu, viết thường, chỉ còn a-z 0-9 (Gmail bỏ qua dấu chấm trong phần tên)."""
+    return re.sub(r'[^a-z0-9]', '', _bo_dau(t))
+
+
+def khop_bls(email, ten):
+    """Luật bls. của chủ: phần trước @ của email bắt đầu bằng TIEN_TO_GMAIL và phần sau tiền tố khớp tên ten của bàn
+    (không phân biệt hoa thường, bỏ dấu). Tiền tố chỉ đặt ở một chỗ: TIEN_TO_GMAIL."""
+    ten_e, a, mien = _bo_dau(str(email or '').strip()).rpartition('@')
+    u = _ten_so(ten)
+    return bool(a and mien and u and ten_e.startswith(TIEN_TO_GMAIL) and _ten_so(ten_e[len(TIEN_TO_GMAIL):]) == u)
+
+
+def ten_bls(ban_nay, ten_ban):
+    """Tên bàn để so với Gmail Drive: theo Gmail máy chủ cấp (tai_khoan_google) khi có, không thì tên bàn."""
+    tg = doc_tai_khoan_google(ban_nay)
+    g = (tg['gmail'] or gmail_chuan(tg['ho_ten'])) if tg else ''
+    return g.split('@')[0][len(TIEN_TO_GMAIL):] if g else (ten_ban or '')
+
+
+_EMAIL_ID = re.compile(r'([A-Za-z0-9._%+\-]{1,64}@[A-Za-z0-9.\-]{1,190}\.[A-Za-z]{2,24})\s*\((\d{6,30})\)')
+NHAT_KY_DOC = 2 * 1024 * 1024        # mỗi tệp nhật ký Drive chỉ đọc phần cuối này (ba tệp mới nhất)
+
+
+def doc_email_drive(goc):
+    """Các tài khoản đang đăng nhập Google Drive for desktop: {số tài khoản: email, '' khi nhật ký không còn dòng của nó}; {} khi chưa
+    tài khoản nào. goc: %LOCALAPPDATA%/Google/DriveFS; mỗi tài khoản là một thư mục tên số; nhật ký Logs/drive_fs*.txt có dòng
+    "... authorized as <email> (<số>)". Chỉ lấy email đi cùng số tài khoản, không giữ gì khác của nhật ký."""
+    try:
+        so = {x for x in os.listdir(goc) if x.isdigit() and os.path.isdir(os.path.join(goc, x))}
+    except OSError:
+        return {}
+    ra = dict.fromkeys(so, '')
+    if not so:
+        return ra
+    nk = os.path.join(goc, 'Logs')
+    try:
+        tep = sorted((os.path.join(nk, f) for f in os.listdir(nk) if re.fullmatch(r'drive_fs(_\d+)?\.txt', f)), key=os.path.getmtime)[-3:]
+    except OSError:
+        tep = []
+    for p in tep:                        # cũ trước mới sau: dòng mới nhất của một số tài khoản thắng
+        try:
+            with open(p, 'rb') as f:
+                f.seek(max(0, os.path.getsize(p) - NHAT_KY_DOC))
+                chu = f.read(NHAT_KY_DOC).decode('utf-8', 'replace')
+        except OSError:
+            continue
+        for m in _EMAIL_ID.finditer(chu):
+            if m.group(2) in so:
+                ra[m.group(2)] = m.group(1)
+    return ra
 
 
 def _co_gmail(cau, gmail, buoc):
@@ -545,6 +605,9 @@ class MayWindows:
             return tuple(int(p) if p.isdigit() else -1 for p in re.split(r'[.\-]', x))
         return os.path.join(goc, max(ds, key=so), DRIVE_EXE) if ds else ''
 
+    def email_drive(self):
+        return doc_email_drive(os.path.join(os.environ.get('LOCALAPPDATA') or '', 'Google', 'DriveFS'))
+
     def goc_o(self):
         """Gốc ứng viên: chữ cái ổ (bỏ ổ rời, CD; ổ mạng chỉ khi nhãn là Google Drive), DefaultMountPoint ở ba khoá registry, thư mục người dùng."""
         import ctypes
@@ -685,6 +748,11 @@ CAU = {
     'ngan-ma': 'Thấy thư mục bàn nhưng chưa có ngăn 1_DangLam. Chờ ít phút; lâu vẫn vậy thì báo người điều hành.',
     'ngan-ten': 'Thấy thư mục %s nhưng chưa đủ ba ngăn 1_DangLam, 2_ChoDuyet, 3_DaXong. Chờ ít phút; lâu vẫn vậy thì báo người điều hành.',
     'san-sang': 'Sẵn sàng làm việc.',
+    'kiem-tai-khoan': 'Đang kiểm tài khoản đăng nhập Google Drive.',
+    'sai-tai-khoan': 'Máy này đang đăng nhập Drive bằng %s. Hãy đăng nhập bằng tài khoản %s của công ty.',
+    'chua-tai-khoan': 'Google Drive trên máy chưa đăng nhập. Hãy đăng nhập bằng tài khoản %s của công ty.',
+    'chua-doc-tai-khoan': 'Chưa đọc được Google Drive trên máy đang đăng nhập tài khoản nào. Hãy đăng nhập bằng tài khoản %s của công ty '
+                          'rồi bấm Kiểm tra lại; vẫn vậy thì báo người điều hành.',
     'theo-ten': ' Nếu đây không phải thư mục công ty chia sẻ cho bạn, báo người điều hành.',
     'loi-tat-lap': ('Trong thư mục bàn có một lối tắt mang tên thư mục bàn, làm thư mục lặp vòng. Đừng xoá nó trên máy (Google Drive '
                     'sẽ trả lại); báo người điều hành gỡ. Nếu đó là tệp hay thư mục chính bạn chép vào thì đổi tên nó, đừng xoá. Bàn Việc '
@@ -698,15 +766,17 @@ CAU = {
 TT = {'kiem': 'dang', 'dang-tai': 'dang', 'dang-kiem-ky': 'dang', 'cho-uac': 'dang', 'dang-cai': 'dang', 'chua-chay': 'dang', 'cho-dang-nhap': 'dang',
       'cho-loi-tat': 'dang', 'loi-cai': 'chua', 'thieu-cai': 'chua', 'chua-thay': 'chua-thay', 'chua-du-ngan': 'chua-thay', 'san-sang': 'san-sang',
       'loi-tat-lap': 'chua-thay', 'ngoai-goc': 'chua-thay'}
+SAU_DANG_NHAP = ('cho-loi-tat', 'chua-thay', 'chua-du-ngan', 'loi-tat-lap', 'ngoai-goc', 'san-sang')    # các bước đã có Drive đăng nhập
 NUT_DRIVE = {'lenh': 'mo-google-drive', 'nhan': 'Mở Google Drive'}
 NUT_BAN = {'lenh': 'mo-trang-ban', 'nhan': 'Mở trang thư mục bàn'}
 NUT_LAM = {'lenh': 'mo-thu-muc', 'nhan': 'Mở thư mục của tôi'}
 VAN_DE = {'can-quan-tri': 'drive-can-quan-tri', 'tai-hong': 'drive-tai-hong', 'bo-cai-hong': 'drive-bo-cai-hong'}
-TRUONG = ('v', 'ma', 'buoc', 'loi', 'luc_cai', 'luc_san_sang', 'luc_co_o', 'loi_tat', 'luc')
+TRUONG = ('v', 'ma', 'buoc', 'loi', 'luc_cai', 'luc_san_sang', 'luc_co_o', 'loi_tat', 'luc', 'tk_ok')
 
 
 def _trong():
-    return {'v': 1, 'ma': '', 'buoc': '', 'loi': '', 'luc_cai': 0, 'luc_san_sang': 0, 'luc_co_o': 0, 'loi_tat': '', 'luc': 0}
+    return {'v': 1, 'ma': '', 'buoc': '', 'loi': '', 'luc_cai': 0, 'luc_san_sang': 0, 'luc_co_o': 0, 'loi_tat': '', 'luc': 0,
+            'tk_ok': []}     # B46 phần B: số tài khoản Drive đã thấy khớp bls.<tên> của bàn này (không có email)
 
 
 class LoDrive:
@@ -739,6 +809,7 @@ class LoDrive:
         self.lap_truoc = False            # lượt chạy bắt đầu từ loi-tat-lap và chưa có kết quả dò mới: van_de() vẫn kể mã (Codex 5)
         self._kiem_toi = 0
         self._bat_toi = 0
+        self.email = False                # {số tài khoản: email} đang đăng nhập Drive (doc_email_drive); False chưa kiểm; chỉ trong bộ nhớ
         self.tt = self._doc()
 
     # ---- tiến độ trên máy
@@ -753,6 +824,7 @@ class LoDrive:
                         tt[k] = j[k]
         except (OSError, ValueError):
             pass
+        tt['tk_ok'] = [i for i in tt['tk_ok'] if isinstance(i, str) and i.isdigit()][:20]
         return tt
 
     def _luu(self):
@@ -821,6 +893,16 @@ class LoDrive:
         ma, ten = td['ma'], td['ten']
         nb = {'cai': m.ban_cai() or '', 'chay': False, 'goc': False, 'ban': None, 'thieu': '', 'lap': False, 'chua_xong': False}
         nb['chay'] = bool(nb['cai']) and bool(m.dang_chay(DRIVE_EXE))
+        if nb['cai'] and hasattr(m, 'email_drive'):      # máy không kể email (máy giả cũ): không xét luật bls.
+            xong, e = _co_han(m.email_drive, max(self.han_goc, 5))
+            if xong and isinstance(e, dict):
+                self.email = e
+                ten = self._ten_bls()
+                ok = set(self.tt['tk_ok']) & set(e)          # nhớ số tài khoản đã khớp: dòng nhật ký trôi đi vẫn nhận (không lưu email)
+                ok = (ok | {i for i, x in e.items() if x and khop_bls(x, ten)}) - {i for i, x in e.items() if x and not khop_bls(x, ten)}
+                if sorted(ok) != self.tt['tk_ok']:
+                    self.tt['tk_ok'] = sorted(ok)
+                    self._luu()
         ung = {'ma': [], 'ten': []}
         for g in m.goc_o() or []:
             xong, kq = _co_han(lambda g=g: _tim_goc_drive(g, ma, ten), self.han_goc)
@@ -1269,12 +1351,45 @@ class LoDrive:
         else:                                            # san-sang
             theo = (self.ban or {}).get('theo', '')
             d1, d2, d3, nut = xong1, ('xong', ''), ('xong', CAU['san-sang'] + (CAU['theo-ten'] if theo == 'ten' else '')), dict(NUT_LAM)
-        san = buoc == 'san-sang'
-        return {'tt': TT[buoc], 'buoc': buoc, 'dang_chay': bool(dang),
+        tt = TT[buoc]
+        ok, cau_tk = self.tai_khoan_drive()
+        if ok is not True and buoc in SAU_DANG_NHAP:     # luật bls.: Drive đăng nhập sai tài khoản thì không mở khoá, không có nút bỏ qua
+            d1, nut, nut_phu, thu_lai = ('dang' if ok is False else 'loi', cau_tk), dict(NUT_DRIVE), None, True
+            if buoc == 'san-sang':                       # buoc giữ nguyên (bảng chung); tt mới 'sai-tai-khoan' là chưa xong
+                d3, tt = ('chua', ''), 'sai-tai-khoan'
+        san = tt == 'san-sang'
+        return {'tt': tt, 'buoc': buoc, 'dang_chay': bool(dang),
                 'dong': [{'ten': D[i], 'tt': d[0], 'cau': d[1]} for i, d in enumerate((d1, d2, d3))],
                 'nut': nut, 'nut_phu': nut_phu, 'thu_lai': bool(thu_lai), 'ten_ban': ten,
                 'noi_lam': (self.ban or {}).get('lam', '') if san else '', 'theo': (self.ban or {}).get('theo', '') if san else '',
                 'ho_ten': tg['ho_ten'] if tg else '', 'gmail': gm, 'gmail_loi': bool(tg) and not gm, 'thieu_ho_ten': not tg}
+
+    def tai_khoan_drive(self):
+        """(ok, câu): ok True khi một tài khoản đang đăng nhập Drive khớp bls.<tên bàn>; False chưa kiểm xong; None sai hay không đọc được.
+        Máy không kể email (hasattr) thì True: luật chỉ xét được trên máy thật."""
+        if not hasattr(self.may, 'email_drive'):
+            return True, ''
+        e = self.email
+        if e is False:
+            return False, CAU['kiem-tai-khoan']
+        ten = self._ten_bls()
+        if set(self.tt['tk_ok']) & set(e):
+            return True, ''
+        mau = TIEN_TO_GMAIL + (_ten_so(ten) or '<tên>')
+        if not e:
+            return None, CAU['chua-tai-khoan'] % mau
+        sai = sorted(x for x in e.values() if x)
+        return None, CAU['sai-tai-khoan'] % (sai[0], mau) if sai else CAU['chua-doc-tai-khoan'] % mau
+
+    def _ten_bls(self):
+        bn = doc_ban_nay(self.thu_muc)
+        return ten_bls(bn, (doc_thu_muc_drive(bn) or {}).get('ten', ''))
+
+    def xong(self, tk):
+        """Bước Google Drive của màn Chuẩn bị máy đã xong chưa (cổng chặn B46 phần B). None: bàn này không có bước Drive."""
+        if not self.du(tk):
+            return None
+        return self.tt['buoc'] == 'san-sang' and not self.dang_chay and self.tai_khoan_drive()[0] is True
 
     def van_de(self):
         """Mã vấn đề cho lượt tự kiểm mỗi phút: [{'ma', 'text', 'lam', 'so', 'ten'}]; về máy chủ chỉ đi mã và số đếm (suc_khoe.ma_gui)."""
@@ -1287,4 +1402,6 @@ class LoDrive:
             ra.append('drive-loi-tat-lap')
         if self.tt['buoc'] != 'san-sang' and self.tt['luc_co_o'] and self.gio() - self.tt['luc_co_o'] >= CHUA_THAY_BAN:
             ra.append('drive-chua-thay-ban')
+        if self.tt['buoc'] == 'san-sang' and self.tai_khoan_drive()[0] is None:
+            ra.append('drive-sai-tai-khoan')
         return [{'ma': m, 'text': suc_khoe.LOI[m][0], 'lam': suc_khoe.LOI[m][1], 'so': 1, 'ten': []} for m in ra if m in suc_khoe.LOI]
