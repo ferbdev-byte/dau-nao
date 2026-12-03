@@ -1653,6 +1653,7 @@ trình duyệt không hỗ trợ
 Google Drive
 Thư mục Chung
 Hồ sơ của bàn
+Số liệu của bạn
 Gửi lên
 Việc giao
 đang nối
