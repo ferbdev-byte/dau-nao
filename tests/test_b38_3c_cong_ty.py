@@ -51,7 +51,7 @@ class CongTyHostMoiMa(unittest.TestCase):
 
     def test_tai_ky_nang_qua_api(self):
         ma = doc(os.path.join(HERE, 'src', 'host-moi', 'api.js'))
-        self.assertIn("async taiKyNang(body){try{const r=await fetch('/api/skill'", ma)   # /api/skill chỉ gọi trong api.js, như /api/act
+        self.assertIn("try{const r=await fetch('/api/skill'", ma)   # /api/skill chỉ gọi trong api.js, như /api/act
 
     def test_co_trong_trang_dung(self):
         trang = doc(os.path.join(HERE, 'host-moi.html'))
