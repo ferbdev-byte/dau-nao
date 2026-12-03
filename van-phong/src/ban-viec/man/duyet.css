@@ -1,16 +1,13 @@
-/* ---------- Duyệt tài liệu M35 ---------- */
-.dv{padding:var(--k2) 0;border-top:1px solid var(--dna-vien)}
-.dv:first-of-type{border-top:0}
-/* mỗi tệp chờ là một hàng bấm được như thẻ Host: tên, dòng phụ cách nhau (không dính); mũi tên mở ở _man-con.css; mở ra là xem trước và nút Duyệt, Trả lại */
-.dv summary{overflow-wrap:anywhere;align-items:baseline;flex-wrap:wrap;gap:2px var(--k2);padding:var(--k2) var(--k8) var(--k2) var(--k3);margin:0 calc(-1 * var(--k3));border-radius:var(--bo)}
-@media (hover:hover){.dv summary:hover{background:var(--dna-the2)}}
-.sl-loc .o{flex:1 1 180px;width:auto;min-width:0}
-.dv h3{font-size:14px;font-weight:600;margin:var(--k3) 0 var(--k1)}
-.dv-chu{margin:0;padding:var(--k2) var(--k3);border-radius:var(--bo);background:var(--dna-nen2);font-family:var(--dna-mono);font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere;max-height:240px;overflow:auto}
-.dv-them{color:var(--dna-ok)}.dv-bot{color:var(--dna-loi)}
-.dv-hang{gap:var(--k2);flex-wrap:wrap;margin-top:var(--k3)}
-.dv-ly{flex:1 1 200px;min-width:0}
-.sl-loc{gap:var(--k2);flex-wrap:wrap;margin-bottom:var(--k3)}
-.dv-ul{padding:0;list-style:none}
-.dv-ul li{padding:6px 0;border-top:1px solid var(--dna-vien);overflow-wrap:anywhere}
-.dv-ul li:first-child{border-top:0}
+/* ---------- màn Duyệt tài liệu: mỗi tài liệu một dòng ba nút; phần xem trước và ô lý do mở ngay dưới dòng ---------- */
+.m-duyet [hidden]{display:none}
+.m-duyet .dna-the{display:grid;gap:12px}
+.m-duyet .bv-ds li{flex-wrap:wrap}
+.m-duyet .bv-ds li>span{flex:1 1 280px}
+.m-duyet .bv-ds small.bv-tot{color:var(--dna-ok)}
+.m-duyet .bv-ds small.bv-canh{color:var(--dna-cho)}
+.m-duyet .m-duyet-xem,.m-duyet .m-duyet-ly{flex:0 0 100%;min-width:0;display:grid;gap:8px}
+.m-duyet .m-duyet-xem h3{font-size:16px;font-weight:600}
+.m-duyet .m-duyet-xem pre{margin:0;padding:12px 16px;max-height:320px;overflow:auto;border-radius:12px;background:var(--dna-nen2);border:1px solid var(--dna-vien);
+  font-family:var(--dna-mono);font-size:16px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
+.m-duyet .m-duyet-xem pre:focus-visible{outline:2px solid var(--dna-chu);outline-offset:1px}
+.m-duyet .m-duyet-ly .bv-hang{justify-content:flex-end}
