@@ -187,6 +187,8 @@ DUOC = (
     ('tram/luat_ky_nang.py', 'LuatKyNang._ghi_thu', 'os.rename(tam, d)', 1,
      'B46 phần B: đặt thư mục tạm đã ghi đủ (ghi_de từng tệp) vào chỗ mục: đổi tên một bước cùng ổ, đích vừa dời đi (C)'),
     ('tram/lo_drive.py', 'tai_https', "open(dich, 'wb')", 1, 'tải về tệp tạm do người gọi đưa (gat.ten_tam), người gọi thay_tam (C)'),
+    ('tram/lo_drive.py', '_doc_properties', 'shutil.copyfile(p, q)', 1, 'bản chép tạm chỉ để đọc CSDL Drive bị khoá, trong mkdtemp riêng, xoá ngay'),
+    ('tram/lo_drive.py', '_doc_properties', "shutil.copyfile(p + '-wal', q + '-wal')", 1, 'như trên: tệp -wal đi kèm bản chép tạm'),
     ('tram/mot_tien_trinh.py', 'lay', "open(tep, 'a+b')", 1, 'tệp khoá một tiến trình: mở a+b (không cắt, không ghi nội dung) chỉ để giữ khoá một byte (L)'),
     ('tram/ngoai.py', 'Ngoai.luot', 'shutil.copy2(p, tam)', 1, 'chép vào tệp tạm rồi thay_tam (C)'),
     ('tram/ngoai.py', 'don_sach', 'os.rename(p, d)', 1, 'dời bản chép cũ ra ban-chep-cu: đổi tên một bước, đích chưa có (C); khác ổ thì gat.chep'),

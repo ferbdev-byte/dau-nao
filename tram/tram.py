@@ -31,10 +31,11 @@ from xml.sax.saxutils import escape
 
 import ghi_an_toan as gat
 
-PHIEN_BAN = 89
+PHIEN_BAN = 90
 # Mỗi bản có gì mới, viết cho người dùng Bàn Việc đọc: màn hình cập nhật bày những dòng này trước khi họ bấm, và nhắc lại một lần sau khi lên bản mới.
 # Thêm bản mới thì thêm một mục ở đây; dong_goi.py chép các mục gần nhất vào phiếu phien-ban.json đi cùng file cài.
 THAY_DOI = {
+    90: ['Bàn Việc đọc đúng tài khoản Google Drive kể cả khi Drive đã chạy lâu, và nhận mọi Gmail bls. công ty đã cấp cho bạn.'],
     89: ['Bấm Chọn file hay kéo thả file vào bàn: file đi thẳng vào thư mục Drive của bạn trên máy này, không còn báo lỗi.'],
     88: ['Bàn Việc nhận được các bản cập nhật sau này mà không cần cài lại.',
          'Đưa file lên Drive ngay trong Bàn Việc: bấm Chọn file hoặc kéo thả file vào.'],
