@@ -148,6 +148,16 @@ const K=HM.bv.khop;console.log(JSON.stringify([K('hop dong khach a','HD_KhachA_2
  K('phieu can 0457','PC_0457_2026-12-03.pdf'),K('hop dong','BG_KhachB_2026-12-01.txt'),K('','x.txt')]))'''
         self.assertEqual(node(self, js), [True, True, True, True, False, False])
 
+    def test_loi_bao_khong_lo_duong_dan(self):
+        """Lời báo từ Bàn Việc trên máy đi qua HM.loiDoc: đường dẫn ổ đĩa, đường mạng và đường tuyệt đối kiểu /a/b bị cắt; ngày tháng và địa chỉ web giữ nguyên."""
+        m = doc('vo.js')
+        i = m.index('HM.loiDoc=')
+        js = 'const HM={};' + m[i:m.index('\n', i)] + r'''
+console.log(JSON.stringify(['Không mở được. Thư mục: C:\\Kho\\Nhan-vien\\Lan\\Tai-lieu-nhan','Không mở được. Thư mục: /tmp/t-1/Nhan-vien/Lan/Tai-lieu-nhan','Lỗi ở \\\\may\\chung\\a.txt rồi',
+ 'Hẹn lại ngày 3/12/2026 nhé','Xem https://vi.du/huong-dan/a nhé','',null].map(HM.loiDoc)))'''
+        self.assertEqual(node(self, js), ['Không mở được.', 'Không mở được.', 'Lỗi ở rồi', 'Hẹn lại ngày 3/12/2026 nhé', 'Xem https://vi.du/huong-dan/a nhé',
+                                          'Chưa làm được. Thử lại sau vài giây.', 'Chưa làm được. Thử lại sau vài giây.'])
+
     def test_ban_moi_co_loi_ke(self):
         self.assertIn(tram.PHIEN_BAN, tram.THAY_DOI)
         for dong in tram.THAY_DOI[tram.PHIEN_BAN]:
