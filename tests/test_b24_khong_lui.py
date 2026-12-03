@@ -11,6 +11,7 @@
 """
 import glob
 import importlib
+import re
 
 from khung import *  # noqa: F401,F403
 import khung as K
@@ -149,7 +150,9 @@ def kiem_trang(ctx, man, dau, bam=False, ten=False, cat=False, chu=False):
 
 def tim_dau(chu, dau):
     """Dấu cũ trong chữ một ca ngoài trình duyệt trả về (lời máy chủ, hop._ve, khay._ve, chữ in ra, lệnh dựng, tài liệu)."""
-    return [d for d in dau if d[1] in (chu or '')]
+    chu = chu or ''
+    # dấu id ngắn ("o", "san") là chuỗi con của mọi câu tiếng Việt: trong chữ, id chỉ tính khi được trỏ tới (id="o", #o)
+    return [d for d in dau if (re.search('id=["\']%s["\']|#%s(?![\\w-])' % ((re.escape(d[1]),) * 2), chu) if d[0] == 'id' else d[1] in chu)]
 
 
 def chay_khung(dong, ca_cua, dau, mo, url, loai_tru=lambda s: False):
@@ -257,6 +260,13 @@ class B24KhongLui(unittest.TestCase):
         dong = [{'id': 'H-901', 'loai': 'man-moi', 'man': 'M27'}]
         kq = chay_khung(dong, lambda i: [ca], [('chu', 'giao diện cũ', 'x')], TrinhDuyetGia, 'http://127.0.0.1:1/')
         self.assertEqual(kq['loi'], ["H-901: dấu cũ ('chu', 'giao diện cũ', 'x')"])
+
+    def test_tu_kiem_dau_id_chi_tinh_khi_tro_toi(self):
+        dau = [('id', 'o', 'x'), ('id', 'san', 'x')]
+        self.assertEqual(tim_dau('Chọn thư mục đồng bộ, sẵn sàng, o san', dau), [], 'id ngắn nằm trong lời thường thì không phải dấu cũ')
+        self.assertEqual(tim_dau('<div id="o">', dau), [dau[0]])
+        self.assertEqual(tim_dau("document.querySelector('#san')", dau), [dau[1]])
+        self.assertEqual(tim_dau('#san-moi', dau), [])
 
     def test_moi_dong_w_co_ca_o_moi_che_do(self):
         dong = doc_bang_ke()

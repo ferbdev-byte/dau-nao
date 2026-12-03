@@ -208,6 +208,7 @@ class TaiLieuDrive(Phong):
     ma, ten, mau, noi, nhip = 'drive', 'Tài Liệu Drive', '#2f9aa0', 'cloud', 60
     vai_tro = ('Tài liệu Google Docs, Sheets của công ty: kéo về kho thành file Word, Excel thật để các bàn gõ tên hay dán link là lấy được; '
                'file bị xoá hay sửa trên Drive thì công ty vẫn còn bản')
+    icon = 'tep'
 
     def __init__(self, kho, rclone=lambda: None, co_remote=lambda: False, remote='tailieu', chay=None, chay_noi=None, chay_ra=None, gio=(21, 30), lap=0,
                  gio_lam=((7, 0), (19, 0)), mo=None, nhat_ky='', bao_loi=None, xong=lambda: False, oauth=None, thu_muc_sao_luu='', sau_keo=None,

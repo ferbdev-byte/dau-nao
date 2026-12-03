@@ -22,6 +22,7 @@ SO = '_so.json'
 class NganHang(Phong):
     ma, ten, mau, nhip = 'nganhang', 'Ngân Hàng', '#3d7be0', 180
     vai_tro = 'Tài khoản ngân hàng của công ty: máy chủ tự ghi mọi khoản tiền vào, ra; kế toán giải trình từng khoản trong Bàn Việc'
+    icon = 'so'
 
     def __init__(self, kho, doc_khoa=lambda: '', ban=lambda: [], mo=None, mo_khoa=None, goc=cong.GOC, tu='', ten_cong_ty=lambda: ''):
         self.kho, self.doc_khoa, self.ban, self.mo, self.mo_khoa = kho, doc_khoa, ban, mo, mo_khoa   # mo(đường dẫn), mo_khoa(): mở trên màn hình máy chủ

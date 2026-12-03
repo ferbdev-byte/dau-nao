@@ -259,5 +259,9 @@ aside.ben nav	bộ chọn CSS trong mã (querySelector), không hiện ra	B24-1b
 =mọi trợ lý cùng đọc	chỉ trang điều hành: bản đồ công ty B38-1 (van-phong/src/js/ban-do.js, khối #ban-do của src/than.html), Bàn Việc không nạp; kê ở tests/mau-host/bang-ke-host.tsv	B24-4
 =Mở kho tài liệu	chỉ trang điều hành: bản đồ công ty B38-1 (van-phong/src/js/ban-do.js, khối #ban-do của src/than.html), Bàn Việc không nạp; kê ở tests/mau-host/bang-ke-host.tsv	B24-4
 =Về bản đồ	chỉ trang điều hành: bản đồ công ty B38-1 (van-phong/src/js/ban-do.js, khối #ban-do của src/than.html), Bàn Việc không nạp; kê ở tests/mau-host/bang-ke-host.tsv	B24-4
+=Không làm	mẫu so đầu kết quả phiếu để biết việc bị trả lại (tram.py ghi "Không làm: việc này ngoài vai…"), thông báo khay không đưa chữ này ra (tram/khoi_dong.py su_viec_khay)	B24-6
+=Không mở được cửa sổ %s của Bàn Việc: %s	dòng nhật ký tram.log khi Tk không mở được (contracts/hop-tu-ve.md), không hiện trên cửa sổ nào	B24-6
+=Chưa làm	mẫu so đầu kết quả phiếu để biết việc Claude làm hỏng (tram.py chay_claude ghi "Chưa làm được: …", "Chưa làm xong: …"), báo là việc bị trả lại; thông báo khay không đưa chữ này ra (tram/khoi_dong.py su_viec_khay)	B24-6
+=10px ui-monospace,Consolas,monospace	tên phông chữ, không hiện ra	B38-1b
 re:^hang [\w-]+( [\w-]+)*$	tên lớp CSS ghép trong chuỗi JS (BV.el), không hiện ra	B24-5
 px) translate(	giá trị CSS transform, không hiện ra	B24-5
