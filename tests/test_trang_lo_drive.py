@@ -2,7 +2,7 @@
 """Hướng dẫn nhân sự cho luồng Trạm tự lo Google Drive (specs 005, nhóm W3: T012): docs/HUONG-DAN-DRIVE-CHUAN-BI.md mục "Nhân sự (một lần)".
 
 B24-7: các bài thẻ "Chuẩn bị máy làm việc" chạy mã trang Bàn Việc cũ (ui.js, ban-viec.js) gỡ cùng trang cũ; thẻ đó trên trang mới kiểm ở
-tests/test_b24_man_vao_may.py, tests/test_b24_man_may_tro_ly.py (bảng bài thay ở tests/test_b24_bai_cu.py)."""
+tests/test_ban_viec_moi.py (màn Chuẩn bị máy của trang viết lại ở B45)."""
 import os
 import re
 import unittest

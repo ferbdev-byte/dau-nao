@@ -3,7 +3,7 @@
 
 doc_ban_nay() trả None cho cả ba ca hỏng (quá 500.000 byte, JSON hỏng, thiếu tên) y như khi máy chủ chưa ghi tệp. Bàn Việc báo qua danh sách
 van_de đã có trong /api/state: mã mới ban-nay-hong của tram/suc_khoe.py, chỉ nhắc trên máy này (CHI_MAY: ma_gui bỏ nó, không đi vào giao thức
-hộp thư). Trang mới hiện câu báo ở chỗ phần Drive của Hôm nay (M06).
+hộp thư).
 """
 from khung import *  # noqa: F401,F403
 import khung as K
@@ -75,46 +75,3 @@ class B24BanNay(unittest.TestCase):
             json.dump({'ten': 'Lan', 'giao_dien': 'moi'}, f)
         self.assertIsNotNone(giao_dien.doc_ban_nay(self.d))
         self.assertNotIn('ban-nay-hong', ma_cua(self.kiem()))
-
-
-# ---------------- ca trang (khung.CA): câu báo hiện ở chỗ phần Drive của Hôm nay ----------------
-def test_W_068_ban_nay_hong_hien_o_phan_drive(t):
-    """Bàn mẫu có ban-nay.json hỏng: vòng kiểm của Bàn Việc (suc_khoe.kiem) đưa mã ban-nay-hong vào van_de; Hôm nay hiện câu báo và việc cần
-    làm trong thẻ Drive (chỗ phần Drive, R-13)."""
-    nha = giao_dien.S['thu_muc']
-    p = os.path.join(nha, tram.HOP_THU, 'ban-nay.json')
-    cu = open(p, encoding='utf-8').read() if os.path.exists(p) else None
-    vd_cu = giao_dien.S.get('van_de')
-    try:
-        ban_nay_hong(nha, 'json-hong')
-        giao_dien.S['van_de'] = suc_khoe.kiem(nha, thay=True, now=time.time(), nho={})
-        if 'ban-nay-hong' not in ma_cua(giao_dien.S['van_de']):
-            raise AssertionError('vòng kiểm không phát ban-nay-hong khi ban-nay.json hỏng')
-        t.tinh("location.hash='man=hom-nay';BV.ui.tai()")
-        t.tinh("new Promise(function(r){setTimeout(r,150)})")
-        r = t.tinh("""(function(){var e=document.querySelector('[data-man="hom-nay"] [data-o="drive-bao"]');
-          if(!e||e.closest('[hidden]')||!e.getClientRects().length)return null;var the=e.closest('section');
-          return {chu:e.textContent.replace(/\\s+/g,' ').trim(),the:the?(the.querySelector('h2')||{}).textContent:''}})()""")
-        if not r:
-            raise AssertionError('Hôm nay không hiện câu báo phần riêng hỏng')
-        if CAU not in r['chu'] or LAM not in r['chu']:
-            raise AssertionError('câu báo sai chữ: %r' % r['chu'])
-        if 'Drive' not in (r['the'] or ''):
-            raise AssertionError('câu báo phải nằm ở thẻ phần Drive, đang ở %r' % r['the'])
-    finally:
-        if cu is None:
-            if os.path.exists(p):
-                os.remove(p)
-        else:
-            with open(p, 'w', encoding='utf-8') as f:
-                f.write(cu)
-        if vd_cu is None:
-            giao_dien.S.pop('van_de', None)
-        else:
-            giao_dien.S['van_de'] = vd_cu
-        t.tinh("BV.ui.tai()")
-        t.tinh("new Promise(function(r){setTimeout(r,100)})")
-
-
-if hasattr(K, 'dang_ky_ca'):
-    K.dang_ky_ca('W-068', test_W_068_ban_nay_hong_hien_o_phan_drive, 'du-man', K.CHE_DO)
