@@ -411,6 +411,8 @@ class B24BanDoManChinh(unittest.TestCase):
         kiem(chu(t, 'may-chu') == 'Máy chủ: mất kết nối' and hien(t, '[data-o="may-chu-yen"]'), 'chữ máy chủ: %r' % chu(t, 'may-chu'))
         r = t.tinh("(function(a){var b=a.getBoundingClientRect();return [a.hidden,a.getAttribute('href'),a.textContent,b.bottom<=innerHeight&&b.height>0]})(document.querySelector('[data-o=\"vien-may-chu\"]'))")
         kiem(r[0] is False and r[1] == '#man=gap-chuyen' and 'mất kết nối' in r[2] and r[3], 'mất kết nối phải báo ngay ngang mắt (dòng chào), bấm ra cách sửa: %r' % r)
+        r = t.tinh("[document.querySelector('[data-o=\"vien-viec\"]').hidden,document.querySelector('[data-vao=\"drive\"]').className]")
+        kiem(r[0] is True and 'bat' not in r[1].split(), 'mất máy chủ: số liệu cũ, không được nói \"không có gì cần xử lý\" hay để chip Drive xanh: %r' % r)
         chup(t, 'b24-ux-may-chu-mat.png')
         dat(t, SUA + ";t.noi={tt:'noi'}")
         kiem(t.tinh("document.querySelector('[data-o=\"vien-may-chu\"]').hidden") is True, 'nối lại mà vẫn báo mất kết nối ở dòng chào')

@@ -199,7 +199,9 @@
     var k = JSON.stringify([x, t.nguoi_dung, keToan, t.tac_nhan, t.hop_gui, t.so_gui, t.gui && t.gui[0], t.so_nhan, t.nhan && t.nhan[0], t.viec, kt, loc, vd,
       new Date().getHours(), new Date().toDateString()]);
     bay(ds);
-    $('vien-may-chu').hidden = (t.noi || {}).tt !== 'mat';       // mất máy chủ thì báo ngay ngang mắt, bấm ra cách sửa
+    var matMC = (t.noi || {}).tt === 'mat';
+    $('vien-may-chu').hidden = !matMC;                            // mất máy chủ thì báo ngay ngang mắt, bấm ra cách sửa
+    $('vien-viec').hidden = matMC;                                // số liệu đã cũ: không nói "không có gì cần xử lý"
     if (k === khoa) return;
     khoa = k;
     var gio = new Date().getHours(), ten = String(t.nguoi_dung || '').trim();
