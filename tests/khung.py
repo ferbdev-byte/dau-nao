@@ -280,7 +280,7 @@ def mot_lan(ham):
             return
         da.add(ham)
         return ham(t)
-    chay.__name__, chay.__doc__ = ham.__name__, ham.__doc__
+    chay.__name__, chay.__doc__, chay.__wrapped__ = ham.__name__, ham.__doc__, ham   # __wrapped__: khung chia ca theo hàm gốc (chay_khung)
     return chay
 
 
@@ -536,7 +536,7 @@ class TrinhDuyet:
             self.state_xong += 1
         elif p == 'Page.frameNavigated' and not ph['frame'].get('parentId'):
             # lời hỏi trang cũ gửi đúng lúc tải lại không bao giờ có loadingFinished/Failed: bỏ, chỉ chờ lời của tài liệu mới
-            self.tai = ph['frame'].get('loaderId')
+            self.tai, self.state_xong = ph['frame'].get('loaderId'), 0
             self.state_cho = {i: l for i, l in self.state_cho.items() if l == self.tai}
 
     def cho_ve(self, han=15, cho_hoi=0.7):
