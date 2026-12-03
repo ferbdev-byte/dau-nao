@@ -2182,8 +2182,8 @@ const ENT=[
  {id:'me',kind:'me',name:'Người điều hành',role:'Người giao việc và duyệt việc trên trang này',col:0xd1497a},
  {id:'brain',kind:'agent',name:SYS,role:'Toà Điều hành: Claude Ultra điều phối cả công ty và đọc hồ sơ',st:'ready',col:0xffa24a,
   next:'Claude đã cài và đăng nhập trên máy host. Khung chat ở bản trực tiếp chỉ có quyền đọc, và chỉ trong kho.'},
- {id:'sync',kind:'agent',name:'Đồng Bộ',role:'Phòng Đồng Bộ: Syncthing đưa hồ sơ từ bàn nhân viên về trung tâm dữ liệu',st:'ready',col:0x5a9cff,
-  next:'Syncthing chạy trên máy host và đã ghép máy đầu tiên, là máy làm việc của người điều hành.'},
+ {id:'sync',kind:'agent',name:'Đồng Bộ',role:'Phòng Đồng Bộ: đã ngừng. Hệ thống không tự lấy file; hồ sơ chỉ tới máy chủ qua bản kéo Drive',st:'ready',col:0x5a9cff,
+  next:'Đã bỏ Syncthing: người dùng tự đưa file lên Drive, máy chủ chỉ đọc bản kéo Drive.'},
  {id:'backup',kind:'agent',name:'Sao Lưu',role:'Phòng Sao Lưu: rclone đẩy bản sao lưu lên Cloud',st:'wait',col:0x4fd0d8,
   next:'rclone đã cài, máy chủ tự sao lưu lúc 22h. Chưa có nơi nhận: chưa nối cloud, chưa cắm ổ ngoài.'},
  {id:'report',kind:'agent',name:'Báo Cáo',role:'Phòng Báo Cáo: báo cáo 7h35 và nhắc việc 17h',st:'ready',col:0x6fe0a0,
@@ -2840,7 +2840,7 @@ let cloudKhoa='',ngatLuc=0;
 function ngatDrive(){if(Date.now()-ngatLuc<6000){ngatLuc=0;hostAct({do:'cloud_ngat'},'cloud')}else{ngatLuc=Date.now();toast('Bấm Ngắt Google Drive lần nữa để ngắt. Các bản sao lưu đã có trên Drive vẫn nằm đó.')}}
 function liveReport(){if(asking)return;flare('report',1);askBrain('Đọc báo cáo mới nhất trong Bao-cao: tóm tắt các file mới hoặc được sửa trong 24 giờ qua, theo từng người, tối đa 5 dòng. Chưa có báo cáo thì nói rõ.','he-thong')}
 if(live){for(const k in ACT)delete ACT[k];
-  Object.assign(ACT,{brain:[come('brain')],sync:[['Quét lại đồng bộ ngay',()=>hostAct({do:'rescan'},'sync')],come('sync')],backup:[['Sao lưu ngay',()=>hostAct({do:'backup'},'backup')],come('backup')],
+  Object.assign(ACT,{brain:[come('brain')],sync:[come('sync')],backup:[['Sao lưu ngay',()=>hostAct({do:'backup'},'backup')],come('backup')],
     report:[['Lập báo cáo ngay',()=>hostAct({do:'report'},'report')],['Mở thư mục báo cáo',()=>hostAct({do:'open',target:'bao-cao'},'report')],['Gửi thử thông báo',()=>hostAct({do:'notify_test'},'report')],['Nhờ Toà Điều hành tóm tắt',liveReport],come('report')],vault:[come('vault')],
     kho:[['Mở kho trên máy host',()=>hostAct({do:'open',target:'kho'},'kho')],['Kiểm kê kho',()=>{const k=LIVE.kho;flare('kho',1.5);log('kho','Kiểm kê: kho có '+k.files+' file giấy tờ, nặng '+fmtB(k.bytes)+', ổ còn trống '+fmtB(k.free))}]]});
   PHONG.forEach(d=>{ACT[d.ma]=lenhPhong(d)})}
@@ -2985,7 +2985,7 @@ function rules(){
     so_phong:ROOMS.length,phong_dang_mo:ROOMS.filter(r=>r.online).length,tuong_model:MODELS.map(m=>({ten:m.e.name,trang_thai:actOf(m.id)})),
     phong:ROOMS.slice(0,14).map(r=>({ten:r.e.name,mo_cua:r.online,gui_hom_nay:r.today,cho_tren_be_hac:waitAt(r)})),
     mat_mang:netDown>0,dang_hop:!!sim.standup,agent:agents.map(a=>({ten:a.e.name,id:a.id,dang_lam:actOf(a.id)}))};
-  return 'Bạn là AI điều hành của "'+ORG+'", một trang mô phỏng 3D hệ thống quản lý hồ sơ nội bộ của người điều hành vẽ thành khuôn viên công ty: Toà Điều hành (bạn), Phòng Đồng Bộ (Syncthing), Phòng Sao Lưu (rclone), Phòng Báo Cáo (báo cáo sáng, nhắc việc), Phòng Tự Động (điều khiển ứng dụng), Phòng Bảo Mật (giữ cookie) và Cloud; kho hồ sơ là trung tâm dữ liệu ở giữa; mỗi nhân viên có một bàn trong khu làm việc; hồ sơ là gói dữ liệu bay từ bàn về kho hồ sơ, bản sao lưu bay lên Cloud; mỗi model AI là một tủ máy trong AI Lab, bấm vào đó để giao việc. Trả lời bằng tiếng Việt, tối đa 3 câu ngắn, không dùng markdown, xưng "em", gọi người hỏi là "anh chị".\n'+
+  return 'Bạn là AI điều hành của "'+ORG+'", một trang mô phỏng 3D hệ thống quản lý hồ sơ nội bộ của người điều hành vẽ thành khuôn viên công ty: Toà Điều hành (bạn), Phòng Đồng Bộ (đã ngừng: hệ thống không tự lấy file, chỉ đọc bản kéo Drive), Phòng Sao Lưu (rclone), Phòng Báo Cáo (báo cáo sáng, nhắc việc), Phòng Tự Động (điều khiển ứng dụng), Phòng Bảo Mật (giữ cookie) và Cloud; kho hồ sơ là trung tâm dữ liệu ở giữa; mỗi nhân viên có một bàn trong khu làm việc; hồ sơ là gói dữ liệu bay từ bàn về kho hồ sơ, bản sao lưu bay lên Cloud; mỗi model AI là một tủ máy trong AI Lab, bấm vào đó để giao việc. Trả lời bằng tiếng Việt, tối đa 3 câu ngắn, không dùng markdown, xưng "em", gọi người hỏi là "anh chị".\n'+
     'Chỉ dùng số liệu trong TRẠNG THÁI bên dưới. Đó là số liệu mô phỏng, không phải hồ sơ thật. Từ trang này bạn không đọc được file thật trên máy host; nếu người hỏi hỏi về file thật, hãy nói rõ và bảo họ hỏi Claude trên máy host. Không bao giờ đọc hay nói nội dung cookie: cookie do phòng Bảo Mật giữ.\n'+
     (toolsOK?'Khi người hỏi ra lệnh cho công ty (họp giao ban, sao lưu, báo cáo, kiểm kê, xin cookie, gọi một agent lại, gửi hồ sơ thử, tuyển thêm một nhân viên, giả lập mất mạng), hãy gọi công cụ office_action rồi báo lại kết quả trong một câu.\n':'')+
     'TRẠNG THÁI MÔ PHỎNG: '+JSON.stringify(st)+'\n'+
@@ -3105,7 +3105,7 @@ function calcLS(s){
 }
 /* bàn nhân viên, bản 59: bản chung chỉ cho biết ai đang kết nối, bàn nào đang hoạt động, bao nhiêu trợ lý đang làm việc. Thứ máy chủ không chia sẻ
    thì ghi là không chia sẻ, không đoán. Bản chung cũ quá năm phút thì kết nối của bàn khác là Không rõ, không phải Mất kết nối;
-   bàn của máy này đi theo lần hỏi thẳng Syncthing trên máy này (t.noi) */
+   bàn của máy này đi theo lần hỏi thẳng máy chủ từ máy này (t.noi) */
 function calcLSChung(s){
   const an={st:'an',off:false,pill:'',text:'Không chia sẻ',detail:'Máy chủ không chia sẻ thông tin này với các bàn nhân viên.'};
   ['sync','backup','report','brain','cloud','vault','kho'].concat(phongLoc(s.phong).map(d=>d.ma)).forEach(id=>{LS[id]=Object.assign({},an);ACT[id]=[]});
@@ -3117,7 +3117,7 @@ function calcLSChung(s){
       tt={ready:'Đang kết nối',wait:'Không kết nối',kr:'Không rõ',mat:'Mất kết nối'}[st];
     if(!u.an){const d=u.devices||[];
       LS[rm.id]={st,online:st==='ready',text:tt+', '+u.files+' file',
-        detail:(st==='mat'?'Máy này không nối được máy chủ.'+lan+' ':st==='kr'?'Chưa hỏi được Syncthing trên máy này, và bản trạng thái máy chủ đã cũ hơn năm phút. ':'')
+        detail:(st==='mat'?'Máy này không nối được máy chủ.'+lan+' ':st==='kr'?'Bản trạng thái máy chủ đã cũ hơn năm phút. ':'')
           +'Thư mục Nhan-vien\\'+u.name+' có '+u.files+' file'+(u.last?', file mới nhất '+ago(u.last):'')+'.'
           +(d.length?' Máy của bàn này: '+d.map(x=>x.name+(x.connected?' (đang kết nối)':x.lien_lac?' (liên lạc lần cuối '+ago(x.lien_lac)+')':' (chưa kết nối)')).join(', ')+'.':'')+cn};
       return}
@@ -3714,8 +3714,8 @@ ready3d=true;resize();{const hv=homeView();cam.position.copy(hv.pos);ctl.target.
 if(still&&!live){setSpeed(0);hint.textContent='Mô phỏng đang dừng. Bấm 1× để chạy.'}
 if(live){
   $('console').hidden=true;const tg=$('mode-tag');tg.textContent='Trực tiếp';tg.classList.add('live');
-  $('sub').textContent='Dữ liệu thật từ máy host, cập nhật mỗi 2 giây: thư mục C:\\Kho, Syncthing, Claude CLI và các phiên trong Agent Orchestrator. Mỗi thư mục trong Nhan-vien là một bàn trong khu làm việc; có thư mục mới thì công ty kê thêm một bàn. Bấm một tủ máy trong AI Lab để giao việc thật cho model đó. Phòng ban nào chưa chạy ngoài đời thật thì tắt đèn.';
-  $('note').textContent='Trang này chạy trên máy host và chỉ hiện những gì đo được thật: file trong C:\\Kho, trạng thái Syncthing, phiên Claude CLI, phiên trong Agent Orchestrator. Bàn sáng đèn và có người ngồi khi máy của người đó đang kết nối Syncthing. Mỗi gói dữ liệu bay về kho hồ sơ diễn lại một file thật vừa xuất hiện hoặc vừa được sửa. Trang chỉ đọc tên file, không đọc nội dung. Các nút trong thẻ hồ sơ làm việc thật trên máy host: mở thư mục, lập báo cáo, quét lại đồng bộ, giao việc cho model. Phòng Báo Cáo tự lập báo cáo mỗi sáng 7h35.';
+  $('sub').textContent='Dữ liệu thật từ máy host, cập nhật mỗi 2 giây: thư mục C:\\Kho, bản kéo Drive, Claude CLI và các phiên trong Agent Orchestrator. Mỗi thư mục trong Nhan-vien là một bàn trong khu làm việc; có thư mục mới thì công ty kê thêm một bàn. Bấm một tủ máy trong AI Lab để giao việc thật cho model đó. Phòng ban nào chưa chạy ngoài đời thật thì tắt đèn.';
+  $('note').textContent='Trang này chạy trên máy host và chỉ hiện những gì đo được thật: file trong C:\\Kho, bản kéo Drive, phiên Claude CLI, phiên trong Agent Orchestrator. Bàn sáng đèn và có người ngồi khi Bàn Việc của người đó đang báo về. Hệ thống không tự lấy file của nhân viên: người dùng tự đưa file lên Drive. Mỗi gói dữ liệu bay về kho hồ sơ diễn lại một file thật vừa xuất hiện hoặc vừa được sửa. Trang chỉ đọc tên file, không đọc nội dung. Các nút trong thẻ hồ sơ làm việc thật trên máy host: mở thư mục, lập báo cáo, giao việc cho model. Phòng Báo Cáo tự lập báo cáo mỗi sáng 7h35.';
   askNote.textContent='Claude trên máy host trả lời thật và chỉ có quyền đọc C:\\Kho. Mỗi câu hỏi tính vào gói Ultra, thường mất 10 đến 60 giây.';
   applyLive(LIVE,true);setTimeout(poll,2000);
   if(!LIVE.tram)$('dn-link').hidden=false;      /* mật khẩu trang điều hành chỉ có trên máy host, không có trên Bàn Việc */

@@ -91,9 +91,9 @@ def test_H_010_ban_viec_exe(t=None):
     """H-010: BanViec.exe dựng với biểu tượng mới; lối tắt Desktop "Bàn Việc" giữ tên, chỗ (Desktop), trỏ exe và lấy biểu tượng số 0 của exe."""
     _, ban = lenh_dung()
     co_icon(ban, 'BanViec.exe')
-    import syncthing_kem
-    if syncthing_kem.TEN_LOI_TAT != 'Bàn Việc.lnk':
-        raise AssertionError('lối tắt Desktop phải giữ tên "Bàn Việc" (FR-042): %r' % syncthing_kem.TEN_LOI_TAT)
+    import may_cai                      # B43: syncthing_kem đổi tên thành may_cai
+    if may_cai.TEN_LOI_TAT != 'Bàn Việc.lnk':
+        raise AssertionError('lối tắt Desktop phải giữ tên "Bàn Việc" (FR-042): %r' % may_cai.TEN_LOI_TAT)
     cai = nguon('cai_mot_tep.py')
     if 'loi_tat = os.path.join(desk, sk.TEN_LOI_TAT)' not in cai or 'may.viet_loi_tat(loi_tat, exe)' not in cai:
         raise AssertionError('tệp cài phải đặt lối tắt "Bàn Việc" trên Desktop, trỏ BanViec.exe')

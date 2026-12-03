@@ -332,35 +332,35 @@ W-329	man-moi	M01	B24-1b	FR-022	test_W_328_W_330_chu_trang_may_chu_va_chuong	-
 W-330	c	M01	B24-1b	FR-026	test_W_328_W_330_chu_trang_may_chu_va_chuong	FR-026 (chuông không chấm đỏ khi không có lời nhắc)
 W-331	man-moi	M21	B24-5	FR-013	test_W_331_vp_theo_doi	-
 W-332	e	-	-	-	-	nút "Đưa thành kỹ năng chung" / "Cập nhật bản chung" ở ô chi tiết bàn của mình. Trên Bàn Việc bấm chỉ nhận lời "Việc này chỉ làm được trên máy chủ. Bàn Việc chỉ xem được văn phòng." (`tram/giao_dien.py:508-509`, như W-016); kỹ năng chung chỉ do chủ đưa vào từ trang máy chủ (CLAUDE.md, mục `_ky-nang`)
-H-001	man-moi	M27	B24-6	FR-020	test_H_001_H_002_H_004_H_005_H_006_H_007_H_009_tep_cai	-
-H-002	man-moi	M27	B24-6	FR-020	test_H_001_H_002_H_004_H_005_H_006_H_007_H_009_tep_cai	-
+H-001	man-moi	M27	B24-6	FR-020	test_H_001_H_002_H_004_H_005_H_007_H_009_tep_cai	-
+H-002	man-moi	M27	B24-6	FR-020	test_H_001_H_002_H_004_H_005_H_007_H_009_tep_cai	-
 H-003	man-moi	M27	B24-6	FR-020	test_H_003_H_008_H_035_H_096_khong_hop_cu	-
-H-004	man-moi	M27	B24-6	FR-020	test_H_001_H_002_H_004_H_005_H_006_H_007_H_009_tep_cai	-
-H-005	man-moi	M27	B24-6	FR-020	test_H_001_H_002_H_004_H_005_H_006_H_007_H_009_tep_cai	-
-H-006	man-moi	M27	B24-6	FR-020	test_H_001_H_002_H_004_H_005_H_006_H_007_H_009_tep_cai	-
-H-007	man-moi	M27	B24-6	FR-020	test_H_001_H_002_H_004_H_005_H_006_H_007_H_009_tep_cai	-
+H-004	man-moi	M27	B24-6	FR-020	test_H_001_H_002_H_004_H_005_H_007_H_009_tep_cai	-
+H-005	man-moi	M27	B24-6	FR-020	test_H_001_H_002_H_004_H_005_H_007_H_009_tep_cai	-
+H-006	a	-	B24-6	FR-020	-	lời "Chưa cài xong phần đồng bộ" của tệp cài gỡ ở B43 cùng đồng bộ Syncthing (luật của chủ: chỉ người dùng tự đẩy file lên Drive); ID không tái dùng
+H-007	man-moi	M27	B24-6	FR-020	test_H_001_H_002_H_004_H_005_H_007_H_009_tep_cai	-
 H-008	man-moi	M27	B24-6	-	test_H_003_H_008_H_035_H_096_khong_hop_cu	-
-H-009	man-moi	M27	B24-6	FR-020	test_H_001_H_002_H_004_H_005_H_006_H_007_H_009_tep_cai	-
+H-009	man-moi	M27	B24-6	FR-020	test_H_001_H_002_H_004_H_005_H_007_H_009_tep_cai	-
 H-010	man-moi	M32	B24-7	FR-022	test_H_010_ban_viec_exe	-
 H-011	man-moi	M32	B24-7	-	test_H_011_tep_cai	-
 H-012	b	M27	B24-6	-	-	SmartScreen, do Windows hay hãng khác vẽ (FR-031)
 H-013	b	M27	B24-6	FR-022	-	tường lửa Windows, do Windows hay hãng khác vẽ (FR-031)
-H-014	man-moi	M27	B24-6	FR-020,FR-022	test_H_014_H_017_H_022_H_099_hop_bao	-
-H-015	man-moi	M29	B24-6	FR-020	test_H_015_H_016_H_019_chon_thu_muc	-
-H-016	man-moi	M29	B24-6	FR-020	test_H_015_H_016_H_019_chon_thu_muc	-
-H-017	man-moi	M27	B24-6	FR-020,FR-022	test_H_014_H_017_H_022_H_099_hop_bao	-
+H-014	man-moi	M27	B24-6	FR-020,FR-022	test_H_014_H_022_H_099_hop_bao	-
+H-015	a	-	B24-6	FR-020	-	cửa sổ chọn một trong các thư mục đang đồng bộ (M29) gỡ ở B43 cùng đồng bộ Syncthing (luật của chủ: chỉ người dùng tự đẩy file lên Drive); ID không tái dùng
+H-016	a	-	B24-6	FR-020	-	cửa sổ chọn một trong các thư mục đang đồng bộ (M29) gỡ ở B43 cùng đồng bộ Syncthing (luật của chủ: chỉ người dùng tự đẩy file lên Drive); ID không tái dùng
+H-017	a	-	B24-6	FR-020,FR-022	-	lời "không tìm thấy thư mục làm việc nào đang đồng bộ" gỡ ở B43 cùng đồng bộ Syncthing (luật của chủ: chỉ người dùng tự đẩy file lên Drive); ID không tái dùng
 H-018	b	M27	B24-6	FR-020	-	hộp chọn thư mục chuẩn, do Windows hay hãng khác vẽ (FR-031)
-H-019	man-moi	M29	B24-6	FR-020	test_H_015_H_016_H_019_chon_thu_muc	-
+H-019	a	-	B24-6	FR-020	-	cửa sổ chọn một trong các thư mục đang đồng bộ (M29) gỡ ở B43 cùng đồng bộ Syncthing (luật của chủ: chỉ người dùng tự đẩy file lên Drive); ID không tái dùng
 H-020	man-moi	M28	B24-6	FR-020	test_H_020_H_021_hoi_tu_chay	-
 H-021	c	M28	B24-6	FR-020	test_H_020_H_021_hoi_tu_chay	FR-020 (nút Có/Không ở hộp tự vẽ)
-H-022	man-moi	M27	B24-6	FR-020,FR-022	test_H_014_H_017_H_022_H_099_hop_bao	-
+H-022	man-moi	M27	B24-6	FR-020,FR-022	test_H_014_H_022_H_099_hop_bao	-
 H-023	b	M27	B24-6	FR-022	-	danh sách Ứng dụng khởi động, do Windows hay hãng khác vẽ (FR-031)
 H-024	b	M27	B24-6	FR-022	-	cửa sổ lệnh của Windows lúc bật máy, do Windows hay hãng khác vẽ (FR-031)
 H-025	c	M27	B24-6	FR-020	test_H_025_tk_hong	FR-005 (không tắt không lời, đường dự phòng)
-H-026	man-moi	M30	B24-6	FR-020,FR-021,FR-022	test_H_026_H_027_H_028_H_029_H_097_H_101_noi_may	-
-H-027	c	M30	B24-6	FR-021	test_H_026_H_027_H_028_H_029_H_097_H_101_noi_may	FR-021 (lời mở lại ngay trên cửa sổ)
-H-028	man-moi	M30	B24-6	FR-021	test_H_026_H_027_H_028_H_029_H_097_H_101_noi_may	-
-H-029	man-moi	M30	B24-6	FR-020	test_H_026_H_027_H_028_H_029_H_097_H_101_noi_may	-
+H-026	a	-	B24-6	FR-020,FR-021,FR-022	-	cửa sổ nối máy (M30) gỡ ở B43 cùng đồng bộ Syncthing (luật của chủ: chỉ người dùng tự đẩy file lên Drive); ID không tái dùng
+H-027	a	-	B24-6	FR-021	-	cửa sổ nối máy (M30) gỡ ở B43 cùng đồng bộ Syncthing (luật của chủ: chỉ người dùng tự đẩy file lên Drive); ID không tái dùng
+H-028	a	-	B24-6	FR-021	-	cửa sổ nối máy (M30) gỡ ở B43 cùng đồng bộ Syncthing (luật của chủ: chỉ người dùng tự đẩy file lên Drive); ID không tái dùng
+H-029	a	-	B24-6	FR-020	-	cửa sổ nối máy (M30) gỡ ở B43 cùng đồng bộ Syncthing (luật của chủ: chỉ người dùng tự đẩy file lên Drive); ID không tái dùng
 H-030	man-moi	M25	B24-7	FR-005,FR-006	test_H_030_cua_so_rieng_vua_man_hinh	-
 H-031	man-moi	M25	B24-7	FR-022	test_H_031_khong_edge_chrome	-
 H-032	man-moi	M25	B24-7	FR-005,FR-006	test_H_032_bam_lan_nua_dua_cua_so_len	-
@@ -391,7 +391,7 @@ H-056	man-moi	M04	B24-2	-	test_W_219_W_222_H_051_H_052_H_056_cap_nhat	-
 H-057	man-moi	M04	B24-2	-	test_W_041_W_223_H_057_vua_len_ban	-
 H-058	man-moi	M31	B24-6	-	test_H_045_H_046_H_058_khay_ben	-
 H-059	b	M10	B24-3	-	test_H_059_H_061_gui_toi	menu Gửi tới của Explorer, do Windows hay hãng khác vẽ (FR-031)
-H-060	man-moi	M27	B24-6	FR-020	test_H_060_H_079_H_095_H_098_hop_khac	-
+H-060	man-moi	M27	B24-6	FR-020	test_H_060_H_079_H_095_hop_khac	-
 H-061	b	M10	B24-3	FR-022	test_H_059_H_061_gui_toi	Explorer, do Windows hay hãng khác vẽ (FR-031)
 H-062	man-moi	M32	B24-7	-	test_H_062_loi_tat_gui_len	-
 H-063	man-moi	M32	B24-7	FR-019	test_H_063_loi_tat_thu_muc	-
@@ -410,7 +410,7 @@ H-075	b	M23	B24-1b	FR-022	-	Explorer (nút ở M10), do Windows hay hãng khác 
 H-076	b	M23	B24-1b	-	-	Excel (nút ở M17), do Windows hay hãng khác vẽ (FR-031)
 H-077	b	M23	B24-1b	FR-026	-	trình duyệt, Google Drive (nút ở M15, M07), do Windows hay hãng khác vẽ (FR-031)
 H-078	man-moi	M23	B24-1b	FR-022	test_H_074_H_078_mo_file_bao_loi	-
-H-079	man-moi	M27	B24-6	FR-020,FR-022	test_H_060_H_079_H_095_H_098_hop_khac	-
+H-079	man-moi	M27	B24-6	FR-020,FR-022	test_H_060_H_079_H_095_hop_khac	-
 H-080	man-moi	M13	B24-4	FR-023	test_W_153_W_155_W_293_W_296_W_340_W_343_W_348_H_080_H_100_nhat_ky_gop_y	-
 H-081	man-moi	M13	B24-4	-	test_W_153_W_155_W_293_W_296_W_340_W_343_W_348_H_080_H_100_nhat_ky_gop_y	-
 H-082	man-moi	M13	B24-4	-	test_W_153_W_155_W_293_W_296_W_340_W_343_W_348_H_080_H_100_nhat_ky_gop_y	-
@@ -442,11 +442,11 @@ W-340	man-moi	M13	B24-4	-	test_W_153_W_155_W_293_W_296_W_340_W_343_W_348_H_080_H
 W-341	man-moi	M10	B24-3	-	test_W_341_ten_file_tam	-
 W-342	man-moi	M04	B24-2	-	test_W_342_W_344_W_345_W_349_W_351_co_gi_moi	-
 H-094	man-moi	M31	B24-6	-	test_H_039_H_040_H_041_H_042_H_047_H_094_chu_khay	-
-H-095	man-moi	M27	B24-6	-	test_H_060_H_079_H_095_H_098_hop_khac	-
+H-095	man-moi	M27	B24-6	-	test_H_060_H_079_H_095_hop_khac	-
 H-096	man-moi	M27	B24-6	-	test_H_003_H_008_H_035_H_096_khong_hop_cu	-
-H-097	man-moi	M30	B24-6	-	test_H_026_H_027_H_028_H_029_H_097_H_101_noi_may	-
-H-098	man-moi	M27	B24-6	-	test_H_060_H_079_H_095_H_098_hop_khac	-
-H-099	man-moi	M27	B24-6	-	test_H_014_H_017_H_022_H_099_hop_bao	-
+H-097	a	-	B24-6	-	-	cửa sổ nối máy (M30) gỡ ở B43 cùng đồng bộ Syncthing (luật của chủ: chỉ người dùng tự đẩy file lên Drive); ID không tái dùng
+H-098	a	-	B24-6	-	-	cửa sổ chờ đồng bộ gỡ ở B43 cùng đồng bộ Syncthing (luật của chủ: chỉ người dùng tự đẩy file lên Drive); ID không tái dùng
+H-099	man-moi	M27	B24-6	-	test_H_014_H_022_H_099_hop_bao	-
 H-100	man-moi	M13	B24-4	-	test_W_153_W_155_W_293_W_296_W_340_W_343_W_348_H_080_H_100_nhat_ky_gop_y	-
 W-343	man-moi	M13	B24-4	-	test_W_153_W_155_W_293_W_296_W_340_W_343_W_348_H_080_H_100_nhat_ky_gop_y	-
 W-344	man-moi	M04	B24-2	-	test_W_342_W_344_W_345_W_349_W_351_co_gi_moi	-
@@ -457,4 +457,4 @@ W-348	man-moi	M13	B24-4	-	test_W_153_W_155_W_293_W_296_W_340_W_343_W_348_H_080_H
 W-349	man-moi	M04	B24-3	-	test_W_342_W_344_W_345_W_349_W_351_co_gi_moi	-
 W-350	man-moi	M02	B24-5	-	test_W_350_tu_dang_ky	-
 W-351	man-moi	M04	B24-4	-	test_W_342_W_344_W_345_W_349_W_351_co_gi_moi	-
-H-101	man-moi	M30	B24-6	-	test_H_026_H_027_H_028_H_029_H_097_H_101_noi_may	-
+H-101	a	-	B24-6	-	-	cửa sổ nối máy (M30) gỡ ở B43 cùng đồng bộ Syncthing (luật của chủ: chỉ người dùng tự đẩy file lên Drive); ID không tái dùng

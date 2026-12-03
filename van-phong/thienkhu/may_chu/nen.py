@@ -4,14 +4,12 @@ ghi lỗi (logerr), gửi tin (notify). Mọi phần khác lấy hết tên ở 
 """
 import collections, datetime, glob, hashlib, http.server, json, os, re, shutil, socketserver, ssl, subprocess, sys, threading, time, traceback
 import ctypes, unicodedata, urllib.parse, urllib.request
-import xml.etree.ElementTree as ET
 from thienkhu import gop_y  # noqa: E402  (gop y cua cac ban gui nguoi dieu hanh)
 from thienkhu import ghi_an_toan as gat  # noqa: E402  (ghi an toàn: tạm, fsync, thay một bước)
 from thienkhu import doi_hinh, lich, hop_thu, ke_hoach, ke_toan, kinh_nghiem, ky_nang, mien, ngan_hang, phong, quan_ly, so_quy, tai_khoan, tai_lieu, vong  # noqa: E402  (mien: quy tac thuan tuy; hop_thu: doc hop thu; ke_toan: hoi he thong ke toan; ky_nang: danh muc ky nang; phong: phong ban la mo-dun)
 from thienkhu.phong.ke_toan import KeToan  # noqa: E402
 from thienkhu.phong.tay_may import TayMay  # noqa: E402
 from thienkhu.phong.marketing import Marketing  # noqa: E402
-from thienkhu.phong.giao_lien import GiaoLien  # noqa: E402
 from thienkhu.phong.thu_kho import ThuKho  # noqa: E402
 from thienkhu.phong.thu_ky import ThuKy  # noqa: E402
 from thienkhu.phong.so_sach import SoSach  # noqa: E402
@@ -68,7 +66,6 @@ REMIND_AT = hhmm('gio_nhac_viec', '17:00')
 HERE = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))   # thư mục van-phong
 CLAUDE = os.path.join(HOME, '.local', 'bin', 'claude.exe')
 PROJECT = os.path.join(HOME, '.claude', 'projects', KHO.replace(':', '-').replace('\\', '-').replace('/', '-'))
-ST_CFG = os.path.join(os.environ.get('LOCALAPPDATA', ''), 'Syncthing', 'config.xml')
 NOTIFY_CFG = os.path.join(CONF_DIR, 'thong-bao.json')  # ngoai kho: khong dong bo, khong sao luu
 REMOTE = str(conf('remote_sao_luu', 'THIENKHU_REMOTE', 'saoluu'))
 EXT_LABELS = ('saoluu', 'sao-luu', 'sao luu', 'backup')
@@ -355,7 +352,6 @@ def sensitive_path(parts):
 lock = threading.Lock()
 asking = threading.Lock()
 snap = {'kho': {'files': 0, 'bytes': 0, 'today': 0, 'free': 0}, 'staff_base': [], 'hourly': [0] * 24,
-        'sync': {'running': False, 'devices': [], 'folders': [], 'syncing': 0, 'by_staff': {}, 'unsafe': []},
         'brain': {'cli': os.path.exists(CLAUDE), 'active': False, 'busy': False, 'last': None},
         'backup': {'installed': False, 'last': None, 'cloud': False, 'ext': None, 'running': False}, 'report': {'last': None, 'last_t': None, 'today': False},
         'update': {'ok': False, 'branch': None, 'head': None, 'behind': 0, 'dirty': False, 'merged': False, 'checked': 0, 'auto': True},

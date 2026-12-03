@@ -5,9 +5,9 @@ H-002
 H-003
 H-004
 H-005
-H-006
+# H-006 gỡ ở B43 cùng đồng bộ Syncthing (lời phần đồng bộ của tệp cài); xem bang-ke.tsv
 H-007
-H-017
+# H-017 gỡ ở B43 cùng đồng bộ Syncthing (lời không thấy thư mục đang đồng bộ); xem bang-ke.tsv
 H-022
 H-060
 H-079

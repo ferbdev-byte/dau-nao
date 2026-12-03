@@ -138,7 +138,7 @@ class AnGiangMayChuVaBan(unittest.TestCase):
     """Bàn Việc ghi phiếu, máy chủ ghi sổ và gửi bản trạng thái cho mọi bàn được xem."""
 
     def setUp(self):
-        cu = (srv.AG_FILE, json.loads(json.dumps(mc.an_giang.AG)), mc.dong_bo.st_day, mc.chia_se.tai_lieu.PHAN_QUYEN, srv.AG_CU, srv.AG_KHOA,
+        cu = (srv.AG_FILE, json.loads(json.dumps(mc.an_giang.AG)), None, mc.chia_se.tai_lieu.PHAN_QUYEN, srv.AG_CU, srv.AG_KHOA,
               mc.an_giang._ag_goi, dict(mc.an_giang.AG_SB), dict(mc.an_giang.AG_HD), mc.tai_lieu.TL_DB, mc.an_giang._ag_trang)
         mc.an_giang._ag_trang = lambda url: 'window.__SUPABASE_CONFIG__ = {"url":"https://abc.supabase.co","anonKey":"cong-khai"};'   # không ra mạng
         d = tempfile.mkdtemp(dir=TMP)
@@ -147,7 +147,6 @@ class AnGiangMayChuVaBan(unittest.TestCase):
         mc.an_giang._AG_PHIEN.clear()
         mc.an_giang.AG.update(tt={}, ls=[], phieu={}, giao={})
         mc.an_giang.AG_DANG.clear()
-        mc.dong_bo.st_day = lambda *a, **k: None
         ag_bv.CHO.clear()
         self.ban = {b: os.path.join(KHO, 'Nhan-vien', b) for b in ('An', 'Binh')}
         for p in self.ban.values():
@@ -157,7 +156,7 @@ class AnGiangMayChuVaBan(unittest.TestCase):
                 self.addCleanup(lambda q=q: shutil.rmtree(q, True) if os.path.isdir(q) else (os.remove(q) if os.path.exists(q) else None))
 
         def tra_lai():
-            srv.AG_FILE, mc.dong_bo.st_day, mc.chia_se.tai_lieu.PHAN_QUYEN, srv.AG_CU, srv.AG_KHOA, mc.an_giang._ag_goi = cu[0], cu[2], cu[3], cu[4], cu[5], cu[6]
+            srv.AG_FILE, mc.chia_se.tai_lieu.PHAN_QUYEN, srv.AG_CU, srv.AG_KHOA, mc.an_giang._ag_goi = cu[0], cu[3], cu[4], cu[5], cu[6]
             mc.an_giang.AG_SB.clear(), mc.an_giang.AG_SB.update(cu[7]), mc.an_giang.AG_HD.update(cu[8]), mc.an_giang._AG_PHIEN.clear()
             mc.tai_lieu.TL_DB, mc.an_giang._ag_trang = cu[9], cu[10]
             mc.an_giang.AG.update(cu[1])

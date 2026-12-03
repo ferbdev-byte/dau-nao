@@ -10,10 +10,9 @@ LAM = '01_LamViec_NhanSu'
 class NenDuyet(unittest.TestCase):
     def setUp(self):
         self.now = 1_800_000_000
-        self.cu = (mc.duyet._conf, mc.ban.ngan_xem, mc.dong_bo.st_day)
+        self.cu = (mc.duyet._conf, mc.ban.ngan_xem)
         self.conf = {}
         mc.duyet._conf = lambda k: self.conf.get(k)
-        mc.dong_bo.st_day = lambda *a, **k: None
         self.id_b, self.id_a = 'B35binhAAAA%d' % id(self), 'B35anAAAAAA%d' % id(self)
         self.dr_b = '%s/Binh/2_ChoDuyet/HD_KhachA_2026-11-20.txt' % LAM
         self.p_b = self.tep(self.dr_b, 'dòng một\ndòng hai\n')
@@ -33,7 +32,7 @@ class NenDuyet(unittest.TestCase):
         mc.duyet.DV_GHI.clear()
 
     def tearDown(self):
-        mc.duyet._conf, mc.ban.ngan_xem, mc.dong_bo.st_day = self.cu
+        mc.duyet._conf, mc.ban.ngan_xem = self.cu
 
     def rel(self, dr):
         return os.path.join(tai_lieu.LUU_TRU, '_Drive', *dr.split('/'))

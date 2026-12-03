@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """Máy chủ: quét kho, quyền hỏi kho, báo cáo, trang và đường /api, quy tắc cần để ý, nhật ký, cập nhật, gọi AI, bảng và biểu đồ,
-phiếu mở cổng, vòng lặp nền, máy mới xin nối, đổi máy chủ, và cửa MCP cho MausBot.
+phiếu mở cổng, vòng lặp nền, đổi máy chủ, và cửa MCP cho MausBot.
 
 Chạy cùng mọi kiểm thử khác: python van-phong/test_server.py (hay chỉ file này: python van-phong/test_server.py test_may_chu)."""
 from khung import *  # noqa: F401,F403  (kho tạm, máy chủ tạm, các mô-đun và hàm dùng chung)
@@ -80,12 +80,13 @@ class ClaudeDungVoiMaLoi(unittest.TestCase):
 
 
 class QuetKho(unittest.TestCase):
-    def test_dem_file_theo_nguoi(self):
+    def test_khong_dem_file_trong_thu_muc_ban(self):
+        """B43: máy chủ chỉ lấy file người dùng từ bản kéo Drive; hai file mẫu trong Nhan-vien/An không được quét, đếm hay rà tên."""
         s = srv.snapshot(0)
         an = [u for u in s['staff'] if u['name'] == 'An'][0]
-        self.assertEqual(an['files'], 2)
-        self.assertEqual(s['cookie']['count'], 1)
-        self.assertEqual(s['kho']['files'], 2)
+        self.assertEqual(an['files'], 0)
+        self.assertEqual(s['cookie']['count'], 0)
+        self.assertEqual(s['kho']['files'], 0)
 
     def test_sua_ma_cua_trung_tam_khong_vao_nhat_ky(self):
         ghi, cu = [], srv.emit
@@ -114,10 +115,10 @@ class BaoCao(unittest.TestCase):
         with open(os.path.join(KHO, '_DAU-NAO', 'Bao-cao', name), encoding='utf-8') as f:
             t = f.read()
         self.assertTrue(t.startswith('# Báo cáo Công Ty Bảo Long Scrap · '))
-        self.assertIn('Hop dong 01.docx', t)
+        self.assertNotIn('Hop dong 01.docx', t)       # B43: file trong thư mục bàn không vào báo cáo
         self.assertNotIn('Mật khẩu ngân hàng', t)
         self.assertIn('## Cần để ý', t)
-        self.assertIn('Binh chưa gửi file nào', t)
+        self.assertNotIn('chưa gửi file nào', t)
         self.assertIn('Lính canh không chạy', t)
 
 
@@ -129,8 +130,9 @@ class Http(unittest.TestCase):
         self.assertEqual(p['org'], 'Công Ty Bảo Long Scrap')
         with urllib.request.urlopen(BASE + '/api/state', timeout=10) as r:
             s = json.loads(r.read().decode('utf-8'))
-        for k in ('kho', 'staff', 'sync', 'backup', 'models', 'ver', 'guard', 'notify'):
+        for k in ('kho', 'staff', 'backup', 'models', 'ver', 'guard', 'notify'):
             self.assertIn(k, s)
+        self.assertNotIn('sync', s)      # B43: bỏ Syncthing
         self.assertFalse(s['notify'])
         self.assertEqual((s['org'], s['name']), ('Công Ty Bảo Long Scrap', 'Bảo Long Scrap'))
         with open(os.path.join(HERE, 'src', 'dau.html'), encoding='utf-8') as f:  # tên mặc định trong mã và tiêu đề tĩnh của trang phải khớp
@@ -228,17 +230,16 @@ class Mien(unittest.TestCase):
         self.assertEqual(mien.can_de_y(self.goc(), 1000.0, lambda t: 0, True, (50, 100)), [])
 
     def test_viec_nang_dung_truoc_va_co_nut_xu_ly(self):
-        s = self.goc(sync={'running': True, 'unsafe': ['Kho']}, report={'today': False},
+        s = self.goc(report={'today': False},
                      backup={'installed': True, 'cloud': True, 'ext': None, 'last': 1000.0 - 30 * 3600},
                      update={'ok': True, 'branch': 'main', 'behind': 2, 'dirty': False})
         W = mien.can_de_y(s, 1000.0, lambda t: 0, False, (5, 100))
         self.assertEqual([w['muc'] for w in W], sorted((w['muc'] for w in W), key=['cao', 'vua', 'thap'].index))
         ma = {w['ma']: w for w in W}
-        self.assertEqual(set(ma), {'chia-se-nham', 'o-day', 'sao-luu-cu', 'linh-canh', 'co-ban-moi', 'chua-bao-cao'})
+        self.assertEqual(set(ma), {'o-day', 'sao-luu-cu', 'linh-canh', 'co-ban-moi', 'chua-bao-cao'})
         self.assertEqual(ma['sao-luu-cu']['do'], {'do': 'backup'})
         self.assertEqual(ma['co-ban-moi']['do'], {'do': 'update'})
         self.assertEqual(ma['chua-bao-cao']['do'], {'do': 'report'})
-        self.assertIsNone(ma['chia-se-nham']['do'])
 
     def test_viec_ket_trong_hop_thu_duoc_bao_theo_nguoi(self):
         s = self.goc(staff_base=[{'name': 'An', 'last': 990.0, 'inbox_old': 1000.0 - 2 * 86400, 'doing_old': 1000.0 - 3 * 86400}])
@@ -262,9 +263,9 @@ class NhatKyVaCauHinh(unittest.TestCase):
         self.assertEqual(srv._ev, n)
 
     def test_nhat_ky_khong_bi_dem_la_ho_so_va_lenh_duoc_ghi_lai(self):
-        post('/api/act', {'do': 'rescan'})
+        post('/api/act', {'do': 'tdk_khoa', 'ban': 'Khong-co'})
         self.assertFalse(any('Nhat-ky' in rel for rel in srv.walk()))
-        self.assertTrue(any(e.get('kind') == 'act' and e.get('do') == 'rescan' for e in srv.events))
+        self.assertTrue(any(e.get('kind') == 'act' and e.get('do') == 'tdk_khoa' for e in srv.events))
 
     def test_cau_hinh_trong_kho_duoc_doc_va_file_ngoai_kho_thang(self):
         self.assertEqual(srv.CONF_KHO, os.path.join(KHO, '_DAU-NAO', 'cau-hinh.json'))
@@ -452,79 +453,6 @@ class CapNhat(unittest.TestCase):
         self.assertIn(('reset', '--hard', 'abc1234'), calls)
 
 
-class MayMoiXinNoi(unittest.TestCase):
-    """Máy mới chỉ vào kho khi chủ bấm duyệt; duyệt thì máy chủ tự thêm máy, tạo thư mục riêng, chia sẻ Chung."""
-    MAY = 'ABCDEFG-1111111-2222222-3333333-4444444-5555555-6666666-7777777'
-
-    def setUp(self):
-        self.cu = srv.st_goi
-        self.goi = []
-        self.folders = [{'id': 'chung', 'label': 'Chung', 'path': os.path.join(KHO, 'Chung'), 'type': 'sendonly', 'devices': [{'deviceID': 'TOI'}]}]
-        self.cho = {self.MAY: {'name': 'Máy Lan kế toán', 'address': '10.0.0.5:22000'}}
-
-        def gia(path, body=None, method=None):
-            self.goi.append((method or ('POST' if body is not None else 'GET'), path, body))
-            if path == '/rest/cluster/pending/devices':
-                return dict(self.cho)
-            if path.startswith('/rest/cluster/pending/devices?device='):
-                self.cho.clear()
-                return None
-            if path == '/rest/config/folders' and body is None:
-                return json.loads(json.dumps(self.folders))
-            if path == '/rest/config/folders':
-                self.folders.append(body)
-                return None
-            if path == '/rest/system/status':
-                return {'myID': 'TOI'}
-            if path == '/rest/config/defaults/device':
-                return {'deviceID': '', 'name': '', 'autoAcceptFolders': False}
-            if path == '/rest/config/defaults/folder':
-                return {'id': '', 'label': '', 'path': '', 'type': 'sendreceive', 'devices': []}
-            if path == '/rest/config/devices':
-                self.cho.clear()
-                return None
-            if path.startswith('/rest/config/folders/'):
-                self.folders[0] = body
-                return None
-            raise AssertionError(path)
-        srv.st_goi = gia
-        srv.may_quet()
-
-    def tearDown(self):
-        srv.st_goi = self.cu
-        srv.MAY['cho'] = []
-        shutil.rmtree(os.path.join(KHO, 'Nhan-vien', 'Lan'), ignore_errors=True)
-
-    def test_may_xin_noi_hien_can_de_y_va_khong_tu_vao(self):
-        W = srv.may_can_de_y()
-        self.assertEqual((len(W), W[0]['nhap'], W[0]['do']), (1, 'May-lan-ke-toan', {'do': 'dev_ok', 'id': self.MAY}))
-        self.assertFalse(any(g[0] == 'POST' for g in self.goi))                  # chỉ đọc, chưa thêm gì
-        code, r = post('/api/act', {'do': 'dev_ok', 'id': self.MAY, 'ten': 'Lan kế toán'})
-        self.assertIn('chữ không dấu', r['error'])
-        code, r = post('/api/act', {'do': 'dev_ok', 'id': self.MAY, 'ten': 'An'})
-        self.assertIn('Đã có nhân viên tên An', r['error'])
-        code, r = post('/api/act', {'do': 'dev_ok', 'id': 'KHONG-CO', 'ten': 'Lan'})
-        self.assertIn('không còn trong danh sách', r['error'])
-
-    def test_duyet_thi_them_may_tao_thu_muc_rieng_va_chia_se_chung(self):
-        code, r = post('/api/act', {'do': 'dev_ok', 'id': self.MAY, 'ten': 'Lan'})
-        self.assertIn('Đã thêm Lan', r['msg'])
-        self.assertTrue(os.path.isdir(os.path.join(KHO, 'Nhan-vien', 'Lan')))
-        may = next(b for m, p, b in self.goi if p == '/rest/config/devices')
-        self.assertEqual(may['deviceID'], self.MAY)
-        moi = self.folders[-1]
-        self.assertEqual((moi['label'], moi['type'], [d['deviceID'] for d in moi['devices']]), ('Lan', 'sendreceive', ['TOI', self.MAY]))
-        self.assertEqual([d['deviceID'] for d in self.folders[0]['devices']], ['TOI', self.MAY])   # Chung được chia sẻ thêm cho máy này
-        self.assertEqual(self.folders[0]['type'], 'sendonly')
-        self.assertEqual(srv.may_can_de_y(), [])
-
-    def test_tu_choi_thi_khong_them_gi(self):
-        code, r = post('/api/act', {'do': 'dev_no', 'id': self.MAY})
-        self.assertIn('Đã từ chối', r['msg'])
-        self.assertFalse(any(p == '/rest/config/devices' for m, p, b in self.goi))
-        self.assertEqual(len(self.folders), 1)
-
-
 class TranGoiAI(unittest.TestCase):
     def setUp(self):
         self.cu = (srv.AI_TRAN, srv.AI_FILE, dict(srv.AI))
@@ -606,13 +534,13 @@ class SoMayChuGhiAnToan(unittest.TestCase):
     nạp rỗng rồi ghi đè; quét kho không đếm .bak, .hong-* là hồ sơ."""
 
     def test_quet_bo_qua_ban_du_phong_va_ban_hong(self):
-        """Quét kho chỉ bỏ .bak/.hong-* của sổ tay ở gốc kho (máy chủ ghi). Tệp trong Nhan-vien không bao giờ bị bỏ theo đuôi .bak/.hong-*:
-        token.json.bak của nhân viên vẫn là hồ sơ, vẫn vào bộ đếm Bảo Mật và có cảnh báo như trước B22 (review M v2 PHẢI SỬA 2)."""
+        """Quét kho chỉ bỏ .bak/.hong-* của sổ tay ở gốc kho (máy chủ ghi). Tệp trong thư mục con không bao giờ bị bỏ theo đuôi .bak/.hong-*:
+        token.json.bak trong Luu-tru vẫn là hồ sơ, vẫn vào bộ đếm Bảo Mật và có cảnh báo như trước B22 (review M v2 PHẢI SỬA 2)."""
         self.assertTrue(srv.skip_file('x.json.12.3.dang-ghi.tmp'))
         for t in ('Hop dong.docx', 'hong-20261126.docx', 'bao-gia.pdf', 'Hop dong.docx.bak', 'mat-khau.txt.bak', 'token.json.bak', 'so.json.bak',
                   'lich.json.hong-20261126-010203', 'SO-TAY.md.bak'):
             self.assertFalse(srv.skip_file(t), t)
-        an = os.path.join(KHO, 'Nhan-vien', 'An')
+        an = os.path.join(KHO, 'Luu-tru', 'An')      # B43: máy chủ không quét Nhan-vien
         nv = ('token.json.bak', 'credentials.json.bak', 'lich.json.hong-20261126-010203', 'SO-TAY.md.bak')
         goc = ('SO-TAY.md.bak', 'SO-TAY.md.hong-20261126-010203', 'SO-TAY.md.hong-20261126-010203-2')
         truoc = srv.walk()
@@ -622,7 +550,7 @@ class SoMayChuGhiAnToan(unittest.TestCase):
             viet(p, 'x')
             self.addCleanup(os.remove, p)
         cur = srv.walk()
-        self.assertEqual(sorted(set(cur) - set(truoc)), sorted(os.path.join('Nhan-vien', 'An', t) for t in nv))
+        self.assertEqual(sorted(set(cur) - set(truoc)), sorted(os.path.join('Luu-tru', 'An', t) for t in nv))
         moc = max((e['id'] for e in srv.events), default=0)
         srv.diff(truoc, cur)
         self.assertEqual(sorted(e['name'] for e in srv.events if e['id'] > moc and e['kind'] == 'cookie'), ['credentials.json.bak', 'token.json.bak'])

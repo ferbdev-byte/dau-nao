@@ -638,10 +638,10 @@ class ChiTaiLieuDrive(_QuyenSach):
     """Kho tri thức chỉ dùng tài liệu kéo từ Google Drive; câu hỏi không nêu tài liệu nào thì không có bằng chứng (chưa đủ dữ liệu), không đoán."""
 
     def test_tai_lieu_ngoai_drive_khong_vao_bang_chung(self):
-        p = os.path.join(self.kho, 'Nhan-vien', 'An', 'Gui-len', 'BG_MinhLong_ban_dong_bo.docx')      # bản đồng bộ từ máy nhân sự qua Bàn Việc
+        p = os.path.join(self.kho, 'Nhan-vien', 'An', 'Gui-len', 'BG_MinhLong_ban_dong_bo.docx')      # bản đồng bộ cũ từ máy nhân sự (trước B43)
         dt.viet_docx(p, dt.DAU + ['Tổng giá trị dự kiến: 999.000.000 đ'], dt.luc('2026-11-20 10:00'))
         tai_lieu.quet(self.kho, self.db)
-        self.assertIn('rieng', [d['khu'] for d in tai_lieu.tim(self.db, 'bao gia minh long')[0]])       # sổ mục lục vẫn có: Bàn Việc vẫn tìm được như cũ
+        self.assertNotIn('rieng', [d['khu'] for d in tai_lieu.tim(self.db, 'bao gia minh long')[0]])    # B43: file trong thư mục bàn không vào sổ mục lục
         self.assertEqual({d['khu'] for d in tai_lieu.tim(self.db, 'bao gia minh long', khu='drive')[0]}, {'drive'})
         muc = tri_thuc.bang_chung(self.kho, self.db, 'Báo giá Minh Long là bao nhiêu?')
         self.assertEqual({m['fid'] for m in muc}, {FID, FDUYET})

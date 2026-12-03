@@ -68,11 +68,12 @@ class HopThu(unittest.TestCase):
         self.assertTrue(any(w['ma'] == 'linh-canh' for w in W))
         self.assertTrue(all(set(w) == {'muc', 'ma', 'text', 'goi_y', 'do', 'nut', 'ai'} for w in W))
 
-    def test_doi_may_chu_khong_bi_nhac_chua_gui_file(self):
+    def test_khong_ai_bi_nhac_chua_gui_file(self):
+        """B43: máy chủ không quét thư mục bàn nên không nhắc "chưa gửi file" hay "vắng" với bàn nào, kể cả đội máy chủ."""
         with srv.lock:
             trang = json.loads(json.dumps(srv.snap))
         w = srv.attention(dict(trang, staff_base=[{'name': srv.DOI_NGUOI, 'last': None}, {'name': 'Lan', 'last': None}]))
-        self.assertEqual([x['ai'] for x in w if x['ma'] in ('chua-gui', 'vang')], ['Lan'])   # đội máy chủ không có máy nào phải gửi file về
+        self.assertEqual([x['ai'] for x in w if x['ma'] in ('chua-gui', 'vang')], [])
 
 
 MAU = os.path.join(GOC, 'tests', 'mau-hop-thu', '_hop-thu')
@@ -281,7 +282,7 @@ class HaiBenCungHieu(unittest.TestCase):
         shutil.copytree(os.path.join(self.hop, 'da-xoa'), os.path.join(d, '_hop-thu', 'da-xoa'))
         ma, so, _ = ll_bv.xin(d, bao=bao['ma'], duong='Bao-gia-thang-11.xlsx', now=xin['luc'])
         self.assertEqual(dict(self.doc_json(os.path.join(d, '_hop-thu', 'lay-lai', ma + '.json')), ma=''), dict(xin, ma=''))   # Bàn Việc ghi phiếu xin đúng dạng mẫu
-        self.assertEqual(set(tra), {'v', 'ma', 'tt', 'so', 'ds', 'loi_ds', 'loi', 'luc'})        # câu trả lời máy chủ ghi: xem LayLaiFileDaXoa
+        self.assertEqual(set(tra), {'v', 'ma', 'tt', 'so', 'ds', 'loi_ds', 'loi', 'luc'})        # câu trả lời máy chủ ghi (lấy lại ngừng chạy từ B43; giữ để đọc phiếu cũ)
         self.assertEqual((lay_lai.DA_XOA, lay_lai.XIN, lay_lai.TRA, lay_lai.NHIEU, lay_lai.CUA_SO), (ll_bv.DA_XOA, ll_bv.XIN, ll_bv.TRA, ll_bv.NHIEU, ll_bv.CUA_SO))
 
     def test_tai_khoan_va_mat_khau_rieng(self):

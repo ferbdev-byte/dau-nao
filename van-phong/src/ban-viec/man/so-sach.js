@@ -22,7 +22,7 @@ const to=md=>{let h='',muc='';const doi=k=>{if(muc!==k){h+=(muc?'</'+muc+'>':'')
   doi('');return h};
 const KHUNG='<div class="m-so-sach bv-cot"><p class="bv-loi" id="ss-loi" role="status" hidden></p>'
   +'<section class="dna-the" aria-labelledby="ss-t1"><h2 class="bv-t" id="ss-t1">Bỏ sổ sách vào thư mục</h2>'
-    +'<p>Làm xong sổ sách thì lưu vào thư mục sổ sách trên máy này (tên là Ke-toan). Hệ thống tự lấy về công ty, bạn không phải gửi đi đâu.</p>'
+    +'<p>Làm xong sổ sách thì lưu vào thư mục sổ sách trên máy này (tên là Ke-toan). Thư mục này chỉ nằm trên máy bạn: sổ cần nộp thì bỏ vào Drive của bạn (nút Mở Drive của tôi ở trang chính).</p>'
     +'<button type="button" class="dna-nut hm-nut-chinh" data-lam="thu-muc">Mở thư mục sổ sách</button>'
     +'<p class="bv-phu" id="ss-dem"></p><ol class="m-so-sach-tuan" id="ss-tuan" aria-label="Số file sổ sách từng ngày trong bảy ngày qua"></ol>'
     +'<details id="ss-nay" hidden><summary>Xem các file hôm nay</summary><ul class="bv-ds" id="ss-nay-ds"></ul></details></section>'
@@ -95,7 +95,7 @@ HM.dangKy({ten:'so-sach',nhan:'Sổ sách',them:true,duoc:DUOC,
     goc.addEventListener('submit',async e=>{e.preventDefault();const f=e.target,o=f.elements,l=o.loai.value,g=o.ghi.value.trim();
       if(!l){HM.bao('Chọn khoản này là gì rồi bấm Ghi.',true);return o.loai.focus()}
       if((loai.can||[]).indexOf(l)>=0&&g.length<3){HM.bao('Loại "'+(NHAN[l]||l)+'" cần ghi chú: tiền đi đâu, cho ai, việc gì.',true);return o.ghi.focus()}
-      if(await HM.lam(f.querySelector('[type=submit]'),'ke-toan/giai-trinh',{id:f.dataset.id,loai:l,ghi_chu:g},'Đã ghi. Lời giải trình tự về công ty.')){mo='';tai()}});
+      if(await HM.lam(f.querySelector('[type=submit]'),'ke-toan/giai-trinh',{id:f.dataset.id,loai:l,ghi_chu:g},'Đã ghi.')){mo='';tai()}});
     const hen=setInterval(tai,15000);
     this.bo=()=>{song=false;clearInterval(hen)};
     tai();

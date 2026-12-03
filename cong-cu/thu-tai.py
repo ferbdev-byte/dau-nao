@@ -11,7 +11,7 @@ thư mục sâu 5-8 cấp, tên tiếng Việt có dấu, chia cho --ban bàn; -
 (tệp thưa trên Linux; trên Windows là byte 0 thật, tốn đĩa). Đo xong xoá kho giả, trừ khi --giu. In và ghi JSON kết quả (--ra).
 Chạy nặng (30.000 tệp trở lên) trên máy host: giữ khoá bộ kiểm và chạy ở mức ưu tiên thấp (start /low /wait).
 """
-import argparse, gc, hashlib, importlib.util, json, math, os, random, shutil, statistics, sys, tempfile, time, zipfile  # noqa: E401
+import argparse, gc, importlib.util, json, math, os, random, shutil, statistics, sys, tempfile, time, zipfile  # noqa: E401
 
 GOC_REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DAU_MOC = '.thu-tai'      # tệp đánh dấu thư mục do công cụ này tạo: chỉ thư mục có nó mới được xoá
@@ -117,14 +117,15 @@ def thu_muc_sau(r, sau):
 
 
 def sinh(goc, n, so_ban, ti_le_drive, kich, r):
-    """Dựng kho giả và Drive giả. Trả về (kho, gốc Drive giả, tệp ở kho, tệp trên Drive, mã phiếu Gửi lên)."""
+    """Dựng kho giả và Drive giả. Trả về (kho, gốc Drive giả, tệp ở kho, tệp trên Drive).
+    B43: máy chủ không đọc Nhan-vien hay Chung nên tệp ngoài Drive nằm trong Luu-tru (chỗ của riêng máy chủ); thư mục bàn chỉ để có bàn."""
     kho, dg = os.path.join(goc, 'Kho'), os.path.join(goc, 'Drive-mau')
     ban = BAN[:so_ban] + ['Bàn %02d' % i for i in range(len(BAN), so_ban)]
     for b in ban:
         os.makedirs(os.path.join(kho, 'Nhan-vien', b), exist_ok=True)
     os.makedirs(os.path.join(kho, '_DAU-NAO', 'Bao-cao'), exist_ok=True)
     nd = int(n * ti_le_drive)
-    tk, td, gl = [], [], []
+    tk, td = [], []
     for i in range(n):
         kieu = KIEU[i % len(KIEU)]
         khach, dong = viec_chu(r, i)
@@ -135,28 +136,13 @@ def sinh(goc, n, so_ban, ti_le_drive, kich, r):
                              '%s %s %s số %d.%s' % (TEN_LOAI[kieu], b, khach, i, kieu))
             td.append(p)
         elif i % 7 == 0:
-            p = os.path.join(kho, 'Chung', *thu_muc_sau(r, sau - 1), '%s chung %s số %d.%s' % (TEN_LOAI[kieu], khach, i, kieu))
+            p = os.path.join(kho, 'Luu-tru', 'Chung', *thu_muc_sau(r, sau - 2), '%s chung %s số %d.%s' % (TEN_LOAI[kieu], khach, i, kieu))
             tk.append(p)
-        elif i % 5 == 1:    # bàn đổ lên qua "Gửi lên máy chủ" của Bàn Việc: tệp vào Gui-len, kèm phiếu giao dịch trong _hop-thu\gui-len
-            con = thu_muc_sau(r, sau - 3)
-            ten = '%s %s số %d.%s' % (TEN_LOAI[kieu], khach, i, kieu)
-            p = os.path.join(kho, 'Nhan-vien', b, 'Gui-len', *con, ten)
-            tk.append(p)
-            viet(p, kieu, dong, r, kich)
-            ma = '%s-%08x' % (time.strftime('%Y%m%d-%H%M%S'), i)
-            with open(p, 'rb') as f:
-                sha = hashlib.sha256(f.read()).hexdigest()
-            ph = os.path.join(kho, 'Nhan-vien', b, '_hop-thu', 'gui-len', ma + '.json')
-            os.makedirs(os.path.dirname(ph), exist_ok=True)
-            with open(ph, 'w', encoding='utf-8') as f:
-                json.dump({'ma': ma, 'duong': '/'.join(con + [ten]), 'sha256': sha, 'size': os.path.getsize(p), 'luc': time.time()}, f, ensure_ascii=False)
-            gl.append(ma)
-            continue
         else:
-            p = os.path.join(kho, 'Nhan-vien', b, *thu_muc_sau(r, sau - 2), '%s %s số %d.%s' % (TEN_LOAI[kieu], khach, i, kieu))
+            p = os.path.join(kho, 'Luu-tru', b, *thu_muc_sau(r, sau - 3), '%s %s số %d.%s' % (TEN_LOAI[kieu], khach, i, kieu))
             tk.append(p)
         viet(p, kieu, dong, r, kich)
-    return kho, dg, tk, td, gl
+    return kho, dg, tk, td
 
 
 def bo_nho():
@@ -260,7 +246,7 @@ def main(argv=None):
 def chay(a, goc, r):
     n = a.so_tep
     print('Kho giả %d tệp tại %s' % (n, goc), flush=True)
-    kho, dg, tk, td, gl = do('0 sinh kho giả', lambda: sinh(goc, n, a.ban, a.ti_le_drive, a.kich_thuoc, r))
+    kho, dg, tk, td = do('0 sinh kho giả', lambda: sinh(goc, n, a.ban, a.ti_le_drive, a.kich_thuoc, r))
     # máy chủ đọc cấu hình lúc nạp: trỏ mọi thứ vào thư mục tạm trước khi nạp (như tests/khung.py)
     for d in ('appdata', 'local'):
         os.makedirs(os.path.join(goc, d), exist_ok=True)
@@ -273,7 +259,6 @@ def chay(a, goc, r):
     from thienkhu.phong.drive import TaiLieuDrive
     mc.nen.LOG = os.path.join(goc, 'server.log')
     mc.sao_luu.find_rclone = lambda: None
-    mc.dong_bo.st_day = lambda *a, **k: None     # không gọi Syncthing
     ocr.co = lambda: False                 # OCR tắt: ước tính riêng (chừng 15 giây một trang trên máy host)
     if a.khong_markitdown:
         tai_lieu._MID[:] = [None]           # không cả đường dự phòng markitdown
@@ -287,28 +272,6 @@ def chay(a, goc, r):
     tl._doc_so()['nguon'] = nguon
     TT = {'so_tep': n, 'kho': len(tk), 'drive': len(td), 'ban': a.ban, 'ocr': 'tắt khi đo', 'markitdown': bool(tai_lieu._mid()), 'pypdf': tai_lieu._co_pdf(),
           'byte_kho_gia_mb': round(sum(os.path.getsize(p) for p in tk + td) / 2**20, 1)}
-
-    # (1) phía máy chủ của "Gửi lên máy chủ": đọc phiếu gửi (vòng thật 10 giây một lần, tối đa 500 phiếu) và ký biên nhận (5 giây, tối đa 500)
-    ll, t_now = mc.lay_lai, time.time()
-
-    def phieu():
-        k = 0
-        while k < 10000 and len(ll.GD['gd']) < len(gl):
-            ll.gd_phieu(t_now)
-            k += 1
-        return k
-
-    def nhan():
-        k = 0
-        while k < 10000 and any(not v.get('bn') for v in ll.GD['gd'].values()):
-            ll.gd_nhan(t_now)
-            k += 1
-        return k
-    kp = do('1a máy chủ đọc phiếu Gửi lên', phieu)
-    kn = do('1b máy chủ ký biên nhận', nhan)
-    TT['gui_len'] = {'phieu': len(gl), 'luot_doc': kp, 'luot_ky': kn, 'da_ky': sum(1 for v in ll.GD['gd'].values() if v.get('bn') == 'nhan'),
-                     'het_hang_giay_uoc': round(max(kp * 10, kn * 5) + KQ['1a máy chủ đọc phiếu Gửi lên']['giay'] + KQ['1b máy chủ ký biên nhận']['giay']),
-                     'so_json_kb': round(os.path.getsize(ll.GD_FILE) / 1024, 1) if os.path.isfile(ll.GD_FILE) else 0}
 
     # (7) kéo Drive lần đầu (cửa giả: chép trên đĩa, không có mạng)
     do('7a kéo Drive lần đầu', lambda: tl._keo_het('rclone', nguon, time.time()))

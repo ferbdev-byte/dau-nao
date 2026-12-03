@@ -141,15 +141,17 @@ class TaiLieuTepCai(unittest.TestCase):
         self.assertEqual(len(mo), 1, mo)
         self.assertIn('lối tắt', mo[0])                                        # :91
         self.assertIn('BanViec.exe', mo[0])                                    # máy cài từ trước không có lối tắt (FR-017)
-        gui = self.muc(HANG_NGAY, '## Bỏ file vào Drive').strip().splitlines()[0]   # B45: trang mới không còn chỗ gửi file lên, chỉ bỏ file vào Drive
-        self.assertIn('lối tắt', gui)                                          # :11
-        self.assertIn('Desktop', gui)
-        for d in self.dong(HANG_NGAY, 'Báo người điều hành giúp em'):          # Syncthing đi kèm vô hình: không bảo nhân sự kiểm nó (B45: trang ghi "Đang kết nối lại…")
+        gui = self.muc(HANG_NGAY, '## Bỏ file vào Drive')                      # B45: trang mới chỉ có việc bỏ file vào Drive; B43: hệ thống không tự lấy
+        dau = gui.strip().splitlines()[0]
+        self.assertIn('Hệ thống không tự lấy file của bạn', dau)
+        self.assertIn('lối tắt', dau)                                          # :11
+        self.assertIn('Desktop', dau)
+        self.assertIn('**Mở Drive của tôi**', gui)
+        self.assertNotIn('## Gửi giấy tờ lên máy chủ', h)
+        for d in self.dong(HANG_NGAY, 'Báo người điều hành giúp em'):          # B43: không còn phần đồng bộ để bảo nhân sự kiểm (B45: trang ghi "Đang kết nối lại…")
             self.assertIn(THOAT, d)
-            self.assertIn('tệp cài', d)                                        # hai ca (review-c-v2 N3): máy cài bằng tệp cài
-            self.assertIn('máy cài từ trước', d)                               # và máy cài từ trước (không có phần đồng bộ đi kèm)
-            if 'Syncthing' in d:                                               # chỉ máy cài từ trước mới được nhắc Syncthing
-                self.assertGreater(d.index('Syncthing'), d.index('máy cài từ trước'))
+            self.assertNotIn('Syncthing', d)
+            self.assertNotIn('đồng bộ', d)
 
     def test_so_tay_dung_trang_thai(self):
         s = doc(*SO_TAY)
@@ -219,7 +221,7 @@ class TaiLieuTepCai(unittest.TestCase):
         self.assertIn('đi kèm', so4[0])
         for chu in (('2.1.7', 'đường cập nhật'), ('127.0.0.1', 'mật khẩu', 'nhiều tài khoản Windows')):   # CHK008; CHK007, R18
             self.dong(KIEN_TRUC, *chu)
-        for m in ('tram/syncthing_kem.py', 'tram/cai_mot_tep.py'):             # bảng mô-đun
+        for m in ('tram/may_cai.py', 'tram/cai_mot_tep.py'):                   # bảng mô-đun (B43: syncthing_kem.py đổi tên thành may_cai.py)
             self.assertTrue([d for d in k.splitlines() if d.startswith('| `%s`' % m)], m)
 
     def test_gop_y_b23(self):
@@ -262,9 +264,11 @@ class TaiLieuTepCai(unittest.TestCase):
                 khong(cu, h, 'HN')
                 khong(cu, n, 'NV')
             khong('thanh bên trái', h, 'HN')
-        with self.subTest('9 chỗ File đã xoá ở trang mới'):
-            for d in self.dong(NHAN_VIEN, 'mục File đã xoá', 'để lâu hơn'):
-                self.assertIn('chọn **File đã xoá**', d)                       # trong nút Thêm (B45)
+        with self.subTest('9 trang mới không có màn File đã xoá, Thư mục chia sẻ (B43 đã bỏ đường lấy file về)'):
+            for cu in ('File đã xoá', 'Thư mục chia sẻ', 'Lấy về'):
+                khong(cu, h, 'HN')
+            khong('chọn **File đã xoá**', n, 'NV')
+            self.dong(NHAN_VIEN, 'Lỡ xoá nhầm', 'Thùng rác')
         with self.subTest('10 B24-7: không còn chỉ tới giao diện cũ'):
             for tep, chu in ((NHAN_VIEN, n), (HANG_NGAY, h), (GUI_KEM, g)):
                 for cu in ('trang Giấy tờ', 'nam châm', 'thẻ Máy này', 'thanh bên', 'đáy màn hình', 'Kệ giấy tờ'):

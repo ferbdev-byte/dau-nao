@@ -167,7 +167,6 @@ def tl_tick():
             TL_LINK.pop(ma, None)
             if isinstance(kq, dict) and 'tt' in kq:
                 tai_lieu.tra_loi(KHO, n, ma, kq, hop_thu.TEN)
-                mc.dong_bo.st_day(n)
                 continue
             cach = 'link' if kq else 'tu-dong'        # B35: cách lấy ghi vào sổ ai lấy tài liệu nào
             if kq:
@@ -182,7 +181,6 @@ def tl_tick():
             if tra.get('tt') == 'khong-thay' and phieu.get('hoi'):
                 tra = tl_doan(n, phieu, tra)
             tai_lieu.tra_loi(KHO, n, ma, tra, hop_thu.TEN)
-            mc.dong_bo.st_day(n)
             if giao:
                 TL_DEM[n].append(now)
                 mc.duyet.sl_ghi(n, giao['ten'], cach, now)
@@ -366,7 +364,6 @@ def tl_act(do, b):
         logerr()
         return {'error': 'Không chép được tài liệu.'}
     tai_lieu.tra_loi(KHO, x['nguoi'], ma, {'tt': 'da-giao', 'ds': [tai_lieu._gon(d, x['nguoi'])], 'file': f}, hop_thu.TEN)
-    mc.dong_bo.st_day(x['nguoi'])
     mc.duyet.sl_ghi(x['nguoi'], d['ten'], 'duoc-duyet')
     with tl_lock:
         TL_CHO.pop(ma, None)

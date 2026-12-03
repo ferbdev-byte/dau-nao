@@ -1,6 +1,0 @@
-/* ---------- màn Thư mục chia sẻ: một ô tìm lớn, dưới là danh sách file, mỗi dòng một nút ---------- */
-.m-chia-se .dna-the{display:grid;gap:12px}
-.m-chia-se .bv-o{min-height:60px;font-size:20px}
-.m-chia-se .bv-ds small.bv-tot{color:var(--dna-ok)}
-/* đang lấy về: nút vẫn nhận tiêu điểm bàn phím (aria-disabled), chỉ đổi dáng để biết là đang chờ */
-.m-chia-se .dna-nut[aria-disabled="true"]{cursor:default;border-style:dashed;color:var(--dna-cho);background:none}

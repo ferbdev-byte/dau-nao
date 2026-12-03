@@ -4,9 +4,9 @@
 HM.api=(()=>{
   let S=null,lan=0,mat=false,hen=0,truoc=null;const nghe=new Set();
   /* cổng ghi (POST) và cổng đọc (GET) mà trang được gọi; cổng khác bị từ chối ngay ở trang */
-  const CONG=['dang-nhap','doi-mat-khau','dang-xuat','dung','cap-nhat','da-hieu','lo-drive','claude','ho-so','xin','lay-lai','gop-y','mo','duyet','lay-chung',
+  const CONG=['dang-nhap','doi-mat-khau','dang-xuat','dung','cap-nhat','da-hieu','lo-drive','mo-drive','claude','ho-so','gop-y','mo','duyet',
     'ke-toan/giai-trinh','ke-toan/so','an-giang/sua','ky-nang','ky-nang-them'];
-  const DOC=['tra','tra-chung','ke-toan','ke-toan/huong-dan','thu-muc-chung','an-giang'];
+  const DOC=['ke-toan','ke-toan/huong-dan','an-giang'];
   const TINH={'an-giang':'/an-giang.json'};      /* danh sách xã là tệp đặt sẵn cạnh trang, không phải cổng /api */
   const bao=()=>nghe.forEach(f=>{try{f(S)}catch(e){HM.baoLoi(e,'màn đang mở')}});
   async function hoi(){

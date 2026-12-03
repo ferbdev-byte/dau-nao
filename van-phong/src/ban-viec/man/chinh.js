@@ -14,7 +14,7 @@ const NUT=[{ma:'drive',ten:'Bỏ file vào Drive',mau:'var(--dna-p2)',x:158,y:21
   {ma:'tim',ten:'Tìm tài liệu',mau:'var(--dna-p6)',x:158,y:426,r:30,icon:'tim'},
   {ma:'viec',ten:'Việc của tôi',mau:'var(--dna-p8)',x:502,y:320,r:30},
   {ma:'cty',ten:'Công ty',mau:'var(--dna-chu2)',x:330,y:64,r:13}];
-const C={goc:null,api:null,dh:null,s:null,canh:null,dung:false,truoc:null,tra:null,hen:0,can:null,khiDoi:null,
+const C={goc:null,api:null,dh:null,s:null,canh:null,dung:false,truoc:null,tra:null,can:null,khiDoi:null,
   D:{pos:NUT.map(n=>[n.x,n.y]),nut:[],tia:[],lech:[],loe:{},tieu:-1,muc:(navigator.hardwareConcurrency||4)<=2?1:3,chu:[],ban:[]}};
 const $=id=>C.goc.querySelector('#'+id);
 const GOI=[['truoc','Hôm nay tôi nên làm gì trước?'],['ten','Đặt tên file thế nào cho đúng?'],['de','Để hợp đồng ở thư mục nào?']];
@@ -27,7 +27,7 @@ const TRA={
 };
 /* hướng dẫn lần mở đầu: ba bước, mỗi lần một bước, lúc nào cũng có nút Bỏ qua; xem lại được từ màn Trợ giúp */
 const BUOC=[['Bỏ file vào Drive','Kéo file vào thư mục Drive của bạn. Hệ thống tự lấy về công ty, bạn không phải gửi đi đâu.'],
-  ['Tìm tài liệu','Gõ tên khách hay tên giấy tờ vào ô Tìm tài liệu là ra.'],['Hỏi trợ lý','Gõ câu hỏi vào ô Hỏi trợ lý ở trên cùng, như đang nhắn tin.']];
+  ['Tìm tài liệu','Gõ tên khách hay tên giấy tờ vào ô Tìm tài liệu là ra.'],['Hỏi trợ lý','Bấm ô Hỏi trợ lý ở trên cùng rồi chọn một câu gợi ý.']];
 HM.huongDan=()=>{if(document.querySelector('dialog.bv-hd'))return;const d=document.createElement('dialog');let i=0;d.className='bv-hop bv-hd dna';d.setAttribute('aria-label','Hướng dẫn ba bước');
   const ve=()=>{d.innerHTML='<p class="bv-buoc">Bước '+(i+1)+' trong 3</p><h2>'+HM.esc(BUOC[i][0])+'</h2><p>'+HM.esc(BUOC[i][1])+'</p><div class="bv-hang"><button type="button" class="dna-nut" value="bo">Bỏ qua</button>'
     +'<button type="button" class="dna-nut hm-nut-chinh" value="tiep">'+(i<2?'Tiếp':'Bắt đầu dùng')+'</button></div>';d.querySelector('[value="tiep"]').focus()};
@@ -55,13 +55,13 @@ const KHUNG=()=>'<div class="bd m-chinh" id="bd">'
     +'</ul></div>'
   +'<aside class="dna-the bd-pb m-chinh-tra" id="c-tra" aria-live="polite" aria-label="Trợ lý trả lời" hidden></aside></div>';
 /* ---------- đồ thị: lõi, ba nút việc, nút công ty; mỗi tia một thứ thật ---------- */
-function sao(t){const B=HM.bv,v=B.viec(t),cho=!!(C.tra&&C.tra.cho);
+function sao(t){const B=HM.bv,v=B.viec(t);
   const tia=[B.tep(t).map(x=>({lop:x.o==='duyet'?'ok':'tep',r:2.6,ten:x.ten})),
     (t.nhan||[]).filter(x=>x&&x.ten).map(x=>({lop:'tep',r:2.6,ten:'Đã lấy về: '+x.ten})),
     v.dsLam.map(x=>({lop:'ok',r:3.4,ten:'Trợ lý đang làm: '+B.tenViec(x)})).concat(v.dsCho.map(x=>({lop:'cho',r:2.8,ten:'Chờ tới lượt: '+B.tenViec(x)})),v.dsXong.map(x=>({lop:'ky',r:2.4,ten:'Đã xong: '+B.tenViec(x)}))),[]];
   let o='<defs><radialGradient id="bd-tam"><stop offset="0" stop-color="#fff" stop-opacity=".85"/><stop offset=".3" stop-color="#ffd9a8" stop-opacity=".28"/><stop offset="1" stop-color="#ff9f43" stop-opacity="0"/></radialGradient></defs><g class="bd-troi">'
     +'<circle cx="'+CX+'" cy="'+CY+'" r="70" fill="url(#bd-tam)"/>';
-  NUT.forEach((n,i)=>{o+=HM.cd.svgNut({i,a:Math.atan2(n.y-CY,n.x-CX),x:n.x,y:n.y,cx:CX,cy:CY,mau:n.mau,r:n.r,dai:1.05,lop:'m-'+n.ma,tia:tia[i],dong:i===2?v.lam>0:i===3&&cho,chu:i===2?String(v.mo):'',
+  NUT.forEach((n,i)=>{o+=HM.cd.svgNut({i,a:Math.atan2(n.y-CY,n.x-CX),x:n.x,y:n.y,cx:CX,cy:CY,mau:n.mau,r:n.r,dai:1.05,lop:'m-'+n.ma,tia:tia[i],dong:i===2&&v.lam>0,chu:i===2?String(v.mo):'',
     trong:n.icon?HM.icon(n.icon,'m-chinh-ic').replace('<svg ','<svg x="'+(n.x-12)+'" y="'+(n.y-12)+'" width="24" height="24" '):i===3?'<circle class="bd-diem '+(HM.daNoi(C.s)?'ok':'tat')+'" cx="'+n.x+'" cy="'+n.y+'" r="4.5"/>':''})});
   (t.tac_nhan||[]).forEach((a,i,A)=>{const g=i*2*Math.PI/Math.max(1,A.length)+.4,r=26+(i%2)*12;      /* trợ lý của bàn: chấm nhỏ quanh lõi */
     o+='<circle class="bd-diem ok" cx="'+(CX+r*Math.cos(g)).toFixed(1)+'" cy="'+(CY+r*Math.sin(g)).toFixed(1)+'" r="4.2"><title>'+HM.esc('Trợ lý '+(i+1)+(a&&a.viec?': '+a.viec:''))+'</title></circle>'});
@@ -96,39 +96,26 @@ function ve(s){C.s=s;const t=(s&&s.tram)||{},B=HM.bv,v=B.viec(t),ten=HM.tenGoi(t
   const dem={mo:v.mo,xong:v.xong,nhan:(t.nhan||[]).length},tr=C.truoc;C.truoc=dem;
   if(tr&&(dem.mo>tr.mo||dem.xong>tr.xong))HM.cd.ban(C.D,3,-1,()=>loe(2));
   if(tr&&dem.nhan>tr.nhan)HM.cd.ban(C.D,3,-1,()=>loe(1));
-  HM.$('bv-hoi').classList.toggle('dang',v.lam>0||!!(C.tra&&C.tra.cho));      /* trợ lý đang làm việc: biểu tượng ở ô hỏi thở */
+  HM.$('bv-hoi').classList.toggle('dang',v.lam>0);      /* trợ lý đang làm việc: biểu tượng ở ô hỏi thở */
   datNhan();chay()}
 /* ---------- hỏi trợ lý, tìm tài liệu: một thẻ trả lời trượt vào từ phải ---------- */
 const DS=(ten,dong)=>dong.length?'<h3 class="dna-nhan">'+ten+'</h3><ul class="bv-ds">'+dong.join('')+'</ul>':'';
 function veTra(moi){const r=C.tra,el=$('c-tra');if(!r){el.hidden=true;return}
-  HM.dat(el,'<span class="bd-pb-dau"><i class="dna-cham '+(r.cho?'cho chay':'ok')+'" aria-hidden="true"></i><h2 class="dna-nhan">'+(r.kieu==='tim'?'Kết quả tìm':'Trợ lý trả lời')+'</h2>'
+  HM.dat(el,'<span class="bd-pb-dau"><i class="dna-cham ok" aria-hidden="true"></i><h2 class="dna-nhan">'+(r.kieu==='tim'?'Kết quả tìm':'Trợ lý trả lời')+'</h2>'
     +'<button type="button" class="dna-nut" data-lam="dong-tra">Đóng</button></span><p class="m-chinh-cau">'+HM.esc(r.q)+'</p>'
     +(r.tl?'<p>'+HM.esc(r.tl)+'</p>':'')
-    +(r.ve?'<p class="bv-tot">Đã lấy về: '+HM.esc(r.ve)+'</p><button type="button" class="dna-nut hm-nut-chinh" data-lam="mo-ve" data-ten="'+HM.esc(r.ve)+'">Mở file</button>':'')
-    +DS('Trên Drive của bạn',r.tai.map(f=>'<li><span>'+HM.esc(f.ten)+(HM.bv.NGAN[f.o]?'<small>'+HM.bv.NGAN[f.o]+'</small>':'')+'</span><button type="button" class="dna-nut" data-lam="mo-tep" data-tep="'+HM.esc(f.ma)+'">Mở</button></li>'))
-    +DS('Ở công ty',r.ds.map(x=>'<li><span>'+HM.esc(x.ten)+'<small>'+HM.esc([x.loai,x.ngay,x.quyen==='duyet'?'cần người điều hành duyệt':''].filter(Boolean).join(', '))+'</small></span>'
-      +'<button type="button" class="dna-nut" data-lam="lay" data-id="'+Number(x.id)+'"'+(r.cho?' disabled':'')+'>Lấy về</button></li>'))
-    +(r.cho?'<p class="bv-phu">Đang hỏi công ty. Thường mất 10 đến 30 giây.</p>':''));
+    +DS('Trên Drive của bạn',r.tai.map(f=>'<li><span>'+HM.esc(f.ten)+(HM.bv.NGAN[f.o]?'<small>'+HM.bv.NGAN[f.o]+'</small>':'')+'</span><button type="button" class="dna-nut" data-lam="mo-tep" data-tep="'+HM.esc(f.ma)+'">Mở</button></li>')));
   el.hidden=false;if(moi){el.classList.remove('vao');void el.offsetWidth;el.classList.add('vao')}}
-/* gửi phiếu về công ty rồi chờ trả lời: hạt chạy lõi → Công ty lúc gửi, Công ty → lõi lúc có trả lời */
-async function xin(than){const r=C.tra;clearTimeout(C.hen);r.cho=true;r.tl='';veTra();ve(C.s);HM.cd.ban(C.D,3,1);
-  const j=await C.api.lam('xin',than);if(C.tra!==r)return;
-  const xong=chu=>{r.cho=false;if(chu)r.tl=chu;veTra();if(C.s)ve(C.s)};
-  if(!j||j.loi||!j.ma)return xong(HM.loiDoc(j&&j.loi));
-  const t0=Date.now(),lap=async()=>{const k=await C.api.doc('tra',j.ma);if(C.tra!==r)return;
-    if(k&&k.tt){HM.cd.ban(C.D,3,-1,()=>loe(1));
-      if(k.tt==='da-giao'){r.ds=[];r.ve=String(k.file||'').split('/').pop();return xong('')}
-      if(k.tt==='chon'){r.ds=(k.ds||[]).filter(x=>x&&typeof x==='object'&&x.ten).slice(0,8);return xong(r.ds.length?'Có '+r.ds.length+' tài liệu khớp. Bấm Lấy về ở tài liệu bạn cần.':'Công ty chưa có tài liệu nào khớp.')}
-      return xong(k.loi?HM.loiDoc(k.loi):k.tt==='cho-duyet'?'Tài liệu này cần người điều hành duyệt. Em đã gửi lời xin giúp bạn.':'Công ty chưa trả lời được. Thử hỏi cách khác.')}
-    if(Date.now()-t0>150000)return xong('Công ty chưa trả lời. Câu hỏi vẫn được giữ; khi máy nối lại sẽ có trả lời.');
-    C.hen=setTimeout(lap,2000)};
-  lap()}
-function hoi(q,ma,kieu){const t=C.api.ban();clearTimeout(C.hen);C.tra={q,kieu:kieu||'hoi',cho:false,tl:'',ve:'',tai:[],ds:[]};
-  if(ma&&TRA[ma]){C.tra.tl=TRA[ma](t);veTra(true);return}
-  C.tra.tai=HM.bv.tep(t).filter(f=>HM.bv.khop(q,f.ten)).slice(0,5);veTra(true);xin({hoi:q})}
+/* B43: hệ thống không lấy file hộ ai, nên không còn đường xin tài liệu ở công ty về máy. Tìm chỉ dò trong danh sách file của chính bạn mà máy đã biết;
+   ba câu gợi ý trả lời ngay từ trạng thái của máy. Câu gõ tự do chưa có ai trả lời: nói thật, không giả vờ đang hỏi. */
+function hoi(q,ma,kieu){const t=C.api.ban(),r=C.tra={q,kieu:kieu||'hoi',tl:'',tai:[]};
+  if(ma&&TRA[ma])r.tl=TRA[ma](t);
+  else{r.tai=HM.bv.tep(t).filter(f=>HM.bv.khop(q,f.ten)).slice(0,5);HM.cd.ban(C.D,1,-1);
+    if(!r.tai.length)r.tl=(kieu==='tim'?'Không thấy file nào của bạn có tên như vậy.':'Em chưa trả lời được câu này. Thử một câu gợi ý trong ô Hỏi trợ lý.')+' Tài liệu của người khác thì hỏi người điều hành.'}
+  veTra(true)}
 HM.dangKy({ten:'chinh',nhan:'Trang chính',goc:true,
   mount(goc,api,dh){C.goc=goc;C.api=api;C.dh=dh;C.truoc=null;C.can=null;C.tra=null;C.dung=false;goc.innerHTML=KHUNG();C.canh=HM.bv.canh(goc,C.D,{W,H,CX,CY},()=>C.dung);const bd=goc.firstElementChild;
-    const moDrive=b=>{HM.cd.ban(C.D,0,1);HM.lam(b,'lo-drive',{lenh:'mo-trang-ban'},'Đã mở Drive của bạn trong trình duyệt. Kéo file vào đó là xong.')};
+    const moDrive=b=>{HM.cd.ban(C.D,0,1);HM.lam(b,'mo-drive',{},'Đã mở Drive của bạn trong trình duyệt. Kéo file vào đó là xong.')};
     /* việc của một nút: bấm nút tròn, dòng chữ dưới nút hay thẻ đều tới đây */
     const lamNut=i=>{if(i===0)moDrive(bd.querySelector('[data-lam="mo-drive"]'));else if(i===1)$('c-tim-o').focus();else if(i===2)dh.mo('viec');
       else if(i===3)HM.bao(HM.daNoi(C.s)?'Bàn của bạn đang nối với công ty.':'Đang kết nối lại với công ty. Bạn cứ làm việc, em tự nối lại.')};
@@ -136,10 +123,8 @@ HM.dangKy({ten:'chinh',nhan:'Trang chính',goc:true,
       'da-hieu':b=>HM.lam(b,'da-hieu'),
       'mo-drive':moDrive,
       'mo-tep':b=>HM.lam(b,'ho-so',{lenh:'mo-drive',tep:b.dataset.tep},'Đã mở file trong trình duyệt.'),
-      'mo-ve':b=>HM.lam(b,'mo',{ten:b.dataset.ten}),
       nut:b=>lamNut(+b.dataset.i),
-      lay:b=>xin({chon:Number(b.dataset.id)}),
-      'dong-tra':()=>{clearTimeout(C.hen);C.tra=null;veTra();if(C.s)ve(C.s)}
+      'dong-tra':()=>{C.tra=null;veTra()}
     });
     bd.addEventListener('click',e=>{if(e.target.closest('button,a,input,form,[data-lam],#c-tra'))return;const n=e.target.closest('#bd-sao .bd-nut,.bd-cot>li[data-i]');if(n)lamNut(+n.dataset.i)});
     bd.addEventListener('submit',e=>{e.preventDefault();const o=e.target.elements.q,q=o.value.trim();if(q.length<2)return o.focus();o.value='';hoi(q,'','tim')});
@@ -154,7 +139,7 @@ HM.dangKy({ten:'chinh',nhan:'Trang chính',goc:true,
     this.bo=api.nghe(s=>{try{ve(s)}catch(e){HM.baoLoi(e,'Trang chính')}});
     if(HM.nho.doc('bv-hd')!=='1')HM.huongDan();
   },
-  unmount(){this.bo&&this.bo();clearTimeout(C.hen);removeEventListener('resize',C.khiDoi);document.removeEventListener('visibilitychange',C.khiDoi);
+  unmount(){this.bo&&this.bo();removeEventListener('resize',C.khiDoi);document.removeEventListener('visibilitychange',C.khiDoi);
     if(C.canh)C.canh.huy();C.canh=null;C.goc=null;C.tra=null;HM.hoiTroLy=null;HM.goiY=null;HM.$('bv-hoi').classList.remove('dang')},
   dung(){C.dung=true},      /* có màn khác phủ lên: vòng tự dừng ở khung kế */
   tiep(){C.dung=false;chay()}

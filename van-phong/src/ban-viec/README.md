@@ -24,14 +24,14 @@ Trang của Bàn Việc trên máy nhân viên, viết cho người ít dùng m�
 
 ```js
 HM.dangKy({
-  ten: 'da-xoa',               // mã màn: a-z, 0-9, gạch ngang; địa chỉ #/man/da-xoa[/<tham>]
-  nhan: 'File đã xoá',         // tên trên đầu màn và trong nút Thêm
+  ten: 'may-nay',              // mã màn: a-z, 0-9, gạch ngang; địa chỉ #/man/may-nay[/<tham>]
+  nhan: 'Máy này',            // tên trên đầu màn và trong nút Thêm
   them: true,                  // có mục trong nút Thêm
   thu: 20,                     // thứ tự trong nút Thêm (nhỏ đứng trước; không khai là 60)
   duoc: t => true,             // không bắt buộc: bàn này có được thấy mục đó không (t là /api/state .tram)
   mount(goc, api, dh, tham) {  // goc: khung mới của riêng lần mở này
     this.bo = api.nghe(s => HM.dat(goc, ve(s)));   // vẽ lại mỗi lần có trạng thái; HM.dat chỉ ghi khi chuỗi đổi
-    HM.bam(goc, { 'lay-lai': b => HM.lam(b, 'lay-lai', { ... }, 'Đã lấy lại.') });   // nút mang data-lam
+    HM.bam(goc, { 'cap-nhat': b => HM.lam(b, 'cap-nhat', {}, 'Đang cập nhật.') });   // nút mang data-lam
   },
   unmount() { this.bo && this.bo(); }
 });

@@ -18,7 +18,7 @@ trường nào sổ mới hơn (thienkhu/an_giang.doi_chieu). Máy chủ không 
 File hợp đồng của từng xã tìm trong mục lục tài liệu (muc-luc.db) mười phút một lần: chỉ máy chủ thấy tên file, các bàn chỉ thấy số file.
 """
 from thienkhu.may_chu.nen import *  # noqa: F401,F403  (cấu hình, trạng thái chung, emit, logerr và các mô-đun dùng chung)
-from thienkhu import may_chu as mc  # noqa: E402  (phần khác của máy chủ gọi theo tên phần: mc.dong_bo.st_day)
+from thienkhu import may_chu as mc  # noqa: E402  (phần khác của máy chủ gọi theo tên phần)
 from thienkhu import an_giang, lay_lai  # noqa: E402
 
 AG_FILE = os.path.join(LOG_DIR, 'an-giang.json')
@@ -262,7 +262,6 @@ def ag_tick(now=None):
             logerr()
             continue
         AG_DANG[ban] = bam
-        mc.dong_bo.st_day(ban, (hop_thu.TEN,))
 
 
 def ag_xem(now=None):
