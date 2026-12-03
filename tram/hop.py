@@ -105,6 +105,9 @@ def _ve(loai, o):
             r.destroy()
         except Exception:
             pass
+        # gỡ vòng nhip -> kq -> nhip: Tk phải được giải phóng ngay ở luồng này; nằm trong vòng thì bộ thu gom ở luồng khác giải phóng nó
+        # và Tcl dừng cả tiến trình (Tcl_AsyncDelete, 0x80000003)
+        kq.pop('nhip', None)
     return kq['v']
 
 
@@ -207,7 +210,8 @@ def _dung(tk, r, loai, o, kq):
             moi = chu()
             if o_chu.cget('text') != moi:
                 o_chu.config(text=moi)
-        r.after(o.get('nhip') or 500, nhip)
+        r.after(o.get('nhip') or 500, kq['nhip'])     # không gọi tên nhip trong chính nó: tự tham chiếu giữ Tk trong vòng
+    kq['nhip'] = nhip
     if callable(o.get('xong')) or callable(chu):
         r.after(o.get('nhip') or 500, nhip)
     r.update_idletasks()
