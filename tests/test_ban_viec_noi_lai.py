@@ -88,7 +88,8 @@ class BanViecNoiLai(unittest.TestCase):
             self.assertNotIn(x, thap, 'THAY_DOI[70] có chữ kỹ thuật hay tên viết cứng: %s' % x)
 
     def test_trang_dung_ra_co_chu_may_chu_dang_khoi_dong_lai(self):
-        for ten in ('ban-viec.html', 'index.html'):
+        # B24-7: Bàn Việc chỉ còn giao diện mới (ban-viec.html); trang điều hành (index.html) không còn lớp Bàn Việc cũ nên không mang chữ này
+        for ten in ('ban-viec.html',):
             with open(os.path.join(HERE, ten), encoding='utf-8') as f:
                 chu = f.read()
             for c in ('Máy chủ đang khởi động lại', 'Đang nối lại', 'bạn không cần bấm gì'):
