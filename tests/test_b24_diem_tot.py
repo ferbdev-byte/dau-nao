@@ -49,7 +49,8 @@ class B24DiemTot(unittest.TestCase):
         with open(MAU, encoding='utf-8') as f:
             ids = [d.strip() for d in f if d.strip() and not d.startswith('# ')]
         self.assertIn('KD-640', ids)
-        self.assertGreaterEqual(len(ids), 20, 'diem-tot.txt: bỏ một điểm tốt là bỏ một lời hứa với người dùng; sửa số này cùng lý do')
+        # 18 = 20 mục còn lại sau B45 (trang viết lại) trừ H-006, H-017 mà B43 gỡ cùng phần đồng bộ
+        self.assertGreaterEqual(len(ids), 18, 'diem-tot.txt: bỏ một điểm tốt là bỏ một lời hứa với người dùng; sửa số này cùng lý do')
         importlib = __import__('importlib')
         import glob
         for p in sorted(glob.glob(os.path.join(GOC, 'tests', 'test_b24_*.py'))):
