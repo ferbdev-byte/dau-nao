@@ -413,6 +413,20 @@ class B24BanDoManChinh(unittest.TestCase):
         kiem(t.tinh("location.hash") == '#man=gui' and len(g) == 1 and g[0]['h'].get('X-Ten') == 'Phieu%20can%200460.pdf', 'thả file vào bản đồ không gửi: %r %r' % (t.tinh("location.hash"), g))
         self.assertEqual(t.loi, [], 'lỗi JavaScript')
 
+    def test_tha_file_khap_hom_nay_la_gui(self):
+        """Review B24-DNA 2, PHẢI SỬA 1: ở Hôm nay thả file vào nút "Gửi file" (ghi "hoặc kéo thả"), cột "Cần bạn làm" hay thanh trên cũng là gửi,
+        như thả vào bản đồ; không chỗ nào để trình duyệt tự mở file."""
+        for chon in ('[data-o="hd-gui"]', '[data-o="can-lam"]', 'header.dau'):
+            t = self.mo('giam', sua=None)
+            dat(t, SUA + ";t.lo_drive=null", "{'/api/gui':{ok:true}}")
+            r = t.tinh("""(function(c){var d=new DataTransfer();['a','b','c'].forEach(function(n){d.items.add(new File(['abc'],n+'.pdf'))});
+              var o=new DragEvent('dragover',{bubbles:true,cancelable:true,dataTransfer:d});c.dispatchEvent(o);
+              c.dispatchEvent(new DragEvent('drop',{bubbles:true,cancelable:true,dataTransfer:d}));return o.defaultPrevented})(document.querySelector(%s))""" % json.dumps(chon))
+            cho(t, 300)
+            g = goi(t, '/api/gui')
+            kiem(r and t.tinh("location.hash") == '#man=gui' and len(g) == 3, 'thả 3 file vào %s không gửi: %r %r %r' % (chon, r, t.tinh("location.hash"), len(g)))
+            self.assertEqual(t.loi, [], 'lỗi JavaScript')
+
     def test_chip_may_chu_do_bam_ra_cach_sua(self):
         t = self.mo('giam', sua=SUA + ";t.noi={tt:'mat'}")
         man_gia(t)                  # lượt 3 mục 8: màn chưa có trên nhánh thì chưa có nút; bài này xét đường tới các màn đó

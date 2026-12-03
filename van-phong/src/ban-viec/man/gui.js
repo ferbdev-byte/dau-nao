@@ -33,22 +33,26 @@
     chon.value = '';
     if (ds.length) guiTha(ds);
   });
-  /* nhận file thả ở màn Gửi, hay thả thẳng vào bản đồ của bàn ở Hôm nay (rồi mở màn Gửi để thấy tiến độ) */
-  var banDo = document.querySelector('[data-man="hom-nay"] [data-o="ban-do"]');
-  var vaoBanDo = function (e) {
-    return !!(banDo && !banDo.closest('[hidden]') && banDo.contains(e.target) && e.dataTransfer && [].indexOf.call(e.dataTransfer.types || [], 'Files') >= 0);
-  };
+  /* nhận file thả ở màn Gửi, hay thả bất cứ đâu khi Hôm nay đang mở: bản đồ, nút Gửi file, Cần bạn làm, thanh trên (rồi mở màn Gửi để thấy tiến độ) */
+  var banDo = document.querySelector('[data-man="hom-nay"] [data-o="ban-do"]'), homNay = document.querySelector('[data-man="hom-nay"]');
+  var coFile = function (e) { return !!(e.dataTransfer && [].indexOf.call(e.dataTransfer.types || [], 'Files') >= 0); };
+  var vaoBanDo = function (e) { return !!(banDo && homNay && !homNay.hidden && !banDo.closest('[hidden]') && coFile(e)); };
   var dangGui = function (e) { return !sec.hidden || vaoBanDo(e); };
   ['dragenter', 'dragover'].forEach(function (k) {
     document.addEventListener(k, function (e) {
-      if (!dangGui(e)) { if (banDo) banDo.classList.remove('tha-vao'); return; }
+      if (!dangGui(e)) {
+        if (banDo) banDo.classList.remove('tha-vao');
+        // màn khác không nhận file ở chỗ này: chặn trình duyệt tự mở file thay cho trang (ô thả riêng của màn đã nhận thì để yên)
+        if (coFile(e) && !e.defaultPrevented) { e.preventDefault(); e.dataTransfer.dropEffect = 'none'; }
+        return;
+      }
       e.preventDefault();
       (sec.hidden ? banDo : tha).classList.add(sec.hidden ? 'tha-vao' : 'tren');
     });
   });
   document.addEventListener('dragleave', function (e) {
     tha.classList.remove('tren');
-    if (banDo && !banDo.contains(e.relatedTarget)) banDo.classList.remove('tha-vao');
+    if (banDo && !e.relatedTarget) banDo.classList.remove('tha-vao');      // kéo ra khỏi cửa sổ
   });
   /* thả cả thư mục: lấy mọi file bên trong (sâu tối đa 5 tầng), giữ cây thư mục */
   function moTha(e, ra, sau) {
@@ -72,7 +76,7 @@
     return lo();
   }
   document.addEventListener('drop', function (e) {
-    if (!dangGui(e)) return;
+    if (!dangGui(e)) { if (coFile(e) && !e.defaultPrevented) e.preventDefault(); return; }
     e.preventDefault();
     tha.classList.remove('tren');
     if (sec.hidden) { banDo.classList.remove('tha-vao'); location.hash = '#man=gui'; }
