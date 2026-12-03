@@ -243,7 +243,7 @@ dialog.hop .hang{display:flex;gap:var(--k2);justify-content:flex-end;margin-top:
 .ag-loc{flex-wrap:wrap;gap:var(--k1)}
 .ag-loc [aria-pressed="true"]{border-color:var(--dna-chu);background:var(--dna-the2)}
 .ag-c b{font-family:var(--dna-mono);font-weight:600;margin-left:4px}
-.ag-tim{flex:1 1 220px;min-width:0}.ag-tim .o{width:100%}
+.ag-tim{flex:1 1 220px;min-width:0;display:flex;gap:var(--k2)}.ag-tim .o{flex:1;min-width:0}
 .ag-dx{margin-bottom:var(--k3)}
 .ag-dx h2{font-size:15px;font-weight:600;margin-bottom:var(--k2)}
 .ag-dx ol{padding:0;list-style:none;display:grid;gap:var(--k2)}
@@ -336,6 +336,7 @@ li.mo .bd-the{opacity:.45}
 .ctm-tep{display:flex;align-items:center;gap:var(--k3);padding:var(--k2) 0;border-top:1px solid var(--dna-vien)}
 .ctm-tep:first-child{border-top:0}
 .ctm-tep .nd{flex:1;min-width:0;overflow-wrap:anywhere}
+.ctm-timf{gap:var(--k2)}.ctm-timf .o{flex:1;min-width:0}
 /* Chuẩn bị máy M05: cột bước, nút ngay dưới bước đang chờ, dải ba hình; cột phải 320 (≤ 1180 px: 280) */
 .cb{margin-bottom:var(--k4)}
 .cb-luoi{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:var(--k5);align-items:start}
@@ -1518,7 +1519,7 @@ button.nguoi{border:0;background:transparent;border-radius:var(--bo);min-height:
     var n = AG.nen, k = n.khung || [2000, 1600], rg = n.rach_gia;
     AG.vb = [0, 0, k[0], k[1]];
     o.innerHTML = '<header class="hang ag-dau"><div class="hang ag-loc" role="group"></div><form class="ag-tim" role="search">' +
-      '<input class="o" type="search" maxlength="80"></form></header><section class="ag-dx" hidden></section>' +
+      '<input class="o" type="search" maxlength="80"><button class="nut nho" type="submit">Tìm</button></form></header><section class="ag-dx" hidden></section>' +
       '<div class="ag-than"><figure class="ag-bd"><svg></svg><div class="ag-zoom"></div><div class="ag-nhan-lop" aria-hidden="true"></div><small class="ag-osm">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a></small>' +
       '<figcaption class="ag-chu"><span class="cho"></span><span class="gui"></span><span class="chot"></span></figcaption></figure>' +
       '<div class="ag-ben"><div class="ag-ct" aria-live="polite"></div><ul class="ag-ds"></ul></div></div>' +
@@ -2367,7 +2368,7 @@ button.nguoi{border:0;background:transparent;border-radius:var(--bo);min-height:
   sec.setAttribute('aria-labelledby', 'bv-t-cs');
   sec.hidden = true;
   sec.innerHTML = '<div class="chao"><h1 id="bv-t-cs" tabindex="-1"></h1> <small class="phu" data-o="ctm-so"></small></div><p class="phu dan" data-o="cs-dan"></p>' +
-    '<section class="the"><input class="o" type="search" id="bv-ctm-tim" data-o="ctm-tim" autocomplete="off" maxlength="200">' +
+    '<section class="the"><form class="hang ctm-timf" role="search"><input class="o" type="search" id="bv-ctm-tim" data-o="ctm-tim" autocomplete="off" maxlength="200"><button class="nut nho" type="submit">Tìm</button></form>' +
     '<div class="ctm-ds" data-o="ctm-ds"></div></section>';
   var $ = function (o) { return sec.querySelector('[data-o="' + o + '"]'); };
   sec.querySelector('h1').textContent = 'Thư mục được chia sẻ';
@@ -2486,6 +2487,7 @@ button.nguoi{border:0;background:transparent;border-radius:var(--bo);min-height:
   });
   sec.addEventListener('change', function (e) { if (e.target.dataset.o === 'ctm-xep') { xep = e.target.value; ve(); } });
   $('ctm-tim').addEventListener('input', ve);
+  sec.querySelector('.ctm-timf').addEventListener('submit', function (e) { e.preventDefault(); ve(); });   // W-179: Enter trong ô tìm
   BV.lam['ctm-loai'] = function (b) { loai = b.dataset.loai; ve(); var c = $('ctm-ds').querySelector('[data-loai="' + loai + '"]'); if (c) c.focus(); };
   BV.lam['ctm-lay'] = function (b) {
     var ca = b.dataset.thuMuc != null;
@@ -2986,8 +2988,8 @@ button.nguoi{border:0;background:transparent;border-radius:var(--bo);min-height:
   sec.innerHTML = '<div class="chao"><h1 id="bv-t-dv" tabindex="-1"></h1></div><p class="phu dan" data-o="dv-dan"></p>' +
     '<section class="the" data-o="dv-ds" aria-labelledby="bv-t-dvc"><h2 id="bv-t-dvc"></h2><div data-o="dv-cho"></div></section>' +
     '<section class="the" data-o="dv-tra" aria-labelledby="bv-t-dvt" hidden><h2 id="bv-t-dvt"></h2><ul class="dv-ul" data-o="dv-tra-ds"></ul></section>' +
-    '<section class="the" data-o="dv-sl" aria-labelledby="bv-t-sl"><h2 id="bv-t-sl"></h2><div class="hang sl-loc">' +
-    '<select class="o" data-sl="ban"></select><input class="o" type="date" data-sl="ngay"><input class="o" data-sl="ten" maxlength="200"></div>' +
+    '<section class="the" data-o="dv-sl" aria-labelledby="bv-t-sl"><h2 id="bv-t-sl"></h2><form class="hang sl-loc">' +
+    '<select class="o" data-sl="ban"></select><input class="o" type="date" data-sl="ngay"><input class="o" data-sl="ten" maxlength="200"><button class="nut nho" type="submit">Lọc</button></form>' +
     '<ul class="dv-ul" data-o="sl-ds"></ul></section>';
   var $ = function (o) { return sec.querySelector('[data-o="' + o + '"]'); };
   sec.querySelector('h1').textContent = 'Duyệt tài liệu';
@@ -3021,7 +3023,7 @@ button.nguoi{border:0;background:transparent;border-radius:var(--bo);min-height:
     var cho = BV.lai($('dv-cho'));
     sec.querySelector('#bv-t-dvc').textContent = 'Chờ duyệt (' + d.ds.length + ')';
     d.ds.forEach(function (x) {
-      var dt = el('details', 'dv'), s = el('summary'), h = el('div', 'hang dv-hang'), ly = el('input', ['o', 'dv-ly']);
+      var dt = el('details', 'dv'), s = el('summary'), h = el('form', 'hang dv-hang'), ly = el('input', ['o', 'dv-ly']);
       s.appendChild(el('b', null, x.ten));
       s.appendChild(el('span', 'phu', ' bàn ' + x.ban + ', bản ' + x.n + ', chờ từ ' + BV.gio.ngay(x.tu) +
         (x.kq ? ', ' + (x.kq.q === 'duyet' ? 'đã duyệt' : 'đã trả lại') + ' (' + x.kq.ai + ')' : '')));
@@ -3038,7 +3040,9 @@ button.nguoi{border:0;background:transparent;border-radius:var(--bo);min-height:
       ly.placeholder = 'Lý do trả lại';
       ly.setAttribute('aria-label', 'Lý do trả lại ' + x.ten);
       h.appendChild(ly);
-      h.appendChild(BV.nut('Trả lại', 'dv', { dv: 'tra', tep: x.tep, sha: x.sha }));
+      var tl = BV.nut('Trả lại', 'dv', { dv: 'tra', tep: x.tep, sha: x.sha });
+      tl.type = 'submit';   // W-179: Enter ở ô lý do là bấm Trả lại (trình duyệt bấm nút gửi mặc định)
+      h.appendChild(tl);
       dt.appendChild(h);
       cho.appendChild(dt);
     });
@@ -3057,6 +3061,7 @@ button.nguoi{border:0;background:transparent;border-radius:var(--bo);min-height:
     });
   };
   var d0 = null;
+  sec.addEventListener('submit', function (e) { e.preventDefault(); });   // lọc chạy theo từng phím; Trả lại đi qua BV.lam.dv
   sec.addEventListener('input', function (e) { var k = e.target.dataset.sl; if (k) { loc[k] = e.target.value; if (d0) veSl(d0); } });
   sec.addEventListener('change', function (e) { var k = e.target.dataset.sl; if (k) { loc[k] = e.target.value; if (d0) veSl(d0); } });
 

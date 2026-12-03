@@ -9,3 +9,4 @@
 .ctm-tep{display:flex;align-items:center;gap:var(--k3);padding:var(--k2) 0;border-top:1px solid var(--dna-vien)}
 .ctm-tep:first-child{border-top:0}
 .ctm-tep .nd{flex:1;min-width:0;overflow-wrap:anywhere}
+.ctm-timf{gap:var(--k2)}.ctm-timf .o{flex:1;min-width:0}

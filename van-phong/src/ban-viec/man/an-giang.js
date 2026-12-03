@@ -46,7 +46,7 @@
     var n = AG.nen, k = n.khung || [2000, 1600], rg = n.rach_gia;
     AG.vb = [0, 0, k[0], k[1]];
     o.innerHTML = '<header class="hang ag-dau"><div class="hang ag-loc" role="group"></div><form class="ag-tim" role="search">' +
-      '<input class="o" type="search" maxlength="80"></form></header><section class="ag-dx" hidden></section>' +
+      '<input class="o" type="search" maxlength="80"><button class="nut nho" type="submit">Tìm</button></form></header><section class="ag-dx" hidden></section>' +
       '<div class="ag-than"><figure class="ag-bd"><svg></svg><div class="ag-zoom"></div><div class="ag-nhan-lop" aria-hidden="true"></div><small class="ag-osm">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a></small>' +
       '<figcaption class="ag-chu"><span class="cho"></span><span class="gui"></span><span class="chot"></span></figcaption></figure>' +
       '<div class="ag-ben"><div class="ag-ct" aria-live="polite"></div><ul class="ag-ds"></ul></div></div>' +
