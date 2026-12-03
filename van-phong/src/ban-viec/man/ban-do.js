@@ -30,7 +30,7 @@
   var nhe = (navigator.hardwareConcurrency || 4) <= 2, HAT = nhe ? 60 : 260, HAT_HA = 60;
   var st = { nhom: [], chay: false, ha: false, giam: false, xin: 0, khung: 0, focus: -1, zoom: 0, loi: '' };
   var M = null, quang = null, hat = [], khoa = '', nkCu = null;
-  var nhanHop = [], hep = false, W = 0, H = 0, dpr = 1, C = { x: 0, y: 0 }, R = 60, id = 0, thay = !window.IntersectionObserver, du = thay, soO = [], soCu = {};
+  var nhanHop = [], troi = 1, hep = false, W = 0, H = 0, dpr = 1, C = { x: 0, y: 0 }, R = 60, id = 0, thay = !window.IntersectionObserver, du = thay, soO = [], soCu = {};
   var re = false, tDoi = null, tFocus = 0, tCuoi = 0, dongSang = -1, zTu = 0, zDen = 0, zT0 = null, zNhom = -1, fps = { t0: 0, n: 0, truoc: 0, bat: 0 }, tHoi = 0;
   var mq = window.matchMedia ? matchMedia('(prefers-reduced-motion: reduce)') : null;
   var laGiam = function () { return document.documentElement.hasAttribute('data-giam') || !!(mq && mq.matches); };
@@ -219,6 +219,10 @@
     // vòng đủ lớn để hai nút cạnh nhau cách nhau ít nhất một đường kính (30 px) cộng khe 4 px: k nút một bên chia đều 100 độ, trục dọc nén 0,9
     var kMax = Math.max(TRAI, st.nhom.length - TRAI), rMin = kMax > 1 ? 17 / (0.9 * Math.sin(100 / (kMax - 1) / 2 * Math.PI / 180)) : 44;
     if (W < 600 || b - a < 160) { C = { x: W / 2, y: 110 }; R = Math.min(W * 0.28, 76); } else { C = { x: (a + b) / 2, y: H / 2 }; R = Math.max(44, rMin, Math.min((b - a) / 2 - 150, H / 2 - 62)); }
+    // nút trôi riêng tới 5 px ngang, 4 px dọc (hai nút lại gần nhau tới ~12,8 px), kể cả lúc đứng yên: độ trôi chỉ lấy phần dư trên 34 px của
+    // khoảng cách hai nút cạnh nhau, nên vòng ở mức sàn thì không trôi và nút luôn cách nhau ít nhất 34 px, máy nào phông nào cũng vậy (CI #274)
+    var gan = kMax > 1 ? 2 * 0.9 * R * Math.sin(100 / (kMax - 1) / 2 * Math.PI / 180) : 99;
+    troi = W < 600 || b - a < 160 ? 1 : Math.max(0, Math.min(1, (gan - 34) / 13));
     hep = W < 600 || b - a < 160;
     st.nhom.forEach(function (g, i) {
       var g0 = GOC[i] * Math.PI / 180, q = g.li.getBoundingClientRect();
@@ -275,8 +279,8 @@
     st.nhom.forEach(function (g, i) {
       var a = GOC[i] * Math.PI / 180 + (hep ? 0 : xoay);
       g.qa = a;
-      g.qx = C.x + Math.cos(a) * R + Math.sin(td * 0.00042 + i * 1.9) * 5;
-      g.qy = C.y + Math.sin(a) * R * 0.9 + Math.cos(td * 0.00035 + i * 1.3) * 4;
+      g.qx = C.x + Math.cos(a) * R + Math.sin(td * 0.00042 + i * 1.9) * 5 * troi;
+      g.qy = C.y + Math.sin(a) * R * 0.9 + Math.cos(td * 0.00035 + i * 1.3) * 4 * troi;
     });
     var f = st.nhom[st.focus];
     if (f && f.dong.length && !tinh()) {                               // dòng trong thẻ đang chọn sáng lần lượt, một giây một dòng
