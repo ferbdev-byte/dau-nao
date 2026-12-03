@@ -130,7 +130,7 @@
   });
   BV.lam['ve-ds'] = function () { dang = ''; khoa = ''; ve(BV.ui.s); hien(true); };
   document.addEventListener('click', function (e) {          // bấm "Hồ sơ" ở thanh trái khi đang xem một hồ sơ: về danh sách
-    if (dang && e.target.closest('aside.ben a[data-den="ho-so"]')) BV.lam['ve-ds']();
+    if (dang && e.target.closest('[data-o="moi-man"] a[data-den="ho-so"]')) BV.lam['ve-ds']();
   });
 
   form.addEventListener('submit', function (e) {
