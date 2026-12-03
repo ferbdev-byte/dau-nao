@@ -805,6 +805,68 @@ class B24BanDoLuot3(unittest.TestCase):
             kiem(r['luc'].startswith('Máy chủ ghi lần cuối lúc ') and r['mc'] and r['vien'], '%s: giờ máy chủ, chip Máy chủ, viền báo: %r' % (ld, r))
             self.assertEqual(t.loi, [], 'lỗi JavaScript')
 
+    def test_review_ux_c3_tim_go_nhu_noi(self):
+        """Review UX 03/12 18:41, C3: ô tìm bỏ dấu cả hai phía, coi gạch ngang, gạch dưới, dấu chấm và dấu cách như nhau, tách chữ hoa giữa từ,
+        khớp từng từ không cần liền nhau, hiểu tên tắt HD/BG/PC; tìm cả file đã gửi lên và đã lấy về (bấm thì mở màn có danh sách đó)."""
+        t = self.mo('giam', sua=SUA)
+        GO = ("(function(i){i.focus();i.value=%s;i.dispatchEvent(new Event('input',{bubbles:true}));return [].map.call(document.querySelectorAll("
+              "'[role=\"listbox\"] [role=\"option\"]'),function(o){return o.textContent.replace(/\\s+/g,' ').trim()})})(document.querySelector('[role=\"combobox\"]'))")
+        for go, ten, phu in (('phiếu cân', 'PhieuCan_PC0456.pdf', 'Đã gửi lên'), ('PC 0456', 'PhieuCan_PC0456.pdf', 'Đã gửi lên'),
+                             ('hd mẫu', 'HopDong_Mau.docx', 'Đã lấy về máy này'), ('hop-dong_mau', 'HopDong_Mau.docx', 'Đã lấy về máy này')):
+            ds = t.tinh(GO % json.dumps(go))
+            kiem(any(ten in d and phu in d for d in ds), 'gõ %r không ra %s (%s): %r' % (go, ten, phu, ds))
+        kiem(not any('PhieuCan' in d for d in t.tinh(GO % json.dumps('phiếu bán'))), 'mọi từ phải khớp: "phiếu bán" không được ra phiếu cân')
+        t.tinh(GO % json.dumps('phieu can'))
+        t.tinh("[].find.call(document.querySelectorAll('[role=\"option\"]'),function(o){return /PhieuCan_PC0456/.test(o.textContent)}).click()")
+        cho(t, 100)
+        kiem(t.tinh("location.hash") == '#man=gui', 'bấm file đã gửi phải mở màn Gửi file: %r' % t.tinh("location.hash"))
+        self.assertEqual(t.loi, [], 'lỗi JavaScript')
+
+    def test_review_ux_c2_n2_tro_ly_tach_mot_nguon_dem(self):
+        """Review UX, C2: việc trợ lý đang làm và dòng trợ lý nằm ở nhóm "Trợ lý đang làm giúp bạn" cuối Cần bạn làm, sau mọi việc của bạn, không
+        đếm vào chip. N2: chip và chuông cùng một nguồn đếm (BV.canLam); không lời nhắc mà Cần bạn làm còn việc thì chuông nói đúng như vậy."""
+        t = self.mo('giam', sua=SUA + ";t.ho_so=Object.assign({},HO,{nhac:[]});t.tac_nhan=[{ten:'claude-1',viec:'Viết biên bản kho'}];t.song=1;"
+                    "t.viec.lam={so:1,ds:[{ten:'Đối chiếu sổ kho',luc:N-60}]}")
+        r = t.tinh("""(function(u){var l=[].slice.call(u.children),h=u.querySelector('.nhom-tl'),i=l.indexOf(h);return {
+          nhom:h&&h.textContent,sau:l.slice(i+1).map(function(x){return x.classList.contains('giup')}),truoc:l.slice(0,i).filter(function(x){return x.classList.contains('giup')}).length,
+          chu:l.slice(i+1).map(function(x){return x.innerText}).join('|'),chip:document.querySelector('[data-o="vien-viec"]').textContent,
+          so:u.querySelectorAll(':scope>li.viec:not(.rong):not(.giup)').length,can:BV.canLam(BV.ui.s.tram)}})(document.querySelector('[data-o="ds-viec"]'))""")
+        kiem(r['nhom'] == 'Trợ lý đang làm giúp bạn' and r['sau'] == [True, True] and r['truoc'] == 0, 'C2: nhóm trợ lý phải ở cuối, gồm đúng hai dòng: %r' % r)
+        kiem('Đối chiếu sổ kho' in r['chu'] and 'Viết biên bản kho' in r['chu'], 'C2: việc trợ lý đang làm và dòng trợ lý vào nhóm trợ lý: %r' % r)
+        kiem(r['so'] == r['can'] > 0 and r['chip'] == '%d việc cần xử lý' % r['can'], 'N2: chip, dòng và BV.canLam phải cùng một số: %r' % r)
+        t.tinh("document.querySelector('[data-o=\"chuong\"]').click()")
+        cho(t)
+        kiem('Cần bạn làm còn %d việc' % r['can'] in chu(t, 'bang-chuong') and 'Không có việc nào cần xử lý' not in chu(t, 'bang-chuong'),
+             'N2: chuông không được nói "không có việc" khi Cần bạn làm còn việc: %r' % chu(t, 'bang-chuong'))
+        self.assertEqual(t.loi, [], 'lỗi JavaScript')
+
+    def test_review_ux_n8_mot_bang_bao_su_co(self):
+        """Review UX, N8: mất máy chủ thì một băng báo ở đầu vùng giữa, mọi màn: chuyện gì (bấm ra cách sửa), file có sao không, bao nhiêu file
+        tự gửi khi nối lại, ba bước bạn làm. Bàn Việc trên máy này không trả lời thì băng nói vậy và nút
+        Gửi file tắt. Nối lại thì băng tắt."""
+        t = self.mo('giam', sua=SUA + ";t.noi={tt:'mat'}")
+        man_gia(t)
+        BANG = """(function(b){var r=b.getBoundingClientRect();return {hien:!b.hidden&&r.height>0,tren:r.top<130,chu:b.innerText,buoc:b.querySelectorAll('ol li').length,
+          gui:document.querySelector('[data-o="hd-gui"]').getAttribute('aria-disabled'),cho:!!document.querySelector('[data-man="hom-nay"] .cot-can [data-o="cho-gui"]')}})(
+          document.querySelector('[data-o="su-co"]'))"""
+        for man in ('hom-nay', 'ho-so'):
+            t.tinh("location.hash='#man=%s'" % man)
+            cho(t, 100)
+            r = t.tinh(BANG)
+            kiem(r['hien'] and r['tren'] and r['buoc'] == 3 and 'mất kết nối' in r['chu'] and 'File vẫn nằm trên máy này, không mất.' in r['chu']
+                 and 'file sẽ tự gửi khi nối lại' in r['chu'] and r['gui'] is None, '%s: băng báo mất máy chủ: %r' % (man, r))
+        t.tinh("location.hash='#man=hom-nay'")
+        t.tinh("window.__f8=window.fetch;window.fetch=function(u,o){return String(u).split('?')[0]==='/api/state'?Promise.reject(new Error('tat')):window.__f8(u,o)};BV.ui.tai()")
+        cho(t, 200)
+        r = t.tinh(BANG)
+        t.tinh("window.fetch=window.__f8")
+        kiem(r['hien'] and 'Bàn Việc trên máy này không trả lời.' in r['chu'] and r['buoc'] == 2 and r['gui'] == 'true' and 'mất kết nối' not in r['chu'],
+             'Bàn Việc không trả lời: băng nói đúng chuyện và nút Gửi file tắt: %r' % r)
+        dat(t, SUA + ";t.noi={tt:'noi'}")
+        r = t.tinh(BANG)
+        kiem(not r['hien'] and r['gui'] is None, 'nối lại mà băng báo còn hay nút Gửi file còn tắt: %r' % r)
+        self.assertEqual(t.loi, [], 'lỗi JavaScript')
+
     def test_man_chua_co_thi_chua_hien_nut(self):
         """Lệnh 07:17 mục 8: màn chưa có trên nhánh (B24-4/5/6 sẽ khai bằng BV.khai) thì chưa hiện nút tới nó: không mục menu, không dòng Ctrl K,
         không nút Hỏi trợ lý, Mở việc, Xem việc; thẻ và chip trên bản đồ vẫn hiện số thật nhưng không là liên kết; bấm nút trên bản đồ không về

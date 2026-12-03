@@ -69,4 +69,4 @@
 /* nhóm "Trợ lý đang làm giúp bạn" cuối Cần bạn làm (review UX C2): chỉ để xem, không đếm vào việc của bạn */
 .can-ngay .nhom-tl{grid-column:1/-1;padding-top:var(--k2);border-top:1px solid var(--dna-vien)}
 .can-ngay .nhom-tl h3{font-size:14px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--dna-chu2)}
-.can-ngay .viec.tl{background:transparent;border-style:dashed}
+.can-ngay .viec.giup{background:transparent;border-style:dashed}
