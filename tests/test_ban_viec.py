@@ -1286,7 +1286,8 @@ class PhieuVaSoBan(_GocB27, unittest.TestCase):
         kd.sys.argv = ['BanViec.exe', '--nen']
         self.doi(kd, 'tiep_quan', lambda nen=False: False)
         self.doi(kd.giao_dien, 'dang_chay', lambda cong=None: False)
-        self.doi(kd.may_cai, 'go_dong_bo_cu', lambda *a, **k: 'khong-co')
+        self.doi(kd.may_cai, 'go_loi_tat_cu', lambda *a, **k: 'khong-co')
+        self.doi(kd.may_cai, 'bat_dong_bo', lambda *a, **k: 'chua-cai')
         self.doi(kd, 'doc_cau_hinh', lambda: {'thu_muc': self.nha, 'chung': self.chung})
         self.doi(kd, 'tim_chung', lambda thu_muc, dang_co='': self.chung)
         self.doi(kd, 'chay_ca', lambda c, nen=False, vua_cai=False, **k: (vao.append(c['thu_muc']), 0)[1])
@@ -1918,7 +1919,8 @@ class ChotMainB27(_GocB27, unittest.TestCase):
         self.vao = []
         self.doi(self.kd, 'tiep_quan', lambda nen=False: False)
         self.doi(self.kd.giao_dien, 'dang_chay', lambda cong=None: False)
-        self.doi(self.kd.may_cai, 'go_dong_bo_cu', lambda *a, **k: 'khong-co')
+        self.doi(self.kd.may_cai, 'go_loi_tat_cu', lambda *a, **k: 'khong-co')
+        self.doi(self.kd.may_cai, 'bat_dong_bo', lambda *a, **k: 'chua-cai')
         self.doi(self.kd, 'doc_cau_hinh', lambda: dict(self.c))
         self.doi(self.kd, 'tim_chung', lambda thu_muc, dang_co='': '')
         self.doi(self.kd, 'ban_moi', lambda chung, thu_muc='': None)

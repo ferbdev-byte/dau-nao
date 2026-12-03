@@ -6,11 +6,11 @@
 1. So bản: số bản trong tram/tram.py phải lớn hơn bản đang phát hành trong Chung\\Claude\\tram.
 2. Dựng app\\build\\BanViec.exe bằng tram/dong_goi.py (không tự đặt vào thư mục Chung).
 3. Thử một lần cập nhật từ bản đang phát hành lên bản mới (cong-cu/thu_cap_nhat.py). Bước nào trượt thì dừng, không phát hành.
-4. Phát hành: gỡ phiếu cũ, chép Tram.exe, ghi phiếu phien-ban.json. Từ B43 không còn đồng bộ: máy nhân viên lên bản mới bằng link tải tệp cài.
+4. Phát hành: gỡ phiếu cũ, chép Tram.exe, ghi phiếu phien-ban.json. Máy nhân viên lên bản mới bằng link tải tệp cài.
    --dat-ngay <bàn>: đặt luôn bản mới vào hộp thư cập nhật của các bàn này (máy chưa thấy thư mục Chung vẫn nhận được);
    các bàn khác máy chủ tự đặt khi thấy chạy bản cũ quá lâu.
-5. Làm lại tệp cài cho máy mới app\\Cai-Ban-Viec.exe (một tệp, tram/dong_goi.py --tep-cai): BanViec.exe vừa thử và ghim.json
-   (B43: không còn Syncthing hay may-chu.txt trong tệp cài). Kèm sổ app\\Cai-Ban-Viec.json.
+5. Làm lại tệp cài cho máy mới app\\Cai-Ban-Viec.exe (một tệp, tram/dong_goi.py --tep-cai): BanViec.exe vừa thử, Syncthing ghim mã
+   (tải về app\\syncthing lần đầu; B49: chỉ chở tin nhắn), giấy phép Syncthing và ghim.json bản 3. Kèm sổ app\\Cai-Ban-Viec.json.
    Tất cả nằm ngoài git và ngoài sao lưu.
    --tu-dong --chi-tep-cai: máy chủ gọi khi tệp cài thiếu hay lệch bản đang phát hành; chỉ đọc phiếu và Tram.exe, chỉ làm lại tệp cài.
 6. Phát hành thử theo bàn (specs/026-b26-phat-hanh-thu-theo-ban/contracts/phat-hanh-thu.md mục 1), chỉ máy chủ gọi, cùng --tu-dong:
@@ -26,6 +26,7 @@ import shutil
 import subprocess
 import sys
 import time
+import zipfile
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(REPO, 'tram'))
@@ -34,6 +35,16 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from thienkhu import ghi_an_toan as gat  # noqa: E402  (ghi an toàn của máy chủ: tạm, fsync, thay một bước)
 ZIP_CU = 'BanViec-*.zip'   # gói zip cũ (cách cài trước tệp cài): dò bằng mẫu để mã không viết tên công ty; chỉ còn để báo trạng thái
 
+# Syncthing đi kèm tệp cài: bản chính thức, ghim mã (B49: trở lại để chở tin nhắn; tram/cai_mot_tep.py BAN_GHIM). Đổi bản là đổi cả khối này.
+ST_BAN = '2.1.7'
+ST_ZIP = 'syncthing-windows-amd64-v2.1.7.zip'
+ST_URL = 'https://github.com/syncthing/syncthing/releases/download/v2.1.7/syncthing-windows-amd64-v2.1.7.zip'
+ST_SHA_ZIP = '3ce7da770f546a8d02b65b2e7ee31f2a3b8b7c3f990ede045590cca4172ecfe1'
+ST_MUC_EXE = 'syncthing-windows-amd64-v2.1.7/syncthing.exe'
+ST_SHA_EXE = 'cd9aea20afda2b9bdba5aff2e6ac964ed5c2e741ed4ceb48ad9e1be096ca7891'
+ST_MUC_GIAY_PHEP = 'syncthing-windows-amd64-v2.1.7/LICENSE.txt'
+ST_NGUON = 'https://github.com/syncthing/syncthing/releases/tag/v2.1.7'
+ST_TAI_HAN, ST_TAI_TOI_DA = 180, 64 * 1024 * 1024
 TEN_TEP_CAI = 'Cai-Ban-Viec.exe'
 TEN_TEP_CAI_THU = 'Cai-Ban-Viec-thu.exe'   # B48: tệp cài của bản đang thử, chỉ để gửi link cho bàn thử
 
@@ -49,6 +60,43 @@ def zip_cu():
     return ds[0] if ds else None
 
 
+
+
+def lay_syncthing(tai=None):
+    """Thư mục app\\syncthing\\v<bản> có syncthing.exe đúng mã ghim và LICENSE.txt. Có đủ thì dùng lại; không thì tải zip (chỉ HTTPS,
+    có hạn giờ và cỡ) vào .tam, so mã zip, chỉ lấy hai mục cố định (không bung cả zip), so mã exe. Lệch hay hỏng: xoá tạm, SystemExit."""
+    d = os.path.join(REPO, 'app', 'syncthing')
+    v = os.path.join(d, 'v' + ST_BAN)
+    exe, gp = os.path.join(v, 'syncthing.exe'), os.path.join(v, 'LICENSE.txt')
+    if os.path.isfile(exe) and os.path.isfile(gp) and bam(exe) == ST_SHA_EXE:
+        return v
+    if tai is None:
+        import lo_drive
+        tai = lo_drive.tai_https
+    os.makedirs(v, exist_ok=True)
+    z = gat.ten_tam(os.path.join(d, ST_ZIP))
+    tam_exe, tam_gp = gat.ten_tam(exe), gat.ten_tam(gp)
+    tam = ((ST_MUC_EXE, tam_exe), (ST_MUC_GIAY_PHEP, tam_gp))
+    try:
+        tai(ST_URL, z, ST_TAI_HAN, ST_TAI_TOI_DA)
+        if bam(z) != ST_SHA_ZIP:
+            raise SystemExit('Zip Syncthing tải về lệch mã ghim: không dựng tệp cài.')
+        with zipfile.ZipFile(z) as zf:
+            for muc, dich in tam:
+                with zf.open(muc) as r, open(dich, 'wb') as w:
+                    shutil.copyfileobj(r, w)
+        if bam(tam_exe) != ST_SHA_EXE:
+            raise SystemExit('syncthing.exe trong zip lệch mã ghim: không dựng tệp cài.')
+        gat.thay_tam(tam_gp, gp)
+        gat.thay_tam(tam_exe, exe)
+    except SystemExit:
+        raise
+    except Exception as e:
+        raise SystemExit('Lấy Syncthing %s không được (%s: %s): không dựng tệp cài.' % (ST_BAN, type(e).__name__, e))
+    finally:
+        for p in (z,) + tuple(t for _, t in tam):
+            _xoa(p)
+    return v
 
 
 def dung():
@@ -239,17 +287,23 @@ def loi_tep_cai():
 
 def goi_tai_ve(exe, tai=None, doc_lai=None, ten=TEN_TEP_CAI):
     """Tệp cài một tệp cho máy mới app\\Cai-Ban-Viec.exe. Trả về (đường dẫn, mã băm). Hỏng thì SystemExit có lời; tệp cài và sổ cũ còn nguyên.
-    Lập hàng hai tệp (BanViec.exe, ghim.json; B43 bỏ Syncthing), dựng bằng dong_goi.py --tep-cai (TRAM_CHUNG trỏ chỗ không có, như dung()), đọc lại
-    BanViec.exe trong tệp vừa dựng, .tam rồi os.replace, rồi mới ghi sổ app\\Cai-Ban-Viec.json (mục 7)."""
+    Lập hàng năm tệp (BanViec.exe, syncthing.exe ghim mã, giấy phép, nguồn, ghim.json bản 3; B49), dựng bằng dong_goi.py --tep-cai (TRAM_CHUNG trỏ chỗ không có, như dung()), đọc lại
+    BanViec.exe và syncthing.exe trong tệp vừa dựng, .tam rồi os.replace, rồi mới ghi sổ app\\Cai-Ban-Viec.json (mục 7)."""
     import tram                         # ten: tên tệp trong app (TEN_TEP_CAI_THU cho bản đang thử); sổ cùng tên, đuôi .json
     app = os.path.join(REPO, 'app')
+    st = lay_syncthing(tai)
     sha_bv = bam(exe)
     hang = os.path.join(app, 'build', 'tep-cai')
     shutil.rmtree(hang, ignore_errors=True)
     os.makedirs(hang)
     gat.chep(exe, os.path.join(hang, 'BanViec.exe'))
-    gat.ghi_json(os.path.join(hang, 'ghim.json'), {'v': 2, 'ban_viec_sha256': sha_bv, 'phien_ban': tram.PHIEN_BAN}, ma_hoa='utf-8')
-    if bam(os.path.join(hang, 'BanViec.exe')) != sha_bv:
+    gat.chep(os.path.join(st, 'syncthing.exe'), os.path.join(hang, 'syncthing.exe'))
+    gat.chep(os.path.join(st, 'LICENSE.txt'), os.path.join(hang, 'LICENSE-syncthing.txt'))
+    gat.ghi_de(os.path.join(hang, 'NGUON-syncthing.txt'),
+               'Syncthing %s, giấy phép MPL-2.0 (xem LICENSE-syncthing.txt). Mã nguồn của đúng bản này: %s\n' % (ST_BAN, ST_NGUON), ma_hoa='utf-8')
+    gat.ghi_json(os.path.join(hang, 'ghim.json'),
+                 {'v': 3, 'syncthing_ban': ST_BAN, 'syncthing_sha256': ST_SHA_EXE, 'ban_viec_sha256': sha_bv, 'phien_ban': tram.PHIEN_BAN}, ma_hoa='utf-8')
+    if bam(os.path.join(hang, 'BanViec.exe')) != sha_bv or bam(os.path.join(hang, 'syncthing.exe')) != ST_SHA_EXE:
         raise SystemExit('Hàng của tệp cài chép lệch mã băm: không dựng.')
     ra = os.path.join(app, 'build', TEN_TEP_CAI)
     _xoa(ra)
@@ -261,7 +315,7 @@ def goi_tai_ve(exe, tai=None, doc_lai=None, ten=TEN_TEP_CAI):
         raise SystemExit('\n'.join(['Dựng tệp cài hỏng (mã %s), các dòng cuối của bước dựng:' % p.returncode] + dong[-15:]))
     doc = doc_lai or doc_tep_cai
     try:                                # đọc lại trước khi thay: không đọc được hay lệch thì tệp cài cũ còn nguyên (chiều đóng)
-        lech = [] if hashlib.sha256(doc(ra, 'BanViec.exe')).hexdigest() == sha_bv else ['BanViec.exe']
+        lech = [t for t, ma in (('BanViec.exe', sha_bv), ('syncthing.exe', ST_SHA_EXE)) if hashlib.sha256(doc(ra, t)).hexdigest() != ma]
     except Exception as e:
         lech = ['không đọc lại được (%s: %s)' % (type(e).__name__, e)]
     if lech:
@@ -282,7 +336,7 @@ def goi_tai_ve(exe, tai=None, doc_lai=None, ten=TEN_TEP_CAI):
     # ghi sổ hỏng: ghi an toàn không sót sổ tạm, sổ cũ nguyên; sổ vắng hay lệch thì máy chủ coi tệp cài là lệch và làm lại
     gat.ghi_json(so, {'v': 1, 'ban_viec_sha256': sha_bv, 'phien_ban': tram.PHIEN_BAN, 'sha256': sha, 'co': os.path.getsize(dich), 'luc': time.time()},
                  ma_hoa='utf-8')
-    print('tệp cài cho máy mới:', os.path.getsize(dich), 'byte | mã', sha[:12])
+    print('tệp cài cho máy mới:', os.path.getsize(dich), 'byte | Syncthing', ST_BAN, '| mã', sha[:12])
     return dich, sha
 
 
