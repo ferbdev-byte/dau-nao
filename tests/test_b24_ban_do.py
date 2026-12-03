@@ -569,11 +569,24 @@ class B24BanDoLuot3(unittest.TestCase):
             kiem(man in o.get(ten, []), 'Ctrl K thiếu %s: %r' % (ten, o))
         self.assertEqual(t.loi, [], 'lỗi JavaScript')
 
+    def test_tro_ly_dung_moi_cho_mot_y(self):
+        """Lệnh 07:17 mục 7 (cùng ý): Trạm không còn luồng chạy (song = 0) thì trợ lý đã dừng ở mọi chỗ: cột Trợ lý, chip Trợ lý trên bản đồ,
+        dòng Trợ lý trong Cần bạn làm; không chỗ nào còn "đang làm" theo việc cũ. Còn chạy thì chip sáng và nói việc đang làm."""
+        TL = """(function(){var c=document.querySelector('[data-vao="tro-ly"]'),r=document.querySelector('[data-o="ds-viec"] .bieu[data-loai="tro-ly"]');
+          return {chip:[c.classList.contains('bat'),c.querySelector('small').textContent],dem:document.querySelector('[data-o="tl-dem"]').textContent,
+            dong:r?r.parentElement.innerText:''}})()"""
+        for song, bat, chu in (("delete t.song", False, 'đã dừng'), ("t.song=2", True, 'Viết biên bản kho')):
+            t = self.mo('giam', sua=SUA + ";t.tac_nhan=[{ten:'claude-1',viec:'Viết biên bản kho'}];" + song)
+            r = t.tinh(TL)
+            kiem(r['chip'] == [bat, chu] and (r['dem'] == 'đã dừng') == (not bat), '%s: chip Trợ lý và cột Trợ lý phải cùng một ý: %r' % (song, r))
+            kiem(('đã dừng' in r['dong']) == (not bat) and ('Viết biên bản kho' in r['dong']) == bat, '%s: dòng Trợ lý ở Cần bạn làm: %r' % (song, r))
+            self.assertEqual(t.loi, [], 'lỗi JavaScript')
+
     def test_mat_may_chu_moi_dong_mot_y(self):
         """Lệnh 07:17 mục 7: mất máy chủ thì mọi chip, dòng trạng thái nói cùng một ý: không chấm xanh, không chip sáng nào nói máy chủ vẫn gửi,
         Drive "chưa rõ" (tin Drive do máy chủ gửi đã cũ) ở cả dòng trạng thái lẫn chip, giờ máy chủ ghi là "lần cuối"."""
         for ld in ("delete t.lo_drive", "t.lo_drive={tt:'san-sang',buoc:'san-sang'}"):
-            t = self.mo('giam', sua=SUA + ";t.ho_so=Object.assign({},HO,{co_drive:true});t.tac_nhan=[];t.noi={tt:'mat'};t.may_chu_luc=Math.floor(N)-600;" + ld)
+            t = self.mo('giam', sua=SUA + ";t.ho_so=Object.assign({},HO,{co_drive:true});t.tac_nhan=[];t.noi={tt:'mat'};t.chung={so_muc:3,so_tep:41};t.may_chu_luc=Math.floor(N)-600;" + ld)
             r = t.tinh("""(function(q){var h=document.querySelector('[data-man="hom-nay"]'),d=document.querySelector('[data-vao="drive"]');return {
               xanh:[].map.call(document.querySelectorAll('header .cham.tot,[data-man="hom-nay"] .cham.tot'),function(e){return e.nextElementSibling&&e.nextElementSibling.textContent}),
               sang:[].map.call(h.querySelectorAll('[data-vao].bat'),function(e){return e.dataset.vao}),

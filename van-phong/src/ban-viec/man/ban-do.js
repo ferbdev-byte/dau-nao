@@ -123,14 +123,16 @@
   }
 
   /* dải Đầu vào: nguồn của bàn, sáng khi đang hoạt động; chỉ từ trạng thái có sẵn */
+  // cùng quy tắc với cột Trợ lý (tro-ly.js): Bàn Việc không còn luồng chạy (song = 0) thì trợ lý đã dừng, việc trong tac_nhan là việc cũ
+  var tlDung = BV.tlDung = function (t) { return !t.song && t.tro_ly !== false; };
   function veVao(t) {
     var noi = (t.noi || {}).tt, hg = t.hop_gui, tl = t.tac_nhan || [], ch = t.chung || {};
     var dr = BV.drive(t);   // cùng quy tắc với dòng trạng thái (ui.js): mất máy chủ thì "chưa rõ", không sáng
     // [sáng, chữ nhỏ, lỗi cần sửa]: chip lỗi đỏ, bấm ra Gặp chuyện thì làm gì (cách sửa); chip tốt bấm ra màn của nguồn đó
     var o = { 'may-chu': [noi === 'noi', noi === 'noi' ? 'đang nối' : noi === 'mat' ? 'mất kết nối' + (BV.coMan('gap-chuyen') ? ' · xem cách sửa' : '') : '', noi === 'mat'],
       drive: [dr.sang, dr.chu, !!dr.loi],
-      gui: [!!hg && noi !== 'mat', hg ? (hg.so_cho || 0) + ' chờ gửi' : ''], chung: [ch.so_muc > 0, ch.so_muc > 0 ? (ch.so_tep || 0) + ' file' : ''],
-      'tro-ly': [tl.length > 0 && t.tro_ly !== false, tl[0] ? String(tl[0].viec || '') : ''] };
+      gui: [!!hg && noi !== 'mat', hg ? (hg.so_cho || 0) + ' chờ gửi' : ''], chung: [ch.so_muc > 0 && noi !== 'mat', ch.so_muc > 0 ? (ch.so_tep || 0) + ' file' : ''],
+      'tro-ly': [tl.length > 0 && t.tro_ly !== false && !!t.song, tlDung(t) ? 'đã dừng' : tl[0] ? String(tl[0].viec || '') : ''] };
     [].forEach.call(khoi.querySelectorAll('[data-vao]'), function (a) {
       var x = o[a.dataset.vao] || [false, ''];
       if (!a.dataset.den) a.dataset.den = a.getAttribute('href');

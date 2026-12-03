@@ -216,7 +216,7 @@ def test_W_067_W_071_can_lam_phu(t):
     """Dòng phụ của "Cần bạn làm": lời nhắc (Sửa), trợ lý (Xem việc, tên việc không có "---"), bản kệ mới (Lấy về); không có gì thì một câu."""
     try:
         nhanh(t)
-        dat(t, "t.ho_so=HO;t.tac_nhan=[{ten:'claude-1',vai:'',nguon:'claude',viec:'---'}]",
+        dat(t, "t.ho_so=HO;t.song=1;t.tac_nhan=[{ten:'claude-1',vai:'',nguon:'claude',viec:'---'}]",
             "{'/api/ho-so':{ok:true,ma:'X9'},'/api/tra':{chinh:'Đã lấy về: BaoGia_KhachC_2026-11-01.pdf'}}")
         t.man('hom-nay')
         the = chu_o(t, '[data-o="can-lam"]') or ''
