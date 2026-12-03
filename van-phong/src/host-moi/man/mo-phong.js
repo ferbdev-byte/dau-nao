@@ -62,12 +62,12 @@
     const tren=document.querySelector('.hm-tren');
     document.documentElement.classList.add('hm-mp');
     if(tren)tren.insertAdjacentHTML('afterend','<p class="hm-mo-phong" role="status"><b>Bản mô phỏng</b> Mọi số liệu và tên trên trang là ví dụ; lệnh không tới máy chủ. <a href="'+HM.esc(location.pathname)+'">Về bản trực tiếp</a></p>')}
-  const VIEC_MP=[['mp_giao_ban','Họp giao ban'],['mp_gui_ho_so','Gửi 3 hồ sơ thử'],['mp_kiem_ke','Kiểm kê kho'],['mp_them_ban','Kê thêm một bàn'],['backup','Sao lưu (mẫu)'],['report','Lập báo cáo (mẫu)'],['mp_mat_mang','Giả lập mất mạng 15 giây']];
+  const VIEC_MP=[{do:'mp_giao_ban',chu:'Họp giao ban'},{do:'mp_gui_ho_so',chu:'Gửi 3 hồ sơ thử'},{do:'mp_kiem_ke',chu:'Kiểm kê kho'},{do:'mp_them_ban',chu:'Kê thêm một bàn'},{do:'backup',chu:'Sao lưu (mẫu)'},{do:'report',chu:'Lập báo cáo (mẫu)'},{do:'mp_mat_mang',chu:'Giả lập mất mạng 15 giây'}];      /* do: lệnh gửi qua api.lam (bản mô phỏng tự trả lời) */
   let w=null;
   HM.dangKy({ten:'mo-phong',nhan:'Mô phỏng',nhom:'Điều hành',tu:'mo phong demo vi du thu',
     mount(noi,api){w=document.createElement('div');w.className='m-mo-phong';
       w.innerHTML=BAT?'<p class="hm-mo">Đang ở bản mô phỏng: công ty mẫu tự chạy, hồ sơ và việc nhích dần mỗi vài giây. Các nút dưới đây chỉ có ở bản mô phỏng.</p>'
-          +'<p class="mp-nut">'+VIEC_MP.map(([ma,chu])=>HM.ui.nut(chu,{khoa:'mp-'+ma,du:{mp:ma}})).join('')+'</p><p class="mp-kq" role="status" aria-live="polite"></p>'
+          +'<p class="mp-nut">'+VIEC_MP.map(({do:ma,chu})=>HM.ui.nut(chu,{khoa:'mp-'+ma,du:{mp:ma}})).join('')+'</p><p class="mp-kq" role="status" aria-live="polite"></p>'
           +'<p><a class="dna-nut" href="'+HM.esc(location.pathname)+'">Về bản trực tiếp</a></p>'
         :'<p class="hm-mo">Bản mô phỏng dựng một công ty mẫu để xem thử trang mà không đụng máy chủ: số liệu và tên đều là ví dụ, lệnh không gửi đi đâu. Bản đang mở là bản trực tiếp, số liệu thật.</p>'
           +'<p><a class="dna-nut hm-nut-chinh" href="'+HM.esc(location.pathname)+'?mo-phong=1#/">Mở bản mô phỏng</a></p>';
@@ -75,6 +75,6 @@
       w.addEventListener('click',async e=>{const b=e.target.closest('button[data-mp]');if(!b)return;b.disabled=true;
         const j=await api.lam({do:b.dataset.mp,so:3});b.disabled=false;if(!w)return;const kq=w.querySelector('.mp-kq');kq.textContent=j.error||j.msg;kq.classList.toggle('loi',!!j.error)})},
     unmount(){w=null},
-    lenh(s,api,dh){return BAT?VIEC_MP.map(([ma,chu])=>({nhan:chu,phu:'Mô phỏng',chay:async()=>{dh.mo('mo-phong');const j=await api.lam({do:ma,so:3}),kq=w&&w.querySelector('.mp-kq');if(kq){kq.textContent=j.error||j.msg;kq.classList.toggle('loi',!!j.error)}}})):[]}
+    lenh(s,api,dh){return BAT?VIEC_MP.map(({do:ma,chu})=>({nhan:chu,phu:'Mô phỏng',chay:async()=>{dh.mo('mo-phong');const j=await api.lam({do:ma,so:3}),kq=w&&w.querySelector('.mp-kq');if(kq){kq.textContent=j.error||j.msg;kq.classList.toggle('loi',!!j.error)}}})):[]}
   });
 })();
