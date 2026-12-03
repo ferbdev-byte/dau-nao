@@ -23,7 +23,7 @@
 .ag-nhan{position:absolute;left:0;top:0;display:grid;padding:2px 6px;border-radius:var(--bo-nho);background:var(--dna-the);border:1px solid var(--dna-vien2);font-size:11px;line-height:1.25;white-space:nowrap}
 .ag-nhan small{color:var(--dna-chu2)}
 .ag-nhan.chon{border-color:var(--dna-chu)}
-.ag-osm{position:absolute;left:var(--k2);bottom:var(--k2);padding:0 4px;border-radius:var(--bo-nho);background:var(--dna-the);font-size:11px}
+.ag-osm{position:absolute;left:var(--k2);top:var(--k2);padding:0 4px;border-radius:var(--bo-nho);background:var(--dna-the);font-size:11px}
 .ag-osm a{color:var(--dna-chu)}
 .ag-chu{display:flex;gap:var(--k3);padding:var(--k2) var(--k3);font-size:12px;color:var(--dna-chu2)}
 .ag-chu span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px;background:var(--dna-mo)}

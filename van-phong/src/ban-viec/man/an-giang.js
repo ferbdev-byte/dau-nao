@@ -328,7 +328,11 @@
   var hai = function (n) { return (n < 10 ? '0' : '') + n; };
   var homNay = function () { var d = new Date(); return d.getFullYear() + '-' + hai(d.getMonth() + 1) + '-' + hai(d.getDate()); };
   function csv() {
-    var xa = AG.nen.xa.filter(function (x) { return khop(x, AG.loc); }), c = function (v) { return '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"'; };
+    var xa = AG.nen.xa.filter(function (x) { return khop(x, AG.loc); }), c = function (v) {
+      v = String(v == null ? '' : v);
+      if (/^[=+\-@\t\r]/.test(v)) v = "'" + v;      // ô bắt đầu bằng = + - @ không thành công thức khi mở bằng Excel (chữ do người gõ)
+      return '"' + v.replace(/"/g, '""') + '"';
+    };
     var h = ['Tên', 'Loại', 'Email', 'Đã gửi email', 'Đã chốt hợp đồng', 'Số điện thoại', 'Ghi chú', 'Liên hệ lần cuối', 'Hẹn liên hệ lại', 'Từ chối', 'Phân loại', 'Việc nên làm', 'Cách Rạch Giá (km)', 'Sửa lần cuối', 'Người sửa'];
     var ds = xa.map(function (x) {
       var t = tt(x.ma), p = pl(x.ma) || {};
