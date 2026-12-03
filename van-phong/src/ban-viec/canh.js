@@ -268,6 +268,7 @@
     bat: bat,
     p8: p8,
     p8Moi: p8Moi,
+    p8Lai: function () { if (st.rd && !st.tat) st.p8 = p8Moi(60); },   // đo lại từ đầu (3 giây khởi động); đã tắt thì không bật lại
     phanMem: phanMem,
     datMan: function (ten) { st.man = ten; chon(); },
     /* Chuẩn bị máy (man/chuan-bi.js): d là khoá lo_drive đang bày, null khi thẻ ẩn. Số tầng = số bước đã xong. */

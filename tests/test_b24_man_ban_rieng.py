@@ -480,9 +480,12 @@ def _vp_mo(t):
 
     P8 cộng dồn các cửa sổ chậm qua mọi ca trên cùng một trang. Trên CI (bộ vẽ phần mềm, chừng 20 khung/giây) các ca có chuyển động
     (bay, Tham quan, Tự xoay) cộng lại đủ 5 cửa sổ chậm nên 3D tự tắt đúng như máy yếu thật, và các ca 3D sau đó thấy dạng phẳng (CI #272).
-    Ca nào mở M21 mà 3D đã tắt vì máy yếu thì tải lại trang để bắt đầu P8 mới. Lý do tắt khác vẫn HỎNG ở kiểm dạng dưới đây."""
-    if t.che_do in ('thuong', 'giam') and t.tinh("(BV.canh.tt()||{}).tat") == 'may-yeu':
-        t.td.tai_lai()
+    Mỗi ca 3D bắt đầu P8 mới (BV.canh.p8Lai, không tải lại trang), để số cửa sổ chậm của ca trước không làm 3D tắt giữa ca này (CI #272
+    W-318). Chỉ khi 3D đã tắt vì máy yếu mới tải lại trang. Lý do tắt khác vẫn HỎNG ở kiểm dạng dưới đây."""
+    if t.che_do in ('thuong', 'giam'):
+        if t.tinh("(BV.canh.tt()||{}).tat") == 'may-yeu':
+            t.td.tai_lai()
+        t.tinh("BV.canh.p8Lai()")
     if t.che_do == 'thuong':
         t.td.gui('Emulation.setEmulatedMedia', features=[{'name': 'prefers-reduced-motion', 'value': 'no-preference'}])
     mau(t, CHUNG + "VP(s);")
