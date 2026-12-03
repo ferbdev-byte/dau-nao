@@ -200,7 +200,8 @@ def chay_khung(dong, ca_cua, dau, mo, url, loai_tru=lambda s: False, phan=None, 
             for m in MAN if k == 0 else ():
                 ctx.man(m)
                 r = kiem_trang(ctx, m, dau, bam=n <= 4, ten=n == 1, cat=n == 4)
-                if not r['co']:
+                # màn khoá chỉ hiện khi chưa đăng nhập (ui.js ép #man=khoa về hom-nay); các ca M02 tự vẽ màn khoá và kiểm nó hiện
+                if not r['co'] and m != 'khoa':
                     kq['man_chua_co'].add(m)
                 kq['loi'] += ['lần %d, màn %s: dấu cũ %s' % (n, m, d) for d in r['dau']]
                 kq['loi'] += ['lần %d (%s), màn %s: không bấm được %s' % (n, co, m, e) for e in r['bam']]
@@ -399,7 +400,8 @@ class B24KhongLui(unittest.TestCase):
         ca = {'ma': 'H-901', 'ham': lambda t: 'Hộp: mở /cu để về giao diện cũ', 'bo': 'du-man', 'che_do': K.CHE_DO}
         dong = [{'id': 'H-901', 'loai': 'man-moi', 'man': 'M27'}]
         kq = chay_khung(dong, lambda i: [ca], [('chu', 'giao diện cũ', 'x')], TrinhDuyetGia, 'http://127.0.0.1:1/')
-        self.assertEqual(kq['loi'], ["H-901: dấu cũ ('chu', 'giao diện cũ', 'x')"])
+        # trình duyệt giả không có màn nào: điều kiện PR cuối (màn chưa có) không phải việc của ca tự kiểm này
+        self.assertEqual([x for x in kq['loi'] if not x.startswith('PR cuối:')], ["H-901: dấu cũ ('chu', 'giao diện cũ', 'x')"])
 
     def test_tu_kiem_dau_id_chi_tinh_khi_tro_toi(self):
         dau = [('id', 'o', 'x'), ('id', 'san', 'x')]
