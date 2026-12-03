@@ -5,8 +5,8 @@
 - Trang dựng ghép dna.css (B38) trước kieu.css, rồi kiểu của từng màn (man/*.css).
 - Bản đồ: tâm là trợ lý của bàn, mỗi nút một nhóm việc, mỗi tia một việc hay tệp THẬT của nhóm (số trên nút là tổng thật, tia = min(tổng, 24)), thẻ nhóm mang tên việc thật,
   Nhật ký việc mới nhất ở trên. Rê chuột vào nút thì nhóm đó sáng, thẻ khác mờ; bấm nút thì phóng to, Esc lùi ra.
-- Một vòng requestAnimationFrame; dừng khi tab ẩn; đồng hồ giả bước lớn (không phụ thuộc tốc độ máy): dưới 30 khung/giây trong 2 giây thì tự hạ
-  và dừng vòng; giảm chuyển động thì không chạy vòng (chỉ vẽ một khung khi dữ liệu đổi). Canvas 2D nên không WebGL vẫn vẽ.
+- Một vòng requestAnimationFrame; dừng khi tab ẩn; đồng hồ giả bước lớn (không phụ thuộc tốc độ máy): bỏ 3 giây đầu, chỉ đo khi tab hiện và có
+  tiêu điểm, trung vị 5 mẫu một giây dưới 30 khung/giây thì hạ một bậc (bớt hạt, thôi trôi), lần nữa thì đứng yên và dừng vòng (B24-UX3); giảm chuyển động thì không chạy vòng (chỉ vẽ một khung khi dữ liệu đổi). Canvas 2D nên không WebGL vẫn vẽ.
 - Chụp khung hình nhiều thời điểm vào C:\\Orca\\_tam\\gui\\b24-anim-*.png và màn M02, M06 vào b24-dna-*.png khi có thư mục đó (máy host).
 
 Hợp đồng trang: [data-o="ban-do"] là khối bản đồ; BV.banDo.tt() trả {nhom: [{ma, ten, so, tia, x, y}], chay, ha, giam, xin, khung, focus, zoom,
@@ -225,8 +225,17 @@ class B24BanDo(unittest.TestCase):
         # giật lúc mới chạy (3 giây đầu 20 khung/giây) không hạ cả phiên: chỉ đo sau 3 giây khởi động
         r = t.tinh(GIA % ('tt-t0<3000?50:16', 400))
         kiem(not r['ha'] and r['con'], 'giật 3 giây đầu mà bản đồ tự hạ: %r' % r)
+        # B24-UX3, đo như máy chủ (B38-5): một giây giật giữa chừng không hạ (trung vị 5 mẫu một giây); cửa sổ không có tiêu điểm thì không đo;
+        # chậm kéo dài thì hạ từng bậc: bậc 1 bớt hạt, thôi trôi, vòng vẫn chạy; thêm 5 giây chậm nữa mới đứng yên (bậc 2)
+        r = t.tinh(GIA % ('tt-t0>5000&&tt-t0<6000?100:16', 600))
+        kiem(r['cap'] == 0 and not r['ha'] and r['con'], 'một giây giật mà bản đồ tự hạ: %r' % r)
+        r = t.tinh("(function(){document.hasFocus=function(){return false};try{return %s}finally{delete document.hasFocus}})()" % (GIA % ('50', 400)))
+        kiem(r['cap'] == 0 and r['con'], 'cửa sổ không có tiêu điểm (máy đang lo việc khác) mà vẫn đo và hạ: %r' % r)
+        r = t.tinh(GIA % ('50', 230))
+        kiem(r['cap'] == 1 and not r['ha'] and r['con'] and r['hat'] < 100, '20 khung/giây 5 giây: phải hạ một bậc (bớt hạt), vòng vẫn chạy: %r' % r)
         r = t.tinh(GIA % ('50', 400))
-        kiem(r['ha'] and not r['con'] and not r['chay'], '20 khung/giây quá 2 giây mà bản đồ không tự hạ, không dừng vòng: %r' % r)
+        kiem(r['cap'] == 2 and r['ha'] and not r['con'] and not r['chay'], 'chậm thêm 5 giây mà bản đồ không đứng yên, không dừng vòng: %r' % r)
+        kiem(not t.tinh("document.querySelector('[data-o=\"bd-loi\"]').hidden===false"), 'hạ cấp không phải lỗi: không được báo trong khối: %r' % r)
         chup(t, 'b24-anim-07-may-yeu.png')
         self.assertEqual(t.loi, [], 'lỗi JavaScript')
 
