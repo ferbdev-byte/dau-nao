@@ -4601,7 +4601,7 @@ button.nguoi{border:0;background:transparent;border-radius:var(--bo);min-height:
   var tien = function (x) { return (x.chieu === 'vao' ? '+' : '−') + Number(x.tien).toLocaleString('vi-VN') + ' đ'; };
   var luc = function (s) { var m = /^(\d{4})-(\d\d)-(\d\d) (\d\d):(\d\d)/.exec(s || ''); return m ? m[4] + ':' + m[5] + ' ngày ' + m[3] + '/' + m[2] : ''; };
   function dongNh(x, laSua) {
-    var li = el('li', 'nh'), dau = el('p', 'nh-dau'), o = el('div', 'hang nh-o'), s = el('select', 'o'), g = el('input', 'o');
+    var li = el('li', 'nh'), dau = el('p', 'nh-dau'), o = el('form', 'hang nh-o'), s = el('select', 'o'), g = el('input', 'o');
     li.dataset.nh = x.id;
     dau.appendChild(el('b', ['nh-tien', x.chieu === 'vao' ? 'vao' : 'ra'], tien(x)));
     dau.appendChild(el('span', 'phu', ' ' + (x.chieu === 'vao' ? 'tiền vào' : 'tiền ra') + ' lúc ' + luc(x.luc) + (x.nh || x.tk ? ', ' + (x.nh || 'tài khoản') + (x.tk ? ' đuôi ' + x.tk : '') : '')));
@@ -4616,10 +4616,13 @@ button.nguoi{border:0;background:transparent;border-radius:var(--bo);min-height:
     g.placeholder = 'Ghi chú: cho ai, việc gì';
     g.setAttribute('aria-label', 'Ghi chú');
     g.value = laSua ? x.ghi_chu || '' : '';
-    g.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); ghi(li); } });
+    g.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); ghi(li); } });   // chặn mặc định nên form không gửi lần hai
     o.appendChild(s);
     o.appendChild(g);
-    o.appendChild(BV.nut('Ghi', 'nh-ghi', null, 'chinh'));
+    var nut = BV.nut('Ghi', 'nh-ghi', null, 'chinh');
+    nut.type = 'submit';   // W-179: ô ghi chú nằm trong form có nút gửi
+    o.appendChild(nut);
+    o.addEventListener('submit', function (e) { e.preventDefault(); });
     li.appendChild(o);
     return li;
   }
