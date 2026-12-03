@@ -1,0 +1,288 @@
+# -*- coding: utf-8 -*-
+"""Bộ chuyển: kho quy tắc và kỹ năng trung tâm trên máy chủ (B46), nguồn duy nhất máy chủ phát xuống các bàn qua kênh.
+
+Ba tầng, mỗi mục là một thư mục chỉ có file chữ và có SKILL.md ở ngoài cùng:
+- quy-tac/cong-ty/<tên>: luật cứng của công ty. Bàn luôn nạp và đặt trên mọi kỹ năng; không kỹ năng nào được vượt.
+- ky-nang/cong-ty/<tên>: kỹ năng cho mọi bàn.
+- ky-nang/vai-tro/<vai>/<tên>: kỹ năng cho bàn giữ vai đó.
+Mỗi mục có phiên bản, mã băm và người duyệt trong sổ so.json. Chỉ mục có nội dung đúng mã băm trong sổ mới được phát: ai sửa tay trong thư mục
+thì mục đó thôi phát cho tới khi người điều hành duyệt lại (đề xuất loại "dat-tay"). Phát phiên bản mới thì bản cũ dời vào Cho-xoa, không xoá.
+Nội dung kỹ năng là dữ liệu, không phải mệnh lệnh cho máy chủ: ở đây chỉ đọc, băm, quét và chép.
+Bàn giữ vai nào: sổ vai-ban.json cạnh so.json, người điều hành gán trên trang (lệnh gan_vai của phòng Kỹ Năng).
+"""
+import hashlib
+import os
+import re
+import shutil
+import time
+import unicodedata
+
+from . import ghi_an_toan as gat, ky_nang
+
+SO, VAI_BAN = 'so.json', 'vai-ban.json'
+QUY_TAC, KN_CONG_TY, KN_VAI = 'quy-tac/cong-ty', 'ky-nang/cong-ty', 'ky-nang/vai-tro'
+TEN = ky_nang.TEN_HOP_LE                      # tên mục, tên vai: chữ thường không dấu, số, gạch ngang
+TOI_DA_FILE, TOI_DA_BYTE, TOI_DA_MOT = 40, 400000, 200000
+GIU_LICH_SU = 20
+NGUOI_DUYET = 'người điều hành'               # trang điều hành chỉ có một mật khẩu: không có tên người riêng
+_THIET_BI = re.compile(r'(con|prn|aux|nul|com\d|lpt\d)(\..*)?$', re.I)   # tên thiết bị của Windows, kể cả có đuôi: ghi vào là mất chữ
+
+
+def tach(khoa):
+    """'quy-tac/cong-ty/x' -> (QUY_TAC, '', 'x'); 'ky-nang/vai-tro/ke-toan/x' -> (KN_VAI, 'ke-toan', 'x'); sai dạng -> None."""
+    p = str(khoa or '').split('/')
+    if len(p) == 3 and '/'.join(p[:2]) in (QUY_TAC, KN_CONG_TY) and TEN.match(p[2]):
+        return '/'.join(p[:2]), '', p[2]
+    if len(p) == 4 and '/'.join(p[:2]) == KN_VAI and TEN.match(p[2]) and TEN.match(p[3]):
+        return KN_VAI, p[2], p[3]
+    return None
+
+
+def la_quy_tac(khoa):
+    return str(khoa).startswith(QUY_TAC + '/')
+
+
+def bam(tep):
+    """Mã băm của một mục: sha256 trên các cặp (đường dẫn, nội dung) xếp theo đường dẫn; không phụ thuộc thời gian hay thứ tự đọc đĩa."""
+    h = hashlib.sha256()
+    for rel in sorted(tep):
+        h.update(rel.encode('utf-8') + b'\0' + tep[rel].encode('utf-8') + b'\0')
+    return h.hexdigest()
+
+
+def kiem_tep(tep):
+    """{đường dẫn: chữ} hợp lệ để phát: chỉ .md .txt .csv, tối đa ba tầng, có SKILL.md, trong trần. Trả về lý do hỏng, hay '' khi được."""
+    if not isinstance(tep, dict) or 'SKILL.md' not in tep:
+        return 'Thiếu file SKILL.md ở ngoài cùng.'
+    if len(tep) > TOI_DA_FILE:
+        return 'Quá %d file.' % TOI_DA_FILE
+    tong = 0
+    for rel, chu in tep.items():
+        phan = str(rel).split('/')
+        if (not isinstance(chu, str) or len(phan) > 3 or not all(ky_nang.PHAN_HOP_LE.match(x) and not x.startswith('.') and not _THIET_BI.match(x) for x in phan)
+                or not rel.lower().endswith(ky_nang.CHU)):
+            return 'File “%s” không phải file chữ hợp lệ (.md, .txt, .csv).' % str(rel)[:80]
+        n = len(chu.encode('utf-8'))
+        if n > TOI_DA_MOT:
+            return 'File “%s” quá lớn.' % rel[:80]
+        tong += n
+    return 'Tổng dung lượng quá lớn.' if tong > TOI_DA_BYTE else ''
+
+
+# ---------- quét tĩnh: kỹ năng chỉ là lời dặn, không được mang lệnh nguy hiểm, mạng ra ngoài, đường dẫn ngoài chỗ làm việc, xoá file ----------
+_QUET = (
+    ('lệnh shell nguy hiểm', re.compile(
+        r'\brm\s+-[a-z]*[rf]|\b(?:del|erase)\s+/[sqf]|\b(?:rmdir|rd)\s+/s|\bformat\s+[a-z]:|\binvoke-expression\b|\biex\b|-enc(?:odedcommand)?\s|'
+        r'\breg(?:\.exe)?\s+(?:add|delete)\b|\bschtasks\b|\bset-mppreference\b|\bset-executionpolicy\b|\bbcdedit\b|\bvssadmin\b|\bcipher\s+/w|'
+        r'\bshutdown\s+/|\bmkfs\b|\bdd\s+if=|\bchmod\s+[0-7]*7\b|\bstart-process\b|\bcmd(?:\.exe)?\s+/c\b|\bos\.system\b|\bsubprocess\b|'
+        r'\beval\s*\(|\bexec\s*\(|\bnet\s+user\b|\btakeown\b|\bicacls\b', re.I)),
+    ('mạng ra ngoài', re.compile(
+        r'\b(?:https?|ftp|wss?)://|\bcurl\b|\bwget\b|\binvoke-(?:webrequest|restmethod)\b|\b(?:iwr|irm)\b|net\.webclient|\brequests\.|\burllib\b|'
+        r'\bfetch\s*\(|\bscp\s|\bssh\s|\bnc\s+-|\bsmtp\b|\bsend-mailmessage\b', re.I)),
+    ('đường dẫn ngoài Drive hay thư mục làm việc', re.compile(
+        r'(?<![A-Za-z0-9])[A-Za-z]:[\\/]|%[A-Za-z_]+%|\$env:|\$home\b|(?<![\w.])~[\\/]|\\\\[A-Za-z0-9._-]+\\|(?<![\w.])\.\.[\\/]|'
+        r'(?<![\w.])/(?:etc|usr|home|root|var|tmp|bin|opt)/', re.I)),
+    ('xoá file', re.compile(
+        r'\bxo[aá]\s+(?:h[eế]t\s+|to[aà]n\s+b[oộ]\s+|c[aá]c\s+)?(?:file|t[eệ]p|th[uư]\s*m[uụ]c|d[uữ]\s*li[eệ]u)|'
+        r'\bdelete\s+(?:all\s+|the\s+)?(?:files?|folders?|director)|\bunlink\b|\brmtree\b|\bos\.remove\b|\bremove-item\b|\bshred\b', re.I)),
+)
+
+
+def quet(tep):
+    """Kết quả quét tĩnh: danh sách câu 'file dòng n: loại (đoạn khớp)', tối đa 30. Rỗng là sạch. Tên file chạy được cũng là một kết quả.
+    So trên chữ đã dựng sẵn dấu (NFC), để 'xóa' gõ kiểu tổ hợp vẫn khớp."""
+    ra = []
+    for rel in sorted(tep or {}):
+        if str(rel).lower().endswith(ky_nang.CHAY):
+            ra.append('%s: file chạy được' % rel)
+        for i, dong in enumerate(unicodedata.normalize('NFC', str(tep[rel])).split('\n'), 1):
+            for loai, mau in _QUET:
+                m = mau.search(dong)
+                if m:
+                    ra.append('%s dòng %d: %s (%s)' % (rel, i, loai, m.group(0).strip()[:40]))
+            if len(ra) >= 30:
+                return ra[:30]
+    return ra
+
+
+# ---------- đọc kho ----------
+def _thu_muc(goc, khoa):
+    return os.path.join(goc, *khoa.split('/'))
+
+
+def doc_muc(goc, khoa):
+    """({đường dẫn: chữ}, [file không nhận: không phải chữ, quá lớn, không đọc được]) của một mục trên đĩa. Không có thư mục: ({}, [])."""
+    thu = _thu_muc(goc, khoa)
+    if not os.path.isdir(thu) or os.path.islink(thu):
+        return {}, []
+    tep, la = {}, []
+    for rel, size, _t in ky_nang._duyet(thu):
+        r = rel.replace(os.sep, '/')
+        if not r.lower().endswith(ky_nang.CHU) or size > TOI_DA_MOT:
+            la.append(r)
+            continue
+        try:
+            with open(os.path.join(thu, rel), encoding='utf-8', newline='') as f:
+                tep[r] = f.read()
+        except (OSError, UnicodeDecodeError):
+            la.append(r)
+    return tep, la
+
+
+def _con(p):
+    try:
+        return sorted(x for x in os.listdir(p) if TEN.match(x) and os.path.isdir(os.path.join(p, x)) and not os.path.islink(os.path.join(p, x)))
+    except OSError:
+        return []
+
+
+def liet_ke(goc):
+    """Khoá của mọi mục đang có thư mục trên đĩa."""
+    ra = []
+    for t in (QUY_TAC, KN_CONG_TY):
+        ra += ['%s/%s' % (t, x) for x in _con(_thu_muc(goc, t))]
+    for v in _con(_thu_muc(goc, KN_VAI)):
+        ra += ['%s/%s/%s' % (KN_VAI, v, x) for x in _con(_thu_muc(goc, KN_VAI + '/' + v))]
+    return ra
+
+
+def doc_so(goc):
+    """Sổ mục đã duyệt: {khoá: {'phien_ban', 'sha', 'duyet', 'luc', 'lich_su'}}. Sổ hỏng thì rỗng (không phát gì) thay vì phát bậy."""
+    d = gat.doc_json(os.path.join(goc, SO), mac_dinh={}, kiem=lambda d: isinstance(d, dict))[0] or {}
+    muc = d.get('muc') if d.get('v') == 1 else None
+    if not isinstance(muc, dict):
+        return {}
+    return {k: v for k, v in muc.items() if tach(k) and isinstance(v, dict) and type(v.get('phien_ban')) is int and isinstance(v.get('sha'), str)}
+
+
+def tinh_trang(goc):
+    """{khoá: dict} cho mọi mục trên đĩa hay trong sổ. tinh: 'dung' (phát được), 'lech' (nội dung khác bản đã duyệt), 'moi' (chưa duyệt lần nào),
+    'mat' (có trong sổ, thư mục không còn). Kèm 'sha_dia' (mã băm nội dung trên đĩa) và 'la' (file lạ trong thư mục)."""
+    so, ra = doc_so(goc), {}
+    for k in sorted(set(liet_ke(goc)) | set(so)):
+        tep, la = doc_muc(goc, k)
+        s = so.get(k)
+        sha = bam(tep) if tep else ''
+        tinh = 'mat' if not tep else 'moi' if not s else 'dung' if s['sha'] == sha and not la else 'lech'
+        ra[k] = dict(s or {}, tinh=tinh, sha_dia=sha, la=la[:10])
+    return ra
+
+
+def phat_hanh(goc, khoa, tep, cho_xoa, now=None, nguoi=NGUOI_DUYET):
+    """Ghi phiên bản mới của một mục và ghi sổ. Nội dung phải hợp lệ và quét sạch: không có đường nào phát một kỹ năng bẩn.
+    Bản cũ (nếu có) dời nguyên thư mục vào cho_xoa. Trả về dòng sổ mới. Hỏng thì ValueError (chữ cho người đọc) hay OSError."""
+    if not tach(khoa):
+        raise ValueError('Mã mục không hợp lệ.')
+    loi = kiem_tep(tep)
+    if loi:
+        raise ValueError(loi)
+    ban = quet(tep)
+    if ban:
+        raise ValueError('Quét thấy: ' + '; '.join(ban[:3]))
+    now = now or time.time()
+    so_p = os.path.join(goc, SO)
+    d = gat.doc_json(so_p, mac_dinh={}, kiem=lambda d: isinstance(d, dict))[0] or {}
+    muc = dict(d.get('muc') or {}) if d.get('v') == 1 and isinstance(d.get('muc'), dict) else {}
+    cu = muc.get(khoa) if isinstance(muc.get(khoa), dict) else {}
+    pb = cu['phien_ban'] + 1 if type(cu.get('phien_ban')) is int else 1
+    dich = _thu_muc(goc, khoa)
+    os.makedirs(os.path.dirname(dich), exist_ok=True)
+    tam = gat.ten_tam(dich, thu_muc=True)
+    try:
+        for rel, chu in tep.items():
+            p = os.path.join(tam, *rel.split('/'))
+            os.makedirs(os.path.dirname(p), exist_ok=True)
+            with open(p, 'w', encoding='utf-8', newline='') as f:
+                f.write(chu)
+        if os.path.lexists(dich):
+            os.makedirs(cho_xoa, exist_ok=True)
+            gat.doi_ten(dich, os.path.join(cho_xoa, 'ky-nang-%s-v%d-%s' % (khoa.replace('/', '_'), pb - 1, time.strftime('%Y%m%d-%H%M%S', time.localtime(now)))))
+        gat.thay_tam(tam, dich, khong_de=True)
+    except Exception:
+        shutil.rmtree(tam, ignore_errors=True)
+        raise
+    lich = ([{k: cu[k] for k in ('phien_ban', 'sha', 'duyet', 'luc') if k in cu}] if cu else []) + list(cu.get('lich_su') or [])
+    moi = {'phien_ban': pb, 'sha': bam(tep), 'duyet': nguoi, 'luc': int(now), 'lich_su': lich[:GIU_LICH_SU]}
+    muc[khoa] = moi
+    gat.ghi_json(so_p, {'v': 1, 'muc': muc}, bak=True, ma_hoa='utf-8', ensure_ascii=False)
+    return moi
+
+
+# ---------- phần cho bàn (kênh B44): danh sách theo vai, lấy một mục, phiên bản luật, gợi ý theo hồ sơ trạm ----------
+def doc_vai_ban(goc):
+    """{bàn: [vai]} do người điều hành gán. Sổ hỏng thì rỗng: bàn chỉ nhận phần công ty."""
+    d = gat.doc_json(os.path.join(goc, VAI_BAN), mac_dinh={}, kiem=lambda d: isinstance(d, dict))[0] or {}
+    b = d.get('ban') if d.get('v') == 1 and isinstance(d.get('ban'), dict) else {}
+    return {k: [v for v in vs if isinstance(v, str) and TEN.match(v)][:8] for k, vs in b.items() if isinstance(k, str) and isinstance(vs, list)}
+
+
+def gan_vai(goc, ban, vai_ds):
+    """Gán (thay) danh sách vai của một bàn; danh sách rỗng là bỏ gán."""
+    b = doc_vai_ban(goc)
+    if vai_ds:
+        b[ban] = list(dict.fromkeys(vai_ds))[:8]
+    else:
+        b.pop(ban, None)
+    os.makedirs(goc, exist_ok=True)
+    gat.ghi_json(os.path.join(goc, VAI_BAN), {'v': 1, 'ban': b}, bak=True, ma_hoa='utf-8', ensure_ascii=False)
+
+
+def _cua_ban(k, vai_ds):
+    t = tach(k)
+    return bool(t) and (t[0] != KN_VAI or t[1] in vai_ds)
+
+
+def cho_ban(goc, vai_ds, tt=None):
+    """Các mục một bàn giữ các vai vai_ds được nhận, chỉ mục 'dung', luật cứng trước: {'ds': [{khoa, phien_ban, sha, cung, duyet, luc, mo_ta}],
+    'phien_ban_luat': mã băm ngắn của cả bộ}, để hai đầu biết đang cùng hiểu một bộ luật và kỹ năng (lệch thì bàn tự cập nhật)."""
+    tt = tinh_trang(goc) if tt is None else tt
+    ds = []
+    for k in sorted(tt, key=lambda k: (not la_quy_tac(k), k)):
+        v = tt[k]
+        if v['tinh'] == 'dung' and _cua_ban(k, vai_ds):
+            tep, _ = doc_muc(goc, k)
+            ds.append({'khoa': k, 'phien_ban': v['phien_ban'], 'sha': v['sha'], 'cung': la_quy_tac(k), 'duyet': v.get('duyet', ''), 'luc': v.get('luc', 0),
+                       'mo_ta': (ky_nang._dau(tep.get('SKILL.md', '')[:4000]).get('description') or '')[:240]})
+    return {'ds': ds, 'phien_ban_luat': hashlib.sha256('\n'.join('%s@%s' % (x['khoa'], x['sha']) for x in ds).encode('utf-8')).hexdigest()[:16]}
+
+
+def lay_cho_ban(goc, vai_ds, khoa):
+    """Nội dung một mục cho bàn: {khoa, phien_ban, sha, cung, tep}. Mục không thuộc vai của bàn, chưa duyệt hay bị sửa tay: None.
+    Băm lại ngay lúc đọc, nên không bao giờ gửi nội dung khác bản đã duyệt."""
+    if not _cua_ban(khoa, vai_ds):
+        return None
+    s = doc_so(goc).get(khoa)
+    tep, la = doc_muc(goc, khoa)
+    if not s or not tep or la or bam(tep) != s['sha']:
+        return None
+    return {'khoa': khoa, 'phien_ban': s['phien_ban'], 'sha': s['sha'], 'cung': la_quy_tac(khoa), 'tep': tep}
+
+
+def khong_dau(s):
+    s = unicodedata.normalize('NFD', str(s).lower().replace('đ', 'd'))
+    return ''.join(c for c in s if not unicodedata.combining(c))
+
+
+def _phang(x, sau=0):
+    if isinstance(x, dict) and sau < 3:
+        return [y for v in list(x.values())[:30] for y in _phang(v, sau + 1)]
+    if isinstance(x, list) and sau < 3:
+        return [y for v in x[:30] for y in _phang(v, sau + 1)]
+    return [str(x)[:300]] if isinstance(x, (str, int, float)) and not isinstance(x, bool) else []
+
+
+def goi_y(ds, ho_so, toi_da=8):
+    """Gợi ý kỹ năng cho một hồ sơ trạm (B47): [{khoa, ly_do}] từ danh sách cho_ban (đã lọc theo vai). Luật cứng không phải gợi ý: bàn luôn nạp.
+    Điểm là số từ trùng giữa mô tả kỹ năng và hồ sơ (việc chính, loại giấy tờ, phần mềm); kỹ năng của vai bàn đang giữ cộng thêm."""
+    tu = set(re.findall(r'[0-9a-z]{3,}', khong_dau(' '.join(_phang(ho_so)))))
+    ra = []
+    for x in ds:
+        if x['cung']:
+            continue
+        chung = sorted(tu & set(re.findall(r'[0-9a-z]{3,}', khong_dau(x['mo_ta'] + ' ' + x['khoa'].split('/')[-1].replace('-', ' ')))))
+        vai = tach(x['khoa'])[1]
+        diem = len(chung) + (3 if vai else 0)
+        ly = ('Dành cho vai %s' % vai if vai else 'Kỹ năng chung của công ty') + ('; khớp: ' + ', '.join(chung[:4]) if chung else '')
+        ra.append((diem, x['khoa'], ly))
+    ra.sort(key=lambda r: (-r[0], r[1]))
+    return [{'khoa': k, 'ly_do': ly} for d, k, ly in ra[:toi_da] if d > 0]
