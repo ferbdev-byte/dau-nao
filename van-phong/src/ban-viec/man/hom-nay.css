@@ -2,7 +2,7 @@
 .chao{display:flex;align-items:baseline;gap:var(--k4);flex-wrap:wrap;margin-bottom:var(--k3)}
 .chao h1{font-size:var(--co-h1);font-weight:600;line-height:1.25;outline:none;letter-spacing:-.01em}
 .loi-chao{color:var(--dna-chu2)}
-.vien.loi{gap:4px;color:var(--dna-loi);border-color:var(--dna-loi);text-decoration:none}.vien.loi[hidden]{display:none}
+.vien.loi{gap:4px;color:var(--dna-loi);border-color:var(--dna-loi);text-decoration:none}.vien[hidden]{display:none}
 .vien{display:inline-flex;align-items:center;font-size:var(--co-nho);font-weight:600;line-height:20px;padding:0 var(--k2);border-radius:var(--bo-nho);border:1px solid var(--dna-vien2);color:var(--dna-chu2)}
 .hanh-dong{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--k3);margin-bottom:var(--k4)}
 .nut.lon{min-height:64px;justify-content:flex-start;gap:var(--k3);padding:var(--k2) var(--k4);font-size:var(--co-lon);border-radius:var(--bo-lon);text-align:left}
