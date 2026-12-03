@@ -428,7 +428,15 @@ def test_W_194_W_198_thanh_ben_ban_ke_toan(t):
     for c in ('Hôm nay', 'Giấy tờ của tôi', 'Sổ sách', 'Việc của bàn', 'An Giang', 'Máy này'):
         kiem(c in m, 'bàn kế toán thiếu mục %s: %s' % (c, m))
     kiem('Việc được giao' not in m, 'bàn kế toán vẫn có Việc được giao: %s' % m)
-    kiem(re.search(r'Máy này\s*!', m), 'W-198: máy chưa nối máy chủ mà Máy này không có dấu "!": %s' % m)
+    # B24-7b: "chưa nối" là mất nối thật; noi.tt rỗng mà bản trạng thái máy chủ còn mới (khung thử ghi trang-thai.json) là đã nối, không "!"
+    lai = noi_may_chu({'tt': 'mat', 'lien_lac': int(time.time()) - 900, 'luc': int(time.time())})
+    try:
+        tai(t)
+        m = ' | '.join(_muc(t))
+        kiem(re.search(r'Máy này\s*!', m), 'W-198: máy chưa nối máy chủ mà Máy này không có dấu "!": %s' % m)
+    finally:
+        lai()
+        tai(t)
     # W-197: Việc của bàn mở màn Sổ sách (bản đồ màn M17, T061), có chỗ hiện số. Màn Sổ sách làm ở PR sau: có màn rồi thì số phải đúng
     # "sổ tháng chưa tạo + khoản chờ" như trang bản 60 (chốt của review B24-1b PHẢI SỬA 3).
     a = t.tinh("""(function(a){return a?{h:a.getAttribute('href'),so:!!a.querySelector('[data-dem="viec-ban"]')}:null})(
@@ -486,7 +494,9 @@ def test_W_036_W_228_khong_ro_van_con_file(t):
     """W-228 (điểm tốt; E6): ca "Không rõ" và mất kết nối của trạng thái máy chủ đều nói file vẫn nằm trên máy này; đã nối thì không."""
     lai = noi_may_chu({})
     try:
-        for gt, chu_mc, co_cau in (({}, 'Máy chủ: không rõ', True), ({'tt': 'mat', 'lien_lac': int(time.time()) - 900, 'luc': int(time.time())}, 'Máy chủ: mất kết nối', True),
+        # B24-7b: noi.tt rỗng (bàn chỉ Drive, Syncthing tắt) mà bản trạng thái máy chủ còn mới là đã nối; ca "không rõ" thật (bản cũ quá năm
+        # phút) ở W-141 (test_b24_man_may_tro_ly) và băng báo ở test_b24_ban_do
+        for gt, chu_mc, co_cau in (({}, 'Máy chủ: đang nối', False), ({'tt': 'mat', 'lien_lac': int(time.time()) - 900, 'luc': int(time.time())}, 'Máy chủ: mất kết nối', True),
                                    ({'tt': 'noi', 'lien_lac': int(time.time()), 'luc': int(time.time())}, 'Máy chủ: đang nối', False)):
             giao_dien.S['noi'] = gt
             tai(t)

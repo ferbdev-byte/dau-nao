@@ -870,7 +870,7 @@ class B24BanDoLuot3(unittest.TestCase):
         kiem(r['hien'] and 'Bàn Việc trên máy này không trả lời.' in r['chu'] and r['buoc'] == 2 and r['gui'] == 'true' and 'mất kết nối' not in r['chu'],
              'Bàn Việc không trả lời: băng nói đúng chuyện và nút Gửi file tắt: %r' % r)
         kiem(t.tinh("document.querySelector('[data-man=\"hom-nay\"] [data-lam=\"chon-file\"]').disabled"), 'Bàn Việc không trả lời mà nút Chọn file… ở Hôm nay còn sáng')
-        dat(t, SUA + ";t.noi={tt:'ro'}")
+        dat(t, SUA + ";t.noi={tt:'ro'};t.tuoi=900")   # B24-7b: chưa rõ thật là bản trạng thái máy chủ đã cũ; bản còn mới thì là đã nối
         r = t.tinh(BANG)
         do = t.tinh("getComputedStyle(document.querySelector('[data-o=\"su-co\"]')).borderTopColor===getComputedStyle(document.querySelector('[data-o=\"sc-gi\"]')).color")
         kiem(r['buoc'] == 0 and r['chu'].strip().startswith('File vẫn nằm trên máy này, không mất.') and not do and chu(t, 'tt-chu') == 'Máy chủ: không rõ',
