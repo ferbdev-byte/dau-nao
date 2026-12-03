@@ -90,7 +90,8 @@
     li.dataset.bdNhom = g.ma;
     if (g.can) li.dataset.can = String(g.can);
     a.href = '#man=' + g.man;
-    g.soEl = dau.appendChild(el('b', null, String(g.hien)));
+    g.soEl = dau.appendChild(el('b', null, String(g.so)));
+    hien(g.soEl, g.hien === g.so ? '' : String(g.hien));
     g.ds.slice(0, 3).forEach(function (n) { ul.appendChild(el('li', null, n)); });
     a.appendChild(dau);
     a.appendChild(ul);
@@ -153,6 +154,8 @@
       if (tep.length > n) ul.appendChild(el('li', 'cay-tep', '└ … ' + (tep.length - n)));
     });
   }
+  /* số đang đếm chỉ là hình (CSS đọc data-hien); chữ thật luôn là số cuối, trình đọc màn hình không đọc số dở */
+  function hien(e, s) { if (s) e.dataset.hien = s; else delete e.dataset.hien; }
   /* ô số của Hôm nay (man/hom-nay.js dựng lại dl mỗi lần đổi): số lớn đếm lên khi đổi, chỉ khi vòng đang chạy */
   function docSo() {
     var dl = $('so');
@@ -162,7 +165,7 @@
       var o = { el: v, den: +m[1], duoi: m[2], tu: st.chay && soCu[k] != null ? soCu[k] : +m[1], t0: null };
       soCu[k] = o.den;
       o.hien = o.tu;
-      if (o.tu !== o.den) v.textContent = o.tu + o.duoi;
+      if (o.tu !== o.den) hien(v, o.tu + o.duoi);
       return o;
     }).filter(Boolean);
   }
@@ -241,13 +244,13 @@
       if (g.hien === g.so) return;
       if (g.t0 === null || t < g.t0) g.t0 = t;
       var e = tinh() ? 1 : Math.min(1, (t - g.t0) / DEM), v = e >= 1 ? g.so : Math.round(g.tu + (g.so - g.tu) * e);
-      if (v !== g.hien) { g.hien = v; g.soEl.textContent = String(v); }
+      if (v !== g.hien) { g.hien = v; hien(g.soEl, v === g.so ? '' : String(v)); }
     });
     soO.forEach(function (o) {
       if (o.hien === o.den) return;
       if (o.t0 === null || t < o.t0) o.t0 = t;
       var e = tinh() ? 1 : Math.min(1, (t - o.t0) / DEM), v = e >= 1 ? o.den : Math.round(o.tu + (o.den - o.tu) * e);
-      if (v !== o.hien) { o.hien = v; o.el.textContent = v + o.duoi; }
+      if (v !== o.hien) { o.hien = v; hien(o.el, v === o.den ? '' : v + o.duoi); }
     });
     var td = tinh() || nhe ? 0 : t, xoay = Math.sin(td * 0.00006) * 0.08;   // cả đồ thị xoay qua lại rất chậm, mỗi nút trôi nhẹ
     st.nhom.forEach(function (g, i) {
