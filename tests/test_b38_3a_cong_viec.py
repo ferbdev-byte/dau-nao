@@ -188,7 +188,9 @@ class CongViecHostMoiMa(unittest.TestCase):
             for cam in ('fetch(', 'XMLHttpRequest', 'innerHTML', 'insertAdjacentHTML', 'localStorage', 'setInterval(', 'eval('):
                 self.assertNotIn(cam, ma, ten)
         with open(os.path.join(HERE, 'src', 'host-moi', 'api.js'), encoding='utf-8') as f:
-            self.assertIn("if(url!=='/api/ask'&&url!=='/api/tai-lieu')return{error:", f.read())
+            api = f.read()
+        self.assertIn("if(url!=='/api/ask'&&url!=='/api/tai-lieu')return{error:", api)
+        self.assertIn("if(HM.moPhong&&HM.moPhong.bat)return{error:'Bản mô phỏng", api)          # bản mô phỏng không hỏi Claude trên máy chủ
 
     def test_du_lenh_bang_ke(self):
         """Lệnh của nhóm A trong bảng kê B38-0 (tests/mau-host/bang-ke-host.tsv) đều có ở bốn màn mới."""
