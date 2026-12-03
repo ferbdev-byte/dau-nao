@@ -413,6 +413,21 @@ class B24BanDoManChinh(unittest.TestCase):
         kiem(t.tinh("location.hash") == '#man=gui' and len(g) == 1 and g[0]['h'].get('X-Ten') == 'Phieu%20can%200460.pdf', 'thả file vào bản đồ không gửi: %r %r' % (t.tinh("location.hash"), g))
         self.assertEqual(t.loi, [], 'lỗi JavaScript')
 
+    def test_ctrl_k_o_trong_mui_ten_enter(self):
+        """Review B24-DNA 2, PHẢI SỬA 2: Ctrl K, ô trống (bảng lệnh liệt kê hành động và màn), mũi tên tới một màn rồi Enter là mở màn đó."""
+        t = self.mo('giam', sua=SUA)
+        man_gia(t)
+        t.tinh(PHIM % "{key:'k',ctrlKey:true}")
+        cho(t)
+        ds = t.tinh("[].map.call(document.querySelectorAll('#bv-kq-tim [role=option]'),function(l){return l.dataset.den||''})")
+        i = [k for k, m in enumerate(ds) if m and m != 'hom-nay'][0]
+        for _ in range(i + 1):
+            t.phim('ArrowDown')
+        t.phim('Enter')
+        cho(t, 100)
+        kiem(t.tinh("location.hash") == '#man=' + ds[i], 'Ctrl K, ô trống, mũi tên %d lần, Enter phải mở %s: %r' % (i + 1, ds[i], t.tinh("location.hash")))
+        self.assertEqual(t.loi, [], 'lỗi JavaScript')
+
     def test_tha_file_khap_hom_nay_la_gui(self):
         """Review B24-DNA 2, PHẢI SỬA 1: ở Hôm nay thả file vào nút "Gửi file" (ghi "hoặc kéo thả"), cột "Cần bạn làm" hay thanh trên cũng là gửi,
         như thả vào bản đồ; không chỗ nào để trình duyệt tự mở file."""
