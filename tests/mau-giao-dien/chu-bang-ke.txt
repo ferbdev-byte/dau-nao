@@ -1,4 +1,4 @@
-# goc 0b7af3f6cb7eff5abf1f88bd15f4086fb3b66e16
+# goc 66c6eeb0223c0eddc0b9c8d76238a3063745b0d0
 Màn mới
 Kiểm
 Phủ B25
@@ -1661,6 +1661,18 @@ sẵn sàng
 chưa nối
 chờ gửi
 đang làm
+Mọi màn
+Làm nhanh
+hoặc kéo thả file vào bản đồ
+gõ là tìm, Ctrl K
+Hỏi trợ lý
+nhờ làm, hỏi cách làm
+mất kết nối · xem cách sửa
+Việc bàn
+Việc được giao, trợ lý đang làm
+Việc được giao, đang chờ
+Mở màn
+Mở việc
 có đang đồng bộ
 đang dùng
 Có
@@ -1691,6 +1703,45 @@ Việc bị trả lại
 Bàn Việc có <n> tin mới
 <tên việc> và <n> việc khác
 Máy chủ chưa trả lời. Kiểm tra phần đồng bộ đang chạy và máy chủ đang bật; phiếu vẫn nằm trong hộp thư và sẽ được trả lời khi nối lại.
+Bàn Việc chưa trả lời. Thử lại sau vài giây.
+Đang bỏ <n> file vào sổ sách…
+Mở mục Máy này để chỉ chỗ thư mục Chung.
+Máy chủ tự ghi từng khoản vào, ra của tài khoản công ty. Bạn chỉ cần nói mỗi khoản là khoản gì; ngày giờ và số tiền là của ngân hàng, không sửa được.
+Chưa có mẫu sổ và tờ hướng dẫn nào cho bàn kế toán. Khi người điều hành cài một quy trình trên máy chủ (ví dụ sổ quỹ), mẫu và tờ hướng dẫn tự về bàn này sau chừng một phút, không phải cài gì trên máy.
+Tài liệu người khác chia sẻ cho bạn trên Drive; máy chủ giữ bản, kể cả khi người chia sẻ đã nghỉ. Mở từng thư mục, lọc theo loại file (Word, Excel, PDF…), xếp mới sửa trước, hay gõ vài chữ của tên để tìm; bấm Lấy về là file về Kệ giấy tờ đã lấy về.
+Tìm trong thư mục được chia sẻ
+Tìm xã
+Bàn này không được dùng trang An Giang. Muốn dùng thì nhờ người điều hành cho phép.
+và <n> xã khác
+Bản đồ các xã, phường, đặc khu tỉnh An Giang
+<phân loại>, gửi email <n> ngày trước
+bỏ đánh dấu đã gửi
+huỷ chốt hợp đồng
+ghi lần liên hệ
+hẹn ngày
+bỏ hẹn
+đánh dấu xã từ chối
+bỏ dấu từ chối
+Chưa ai sửa gì.
+Phân loại
+Cách Rạch Giá (km)
+Từ chối
+Việc nên làm
+Người sửa
+Mặt bằng văn phòng
+Kho giấy tờ
+Máy AI
+Các mục của <khu>
+Đang kết nối
+Trạng thái:
+có lỗi
+chưa sẵn sàng
+Nơi điều phối việc của cả công ty. Bàn Việc chỉ xem được văn phòng.
+Bàn Việc đang đóng
+<n> việc chờ, <n> đang làm, <n> đã xong
+Việc giao cho bàn này nằm ở hộp thư của bàn; trợ lý nhận việc và trả kết quả về đó.
+Kỹ năng của bàn
+Trình duyệt không cho mở toàn màn hình.
 Điểm tốt phải giữ
 trước
 hội ý
