@@ -23,17 +23,22 @@ A = sys.argv[1:]
 CO = A[A.index('--co') + 1] if '--co' in A else '1366x728'
 RA = A[A.index('--ra') + 1] if '--ra' in A else ''
 KHUNG_NHIN = []
+EDGE = next((p for p in (os.path.expandvars(r'%ProgramFiles(x86)%\Microsoft\Edge\Application\msedge.exe'),
+                         os.path.expandvars(r'%ProgramFiles%\Microsoft\Edge\Application\msedge.exe')) if os.path.isfile(p)), None)
+# cửa sổ thật bị che hay nằm sau cửa sổ khác thì trình duyệt hãm nhịp vẽ và hẹn giờ: lượt 03/12 đứng gần một giờ ở nửa đầu
+KHONG_HAM = ['--disable-backgrounding-occluded-windows', '--disable-renderer-backgrounding', '--disable-background-timer-throttling']
 
 
 class CuaSoThat(K.TrinhDuyet):
-    """TrinhDuyet của khung, đổi đúng hai chỗ: bỏ --headless, mở trang bằng --app ở cỡ cửa sổ CO; không giả cỡ khung nhìn."""
+    """TrinhDuyet của khung, đổi ba chỗ: Edge (khung tự chọn Chrome nếu có), bỏ --headless, mở trang bằng --app ở cỡ cửa sổ CO, không hãm
+    cửa sổ bị che; không giả cỡ khung nhìn."""
 
     def __init__(self, che_do, co):
         goc = K.subprocess.Popen
 
         def mo(lenh, *a, **k):
-            lenh = [x for x in lenh if x != '--headless=new' and not x.startswith('--window-size=')]
-            return goc(lenh[:-1] + ['--window-size=' + CO.replace('x', ','), '--app=' + lenh[-1]], *a, **k)
+            lenh = [EDGE] + [x for x in lenh[1:] if x != '--headless=new' and not x.startswith('--window-size=')]
+            return goc(lenh[:-1] + KHONG_HAM + ['--window-size=' + CO.replace('x', ','), '--app=' + lenh[-1]], *a, **k)
         K.subprocess.Popen = mo
         try:
             super().__init__(che_do, co)
@@ -52,6 +57,7 @@ class CuaSoThat(K.TrinhDuyet):
 
 
 def main():
+    assert EDGE, 'không thấy msedge.exe'
     tc = kl.Don()
     t0 = time.time()
     try:
@@ -61,7 +67,7 @@ def main():
         tc.xong()
         K.don()
     dau_cu = [x for x in kq['loi'] if 'dấu cũ' in x]
-    ra = {'luc': time.strftime('%d/%m/%Y %H:%M:%S'), 'cua_so': '--app, --window-size=' + CO, 'khung_nhin_that': sorted(set(KHUNG_NHIN)),
+    ra = {'luc': time.strftime('%d/%m/%Y %H:%M:%S'), 'trinh_duyet': EDGE, 'cua_so': '--app, --window-size=' + CO + ' ' + ' '.join(KHONG_HAM), 'khung_nhin_that': sorted(set(KHUNG_NHIN)),
           'dong_da_bam': len(kq['da_bam']), 'dau_cu': len(dau_cu), 'loi_dau_cu': dau_cu, 'loi_khac': [x for x in kq['loi'] if x not in dau_cu],
           'lan_mo': kq['lan_mo'], 'giay': round(time.time() - t0, 1)}
     if RA:
