@@ -501,3 +501,13 @@ class B24BanDoLuot3(unittest.TestCase):
         kiem(chip.startswith('6 ') and '6 file đang chờ' in the and t.tinh("document.querySelectorAll('[data-o=\"cho-gui-ds\"] .ds-cho li').length") == 6,
              'Chờ gửi: chip %r, thẻ %r (5 dòng tên + 1 dòng còn lại)' % (chip, the))
         self.assertEqual(t.loi, [], 'lỗi JavaScript')
+
+    def test_can_lam_khong_o_vuong_rong(self):
+        """Tự duyệt Fable: ô vuông viền rỗng đầu mỗi dòng Cần bạn làm trông như ô tick, nhân viên bấm để đánh dấu xong. Nay mỗi dòng mang biểu tượng
+        theo loại việc (cùng màu nhóm đó trên bản đồ), không viền ô."""
+        t = self.mo('giam', sua=SUA + ";t.tac_nhan=[{ten:'claude-1',viec:'Viết biên bản kho'}]")
+        r = t.tinh("""[].map.call(document.querySelectorAll('[data-o="ds-viec"] .viec .bieu'),function(b){var s=getComputedStyle(b);
+          return {loai:b.dataset.loai||'',ve:!!b.querySelector('svg path,svg circle,svg rect'),vien:s.borderTopWidth}})""")
+        kiem(len(r) >= 3 and all(x['ve'] and x['vien'] == '0px' and x['loai'] for x in r), 'dòng Cần bạn làm còn ô vuông rỗng hay thiếu biểu tượng: %r' % r)
+        kiem({'ho', 'viec', 'tro-ly'} <= {x['loai'] for x in r}, 'thiếu loại việc: %r' % r)
+        self.assertEqual(t.loi, [], 'lỗi JavaScript')

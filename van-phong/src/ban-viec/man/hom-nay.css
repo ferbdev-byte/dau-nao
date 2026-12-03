@@ -28,8 +28,10 @@
 .viec{display:grid;grid-template-columns:32px minmax(0,1fr) auto;gap:var(--k3);align-items:center;padding:var(--k2) 0;border-top:1px solid var(--dna-vien)}
 .viec:first-child,.trong:first-child{border-top:0;padding-top:0}
 .viec.rong{display:block}
-.viec .bieu{width:32px;height:32px;border-radius:var(--bo);border:1px solid}
-.bieu.chinh{border-color:var(--dna-p6)}.bieu.canh{border-color:var(--dna-cho)}
+.viec .bieu{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;color:var(--dna-chu2);background:var(--dna-the2)}
+.viec .bieu svg.i{width:18px;height:18px}
+.bieu[data-loai="ho"]{color:var(--dna-p6)}.bieu[data-loai="viec"]{color:var(--dna-p3)}.bieu[data-loai="nhac"]{color:var(--dna-cho)}
+.bieu[data-loai="tro-ly"]{color:var(--dna-p2)}.bieu[data-loai="ke"]{color:var(--dna-p5)}
 .viec b{display:block;font-weight:600;line-height:1.35;overflow-wrap:anywhere}
 .viec .phu{display:block;font-size:var(--co-nho);line-height:1.4;overflow-wrap:anywhere}
 .trong{display:grid;gap:var(--k2);padding-bottom:var(--k2)}

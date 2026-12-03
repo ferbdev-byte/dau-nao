@@ -435,8 +435,10 @@ details[data-o="gan"]{margin-top:var(--k3)}
 .viec{display:grid;grid-template-columns:32px minmax(0,1fr) auto;gap:var(--k3);align-items:center;padding:var(--k2) 0;border-top:1px solid var(--dna-vien)}
 .viec:first-child,.trong:first-child{border-top:0;padding-top:0}
 .viec.rong{display:block}
-.viec .bieu{width:32px;height:32px;border-radius:var(--bo);border:1px solid}
-.bieu.chinh{border-color:var(--dna-p6)}.bieu.canh{border-color:var(--dna-cho)}
+.viec .bieu{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;color:var(--dna-chu2);background:var(--dna-the2)}
+.viec .bieu svg.i{width:18px;height:18px}
+.bieu[data-loai="ho"]{color:var(--dna-p6)}.bieu[data-loai="viec"]{color:var(--dna-p3)}.bieu[data-loai="nhac"]{color:var(--dna-cho)}
+.bieu[data-loai="tro-ly"]{color:var(--dna-p2)}.bieu[data-loai="ke"]{color:var(--dna-p5)}
 .viec b{display:block;font-weight:600;line-height:1.35;overflow-wrap:anywhere}
 .viec .phu{display:block;font-size:var(--co-nho);line-height:1.4;overflow-wrap:anywhere}
 .trong{display:grid;gap:var(--k2);padding-bottom:var(--k2)}
@@ -2902,9 +2904,17 @@ details[data-o="gan"]{margin-top:var(--k3)}
     return ds;
   }
 
-  function dongViec(bieu, chinh, phu, nut) {
-    var li = el('li', 'viec'), nd = el('div');
-    li.appendChild(el('span', ['bieu', bieu])).setAttribute('aria-hidden', 'true');
+  /* biểu tượng theo loại việc, cùng màu nhóm đó trên bản đồ (không phải ô tick: không viền ô, có hình) */
+  var HINH = { ho: 'M3.5 7.5a2 2 0 012-2h4l2 2h7a2 2 0 012 2v8a2 2 0 01-2 2h-13a2 2 0 01-2-2z', viec: 'M9 5h6M9 5a2 2 0 00-2 2v0h10v0a2 2 0 00-2-2M7 7H5.5v13h13V7H17M9 13l2 2 4-4',
+    nhac: 'M12 4l9 16H3zM12 10v4M12 17h.01', 'tro-ly': 'M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z', ke: 'M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19h14' };
+  function dongViec(loai, chinh, phu, nut) {
+    var li = el('li', 'viec'), nd = el('div'), b = li.appendChild(el('span', 'bieu')), N = document.querySelector('svg').namespaceURI;
+    var sv = b.appendChild(document.createElementNS(N, 'svg')), d = sv.appendChild(document.createElementNS(N, 'path'));
+    b.dataset.loai = loai;
+    b.setAttribute('aria-hidden', 'true');
+    sv.setAttribute('class', 'i');
+    sv.setAttribute('viewBox', '0 0 24 24');
+    d.setAttribute('d', HINH[loai]);
     nd.appendChild(chinh);
     [].concat(phu).forEach(function (p) { if (p) nd.appendChild(el('span', 'phu', p)); });
     li.appendChild(nd);
@@ -2923,7 +2933,7 @@ details[data-o="gan"]{margin-top:var(--k3)}
         if (h.tep.length) phu.push('Tài liệu trong hồ sơ (' + h.tep.length + ' file của tôi)');
         if (h.duyet[0]) phu.push('Bản duyệt gần nhất: ' + G.ngay(h.duyet[0].tu));
       } else phu.push('Việc thường, không có quy trình duyệt');
-      ds.appendChild(dongViec('chinh', b, phu, BV.nut('Làm tiếp', 'mo-ho', { ho: h.ma }, ['nho', 'chinh'])));
+      ds.appendChild(dongViec('ho', b, phu, BV.nut('Làm tiếp', 'mo-ho', { ho: h.ma }, ['nho', 'chinh'])));
     } else {
       var li = el('li', 'trong');
       li.appendChild(el('b', null, x.co_drive ? 'Chưa có hồ sơ nào' : 'Máy chủ chưa gửi dữ liệu Drive cho bàn này'));
@@ -2942,25 +2952,25 @@ details[data-o="gan"]{margin-top:var(--k3)}
       ((v0[k[0]] || {}).ds || []).forEach(function (y) {
         if (ds.querySelectorAll('.viec-giao').length >= 2 || !y || !y.ten) return;
         var ten = String(y.ten).trim();                            // FR-024: tên toàn gạch ngang thì không in ra
-        ds.appendChild(dongViec('canh', el('b', null, /^[-\s]*$/.test(ten) ? '(Việc chưa đặt tên)' : ten), k[1], lien('Mở việc', keToan ? 'so-sach' : 'viec-giao'))).classList.add('viec-giao');
+        ds.appendChild(dongViec('viec', el('b', null, /^[-\s]*$/.test(ten) ? '(Việc chưa đặt tên)' : ten), k[1], lien('Mở việc', keToan ? 'so-sach' : 'viec-giao'))).classList.add('viec-giao');
       });
     });
     var phuDem = 0;
     x.nhac.slice(0, 2).forEach(function (n) {
       phuDem++;
-      ds.appendChild(dongViec('canh', el('b', null, tenTheoMa(x, n.ma) || 'Một file trên Drive'), hs.NHAC[n.loai] || '',
+      ds.appendChild(dongViec('nhac', el('b', null, tenTheoMa(x, n.ma) || 'Một file trên Drive'), hs.NHAC[n.loai] || '',
         BV.nut('Sửa', 'mo-drive', { tep: n.ma, nhac: '1' }, 'nho')));
     });
     var tl = t.tac_nhan || [], tn = tl[0];
     if (tn) {
       phuDem++;
       var v = String(tn.viec || '').trim();
-      ds.appendChild(dongViec('chinh', el('b', null, tl.length === 1 ? 'Trợ lý của bàn' : 'Trợ lý ' + tn.ten),
+      ds.appendChild(dongViec('tro-ly', el('b', null, tl.length === 1 ? 'Trợ lý của bàn' : 'Trợ lý ' + tn.ten),
         !v ? 'Đang chờ việc' : /^[-\s]+$/.test(v) ? '(Việc chưa đặt tên)' : v, lien('Xem việc', 'tro-ly')));
     }
     if (x.ke[0]) {
       phuDem++;
-      ds.appendChild(dongViec('chinh', el('b', null, x.ke[0].ten), 'Vào kệ đã duyệt ' + G.ngay(x.ke[0].tu), BV.nut('Lấy về', 'lay', { tep: x.ke[0].ma }, 'nho')));
+      ds.appendChild(dongViec('ke', el('b', null, x.ke[0].ten), 'Vào kệ đã duyệt ' + G.ngay(x.ke[0].tu), BV.nut('Lấy về', 'lay', { tep: x.ke[0].ma }, 'nho')));
     }
     if (!phuDem) ds.appendChild(el('li', ['viec', 'rong', 'phu'], 'Không có lời nhắc nào từ máy chủ.'));
   }
