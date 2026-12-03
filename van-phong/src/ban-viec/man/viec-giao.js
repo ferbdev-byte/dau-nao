@@ -45,7 +45,7 @@
     if (ds.length <= 1 && (i === 0 || !ten)) return 'Trợ lý của bàn';
     return 'Trợ lý ' + (i >= 0 ? i + 1 : m ? m[1] : '');
   };
-  var tenViec = function (v) { var s = String(v.ten || ''); return /^[-\s]*$/.test(s) ? '(Việc chưa đặt tên)' : s; };   // "---" như màn chính
+  var tenViec = function (v) { var s = String(v.ten || '').trim(); return /^[-\s]*$/.test(s) ? '(Việc chưa đặt tên)' : s; };   // "---" như màn chính
   var cung = function (v, c) { return chon && chon[0] === c && chon[1] === String(v.ten || '') && chon[2] === v.luc; };
 
   /* nút Xem cả việc của hàng trợ lý chỉ hiện khi chữ việc dài quá hai dòng (đo sau khi vẽ) */
@@ -85,6 +85,19 @@
     location.hash = '#man=viec-giao';
     BV.man['viec-giao'](BV.ui.s);
   };
+
+  /* nút Mở việc trên một dòng việc ở Hôm nay (hom-nay.js, dòng li.viec-giao có tên việc trong <b>): mở đúng việc đó, không chỉ danh sách
+     (review C1). Bắt ở pha capture, trước khi hash đổi; tên "(Việc chưa đặt tên)" khớp việc tên rỗng hay toàn gạch. */
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('li.viec-giao a[href="#man=viec-giao"]'), b = a && a.closest('li').querySelector('b');
+    if (!b) return;
+    var v = ((BV.ui.s || {}).tram || {}).viec || {}, ten = b.textContent;
+    ['lam', 'cho', 'xong'].some(function (c) {
+      var x = ((v[c] || {}).ds || []).filter(function (y) { return tenViec(y) === ten; })[0];
+      if (x) { chon = [c, String(x.ten || ''), x.luc]; khoa = ''; BV.man['viec-giao'](BV.ui.s); }   // vẽ ngay, không chờ lượt hỏi máy chủ kế tiếp
+      return !!x;
+    });
+  }, true);
 
   /* khung bên phải: một việc */
   function veCt(t, v, c, dung) {

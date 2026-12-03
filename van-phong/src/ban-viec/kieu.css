@@ -203,3 +203,13 @@ dialog.hop .hang{display:flex;gap:var(--k2);justify-content:flex-end;margin-top:
 }
 [data-hien]{position:relative;color:transparent;white-space:nowrap}
 [data-hien]::before{content:attr(data-hien) / "";position:absolute;left:0;top:0;color:var(--dna-chu)}
+
+/* một băng báo sự cố ở đầu vùng giữa, mọi màn (review UX N8): chuyện gì, file có sao không, bạn làm gì */
+.su-co{margin:0 0 var(--k3);padding:var(--k2) var(--k4);border:1px solid var(--dna-loi);border-radius:var(--bo-lon);background:color-mix(in srgb,var(--dna-loi) 8%,var(--dna-nen));font-size:15px}
+.su-co p{display:flex;flex-wrap:wrap;align-items:center;gap:var(--k1) var(--k2)}
+.su-co [data-o="sc-gi"]{color:var(--dna-loi)}
+/* các bước nằm một hàng (đánh số bằng CSS) để băng gọn, không đẩy việc của bạn xuống dưới mép màn */
+.su-co ol{display:flex;flex-wrap:wrap;gap:0 var(--k4);margin-top:2px;color:var(--dna-chu2);counter-reset:b}
+.su-co ol li{counter-increment:b}.su-co ol li::before{content:counter(b) ". "}
+.su-co ol:empty{display:none}
+.hanh-dong a[aria-disabled="true"]{opacity:.45;pointer-events:none}

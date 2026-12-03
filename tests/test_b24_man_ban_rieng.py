@@ -287,6 +287,10 @@ def test_W_265_W_268_viec_giao(t):
         co_trong(chu_o(t, '[data-o="vg-ct"]'), 'Tìm hợp đồng', 'Trợ lý đã làm xong. Đọc kết quả bên dưới.', 'Đã lấy về: HD_A.docx', 'HD_A.docx',
                  'Trong thư mục làm việc của bạn')
         kiem(nut_co(t, '[data-o="vg-ct"]', 'Mở thư mục làm việc'), 'C1: việc có file kết quả thì có nút mở thư mục')
+        t.man('hom-nay')
+        t.tinh("[].filter.call(document.querySelectorAll('li.viec-giao'),function(li){return li.textContent.indexOf('Soạn báo giá khách A')>=0})[0].querySelector('a[href=\"#man=viec-giao\"]').click()")
+        cho(t, 120)
+        kiem((chu_o(t, '[data-o="vg-ct"] h2') or '') == 'Soạn báo giá khách A', 'C1: Mở việc ở Hôm nay mở đúng việc: %r' % chu_o(t, '[data-o="vg-ct"] h2'))
         duong = chu_o(t, '[data-o="vg-duong"][aria-label="Đường việc"]')
         co_trong(duong, 'Đang chờ (1)', 'Đang làm (0)', 'Xong rồi (2)', 'Soạn báo giá khách A', '(Việc chưa đặt tên)',
                  'Trợ lý đang làm việc nào thì phiếu nằm ở đây.', 'Không làm: việc này ngoài vai "ke-toan".', 'Đã lấy về: HD_A.docx')
