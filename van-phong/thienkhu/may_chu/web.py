@@ -365,6 +365,8 @@ class H(http.server.BaseHTTPRequestHandler):
             return self._json(200, mc.dang_nhap.tinh_trang(self.headers.get('Cookie', '')))
         if u.path in mc.dang_nhap.TRANG_CAN_PHIEN and not mc.dang_nhap.duoc_vao(self.headers.get('Cookie', '')):
             return self._send(303, b'', 'text/plain', [('Location', '/dang-nhap')])
+        if u.path == '/api/su-kien-tram':
+            return self._su_kien_tram()
         if u.path == '/api/state':
             try:
                 since = int(urllib.parse.parse_qs(u.query).get('since', ['0'])[0])
@@ -388,6 +390,28 @@ class H(http.server.BaseHTTPRequestHandler):
             except OSError:
                 pass
         self._send(404, b'not found', 'text/plain')
+
+    def _su_kien_tram(self):
+        """B44: luồng SSE bàn ⇄ máy chủ cho trang (hình động B45). Cần vào được trang; giữ một luồng nên có giới hạn người nghe."""
+        if not mc.dang_nhap.duoc_vao(self.headers.get('Cookie', '')):
+            return self._send(401, b'', 'text/plain')
+        if not mc.su_kien_tram.nhan_cho():
+            return self._send(503, 'Đã đủ người nghe, thử lại sau.'.encode('utf-8'), 'text/plain; charset=utf-8', [('Retry-After', '30')])
+        try:
+            self.send_response(200)
+            self.send_header('Content-Type', 'text/event-stream; charset=utf-8')
+            self.send_header('Cache-Control', 'no-store')
+            self.send_header('X-Content-Type-Options', 'nosniff')
+            self.end_headers()
+
+            def viet(b):
+                self.wfile.write(b)
+                self.wfile.flush()
+            mc.su_kien_tram.phuc_vu(viet, mc.su_kien_tram.tu_dau(self.headers.get('Last-Event-ID')))
+        except OSError:
+            pass                                            # người nghe đóng trang
+        finally:
+            mc.su_kien_tram.tra_cho()
 
     def do_POST(self):
         ok = self.headers.get('Host', '') in ALLOWED_HOSTS and self.headers.get('X-DauNao') == '1' \

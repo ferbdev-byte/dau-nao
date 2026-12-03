@@ -133,6 +133,7 @@ def stats(cur):
                 elif t['state'] == mien.XONG:
                     emit('hub', '%s làm xong “%s”%s' % (ai, t['title'], (': ' + t['ket_qua'][:140]) if t['ket_qua'] else ''),
                          owner=n, task=t['id'], state=t['state'])
+                    mc.su_kien_tram.phat('tram-gui', n, 'tra-loi', 'Bàn trả kết quả một việc')   # không kèm kết quả
             on, was = sum(a['active'] for a in h['agents']), sum(a['active'] for a in o['agents'])
             if on != was:
                 emit('hub', '%s: %d Claude đang chạy' % (n, on), owner=n)
