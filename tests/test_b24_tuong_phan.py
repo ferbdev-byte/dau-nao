@@ -128,6 +128,40 @@ class B24TuongPhan(unittest.TestCase):
                 sai.append('--%s %s / --%s %s = %.2f:1, cần %.1f' % (a, tk[a], b, tk[b], ti_le(tk[a], tk[b]), can))
         self.assertEqual(sai, [])
 
+    def test_the_mo_cua_ban_do_dat_aa(self):
+        """Review B24-DNA PHẢI SỬA 4: thẻ nhóm mờ (li.mo, opacity) vẫn là liên kết đang dùng, chữ trên đó phải đạt 4,5:1.
+        Thẻ nền --dna-nen2 nằm trên khối .the nền --dna-the; mờ o thì chữ và nền thẻ trộn với nền khối."""
+        with open(DNA, encoding='utf-8') as f:
+            tk = token(f.read(), ':root')
+        with open(os.path.join(BAN_VIEC, 'man', 'ban-do.css'), encoding='utf-8') as f:
+            m = re.search(r'li\.mo \.bd-the\{opacity:([\d.]+)\}', f.read())
+        self.assertTrue(m, 'ban-do.css thiếu luật li.mo .bd-the{opacity:...}')
+        o = float(m.group(1))
+        tron = lambda a, b: '#' + ''.join('%02x' % round(o * int(a[i:i + 2], 16) + (1 - o) * int(b[i:i + 2], 16)) for i in (1, 3, 5))
+        nen = tron(tk['dna-nen2'], tk['dna-the'])
+        for c in ('dna-chu', 'dna-chu2'):
+            r = ti_le(tron(tk[c], tk['dna-the']), nen)
+            self.assertGreaterEqual(r, 4.5, 'thẻ mờ opacity %s: --%s trên thẻ còn %.2f:1' % (o, c, r))
+
+    def test_chu_chip_tat_va_ten_nhom_mo_dat_aa(self):
+        """Review delta D2: tên chip đang tắt của dải Đầu vào (nền --dna-the) và tên nhóm mờ vẽ trên canvas (nền nhãn: --dna-nen độ trong 0,85
+        trên khối --dna-the) phải đạt 4,5:1. Chữ trên canvas mờ a thì trộn với nền nhãn."""
+        with open(DNA, encoding='utf-8') as f:
+            tk = token(f.read(), ':root')
+        with open(os.path.join(BAN_VIEC, 'man', 'ban-do.css'), encoding='utf-8') as f:
+            m = re.search(r'\.bd-vao \.dna-chip\.tat\{color:var\(--([\w-]+)\)\}', f.read())
+        self.assertTrue(m, 'ban-do.css thiếu luật .bd-vao .dna-chip.tat{color:var(--dna-...)} (dna.css đặt --dna-mo, 4,35:1 trên --dna-the)')
+        r = ti_le(tk[m.group(1)], tk['dna-the'])
+        self.assertGreaterEqual(r, 4.5, 'chip tắt: --%s trên --dna-the còn %.2f:1' % (m.group(1), r))
+        with open(os.path.join(BAN_VIEC, 'man', 'ban-do.js'), encoding='utf-8') as f:
+            m = re.search(r'cx\.globalAlpha = \(1 - z\) \* \(mo \? ([\d.]+) : 1\);\s*cx\.fillStyle = dang \? g\.mau : M\.chu2;', f.read())
+        self.assertTrue(m, 'ban-do.js: không thấy chỗ vẽ tên nhóm mờ')
+        tron = lambda a, b, o: '#' + ''.join('%02x' % round(o * int(a[i:i + 2], 16) + (1 - o) * int(b[i:i + 2], 16)) for i in (1, 3, 5))
+        nen = tron(tk['dna-nen'], tk['dna-the'], 0.85)
+        o = float(m.group(1))
+        r = ti_le(tron(tk['dna-chu2'], nen, o), nen)
+        self.assertGreaterEqual(r, 4.5, 'tên nhóm mờ độ trong %s còn %.2f:1' % (o, r))
+
     def test_kieu_ban_viec_chi_doc_token_dna(self):
         """kieu.css và man/*.css: không token tự đặt mang màu, không mã màu #…, rgb(, hsl(; màu nào cũng là var(--dna-*) (B24-DNA).
         Bóng và lớp phủ đen rgba(0,0,0,…) được phép: không phải màu của DNA."""
