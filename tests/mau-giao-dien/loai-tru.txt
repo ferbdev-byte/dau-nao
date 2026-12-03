@@ -259,3 +259,5 @@ aside.ben nav	bộ chọn CSS trong mã (querySelector), không hiện ra	B24-1b
 =mọi trợ lý cùng đọc	chỉ trang điều hành: bản đồ công ty B38-1 (van-phong/src/js/ban-do.js, khối #ban-do của src/than.html), Bàn Việc không nạp; kê ở tests/mau-host/bang-ke-host.tsv	B24-4
 =Mở kho tài liệu	chỉ trang điều hành: bản đồ công ty B38-1 (van-phong/src/js/ban-do.js, khối #ban-do của src/than.html), Bàn Việc không nạp; kê ở tests/mau-host/bang-ke-host.tsv	B24-4
 =Về bản đồ	chỉ trang điều hành: bản đồ công ty B38-1 (van-phong/src/js/ban-do.js, khối #ban-do của src/than.html), Bàn Việc không nạp; kê ở tests/mau-host/bang-ke-host.tsv	B24-4
+re:^hang [\w-]+( [\w-]+)*$	tên lớp CSS ghép trong chuỗi JS (BV.el), không hiện ra	B24-5
+px) translate(	giá trị CSS transform, không hiện ra	B24-5
