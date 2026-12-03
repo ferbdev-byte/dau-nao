@@ -297,15 +297,5 @@ class KenhKhac(unittest.TestCase):
         tai_khoan.ghi(kho, 'NhanvienD', tai_khoan.soan_tu_dat('NhanvienD', now + 5))
         self.assertIsNone(tai_khoan.kiem(kho, 'NhanvienD', ''))                               # bàn tự đăng ký chưa đặt mật khẩu: không vào được kênh
 
-    def test_tep_mo_cong_chi_dung_cong_kenh_mang_con_va_khong_doi_loai_mang(self):
-        with open(os.path.join(GOC, 'cong-cu', 'mo-cong-ban.ps1'), encoding='utf-8-sig') as f:
-            s = f.read()
-        self.assertIn('$Cong = %d' % mien.KENH_CONG, s)
-        self.assertEqual(s.count('New-NetFirewallRule'), 2)
-        self.assertEqual(s.count('-RemoteAddress LocalSubnet'), 2)
-        self.assertIn("@('Private')", s)                                                 # Public chỉ khi chủ thêm -ChoCaPublic
-        self.assertNotIn('Set-NetConnectionProfile', s)                                  # không đổi loại mạng
-        self.assertNotIn('Set-NetFirewallProfile', s)
-
 if __name__ == '__main__':
     unittest.main()

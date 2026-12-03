@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
 """Kênh bàn qua mạng nội bộ (B44): thay Syncthing chở hộp thư, Chung\\Claude và Tai-lieu-nhan giữa máy chủ và Bàn Việc.
 
-- Cổng riêng (mặc định 8766, không bao giờ là cổng điều hành), HTTPS với chứng chỉ tự ký máy chủ tạo lần đầu; Bàn Việc ghim mã băm.
-- Tắt mặc định: chỉ chạy khi người điều hành đặt "kenh_ban": "1" trong cau-hinh.json (và mở tường lửa bằng cong-cu/mo-cong-ban.ps1).
+- Cổng riêng (mặc định 8770, không bao giờ là cổng điều hành), HTTPS với chứng chỉ tự ký máy chủ tạo lần đầu; Bàn Việc ghim mã băm.
+- Tắt mặc định: chỉ chạy khi người điều hành đặt "kenh_ban": "1" trong cau-hinh.json (và tự mở tường lửa cho cổng này).
 - Chỉ địa chỉ nội bộ (mien.ip_noi_bo), kiểm trước khi bắt tay TLS; giới hạn tần suất mỗi địa chỉ; vào sai nhiều thì chặn một lúc.
 - Bàn vào bằng mật khẩu Bàn Việc (tai_khoan.kiem) hay thẻ máy đã cấp; được một phiên ngắn (mien.KENH_PHIEN).
 - Chỉ chở tin JSON và tệp hệ thống theo bảng bên được ghi (mien.kenh_duong): bàn không gửi được file người dùng, không ghi ra ngoài hộp thư.
