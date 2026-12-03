@@ -311,7 +311,7 @@ class B24BanDo(unittest.TestCase):
 # ---------------- B24-DNA lượt 2 (T215): bỏ thanh bên, bản đồ của bàn là màn chính ----------------
 # Mục của thanh bên cũ và màn của nó (than.html trước lượt 2): bàn văn phòng, bàn kế toán, An Giang. Mọi mục phải có đường tới qua thẻ nhóm
 # trên bản đồ, menu Mọi màn hay bảng lệnh Ctrl K (ô tìm), theo đúng quyền như cũ.
-CU_CHUNG = {'Hôm nay': 'hom-nay', 'Hồ sơ': 'ho-so', 'Để file ở đâu': 'de-file', 'Tài liệu đã duyệt': 'kho', 'Gửi file lên máy chủ': 'gui',
+CU_CHUNG = {'Hôm nay': 'hom-nay', 'Giấy tờ của tôi': 'ho-so', 'Để file ở đâu': 'de-file', 'Tài liệu đã duyệt': 'kho', 'Gửi file lên máy chủ': 'gui',
             'File đã xoá': 'xoa', 'Máy này': 'may-nay', 'Trợ lý': 'tro-ly', 'Trợ giúp': 'gap-chuyen', 'Sơ đồ văn phòng': 'van-phong'}
 CU_VAN_PHONG = dict(CU_CHUNG, **{'Việc được giao': 'viec-giao'})
 CU_KE_TOAN = dict(CU_CHUNG, **{'Sổ sách': 'so-sach', 'Việc của bàn': 'so-sach'})
@@ -735,12 +735,12 @@ class B24BanDoLuot3(unittest.TestCase):
           .map(function(a){return a.firstChild.textContent.trim()})""")
         for c in ('Để file ở đâu', 'File đã xoá', 'Máy này', 'Trợ giúp', 'Sơ đồ văn phòng', 'Tài liệu đã duyệt', 'Đăng xuất'):
             kiem(c in thay, 'menu tài khoản thiếu %s: %r' % (c, thay))
-        for c in ('Hôm nay', 'Hồ sơ', 'Việc được giao', 'Trợ lý'):
+        for c in ('Hôm nay', 'Giấy tờ của tôi', 'Việc được giao', 'Trợ lý'):
             kiem(c not in thay, 'menu tài khoản lặp màn chính %s: %r' % (c, thay))
         kiem(t.tinh("!!document.activeElement.closest('[data-o=\"bang-nguoi\"]') && document.activeElement.getClientRects().length>0"), 'mở menu mà tiêu điểm không vào mục thấy được')
         t.phim('Escape')
         o = t.tinh(DUONG)
-        for ten, man in (('File đã xoá', 'xoa'), ('Máy này', 'may-nay'), ('Trợ giúp', 'gap-chuyen'), ('Để file ở đâu', 'de-file'), ('Sơ đồ văn phòng', 'van-phong'), ('Hồ sơ', 'ho-so')):
+        for ten, man in (('File đã xoá', 'xoa'), ('Máy này', 'may-nay'), ('Trợ giúp', 'gap-chuyen'), ('Để file ở đâu', 'de-file'), ('Sơ đồ văn phòng', 'van-phong'), ('Giấy tờ của tôi', 'ho-so')):
             kiem(man in o.get(ten, []), 'Ctrl K thiếu %s: %r' % (ten, o))
         self.assertEqual(t.loi, [], 'lỗi JavaScript')
 
