@@ -1860,6 +1860,10 @@ Gõ tên khách, số hợp đồng hoặc địa chỉ vào mục Tài liệu �
 Tài liệu công ty đã chuyển hết từ Drive lên máy chủ. Bàn Việc thôi lấy từ Drive; tìm tài liệu trên máy chủ ở mục Tài liệu đã duyệt.
 Bàn Việc không trả lời
 Máy chủ: không rõ
+Hiệu ứng chuyển động
+Đang bật. Thấy rối mắt hay máy chậm thì bấm để tắt.
+Đang tắt: trang đứng yên, chỉ đổi màu. Bấm để bật lại.
+Thử gõ ít chữ hơn: chỉ tên khách, số hợp đồng, hay chữ tắt HD, BG, PC.
 Điểm tốt phải giữ
 trước
 hội ý

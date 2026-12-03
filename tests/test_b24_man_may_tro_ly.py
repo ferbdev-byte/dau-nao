@@ -555,7 +555,8 @@ def test_W_024_W_029_W_035_nguoi_dung(t):
         kiem(t.tinh("document.querySelector('%s').getAttribute('aria-expanded')" % n) == 'true' and hien(t, '[data-o="bang-nguoi"]'), 'bấm tên mở bảng')
         muc = t.tinh("""[].map.call(document.querySelectorAll('[data-o="bang-nguoi"] .muc'),function(m){var b=m.querySelector('button,a');
           return [b?b.textContent.replace(/\\s+/g,' ').trim():'',(m.querySelector('small')||{}).textContent||'']})""")
-        kiem([m[0] for m in muc[:3]] == ['Máy này', 'Đăng xuất', 'Thoát Bàn Việc'] and all(m[1] for m in muc), 'FR-025: ba mục kèm dòng giải thích: %r' % muc)
+        # B24-UX4: thêm mục Hiệu ứng chuyển động (bật / tắt, nhớ trên máy); Thoát vẫn đứng cuối
+        kiem([m[0] for m in muc] == ['Máy này', 'Hiệu ứng chuyển động', 'Đăng xuất', 'Thoát Bàn Việc'] and all(m[1] for m in muc), 'FR-025: các mục kèm dòng giải thích: %r' % muc)
         kiem(thay(t, '[data-o="bang-nguoi"] .muc button'), 'mục trong bảng bấm được')
         t.phim('Escape')
         kiem(t.tinh("document.querySelector('%s').getAttribute('aria-expanded')" % n) == 'false' and t.tinh("document.activeElement===document.querySelector('%s')" % n), 'Esc đóng bảng tên, tiêu điểm về nút')

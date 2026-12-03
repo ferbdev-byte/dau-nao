@@ -304,14 +304,16 @@
   /* nhịp hỏi lại (mili giây): kho là /api/tra của Tìm trong kho, khoHet là lúc thôi chờ, tra là /api/tra khi lấy bản đã duyệt */
   BV.ui = { s: null, lanVe: 0, chuKy: 5000, tai: tai, ve: ve, mo: function (ten) { mo(ten, false); }, dang: function () { return manDang; }, moc: BV.moc || [], nhip: { kho: 2000, khoHet: 180000, tra: 2500 } };
 
-  /* ---------- giảm chuyển động: theo hệ điều hành, đổi giữa chừng cũng theo ---------- */
+  /* ---------- giảm chuyển động: người dùng đã chọn ở menu tài khoản (man/_dong.js, nhớ trên máy này) thì theo đó, chưa chọn thì theo hệ điều hành ---------- */
   var giam = window.matchMedia ? matchMedia('(prefers-reduced-motion: reduce)') : null;
-  function datGiam() {
-    var g = !!(giam && giam.matches);
+  function datGiam(chon) {
+    if (typeof chon !== 'string') { try { chon = localStorage.getItem('bv-hieu-ung'); } catch (e) { chon = null; } }
+    var g = chon === 'tat' || chon !== 'bat' && !!(giam && giam.matches);
     if (g) goc.dataset.giam = ''; else delete goc.dataset.giam;
     if (BV.canh && BV.canh.datGiam) BV.canh.datGiam(g);
   }
-  if (giam && giam.addEventListener) giam.addEventListener('change', datGiam);
+  if (giam && giam.addEventListener) giam.addEventListener('change', function () { datGiam(); });
+  BV.datGiam = datGiam;
   datGiam();
 
   /* các màn (man/*.js) nạp sau tệp này: mở màn và hỏi Bàn Việc khi mọi mã đã nạp */

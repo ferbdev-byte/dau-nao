@@ -26,6 +26,29 @@
     return ds.concat(c.split(' ').filter(Boolean).map(function (w) { return [w]; }));
   }
 
+  /* chữ khớp tô sáng (B24-UX4): tìm trên chữ bỏ dấu, tô đúng chỗ đó trong tên gốc; chữ đọc ra (textContent) vẫn là tên y nguyên.
+     Từ một chữ cái chỉ tô ở đầu một chữ, kẻo tô cả tên. */
+  function to(ten, tu) {
+    var s = String(ten), n = '', vt = [], on = [], i, j;
+    for (i = 0; i < s.length; i++) {
+      var c = kd(s[i]).replace(/[-_.\s]/g, ' ');
+      for (j = 0; j < c.length; j++) { n += c[j]; vt.push(i); }
+    }
+    tu.forEach(function (g) {
+      g.forEach(function (w) {
+        w = w.trim();
+        for (var k = w ? n.indexOf(w) : -1; k >= 0; k = n.indexOf(w, k + 1)) {
+          if (w.length > 1 || !k || n[k - 1] === ' ') for (var q = k; q < k + w.length; q++) on[vt[q]] = 1;
+        }
+      });
+    });
+    var b = el('b'), cur = '', m = false;
+    var day = function () { if (cur) b.appendChild(m ? el('mark', null, cur) : document.createTextNode(cur)); cur = ''; };
+    for (i = 0; i < s.length; i++) { if (!!on[i] !== m) { day(); m = !!on[i]; } cur += s[i]; }
+    day();
+    return b;
+  }
+
   function dong() {
     ds.hidden = true;
     o.setAttribute('aria-expanded', 'false');
@@ -98,7 +121,7 @@
     }
     var x = BV.hs.H(), hs = BV.hs, kq = [];
     var khop = function (s) { var k = chuan(s); return tu.every(function (g) { return g.some(function (w) { return k.indexOf(w) >= 0; }); }); };
-    var b = function (chu) { return el('b', null, chu); };
+    var b = function (chu) { return to(chu, tu); };
     /* thứ tự: hồ sơ, bản đã duyệt trong hồ sơ, file chưa vào hồ sơ, kệ đã duyệt, file trong hồ sơ; mỗi loại có mặt trước khi cắt ở 7 */
     x.ho.forEach(function (h) {
       if (khop(h.ma + ' ' + h.ten)) { var c = el('span'); c.appendChild(b(h.ma)); c.appendChild(document.createTextNode(' ' + h.ten)); kq.push([0, c, 'Hồ sơ', null, { ho: h.ma }]); }
@@ -117,7 +140,13 @@
       });
     });
     kq.sort(function (a, c) { return a[0] - c[0]; }).slice(0, 7).forEach(function (r) { them(r[1], r[2], r[3], r[4]); });
-    if (!kq.length) { var p = el('li', 'phu', 'Không thấy trong hồ sơ, file của bạn và kệ đã duyệt.'); p.setAttribute('role', 'presentation'); ds.appendChild(p); }
+    if (!kq.length) {
+      var p = el('li', 'phu', 'Không thấy trong hồ sơ, file của bạn và kệ đã duyệt.'), gy = el('li', ['phu', 'goi-y'], 'Thử gõ ít chữ hơn: chỉ tên khách, số hợp đồng, hay chữ tắt HD, BG, PC.');
+      p.setAttribute('role', 'presentation');
+      gy.setAttribute('role', 'presentation');
+      ds.appendChild(p);
+      ds.appendChild(gy);
+    }
     hanhDong().filter(function (h) { return khop(h.ten); }).forEach(function (h) { them(el('b', null, h.ten), h.phu, null, h.v); });
     moiMan().filter(function (m) { return khop(m.ten); }).slice(0, 3).forEach(function (m) { them(el('b', null, m.ten), 'Đi tới', null, { man: m.man }); });
     them(el('b', null, 'Tìm “' + q + '” trong kho công ty'), 'Máy chủ tìm trong những tài liệu bàn của bạn được xem', null, {});
