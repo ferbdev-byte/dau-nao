@@ -62,5 +62,10 @@ HM.dangKy({
 | A (8c6114f0) | `giao-viec`, `can-de-y` (chuông trên thanh trên mở màn này), `tai-lieu` (kèm sổ lấy), `ai-tai-lieu` |
 | B (b171982b) | `tong-quan`, `bao-cao`, `an-giang`, `ke-toan` |
 | C (da68a377) | `phong-ban` (tham số: mã phòng), `ban-lam-viec` (tham số: tên bàn), `quan-ly`, `dinh-ky`, `nhat-ky` |
+| D (B38-3D) | `may-chu` (ô Máy chủ của dải Đầu vào: Claude, sao lưu và Drive, tín hiệu sống, mã máy chủ, đồng bộ, kho, thông báo), `mo-phong` |
+
+## Bản mô phỏng
+
+Mở `/host-moi?mo-phong=1` (hay `/#mo-phong` khi app này thành trang chính). `man/mo-phong.js` đặt `HM.moPhong`; khi bật, `api.js` lấy trạng thái từ `HM.moPhong.trang()` theo khuôn `/api/state`, còn `api.lam` trả lời bằng `HM.moPhong.lam()`. Không lệnh nào tới máy chủ, dải "Bản mô phỏng" luôn hiện dưới thanh trên. Cổng gọi máy chủ nào thêm vào `api.js` sau này cũng phải chặn khi `HM.moPhong.bat`.
 
 Bản đồ mở các màn này theo đúng mã trên. Ví dụ: bấm một bàn thì mở `#/man/ban-lam-viec/<tên bàn>`, bấm một phòng thì mở `#/man/phong-ban/<mã>`.
