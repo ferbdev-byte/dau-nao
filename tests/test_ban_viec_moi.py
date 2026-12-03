@@ -170,6 +170,12 @@ DO = r"""(function(goc){var hien=function(e){return e.offsetParent&&getComputedS
 return JSON.stringify({chu:g.innerText,nho:[].filter.call(g.querySelectorAll('*'),function(e){return hien(e)&&!e.closest('.dna-nhan,.m-chinh-nhan,svg,[hidden]')&&
   [].some.call(e.childNodes,function(n){return n.nodeType===3&&n.textContent.trim()})&&parseFloat(getComputedStyle(e).fontSize)<16}).map(function(e){return e.tagName+'.'+e.className+':'+e.textContent.trim().slice(0,24)}),
  thap:[].filter.call(g.querySelectorAll('button,a,input:not([type=file]),select,textarea,summary'),function(e){return hien(e)&&!e.closest('[hidden]')&&e.offsetHeight<44}).map(function(e){return e.tagName+'.'+e.className+':'+(e.textContent||e.placeholder||'').trim().slice(0,24)})})})"""
+# B50: Bàn Việc trên máy giả lập ngay trong trình duyệt cho cổng /api/up-drive: ghi lại lời gọi vào window.__up, trả window.__upTra
+# (mặc định: đã chép, tên thêm "(2)", Drive đang đẩy). Chỉ có trong bài kiểm; trang thật không có chế độ giả lập.
+UP_GIA = ("window.__up=[];window.XMLHttpRequest=function(){var x=this,h={};x.upload={};x.open=function(m,u){x.u=m+' '+u};x.setRequestHeader=function(k,v){h[k]=v};"
+          "x.send=function(f){window.__up.push([x.u,decodeURIComponent(h['X-Ten']),h['X-Tram'],f.size]);setTimeout(function(){"
+          "x.upload.onprogress({lengthComputable:true,loaded:1,total:2});var r=window.__upTra||{ok:true,ten:decodeURIComponent(h['X-Ten']).replace('.',' (2).'),tt:'dang'};"
+          "x.status=r.ma||200;x.responseText=JSON.stringify(r);x.onload()},30)}}")
 KY_NANG = {'dang': [{'ma': 'soan-bao-gia', 'ten': 'Soạn báo giá', 'mo_ta': 'Lập báo giá theo mẫu.', 'nguon': 'cong-ty', 'bat': True},
                     {'ma': 'doi-chieu', 'ten': 'Đối chiếu phiếu cân', 'mo_ta': '', 'nguon': 'vai', 'bat': True},
                     {'ma': 'nhac-no', 'ten': 'Viết thư nhắc nợ <b>', 'mo_ta': '', 'nguon': 'toi', 'bat': True}],
@@ -240,9 +246,26 @@ class BanViecMoiTrinhDuyet(unittest.TestCase):
         self.assertEqual(kq['cd'], 'chay', kq)                                      # chuyển động mặc định bật
         self.assertLessEqual(max(kq['nutChinh'] or [0]), 1, kq)                     # mỗi khối nhiều nhất một nút chính
         chu = self.do('#bv', 'trang chính')
-        for x in ('Hệ thống chỉ lấy file bạn tự bỏ vào đây.', 'Cách đặt tên file', 'Mở Drive của tôi'):
+        for x in ('File đi thẳng vào Drive của bạn. Hệ thống không tự lấy file.', 'Chọn file', 'Cách đặt tên file', 'Mở Drive của tôi'):
             self.assertIn(x, chu)
         self.assertTrue(T("!!document.querySelector('.m-chinh [data-lam=mo-drive]')"))  # việc 1: bỏ file, một lần bấm, nút nằm ngay trang chính
+
+        # --- B50: bỏ file vào Drive ngay trong trang. Kéo thả: gọi đúng một cổng, thân là file; máy trả "dang" thì vạch chạy và chốt sáng ra vòng Drive ---
+        T(UP_GIA)
+        T("var d=new DataTransfer();d.items.add(new File(['x'],'PC_0457.pdf'));document.getElementById('bd').dispatchEvent(new DragEvent('drop',{bubbles:true,cancelable:true,dataTransfer:d}))")
+        self.cho("document.getElementById('c-up').textContent==='Đang đưa lên Drive: PC_0457 (2).pdf'&&document.querySelector('#c-up .m-chinh-tt.cho')")
+        self.assertEqual(json.loads(T("JSON.stringify(window.__up)")), [['POST /api/up-drive', 'PC_0457.pdf', '1', 1]])
+        self.assertTrue(T("document.querySelector('#bd-sao .bd-nut[data-i=\"0\"]').classList.contains('dong')"))
+        self.dat({'up_drive': [{'ten': 'PC_0457 (2).pdf', 'tt': 'xong'}]})          # Bàn Việc trên máy kể Drive đã đẩy xong: vòng sáng xanh có dấu ✓
+        self.cho("document.getElementById('c-up').textContent==='✓ Đã lên Drive: PC_0457 (2).pdf'&&document.querySelector('#bd-sao .bd-nut.xong[data-i=\"0\"]')")
+        self.assertEqual(T("document.querySelector('#bd-sao .bd-nut[data-i=\"0\"] .bd-so-nut').textContent"), '✓')
+        self.do('#bv', 'đã lên Drive')
+        # bấm Chọn file đi cùng đường; máy chưa có cổng (mã 404) thì báo lỗi thật và chỉ lối Mở Drive, không bao giờ báo đã xong
+        T("window.__upTra={ma:404,ok:true,tt:'xong'};var d=new DataTransfer();d.items.add(new File(['xy'],'BG.txt'));var o=document.getElementById('c-up-o');o.files=d.files;o.dispatchEvent(new Event('change',{bubbles:true}))")
+        self.cho("document.querySelector('#c-up .bv-loi')")
+        self.assertIn('BG.txt: Chưa đưa được file vào Drive. Bấm "Mở Drive của tôi"', T("document.getElementById('c-up').textContent"))
+        self.assertFalse(T("!!document.querySelector('#bd-sao .bd-nut.xong,#bd-sao .bd-nut.dong[data-i=\"0\"]')"))
+        self.assertEqual(T("window.__up.length"), 2)
 
         # --- việc 2: tìm hợp đồng. Gõ rồi bấm Tìm (một lần bấm): thẻ trả lời trượt vào ---
         T("var o=document.getElementById('c-tim-o');o.value='hop dong';o.form.requestSubmit()")

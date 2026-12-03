@@ -11,7 +11,7 @@
 .m-cai .bd-sao-o{height:max(400px,calc(100vh - 64px - 190px))}
 .m-cai .m-chinh-nhan{cursor:default}
 .m-cai .bd-nut{transition:filter .6s}
-.m-cai .bd-nut.xong .bd-vong{fill:color-mix(in srgb,var(--dna-ok) 16%,var(--dna-nen));filter:drop-shadow(0 0 12px var(--dna-ok))}
+.m-chinh .bd-nut.xong .bd-vong{fill:color-mix(in srgb,var(--dna-ok) 16%,var(--dna-nen));filter:drop-shadow(0 0 12px var(--dna-ok))}
 .m-khoa h1{font-size:24px;font-weight:650;outline:none}
 .m-khoa form{display:flex;flex-direction:column;gap:10px}
 .m-khoa-mk{display:flex;gap:8px}

@@ -42,6 +42,13 @@
 .m-chinh .bd-pb .dna-nut{align-self:flex-start}
 .m-chinh-f{display:flex;gap:10px}
 .m-chinh-f .bv-o{flex:1;min-width:0}
+/* B50: bỏ file vào Drive ngay trong thẻ: dòng trạng thái và thanh tiến trình nhỏ (đang gửi: phần đã gửi thật; Drive đang đẩy: vạch chạy qua lại) */
+.m-chinh-up{display:flex;flex-direction:column;gap:8px;overflow-wrap:anywhere}
+.m-chinh-up:empty{display:none}
+.m-chinh-tt{height:6px;border-radius:3px;background:var(--dna-vien2);overflow:hidden}
+.m-chinh-tt>i{display:block;width:0;height:100%;border-radius:3px;background:var(--mau);transition:width .2s linear}
+.m-chinh-tt.cho>i{width:40%;animation:m-chinh-qua 1.2s ease-in-out infinite alternate}
+@keyframes m-chinh-qua{from{transform:translateX(-100%)}to{transform:translateX(250%)}}
 /* cần bạn làm: mỗi việc một thẻ viền trái, một câu một nút; việc mới trượt vào */
 .m-chinh-can>section{flex:0 0 100%;min-width:0;display:flex;flex-direction:column;gap:8px}
 .m-chinh-can .dna-nhan{padding-left:4px;color:var(--dna-chu)}
