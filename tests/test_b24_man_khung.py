@@ -135,7 +135,7 @@ def test_W_019_W_023_khung_va_tieu_de(t):
 
 
 def test_W_026_W_027_thanh_ben_hom_nay_ho_so(t):
-    for den, nhan in (('hom-nay', 'Hôm nay'), ('ho-so', 'Hồ sơ')):
+    for den, nhan in (('hom-nay', 'Hôm nay'), ('ho-so', 'Giấy tờ của tôi')):
         a = t.tinh("(function(a){return a?[a.getAttribute('href'),a.textContent.trim()]:null})(document.querySelector('[data-o=\"moi-man\"] a[data-den=\"%s\"]'))" % den)
         kiem(a and a[0] == '#man=' + den and nhan in a[1], 'menu Mọi màn thiếu mục %s: %r' % (nhan, a))
     t.tinh("document.querySelector('[data-o=\"moi-man\"] a[data-den=\"hom-nay\"]').click()")
@@ -425,7 +425,7 @@ def test_W_194_W_198_thanh_ben_ban_ke_toan(t):
     """Bộ đủ màn: bàn kế toán, An Giang được phép."""
     man_gia(t)
     m = ' | '.join(_muc(t))
-    for c in ('Hôm nay', 'Hồ sơ', 'Sổ sách', 'Việc của bàn', 'An Giang', 'Máy này'):
+    for c in ('Hôm nay', 'Giấy tờ của tôi', 'Sổ sách', 'Việc của bàn', 'An Giang', 'Máy này'):
         kiem(c in m, 'bàn kế toán thiếu mục %s: %s' % (c, m))
     kiem('Việc được giao' not in m, 'bàn kế toán vẫn có Việc được giao: %s' % m)
     kiem(re.search(r'Máy này\s*!', m), 'W-198: máy chưa nối máy chủ mà Máy này không có dấu "!": %s' % m)

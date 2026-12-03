@@ -101,7 +101,7 @@
   var ct = $('ct-panel');
   ct.querySelector('nav').setAttribute('aria-label', 'Đường dẫn');
   ct.querySelector('nav>a').textContent = 'Hôm nay';
-  ct.querySelector('nav>button').textContent = 'Hồ sơ';
+  ct.querySelector('nav>button').textContent = 'Giấy tờ của tôi';
   ct.querySelector('[data-lam="hoi-ho"]').textContent = 'Hồ sơ này đang vướng ở đâu?';
   ct.querySelector('aside>h2').textContent = 'Tất cả trong hồ sơ';
   ct.querySelector('.doi h2').textContent = 'Dòng đời hồ sơ';
