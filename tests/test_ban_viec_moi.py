@@ -273,14 +273,25 @@ class BanViecMoiTrinhDuyet(unittest.TestCase):
         self.dat({'up_drive': [{'ma': 'm2', 'tt': 'loi', 'cau': 'Google Drive trên máy đang tắt.'}, {'ma': 'm3', 'tt': 'xong'}]})
         self.assertEqual(T(up), 'a (2).txt: Google Drive trên máy đang tắt.')
         self.assertFalse(T("!!document.querySelector('#bd-sao .bd-nut.xong')"))
+        # đang gửi một file thì lượt chọn tiếp bị từ chối (không ghi lẫn hai lượt): chỉ một lời gọi tới máy
+        T(tha % json.dumps(['c.txt']) + ';' + tha % json.dumps(['d.txt']))
+        self.cho(up + "==='Đang đưa lên Drive: c (2).txt'")
+        self.assertEqual(T("window.__up.length"), 4)
+        # máy nhận mà không cấp mã lượt: không có gì để khớp, trang nói chưa rõ; dòng up_drive thiếu mã không làm lượt nào thành "đã lên"
+        T("window.__upTra={ok:true,ten:'e.txt',tt:'dang'};" + tha % json.dumps(['e.txt']))
+        self.cho("document.querySelector('#c-up .bv-loi')")
+        self.assertEqual(T(up), 'e.txt: Chưa rõ file đã lên Drive chưa. Bấm "Mở Drive của tôi" để xem.')
+        self.dat({'up_drive': [{'ten': 'e.txt', 'tt': 'xong'}, {'ma': None, 'tt': 'xong'}]})
+        self.assertFalse(T("!!document.querySelector('#bd-sao .bd-nut.xong')"))
         # bấm Chọn file đi cùng đường; máy chưa có cổng (mã 404) thì báo lỗi thật và chỉ lối Mở Drive, không bao giờ báo đã xong
         T("window.__upTra={http:404,ok:true,tt:'xong'};var d=new DataTransfer();d.items.add(new File(['xy'],'BG.txt'));var o=document.getElementById('c-up-o');o.files=d.files;o.dispatchEvent(new Event('change',{bubbles:true}))")
         self.cho("document.querySelector('#c-up .bv-loi')")
         self.assertIn('BG.txt: Chưa đưa được file vào Drive. Bấm "Mở Drive của tôi"', T(up))
         self.assertFalse(T("!!document.querySelector('#bd-sao .bd-nut.xong,#bd-sao .bd-nut.dong[data-i=\"0\"]')"))
-        self.assertEqual(T("window.__up.length"), 4)
+        self.assertEqual(T("window.__up.length"), 6)
         # thả file lệch ra ngoài bản đồ: vỏ chặn, trình duyệt không mở file thay cho trang
-        self.assertTrue(T("var e=new DragEvent('drop',{bubbles:true,cancelable:true,dataTransfer:new DataTransfer()});document.getElementById('bv-hoi').dispatchEvent(e);e.defaultPrevented"))
+        self.assertTrue(T("var d=new DataTransfer();d.items.add(new File(['x'],'f.txt'));var e=new DragEvent('drop',{bubbles:true,cancelable:true,dataTransfer:d});document.getElementById('bv-hoi').dispatchEvent(e);e.defaultPrevented"))
+        self.assertFalse(T("var e=new DragEvent('drop',{bubbles:true,cancelable:true,dataTransfer:new DataTransfer()});document.getElementById('bv-hoi').dispatchEvent(e);e.defaultPrevented"))   # kéo chữ thì để yên
 
         # --- việc 2: tìm hợp đồng. Gõ rồi bấm Tìm (một lần bấm): thẻ trả lời trượt vào ---
         T("var o=document.getElementById('c-tim-o');o.value='hop dong';o.form.requestSubmit()")
