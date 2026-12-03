@@ -458,14 +458,19 @@ def test_W_328_W_330_chu_trang_may_chu_va_chuong(t):
     noi = t.tinh("document.body.innerText")
     for c in ('Trung tâm điều hành', 'AI-Agent', 'Hệ thống ổn định', 'Có việc cần để ý'):
         kiem(c not in noi, 'chữ của trang máy chủ trên Bàn Việc: %s' % c)
-    t.tinh("(function(){var s=JSON.parse(JSON.stringify(BV.ui.s));s.tram.ho_so=Object.assign({},s.tram.ho_so,{nhac:[]});BV.ui.ve(s)})()")
-    kiem(not hien(t, '[data-o="chuong"] [data-o="so-nhac"]'), 'W-330: không lời nhắc mà chuông có chấm số')
-    t.tinh("document.querySelector('[data-o=\"chuong\"]').click()")
-    cho(t)
-    kiem('Không có việc nào cần xử lý.' in (chu(t, 'bang-chuong') or ''), 'W-330: bấm chuông khi không có lời nhắc: %r' % chu(t, 'bang-chuong'))
-    t.phim('Escape')
-    t.tinh("(function(){var s=JSON.parse(JSON.stringify(BV.ui.s));s.tram.ho_so=Object.assign({},s.tram.ho_so,{nhac:[{loai:'ten',ten:'a.pdf'},{loai:'cho',ten:'b.pdf'}]});BV.ui.ve(s)})()")
-    kiem(hien(t, '[data-o="chuong"] [data-o="so-nhac"]') and chu(t, 'so-nhac') == '2', 'có 2 lời nhắc mà chuông không hiện số 2')
+    # giữ lời hỏi /api/state (5 giây) suốt ca: lời hỏi rơi vào giữa hai lệnh là đè màn vừa vẽ bằng BV.ui.ve (như giu() ở test_b24_man_vao_may.py)
+    t.tinh("window.__fg328=window.fetch;window.fetch=function(u,o){return String(u).split('?')[0]==='/api/state'?new Promise(function(){}):window.__fg328(u,o)};0")
+    try:
+        t.tinh("(function(){var s=JSON.parse(JSON.stringify(BV.ui.s));s.tram.ho_so=Object.assign({},s.tram.ho_so,{nhac:[]});BV.ui.ve(s)})()")
+        kiem(not hien(t, '[data-o="chuong"] [data-o="so-nhac"]'), 'W-330: không lời nhắc mà chuông có chấm số')
+        t.tinh("document.querySelector('[data-o=\"chuong\"]').click()")
+        cho(t)
+        kiem('Không có việc nào cần xử lý.' in (chu(t, 'bang-chuong') or ''), 'W-330: bấm chuông khi không có lời nhắc: %r' % chu(t, 'bang-chuong'))
+        t.phim('Escape')
+        t.tinh("(function(){var s=JSON.parse(JSON.stringify(BV.ui.s));s.tram.ho_so=Object.assign({},s.tram.ho_so,{nhac:[{loai:'ten',ten:'a.pdf'},{loai:'cho',ten:'b.pdf'}]});BV.ui.ve(s)})()")
+        kiem(hien(t, '[data-o="chuong"] [data-o="so-nhac"]') and chu(t, 'so-nhac') == '2', 'có 2 lời nhắc mà chuông không hiện số 2')
+    finally:
+        t.tinh("if(window.__fg328){window.fetch=window.__fg328;delete window.__fg328}0")
     tai(t)
 
 
