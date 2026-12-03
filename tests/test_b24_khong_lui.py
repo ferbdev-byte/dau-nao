@@ -952,9 +952,10 @@ class B24DuongVeCu(unittest.TestCase):
         self.assertEqual(ve.loai(), ['chon'])
 
     def test_duong_ve_hop_04_xin_noi(self):
+        """B43: cửa sổ nối máy (M30) và cửa sổ chờ đồng bộ gỡ cùng Syncthing; cai_dat không còn đường nào tới chúng."""
         con_co()
-        import test_b24_hop as th
-        th.test_H_026_H_027_H_028_H_029_H_097_H_101_noi_may()
+        import khoi_dong
+        self.assertEqual([t for t in ('xin_noi', 'cho_dong_bo', 'thu_muc_syncthing') if hasattr(khoi_dong, t)], [])
 
     def test_duong_ve_hop_05_chon_thu_muc(self):
         """Hộp chọn thư mục của Windows giữ (loại b); Tk hỏng thì báo bằng hộp tự vẽ rồi trả rỗng, không hỏi ở dòng lệnh."""

@@ -351,7 +351,6 @@ class PhatHanhTuDong(unittest.TestCase):
         goc = tempfile.mkdtemp(dir=TMP)
         self.kho, ph.REPO = os.path.join(goc, 'Kho'), os.path.join(goc, 'repo')
         os.makedirs(os.path.join(ph.REPO, 'app'))                              # không tạo app\build: phat() tự tạo (N5)
-        viet(os.path.join(ph.REPO, 'app', 'may-chu.txt'), 'AAAAAAA-BBBBBBB-CCCCCCC-DDDDDDD-EEEEEEE-FFFFFFF-GGGGGGG-HHHHHHH')
         self.d = os.path.join(self.kho, 'Chung', 'Claude', 'tram')
         os.makedirs(self.d)
         viet(os.path.join(self.d, 'Tram.exe'), 'exe bản 63 cũ')
@@ -418,12 +417,6 @@ class PhatHanhTuDong(unittest.TestCase):
         self.ph.phat = lambda *a: self.goi.append('phat')
         self.assertEqual(self.chay(), 11)
         self.assertEqual(self.goi, [])                                         # không bỏ bước thử: dừng, không dựng, không phát hành
-
-    def test_thieu_may_chu_va_goi_cu_thi_12(self):
-        os.remove(os.path.join(self.ph.REPO, 'app', 'may-chu.txt'))
-        self.assertEqual(self.chay(), 12)
-        self.assertEqual(self.goi, [])
-        self.con_nguyen()
 
     def test_dung_hong_thi_13(self):
         self.ph.dung = lambda: self.goi.append('dung') and None

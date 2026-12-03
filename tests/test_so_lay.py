@@ -62,7 +62,7 @@ class SoLayMayChu(unittest.TestCase):
 
     def test_duyet_tren_trang_ghi_so_duoc_duyet(self):
         tl = mc.tai_lieu
-        cu = (tl.tai_lieu.lay, tl.tai_lieu.giao, tl.tai_lieu.tra_loi, mc.dong_bo.st_day, dict(tl.TL_CHO))
+        cu = (tl.tai_lieu.lay, tl.tai_lieu.giao, tl.tai_lieu.tra_loi, None, dict(tl.TL_CHO))
         p = os.path.join(KHO, 'Chung', 'Ke-toan', 'Bao cao B35.docx')
         with open(p, 'w') as f:
             f.write('x')
@@ -71,11 +71,10 @@ class SoLayMayChu(unittest.TestCase):
                                              'thu_muc': 'Chung', 'ngay': '', 'kb': 1, 'chu': ''}
             tl.tai_lieu.giao = lambda kho, n, d: 'Tai-lieu-nhan/Bao cao B35.docx'
             tl.tai_lieu.tra_loi = lambda *a, **k: None
-            mc.dong_bo.st_day = lambda *a, **k: None
             tl.TL_CHO['b35-phieu'] = {'nguoi': 'An', 'id': 7, 'ten': 'Bao cao B35.docx', 'chu': 'kho', 'luc': 1}
             tl.tl_act('doc_ok', {'ma': 'b35-phieu'})
         finally:
-            tl.tai_lieu.lay, tl.tai_lieu.giao, tl.tai_lieu.tra_loi, mc.dong_bo.st_day = cu[:4]
+            tl.tai_lieu.lay, tl.tai_lieu.giao, tl.tai_lieu.tra_loi = cu[:3]
             tl.TL_CHO.clear(); tl.TL_CHO.update(cu[4])        # noqa: E702
             tl.tl_luu()
         d = mc.duyet.sl_ds()[0]

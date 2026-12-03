@@ -981,8 +981,8 @@ class SaoLuuMayChu(unittest.TestCase):
         goc = tempfile.mkdtemp(dir=TMP)
         kho = os.path.join(goc, 'Kho')
         viet(os.path.join(kho, 'Luu-tru', 'Mat', 'Hop dong rieng.txt'), 'Hop dong rieng CHUOIKHOMAT771 gia von\n')
-        viet(os.path.join(kho, 'Nhan-vien', 'An', 'Mật khẩu ngân hàng.txt'), 'tai khoan VCB CHUOIMATKHAU552\n')
-        viet(os.path.join(kho, 'Nhan-vien', 'An', 'Bao gia thep.txt'), 'Bao gia thep CHUOITHUONG330\n')
+        viet(os.path.join(kho, 'Luu-tru', 'An', 'Mật khẩu ngân hàng.txt'), 'tai khoan VCB CHUOIMATKHAU552\n')
+        viet(os.path.join(kho, 'Luu-tru', 'An', 'Bao gia thep.txt'), 'Bao gia thep CHUOITHUONG330\n')
         db = os.path.join(kho, '_DAU-NAO', 'Nhat-ky', 'muc-luc.db')
         tai_lieu.quet(kho, db)
         c = tai_lieu.mo(db)
@@ -1002,7 +1002,7 @@ class SaoLuuMayChu(unittest.TestCase):
         os.remove(db)                                                                     # dựng lại từ bản chụp: tìm được tệp thường
         c = tai_lieu.mo(db)
         self.assertEqual(c.execute('PRAGMA integrity_check').fetchone()[0], 'ok')
-        self.assertEqual([r[0] for r in c.execute("SELECT duong FROM tl")], [os.path.join('Nhan-vien', 'An', 'Bao gia thep.txt')])
+        self.assertEqual([r[0] for r in c.execute("SELECT duong FROM tl")], [os.path.join('Luu-tru', 'An', 'Bao gia thep.txt')])  # B43: mục lục không đọc Nhan-vien
         self.assertEqual(c.execute("SELECT COUNT(*) FROM tim WHERE tim MATCH 'chuoithuong330'").fetchone()[0], 1)
         c.close()
         self.assertTrue(srv.khong_vao_anh('Luu-tru/Mat/a.pdf') and srv.khong_vao_anh('x.pdf', 'mat') and srv.khong_vao_anh('Nhan-vien\\An\\Mật Khẩu\\a.txt'))
@@ -1029,16 +1029,12 @@ class SaoLuuMayChu(unittest.TestCase):
         try:
             ra = io.StringIO()
             with contextlib.redirect_stdout(ra):
-                self.assertEqual(ph.main(), 1)                                            # chưa có app/may-chu.txt: dừng trước khi dựng, chưa phát hành gì
-                self.assertEqual(goi, [])
-                viet(os.path.join(ph.REPO, 'app', 'may-chu.txt'), 'AAAAAAA-BBBBBBB-CCCCCCC-DDDDDDD-EEEEEEE-FFFFFFF-GGGGGGG-HHHHHHH')
-                self.assertEqual(ph.main(), 0)                                            # kho chưa có bản nào đang phát hành: không có gì để thử cập nhật
+                self.assertEqual(ph.main(), 0)                                            # B43: không cần app/may-chu.txt nữa; kho chưa có bản nào đang phát hành: không có gì để thử cập nhật
                 self.assertEqual(goi, ['dung', 'phat', 'goi'])
                 viet(os.path.join(kho, 'Chung', 'Claude', 'tram', 'phien-ban.json'), json.dumps({'phien_ban': 1}))
                 goi.clear()
                 self.assertEqual(ph.main(), 1)                                            # có bản đang phát hành: vẫn thử cập nhật, chưa đạt thì không phát hành
                 self.assertEqual(goi, ['dung', 'thu'])
-            self.assertIn('Chưa có app\\may-chu.txt', ra.getvalue())
             self.assertIn('bỏ bước thử', ra.getvalue())
         finally:
             sys.argv = argv

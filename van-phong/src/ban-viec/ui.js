@@ -203,7 +203,7 @@
     $('su-co').dataset.loai = loai;
     $('vien-may-chu').hidden = loai !== 'mat';
     if (loai === 'chet') gui.setAttribute('aria-disabled', 'true'); else gui.removeAttribute('aria-disabled');
-    [].forEach.call(document.querySelectorAll('[data-lam="chon-file"]'), function (b) { b.disabled = loai === 'chet'; });
+    [].forEach.call(document.querySelectorAll('[data-lam="mo-thu-muc-drive"]'), function (b) { b.disabled = loai === 'chet'; });
     if (!c) return;
     dat('sc-gi', c[0]).hidden = !c[0];
     dat('sc-cho', cho && loai !== 'chet' ? cho + ' file sẽ tự gửi khi nối lại.' : '');

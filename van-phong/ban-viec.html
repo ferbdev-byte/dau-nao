@@ -991,10 +991,10 @@ button.nguoi{border:0;background:transparent;border-radius:var(--bo);min-height:
         <div class="hom-giua">
           <p class="loi-chao"><span data-o="loi-chao"></span> <span data-o="cau-hoi"></span></p>
           <section class="the bd-o tha-o" data-can-man="gui" aria-labelledby="bv-t-tha">
-            <h2 id="bv-t-tha">Gửi giấy tờ lên máy chủ</h2>
+            <h2 id="bv-t-tha">Đưa giấy tờ lên Drive</h2>
             <div class="tha-nhanh">
-              <div><b>Thả phiếu cân, hoá đơn, hợp đồng vào đây</b><p class="phu">Thả nhiều file một lúc được. File trong Drive công ty thì đặt tên theo mẫu; file thả vào đây thì không cần.</p></div>
-              <button class="nut" type="button" data-lam="chon-file">Chọn file…</button>
+              <div><b>Hệ thống không tự lấy file của bạn.</b><p class="phu">Bạn tự đưa phiếu cân, hoá đơn, hợp đồng lên thư mục Drive của mình. Máy chủ chỉ lấy những file bạn đã đưa lên Drive.</p></div>
+              <button class="nut" type="button" data-lam="mo-thu-muc-drive">Mở Drive</button>
             </div>
           </section>
           <div class="cot-can">
@@ -1708,7 +1708,7 @@ button.nguoi{border:0;background:transparent;border-radius:var(--bo);min-height:
     $('su-co').dataset.loai = loai;
     $('vien-may-chu').hidden = loai !== 'mat';
     if (loai === 'chet') gui.setAttribute('aria-disabled', 'true'); else gui.removeAttribute('aria-disabled');
-    [].forEach.call(document.querySelectorAll('[data-lam="chon-file"]'), function (b) { b.disabled = loai === 'chet'; });
+    [].forEach.call(document.querySelectorAll('[data-lam="mo-thu-muc-drive"]'), function (b) { b.disabled = loai === 'chet'; });
     if (!c) return;
     dat('sc-gi', c[0]).hidden = !c[0];
     dat('sc-cho', cho && loai !== 'chet' ? cho + ' file sẽ tự gửi khi nối lại.' : '');
@@ -4409,12 +4409,8 @@ button.nguoi{border:0;background:transparent;border-radius:var(--bo);min-height:
     try { localStorage.setItem('bls-tram-hd', '1'); } catch (e) { /* không nhớ được thì chỉ ẩn lần này */ }
     $('ba-viec').hidden = true;
   };
-  /* nút Chọn file… của ô gửi: mở màn Gửi file và hộp chọn file của nó (cùng một đường gửi; thả file thì gui.js nhận ở mọi chỗ) */
-  BV.lam['chon-file'] = function () {
-    location.hash = '#man=gui';
-    var i = document.querySelector('[data-man="gui"] input[type="file"]');
-    if (i) i.click();
-  };
+  /* B43: hệ thống không tự lấy file; nút Mở Drive mở thư mục Drive của bàn để người dùng tự đưa file lên ('mo-drive' là mở một file, ho-so.js) */
+  BV.lam['mo-thu-muc-drive'] = function () { BV.post('/api/mo-drive', {}); };
   /* thẻ Câu hỏi thường gặp: các câu chung của cột Trợ lý; bấm thì mở cột và trả lời ở đó */
   $('cau-ds').addEventListener('click', function (e) { if (e.target.closest('button') && BV.tl) BV.tl.mo(true); });
   function veCau() {

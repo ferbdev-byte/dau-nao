@@ -27,8 +27,8 @@ KHONG_GIU = _KhongGiu()
 
 
 def tep_khoa():
-    import syncthing_kem
-    return os.path.join(syncthing_kem.GOC_CAI, 'mot-tien-trinh.khoa')
+    import may_cai
+    return os.path.join(may_cai.GOC_CAI, 'mot-tien-trinh.khoa')
 
 
 def tep_khoa_cai():

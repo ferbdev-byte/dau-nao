@@ -6,7 +6,7 @@
   let w=null,api=null,bo=null,kqCho=null,ngatLuc=0,dangCapNhat=false;
   /* lệnh của màn: mã nút → thân /api/act. Ngắt Google Drive phải bấm hai lần trong sáu giây */
   const LENH={'sao-luu':{do:'backup'},'thu':{do:'backup_thu'},'thu-cloud':{do:'backup_thu',dich:'cloud'},'bat-tu-dong':{do:'backup_tu_dong',bat:true},
-    'tat-tu-dong':{do:'backup_tu_dong',bat:false},'noi-drive':{do:'cloud_noi'},'ngat-drive':{do:'cloud_ngat'},'quet':{do:'rescan'},'tin-thu':{do:'notify_test'},
+    'tat-tu-dong':{do:'backup_tu_dong',bat:false},'noi-drive':{do:'cloud_noi'},'ngat-drive':{do:'cloud_ngat'},'tin-thu':{do:'notify_test'},
     'cap-nhat':{do:'update'},'mo-kho':{do:'open',target:'kho'},'mo-bao-cao':{do:'open',target:'bao-cao'},'bao-cao':{do:'report'}};
   const lucNgay=t=>HM.gio(t)+' '+HM.ngay(t);
   const dungLuong=b=>{b=HM.so(b);const u=['B','KB','MB','GB','TB'];let i=0;while(b>=1024&&i<4){b/=1024;i++}return(i?b.toFixed(1).replace('.',','):b)+' '+u[i]};
@@ -73,12 +73,6 @@
       dong([u.head?'Bản đang chạy: '+u.head+'.':'',u.dirty?'Thư mục mã trên máy chủ có sửa chưa lưu nên không tự cập nhật.':'',u.auto?'Tự cập nhật đang bật.':'Tự cập nhật đang tắt.',
         u.checked?'Kiểm lần cuối '+HM.truoc(u.checked,s.now)+'.':'']),u.ok&&u.behind&&!u.dirty?[nut('cap-nhat',dangCapNhat?'Đang cập nhật…':'Cập nhật ngay','chinh')]:[])}
 
-  function dongBo(s){const y=s.sync;if(!y)return the('Đồng bộ',['off','Chưa có'],'Máy chủ chưa báo tình trạng Syncthing.');
-    const may=y.devices||[],on=may.filter(d=>d.connected).length,can=(y.folders||[]).reduce((a,f)=>a+HM.so(f.need),0);
-    return the('Đồng bộ',y.running?[can?'wait':'ready',on+'/'+may.length+' máy']:['loi','Không chạy'],y.running?(can?'Còn '+can+' tệp chờ đồng bộ.':'Mọi thư mục đã đồng bộ xong.'):'Syncthing trên máy host không chạy.',
-      (y.folders||[]).length?HM.ui.bang(['Thư mục','Tình trạng','Tệp chờ'],y.folders.map(f=>[HM.esc(f.label),HM.esc(f.state==='idle'?'đứng yên':f.state==='syncing'?'đang đồng bộ':f.state||''),HM.esc(HM.so(f.need))])):'',
-      y.running?[nut('quet','Quét lại đồng bộ ngay')]:[])}
-
   function kho(s){const k=s.kho;if(!k)return the('Kho giấy tờ',['off','Chưa có'],'Máy chủ chưa đếm kho.');const c=(s.cookie||{}).count|0;
     return the('Kho giấy tờ',c?['wait',c+' tên đáng ngờ']:['ready','Ổn'],k.files+' tệp, '+dungLuong(k.bytes)+'.',
       '<div class="mc-so">'+HM.ui.so('Tệp',''+k.files,'','tep')+HM.ui.so('Hôm nay thêm hay sửa',''+(k.today|0),'','lich')+HM.ui.so('Ổ còn trống',dungLuong(k.free),'','may')+'</div>'
@@ -94,7 +88,7 @@
       dong([m?m+' model đăng ký trên máy host.':'Chưa có model nào.',a.loi||'']))}
 
   function ve(s){if(!w||!s)return;
-    HM.dat(w.querySelector('.mc-ds'),[claude,saoLuu,tinHieuSong,maMayChu,dongBo,kho,thongBao,dieuPhoi].map(f=>f(s)).join(''))}
+    HM.dat(w.querySelector('.mc-ds'),[claude,saoLuu,tinHieuSong,maMayChu,kho,thongBao,dieuPhoi].map(f=>f(s)).join(''))}
   function hien(j){if(!w){kqCho={j,luc:Date.now()};return}const kq=w.querySelector('.mc-kq');kq.textContent=j.error||j.msg||'Đã gửi.';kq.classList.toggle('loi',!!j.error)}
   async function gui(ma){const b=LENH[ma];if(!b)return;
     if(ma==='ngat-drive'&&Date.now()-ngatLuc<400)return;   /* bấm đúp không tính là xác nhận */
@@ -104,7 +98,7 @@
     if(w)w.querySelector('.mc-kq').textContent='Đang gửi lệnh…';
     const j=await api.lam(b);if(ma==='cap-nhat'){dangCapNhat=false;if(w)ve(api.trang())}hien(j)}
 
-  HM.dangKy({ten:'may-chu',nhan:'Máy chủ',nhom:'Đầu vào',tu:'claude sao luu drive cap nhat ma thong bao telegram dong bo syncthing kho tin hieu song orchestrator',
+  HM.dangKy({ten:'may-chu',nhan:'Máy chủ',nhom:'Đầu vào',tu:'claude sao luu drive cap nhat ma thong bao telegram kho tin hieu song orchestrator',
     mount(noi,a){api=a;w=document.createElement('div');w.className='m-may-chu';
       w.innerHTML='<p class="hm-mo">Tình trạng của chính máy host: số đo do máy chủ tự kiểm. Nút chỉ gửi những lệnh máy chủ đã có.</p><div class="mc-ds"></div><p class="mc-kq" role="status" aria-live="polite"></p>';
       noi.append(w);if(kqCho&&Date.now()-kqCho.luc<10000)hien(kqCho.j);kqCho=null;
@@ -114,7 +108,6 @@
     /* bảng lệnh: các việc hay làm; chạy xong thì mở màn này để thấy kết quả */
     lenh(s,a,dh){const chay=ma=>async()=>{api=a;dh.mo('may-chu');hien(await a.lam(LENH[ma]))};
       const ds=[{nhan:'Sao lưu ngay',phu:'Máy chủ',chay:chay('sao-luu')},{nhan:'Mở kho trên máy host',phu:'Máy chủ',chay:chay('mo-kho')}];
-      if(s.sync&&s.sync.running)ds.push({nhan:'Quét lại đồng bộ ngay',phu:'Máy chủ',chay:chay('quet')});
       if(s.notify)ds.push({nhan:'Gửi thử thông báo',phu:'Máy chủ',chay:chay('tin-thu')});
       return ds}
   });

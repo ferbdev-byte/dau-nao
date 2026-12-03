@@ -16,18 +16,16 @@
     claude:{tt:'da-dang-nhap',da_cap:true,co_email:false,gmail_khop:'khong-so',canh_bao:[]},may_nay:null});
   const M={org:'Công ty mẫu (mô phỏng)',mo_phong:true,started:T0,ver:1,conf:{bao_cao:'07:35',sao_luu:'22:00',nhac_viec:'17:00',tu_cap_nhat:false},
     staff:['Bàn mẫu An','Bàn mẫu Bình','Bàn mẫu Chi','Bàn mẫu Dũng'].map((t,i)=>ban(i,t)),tasks:[],watch:[],events:[],ke_hoach:[],so_lay:[],lich:[],phong:[],models:[],
-    toa:[['sync','Đồng Bộ','#1fa463'],['backup','Sao Lưu','#3b82f6'],['report','Báo Cáo','#e3a008']].map(([ma,ten,mau])=>({ma,ten,vai_tro:'Phòng '+ten+' (mô phỏng)',mau,noi:'brain',st:'ready',off:false,pill:'',text:'Mô phỏng: đang chạy bình thường',detail:'Số liệu ví dụ.',lenh:[]})),
+    toa:[['backup','Sao Lưu','#3b82f6'],['report','Báo Cáo','#e3a008']].map(([ma,ten,mau])=>({ma,ten,vai_tro:'Phòng '+ten+' (mô phỏng)',mau,noi:'brain',st:'ready',off:false,pill:'',text:'Mô phỏng: đang chạy bình thường',detail:'Số liệu ví dụ.',lenh:[]})),
     kho:{files:96,bytes:3.1e8,today:0,free:4.2e11},cookie:{count:0},hourly:Array(24).fill(0),
     backup:{installed:true,cloud:true,goc:true,running:false,noi:'',noi_link:'',tu_dong:true,tiep:null,ma_hoa:true,ma_tt:'',ung_dung:'dung',ban_ro:[],lac:[],thu:{luc:T0-3600*8,dich:'cloud',chu:'đạt, hai tệp lấy về khớp mã băm (mẫu)'},
       dich:{cloud:{ok:T0-3600*9,thu_dat:true,chep:96,hong_gan_nhat:false,loi:null,chu_loi:'',lich:true}}},
-    sync:{running:true,devices:[],folders:[{label:'Chung',state:'idle',need:0}],syncing:0,unsafe:[]},
     brain:{cli:true,active:false,busy:false,last:T0-1800},update:{ok:true,branch:'main',head:'mo-phong',behind:0,dirty:false,auto:false,checked:T0},notify:false,
     ao:{installed:false,ok:false,project:'',projects:[],loi:''},guard:true,tin_hieu_song:{tt:'tat',ly_do:'bản mô phỏng',lan_cuoi:null,lan_duoc:null},
     vai:[{name:'bao-gia',ten:'Báo giá',desc:'Soạn báo giá (mẫu)',skills:[]}],skills:[],kinh_nghiem:{bat:true,ds:[]},doi_may:{bat:false,vai:[],nguoi:'',thieu:[]},
     quan_ly:{bat:true,tu_quyet:false,claude:true,nhip:T0,lan_cuoi:0,qd:[],hom_nay:[0,0],cho_chu:0,tien_le:0},
     muc_luc:{tong:96,co_ten:90,cho_ten:6,muc:{'Hợp đồng':30,'Báo giá':24,'Phiếu cân':22,'Chấm công':10,'Khác':4},loai:LOAI,mau:0,goi:[0,300]},
     goi_ai:{so:0,tran:300},report:{last:'',last_t:null,today:false}};
-  M.sync.devices=M.staff.map(u=>u.devices[0]);
   const ngau=a=>a[Math.floor(Math.random()*a.length)];
   function su(kind,text,them){const e=Object.assign({id:id++,t:now(),kind,text:'(mô phỏng) '+text},them||{});M.events.push(e);if(M.events.length>200)M.events.shift();M.last_event=e.id;return e}
   function giao(u,title){const t={id:'mp-'+id,title,staff:u.name,state:'cho',created:now(),updated:now(),ket_qua:'',hien:[],tu:'trung-tam',cho:'',v:1};M.tasks.push(t);u.inbox++;su('task','Trung tâm giao “'+title+'” cho '+u.name,{staff:u.name});return t}
@@ -48,7 +46,7 @@
     if(d==='mp_giao_ban'){M.staff.forEach(x=>su('standup',x.name+' báo việc trong ngày',{staff:x.name}));return{msg:'Bản mô phỏng: đã họp giao ban, mỗi bàn báo một dòng.'}}
     if(d==='mp_gui_ho_so'){const n=Math.max(1,Math.min(9,b.so|0||3));for(let i=0;i<n;i++){const x=ngau(M.staff);M.kho.files++;M.kho.today++;x.files++;su('file_new','Hồ sơ thử từ '+x.name,{staff:x.name})}return{msg:'Bản mô phỏng: các bàn gửi '+n+' hồ sơ thử vào kho.'}}
     if(d==='mp_kiem_ke')return{msg:'Bản mô phỏng: kho có '+M.kho.files+' tệp ví dụ, hôm nay thêm '+M.kho.today+'.'};
-    if(d==='mp_them_ban'){if(M.staff.length>=12)return{error:'Bản mô phỏng chỉ giữ tối đa 12 bàn.'};const x=ban(M.staff.length,'Bàn mẫu '+(M.staff.length+1));M.staff.push(x);M.sync.devices.push(x.devices[0]);su('device','Kê thêm '+x.name);dem();return{msg:'Bản mô phỏng: đã kê thêm '+x.name+'.'}}
+    if(d==='mp_them_ban'){if(M.staff.length>=12)return{error:'Bản mô phỏng chỉ giữ tối đa 12 bàn.'};const x=ban(M.staff.length,'Bàn mẫu '+(M.staff.length+1));M.staff.push(x);su('device','Kê thêm '+x.name);dem();return{msg:'Bản mô phỏng: đã kê thêm '+x.name+'.'}}
     if(d==='mp_mat_mang'){matDen=now()+15;return{msg:'Bản mô phỏng: giả lập mất mạng 15 giây.'}}
     if(d==='backup'){lanSao++;M.backup.dich.cloud.ok=now();M.backup.dich.cloud.chep=M.kho.files;su('backup','Phòng Sao Lưu chép '+M.kho.files+' tệp lên Drive (mẫu)');return{msg:'Bản mô phỏng: đã sao lưu (lần '+lanSao+'). Không có gì được chép thật.'}}
     if(d==='report'){M.report.last='Bao-cao-mau';M.report.last_t=now();M.report.today=true;su('report','Phòng Báo Cáo lập báo cáo mẫu');return{msg:'Bản mô phỏng: đã lập báo cáo mẫu.'}}

@@ -202,119 +202,7 @@ class KeToan(unittest.TestCase):
         self.assertEqual(ph.su_kien(t2, t3, time.time()), ['Phòng Tự Động vừa đọc màn hình một ứng dụng trên máy host'])
         self.assertEqual(ph.su_kien(t3, dict(t3, last=t3['last'] + 30), time.time()), [])   # không quá một dòng mỗi mười phút
         self.assertEqual((ph.the(t2, time.time())['st'], ph.lenh(t2)), ('ready', []))       # máy chủ không có lệnh nào để chạy công cụ này
-        self.assertEqual([p['ma'] for p in srv.snapshot(0)['phong']], ['ketoan', 'screen', 'marketing', 'sosach', 'nganhang', 'drive', 'ban-thu', 'ky-nang'])
-
-    def test_giao_lien_doc_syncthing_va_bao_may_noi_ngat(self):
-        from thienkhu.phong.giao_lien import GiaoLien
-        kho, noi = os.path.join(TMP, 'kho-gl'), {'B': {'connected': True}}
-
-        def hoi(path):
-            if path == '/rest/system/status':
-                return {'myID': 'A'}
-            if path == '/rest/system/connections':
-                return {'connections': noi}
-            if path == '/rest/config/devices':
-                return [{'deviceID': 'A', 'name': 'may-chu'}, {'deviceID': 'B', 'name': 'May-NhanvienD'}]
-            if path == '/rest/stats/device':
-                return {'B': {'lastSeen': '2026-11-19T03:31:22Z'}}
-            if path == '/rest/config/folders':
-                return [{'id': 'f1', 'label': 'Kho-NhanvienD', 'path': os.path.join(kho, 'Nhan-vien', 'NhanvienD'), 'devices': [{'deviceID': 'B'}]},
-                        {'id': 'f2', 'label': 'Ca-kho', 'path': kho, 'devices': []}]
-            return {'state': 'idle', 'needBytes': 0}
-        gl = GiaoLien(kho, lambda: hoi)
-        t1 = gl.kiem(None, 1.0)
-        self.assertEqual((t1['running'], t1['devices'], t1['syncing']), (True, [{'name': 'May-NhanvienD', 'connected': True}], 0))
-        self.assertEqual(t1['unsafe'], ['Ca-kho'])                                      # chia sẻ cả kho là chia sẻ sai chỗ
-        self.assertEqual(t1['by_staff'], {'lan': [{'name': 'May-NhanvienD', 'connected': True, 'lien_lac': 1}]})     # đang nối: liên lạc là lúc này
-        self.assertEqual(gl.su_kien(None, t1, 1.0), [])                                 # lượt đầu chưa có gì để so
-        noi['B'] = {'connected': False}
-        t2 = gl.kiem(t1, 2.0)
-        self.assertEqual(gl.su_kien(t1, t2, 2.0), [('device_off', 'Máy May-NhanvienD vừa ngắt kết nối')])
-        self.assertEqual(t2['by_staff']['lan'][0]['lien_lac'], int(datetime.datetime(2026, 11, 19, 3, 31, 22, tzinfo=datetime.timezone.utc).timestamp()))   # lần cuối Syncthing thấy máy đó
-        self.assertIn('0/1 máy nhân viên kết nối, 2 thư mục', gl.bao_cao(t2))
-
-        def tat():
-            raise OSError('Syncthing không trả lời')
-        hong = GiaoLien(kho, tat)
-        self.assertEqual(hong.kiem(None, 3.0), GiaoLien.TAT)
-        self.assertEqual(hong.su_kien(None, GiaoLien.TAT, 3.0), [])
-        self.assertIn('Syncthing không chạy', hong.bao_cao(GiaoLien.TAT))
-
-    def test_giao_lien_bat_giu_ban_cu_cho_thu_muc_nhan_vien_chua_co(self):
-        from thienkhu.phong.giao_lien import GiaoLien, BO_QUA
-        kho, goi, bao, bo_qua = os.path.join(TMP, 'kho-giu'), [], [], {'f1': ['~$*'], 'f2': None}
-
-        def hoi(path):
-            if path == '/rest/system/status':
-                return {'myID': 'A'}
-            if path == '/rest/system/connections':
-                return {'connections': {}}
-            if path == '/rest/config/devices':
-                return [{'deviceID': 'A', 'name': 'may-chu'}]
-            if path == '/rest/config/folders':
-                return [{'id': 'f1', 'label': 'Kho-NhanvienD', 'type': 'sendreceive', 'path': os.path.join(kho, 'Nhan-vien', 'NhanvienD'), 'devices': [], 'versioning': {'type': ''}},
-                        {'id': 'f2', 'label': 'Kho-Binh', 'type': 'sendreceive', 'path': os.path.join(kho, 'Nhan-vien', 'Binh'), 'devices': [],
-                         'versioning': {'type': 'staggered', 'params': {'maxAge': '7776000'}}},
-                        {'id': 'f3', 'label': 'Chung', 'type': 'sendonly', 'path': os.path.join(kho, 'Chung'), 'devices': [], 'versioning': {'type': ''}}]
-            if path.startswith('/rest/db/ignores?folder='):
-                return {'ignore': bo_qua[path.split('=')[1]]}
-            return {'state': 'idle', 'needBytes': 0}
-        chi_doc = GiaoLien(kho, lambda: hoi)
-        tt = chi_doc.kiem(None, 1000.0)
-        self.assertEqual(tt['thieu_giu'], [{'id': 'f1', 'nhan': 'Kho-NhanvienD'}])       # Chung chỉ gửi đi nên không cần; Kho-Binh đã giữ
-        self.assertEqual(chi_doc.hen(tt, 1000.0), [])                                  # không được đưa hàm sửa thì chỉ đọc
-        gl = GiaoLien(kho, lambda: hoi, sua=lambda path, body, method: goi.append((method, path, body)), bao=lambda loai, chu: bao.append(loai))
-        self.assertEqual(gl.hen(tt, 1000.0), ['giu-ban-cu'])
-        self.assertIn('Kho-NhanvienD', gl.lam('giu-ban-cu', tt)['msg'])
-        self.assertEqual(goi, [('PATCH', '/rest/config/folders/f1', {'versioning': {'type': 'staggered', 'params': {'maxAge': '7776000'}, 'cleanupIntervalS': 3600,
-                                                                                   'fsPath': '', 'fsType': 'basic'}})])   # đã có danh sách bỏ qua thì để nguyên
-        self.assertEqual(bao, ['device_giu'])
-        self.assertEqual(gl.hen(tt, time.time()), [])                                  # vừa thử thì mười phút sau mới thử lại
-        gl2 = GiaoLien(kho, lambda: hoi, sua=lambda path, body, method: goi.append((method, path, body)))
-        tt2 = dict(tt, thieu_giu=[{'id': 'f2', 'nhan': 'Kho-Binh'}])
-        gl2.lam('giu-ban-cu', tt2)
-        self.assertEqual(goi[-1], ('POST', '/rest/db/ignores?folder=f2', {'ignore': BO_QUA}))   # chưa có danh sách bỏ qua thì thêm, file tạm Office không thành rác
-
-    def test_giao_lien_chung_chua_chi_gui_thi_mot_muc_vua_khong_loi_goi_ghi(self):
-        """B26 (SC-007, FR-022): kiểu của thư mục Syncthing <kho>\\Chung lên trạng thái; khác sendonly thì một mục VỪA; không lời gọi ghi."""
-        from thienkhu.phong.giao_lien import GiaoLien
-        kho, ghi = os.path.join(TMP, 'kho-chung'), []
-
-        def hoi_cho(kieu):
-            def hoi(path):
-                if path == '/rest/system/status':
-                    return {'myID': 'A'}
-                if path == '/rest/system/connections':
-                    return {'connections': {}}
-                if path == '/rest/config/devices':
-                    return [{'deviceID': 'A', 'name': 'may-chu'}]
-                if path == '/rest/config/folders':
-                    ds = [{'id': 'f1', 'label': 'Kho-NhanvienD', 'type': 'sendreceive', 'path': os.path.join(kho, 'Nhan-vien', 'NhanvienD'), 'devices': [],
-                           'versioning': {'type': 'staggered'}}]
-                    if kieu:
-                        ds.append({'id': 'f3', 'label': 'Chung', 'type': kieu, 'path': os.path.join(kho, 'Chung') + os.sep, 'devices': []})
-                    return ds
-                return {'state': 'idle', 'needBytes': 0}
-            return hoi
-        for kieu, chung, n in (('sendreceive', 'sendreceive', 1), ('sendonly', 'sendonly', 0), (None, None, 0), ('Send<b>Receive</b>-x' * 3, 'sendbreceivebxsendbr', 1)):
-            gl = GiaoLien(kho, lambda k=kieu: hoi_cho(k), sua=lambda p, b, m: ghi.append((m, p)))
-            tt = gl.kiem(None, 1000.0)
-            self.assertEqual(tt['chung_kieu'], chung, kieu)
-            W = gl.can_de_y(tt, 1000.0)
-            self.assertEqual(len(W), n, kieu)
-            self.assertEqual(gl.hen(tt, 1000.0), [])
-            if n:
-                self.assertEqual((W[0]['muc'], W[0]['ma']), (phong.VUA, 'chung-chua-chi-gui'))
-                self.assertIn('chỉ gửi', W[0]['text'])
-                self.assertIn('Syncthing', W[0]['goi_y'])
-        self.assertEqual(ghi, [])                                                       # không lời gọi ghi nào tới Syncthing
-        self.assertEqual(GiaoLien(kho, None).can_de_y(GiaoLien.TAT, 0), [])             # Syncthing không chạy: không nêu
-        cu = mc.phong.phong_tt.get('sync')
-        self.addCleanup(mc.phong.phong_tt.__setitem__, 'sync', cu)
-        with srv.lock:
-            mc.phong.phong_tt['sync'] = GiaoLien(kho, lambda: hoi_cho('sendreceive')).kiem(None, 1000.0)
-            s0 = json.loads(json.dumps(srv.snap))
-        self.assertEqual([w['muc'] for w in mc.bao_cao.attention(s0) if w['ma'] == 'chung-chua-chi-gui'], [phong.VUA])   # lên Cần để ý của máy chủ
+        self.assertEqual([p['ma'] for p in srv.snapshot(0)['phong']], ['ketoan', 'screen', 'marketing', 'nganhang', 'drive', 'ban-thu', 'ky-nang'])
 
     def test_thu_kho_chi_sao_luu_khi_co_noi_nhan_va_moi_luc_mot_luot(self):
         from thienkhu.phong.thu_kho import ThuKho
@@ -456,7 +344,7 @@ class KeToan(unittest.TestCase):
         self.addCleanup(go)
         with urllib.request.urlopen(BASE + '/api/state', timeout=10) as r:
             s = json.loads(r.read().decode('utf-8'))
-        self.assertEqual([p['ma'] for p in s['phong']], ['ketoan', 'screen', 'marketing', 'sosach', 'nganhang', 'drive', 'ban-thu', 'ky-nang', 'hong'])   # các phòng khác vẫn hiện
+        self.assertEqual([p['ma'] for p in s['phong']], ['ketoan', 'screen', 'marketing', 'nganhang', 'drive', 'ban-thu', 'ky-nang', 'hong'])   # các phòng khác vẫn hiện
         self.assertEqual(next(p for p in s['phong'] if p['ma'] == 'hong')['text'], 'Phòng ban này đang gặp lỗi')
         self.assertIn('phong-loi-hong', [w['ma'] for w in s['watch']])
         Hong.lenh = lambda self, tt: [('lam', 'Làm')]
@@ -635,7 +523,8 @@ class SoSachKeToan(unittest.TestCase):
         self.assertIn('Edit(%s/Ke-toan/**)' % tram.quy_tac(self.nha), cam)       # trợ lý không sửa được sổ sách
         self.assertIn('Ke-toan', tram.BO_QUA)                                    # và Bàn Việc không dựng bản Word, Excel hay bản chữ ở đó
 
-    def test_chi_tai_khoan_ke_toan_moi_bo_duoc_so_sach_va_may_chu_chi_dem(self):
+    def test_chi_tai_khoan_ke_toan_moi_bo_duoc_so_sach(self):
+        """B43: đường gửi sổ quỹ lên máy chủ đã bỏ (trả lời Mở Drive với mọi tài khoản, không ghi gì); máy chủ không quét Ke-toan của bàn nữa."""
         mk = 'thu-nghiem-so-sach-2026'
 
         def cap(ke_toan):
@@ -666,7 +555,8 @@ class SoSachKeToan(unittest.TestCase):
                 return e.code, json.loads(e.read().decode('utf-8') or '{}'), ''
         ck = goi('/api/dang-nhap', {'mat_khau': mk})[2]
         self.assertEqual(goi('/api/state', cookie=ck)[1]['tram']['khoa'], {'can': False, 'quyen': []})
-        for duong, body, ten in (('/api/ke-toan', None, None), ('/api/mo', {'noi': 'ke-toan'}, None), ('/api/ke-toan/gui', b'abc', 'So quy.xlsx'),
+        self.assertTrue(goi('/api/ke-toan/gui', b'abc', ck, 'So quy.xlsx')[1].get('mo_drive'))
+        for duong, body, ten in (('/api/ke-toan', None, None), ('/api/mo', {'noi': 'ke-toan'}, None),
                                  ('/api/ke-toan/huong-dan?ma=so-quy', None, None), ('/api/ke-toan/so', {'ma': 'so-quy'}, None),
                                  ('/api/ke-toan/giai-trinh', {'id': 'aaaaaaaa-1', 'loai': 'Thu'}, None)):
             self.assertEqual(goi(duong, body, ck, ten)[0], 403, duong)           # tài khoản văn phòng không tới được sổ sách
@@ -675,12 +565,8 @@ class SoSachKeToan(unittest.TestCase):
         cap(True)                                                                # người điều hành cấp lại, lần này là tài khoản kế toán
         ck = goi('/api/dang-nhap', {'mat_khau': mk})[2]
         self.assertEqual(goi('/api/state', cookie=ck)[1]['tram']['khoa']['quyen'], ['ke-toan'])
-        self.assertEqual(goi('/api/ke-toan/gui', b'so lieu ngay', ck, 'Sổ quỹ 16-11.xlsx')[1], {'ok': True, 'ten': 'Sổ quỹ 16-11.xlsx'})
-        self.assertEqual(goi('/api/ke-toan/gui', b'so lieu ngay, ban sua', ck, 'Sổ quỹ 16-11.xlsx')[1]['ten'], 'Sổ quỹ 16-11 (2).xlsx')     # trùng tên thì không đè
-        self.assertIn('loi', goi('/api/ke-toan/gui', b'', ck, 'rong.xlsx')[1])
-        nay = time.strftime('%Y-%m-%d')
-        with open(os.path.join(self.nha, 'Ke-toan', nay, 'Sổ quỹ 16-11.xlsx'), 'rb') as f:
-            self.assertEqual(f.read(), b'so lieu ngay')
+        self.assertTrue(goi('/api/ke-toan/gui', b'so lieu ngay', ck, 'Sổ quỹ 16-11.xlsx')[1].get('mo_drive'))      # B43: kế toán cũng tự đưa lên Drive
+        self.assertFalse(os.path.exists(os.path.join(self.nha, 'Ke-toan', time.strftime('%Y-%m-%d'))))
         viet(os.path.join(self.nha, 'Ke-toan', 'Tu luu thang vao thu muc.xlsx'), 'kế toán tự lưu, không qua Bàn Việc')
         d = goi('/api/ke-toan', cookie=ck)[1]
         self.assertEqual((d['ngan_hang']['co'], d['ngan_hang']['so_cho']), (False, 0))   # máy chủ chưa đặt khoản ngân hàng nào xuống thì mục đó không hiện
@@ -697,37 +583,9 @@ class SoSachKeToan(unittest.TestCase):
         self.assertEqual((d['quy_trinh'], d['co_chung']), ([], False))           # máy này chưa có thư mục Chung nên chưa có việc nào của công ty để bày, và trang nói rõ lý do
         self.assertIn('loi', goi('/api/ke-toan/so', {'ma': 'so-quy'}, ck)[1])
         self.assertIn('loi', goi('/api/ke-toan/huong-dan?ma=so-quy', cookie=ck)[1])
-        self.assertEqual((d['so_hom_nay'], sorted(x['ten'] for x in d['hom_nay'])), (3, sorted([nay + '/Sổ quỹ 16-11.xlsx', nay + '/Sổ quỹ 16-11 (2).xlsx', 'Tu luu thang vao thu muc.xlsx'])))
+        self.assertEqual((d['so_hom_nay'], [x['ten'] for x in d['hom_nay']]), (1, ['Tu luu thang vao thu muc.xlsx']))
         self.assertEqual(goi('/api/mo', {'noi': 'ke-toan'}, ck)[1], {'ok': True})
         self.assertEqual(da_mo[-1], os.path.join(self.nha, 'Ke-toan'))
-        # máy chủ: không coi sổ sách là hồ sơ chung, chỉ đếm, và chỉ ở bàn có tài khoản kế toán
-        viet(os.path.join(KHO, 'Chung', 'Ke-toan', 'Mau bang ke.xlsx'), 'mẫu dùng chung')
-        self.addCleanup(os.remove, os.path.join(KHO, 'Chung', 'Ke-toan', 'Mau bang ke.xlsx'))
-        cur = srv.walk()
-        self.assertFalse(any('Sổ quỹ' in k or 'Tu luu thang' in k for k in cur))                         # sổ sách của kế toán không vào mục lục
-        self.assertTrue(any(k.replace('\\', '/').endswith('Chung/Ke-toan/Mau bang ke.xlsx') for k in cur))  # thư mục Ke-toan dùng chung vẫn là hồ sơ thường
-        self.assertEqual(srv.ban_ke_toan(), ['An'])
-        mo = []
-        ph = PhongSoSach(KHO, ban=srv.ban_ke_toan, mo=mo.append)
-        now = time.time()
-        tt = ph.kiem(None, now)
-        self.assertEqual([(b['ten'], b['tong'], b['hom_nay']) for b in tt['ban']], [('An', 3, 3)])
-        the = ph.the(tt, now)
-        self.assertEqual((the['st'], the['pill'], the['text']), ('ready', 'Đã nhận', 'Hôm nay đã nhận 3 file sổ sách'))
-        self.assertNotIn('Sổ quỹ', json.dumps([tt, the], ensure_ascii=False))                             # tên file không lên thẻ phòng ban (thẻ đi cả về máy nhân viên)
-        self.assertEqual(ph.lenh(tt), [('mo-kho', 'Mở kho sổ sách của công ty'), ('mo-0', 'Mở sổ sách của bàn An')])
-        self.assertIn('msg', ph.lam('mo-0', tt))
-        self.assertEqual(mo, [os.path.join(KHO, 'Nhan-vien', 'An', 'Ke-toan')])
-        self.assertEqual(tt['ban'][0]['giu'], 3)                                # ba file đó đã có bản riêng trong kho của công ty
-        self.assertIn('error', ph.lam('mo-7', tt))
-        self.assertEqual(ph.bao_cao(tt), 'Sổ sách kế toán: hôm nay đã nhận 3 file')
-        sau = ph.kiem(tt, now + 2 * 86400)                                       # hai ngày sau mà không có gì mới
-        self.assertEqual((ph.the(sau, now + 2 * 86400)['pill'], ph.bao_cao(sau)), ('Chưa nhận hôm nay', 'Sổ sách kế toán: hôm nay chưa nhận file nào'))
-        viet(os.path.join(self.nha, 'Ke-toan', 'Them.xlsx'), 'x')
-        self.assertEqual(ph.su_kien(tt, ph.kiem(tt, now), now), ['Sổ sách kế toán: bàn An vừa đưa về thêm 1 file'])
-        rong = PhongSoSach(KHO, ban=lambda: [])
-        self.assertEqual((rong.the(rong.kiem(None, now), now)['pill'], rong.bao_cao({'ban': []}), rong.lenh({'ban': []})), ('Chưa có kế toán', '', []))
-
 
 class QuyTrinhSoQuy(unittest.TestCase):
     """Cách làm một việc nằm ở công ty, không nằm trong đầu người đang ngồi bàn: tờ hướng dẫn và file mẫu là một kỹ năng chung, người làm theo mẫu,
@@ -966,14 +824,12 @@ class QuyTrinhSoQuy(unittest.TestCase):
             self.assertEqual(f.read(), b'file mau that cua cong ty')
 
     def test_ban_viec_tu_tim_thu_muc_chung_canh_thu_muc_lam_viec(self):
-        """Không đọc được cấu hình Syncthing của máy, hoặc cấu hình trỏ vào một chỗ cũ: Bàn Việc vẫn tìm ra thư mục Chung đang đồng bộ thật."""
+        """Cấu hình trỏ vào một chỗ cũ: Bàn Việc vẫn tìm ra thư mục Chung cạnh thư mục làm việc có bản trạng thái mới nhất (B43: không còn đọc Syncthing)."""
         import khoi_dong
         goc = tempfile.mkdtemp(prefix='tim-chung-', dir=TMP)
         lam, that, cu = os.path.join(goc, 'Sync', 'Kho-An'), os.path.join(goc, 'Sync', 'Chung', 'Claude'), os.path.join(goc, 'cu', 'Chung', 'Claude')
         os.makedirs(lam)
-        cu_ham, khoi_dong.thu_muc_syncthing = khoi_dong.thu_muc_syncthing, lambda: ([], '')      # máy này không đọc được cấu hình Syncthing
-        self.addCleanup(setattr, khoi_dong, 'thu_muc_syncthing', cu_ham)
-        cu_nha, khoi_dong.chung_trong_nha = khoi_dong.chung_trong_nha, lambda: []                # và thư mục riêng của người chạy kiểm thử không được lẫn vào
+        cu_nha, khoi_dong.chung_trong_nha = khoi_dong.chung_trong_nha, lambda: []                # thư mục riêng của người chạy kiểm thử không được lẫn vào
         self.addCleanup(setattr, khoi_dong, 'chung_trong_nha', cu_nha)
         self.assertEqual((khoi_dong.chung_gan(lam), khoi_dong.tim_chung(lam)), ('', ''))
         os.makedirs(os.path.join(goc, 'Sync', 'Chung-rac'))                     # tên giống nhưng không có dấu của máy chủ: bỏ qua
@@ -983,7 +839,7 @@ class QuyTrinhSoQuy(unittest.TestCase):
         os.utime(os.path.join(cu, 'trang-thai.json'), (time.time() - 5000, time.time() - 5000))
         self.assertEqual(khoi_dong.tim_chung(lam, cu), cu)                       # chỗ đang ghi còn bản trạng thái, chỗ kia chưa có: giữ chỗ đang ghi
         viet(os.path.join(that, 'trang-thai.json'), '{}')
-        self.assertEqual(khoi_dong.tim_chung(lam, cu), that)                     # chỗ đang đồng bộ thật có bản mới hơn thì thắng
+        self.assertEqual(khoi_dong.tim_chung(lam, cu), that)                     # chỗ có bản mới hơn thì thắng
         cu_s = dict(giao_dien.S)
         self.addCleanup(lambda: (giao_dien.S.clear(), giao_dien.S.update(cu_s)))
         viet(os.path.join(that, 'trang-thai.json'), json.dumps({'staff': [], 'phong': []}))
@@ -1062,14 +918,11 @@ class ToaCoSan(unittest.TestCase):
 
     def test_ba_toa_len_trang_bang_the_cua_phong(self):
         s = srv.snapshot(0)
-        self.assertEqual([d['ma'] for d in s['toa']], ['sync', 'backup', 'report'])
+        self.assertEqual([d['ma'] for d in s['toa']], ['backup', 'report'])     # B43 bỏ toà Đồng Bộ cùng Syncthing
         for d in s['toa']:
             self.assertIn(d['st'], ('ready', 'wait', 'off'))
             self.assertTrue(d['text'] and d['detail'])
         self.assertFalse({'sync', 'backup', 'report'} & {d['ma'] for d in s['phong']})        # không thành phòng kính thứ hai trên sàn
-        from thienkhu.phong.giao_lien import GiaoLien
-        self.assertEqual(GiaoLien('C:\\Kho', None).the(dict(GiaoLien.TAT, running=True, devices=[{'name': 'A', 'connected': True}], unsafe=['Ca-kho']), 0)['text'],
-                         'NGUY HIỂM: đang chia sẻ nhầm cả kho hoặc mã')
 
     def test_sao_luu_dem_bao_cao_sang_nhac_viec_la_lich_cua_phong(self):
         from thienkhu.phong.thu_kho import ThuKho
