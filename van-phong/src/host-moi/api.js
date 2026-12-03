@@ -21,8 +21,13 @@ HM.api=(()=>{
     nghe(f){nghe.add(f);if(S)try{f(S)}catch(e){HM.baoLoi(e,'màn đang mở')}return()=>nghe.delete(f)},   /* trả hàm bỏ nghe; gọi trong unmount */
     hoiNgay(){clearTimeout(hen);return hoi()},
     /* gửi lệnh: body như /api/act của máy chủ ({do:'...', ...}); trả {msg} hay {error}, không ném lỗi */
-    async lam(body){if(HM.moPhong&&HM.moPhong.bat){const j=HM.moPhong.lam(body);A.hoiNgay();return j}
+    async lam(body){if(HM.moPhong&&HM.moPhong.bat){const j=HM.moPhong.lam(body);await A.hoiNgay();return j}
       try{const r=await fetch('/api/act',{method:'POST',headers:{'Content-Type':'application/json','X-DauNao':'1'},body:JSON.stringify(body)});
+        const j=await r.json().catch(()=>({error:'Máy chủ trả lời không đọc được (mã '+r.status+').'}));await A.hoiNgay();return j}   /* chờ trạng thái mới: nút bật lại theo trạng thái mới */
+      catch(e){return{error:'Không gọi được máy chủ.'}}},
+    /* tải kỹ năng chung lên: POST /api/skill, thân {ten, files:[{path, text}]} như trang cũ; trả {msg, ten} hay {error}, không ném lỗi; chế độ mô phỏng không gửi */
+    async taiKyNang(body){if(HM.moPhong&&HM.moPhong.bat)return{error:'Tải kỹ năng lên chỉ có ở bản trực tiếp trên máy host.'};
+      try{const r=await fetch('/api/skill',{method:'POST',headers:{'Content-Type':'application/json','X-DauNao':'1'},body:JSON.stringify(body)});
         const j=await r.json().catch(()=>({error:'Máy chủ trả lời không đọc được (mã '+r.status+').'}));A.hoiNgay();return j}
       catch(e){return{error:'Không gọi được máy chủ.'}}},
     /* hỏi đáp và AI tài liệu (B38-3A): chỉ hai cổng POST này, trả JSON hay {error}, không ném lỗi; máy chủ xét quyền ở mỗi lần gọi */
