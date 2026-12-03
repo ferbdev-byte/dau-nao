@@ -251,7 +251,7 @@ class BanViecMoiTrinhDuyet(unittest.TestCase):
         self.assertTrue(T("!!document.querySelector('.m-chinh [data-lam=mo-drive]')"))  # việc 1: bỏ file, một lần bấm, nút nằm ngay trang chính
 
         # --- B50: bỏ file vào Drive ngay trong trang. Kéo thả: gọi đúng một cổng, thân là file; máy trả "dang" thì vạch chạy và chốt sáng ra vòng Drive ---
-        T(UP_GIA)
+        T('window.__XHR=window.XMLHttpRequest;' + UP_GIA)
         tha = "var d=new DataTransfer();%s.forEach(function(t){d.items.add(new File(['x'],t))});document.getElementById('bd').dispatchEvent(new DragEvent('drop',{bubbles:true,cancelable:true,dataTransfer:d}))"
         up = "document.getElementById('c-up').textContent"
         T(tha % json.dumps(['PC_<b>0457.pdf']))
@@ -292,6 +292,20 @@ class BanViecMoiTrinhDuyet(unittest.TestCase):
         # thả file lệch ra ngoài bản đồ: vỏ chặn, trình duyệt không mở file thay cho trang
         self.assertTrue(T("var d=new DataTransfer();d.items.add(new File(['x'],'f.txt'));var e=new DragEvent('drop',{bubbles:true,cancelable:true,dataTransfer:d});document.getElementById('bv-hoi').dispatchEvent(e);e.defaultPrevented"))
         self.assertFalse(T("var e=new DragEvent('drop',{bubbles:true,cancelable:true,dataTransfer:new DataTransfer()});document.getElementById('bv-hoi').dispatchEvent(e);e.defaultPrevented"))   # kéo chữ thì để yên
+        # B49-2: không giả lập nữa. Kéo thả đi qua Bàn Việc thật (tram/giao_dien.py /api/up-drive) vào thư mục bàn trên "Drive" giả của bàn mẫu,
+        # tên có ký tự Windows cấm thì máy làm sạch, cùng tên lần hai thì thêm (2), tới "Đã lên Drive"
+        drive = tempfile.mkdtemp(dir=TMP)
+        self.addCleanup(shutil.rmtree, drive, True)
+        giao_dien.S['lo_drive'] = LoDriveThu(drive)
+        self.dat({'up_drive': [{'ma': 'm4', 'tt': 'xong'}]})                           # lượt giả c.txt ở trên còn chờ Drive: cho xong trước
+        T("window.XMLHttpRequest=window.__XHR;window.__them={}")
+        for ten in ('Phieu can 0457.pdf', 'Phieu can 0457 (2).pdf'):
+            T(tha % json.dumps(['Phieu can <0457>.pdf']))
+            self.cho(up + "===%s&&document.querySelector('#bd-sao .bd-nut.xong[data-i=\"0\"]')" % json.dumps('✓ Đã lên Drive: ' + ten))
+        self.assertEqual(sorted(os.listdir(drive)), ['Phieu can 0457 (2).pdf', 'Phieu can 0457.pdf'])
+        with open(os.path.join(drive, 'Phieu can 0457.pdf'), 'rb') as f:
+            self.assertEqual(f.read(), b'x')
+        giao_dien.S['lo_drive'] = None
 
         # --- việc 2: tìm hợp đồng. Gõ rồi bấm Tìm (một lần bấm): thẻ trả lời trượt vào ---
         T("var o=document.getElementById('c-tim-o');o.value='hop dong';o.form.requestSubmit()")
