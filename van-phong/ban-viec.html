@@ -897,7 +897,7 @@ async function tai() {
 }
 /* B34: thẻ khoá (đăng nhập, đặt tên và mật khẩu mới, chưa có tài khoản, bị khoá) và thẻ cập nhật nằm ngay trên trang mới, cùng khung với Hôm nay:
    không còn đường tự động nào về trang cũ. Lời như trang cũ (src/js/ban-viec.js khoaXem, cnXem). Trả về true khi thẻ đang che trang. */
-let daVao = false, cuaK = '', cuaDoi = false, cnDang = false;
+let daVao = false, cuaK = '', cuaDoi = false, cuaTuDat = false, cnDang = false;
 function veCua(t) {
   const k = t.khoa || {}, can = !!k.can, cn = cnDang || (!can && !!t.ban_moi), c = $('#cua'), vua = !c.hidden;
   document.body.classList.toggle('khoa', can || cn);
@@ -905,7 +905,8 @@ function veCua(t) {
   if (c.hidden) { if (vua) { cuaK = ''; khoaVe = ''; } return false; }
   if (cnDang) return true;
   const doi = can && !!k.doi, an = can && !doi && (!k.co_tk || !!k.bi_khoa), ds = cn ? (Array.isArray(t.ban_moi_gi) ? t.ban_moi_gi : []) : [];
-  const key = JSON.stringify([can, doi, an, k.ten, t.ten, t.may, ds]);
+  const tuDat = can && !doi && !an && !!k.tu_dat;      // B36: bàn tự đăng ký chưa đặt mật khẩu: lần đầu vào không cần mật khẩu
+  const key = JSON.stringify([can, doi, an, tuDat, k.ten, t.ten, t.may, ds]);
   if (key === cuaK) return true; cuaK = key;
   document.title = 'Bàn Việc';
   $('#cua-ten').textContent = cn ? 'Có bản Bàn Việc mới' : doi ? 'Đặt tên và mật khẩu của bạn' : 'Bàn Việc' + (k.ten ? ' của ' + k.ten : '');
@@ -914,15 +915,17 @@ function veCua(t) {
     : doi ? 'Mật khẩu được cấp chỉ dùng để vào lần đầu. Viết tên của bạn và đặt một mật khẩu mới, ít nhất 8 ký tự. Từ lần sau chỉ mật khẩu mới dùng được.'
     : !k.co_tk ? 'Bàn này chưa có tài khoản. Báo người điều hành tên bàn và tên máy ở trên để được cấp mật khẩu. Máy này nhận sau khi đồng bộ, không cần mở lại.'
     : k.bi_khoa ? 'Tài khoản của bàn này đang bị khoá. Hỏi người điều hành.'
+    : tuDat ? 'Bàn này tự đăng ký bằng Gmail công ty và chưa có mật khẩu. Bấm Vào, rồi viết tên của bạn và đặt mật khẩu.'
     : k.ten ? 'Gõ mật khẩu của bạn để vào. Máy này nhớ đăng nhập 30 ngày, tới khi bạn bấm Đăng xuất.' : 'Gõ mật khẩu người điều hành cấp cho bàn này.';
   const g = $('#cua-gi'); g.innerHTML = ds.map((x) => '<li>' + esc(x) + '</li>').join(''); g.hidden = !ds.length;
   $('#cua-loi').hidden = true; $('#cua-cn').hidden = !cn; $('#cua-f').hidden = !can || an;
   if (can && !an) {
-    cuaDoi = doi; $('#cua-l-ten').hidden = $('#cua-l-mk2').hidden = !doi;
+    cuaDoi = doi; cuaTuDat = tuDat; $('#cua-l-ten').hidden = $('#cua-l-mk2').hidden = !doi;
+    $('#cua-l-mk').hidden = tuDat;
     $('#cua-mk-nhan').textContent = doi ? 'Mật khẩu mới, ít nhất 8 ký tự' : 'Mật khẩu';
     $('#cua-mk').autocomplete = doi ? 'new-password' : 'current-password';
-    $('#cua-nut').textContent = doi ? 'Lưu và vào' : 'Đăng nhập';
-    (doi ? $('#cua-ten-o') : $('#cua-mk')).focus();
+    $('#cua-nut').textContent = doi ? 'Lưu và vào' : tuDat ? 'Vào' : 'Đăng nhập';
+    (doi ? $('#cua-ten-o') : tuDat ? $('#cua-nut') : $('#cua-mk')).focus();
   } else if (cn) $('#cua-cn').focus();
   return true;
 }
@@ -936,7 +939,7 @@ async function cuaGui() {
     if (o.value !== o2.value) return cuaLoi('Hai lần gõ mật khẩu mới chưa giống nhau.', o2);
     n.disabled = true; j = await post('/api/doi-mat-khau', { ten: ten.value, mat_khau: o.value });
   } else {
-    if (!o.value) return o.focus();
+    if (!o.value && !cuaTuDat) return o.focus();
     n.disabled = true; j = await post('/api/dang-nhap', { mat_khau: o.value });
   }
   n.disabled = false; o.value = o2.value = '';

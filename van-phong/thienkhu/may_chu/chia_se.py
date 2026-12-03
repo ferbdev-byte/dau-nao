@@ -254,7 +254,8 @@ def cs_tick(now=None):
         cac_ban = sorted(d for d in os.listdir(nv) if os.path.isdir(os.path.join(nv, d)))
     except OSError:
         return
-    for ban in cac_ban:
+    chan = mc.ban.tdk_chan()          # B36: ban tu dang ky chua xac minh khong dua file len Drive chung
+    for ban in [b for b in cac_ban if b not in chan]:
         hop = os.path.join(nv, ban, hop_thu.TEN)
         try:
             ten = sorted(f for f in os.listdir(os.path.join(hop, 'drive-chung')) if f.endswith('.json') and _CS_MA.match(f[:-5]))
@@ -603,7 +604,8 @@ def cs_tick_lay(now=None):
         cac_ban = sorted(d for d in os.listdir(nv) if os.path.isdir(os.path.join(nv, d)))
     except OSError:
         return
-    for ban in cac_ban:
+    chan = mc.ban.tdk_chan()          # B36: ban tu dang ky chua xac minh khong xin file Drive chung
+    for ban in [b for b in cac_ban if b not in chan]:
         hop = os.path.join(nv, ban, hop_thu.TEN)
         try:
             ten = sorted(f for f in os.listdir(os.path.join(hop, 'xin-chung')) if f.endswith('.json') and _CS_MA.match(f[:-5]))

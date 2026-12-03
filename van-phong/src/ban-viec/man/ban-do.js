@@ -517,9 +517,7 @@
     // việc đang chờ bạn của từng nhóm (nút nhấp nháy nhẹ): file chờ gửi, việc chờ hay đang làm, file Drive cần sửa
     var can = { gui: so.choGui, viec: so.mo, drive: x.nhac.length };
     /* khu do màn khác khai (BV.khai, noi 'ban-do') theo quyền: số và tên việc thật lấy từ dem(t) của màn đó */
-    var an = !(t.an_giang && t.an_giang.duoc), khu = (BV.khu || []).filter(function (k) {
-      return k.noi === 'ban-do' && (k.chi === 'ke-toan' ? keToan : k.chi === 'van-phong' ? !keToan : k.chi === 'an-giang' ? !an : true);
-    }).map(function (k) {
+    var khu = (BV.khu || []).filter(function (k) { return k.noi === 'ban-do' && BV.duoc(k.chi, t) && BV.coMan(k.man); }).map(function (k) {
       var d = {};
       try { d = (k.dem && k.dem(t)) || {}; } catch (e) { if (window.console) console.error(e); }
       var dd = (Array.isArray(d.ds) ? d.ds : []).map(String);

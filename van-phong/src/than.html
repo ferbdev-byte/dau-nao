@@ -30,7 +30,6 @@
     <div class="viec" id="desk">
       <div class="bang" id="ben">
         <div class="the" role="tablist" aria-label="Chọn trang" aria-orientation="vertical">
-          <button type="button" role="tab" id="the-bd" data-the="bd" aria-controls="bd" aria-selected="false"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="2.6"/><circle cx="4" cy="4.5" r="1.6"/><circle cx="16" cy="4.5" r="1.6"/><circle cx="4" cy="15.5" r="1.6"/><circle cx="16" cy="15.5" r="1.6"/><path d="M5.3 5.6l2.8 2.6M14.7 5.6l-2.8 2.6M5.3 14.4l2.8-2.6M14.7 14.4l-2.8-2.6"/></svg><span class="nhan">Bản đồ công ty</span></button>
           <button type="button" role="tab" id="the-tq" data-the="tq" aria-controls="tq" aria-selected="true"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 9.500l7-6 7 6M5 8.500v8h10v-8M8.500 16.500V12h3v4.500"/></svg><span class="nhan">Tổng quan</span></button>
           <span class="nhom-ten" aria-hidden="true">Công việc</span>
           <button type="button" role="tab" id="the-viec" data-the="viec" aria-controls="viec" aria-selected="false"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><rect x="3.500" y="3.500" width="13" height="13" rx="2.500"/><path d="M6.800 10.200l2.300 2.300 4.200-4.600"/></svg><span class="nhan">Giao việc</span></button>
@@ -49,24 +48,6 @@
           <button type="button" role="tab" id="the-nk" data-the="nk" aria-controls="nk" aria-selected="false"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="M10 6.5V10l2.5 1.6"/></svg><span class="nhan">Nhật ký</span></button>
           <i class="gach" aria-hidden="true"></i>
         </div>
-        <section id="bd" class="an dna" role="tabpanel" aria-labelledby="the-bd" hidden>
-          <div class="bd2">
-            <p class="bd2-loi" id="bd-loi" role="alert" hidden></p>
-            <section class="bd2-vao" aria-labelledby="bd-vao-t"><h3 class="dna-nhan" id="bd-vao-t">Đầu vào<small>nguồn máy chủ đang đọc</small></h3><ul id="bd-vao"></ul><i class="bd2-mui" aria-hidden="true"></i></section>
-            <div class="bd2-giua">
-              <ul class="bd2-cot trai" id="bd-trai" aria-label="Nhóm trợ lý bên trái"></ul>
-              <div class="bd2-sao"><svg id="bd-sao" viewBox="50 40 540 480" role="img" aria-label="Đồ thị công ty: đầu não ở tâm, mỗi nút một nhóm trợ lý theo vai, nút KB là kho tri thức"></svg></div>
-              <ul class="bd2-cot phai" id="bd-phai" aria-label="Nhóm trợ lý bên phải"></ul>
-            </div>
-            <div class="bd2-duoi">
-              <section class="dna-the" aria-labelledby="bd-so-t"><h3 class="dna-nhan" id="bd-so-t">Số liệu<small>đo thật từ máy chủ</small></h3><div class="bd2-so" id="bd-so"></div></section>
-              <section class="dna-the" aria-labelledby="bd-can-t"><h3 class="dna-nhan" id="bd-can-t">Cần anh duyệt</h3><div class="bd2-can" id="bd-can"></div></section>
-              <section class="dna-the" aria-labelledby="bd-nk-t"><h3 class="dna-nhan" id="bd-nk-t">Nhật ký<small>máy chủ và trợ lý</small></h3><table class="dna-bang"><tbody id="bd-nk"></tbody></table></section>
-              <section class="dna-the" aria-labelledby="bd-cay-t"><h3 class="dna-nhan" id="bd-cay-t">Kho tri thức<small>mọi trợ lý cùng đọc</small></h3><ul class="bd2-cay" id="bd-cay"></ul><button type="button" class="dna-nut" data-bd-the="khotl">Mở kho tài liệu</button></section>
-            </div>
-            <div id="bd-tin-cho" hidden><section class="dna dna-the bd2-tin" id="bd-tin" aria-labelledby="bd-tin-t"><header><h3 class="dna-nhan" id="bd-tin-t">Bản tin sáng</h3><button type="button" class="dna-nut" id="bd-in">In</button><a class="dna-nut" id="bd-ve" href="/">Về bản đồ</a></header><div id="bd-tin-noi"></div></section></div>
-          </div>
-        </section>
         <section id="tq" role="tabpanel" aria-labelledby="the-tq">
           <div class="tq-dau">
             <div class="tq-san" data-san><div class="hq-ten" aria-hidden="true"><b id="hq-ten"></b><span id="hq-phu"></span></div></div>

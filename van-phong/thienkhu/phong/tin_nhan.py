@@ -29,6 +29,7 @@ def goi_telegram(khoa, phuong_thuc, tham_so, het=15):
 class TinNhan(Phong):
     ma, ten, mau, noi, nhip = 'tinnhan', 'Tin Nhắn', '#2aa1de', 'report', 60
     vai_tro = 'Phòng Tin nhắn: báo vào điện thoại khi có việc cần làm ngay'
+    icon = 'chuong'
 
     def __init__(self, doc_khoa=lambda: '', lay_canh_bao=lambda: [], goi=None, ten_cty=lambda: '', tep=''):
         self.doc_khoa, self.lay_canh_bao, self.ten_cty, self.tep = doc_khoa, lay_canh_bao, ten_cty, tep

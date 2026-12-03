@@ -2301,139 +2301,6 @@ details.hoi-nhom[open]>summary::after,.hoi-nhom details[open]>summary::after{tra
 @media (max-width:1400px){.tc .kpi{padding:12px 14px 10px 16px}.tc .kpi svg.hinh{left:16px;top:13px}.tc .kpi-so{font-size:26px}.tc .kpi.ok .kpi-so,.tc .kpi.warn .kpi-so,.tc .kpi.bad .kpi-so{font-size:20px}.tc .kpi-thanh,.tc .kpi-av{display:none}}
 @media (max-height:820px){.tc .kpi-so{margin-top:6px;font-size:24px}.tc .kpi.ok .kpi-so,.tc .kpi.warn .kpi-so,.tc .kpi.bad .kpi-so{font-size:19px}.tc .kpi-phu{margin-top:5px}}
 }
-/* ================= DNA chung (B38): ngôn ngữ thiết kế mới của máy chủ và Bàn Việc =================
-   Một tệp token dùng chung: nền đen than, chữ trắng, mỗi phòng một màu nhấn, nhãn VIẾT HOA giãn chữ, thẻ viền mờ, ô số lớn, bảng nhật ký, chip,
-   chuyển động nhẹ (chỉ khi có hoạt động thật, đứng yên khi người dùng xin bớt chuyển động). Máy chủ (bản đồ công ty) và Bàn Việc (bản đồ của một bàn)
-   chỉ đọc token và lớp ở đây; kiểu riêng của từng màn nằm ở tệp của màn đó. Không ảnh hưởng màn cũ: mọi thứ nằm dưới lớp .dna. */
-:root{
-  --dna-nen:#0b0b0e;--dna-nen2:#111116;--dna-the:#15151b;--dna-the2:#1b1b23;
-  --dna-vien:rgba(255,255,255,.09);--dna-vien2:rgba(255,255,255,.16);
-  --dna-chu:#f3f2ef;--dna-chu2:#b4b3b8;--dna-mo:#7c7b84;
-  --dna-ok:#3ddc97;--dna-cho:#f5b942;--dna-loi:#ff5a4e;--dna-tat:#4a4a55;
-  --dna-p1:#ff5a4e;--dna-p2:#ff9f43;--dna-p3:#a78bfa;--dna-p4:#2dd4bf;--dna-p5:#facc15;--dna-p6:#60a5fa;--dna-p7:#f472b6;--dna-p8:#34d399;
-  --dna-font:"Inter","Be Vietnam Pro",system-ui,-apple-system,"Segoe UI",sans-serif;
-  --dna-mono:ui-monospace,"Cascadia Mono","Consolas",monospace;
-  --dna-r:12px;--dna-r2:8px;--dna-k1:6px;--dna-k2:10px;--dna-k3:16px;--dna-k4:24px;
-  --dna-cham:1.4s;--dna-em:cubic-bezier(.2,.7,.2,1)
-}
-.dna{background:var(--dna-nen);color:var(--dna-chu);font-family:var(--dna-font);color-scheme:dark}
-.dna :focus-visible{outline:2px solid var(--dna-chu);outline-offset:2px}
-/* nhãn VIẾT HOA giãn chữ: tên phòng, tên khu */
-.dna-nhan{font-size:11px;font-weight:600;letter-spacing:.18em;text-transform:uppercase;color:var(--dna-chu2)}
-.dna-nhan small{letter-spacing:.02em;text-transform:none;font-weight:500;color:var(--dna-mo);margin-left:8px}
-/* thẻ: viền mờ, nền hơi sáng hơn nền trang */
-.dna-the{background:var(--dna-the);border:1px solid var(--dna-vien);border-radius:var(--dna-r);padding:var(--dna-k3)}
-.dna-the.bam{cursor:pointer;transition:border-color .2s,background .2s}
-.dna-the.bam:hover{border-color:var(--dna-vien2);background:var(--dna-the2)}
-/* chấm trạng thái và chấm màu phòng */
-.dna-cham{display:inline-block;flex:none;width:8px;height:8px;border-radius:50%;background:var(--dna-tat)}
-.dna-cham.ok{background:var(--dna-ok)}.dna-cham.cho{background:var(--dna-cho)}.dna-cham.loi{background:var(--dna-loi)}
-/* chip: ô nhỏ có biểu tượng, như dải Đầu vào; chip xám là chưa nối */
-.dna-chip{white-space:nowrap;display:inline-flex;align-items:center;gap:8px;min-height:34px;box-sizing:border-box;padding:6px 12px;border:1px solid var(--dna-vien);border-radius:var(--dna-r2);background:var(--dna-the);color:var(--dna-chu);font-size:12.5px;font-weight:500}
-.dna-chip.tat{color:var(--dna-mo);border-style:dashed}
-.dna-chip small{color:var(--dna-chu2);font-size:11.5px;font-weight:400}
-/* ô số lớn */
-.dna-so{display:flex;flex-direction:column;gap:4px}
-.dna-so small{font-size:12px;color:var(--dna-chu2)}
-.dna-so b{font-size:28px;font-weight:700;line-height:1.05;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
-.dna-so em{font-style:normal;font-size:11.5px;color:var(--dna-mo)}
-/* bảng nhật ký: giờ | ai | việc | trạng thái màu */
-.dna-bang{width:100%;border-collapse:collapse;font-size:12.5px}
-.dna-bang td{padding:7px 8px;border-top:1px solid var(--dna-vien);vertical-align:top}
-.dna-bang td:first-child{font-family:var(--dna-mono);color:var(--dna-mo);white-space:nowrap;width:1%}
-.dna-bang .ai{color:var(--dna-chu2);white-space:nowrap}
-.dna-bang .tt{white-space:nowrap;text-align:right;font-weight:600}
-/* nút nhỏ kiểu DNA */
-.dna-nut{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 12px;border-radius:999px;border:1px solid var(--dna-vien2);color:var(--dna-chu);font-size:12.5px;font-weight:500;cursor:pointer}
-.dna-nut:hover{background:var(--dna-the2)}
-/* chuyển động nhẹ: chỉ phần tử có lớp .chay; người dùng xin bớt chuyển động thì đứng yên */
-@keyframes dna-chop{0%,100%{opacity:1}50%{opacity:.35}}
-@keyframes dna-day{to{stroke-dashoffset:-18}}
-.dna .chay{animation:dna-chop var(--dna-cham) ease-in-out infinite}
-@media (prefers-reduced-motion:reduce){.dna .chay,.dna .chay *{animation:none!important}}
-/* ================= Bản đồ công ty (B38-1): bố cục, chỉ dùng token và lớp của dna.css =================
-   Đầu vào trên cùng, đồ thị toả tia ở giữa với thẻ nhóm trợ lý hai bên (mũi tên màu chỉ vào tâm), bốn khối dưới: số liệu, cần anh duyệt, nhật ký, kho. */
-#bd.dna{border-radius:var(--dna-r);padding:var(--dna-k4) var(--dna-k4) 28px;margin-bottom:var(--dna-k3)}
-.bd2{display:flex;flex-direction:column;gap:var(--dna-k2);min-width:0}
-.bd2 .dna-nhan{margin:0 0 var(--dna-k2)}
-.bd-mo{color:var(--dna-mo)}
-/* đầu vào */
-.bd2-vao{position:relative;padding:var(--dna-k3);border:1px solid var(--dna-vien);border-radius:var(--dna-r);background:var(--dna-nen2)}
-#bd-vao{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
-#bd-vao>li{min-width:0;max-width:100%}
-#bd-vao .dna-chip{cursor:pointer;max-width:min(260px,100%)}
-#bd-vao .dna-chip:hover{border-color:var(--dna-vien2)}
-#bd-vao .dna-chip small{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.bd2-mui{position:absolute;left:50%;bottom:-19px;width:1px;height:18px;background:var(--dna-vien2)}
-.bd2-mui::after{content:"";position:absolute;left:-4px;bottom:-1px;border:4px solid transparent;border-top:6px solid var(--dna-vien2)}
-/* giữa: thẻ trái, đồ thị, thẻ phải */
-.bd2-giua{display:grid;grid-template-columns:minmax(220px,1fr) minmax(360px,1.55fr) minmax(220px,1fr);gap:var(--dna-k3);align-items:center;margin-top:var(--dna-k3)}
-.bd2-cot{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:var(--dna-k2)}
-.bd2-sao svg{display:block;width:100%;height:auto;overflow:visible}
-.bd-pb{all:unset;box-sizing:border-box;position:relative;display:flex;flex-direction:column;gap:6px;width:100%;padding:12px 14px;background:var(--dna-the);border:1px solid var(--dna-vien);border-radius:var(--dna-r);cursor:pointer;transition:border-color .2s,background .2s}
-.bd-pb:hover{border-color:var(--dna-vien2);background:var(--dna-the2)}
-.bd-pb:focus-visible{outline:2px solid var(--mau);outline-offset:2px}
-.bd-pb::after{content:"";position:absolute;top:22px;width:var(--dna-k3);height:1px;background:var(--mau);opacity:.8}
-.trai .bd-pb::after{right:calc(-1 * var(--dna-k3) - 1px)}
-.phai .bd-pb::after{left:calc(-1 * var(--dna-k3) - 1px)}
-.bd-pb-dau{display:flex;align-items:center;gap:8px}
-.bd-pb-dau .dna-cham{background:var(--mau)}
-.bd-pb-dau .dna-nhan{margin:0;color:var(--dna-chu)}
-.bd-pb-dau em{margin-left:auto;font-style:normal;font-size:11.5px;font-weight:600;color:var(--mau);white-space:nowrap}
-.bd-pb-mo{font-size:12px;color:var(--dna-mo)}
-.bd-pb-ds{display:flex;flex-direction:column;gap:4px}
-.bd-pb-ds>span{display:flex;align-items:center;gap:7px;padding:5px 8px;border:1px solid var(--dna-vien);border-radius:6px;background:var(--dna-nen2);font-size:12px;color:var(--dna-chu2);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-/* đồ thị toả tia */
-#bd-sao .bd-tia{stroke:var(--mau);stroke-opacity:.22;stroke-width:1}
-#bd-sao .bd-soi{stroke:var(--mau);stroke-opacity:.35;stroke-width:.7}
-#bd-sao .bd-vong{fill:var(--dna-nen);stroke:var(--mau);stroke-width:1.6}
-#bd-sao .bd-so-nut{fill:var(--dna-chu);font:600 10.5px var(--dna-mono);text-anchor:middle}
-#bd-sao .bd-ten-nut{fill:var(--dna-chu);font:600 11px var(--dna-font);letter-spacing:.18em;paint-order:stroke;stroke:var(--dna-nen);stroke-width:4px}
-#bd-sao .bd-ky{fill:var(--mau);opacity:.45}
-#bd-sao .bd-tam-chu{fill:var(--dna-chu);paint-order:stroke;stroke:var(--dna-nen);stroke-width:4px;font:700 10px var(--dna-font);letter-spacing:.14em;text-anchor:middle}
-#bd-sao .bd-diem{fill:var(--dna-chu);opacity:.28}
-#bd-sao .bd-diem.ok{opacity:1}
-#bd-sao .bd-diem.cho{fill:var(--dna-cho);opacity:.9}
-#bd-sao .bd-diem.loi{fill:var(--dna-loi);opacity:1}
-#bd-sao .bd-diem.kb{opacity:.55}
-#bd-sao .bd-nut.dong .bd-vong{animation:dna-chop var(--dna-cham) ease-in-out infinite}
-#bd-sao .bd-nut.dong .bd-tia{stroke-opacity:.6;stroke-dasharray:4 5;animation:dna-day 1.2s linear infinite}
-/* bốn khối dưới */
-.bd2-duoi{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--dna-k3);margin-top:var(--dna-k3)}
-.bd2-so{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--dna-k3) var(--dna-k2)}
-.bd2-so .dna-so{padding:12px;border:1px solid var(--dna-vien);border-radius:var(--dna-r2);background:var(--dna-nen2)}
-.bd2-can{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--dna-k2)}
-.bd-can{all:unset;box-sizing:border-box;display:flex;flex-direction:column;gap:6px;padding:12px;border:1px solid var(--dna-vien);border-radius:var(--dna-r2);background:var(--dna-nen2);cursor:pointer}
-.bd-can:hover{border-color:var(--dna-vien2)}
-.bd-can:focus-visible{outline:2px solid var(--dna-chu);outline-offset:2px}
-.bd-can-dau{display:flex;align-items:baseline;gap:8px}
-.bd-can-dau b{font-size:13.5px}
-.bd-can-dau em{margin-left:auto;font-style:normal;font-weight:700;font-size:18px;font-variant-numeric:tabular-nums;color:var(--dna-mo)}
-.bd-can.co .bd-can-dau em{color:var(--dna-cho)}
-.bd-can .bd-mo{font-size:12px;line-height:1.4}
-.bd2-cay{list-style:none;margin:0 0 var(--dna-k2);padding:0;font:12.5px/1.55 var(--dna-mono);color:var(--dna-chu2)}
-.bd2-cay ul{list-style:none;margin:0;padding-left:18px;color:var(--dna-mo)}
-.bd2-cay em{font:12px var(--dna-font);color:var(--dna-mo);margin-left:8px;font-style:normal}
-.bd-thu-muc{color:var(--dna-p2)}
-/* máy yếu: không chùm điểm, không chuyển động */
-#bd.nhe .chay,#bd.nhe .dong,#bd.nhe .dong *{animation:none!important}
-.bd2-loi{margin:0;padding:10px 14px;border:1px solid var(--dna-loi);border-radius:var(--dna-r2);color:var(--dna-chu);font-size:13px}
-/* bản tin sáng: /#ban-tin chỉ còn bản tin, một cột giữa trang, in được */
-.bd2-tin header{display:flex;align-items:center;gap:8px;margin-bottom:8px}
-.bd2-tin header .dna-nhan{margin:0 auto 0 0;font-size:13px}
-#bd-tin-noi{font-size:14px;line-height:1.5}
-.bd-tin-moc{margin:0 0 10px;color:var(--dna-mo);font-size:12.5px}
-#bd-tin-noi section+section{margin-top:12px}
-#bd-tin-noi h4{margin:0 0 3px;font-size:14px;font-weight:600}
-#bd-tin-noi h4 b{color:var(--dna-cho);font-variant-numeric:tabular-nums}
-#bd-tin-noi ul{margin:0;padding-left:18px}
-#bd-tin-noi p{margin:0;color:var(--dna-mo)}
-html.in-tin .app{display:none}
-html.in-tin body{background:var(--dna-nen)}
-html.in-tin #bd-tin{max-width:720px;margin:28px auto;box-sizing:border-box}
-@media print{html.in-tin body,html.in-tin #bd-tin{background:#fff;color:#000}html.in-tin #bd-tin .dna-nut{display:none}html.in-tin #bd-tin{border:0;margin:0;max-width:none}html.in-tin .bd-tin-moc,html.in-tin #bd-tin-noi p{color:#444}}
-@media (max-width:1180px){.bd2-giua{grid-template-columns:minmax(0,1fr)}.bd2-sao{order:-1;max-width:560px;margin:0 auto;width:100%}.bd-pb::after{display:none}.bd2-duoi{grid-template-columns:minmax(0,1fr)}}
-@media (max-width:640px){#bd.dna{padding:var(--dna-k3)}.bd2-so{grid-template-columns:repeat(2,minmax(0,1fr))}.bd2-can{grid-template-columns:minmax(0,1fr)}}
 /* Claude trên Bàn Việc (trang cũ): màn chờ cài và màn "Đăng nhập Claude" che màn chính (dưới màn khoá và màn cập nhật), thanh nhắc đỏ
    ở đáy (trên cả màn khoá, không nút ở đó), dòng tiến trình cài */
 #claude-man{position:fixed;inset:0;z-index:1900;display:grid;place-items:center;padding:16px;background:var(--bg);overflow-y:auto}
@@ -2489,7 +2356,6 @@ html.in-tin #bd-tin{max-width:720px;margin:28px auto;box-sizing:border-box}
     <div class="viec" id="desk">
       <div class="bang" id="ben">
         <div class="the" role="tablist" aria-label="Chọn trang" aria-orientation="vertical">
-          <button type="button" role="tab" id="the-bd" data-the="bd" aria-controls="bd" aria-selected="false"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="2.6"/><circle cx="4" cy="4.5" r="1.6"/><circle cx="16" cy="4.5" r="1.6"/><circle cx="4" cy="15.5" r="1.6"/><circle cx="16" cy="15.5" r="1.6"/><path d="M5.3 5.6l2.8 2.6M14.7 5.6l-2.8 2.6M5.3 14.4l2.8-2.6M14.7 14.4l-2.8-2.6"/></svg><span class="nhan">Bản đồ công ty</span></button>
           <button type="button" role="tab" id="the-tq" data-the="tq" aria-controls="tq" aria-selected="true"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 9.500l7-6 7 6M5 8.500v8h10v-8M8.500 16.500V12h3v4.500"/></svg><span class="nhan">Tổng quan</span></button>
           <span class="nhom-ten" aria-hidden="true">Công việc</span>
           <button type="button" role="tab" id="the-viec" data-the="viec" aria-controls="viec" aria-selected="false"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><rect x="3.500" y="3.500" width="13" height="13" rx="2.500"/><path d="M6.800 10.200l2.300 2.300 4.200-4.600"/></svg><span class="nhan">Giao việc</span></button>
@@ -2508,24 +2374,6 @@ html.in-tin #bd-tin{max-width:720px;margin:28px auto;box-sizing:border-box}
           <button type="button" role="tab" id="the-nk" data-the="nk" aria-controls="nk" aria-selected="false"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="M10 6.5V10l2.5 1.6"/></svg><span class="nhan">Nhật ký</span></button>
           <i class="gach" aria-hidden="true"></i>
         </div>
-        <section id="bd" class="an dna" role="tabpanel" aria-labelledby="the-bd" hidden>
-          <div class="bd2">
-            <p class="bd2-loi" id="bd-loi" role="alert" hidden></p>
-            <section class="bd2-vao" aria-labelledby="bd-vao-t"><h3 class="dna-nhan" id="bd-vao-t">Đầu vào<small>nguồn máy chủ đang đọc</small></h3><ul id="bd-vao"></ul><i class="bd2-mui" aria-hidden="true"></i></section>
-            <div class="bd2-giua">
-              <ul class="bd2-cot trai" id="bd-trai" aria-label="Nhóm trợ lý bên trái"></ul>
-              <div class="bd2-sao"><svg id="bd-sao" viewBox="50 40 540 480" role="img" aria-label="Đồ thị công ty: đầu não ở tâm, mỗi nút một nhóm trợ lý theo vai, nút KB là kho tri thức"></svg></div>
-              <ul class="bd2-cot phai" id="bd-phai" aria-label="Nhóm trợ lý bên phải"></ul>
-            </div>
-            <div class="bd2-duoi">
-              <section class="dna-the" aria-labelledby="bd-so-t"><h3 class="dna-nhan" id="bd-so-t">Số liệu<small>đo thật từ máy chủ</small></h3><div class="bd2-so" id="bd-so"></div></section>
-              <section class="dna-the" aria-labelledby="bd-can-t"><h3 class="dna-nhan" id="bd-can-t">Cần anh duyệt</h3><div class="bd2-can" id="bd-can"></div></section>
-              <section class="dna-the" aria-labelledby="bd-nk-t"><h3 class="dna-nhan" id="bd-nk-t">Nhật ký<small>máy chủ và trợ lý</small></h3><table class="dna-bang"><tbody id="bd-nk"></tbody></table></section>
-              <section class="dna-the" aria-labelledby="bd-cay-t"><h3 class="dna-nhan" id="bd-cay-t">Kho tri thức<small>mọi trợ lý cùng đọc</small></h3><ul class="bd2-cay" id="bd-cay"></ul><button type="button" class="dna-nut" data-bd-the="khotl">Mở kho tài liệu</button></section>
-            </div>
-            <div id="bd-tin-cho" hidden><section class="dna dna-the bd2-tin" id="bd-tin" aria-labelledby="bd-tin-t"><header><h3 class="dna-nhan" id="bd-tin-t">Bản tin sáng</h3><button type="button" class="dna-nut" id="bd-in">In</button><a class="dna-nut" id="bd-ve" href="/">Về bản đồ</a></header><div id="bd-tin-noi"></div></section></div>
-          </div>
-        </section>
         <section id="tq" role="tabpanel" aria-labelledby="the-tq">
           <div class="tq-dau">
             <div class="tq-san" data-san><div class="hq-ten" aria-hidden="true"><b id="hq-ten"></b><span id="hq-phu"></span></div></div>
@@ -3052,7 +2900,6 @@ function main(LIVE,LOCAL){
 const live=!!LIVE;
 /* B38: giao diện máy chủ mới (bản đồ công ty, DNA) bật cho cả máy chủ khi đổi thành true; ?ban-do=1 xem thử trước khi bật. Cờ chỉ để phát hành
    từng bước: bật rồi thì gỡ hẳn màn cũ và xoá cờ, không có đường quay về giao diện cũ */
-const GIAO_DIEN_HOST_MOI=false,HOST_MOI=GIAO_DIEN_HOST_MOI||/[?&]ban-do=1(&|$)/.test(location.search);
 /* tên là thứ hiển thị, máy chủ gửi về: org là tên đầy đủ của công ty, name là tên gọi gọn. Không viết cứng tên ở chỗ nào khác */
 const gon=t=>t.replace(/^\s*c[oô]ng\s*ty\s+/i,'')||t;
 let ORG=(live&&LIVE.org)||'Công Ty Bảo Long Scrap',SYS=(live&&LIVE.name)||gon(ORG);
@@ -4064,7 +3911,7 @@ function applyLive(s,first){
   s.staff.forEach(u=>{const rm=ownerOf[u.name];if(!rm)return;const k=JSON.stringify([u.agents,u.inbox,u.doing,u.done,u.skills]);rm.agents=u.agents||[];rm.skills=u.skills||[];rm.an=!!u.an;rm.inbox=u.inbox;rm.doing=u.doing;rm.done=u.done;if(k!==rm.hubKey){rm.hubKey=k;if(selected===rm.id)renderCard()}});
   (s.events||[]).forEach(e=>{if(e.id<=lastEv)return;lastEv=e.id;if(first)log(evWho(e),e.text,tstr(e.t));else handleEvent(e)});
   if(first)lastEv=Math.max(lastEv,s.last_event||0);
-  connLost=false;updStats();if(!first)try{veBanDo()}catch(e){bdLoi(e)}
+  connLost=false;updStats();
   /* cập nhật chữ và bảng điều hành ngay tại đây: khi cửa sổ bị che, vòng lặp vẽ hình ngừng nhưng số liệu vẫn phải đúng */
   if(!first){stepSim(0);updUI()}
 }
@@ -4493,7 +4340,7 @@ function dungThe(ben,dau){
   window.addEventListener('resize',()=>ve(false));if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>ve(false));
   ve(false);return t=>{if($(t)&&!$(t).hidden&&dang!==t){dang=t;ve(true)}};
 }
-if(!(live&&LIVE.tram)){const bd=HOST_MOI&&live&&!LIVE.cong_khai;$('bd').hidden=!bd;window.moThe=dungThe($('ben'),bd?'bd':'tq')}   /* cờ B38 bật: máy chủ trực tiếp mở Bản đồ công ty trước; bản mô phỏng không có bản đồ (chỉ số thật) */   /* Bàn Việc có danh sách trang riêng (cb); trang Sơ đồ chuyển sang đó */
+if(!(live&&LIVE.tram))window.moThe=dungThe($('ben'),'tq');   /* Bàn Việc có danh sách trang riêng (cb); trang Sơ đồ chuyển sang đó */
 new MutationObserver(()=>{const n=$('watch').querySelectorAll(':scope>li.cao,:scope>li.vua').length;$('the-n').textContent=n?String(n):''}).observe($('watch'),{childList:true});
 /* bảng và biểu đồ trong kết quả: máy chủ đã kiểm dữ liệu, trang chỉ dựng từ dữ liệu, không nhận mã nào từ trợ lý */
 const hienMo=new Set(),boKhoi=s=>String(s||'').replace(/```[ \t]*(bang|bieu-do|bảng|biểu đồ)[\s\S]*?```/gi,' ');
@@ -5576,7 +5423,7 @@ if($('aitl')){
 /* ================= Sổ ai lấy tài liệu nào (B35): máy chủ ghi một dòng mỗi lần giao tài liệu cho một bàn; trang chỉ lọc theo bàn, ngày, tên tệp.
    Máy chủ chỉ gửi sổ cho người đã vào trang điều hành, tên giống bí mật đã che sẵn; không có nội dung tệp. ================= */
 var slKey='';
-const SL_CACH={'tu-dong':'Tự động','duoc-duyet':'Được duyệt','link':'Theo link'};
+function slCach(c){return{'tu-dong':'Tự động','duoc-duyet':'Được duyệt','link':'Theo link'}[c]||c}      /* hàm (được kéo lên đầu): updOps gọi renderSl trước khi tệp này chạy, hằng số lúc đó chưa có thì trang chết khi sổ có dòng */
 function slNgay(t){const d=new Date(t*1000);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 function renderSl(){
   const el=$('sl');if(!el)return;
@@ -5584,7 +5431,7 @@ function renderSl(){
   const bs=[...new Set(ds.map(x=>x.ban))].sort(),kb=JSON.stringify(bs),sb=$('sl-ban');
   if(sb.dataset.k!==kb){sb.dataset.k=kb;sb.innerHTML='<option value="">Mọi bàn</option>'+bs.map(x=>'<option'+(x===b?' selected':'')+'>'+esc(x)+'</option>').join('')}
   const ra=ds.filter(x=>(!b||x.ban===b)&&(!n||slNgay(x.luc)===n)&&(!q||norm(x.ten).indexOf(q)>=0)).slice(0,200);
-  $('sl-ds').innerHTML=ra.map(x=>'<li><b>'+esc(x.ten)+'</b><small>'+esc(x.ban)+' · '+new Date(x.luc*1000).toLocaleString('vi-VN')+' · '+esc(SL_CACH[x.cach]||x.cach)+'</small></li>').join('')
+  $('sl-ds').innerHTML=ra.map(x=>'<li><b>'+esc(x.ten)+'</b><small>'+esc(x.ban)+' · '+new Date(x.luc*1000).toLocaleString('vi-VN')+' · '+esc(slCach(x.cach))+'</small></li>').join('')
     ||'<li class="none">'+(ds.length?'Không có lượt lấy nào khớp bộ lọc.':live?'Chưa có lượt lấy nào, hoặc bạn chưa đăng nhập trang điều hành.':'Sổ này chỉ có ở chế độ trực tiếp.')+'</li>';
 }
 if($('sl')){['sl-ban','sl-ngay','sl-ten'].forEach(id=>$(id).addEventListener('input',renderSl));$('sl-f').addEventListener('submit',ev=>ev.preventDefault())}
@@ -5779,139 +5626,6 @@ if($('bcdh')){
     const l=ev.target.closest('[data-dh-qd-lai]');if(l){dhQd({viec:'qd_phan_tich',khoa:l.dataset.dhQdLai,ep:true},false);return}
     const x=ev.target.closest('[data-dh-qd-xem]');if(x)dhQd({viec:'qd_xem',id:x.dataset.dhQdXem},true)});
 }
-/* ================= Bản đồ công ty (B38): màn mặc định mới của máy chủ, sau cờ GIAO_DIEN_HOST_MOI (du-lieu.js) =================
-   Cả công ty trên một tấm, ngôn ngữ DNA (css/dna.css): Đầu vào ở trên; giữa là đồ thị toả tia, đầu não ở tâm, mỗi nút là một nhóm trợ lý theo vai
-   (vai do công ty soạn) và nút KB là kho tri thức, chùm điểm quanh nút là các trợ lý (sáng: bàn đang trực, mờ: vắng, đỏ: lỗi); hai bên là thẻ từng nhóm;
-   dưới là số liệu, Cần anh duyệt, nhật ký, cây kho tri thức. Chỉ số đo được từ /api/state, thiếu thì ghi chưa có; không số mẫu.
-   Vẽ lại khi số liệu đổi (so chuỗi trước khi ghi DOM), không vẽ theo nhịp; chuyển động chỉ khi có việc thật. Máy yếu (≤ 2 nhân, ?giam=1) bỏ chùm điểm
-   và chuyển động. Bản tin sáng có địa chỉ riêng /#ban-tin để mở hay in. */
-const bdCu={},bdEv=[],bdNhe=(navigator.hardwareConcurrency||4)<=2||/[?&]giam=1/.test(location.search);
-function bdDat(id,h){if(bdCu[id]===h)return;bdCu[id]=h;const el=$(id);if(!el)return;
-  const f=document.activeElement,k=f&&el.contains(f)&&f.dataset?f.dataset.bdKhoa:'';el.innerHTML=h;      /* vẽ lại không làm mất chỗ đang chọn bằng bàn phím */
-  if(k){const b=el.querySelector('[data-bd-khoa="'+(window.CSS&&CSS.escape?CSS.escape(k):k)+'"]');if(b)b.focus({preventScroll:true})}}
-const bdLop=st=>st==='ready'?'ok':st==='loi'?'loi':st==='wait'?'cho':'tat';
-const bdMau=i=>'var(--dna-p'+(i%8+1)+')';
-const bdSo=v=>Number(v)||0;
-/* mốc bản tin sáng: 7 giờ sáng gần nhất đã qua; bản tin là 24 giờ trước mốc đó */
-function bdMoc(now){const d=new Date(now*1000);d.setHours(7,0,0,0);if(d.getTime()>now*1000)d.setDate(d.getDate()-1);return d.getTime()/1000}
-const bdNgay=t=>{const d=new Date(t*1000);return p2(d.getDate())+'/'+p2(d.getMonth()+1)};
-function bdBan(u){
-  const rm=ownerOf[u.name];if((u.may_nay&&u.may_nay.van_de||[]).length)return'loi';
-  return(rm&&LS[rm.id]&&LS[rm.id].online)||(u.agents||[]).some(a=>a.active)?'ready':'off';
-}
-/* nhóm trợ lý theo vai: mỗi vai công ty soạn một nhóm, trợ lý chưa có vai vào nhóm chung */
-/* tên bàn cho người đọc: thư mục của đội trợ lý máy chủ là tên kỹ thuật, gọi là Trợ lý máy chủ */
-const bdTenBan=(s,n)=>s.doi_may&&s.doi_may.nguoi&&n===s.doi_may.nguoi?'Trợ lý máy chủ':n;
-function bdNhom(s){
-  const ds=(s.vai||[]).map(v=>({ma:v.name,ten:v.ten||String(v.name).replace(/-/g,' '),mo_ta:v.desc||'',ky:v.skills||[],tl:[]})),theo={};
-  ds.forEach(g=>{theo[g.ma]=g});
-  const T=s.tasks||[];
-  (s.staff||[]).forEach(u=>{const tt=bdBan(u);(u.agents||[]).forEach(a=>{const m=a.vai||'';
-    if(!theo[m]){theo[m]={ma:m,ten:m?m.replace(/-/g,' '):'Trợ lý chung',mo_ta:m?'':'Trợ lý chưa nhận vai nào',ky:[],tl:[]};ds.push(theo[m])}
-    const viec=T.find(t=>t.state==='dang-lam'&&t.staff===u.name&&(!t.agent||t.agent===a.name));
-    theo[m].tl.push({goc:u.name,ban:bdTenBan(s,u.name),ten:a.name,tt:tt==='loi'?'loi':a.active&&tt==='ready'?'ready':'off',viec:viec?String(viec.title||''):'',cho:a.viec||'',ky:a.ky_nang||[]})})});
-  return ds;
-}
-function bdSao(s,G){
-  const W=640,H=560,cx=W/2,cy=H/2,R=176,N=G.length+1,f=n=>n.toFixed(1),ml=s.muc_luc||{};
-  let o='<defs><radialGradient id="bd-tam-sang"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset=".35" stop-color="#ffd9a8" stop-opacity=".35"/><stop offset="1" stop-color="#ff9f43" stop-opacity="0"/></radialGradient></defs>';
-  const nut=G.concat([{ma:'kb',ten:'Kho tri thức',kb:true,tl:Array.from({length:Math.min(18,Object.keys(ml.muc||{}).length+(s.vai||[]).length+(s.skills||[]).length)},()=>({tt:'kb'}))}]);
-  nut.forEach((g,i)=>{const a=-Math.PI/2+i*2*Math.PI/N,x=cx+R*Math.cos(a),y=cy+R*Math.sin(a),mau=g.kb?'var(--dna-chu2)':bdMau(i),chay=!bdNhe&&g.tl.some(t=>t.viec);
-    o+='<g class="bd-nut'+(chay?' dong':'')+'" style="--mau:'+mau+'"><line class="bd-tia" x1="'+cx+'" y1="'+cy+'" x2="'+f(x)+'" y2="'+f(y)+'"/>';
-    if(!bdNhe){const n=g.tl.length,sp=Math.min(.2,1.3/Math.max(1,n));
-      g.tl.forEach((t,j)=>{const b=a+(j-(n-1)/2)*sp,d=44+(j%3)*15,px=x+d*Math.cos(b),py=y+d*Math.sin(b);
-        o+='<line class="bd-soi" x1="'+f(x)+'" y1="'+f(y)+'" x2="'+f(px)+'" y2="'+f(py)+'"/><circle class="bd-diem '+bdLop(t.tt)+'" cx="'+f(px)+'" cy="'+f(py)+'" r="4"><title>'+esc(t.ban||'')+'</title></circle>'});
-      const k=(g.ky||[]).length,ks=Math.min(.16,1.6/Math.max(1,k));      /* kỹ năng thật của vai: điểm nhỏ ở vòng ngoài */
-      for(let j=0;j<k;j++){const b=a+(j-(k-1)/2)*ks,px=x+(n?82:46)*Math.cos(b),py=y+(n?82:46)*Math.sin(b);o+='<circle class="bd-ky" cx="'+f(px)+'" cy="'+f(py)+'" r="1.8"/>'}}
-    o+='<circle class="bd-vong" cx="'+f(x)+'" cy="'+f(y)+'" r="17"/><text class="bd-so-nut" x="'+f(x)+'" y="'+f(y+4)+'">'+(g.kb?'KB':p2(i+1))+'</text>';
-    const c=Math.cos(a),ngang=Math.abs(c)>.5,lx=ngang?x-26*Math.sign(c):x,ly=ngang?y+4:y-34*Math.sin(a)+4;   /* tên nút ở phía trong (về tâm): chùm điểm toả ra ngoài, tên không bị điểm đè hay tràn sang thẻ */
-    o+='<text class="bd-ten-nut" x="'+f(lx)+'" y="'+f(ly)+'" text-anchor="'+(ngang?(c<0?'start':'end'):'middle')+'">'+esc(String(g.ten).toUpperCase())+'</text></g>'});
-  /* tâm: đầu não, mỗi bàn một điểm quanh tâm */
-  o+='<circle cx="'+cx+'" cy="'+cy+'" r="58" fill="url(#bd-tam-sang)"/>';
-  (s.staff||[]).forEach((u,i,A)=>{const a=i*2*Math.PI/Math.max(1,A.length)+.4,r=24+(i%2)*10;o+='<circle class="bd-diem '+bdLop(bdBan(u))+'" cx="'+f(cx+r*Math.cos(a))+'" cy="'+f(cy+r*Math.sin(a))+'" r="4.5"><title>'+esc(bdTenBan(s,u.name))+'</title></circle>'});
-  o+='<text class="bd-tam-chu" x="'+cx+'" y="'+(cy+62)+'">ĐẦU NÃO</text>';
-  return o;
-}
-/* lỗi ở bản đồ: báo ngay trong bản đồ và ghi nhật ký trang, không làm hỏng các màn khác, không rời về màn cũ */
-function bdLoi(e){try{log('sys','Bản đồ công ty gặp lỗi: '+String(e&&e.message||e))}catch(x){}const el=$('bd-loi');if(el){el.hidden=false;el.textContent='Bản đồ gặp lỗi khi vẽ: '+String(e&&e.message||e)+'. Các màn khác vẫn dùng được; báo lại cho người phụ trách máy chủ.'}}
-function veBanDo(){
-  const s=LIVE,el=$('bd');if(!live||!s||s.tram||s.cong_khai||!el||el.hidden)return;
-  el.classList.toggle('nhe',bdNhe);
-  /* nhật ký: gom sự kiện qua các lượt hỏi (mỗi lượt máy chủ chỉ gửi sự kiện mới) */
-  (s.events||[]).forEach(e=>{if(!bdEv.length||e.id>bdEv[bdEv.length-1].id)bdEv.push(e)});if(bdEv.length>60)bdEv.splice(0,bdEv.length-60);
-  const vuaCo=ma=>bdEv.some(e=>e.kind==='phong'&&e.phong===ma&&(s.now||0)-e.t<60);      /* phòng vừa có việc thật trong một phút */
-  const T=s.tasks||[],lam=T.filter(t=>t.state==='dang-lam').length,cho=T.filter(t=>t.state==='cho').length,b=s.brain||{},g=s.goi_ai||{},ml=s.muc_luc||{};
-  /* ---- đầu vào: Bàn Việc, Claude, rồi các toà và phòng ban máy chủ khai (không viết cứng phòng nào) ---- */
-  const banTruc=(s.staff||[]).filter(u=>bdBan(u)==='ready').length,ph=(s.tu_phat_hanh||{}).luot||{},banPB=ph.dang||(s.tai_ban_viec&&s.tai_ban_viec.phien_ban)||0;
-  const vao=[{ma:'ban-viec',ten:'Bàn Việc',st:banTruc?'ready':'wait',phu:banTruc+'/'+(s.staff||[]).length+' bàn trực'+(banPB?' · bản '+bdSo(banPB):''),the:'nv'},
-    {ma:'brain',ten:'Claude',st:!b.cli?'off':g.tran&&g.so>=g.tran?'loi':'ready',phu:!b.cli?'chưa cài':g.tran?bdSo(g.so)+'/'+bdSo(g.tran)+' lượt hôm nay':(b.busy?'đang trả lời':'chờ lệnh'),the:'pb',chon:'brain',chay:!!(b.busy||b.active)}]
-    .concat((s.toa||[]).concat(phongLoc(s.phong)).filter(d=>E[d.ma]&&LS[d.ma]).map(d=>{const l=LS[d.ma];return{ma:d.ma,ten:E[d.ma].name,st:l.off?'off':l.st,phu:l.pill||l.text||'',the:'pb',chon:d.ma,chay:vuaCo(d.ma)}}));
-  bdDat('bd-vao',vao.map(v=>'<li><button type="button" class="dna-chip'+(v.st==='off'?' tat':'')+'" data-bd-khoa="v-'+esc(v.ma)+'" data-bd-the="'+v.the+'"'+(v.chon?' data-bd-chon="'+esc(v.chon)+'"':'')+' title="'+esc(v.ten+': '+v.phu)+'">'
-    +'<i class="dna-cham '+bdLop(v.st)+(v.chay&&!bdNhe?' chay':'')+'" aria-hidden="true"></i>'+esc(v.ten)+(v.phu?'<small>'+esc(short(v.phu,34))+'</small>':'')+'</button></li>').join(''));
-  /* ---- đồ thị toả tia và thẻ nhóm hai bên ---- */
-  const G=bdNhom(s);
-  bdDat('bd-sao',bdSao(s,G));
-  const the=(g,i)=>{const dang=g.tl.filter(t=>t.viec),ban=[...new Set(g.tl.map(t=>t.goc))],chon=ban.length&&ownerOf[ban[0]]?ownerOf[ban[0]].id:'';
-    return'<li><button type="button" class="dna-the bam bd-pb" style="--mau:'+bdMau(i)+'" data-bd-khoa="g-'+esc(g.ma)+'" data-bd-the="'+(chon?'nv':'pb')+'" data-bd-chon="'+esc(chon||'brain')+'">'
-      +'<span class="bd-pb-dau"><i class="dna-cham" aria-hidden="true"></i><span class="dna-nhan">'+p2(i+1)+' '+esc(g.ten)+'</span><em>'+g.tl.length+' trợ lý</em></span>'
-      +(g.mo_ta?'<span class="bd-pb-mo">'+esc(short(g.mo_ta,70))+'</span>':'')
-      +'<span class="bd-pb-ds">'+(g.tl.length?g.tl.slice(0,4).map(t=>'<span><i class="dna-cham '+bdLop(t.tt)+'" aria-hidden="true"></i>'+esc(t.ban)+' · '+esc(t.viec?short(t.viec,40):t.cho||'chờ việc')+'</span>').join(''):'<span class="bd-mo">Chưa bàn nào có trợ lý giữ vai này</span>')+'</span>'
-      +'<span class="bd-pb-mo">'+(g.ky.length?g.ky.length+' kỹ năng':'Chưa có kỹ năng')+(ban.length?' · '+ban.length+' bàn':'')+(dang.length?' · '+dang.length+' việc đang làm':'')+'</span></button></li>'};
-  bdDat('bd-trai',G.map((g,i)=>i%2?'':the(g,i)).join(''));
-  bdDat('bd-phai',G.map((g,i)=>i%2?the(g,i):'').join(''));
-  /* ---- số liệu ---- */
-  const W=s.watch||[],k=s.kho||{};
-  bdDat('bd-so',[['Tệp trong kho',bdSo(k.files),'hôm nay thêm '+bdSo(k.today)],['Việc đang chạy',lam,cho+' việc chờ nhận'],
-    ['Lượt AI hôm nay',bdSo(g.so),g.tran?'trần '+bdSo(g.tran):'không đặt trần'],['Tài liệu trong mục lục',bdSo(ml.tong),ml.quet?'quét '+ago(ml.quet):'chưa quét'],
-    ['Bàn đang trực',banTruc,'trên '+(s.staff||[]).length+' bàn'],['Cần để ý',W.filter(w=>w.muc==='cao'||w.muc==='vua').length,W.filter(w=>w.muc==='cao').length+' mức cao']]
-    .map(x=>'<div class="dna-so"><small>'+esc(x[0])+'</small><b>'+x[1]+'</b><em>'+esc(x[2])+'</em></div>').join(''));
-  /* ---- cần anh duyệt: mọi nút mở trang Cần để ý, nơi có nút xử lý ---- */
-  const tl=W.filter(w=>w.do&&/^tl-/.test(w.ma||'')),cao=W.filter(w=>w.muc==='cao'),may=W.filter(w=>w.do&&w.do.do==='dev_ok'),tin=bdTin(s);
-  const can=(ma,ten,ds,phu,mo)=>'<button type="button" class="dna-the bam bd-can'+(ds&&ds.length?' co':'')+'" data-bd-khoa="c-'+ma+'" '+(mo||'data-bd-the="ops"')+'><span class="bd-can-dau"><b>'+ten+'</b><em>'+(ds?ds.length:'')+'</em></span><span class="bd-mo">'+esc(phu)+'</span></button>';
-  bdDat('bd-can',can('tl','Tài liệu chờ duyệt',tl,tl.length?short(tl[0].text,70):'Không có phiếu xin tài liệu nào chờ')
-    +can('su-co','Sự cố',cao,cao.length?short(cao[0].text,70):'Không có sự cố mức cao')
-    +can('may','Máy mới chờ xác minh',may,may.length?short(may[0].text,70):'Không có máy nào chờ')
-    +can('tin','Bản tin sáng',null,(tin.xongThieu&&!tin.xongDs.length?'Chưa đủ dữ liệu việc xong':tin.xong+' việc xong')+', '+(tin.layThieu&&!tin.layDs.length?'chưa đủ dữ liệu lấy tài liệu':tin.lay+' lần lấy tài liệu')+', '+tin.loi+' sự cố','data-bd-tin'));
-  /* ---- nhật ký: gom sự kiện qua các lượt hỏi (mỗi lượt máy chủ chỉ gửi sự kiện mới) ---- */
-  const ai=e=>{let w='';try{w=evWho(e)}catch(x){}return E[w]?E[w].name:'Máy chủ'};      /* cùng cách gán sự kiện cho phòng như sân khấu cũ */
-  bdDat('bd-nk',bdEv.slice(-8).reverse().map(e=>'<tr><td>'+tstr(e.t)+'</td><td class="ai">'+esc(ai(e))+'</td><td>'+esc(short(String(e.text||''),90))+'</td></tr>').join('')||'<tr><td></td><td colspan="2" class="bd-mo">Chưa có sự kiện nào từ lúc mở trang.</td></tr>');
-  /* ---- cây kho tri thức: thư mục và tệp thật máy chủ đang giữ ---- */
-  const cay=(ten,ds,them)=>'<li><span class="bd-thu-muc">'+esc(ten)+'</span>'+(them?'<em>'+esc(them)+'</em>':'')+(ds.length?'<ul>'+ds.slice(0,5).map(x=>'<li>'+esc(x)+'</li>').join('')+(ds.length>5?'<li class="bd-mo">… còn '+(ds.length-5)+'</li>':'')+'</ul>':'')+'</li>',kn=s.kinh_nghiem||{};
-  bdDat('bd-cay',cay('muc-luc/',Object.entries(ml.muc||{}).sort((a,b)=>b[1]-a[1]).map(x=>x[0]+'/  '+x[1]+' tệp'),bdSo(ml.tong)+' tài liệu')
-    +cay('vai/',(s.vai||[]).map(v=>v.name+'/VAI.md'),(s.vai||[]).length+' vai')
-    +cay('ky-nang/',(s.skills||[]).map(x=>x.name+'/'),(s.skills||[]).length+' kỹ năng chung')
-    +cay('kinh-nghiem/',[],kn.bat?(kn.ds||[]).length+' bài học':'đang tắt'));
-  veBanTin(s,tin);
-}
-/* bản tin sáng: 24 giờ trước mốc 7 giờ. Máy chủ chỉ giữ 15 việc xong và 500 lần lấy tài liệu gần nhất: danh sách đầy mà dòng cũ nhất còn mới hơn
-   đầu khung giờ thì số đếm là "ít nhất", không ghi số chắc */
-function bdTin(s){
-  const moc=bdMoc(s.now||Date.now()/1000),tu=moc-86400,trong=t=>t>=tu&&t<moc;
-  const XG=(s.tasks||[]).filter(t=>t.state==='xong'),SL=s.so_lay||[],thieu=(ds,tran,luc)=>ds.length>=tran&&Math.min(...ds.map(luc))>tu;
-  const xong=XG.filter(t=>trong(t.updated)),lay=SL.filter(d=>trong(d.luc)),W=s.watch||[];
-  const tx=thieu(XG,15,t=>t.updated),tl=thieu(SL,500,d=>d.luc);
-  return{moc,tu,xong:tx?(xong.length?'ít nhất '+xong.length:'chưa đủ dữ liệu về'):xong.length,xongThieu:tx,xongDs:xong,lay:tl?(lay.length?'ít nhất '+lay.length:'chưa đủ dữ liệu về'):lay.length,layThieu:tl,layDs:lay,
-    duyet:W.filter(w=>w.do&&/^tl-/.test(w.ma||'')),loiDs:W.filter(w=>w.muc==='cao'),qd:bdSo(s.quan_ly&&s.quan_ly.cho_chu),loi:W.filter(w=>w.muc==='cao').length};
-}
-function veBanTin(s,t){
-  const muc=(ten,n,ds,rong)=>'<section><h4>'+ten+' <b>'+n+'</b></h4>'+(ds.length?'<ul>'+ds.map(x=>'<li>'+x+'</li>').join('')+'</ul>':'<p>'+rong+'</p>')+'</section>';
-  bdDat('bd-tin-noi','<p class="bd-tin-moc">Từ 7:00 '+bdNgay(t.tu)+' tới 7:00 '+bdNgay(t.moc)+'. Số liệu lấy thẳng từ máy chủ.</p>'
-    +muc('Việc đã xong',t.xong,t.xongDs.slice(0,6).map(x=>esc(bdTenBan(s,x.staff))+': '+esc(short(String(x.title||''),70))),t.xongThieu?'Máy chủ chỉ còn giữ 15 việc xong gần nhất, không đủ để đếm khung giờ này.':'Không có việc nào xong trong khung giờ này.')
-    +muc('Chờ anh duyệt',t.duyet.length+t.qd,t.duyet.slice(0,6).map(w=>esc(w.text)).concat(t.qd?[t.qd+' quyết định của quản lý chờ anh']:[]),'Không có gì chờ duyệt.')
-    +muc('Ai lấy tài liệu nào',t.lay,t.layDs.slice(0,8).map(d=>esc(d.ban)+' lấy '+esc(d.ten)+' lúc '+tstr(d.luc)),t.layThieu?'Máy chủ chỉ còn giữ 500 lần lấy gần nhất, không đủ để đếm khung giờ này.':'Không ai lấy tài liệu.')
-    +muc('Sự cố đang mở',t.loi,t.loiDs.slice(0,6).map(w=>esc(w.text)),'Không có sự cố mức cao.'));
-}
-/* bấm trên bản đồ: mở đúng màn đã có (tạm trong khung cũ), chọn sẵn bàn hay phòng; thẻ Bản tin mở trang riêng */
-$('bd').addEventListener('click',ev=>{
-  if(ev.target.closest('[data-bd-tin]')){window.open('#ban-tin','_blank','noopener');return}
-  const b=ev.target.closest('[data-bd-the]');if(!b||!window.moThe)return;const id=b.dataset.bdChon;
-  moThe(b.dataset.bdThe);if(id&&E[id]){stopTour();select(id,true);pbKey=nvKey='';veTrang()}});
-$('bd-in').addEventListener('click',()=>window.print());
-/* /#ban-tin: chỉ bản tin, để mở riêng hay in (chỉ khi bản đồ đang bật) */
-function bdTinRieng(){const r=location.hash==='#ban-tin'&&!$('bd').hidden,el=$('bd-tin');document.documentElement.classList.toggle('in-tin',r);
-  $('bd-ve').href=location.pathname+location.search;const noi=r?document.body:$('bd-tin-cho');if(el&&el.parentNode!==noi)noi.appendChild(el)}
-window.addEventListener('hashchange',bdTinRieng);bdTinRieng();
-try{veBanDo()}catch(e){bdLoi(e)}
 /* ================= chuyển động của giao diện =================
    Mở trang: thanh trên hạ xuống, máy quay lướt vào văn phòng, các tấm kính và cột giao việc vào chỗ lần lượt, đường việc tự vẽ từ trên xuống.
    Thiếu GSAP hoặc người dùng tắt chuyển động thì trang hiện ngay, không thiếu gì. */
@@ -6087,7 +5801,7 @@ function hq3dGiu(){const w=hq3dCua(),f=HQ3D.f;if(!w||!w.giuNgoai||!f)return;cons
   if(HQ3D.ngu==='sodo'){const e=$('rail'),r=e&&e.getBoundingClientRect();if(r&&r.width&&r.height)ra.push([r.left-o.left-6,r.top-o.top-6,r.right-o.left+6,r.bottom-o.top+6])}try{w.giuNgoai(ra)}catch(e){}}
 window.hq3dChon=id=>{if(HQ3D.ngu==='sodo'){const w=hq3dCua();if(w&&w.chonId)try{w.chonId(String(id))}catch(e){}}};      /* trang chọn một mục ở Sơ đồ (từ thẻ, từ danh sách): sân khấu bay tới mục đó */
 window.hq3dBay=id=>{if(HQ3D.ngu==='sodo'){const w=hq3dCua();if(w&&w.chonId)try{w.chonId(String(id),true,true)}catch(e){}}};      /* thao tác "Hướng camera tới bàn này", "Theo dõi" của thẻ chi tiết: máy quay của sân khấu bay lại tới mục đó dù nó đang được chọn sẵn */
-function hq3dMo(){const c=(HQ3D_DOI&&hq3dNoi(HQ3D.p))||document.querySelector('.tq-san');if(!HQ||HQ3D.f||!c||innerWidth<1100)return;const f=document.createElement('iframe');f.id='san-3d';f.title='Trụ sở 3D';f.src='thu-3d?nhung=1'+(TC?'&vo=tc':'')+(/[?&]giam=1/.test(location.search)?'&giam=1':'');c.insertBefore(f,c.firstChild);HQ3D.f=f;HQ3D.t=setTimeout(()=>{if(!HQ3D.ok)hq3dBo()},12000)}
+function hq3dMo(){const c=(HQ3D_DOI&&hq3dNoi(HQ3D.p))||document.querySelector('[data-san]');if(!HQ||HQ3D.f||!c||innerWidth<1100)return;const f=document.createElement('iframe');f.id='san-3d';f.title='Trụ sở 3D';f.src='thu-3d?nhung=1'+(TC?'&vo=tc':'')+(/[?&]giam=1/.test(location.search)?'&giam=1':'');c.insertBefore(f,c.firstChild);HQ3D.f=f;HQ3D.t=setTimeout(()=>{if(!HQ3D.ok)hq3dBo()},12000)}
 window.__hq3d={sanSang(){if(!HQ3D.f)return;HQ3D.ok=true;clearTimeout(HQ3D.t);HQ3D.f.parentNode.classList.add('co-3d');hq3dDay();hq3dTheo()},hong(){hq3dBo()},
   chon(id){if(HQ3D.ngu!=='sodo'||!E[id])return;stopTour();select(String(id));pbKey=nvKey='';veTrang()},      /* Sơ đồ văn phòng: bấm một bàn hay phòng trên sân khấu thì thẻ chi tiết của trang mở mục đó, như bấm nhãn trên ảnh */
   mo(id){const b=$('so2d').querySelector('[data-so2d="'+(window.CSS&&CSS.escape?CSS.escape(id):id)+'"]');if(b)b.click();else if(window.moThe)moThe('pb')},

@@ -62,6 +62,12 @@ def soan(nguoi, mat_khau, quyen, now):
             'tam': True, 'cap': now, 'luc': now}
 
 
+def soan_tu_dat(nguoi, now):
+    """B36: tài khoản văn phòng cho bàn tự đăng ký. Không có mật khẩu tạm nào để trao: mã băm là của một chuỗi ngẫu nhiên bỏ ngay;
+    'tu_dat' cho Bàn Việc mở phiên đầu không cần mật khẩu, và phiên đó phải đặt tên và mật khẩu mới (như mật khẩu tạm)."""
+    return dict(soan(nguoi, secrets.token_urlsafe(24), [], now), tu_dat=True)
+
+
 def _thu_muc(kho, nguoi):
     return os.path.join(kho, 'Nhan-vien', nguoi, '_hop-thu', THU_MUC)
 
