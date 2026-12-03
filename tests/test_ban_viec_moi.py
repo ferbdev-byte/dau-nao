@@ -296,6 +296,8 @@ class BanViecMoiTrinhDuyet(unittest.TestCase):
         # tên có ký tự Windows cấm thì máy làm sạch, cùng tên lần hai thì thêm (2), tới "Đã lên Drive"
         drive = tempfile.mkdtemp(dir=TMP)
         self.addCleanup(shutil.rmtree, drive, True)
+        cu_ld, cu_up = giao_dien.S.get('lo_drive'), list(giao_dien.UP_DRIVE)
+        self.addCleanup(lambda: (giao_dien.S.__setitem__('lo_drive', cu_ld), giao_dien.UP_DRIVE.clear(), giao_dien.UP_DRIVE.extend(cu_up)))
         giao_dien.S['lo_drive'] = LoDriveThu(drive)
         self.dat({'up_drive': [{'ma': 'm4', 'tt': 'xong'}]})                           # lượt giả c.txt ở trên còn chờ Drive: cho xong trước
         T("window.XMLHttpRequest=window.__XHR;window.__them={}")
@@ -305,7 +307,7 @@ class BanViecMoiTrinhDuyet(unittest.TestCase):
         self.assertEqual(sorted(os.listdir(drive)), ['Phieu can 0457 (2).pdf', 'Phieu can 0457.pdf'])
         with open(os.path.join(drive, 'Phieu can 0457.pdf'), 'rb') as f:
             self.assertEqual(f.read(), b'x')
-        giao_dien.S['lo_drive'] = None
+        giao_dien.S['lo_drive'] = cu_ld
 
         # --- việc 2: tìm hợp đồng. Gõ rồi bấm Tìm (một lần bấm): thẻ trả lời trượt vào ---
         T("var o=document.getElementById('c-tim-o');o.value='hop dong';o.form.requestSubmit()")

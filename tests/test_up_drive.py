@@ -53,6 +53,11 @@ class UpDriveCong(tld._NenLoDrive):
         self.tk[0] = {'quyen': ['ke-toan']}                                           # bàn kế toán không có bước Drive
         self.assertEqual(self.up('a.pdf'), (200, {'loi': giao_dien.CHUA_DRIVE}))
         self.tk[0] = tld.TK
+        self.may.email_drive = lambda: {'111111': 'la.nguoi@gmail.com'}               # Drive trên máy đang đăng nhập tài khoản khác bls.cuong
+        self.ld.kiem()
+        self.assertEqual(self.up('a.pdf', b'x' * 3000000), (200, {'loi': giao_dien.CHUA_DRIVE}))   # thân hơn 2 MB: vẫn nhận được câu lỗi
+        del self.may.email_drive
+        self.ld.kiem()
         shutil.rmtree(self.lam)                                                       # ngăn làm việc vừa mất: không tạo lại trên Drive
         self.assertEqual(self.up('a.pdf'), (200, {'loi': giao_dien.CHUA_DRIVE}))
         self.assertEqual([x for x in self.cay() if x.endswith('a.pdf')], [])
@@ -76,9 +81,14 @@ class UpDriveCong(tld._NenLoDrive):
     def test_ten_doc(self):
         self.ld.co_the_bat_dau(tld.TK)
         for ten, can in (('../../tram.py', 'tram.py'), ('..\\..\\Windows\\win.ini', 'win.ini'), ('C:\\Kho\\a.txt', 'a.txt'), ('/etc/passwd', 'passwd'),
-                         ('a<b>:c|d?*"e.txt', 'abcde.txt'), ('x\x01y.txt', 'xy.txt'), ('bao gia. . ', 'bao gia'), ('.an', 'an')):
+                         ('a<b>:c|d?*"e.txt', 'abcde.txt'), ('x\x01y.txt', 'xy.txt'), ('bao gia. . ', 'bao gia'), ('.an', 'an'),
+                         ('a' * 160 + '.pdf', None)):                                  # tên dài: cắt phần tên, giữ đuôi (xét riêng dưới)
             c, r = self.up(ten)
-            self.assertEqual((c, r.get('ten')), (200, can), ten)
+            if can:
+                self.assertEqual((c, r.get('ten')), (200, can), ten)
+        self.assertRegex(r['ten'], r'^a{1,146}\.pdf$')
+        if os.name == 'nt':
+            self.assertLess(len(os.path.join(self.lam, r['ten'])), 240)               # Windows: cả đường dưới 260 ký tự
         for ten in ('CON', 'nul.txt', 'Com1.pdf', 'LPT9', '..', '', ' . ', 'a.pdf.12.3.tram', 'Hop dong.gdoc', 'lt.lnk'):
             c, r = self.up(ten)
             self.assertEqual((c, list(r)), (200, ['loi']), ten)
