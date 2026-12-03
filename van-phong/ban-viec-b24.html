@@ -420,7 +420,8 @@ li.mo .bd-the{opacity:.7}
 .cb-mat{color:var(--dna-cho);border:1px solid var(--dna-cho);border-radius:var(--bo);padding:var(--k2) var(--k3);font-size:14px}
 .tk-g{border:1px solid var(--dna-vien2);border-radius:var(--bo-lon);padding:var(--k3);display:grid;gap:var(--k2);font-size:14px;overflow-wrap:anywhere}
 .tk-g h2{font-size:var(--co);font-weight:600}
-.tk-gm{font-size:var(--co-lon);margin-right:var(--k2)}
+/* địa chỉ Gmail một khối liền, giữ chữ to: phông rộng (DejaVu trên Linux) làm nó xuống dòng ở cột phải thì vẫn là một khối thấy trọn, không hở giữa hai dòng (CI #274) */
+.tk-gm{display:inline-block;max-width:100%;vertical-align:middle;font-size:var(--co-lon);margin-right:var(--k2)}
 .tk-g .hang{display:flex;gap:var(--k2);flex-wrap:wrap}
 .tk-hd{list-style:decimal;padding-left:var(--k5)}
 .o3d.o3d-cb{height:132px;max-width:280px;width:100%}
