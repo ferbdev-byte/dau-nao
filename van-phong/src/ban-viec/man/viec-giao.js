@@ -89,7 +89,7 @@
   /* nút Mở việc trên một dòng việc ở Hôm nay (hom-nay.js, dòng li.viec-giao có tên việc trong <b>): mở đúng việc đó, không chỉ danh sách
      (review C1). Bắt ở pha capture, trước khi hash đổi; tên "(Việc chưa đặt tên)" khớp việc tên rỗng hay toàn gạch. */
   document.addEventListener('click', function (e) {
-    var a = e.target.closest && e.target.closest('li.viec-giao a[href="#man=viec-giao"]'), b = a && a.closest('li').querySelector('b');
+    var a = e.target.closest && e.target.closest('a[href="#man=viec-giao"]'), li = a && a.closest('li.viec-giao'), b = li && li.querySelector('b');
     if (!b) return;
     var v = ((BV.ui.s || {}).tram || {}).viec || {}, ten = b.textContent;
     ['lam', 'cho', 'xong'].some(function (c) {
