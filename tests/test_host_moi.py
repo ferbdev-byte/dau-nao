@@ -4,6 +4,8 @@ bản đồ đủ khối (đầu vào, đồ thị, thẻ nhóm, bảng điểm,
 Esc về bản đồ, bớt chuyển động thì vòng vẽ đứng yên. Phần mã: chỉ api.js gọi máy chủ, bản đồ một vòng requestAnimationFrame. Không có trình duyệt thì bỏ qua."""
 import html as _html
 import re
+import shutil
+import subprocess
 
 from khung import *  # noqa: F401,F403
 import test_giao_dien as gd
@@ -24,6 +26,23 @@ addEventListener('load',function(){setTimeout(function(){
   setTimeout(function(){kq.ve=location.hash;kq.man_an=$('hm-man').hidden;kq.loi=loi;
    var p=document.createElement('pre');p.id='__ket-qua';p.textContent=JSON.stringify(kq);document.body.appendChild(p)},300)},300)},2500)})})();</script>"""
 
+# chuyển động thật: lấy mẫu 6 lần, 1,4 giây một lần (sau 1 giây đầu): nhóm đang soi, độ trôi của nút đầu, độ dài tia đầu.
+# Trình duyệt không cửa sổ in DOM (--dump-dom) chỉ gọi requestAnimationFrame một lần và giờ ảo không đẩy performance.now(): thay bằng hẹn giờ 16 ms,
+# đồng hồ Date.now() (giờ ảo đẩy cả hai).
+# ?bat-tay=1: anh đã bấm "Bật hiệu ứng trên bản đồ" trên máy này.
+MAU = r"""<script>(function(){var loi=[];addEventListener('error',function(e){if(e instanceof ErrorEvent)loi.push('JS: '+e.message)},true);
+var T0=Date.now();window.requestAnimationFrame=function(cb){return setTimeout(function(){cb(Date.now()-T0)},16)};window.cancelAnimationFrame=clearTimeout;
+var F=window.fetch;window.fetch=function(u){return F.apply(this,arguments).then(function(r){if(String(u).indexOf('/api/state')<0||!r.ok)return r;      // kho mẫu chưa có vai: thêm hai vai để đồ thị có nhóm, tia
+ return r.json().then(function(j){if(!(j.vai||[]).length)j.vai=[{name:'mua-hang',ten:'Mua hàng',skills:['can','bao-gia','so-quy']},{name:'ban-hang',ten:'Bán hàng',skills:['hop-dong','cong-no']}];
+  return new Response(JSON.stringify(j),{status:200,headers:{'Content-Type':'application/json'}})})})};
+if(/bat-tay/.test(location.search))try{localStorage.setItem('hm-hieu-ung','bat')}catch(e){}
+addEventListener('load',function(){var kq={tieu:[],vi_tri:[],tia:[]},n=0,$=function(i){return document.getElementById(i)};
+ setTimeout(function lay(){var t=document.querySelector('#bd-sao .bd-nut.tieu'),v=document.querySelector('#bd-sao .bd-nut'),a=document.querySelector('#bd-sao .bd-ra');
+  kq.tieu.push(t?t.dataset.i:'');kq.tia.push(a?a.getAttribute('transform')||'':'');kq.vi_tri.push(v?v.getAttribute('transform')||'':'');
+  if(++n<6){setTimeout(lay,1400);return}
+  kq.cd=($('hm-chinh')||{}).dataset.chuyenDong||'';kq.muc=($('hm-chinh')||{}).dataset.muc||'';kq.loi_vo=$('hm-loi').textContent;kq.hu=!$('bd-hu').hidden;kq.chip=$('bd-hu-nut').textContent;kq.so_ra=document.querySelectorAll('#bd-sao .bd-ra').length;kq.loi=loi;
+  var p=document.createElement('pre');p.id='__ket-qua';p.textContent=JSON.stringify(kq);document.body.appendChild(p)},1000)})})();</script>"""
+
 
 @unittest.skipIf(os.environ.get('KIEM_GIAO_DIEN') == '0', 'KIEM_GIAO_DIEN=0')
 @unittest.skipUnless(gd.TRINH_DUYET, 'không có Chrome, Chromium hay Edge trên máy này')
@@ -38,12 +57,15 @@ class HostMoiTrinhDuyet(unittest.TestCase):
         cls.trang = os.path.join(cls.tam, 'host-moi.html')
         with open(cls.trang, 'w', encoding='utf-8', newline='\n') as f:
             f.write(goc.replace('<head>', '<head>' + CHEN, 1))
+        cls.trang_mau = os.path.join(cls.tam, 'host-moi-mau.html')
+        with open(cls.trang_mau, 'w', encoding='utf-8', newline='\n') as f:
+            f.write(goc.replace('<head>', '<head>' + MAU, 1))
 
-    def mo(self, co=()):
+    def mo(self, co=(), mau=False, tham=''):
         cu = srv.STATIC['/host-moi']
-        srv.STATIC['/host-moi'] = (self.trang, 'text/html; charset=utf-8')
+        srv.STATIC['/host-moi'] = (self.trang_mau if mau else self.trang, 'text/html; charset=utf-8')
         self.addCleanup(srv.STATIC.__setitem__, '/host-moi', cu)
-        ra, loi_tr = self.chay(BASE + '/host-moi', ['--disable-3d-apis', '--window-size=1440,950', '--dump-dom'] + list(co), 6000)
+        ra, loi_tr = self.chay(BASE + '/host-moi' + tham, ['--disable-3d-apis', '--window-size=1440,950', '--dump-dom'] + list(co), 9500 if mau else 6000)
         if b'<html' not in ra[:2000].lower():
             self.skipTest('trình duyệt không in được trang: ' + loi_tr.strip()[-300:])
         m = re.search(rb'<pre id="__ket-qua">(.*?)</pre>', ra, re.S)
@@ -68,9 +90,28 @@ class HostMoiTrinhDuyet(unittest.TestCase):
         self.assertEqual((kq['man_hien'], kq['man_t'], kq['inert']), (True, 'Chưa có màn này', True), kq)
         self.assertEqual((kq['ve'], kq['man_an']), ('#/', True), kq)               # Esc về bản đồ
 
+    def test_chuyen_dong_that(self):
+        """Không bớt chuyển động: vòng chạy, soi đổi nhóm (5 giây một nhóm), nút trôi; không hạ bậc nhầm, không dải lỗi."""
+        kq = self.mo(['--force-prefers-no-reduced-motion'], mau=True)
+        if kq['cd'] != 'chay':
+            self.skipTest('trình duyệt này vẫn báo bớt chuyển động: ' + kq['cd'])
+        self.assertGreaterEqual(len(set(kq['tieu'])), 2, kq)                        # soi đổi nhóm ít nhất một lần trong 7 giây
+        self.assertGreaterEqual(len(set(kq['vi_tri'])), 2, kq)                      # nút đồ thị trôi
+        self.assertGreaterEqual(len(set(kq['tia'])), 3, kq)                         # tia thở: dài ngắn theo nhịp riêng
+        self.assertEqual((kq['loi_vo'], kq['hu'], kq['muc']), ('', False, '3'), kq)
+
     def test_bot_chuyen_dong_dung_yen(self):
-        kq = self.mo(['--force-prefers-reduced-motion'])
-        self.assertEqual(kq['cd'], 'dung', kq)
+        """Windows bớt chuyển động: bản đồ đứng yên, chip "Hiệu ứng: tắt" ở dải Đầu vào (bấm xem lý do và nút bật), không dải lỗi."""
+        kq = self.mo(['--force-prefers-reduced-motion'], mau=True)
+        self.assertEqual((kq['cd'], kq['hu'], kq['chip']), ('dung', True, 'Hiệu ứng: tắt'), kq)
+        self.assertEqual(len(set(kq['tieu'])), 1, kq)
+
+    def test_bat_tay_khi_windows_bot_chuyen_dong(self):
+        """Máy chủ của anh tắt Hiệu ứng hoạt ảnh của Windows: anh bấm bật trên bản đồ thì bản đồ chạy đủ, chip ghi "Hiệu ứng: bật"."""
+        kq = self.mo(['--force-prefers-reduced-motion'], mau=True, tham='?bat-tay=1')
+        self.assertEqual((kq['cd'], kq['chip']), ('chay', 'Hiệu ứng: bật'), kq)
+        self.assertGreaterEqual(len(set(kq['tieu'])), 2, kq)
+        self.assertGreaterEqual(len(set(kq['tia'])), 3, kq)
 
 
 class HostMoiMa(unittest.TestCase):
@@ -96,8 +137,37 @@ class HostMoiMa(unittest.TestCase):
         self.assertEqual(m.count('requestAnimationFrame('), 2)                     # bdChay mở vòng, bdVong tự gọi lại: chỉ một vòng
         for x in ('setTimeout(', 'setInterval('):
             self.assertNotIn(x, m)
-        for x in ('visibilitychange', 'document.hidden', 'HM.botCD.matches', '>=30', '++BD.cham>=2', 'offsetParent'):
+        for x in ('visibilitychange', 'document.hidden', 'HM.botCD.matches', 'offsetParent', 'document.hasFocus', 't-BD.batDau>=3000', 't-BD.doTu>=5000', 't-BD.doiLuc>=60000', 'hm-hieu-ung'):
             self.assertIn(x, m)
+        self.assertNotIn("HM.baoLoi('máy vẽ", m)                                  # máy chậm không phải lỗi: chip "Hiệu ứng: nhẹ", không dải lỗi
+
+    def test_ha_bac_tung_buoc(self):
+        """Đo bằng trung vị, chỉ khi có tiêu điểm và sau 3 giây đầu; chậm thì hạ một bậc (3→2→1→0), không tắt; 60 giây sau thử lại bậc cao hơn."""
+        node = shutil.which('node')
+        if not node:
+            self.skipTest('không có node')
+        m = self.doc('ban-do', 'ban-do.js')
+        doan = m[m.index('const bdTrungVi'):m.index('function bdVong')]
+        js = r'''const BD={goc:null,muc:3,tran:3,batDau:0,tr:0,doTu:0,mau:[],doiLuc:0,fps:0},HM={$:()=>null};let tieuDiem=true;
+const document={visibilityState:'visible',hasFocus:()=>tieuDiem};
+''' + doan + r'''
+const chay=(tu,den,buoc)=>{for(let t=tu;t<=den;t+=buoc)bdDo(t)};const kq={};
+kq.tv=bdTrungVi([10,500,12,11,9000,13]);
+chay(0,2900,50);kq.dau=[BD.muc,BD.mau.length];                     // 3 giây đầu: không đo
+chay(3000,9000,8);kq.nhanh=BD.muc;                                  // 120 khung/giây: giữ bậc 3
+tieuDiem=false;chay(9008,20000,100);kq.mat_tieu_diem=BD.muc;         // mất tiêu điểm: khung thưa không tính
+tieuDiem=true;chay(20100,27000,50);kq.cham1=BD.muc;                  // 20 khung/giây: hạ một bậc
+chay(27050,33000,50);kq.cham2=BD.muc;
+chay(33050,90000,50);kq.cham_het=BD.muc;                             // xuống tới 0 rồi đứng, không tắt vòng
+const t0=BD.doiLuc;chay(90050,t0+60010,8);kq.thu_lai=BD.muc;kq.fps=Math.round(BD.fps);
+console.log(JSON.stringify(kq));'''
+        r = subprocess.run([node, '-e', js], capture_output=True, timeout=60)
+        self.assertEqual(r.returncode, 0, r.stderr.decode('utf-8', 'replace'))
+        kq = json.loads(r.stdout.decode('utf-8'))
+        self.assertEqual(kq['tv'], 12)
+        self.assertEqual(kq['dau'], [3, 0])
+        self.assertEqual((kq['nhanh'], kq['mat_tieu_diem'], kq['cham1'], kq['cham2'], kq['cham_het']), (3, 3, 2, 1, 0), kq)
+        self.assertGreaterEqual(kq['thu_lai'], 1, kq)                                # 60 giây sau thử lại bậc cao hơn, máy nhanh thì giữ
 
     def test_bieu_tuong_phong_co_tren_trang(self):
         """Phòng tự khai biểu tượng (Phong.icon); tên phải có trong bộ biểu tượng của trang, tên lạ hay hỏng thì máy chủ gửi rỗng (trang dùng chữ cái đầu)."""
