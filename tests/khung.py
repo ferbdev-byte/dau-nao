@@ -384,7 +384,7 @@ def ban_viec_thu(tc, bo='du-man', dang_nhap=True, trang=True):
     doi_bo = threading.Lock()
     dat_bo(bo)
     sv = giao_dien.Sv(('127.0.0.1', 0), HThu)
-    threading.Thread(target=sv.serve_forever, daemon=True).start()
+    threading.Thread(target=sv.serve_forever, kwargs={'poll_interval': 0.05}, daemon=True).start()   # dọn nhanh: mặc định chờ 0,5 s mỗi bàn
     tc.addCleanup(lambda: (sv.shutdown(), sv.server_close()))
     return 'http://127.0.0.1:%d/' % sv.server_address[1]
 
