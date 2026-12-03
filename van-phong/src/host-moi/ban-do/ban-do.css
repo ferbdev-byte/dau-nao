@@ -3,6 +3,8 @@
   background-image:linear-gradient(var(--dna-vien) 1px,transparent 1px),linear-gradient(90deg,var(--dna-vien) 1px,transparent 1px);background-size:44px 44px;background-position:-1px -1px}
 /* ---- đầu vào ---- */
 .bd-vao{position:relative;text-align:center}
+.bd-hu{margin:6px 0 0;display:flex;justify-content:center;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px}
+.bd-hu .hm-chip{min-height:24px;padding:2px 9px;font-size:11.5px;color:var(--dna-mo)}
 .bd-vao .dna-nhan{justify-content:center}
 .bd-vao-ds{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
 .bd-vao-ds .hm-chip{--mau:var(--dna-chu2);padding:3px 9px;min-height:28px;font-size:12px}
@@ -45,10 +47,7 @@
 .bd-zoom{position:absolute;inset:0;transition:transform .7s cubic-bezier(.2,.7,.2,1)}
 #bd-hat,#bd-sao{position:absolute;inset:0;width:100%;height:100%;display:block}
 #bd-sao{overflow:visible;cursor:pointer}
-.bd-troi{transform-origin:330px 300px;animation:bd-troi 24s ease-in-out infinite alternate}
-@keyframes bd-troi{from{transform:rotate(-5deg) translateY(-4px)}to{transform:rotate(5deg) translateY(4px)}}
-.bd-chum{animation:bd-dua 7s ease-in-out infinite alternate}
-@keyframes bd-dua{from{transform:rotate(-4deg)}to{transform:rotate(4deg)}}
+.bd-quang{fill:var(--mau);opacity:.15;pointer-events:none}      /* quầng màu nhóm: nút thở trong bdTho (ban-do.js) */
 .bd-tia{stroke:var(--mau);stroke-opacity:.28;stroke-width:1;stroke-dasharray:3 4}
 .bd-soi{stroke:var(--mau);stroke-opacity:.35;stroke-width:.7}
 .bd-diem{fill:var(--mau)}
@@ -94,9 +93,10 @@
 .bd-tin h4{margin:0 0 4px;font-size:13px}.bd-tin h4 b{font-family:var(--dna-mono);color:var(--dna-p1)}
 .bd-tin ul{margin:0;padding-left:18px;font-size:13px}
 /* ảnh tĩnh: máy yếu hay bớt chuyển động */
-.bd.nhe .bd-troi,.bd.nhe .bd-chum,.bd.nhe .bd-mui::before,.bd.nhe .bd-can,.bd.nhe tr.moi{animation:none}
+.bd.it-tia .bd-soi{display:none}      /* hạ bậc 1: bỏ sợi nối, giữ chấm */
+.bd.nhe .bd-mui::before{animation:none}      /* hạ bậc 0: không trôi; nút vẫn thở, thẻ sáng lần lượt và dòng mới vẫn chạy */
 .bd.nhe .bd-zoom{transition:none}
-@media (prefers-reduced-motion:reduce){.bd-troi,.bd-chum,.bd-mui::before,.bd-can,#bd-nk tr.moi{animation:none!important}.bd-zoom,.bd-nut,.bd-cot>li{transition:none!important}}
+@media (prefers-reduced-motion:reduce){.bd:not(.bat-tay) .bd-mui::before,.bd:not(.bat-tay) .bd-can,.bd:not(.bat-tay) #bd-nk tr.moi{animation:none!important}.bd:not(.bat-tay) :is(.bd-zoom,.bd-nut,.bd-cot>li){transition:none!important}}      /* bat-tay: anh bật hiệu ứng trên bản đồ */
 /* ---- màn hẹp ---- */
 @media (max-width:1100px){.bd-duoi{grid-template-columns:1fr 1fr}}
 @media (max-width:760px){.bd{padding:10px 12px 20px}.bd-giua{grid-template-columns:1fr}.bd-sao-o{order:-1;height:min(60vh,480px);min-height:300px}
