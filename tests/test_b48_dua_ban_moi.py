@@ -11,7 +11,7 @@ class MoCongBan(unittest.TestCase):
         self.s = b.decode('utf-8-sig')
 
     def test_cong_mac_dinh_va_chi_mang_con(self):
-        self.assertIn('[int]$Cong = 8767', self.s)                      # 8766 là Bàn Việc thử của bước tự phát hành trên máy host
+        self.assertIn('[int]$Cong = %d' % mien.KENH_CONG, self.s)       # trùng cổng kênh bàn (B44: 8770, ngoài 8766-8768 của Bàn Việc trên máy)
         for c in ('8765', '8766'):
             self.assertRegex(self.s, r'if \(\$Cong -eq %s\) \{[^}]*exit 1 \}' % c)
         luat = [l for l in self.s.splitlines() if l.startswith('New-NetFirewallRule')]

@@ -1431,7 +1431,10 @@
       }
      ],
      "nhat_ky": [],
-     "noi": {},
+     "noi": {
+      "lien_lac": "null",
+      "tt": "str"
+     },
      "now": "float",
      "phien_ban": "int",
      "so_gui": "int",

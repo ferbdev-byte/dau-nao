@@ -32,6 +32,7 @@ import gop_y
 import ho_so
 import hop_gui
 import hop
+import kenh
 import khoa
 import lo_claude
 import lay_lai
@@ -304,7 +305,8 @@ def trang_thai_chung(tk=None, doi=False):
                 break
     t['tuoi'] = s.pop('_tuoi', None)
     t['trang'] = 'moi'                                    # B34: trang đầu của bàn; B24-7 chỉ còn một trang (giữ trường cho /api, FR-002)
-    t['noi'] = dict(S.get('noi') or {})                   # máy này nối máy chủ không: hỏi thẳng Syncthing trên máy này, không đoán theo tuổi bản chung
+    kt = dict(kenh.KT)                                    # B44: máy này nối máy chủ không: hỏi kênh mạng nội bộ, không đoán theo tuổi bản chung
+    t['noi'] = dict(S.get('noi') or {}) or {'tt': 'noi' if kt['noi'] else ('mat' if kt['luc'] else ''), 'lien_lac': kt['luc'] or None}
     # máy chủ tạm vắng (đang khởi động lại): chỉ theo dõi đổi khi đã vào hẳn, lúc khoá không có bản trạng thái nên luôn là lối cũ
     t['vang'] = theo_doi_vang(t['tuoi'], t['noi'].get('tt'), time.time()) if tk else tinh_vang(None, None, time.time())
     try:
@@ -703,6 +705,7 @@ class H(http.server.BaseHTTPRequestHandler):
             ma, loi = khoa.dang_nhap(S['thu_muc'], b.get('mat_khau'))
             if not ma:
                 return self._json(200, {'loi': loi})
+            kenh.nho_mat_khau(b.get('mat_khau'))     # B44: lần đầu nối kênh mạng nội bộ thì xin thẻ máy bằng chính mật khẩu này (chỉ trong bộ nhớ)
             doi = khoa.phai_doi(S['thu_muc'], ma)
             if not doi:
                 ghi('tram', 'Đăng nhập vào Bàn Việc')
@@ -1000,6 +1003,7 @@ LOI_GOOGLE = ('Đây là lối tắt tới Google Docs, không có nội dung b�
 
 def day_ngay(*con):
     """Vừa ghi xong một phiếu hay một file vào thư mục làm việc: bảo Syncthing đưa đi liền, không chờ nó tự thấy."""
+    kenh.day()               # B44: kênh mạng nội bộ chở ngay lượt sau
     f = S.get('quet_ngay')
     if callable(f):
         try:

@@ -1349,3 +1349,75 @@ def su_kien_tram(loai, ban, viec, nhan, luc):
     if loai not in SKT_LOAI or viec not in SKT_VIEC or not isinstance(ban, str) or not ban.strip():
         return None
     return {'loai': loai, 'ban': ban.strip()[:40], 'viec': viec, 'nhan': ' '.join(str(nhan or '').split())[:SKT_NHAN], 'luc': int(luc)}
+
+
+# ---------- kênh bàn qua mạng nội bộ (B44): quy tắc thuần, máy chủ dùng; Bàn Việc giữ bản chép riêng trong tram/kenh.py ----------
+KENH_CONG = 8770                 # cổng riêng của kênh bàn; 8765 điều hành (không bao giờ mở ra mạng), 8766-8768 trang Bàn Việc trên máy
+KENH_PHIEN = 900                 # giây sống của một phiên bàn
+KENH_TOC = (240, 60)             # mỗi địa chỉ: tối đa 240 yêu cầu mỗi 60 giây
+KENH_SAI = (5, 300)              # mỗi địa chỉ: tối đa 5 lần vào sai mỗi 300 giây
+KENH_GOC = ('hop', 'chung', 'nhan')      # hộp thư của bàn; Chung\Claude; Tai-lieu-nhan của bàn
+KENH_HOP_H = ('viec-moi', 'huy', 'ban-nay.json', 'tai-khoan', 'cap-nhat', 'gop-y-tra', 'ngan-hang', 'quy-trinh', 'duyet.json', 'duyet-tra',
+              'an-giang-tt.json', 'tra')                                  # trong hộp thư: máy chủ ghi, bàn nhận
+KENH_HOP_B = ('dang-lam', 'viec-xong', 'trang-thai', 'may-nay.json', 'mat-khau', 'gop-y', 'giai-trinh', 'duyet-gui', 'an-giang', 'xin')   # bàn ghi
+KENH_HOP_HAI = ('viec-moi',)     # của máy chủ, nhưng bàn được trả việc về đây (tram.tra_lai)
+KENH_HOP_BO = ('viec-moi', 'tra')   # bàn dùng xong (nhận việc, đọc câu trả lời) thì báo, máy chủ bỏ bản của mình
+KENH_TEP_B = 512 * 1024          # tệp bàn gửi lên tối đa (chỉ .json, .md)
+_TEN_CAM = {'CON', 'PRN', 'AUX', 'NUL'} | {'COM%d' % i for i in range(1, 10)} | {'LPT%d' % i for i in range(1, 10)}
+_DAI_NOI_BO = []
+
+
+def ip_noi_bo(ip):
+    """Địa chỉ trong mạng nội bộ (10/8, 172.16/12, 192.168/16) hay chính máy này. Kênh bàn từ chối mọi địa chỉ khác."""
+    import ipaddress
+    if not _DAI_NOI_BO:
+        _DAI_NOI_BO.extend(ipaddress.ip_network(x) for x in ('10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16'))
+    try:
+        a = ipaddress.ip_address(str(ip).split('%')[0])
+    except ValueError:
+        return False
+    if a.version == 6 and a.ipv4_mapped:
+        a = a.ipv4_mapped
+    return a.is_loopback or (a.version == 4 and any(a in n for n in _DAI_NOI_BO))
+
+
+def cho_qua(so, khoa, now, toi_da, cua_so):
+    """Giới hạn tần suất kiểu cửa sổ trượt. so: dict khoá -> mốc gần đây (sửa tại chỗ). True: còn được, đã tính lần này."""
+    ds = [t for t in so.get(khoa, ()) if now - t < cua_so]
+    if len(ds) >= toi_da:
+        so[khoa] = ds
+        return False
+    so[khoa] = ds + [now]
+    return True
+
+
+def _phan_ok(p):
+    return (isinstance(p, str) and 0 < len(p) <= 120 and p == p.strip() and not p.startswith(('.', '~$')) and not p.endswith('.')
+            and not any(c in p for c in '\\/:*?"<>|') and all(ord(c) >= 32 for c in p) and p.split('.')[0].upper() not in _TEN_CAM)
+
+
+def kenh_duong(goc, duong, ben):
+    """Đường dẫn tương đối (nối bằng '/') có hợp lệ cho gốc và bên ghi không ('H' máy chủ, 'B' bàn). Trả danh sách phần, hoặc None.
+    Bàn chỉ được ghi trong hộp thư, đúng các mục của bàn (và trả việc về viec-moi), chỉ tệp .json hay .md."""
+    if goc not in KENH_GOC or not isinstance(duong, str) or len(duong) > 400:
+        return None
+    ps = duong.split('/')
+    if not 1 <= len(ps) <= 8 or not all(_phan_ok(p) for p in ps):
+        return None
+    if goc != 'hop':
+        return ps if ben == 'H' else None
+    if len(ps) > 4:
+        return None
+    if ben == 'H':
+        return ps if ps[0] in KENH_HOP_H else None
+    if ps[0] not in KENH_HOP_B + KENH_HOP_HAI or not ps[-1].lower().endswith(('.json', '.md')):
+        return None
+    return ps
+
+
+def kenh_gui_len(may_chu, ban):
+    """Bàn gửi bản kê các tệp bàn ghi {đường: sha}; máy chủ có {đường: sha} trong các mục của bàn. Trả (cần gửi, máy chủ bỏ).
+    Việc trả về viec-moi không bao giờ bị bỏ theo bản kê (bàn báo riêng theo KENH_HOP_BO), để không xoá việc máy chủ vừa giao."""
+    can = sorted(d for d, s in ban.items() if may_chu.get(d) != s)
+    bo = sorted(d for d in may_chu if d not in ban and d.split('/')[0] in KENH_HOP_B)
+    return can, bo
