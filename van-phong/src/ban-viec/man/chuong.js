@@ -14,15 +14,16 @@
     return t ? t.ten : '';
   }
 
-  BV.man.chuong = function () {
-    var x = BV.hs.H(), nhac = x.nhac, k = JSON.stringify([nhac, x.ho.length, x.le.length]);
+  BV.man.chuong = function (s) {
+    var x = BV.hs.H(), nhac = x.nhac, can = BV.canLam ? BV.canLam((s && s.tram) || {}) : 0, k = JSON.stringify([nhac, x.ho.length, x.le.length, can]);
     if (k === khoa) return;
     khoa = k;
     var so = $('so-nhac'), nut = $('chuong'), ds = BV.lai($('ds-nhac'));
     so.textContent = nhac.length ? String(nhac.length) : '';
     so.hidden = !nhac.length;
     nut.setAttribute('aria-label', nhac.length ? 'Cần bạn xem ' + nhac.length + ' việc' : 'Thông báo');
-    if (!nhac.length) { ds.appendChild(el('p', 'phu', 'Không có việc nào cần xử lý.')); return; }
+    /* không lời nhắc mà Cần bạn làm còn việc: nói đúng như vậy, không nói "không có việc" trái với chip ở Hôm nay (review UX N2) */
+    if (!nhac.length) { ds.appendChild(el('p', 'phu', can ? 'Máy chủ không có lời nhắc mới. Cần bạn làm còn ' + can + ' việc ở màn Hôm nay.' : 'Không có việc nào cần xử lý.')); return; }
     nhac.slice(0, 10).forEach(function (n) {
       var d = el('div', 'tb'), loai = BV.hs.NHAC[n.loai] || '';
       d.appendChild(el('b', null, n.ten || tenTheoMa(x, n.ma) || 'Một file trên Drive'));

@@ -74,12 +74,16 @@
     }
     /* việc được giao đang chờ hay đang làm (tối đa hai): Cần bạn làm là chỗ đầu tiên nhân viên nhìn */
     // mọi bàn mở màn Việc được giao (có chính việc đó); Việc của bàn ở Sổ sách là quy trình sổ kế toán (W-197), không phải việc được giao
-    var v0 = t.viec || {};
+    /* review UX 18:41 (C2): việc trợ lý đang làm thay bạn tách xuống nhóm "Trợ lý đang làm giúp bạn" cuối danh sách, không đếm là việc của bạn */
+    var v0 = t.viec || {}, tlDs = [], soGiao = 0;
     [['lam', 'Việc được giao, trợ lý đang làm'], ['cho', 'Việc được giao, đang chờ']].forEach(function (k) {
       ((v0[k[0]] || {}).ds || []).forEach(function (y) {
-        if (ds.querySelectorAll('.viec-giao').length >= 2 || !y || !y.ten) return;
+        if (soGiao >= 2 || !y || !y.ten) return;
+        soGiao++;
         var ten = String(y.ten).trim();                            // FR-024: tên toàn gạch ngang thì không in ra
-        ds.appendChild(dongViec('viec', el('b', null, /^[-\s]*$/.test(ten) ? '(Việc chưa đặt tên)' : ten), k[1], lien('Mở việc', 'viec-giao'))).classList.add('viec-giao');
+        var li = dongViec('viec', el('b', null, /^[-\s]*$/.test(ten) ? '(Việc chưa đặt tên)' : ten), k[1], lien('Mở việc', 'viec-giao'));
+        li.classList.add('viec-giao');
+        if (k[0] === 'lam') { li.classList.add('tl'); tlDs.push(li); } else ds.appendChild(li);
       });
     });
     var phuDem = 0;
@@ -90,17 +94,30 @@
     });
     var tl = t.tac_nhan || [], tn = tl[0];
     if (tn) {
-      phuDem++;
       var v = String(tn.viec || '').trim();
-      ds.appendChild(dongViec('tro-ly', el('b', null, tl.length === 1 ? 'Trợ lý của bàn' : 'Trợ lý ' + tn.ten),
+      tlDs.push(dongViec('tro-ly', el('b', null, tl.length === 1 ? 'Trợ lý của bàn' : 'Trợ lý ' + tn.ten),
         BV.tlDung && BV.tlDung(t) ? 'đã dừng' : !v ? 'Đang chờ việc' : /^[-\s]+$/.test(v) ? '(Việc chưa đặt tên)' : v, lien('Xem việc', 'tro-ly')));
+      tlDs[tlDs.length - 1].classList.add('tl');
     }
     if (x.ke[0]) {
       phuDem++;
       ds.appendChild(dongViec('ke', el('b', null, x.ke[0].ten), 'Vào kệ đã duyệt ' + G.ngay(x.ke[0].tu), BV.nut('Lấy về', 'lay', { tep: x.ke[0].ma }, 'nho')));
     }
     if (!phuDem) ds.appendChild(el('li', ['viec', 'rong', 'phu'], 'Không có lời nhắc nào từ máy chủ.'));
+    if (tlDs.length) {
+      var nh = el('li', 'nhom-tl');
+      nh.appendChild(el('h3', null, 'Trợ lý đang làm giúp bạn'));
+      ds.appendChild(nh);
+      tlDs.forEach(function (l) { ds.appendChild(l); });
+    }
   }
+  /* một nguồn đếm "cần bạn làm" (review UX 18:41, N2): chip ở Hôm nay và chuông cùng đọc. Khớp đúng các dòng veCanLam dựng, trừ nhóm trợ lý:
+     hồ sơ đang làm, việc được giao đang chờ (chung hạn hai dòng với việc trợ lý đang làm, xét việc đang làm trước), tối đa hai lời nhắc, bản kệ mới. */
+  BV.canLam = function (t) {
+    var x = BV.hs.H(), v = t.viec || {}, hop = function (k) { return ((v[k] || {}).ds || []).filter(function (y) { return y && y.ten; }).length; };
+    var lam = Math.min(2, hop('lam'));
+    return (x.ho[0] ? 1 : 0) + Math.min(2 - lam, hop('cho')) + Math.min(2, x.nhac.length) + (x.ke[0] ? 1 : 0);
+  };
   function tenTheoMa(x, ma) {
     var f = moiFile(x).find(function (y) { return y.ma === ma; });
     return f ? f.ten : '';
@@ -142,11 +159,8 @@
   }
 
   function veChoGui(t) {
-    var h = t.hop_gui, c = $('cho-gui'), mat = (t.noi || {}).tt === 'mat';
-    c.hidden = !h;
-    /* mất kết nối: thẻ Chờ gửi lên đầu cột Cần bạn làm trong màn đầu (Rút lại thấy ngay ở 1366x690); nối lại thì về chỗ cũ cạnh File của tôi */
-    var cho = document.querySelector(mat ? '[data-man="hom-nay"] .cot-can' : '[data-man="hom-nay"] .hai-cot');
-    if (mat && c.parentNode !== cho) cho.prepend(c); else if (!mat && c.parentNode !== cho) cho.appendChild(c);
+    var h = t.hop_gui, c = $('cho-gui');
+    c.hidden = !h;                                                  // mất máy chủ: băng báo đầu trang nói số file chờ gửi; thẻ không chen lên Cần bạn làm (review UX N8)
     if (!h) return;
     var o = BV.lai($('cho-gui-ds'));
     /* Rút lại đứng đầu thẻ: ở 1366x690 thấy ngay, không phải cuộn (design-decision mục 8) */
@@ -213,7 +227,6 @@
       new Date().getHours(), new Date().toDateString()]);
     bay(ds);
     var matMC = (t.noi || {}).tt === 'mat';
-    $('vien-may-chu').hidden = !matMC;                            // mất máy chủ thì báo ngay ngang mắt, bấm ra cách sửa
     $('vien-viec').hidden = matMC;                                // số liệu đã cũ: không nói "không có gì cần xử lý"
     if (k === khoa) return;
     khoa = k;
@@ -225,8 +238,8 @@
     db.hidden = !vd;
     veCanLam(t, x);
     // chip cạnh lời chào đếm đúng các dòng của Cần bạn làm ngay dưới nó (một nguồn, review B24-DNA 2)
-    // dòng "Trợ lý của bàn" là trạng thái, không phải việc: bàn rảnh có trợ lý đang chờ vẫn là "Không có gì cần xử lý" (review delta B24-DNA 2)
-    var nViec = [].filter.call($('ds-viec').querySelectorAll(':scope>li.viec:not(.rong)'), function (l) { return !l.querySelector('.bieu[data-loai="tro-ly"]'); }).length;
+    // dòng của nhóm trợ lý (trạng thái trợ lý, việc trợ lý đang làm) không phải việc của bạn: không đếm (review delta B24-DNA 2, review UX C2)
+    var nViec = BV.canLam(t);
     $('vien-viec').textContent = nViec ? nViec + ' việc cần xử lý' : 'Không có gì cần xử lý';
     veTu(x, ds);
     veChoGui(t);
