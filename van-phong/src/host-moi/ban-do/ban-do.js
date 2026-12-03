@@ -170,9 +170,13 @@ const BD_KHUNG='<div class="bd" id="bd">'
   +'<div class="bd-duoi"><section class="dna-the" aria-labelledby="bd-so-t">'+HM.ui.nhan('Bảng điểm','đo thật từ máy chủ','bd-so-t')+'<div class="bd-so" id="bd-so"></div></section>'
   +'<section class="dna-the" aria-labelledby="bd-can-t">'+HM.ui.nhan('Cần anh duyệt','','bd-can-t')+'<div class="bd-can-ds" id="bd-can"></div></section>'
   +'<section class="dna-the" aria-labelledby="bd-nk-t">'+HM.ui.nhan('Nhật ký agent','việc và sự kiện máy chủ','bd-nk-t')+'<div id="bd-nk"></div>'+HM.ui.nut('Mở nhật ký',{du:{'bd-mo':'nhat-ky'}})+'</section>'
-  +'<section class="dna-the" aria-labelledby="bd-qt-t">'+HM.ui.nhan('Quy trình viết sẵn','kỹ năng theo vai','bd-qt-t')+'<ul class="bd-qt" id="bd-qt"></ul>'+HM.ui.nut('Mở kho tài liệu',{du:{'bd-mo':'tai-lieu'}})+'</section></div></div>';
+  +'<section class="dna-the" aria-labelledby="bd-qt-t">'+HM.ui.nhan('Quy trình viết sẵn','kỹ năng theo vai','bd-qt-t')+'<ul class="bd-qt" id="bd-qt"></ul>'+HM.ui.nut('Mở kho tài liệu',{du:{'bd-mo':'tai-lieu'}})+'</section></div>'
+  /* màn không có ô riêng trên bản đồ: lối vào ở hàng này, chỉ màn đã đăng ký mới hiện */
+  +'<p class="bd-mo-them" id="bd-mo-them"></p></div>';
+const BD_THEM=[['tong-quan','Tổng quan'],['bao-cao','Báo cáo điều hành'],['an-giang','An Giang'],['ke-toan','Kế toán'],['dinh-ky','Việc định kỳ'],['ai-tai-lieu','AI tài liệu']];
 HM.dangKy({ten:'ban-do',nhan:'Bản đồ công ty',goc:true,
   mount(goc,api,dh){BD.goc=goc;BD.dh=dh;goc.innerHTML=BD_KHUNG;const bd=goc.firstElementChild;
+    HM.$('bd-mo-them').innerHTML=BD_THEM.filter(x=>HM.man[x[0]]).map(x=>HM.ui.nut(x[1],{du:{'bd-mo':x[0]}})).join('');   /* lúc mount mọi màn đã đăng ký */
     bd.addEventListener('click',e=>{const m=e.target.closest('[data-bd-mo]');if(m){dh.mo(m.dataset.bdMo,m.dataset.bdTham||'');return}
       if(e.target.closest('#bd-sao')){const n=e.target.closest('.bd-nut'),i=n?+n.dataset.i:-1;bdZoom(i===BD.zoom?-1:i);bdSoi(BD.zoom)}});
     bd.addEventListener('mouseover',e=>{const n=e.target.closest('#bd-sao .bd-nut,.bd-pb');if(n)bdSoi(+n.dataset.i)});
