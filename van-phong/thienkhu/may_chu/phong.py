@@ -35,6 +35,7 @@ PHONG = phong.hop_le([
                  da_duyet=lambda: mc.ban.ban_da_duyet(),
                  chan=lambda: mc.ban.tdk_chan()),     # B36: bàn tự đăng ký chưa xác minh không vào phạm vi kéo, kể cả khi trần không giới hạn     # B36: bàn đã duyệt máy có dòng ĐỦ trên bảng thì vào trần, không sửa cau-hinh.json
     ban_thu_moi(),
+    mc.ky_nang_tt.KY_NANG,     # B46: thư viện quy tắc, kỹ năng và hàng chờ duyệt của trợ lý máy chủ
 ])
 phong_tt = {p.ma: p.dau() for p in PHONG}             # trang thai moi nhat cua tung phong, do vong lap cua phong do ghi
 phong_goi = {p.ma: threading.Event() for p in PHONG}  # danh thuc som mot phong ("hoi lai ngay")
