@@ -315,7 +315,8 @@ dialog.hop .hang{display:flex;gap:var(--k2);justify-content:flex-end;margin-top:
   transition:border-color var(--t-cham) var(--ra),opacity var(--t-cham) var(--ra),box-shadow var(--t-cham) var(--ra)}
 .bd-dau{display:flex;align-items:center;gap:var(--k2);white-space:nowrap;min-width:0;font-size:14px;font-weight:600;letter-spacing:.08em;color:var(--dna-chu2)}
 .bd-dau::before{content:"";width:7px;height:7px;border-radius:50%;flex:none;background:var(--dna-chu2)}
-.bd-dau b{margin-left:auto;font-family:var(--dna-mono);font-size:16px;letter-spacing:0;color:var(--dna-chu);font-variant-numeric:tabular-nums}
+.bd-ten{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.bd-dau b{flex:none;margin-left:auto;font-family:var(--dna-mono);font-size:16px;letter-spacing:0;color:var(--dna-chu);font-variant-numeric:tabular-nums}
 .bd-ds{display:grid;font-size:14px;line-height:1.45;color:var(--dna-chu2)}
 .bd-ds li{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:1;overflow:hidden;overflow-wrap:anywhere;padding:1px var(--k2);border:1px solid transparent;border-radius:6px;transition:color var(--t-cham) var(--ra),border-color var(--t-cham) var(--ra)}
 li.sang .bd-the{background:var(--dna-the2)}
@@ -373,6 +374,8 @@ li.mo .bd-the{opacity:.7}
 .bd-cay .cay-ho{color:var(--dna-chu);font-size:15px;margin-top:var(--k1)}
 .bd-cay .cay-ho::before{content:"";display:inline-block;width:7px;height:7px;margin-right:var(--k2);border-radius:2px;background:var(--dna-p6)}
 .bd-cay .cay-tep{padding-left:var(--k2)}
+/* màn laptop (1366): cột thẻ hẹp lại cho cột giữa đủ chỗ vòng nút và tên nhóm (review B24-DNA 2) */
+@media (max-width:1400px){.bd-san{grid-template-columns:minmax(0,190px) minmax(0,1fr) minmax(0,190px)}}
 @media (max-width:1100px){.bd-san{grid-template-columns:minmax(0,180px) minmax(0,1fr) minmax(0,180px);flex:none;min-height:380px}.bd-duoi{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:760px){
   .bd-san{grid-template-columns:minmax(0,1fr) minmax(0,1fr);min-height:0;padding-top:220px}
@@ -559,6 +562,7 @@ details[data-o="gan"]{margin-top:var(--k3)}
 .ba-viec{display:grid;gap:var(--k2);margin-bottom:var(--k3)}
 .ba-viec li{display:grid;gap:2px}
 .ba-viec span{color:var(--dna-chu2);font-size:14px}
+@media (max-width:1400px){.hang-chinh{grid-template-columns:minmax(300px,320px) minmax(0,1fr)}}
 @media (max-width:1100px){.man-dau{height:auto}.hang-chinh{flex:none;grid-template-columns:minmax(0,1fr)}.cot-can>.can-ngay,.can-ngay .ds-viec{flex:none;overflow:visible}.cot-can>[data-o="cho-gui"]{max-height:none}.hai-cot{flex-wrap:wrap}.hai-cot>section:not(.tu){flex-basis:320px}.ba-so{grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}}
 @media (max-width:760px){.hai-cot>.tu{flex-basis:100%}.hanh-dong{grid-auto-flow:row}.nut.lon{min-height:52px}}
 /* ---------- Kho M09, Gửi file M10, File đã xoá M11 ---------- */
@@ -2041,7 +2045,7 @@ button.nguoi{border:0;background:transparent;border-radius:var(--bo);min-height:
   var nhe = (navigator.hardwareConcurrency || 4) <= 2, HAT = nhe ? 60 : 260, HAT_HA = 60;
   var st = { nhom: [], chay: false, ha: false, giam: false, xin: 0, khung: 0, focus: -1, zoom: 0, loi: '' };
   var M = null, quang = null, hat = [], khoa = '', nkCu = null;
-  var hep = false, W = 0, H = 0, dpr = 1, C = { x: 0, y: 0 }, R = 60, id = 0, thay = !window.IntersectionObserver, du = thay, soO = [], soCu = {};
+  var tamHop = null, hep = false, W = 0, H = 0, dpr = 1, C = { x: 0, y: 0 }, R = 60, id = 0, thay = !window.IntersectionObserver, du = thay, soO = [], soCu = {};
   var re = false, tDoi = null, tFocus = 0, tCuoi = 0, dongSang = -1, zTu = 0, zDen = 0, zT0 = null, zNhom = -1, fps = { t0: 0, n: 0, truoc: 0, bat: 0 }, tHoi = 0;
   var mq = window.matchMedia ? matchMedia('(prefers-reduced-motion: reduce)') : null;
   var laGiam = function () { return document.documentElement.hasAttribute('data-giam') || !!(mq && mq.matches); };
@@ -2097,7 +2101,8 @@ button.nguoi{border:0;background:transparent;border-radius:var(--bo);min-height:
   }
 
   function veThe(g) {
-    var li = el('li'), a = el('a', 'bd-the'), dau = el('span', 'bd-dau', g.ten), ul = el('ul', 'bd-ds');
+    var li = el('li'), a = el('a', 'bd-the'), dau = el('span', 'bd-dau'), ul = el('ul', 'bd-ds');
+    dau.appendChild(el('span', 'bd-ten', g.ten));                // tên dài cắt bằng dấu ba chấm: số luôn nằm trong thẻ
     li.dataset.bdNhom = g.ma;
     if (g.can) li.dataset.can = String(g.can);
     a.href = '#man=' + g.man;
@@ -2226,7 +2231,9 @@ button.nguoi{border:0;background:transparent;border-radius:var(--bo);min-height:
     var cw = Math.round(W * dpr), ch = Math.round(H * dpr);
     if (cv.width !== cw || cv.height !== ch) { cv.width = cw; cv.height = ch; }
     var a = $('bd-trai').getBoundingClientRect().right - r.left, b = $('bd-phai').getBoundingClientRect().left - r.left;
-    if (W < 600 || b - a < 160) { C = { x: W / 2, y: 110 }; R = Math.min(W * 0.28, 76); } else { C = { x: (a + b) / 2, y: H / 2 }; R = Math.max(44, Math.min((b - a) / 2 - 150, H / 2 - 62)); }
+    // vòng đủ lớn để hai nút cạnh nhau cách nhau ít nhất một đường kính (30 px) cộng khe 4 px: k nút một bên chia đều 100 độ, trục dọc nén 0,9
+    var kMax = Math.max(TRAI, st.nhom.length - TRAI), rMin = kMax > 1 ? 17 / (0.9 * Math.sin(100 / (kMax - 1) / 2 * Math.PI / 180)) : 44;
+    if (W < 600 || b - a < 160) { C = { x: W / 2, y: 110 }; R = Math.min(W * 0.28, 76); } else { C = { x: (a + b) / 2, y: H / 2 }; R = Math.max(44, rMin, Math.min((b - a) / 2 - 150, H / 2 - 62)); }
     hep = W < 600 || b - a < 160;
     st.nhom.forEach(function (g, i) {
       var g0 = GOC[i] * Math.PI / 180, q = g.li.getBoundingClientRect();
@@ -2371,12 +2378,15 @@ button.nguoi{border:0;background:transparent;border-radius:var(--bo);min-height:
     cx.textAlign = 'center';
     if ('letterSpacing' in cx) cx.letterSpacing = '1px';
     var tam = 'Trợ lý của bàn'.toUpperCase(), tw = cx.measureText(tam).width;
+    // vòng nút hẹp hơn chữ: tên tâm xuống dưới vòng, không đè nút
+    var ty = tw / 2 + 6 > R * (1 + 0.7 * z) - 17 ? C.y + R * 0.9 * (1 + 0.7 * z) + 26 : C.y;
+    tamHop = { x0: C.x - tw / 2 - 6, x1: C.x + tw / 2 + 6, y0: ty - 8, y1: ty + 12 };
     cx.globalAlpha = 0.85;
     cx.fillStyle = M.nen;
-    cx.fillRect(C.x - tw / 2 - 6, C.y - 8, tw + 12, 20);
+    cx.fillRect(C.x - tw / 2 - 6, ty - 8, tw + 12, 20);
     cx.globalAlpha = 0.95;
     cx.fillStyle = M.chu;
-    cx.fillText(tam, C.x, C.y + 7);
+    cx.fillText(tam, C.x, ty + 7);
     cx.setTransform(dpr, 0, 0, dpr, 0, 0);
     if (!hep && z < 0.98) {                                   // tên mọi nhóm đặt xa nút, sát cột thẻ; mũi tên ngang màu nhóm tới thẻ; nhóm đang chọn sáng lên
       cx.font = '600 14px ' + M.mono;
@@ -2584,6 +2594,10 @@ button.nguoi{border:0;background:transparent;border-radius:var(--bo);min-height:
       var r = san.getBoundingClientRect();
       return { nhom: st.nhom.map(function (g, i) { var p = W ? viTri(i) : { x: 0, y: 0 }; return { ma: g.ma, ten: g.ten, so: g.so, tia: g.tia, x: Math.round(r.left + p.x), y: Math.round(r.top + p.y) }; }),
         chay: st.chay, ha: st.ha, giam: laGiam(), hat: hat.length, nhe: nhe, xin: st.xin, khung: st.khung, focus: st.focus, zoom: st.zoom, loi: st.loi };
+    },
+    tamChu: function () {                                       // khung tên tâm theo toạ độ trang (bài kiểm tên tâm không đè nút)
+      var r = san.getBoundingClientRect(), h = tamHop || { x0: 0, x1: 0, y0: 0, y1: 0 };
+      return { x0: r.left + h.x0, x1: r.left + h.x1, y0: r.top + h.y0, y1: r.top + h.y1 };
     },
     dung: dung,
     chay: chay,

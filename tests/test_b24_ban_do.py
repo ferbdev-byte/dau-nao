@@ -15,6 +15,7 @@ BV.banDo.veKhung(t) vẽ một khung lúc t (mili giây). Thẻ nhóm: [data-bd-
 """
 import base64
 import json
+import math
 
 from khung import *  # noqa: F401,F403
 import khung as K
@@ -646,6 +647,28 @@ class B24BanDoLuot3(unittest.TestCase):
         cho(t, 100)
         g = [x for x in t.tinh("BV.banDo.tt().nhom") if x['ma'] == 'viec'][0]
         kiem(g['ten'] == 'Việc của bàn' and g['so'] == 2, 'nút bản đồ "Việc của bàn" phải cùng số với menu (2): %r' % g)
+        self.assertEqual(t.loi, [], 'lỗi JavaScript')
+
+    def test_nut_tach_roi_so_trong_the(self):
+        """Review B24-DNA 2, PHẢI SỬA 6: ở 1366x768 và 1366x690 (bàn văn phòng có An Giang, Thư mục được chia sẻ, Duyệt tài liệu: nhiều nút nhất),
+        không hai nút nào cách nhau dưới đường kính nút; tên tâm không đè nút; số của mỗi thẻ nằm trong khung thẻ."""
+        vp = SUA + VAN_PHONG + ";t.an_giang={duoc:true}"
+        t = self.mo('giam', sua=vp)
+        for h in (768, 690):
+            t.gui('Emulation.setDeviceMetricsOverride', width=1366, height=h, deviceScaleFactor=1, mobile=False)
+            dat(t, vp)
+            toi_ban_do(t)
+            cho(t, 150)
+            r = tt(t)
+            p = [(g['x'], g['y'], g['ma']) for g in r['nhom']]
+            gan = [(a[2], b[2], round(math.hypot(a[0] - b[0], a[1] - b[1]))) for i, a in enumerate(p) for b in p[i + 1:] if math.hypot(a[0] - b[0], a[1] - b[1]) < 30]
+            kiem(len(p) >= 8 and not gan, '1366x%d: %d nút, nút chồng nhau (dưới 30 px): %r' % (h, len(p), gan))
+            tam = t.tinh("BV.banDo.tamChu()")
+            de = [g['ma'] for g in r['nhom'] if tam['x0'] - 15 < g['x'] < tam['x1'] + 15 and tam['y0'] - 15 < g['y'] < tam['y1'] + 15]
+            kiem(not de, '1366x%d: tên tâm đè nút %r: %r' % (h, de, tam))
+            tran = t.tinh("""[].filter.call(document.querySelectorAll('[data-bd-nhom] .bd-the'),function(a){var k=a.getBoundingClientRect(),b=a.querySelector('.bd-dau b').getBoundingClientRect();
+              return b.right>k.right-1||b.left<k.left}).map(function(a){return a.querySelector('.bd-dau').textContent})""")
+            kiem(not tran, '1366x%d: số tràn ra ngoài thẻ: %r' % (h, tran))
         self.assertEqual(t.loi, [], 'lỗi JavaScript')
 
     def test_tro_ly_dung_moi_cho_mot_y(self):
