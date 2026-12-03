@@ -1220,8 +1220,10 @@ class LoDriveGmailChuan(_NenLoDrive):
     data-model mục 1, 2, 4, 5); lệnh tao-gmail mở đúng một URL cố định; lời các bước nêu đúng Gmail (contracts/ban-viec-gmail.md mục 3, 4)."""
 
     CHO_DANG_NHAP = 'Đăng nhập Google Drive: bấm Đăng nhập bằng trình duyệt rồi đăng nhập ' + GMAIL + '.'
-    CHO_LOI_TAT = ('Bấm Mở trang thư mục bàn, đăng nhập ' + GMAIL + ' nếu được hỏi, rồi bấm tên thư mục ở đầu trang → Sắp xếp → Thêm lối tắt → '
-                   'Tất cả vị trí → Drive của tôi (đừng chọn thư mục bàn hay ngăn đang mở) → Thêm. Báo không có quyền thì đổi sang ' + GMAIL + '.')
+    # B24 T085 (plan P11): lời các bước kèm nhãn tiếng Anh của Google Drive trong ngoặc, cho máy cài Drive tiếng Anh; các bước giữ nguyên
+    CHO_LOI_TAT = ('Bấm Mở trang thư mục bàn, đăng nhập ' + GMAIL + ' nếu được hỏi, rồi bấm tên thư mục ở đầu trang → Sắp xếp (Organize) → '
+                   'Thêm lối tắt (Add shortcut) → Tất cả vị trí (All locations) → Drive của tôi (My Drive) (đừng chọn thư mục bàn hay ngăn đang mở) '
+                   '→ Thêm (Add). Báo không có quyền thì đổi sang ' + GMAIL + '.')
     NOI = (' Nếu Google Drive trên máy đã dùng đúng ' + GMAIL + ' thì thư mục có thể chưa được chia sẻ, đang chờ quản trị (thường dưới một giờ, '
            'lâu hơn thì báo người điều hành). Bàn Việc tự kiểm lại.')
     CHUA_THAY = ('Chưa thấy thư mục bàn Cuong trên ổ Google Drive. Kiểm hai việc: đã thêm lối tắt vào Drive của tôi chưa; Google Drive trên máy '
@@ -1398,10 +1400,12 @@ class LoDriveLoiTatLap(_NenLoDrive):
     L1 = ('Trong thư mục bàn có một lối tắt mang tên thư mục bàn, làm thư mục lặp vòng. Đừng xoá nó trên máy (Google Drive sẽ trả lại); '
           'báo người điều hành gỡ. Nếu đó là tệp hay thư mục chính bạn chép vào thì đổi tên nó, đừng xoá. Bàn Việc tạm gỡ lối tắt Thư mục của tôi '
           'trên Desktop và tạo lại khi xong; trong lúc chờ vẫn làm việc được trong thư mục bàn trên ổ Google Drive. Gỡ xong mà Drive của tôi chưa '
-          'có thư mục bàn thì thêm lối tắt ở đó: Thêm lối tắt → Tất cả vị trí → Drive của tôi → Thêm.')
+          'có thư mục bàn thì thêm lối tắt ở đó: Thêm lối tắt (Add shortcut) → Tất cả vị trí (All locations) → Drive của tôi (My Drive) → Thêm (Add).')
     L2 = 'Chưa thấy lối tắt thư mục bàn ở ngay Drive của tôi (có thể đang nằm trong thư mục khác, hay đã bị đổi tên). '
-    L3 = ('Bấm Mở trang thư mục bàn, đăng nhập Gmail công ty cấp nếu được hỏi, rồi bấm tên thư mục ở đầu trang → Sắp xếp → Thêm lối tắt → '
-          'Tất cả vị trí → Drive của tôi (đừng chọn thư mục bàn hay ngăn đang mở) → Thêm. Báo không có quyền thì đổi sang Gmail công ty cấp.')
+    # B24 T085 (plan P11): nhãn tiếng Anh của Google Drive trong ngoặc cho máy cài Drive tiếng Anh; các bước của sự cố 24/11 giữ nguyên
+    L3 = ('Bấm Mở trang thư mục bàn, đăng nhập Gmail công ty cấp nếu được hỏi, rồi bấm tên thư mục ở đầu trang → Sắp xếp (Organize) → '
+          'Thêm lối tắt (Add shortcut) → Tất cả vị trí (All locations) → Drive của tôi (My Drive) (đừng chọn thư mục bàn hay ngăn đang mở) '
+          '→ Thêm (Add). Báo không có quyền thì đổi sang Gmail công ty cấp.')
     LOI = ('Thư mục bàn có một lối tắt đặt nhầm bên trong, làm thư mục lặp vòng.',
            'Đừng xoá trên máy; báo người điều hành gỡ. Nếu là tệp hay thư mục bạn tự chép vào thì đổi tên nó.')
 
@@ -1779,9 +1783,9 @@ class LoDriveLoiTatLap(_NenLoDrive):
         self.assertEqual(lo_drive.CAU['ngoai-goc'], self.L2)
         self.assertEqual(lo_drive.CAU['cho-loi-tat'], self.L3)
         for y in ('Đừng xoá nó trên máy', 'báo người điều hành gỡ', 'đổi tên nó', 'tạm gỡ lối tắt Thư mục của tôi trên Desktop',
-                  'vẫn làm việc được', 'Tất cả vị trí → Drive của tôi → Thêm.'):
+                  'vẫn làm việc được', 'Tất cả vị trí (All locations) → Drive của tôi (My Drive) → Thêm (Add).'):
             self.assertIn(y, self.L1)
-        for y in ('Tất cả vị trí', 'Drive của tôi (đừng chọn thư mục bàn hay ngăn đang mở) → Thêm.', 'Gmail công ty cấp'):
+        for y in ('Tất cả vị trí', 'Drive của tôi (My Drive) (đừng chọn thư mục bàn hay ngăn đang mở) → Thêm (Add).', 'Gmail công ty cấp'):
             self.assertIn(y, self.L3)                                    # lời dặn đứng trước "Thêm": đọc trước khi bấm
         self.ld.tt.update(buoc='cho-loi-tat', ma=MA)
         self.assertEqual(self.tt()['dong'][1]['cau'], self.L3)

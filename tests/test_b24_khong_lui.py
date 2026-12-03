@@ -281,7 +281,7 @@ def chuan_bi(tc):
     return dong, dau, url, lambda s: kho.tru({'tep': '', 'ham': '', 'chu': cc.chuan(s)})
 
 
-def chay_song_song(tc, nhom=NHOM):
+def chay_song_song(tc, nhom=NHOM, ngoai=True):
     """Bài thật: nhóm đầu chạy ở đây (kèm ca ngoài trình duyệt), mỗi nhóm sau một tiến trình con (python test_b24_khong_lui.py <phần> <tệp ra>).
     Gộp kết quả rồi xét điều kiện PR cuối. Tiến trình con hỏng hay quá hạn là một lỗi trong 'loi', không im lặng; ca theo lịch mà không phần
     nào chạy (hai bên chia khác nhau) cũng là lỗi."""
@@ -294,7 +294,7 @@ def chay_song_song(tc, nhom=NHOM):
                                                          stderr=subprocess.STDOUT, env=dict(os.environ, PYTHONIOENCODING='utf-8'),
                                                          start_new_session=os.name != 'nt')))
         dong, dau, url, loai_tru = chuan_bi(tc)
-        kq = chay_khung(dong, K.ca_cua, dau, K.TrinhDuyet, url, loai_tru, phan=list(nhom[0]))
+        kq = chay_khung(dong, K.ca_cua, dau, K.TrinhDuyet, url, loai_tru, phan=list(nhom[0]), ngoai=ngoai)
         for nh, ra, nk, p in con:
             try:
                 p.wait(300)
@@ -392,7 +392,7 @@ class B24KhongLui(unittest.TestCase):
     @unittest.skipIf(os.environ.get('KIEM_GIAO_DIEN') == '0', 'KIEM_GIAO_DIEN=0')
     def test_tu_kiem_tien_trinh_con_hong_thi_bao_loi(self):
         """Tiến trình con của chay_song_song hỏng (ở đây: lần mở không có) thì bài thật có lỗi, không im lặng bỏ qua phần đó."""
-        kq = chay_song_song(self, ((), ((99, 0, 1),)))
+        kq = chay_song_song(self, ((), ((99, 0, 1),)), ngoai=False)     # chỉ xét tiến trình con: ca ngoài trình duyệt đã chạy ở bài thật
         self.assertEqual(len(kq['loi']), 1, kq['loi'])
         self.assertIn('tiến trình phần ((99, 0, 1),) hỏng (mã 1)', kq['loi'][0])
 
@@ -451,7 +451,7 @@ class B24KhongLui(unittest.TestCase):
                 self.end_headers()
                 self.wfile.write(b)
         sv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), Cham)
-        threading.Thread(target=sv.serve_forever, daemon=True).start()
+        threading.Thread(target=sv.serve_forever, kwargs={'poll_interval': 0.05}, daemon=True).start()
         self.addCleanup(lambda: (sv.shutdown(), sv.server_close()))
         td = K.TrinhDuyet('thuong', '1366x768')
         try:
