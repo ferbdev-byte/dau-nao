@@ -1,5 +1,5 @@
 {
- "goc": "2169f3f4caa33112297e5971ba597ea7746db90e",
+ "goc": "541f0030e51c54906d57857fd65327bc8836237a",
  "duong": {
   "GET": [
    "/api/ke-toan",
@@ -42,6 +42,7 @@
    "/api/mo-cua-so",
    "/api/mo-drive",
    "/api/skill",
+   "/api/up-drive",
    "/api/xin"
   ]
  },
@@ -1461,6 +1462,7 @@
      "trang": "str",
      "tro_ly": "bool",
      "tuoi": "float",
+     "up_drive": [],
      "van_de": [],
      "vang": {
       "tt": "str",

@@ -16,6 +16,7 @@ import http.server
 import json
 import os
 import re
+import secrets
 import socketserver
 import subprocess
 import sys
@@ -50,6 +51,10 @@ GUI_TOI_DA = 300 * 1024 * 1024
 DA_BO_GUI_FILE = ('/api/gui', '/api/ke-toan/gui', '/api/hop-gui', '/api/drive', '/api/xin', '/api/lay-chung', '/api/lay-lai')
 KHONG_LAY_FILE = {'loi': 'Hệ thống không tự lấy file của bạn. Bấm Mở Drive rồi tự đưa file lên thư mục Drive của bạn.', 'mo_drive': True}
 URL_DRIVE = 'https://drive.google.com/drive/my-drive'
+# B49-2: người dùng tự chọn file trong trang; Bàn Việc chép thẳng vào thư mục bàn trên Drive của chính họ (lo_drive.thu_muc_lam), không chỗ nào khác
+UP_DRIVE = collections.deque(maxlen=20)   # các lượt gần nhất {ma, ten, tt}: trang khớp theo ma (README của ban-viec, mục api.up)
+CHUA_DRIVE = 'Chưa thấy thư mục Drive của bạn trên máy này. Làm xong màn Chuẩn bị máy, hay bấm "Mở Drive của tôi" rồi kéo file vào đó.'
+KHONG_CHEP = 'Không chép được file vào Drive. Bấm "Mở Drive của tôi" rồi kéo file vào đó.'
 NHAT = collections.deque(maxlen=120)      # nhật ký của Bàn Việc: (giờ, ai, lời)
 VIEC = {}                                 # tác nhân -> lời gần nhất
 DA_KE = set()                             # file máy chủ vừa lấy lại đã ghi vào nhật ký
@@ -289,6 +294,7 @@ def trang_thai_chung(tk=None, doi=False):
             t['lo_drive'] = None
         t['chuan_bi'] = chuan_bi(tk)                     # B46 phần B: khoá màn chính tới khi Drive đúng tài khoản và Claude đã đăng nhập
         t['ky_nang'] = _ky_nang(t['chuan_bi'])
+        t['up_drive'] = list(UP_DRIVE)
     else:
         rong = {'so': 0, 'ds': []}
         t = {'thu_muc': '', 'ten': S.get('ten') or os.path.basename(S['thu_muc'].rstrip('\\/')), 'phien_ban': tram.PHIEN_BAN, 'now': time.time(), 'bat_dau': S['bat_dau'],
@@ -647,13 +653,46 @@ class H(http.server.BaseHTTPRequestHandler):
         ghi('tram', loi_ghi + ten)
         return self._json(200, {'ok': True, 'ten': ten})
 
-    def _bo_than(self):
-        """Đọc bỏ thân yêu cầu trước khi từ chối. Trả lời rồi đóng khi thân còn nằm trong ống thì Windows cắt kết nối, bên gọi nhận lỗi mạng thay cho câu từ chối."""
+    def _up_drive(self):
+        """B49-2: một file người dùng tự chọn trong trang vào thẳng ngăn làm việc của thư mục bàn trên Drive của chính họ, Google Drive for
+        desktop tự đẩy lên. Ghi tệp tạm cạnh đích rồi đổi tên, không đè (luu_gui). Luôn mã 200: {ok, ma, ten, tt} hay {loi}."""
         try:
-            con = int(self.headers.get('Content-Length') or 0)
+            dai = int(self.headers.get('Content-Length') or 0)
+        except ValueError:
+            dai = 0
+        da = [0]
+
+        def doc(n):
+            b = self.rfile.read(n)
+            da[0] += len(b)
+            return b
+        ld = S.get('lo_drive')
+        try:
+            lam = ld.thu_muc_lam(self._tk()) if ld else None
+            if not lam or not os.path.isdir(lam):          # không tạo thư mục nào trên Drive: chỉ chép vào chỗ lượt kiểm đã thấy
+                raise ValueError(CHUA_DRIVE)
+            if dai > GUI_TOI_DA:
+                raise ValueError('File lớn hơn %d MB. Bấm "Mở Drive của tôi" rồi kéo file vào đó.' % (GUI_TOI_DA // 1024 // 1024))
+            ten = luu_gui(lam, urllib.parse.unquote(self.headers.get('X-Ten', '')), doc, dai, con='')
+        except (ValueError, OSError) as e:
+            self._bo_than(max(0, dai - da[0]), 4 * GUI_TOI_DA)     # file người dùng chọn thường hơn 2 MB: đọc bỏ để câu lỗi tới được trang
+            if isinstance(e, OSError):
+                hop._log('up-drive: %s' % type(e).__name__)      # không ghi đường dẫn hay tên file vào tram.log
+            return self._json(200, {'loi': str(e) if isinstance(e, ValueError) else KHONG_CHEP})
+        # shortcut: Drive for desktop không báo đã đẩy xong; "xong" = file đã nằm đủ trong thư mục Drive của bạn, Drive tự đẩy khi có mạng. Nâng khi máy chủ báo đã kéo về.
+        r = {'ma': secrets.token_hex(6), 'ten': ten, 'tt': 'xong'}
+        UP_DRIVE.append(r)
+        ghi('tram', 'Bỏ file vào Drive: ' + ten)
+        return self._json(200, dict(r, ok=True))
+
+    def _bo_than(self, con=None, tran=2000000):
+        """Đọc bỏ thân yêu cầu trước khi từ chối. Trả lời rồi đóng khi thân còn nằm trong ống thì Windows cắt kết nối, bên gọi nhận lỗi mạng thay cho câu từ chối.
+        con: số byte thân còn lại khi đã đọc dở một phần (mặc định cả Content-Length). Thân lớn hơn tran thì chỉ đóng kết nối."""
+        try:
+            con = int(self.headers.get('Content-Length') or 0) if con is None else con
         except ValueError:
             con = 0
-        if con > 2000000:
+        if con > tran:
             self.close_connection = True
             return
         while con > 0:
@@ -681,6 +720,8 @@ class H(http.server.BaseHTTPRequestHandler):
         if self.path == '/api/mo-drive':                   # B43: người dùng tự đưa file lên thư mục Drive của mình
             self._bo_than()
             return self._json(200, {'ok': True} if mo_drive(self._tk()) else {'loi': 'Không mở được Drive. Bấm lại sau ít phút.'})
+        if self.path == '/api/up-drive':                   # B49-2: thân là chính file người dùng tự chọn, không phải JSON
+            return self._up_drive()
         if self.path == '/api/gui':
             return self._gui()
         if self.path == '/api/ke-toan/gui':     # kế toán thả file sổ sách: vào Ke-toan\<ngày hôm nay>, Syncthing tự đưa về máy chủ
@@ -1032,6 +1073,7 @@ def day_gom(*con):
         _GOM['hen'].start()
 
 
+TEN_RIENG = {'CON', 'PRN', 'AUX', 'NUL'} | {'%s%s' % (a, i) for a in ('COM', 'LPT') for i in '123456789¹²³'}   # ¹²³: Windows 10 cũng dành riêng
 _TEN_KHOA = threading.Lock()      # nhiều file gửi cùng lúc: chọn tên và đặt file vào chỗ từng file một, không hai file giành một tên
 
 
@@ -1044,9 +1086,15 @@ def luu_gui(thu_muc, ten, doc, dai, con=GUI_LEN, duong='', cam=None):
     """Lưu một file người dùng thả vào Bàn Việc vào một thư mục con của thư mục làm việc (mặc định Gui-len). Không đè file đang có. Trả về tên đã lưu.
     duong: thư mục con bên trong (thả cả thư mục thì giữ nguyên cây thư mục, hai file cùng tên ở hai thư mục không thành "(2)").
     cam(tên tính từ con): tên vừa rút lại, máy chủ còn canh chỗ đó (bản 59): không dùng, thêm (2)."""
+    phan = [x for x in (_sach(p) for p in str(duong or '').replace('\\', '/').split('/')) if x and x not in ('.', '..')][:8]
+    d = os.path.join(thu_muc, con, *phan)
     ten = os.path.basename(str(ten).replace('\\', '/')).strip().strip('.')
-    ten = ''.join(c for c in ten if c not in '<>:"/\\|?*' and ord(c) >= 32)[:150]
-    if not ten:
+    ten = ''.join(c for c in ten if c not in '<>:"/\\|?*' and ord(c) >= 32)
+    goc, duoi = os.path.splitext(ten)
+    duoi = duoi[:20]
+    toi_da = min(150, 230 - len(os.path.abspath(d))) if os.name == 'nt' else 150     # Windows: cả đường, kèm " (2)" và đuôi tạm, dưới 260 ký tự
+    ten = (goc[:max(1, toi_da - len(duoi))] + duoi).rstrip(' .')     # tên dài: cắt phần tên, giữ đuôi file
+    if not ten or ten.split('.', 1)[0].rstrip(' ').upper() in TEN_RIENG:     # CON, NUL, COM1...: Windows hiểu là thiết bị, không phải file
         raise ValueError('Tên file không dùng được. Đổi tên file rồi gửi lại.')
     if dai <= 0:
         raise ValueError('File rỗng (0 byte), không có gì để gửi.')
@@ -1058,8 +1106,6 @@ def luu_gui(thu_muc, ten, doc, dai, con=GUI_LEN, duong='', cam=None):
         raise ValueError('Đây là lối tắt, không phải tài liệu. Mở lối tắt ra, tìm file thật rồi gửi file đó.')
     if dai > GUI_TOI_DA:
         raise ValueError('File lớn hơn %d MB. Lưu thẳng file vào thư mục làm việc, máy tự đưa về máy chủ.' % (GUI_TOI_DA // 1024 // 1024))
-    phan = [x for x in (_sach(p) for p in str(duong or '').replace('\\', '/').split('/')) if x and x not in ('.', '..')][:8]
-    d = os.path.join(thu_muc, con, *phan)
     os.makedirs(d, exist_ok=True)
     tam = gat.ten_tam(os.path.join(d, ten))
     con = dai
