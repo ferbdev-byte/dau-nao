@@ -275,7 +275,7 @@ def test_W_156_W_159_YT3_03_YT5_01_thu_muc(t):
             if ten == 'da-len-drive':
                 co_trong(ba, 'thư mục đồng bộ với máy chủ', 'Google Drive')
                 kiem('thư mục làm việc' not in tm, 'FR-043: bàn đã lên Drive không gọi "thư mục làm việc": %r' % tm)
-                co_trong(tm, 'Thư mục đồng bộ với máy chủ và phiên làm việc', 'Thư mục dưới đây là chỗ nhận tệp từ máy chủ, không phải nơi làm việc.',
+                co_trong(tm, 'Thư mục đồng bộ với máy chủ và phiên làm việc', 'Thư mục dưới đây là chỗ nhận file từ máy chủ, không phải nơi làm việc.',
                          'G:\\Drive của tôi\\NhanvienD')
                 kiem(chu_o(t, nc + ' summary') == 'Thư mục đồng bộ (nâng cao)', 'YT5-01: có mục thu gọn')
                 kiem(t.tinh("document.querySelector('%s').open" % nc) is False, 'YT5-01: mục thu gọn mặc định đóng')

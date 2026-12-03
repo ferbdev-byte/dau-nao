@@ -1806,8 +1806,16 @@ Hồ sơ này không có file nào đang ở ngăn Chờ duyệt.
 em để trong ngăn Chờ duyệt từ ngày
 , vào ngăn Chờ duyệt
 Bạn không có file nào trong ngăn Chờ duyệt.
-Tài liệu các bàn đặt trong ngăn Chờ duyệt trên Drive. Duyệt hay trả lại chỉ ghi vào sổ của máy chủ; tệp trên Drive không đổi chỗ.
+Tài liệu các bàn đặt trong ngăn Chờ duyệt trên Drive. Duyệt hay trả lại chỉ ghi vào sổ của máy chủ; file trên Drive không đổi chỗ.
 Mọi ngày
+file
+tệp
+Lọc theo tên file
+Không xem trước được loại file này; mở bản trên Drive để xem.
+Đã lấy về (
+Chưa lấy file nào về máy này.
+Ba thư mục khác nhau: thư mục của bạn trên Google Drive là nơi làm việc; thư mục đồng bộ với máy chủ nhận file máy chủ gửi về; Tài liệu nhận chứa file bạn lấy từ kho công ty.
+Thư mục dưới đây là chỗ nhận file từ máy chủ, không phải nơi làm việc. File làm việc để trong thư mục của bạn trên Google Drive:
 Điểm tốt phải giữ
 trước
 hội ý

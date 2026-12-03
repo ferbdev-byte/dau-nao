@@ -3538,8 +3538,8 @@ button.nguoi{border:0;background:transparent;border-radius:var(--bo);min-height:
   sec.querySelector('h1').textContent = 'Duyệt tài liệu';
   sec.querySelector('#bv-t-dvt').textContent = 'Phiếu vừa gửi';
   sec.querySelector('#bv-t-sl').textContent = 'Ai lấy tài liệu nào';
-  [['ban', 'Lọc theo bàn'], ['ngay', 'Lọc theo ngày'], ['ten', 'Lọc theo tên tệp']].forEach(function (x) { sec.querySelector('[data-sl="' + x[0] + '"]').setAttribute('aria-label', x[1]); });
-  sec.querySelector('[data-sl="ten"]').placeholder = 'Tên tệp';
+  [['ban', 'Lọc theo bàn'], ['ngay', 'Lọc theo ngày'], ['ten', 'Lọc theo tên file']].forEach(function (x) { sec.querySelector('[data-sl="' + x[0] + '"]').setAttribute('aria-label', x[1]); });
+  sec.querySelector('[data-sl="ten"]').placeholder = 'Tên file';
   document.querySelector('main.giua').appendChild(sec);
 
   var hai = function (n) { return (n < 10 ? '0' : '') + n; };
@@ -3585,7 +3585,7 @@ button.nguoi{border:0;background:transparent;border-radius:var(--bo);min-height:
       s.appendChild(el('span', 'phu', ' bàn ' + x.ban + ', bản ' + x.n + ', chờ từ ' + BV.gio.ngay(x.tu) +
         (x.kq ? ', ' + (x.kq.q === 'duyet' ? 'đã duyệt' : 'đã trả lại') + ' (' + x.kq.ai + ')' : '')));
       dt.appendChild(s);
-      if ((x.xem || []).length) { dt.appendChild(el('h3', null, 'Xem trước')); dt.appendChild(el('pre', 'dv-chu', x.xem.join('\n'))); } else dt.appendChild(el('p', 'phu', 'Không xem trước được loại tệp này; mở bản trên Drive để xem.'));
+      if ((x.xem || []).length) { dt.appendChild(el('h3', null, 'Xem trước')); dt.appendChild(el('pre', 'dv-chu', x.xem.join('\n'))); } else dt.appendChild(el('p', 'phu', 'Không xem trước được loại file này; mở bản trên Drive để xem.'));
       if ((x.khac || []).length) {
         dt.appendChild(el('h3', null, 'Khác bản trước'));
         var pre = el('pre', 'dv-chu');
@@ -3632,7 +3632,7 @@ button.nguoi{border:0;background:transparent;border-radius:var(--bo);min-height:
       khoa = khoaSl = '';
       return;
     }
-    $('dv-dan').textContent = 'Tài liệu các bàn đặt trong ngăn Chờ duyệt trên Drive. Duyệt hay trả lại chỉ ghi vào sổ của máy chủ; tệp trên Drive không đổi chỗ.';
+    $('dv-dan').textContent = 'Tài liệu các bàn đặt trong ngăn Chờ duyệt trên Drive. Duyệt hay trả lại chỉ ghi vào sổ của máy chủ; file trên Drive không đổi chỗ.';
     var k = JSON.stringify([d.ds, d.tra]);
     if (k !== khoa) { khoa = k; ve(d); }
     var ks = JSON.stringify(d.so_lay);
@@ -4592,8 +4592,8 @@ button.nguoi{border:0;background:transparent;border-radius:var(--bo);min-height:
     if (k === khoa) return;
     khoa = k;
     var c = BV.lai($('kho-nhan'));
-    c.appendChild(el('h2', null, 'Tài liệu đã lấy (' + (t.so_nhan || nhan.length) + ')'));
-    if (!nhan.length) c.appendChild(el('p', 'phu', 'Chưa lấy tài liệu nào về máy này.'));
+    c.appendChild(el('h2', null, 'Đã lấy về (' + (t.so_nhan || nhan.length) + ')'));
+    if (!nhan.length) c.appendChild(el('p', 'phu', 'Chưa lấy file nào về máy này.'));
     nhan.forEach(function (x) {
       var r = el('div', 'dong'), nd = el('span', 'nd'), b = BV.nut('Mở', 'mo-tep', { ten: x.ten }, 'nho');
       nd.appendChild(el('b', null, x.ten));
@@ -4988,11 +4988,11 @@ button.nguoi{border:0;background:transparent;border-radius:var(--bo);min-height:
     /* thư mục */
     $('may-thu-muc').querySelector('h2').textContent = nl ? 'Thư mục đồng bộ với máy chủ và phiên làm việc' : 'Thư mục và phiên làm việc';
     $('ba-thu-muc').textContent = nl
-      ? 'Ba thư mục khác nhau: thư mục của bạn trên Google Drive là nơi làm việc; thư mục đồng bộ với máy chủ nhận tệp máy chủ gửi về; Tài liệu nhận chứa file bạn lấy từ kho công ty.'
+      ? 'Ba thư mục khác nhau: thư mục của bạn trên Google Drive là nơi làm việc; thư mục đồng bộ với máy chủ nhận file máy chủ gửi về; Tài liệu nhận chứa file bạn lấy từ kho công ty.'
       : 'Ba thư mục khác nhau: thư mục làm việc là nơi bạn làm, file trong đó tự lên máy chủ; Gửi lên máy chủ là chỗ bỏ file từ nơi khác để gửi; Tài liệu nhận chứa file bạn lấy từ kho công ty.';
     var tm = BV.lai($('tm-noi')), duong = el('p', 'duong', t.thu_muc || '');
     if (nl) {
-      tm.appendChild(el('p', 'phu', 'Thư mục dưới đây là chỗ nhận tệp từ máy chủ, không phải nơi làm việc. File làm việc để trong thư mục của bạn trên Google Drive: ' + nl));
+      tm.appendChild(el('p', 'phu', 'Thư mục dưới đây là chỗ nhận file từ máy chủ, không phải nơi làm việc. File làm việc để trong thư mục của bạn trên Google Drive: ' + nl));
       var nc = el('details', 'gap');
       nc.dataset.o = 'dong-bo-nc';
       nc.appendChild(el('summary', null, 'Thư mục đồng bộ (nâng cao)'));

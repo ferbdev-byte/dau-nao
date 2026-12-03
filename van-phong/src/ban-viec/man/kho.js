@@ -106,8 +106,8 @@
     if (k === khoa) return;
     khoa = k;
     var c = BV.lai($('kho-nhan'));
-    c.appendChild(el('h2', null, 'Tài liệu đã lấy (' + (t.so_nhan || nhan.length) + ')'));
-    if (!nhan.length) c.appendChild(el('p', 'phu', 'Chưa lấy tài liệu nào về máy này.'));
+    c.appendChild(el('h2', null, 'Đã lấy về (' + (t.so_nhan || nhan.length) + ')'));
+    if (!nhan.length) c.appendChild(el('p', 'phu', 'Chưa lấy file nào về máy này.'));
     nhan.forEach(function (x) {
       var r = el('div', 'dong'), nd = el('span', 'nd'), b = BV.nut('Mở', 'mo-tep', { ten: x.ten }, 'nho');
       nd.appendChild(el('b', null, x.ten));
