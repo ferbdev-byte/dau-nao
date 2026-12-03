@@ -117,7 +117,7 @@ let cloudKhoa='',ngatLuc=0;
 function ngatDrive(){if(Date.now()-ngatLuc<6000){ngatLuc=0;hostAct({do:'cloud_ngat'},'cloud')}else{ngatLuc=Date.now();toast('Bấm Ngắt Google Drive lần nữa để ngắt. Các bản sao lưu đã có trên Drive vẫn nằm đó.')}}
 function liveReport(){if(asking)return;flare('report',1);askBrain('Đọc báo cáo mới nhất trong Bao-cao: tóm tắt các file mới hoặc được sửa trong 24 giờ qua, theo từng người, tối đa 5 dòng. Chưa có báo cáo thì nói rõ.','he-thong')}
 if(live){for(const k in ACT)delete ACT[k];
-  Object.assign(ACT,{brain:[come('brain')],sync:[['Quét lại đồng bộ ngay',()=>hostAct({do:'rescan'},'sync')],come('sync')],backup:[['Sao lưu ngay',()=>hostAct({do:'backup'},'backup')],come('backup')],
+  Object.assign(ACT,{brain:[come('brain')],sync:[come('sync')],backup:[['Sao lưu ngay',()=>hostAct({do:'backup'},'backup')],come('backup')],
     report:[['Lập báo cáo ngay',()=>hostAct({do:'report'},'report')],['Mở thư mục báo cáo',()=>hostAct({do:'open',target:'bao-cao'},'report')],['Gửi thử thông báo',()=>hostAct({do:'notify_test'},'report')],['Nhờ Toà Điều hành tóm tắt',liveReport],come('report')],vault:[come('vault')],
     kho:[['Mở kho trên máy host',()=>hostAct({do:'open',target:'kho'},'kho')],['Kiểm kê kho',()=>{const k=LIVE.kho;flare('kho',1.5);log('kho','Kiểm kê: kho có '+k.files+' file giấy tờ, nặng '+fmtB(k.bytes)+', ổ còn trống '+fmtB(k.free))}]]});
   PHONG.forEach(d=>{ACT[d.ma]=lenhPhong(d)})}

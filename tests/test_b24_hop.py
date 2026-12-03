@@ -12,7 +12,6 @@ import khung as K
 
 TRAM = os.path.join(GOC, 'tram')
 TIEU_DE = 'Thông báo của Bàn Việc'
-P15 = 'Bấm Thôi, để sau thì cửa sổ này đóng. Khi nào cần, bấm đúp lối tắt Bàn Việc trên Desktop, cửa sổ này sẽ hiện lại.'
 CHUA_BAT = 'Tự chạy khi bật máy: chưa bật. Muốn bật thì nhờ người điều hành.'
 CHON_LOI = 'Chưa mở được cửa sổ chọn thư mục. Mở lại Bàn Việc bằng lối tắt trên Desktop; vẫn vậy thì báo người điều hành.'
 _KHONG = object()
@@ -93,19 +92,20 @@ def hong_ghi(*a, **k):
     raise OSError('ổ đầy (bài thử)')
 
 
-def chay_cai_dat(lam, tra=0, loi=False, cau_hinh=None, noi=None, ghi_hong=False):
-    """cai_dat() trong tiến trình: cấu hình tạm, không đụng đồng bộ hay Startup thật. lam: thư mục đồng bộ giả; noi: kết quả xin_noi giả.
+def chay_cai_dat(chon, tra=0, loi=False, cau_hinh=None, ghi_hong=False):
+    """cai_dat() trong tiến trình của Bàn Việc chép tay (không ở gốc tệp cài): cấu hình tạm, không đụng Startup thật. chon: thư mục hộp chọn
+    thư mục của Windows trả ('' là người dùng đóng hộp); None: Tk hỏng, chon_thu_muc thật chạy với _tk không mở được (không hiện hộp nào).
     Trả (kết quả, ve, mb, log, cấu hình cai_dat đã ghi hay None)."""
     import ghi_an_toan
     import khoi_dong
-    import syncthing_kem
+    import may_cai
     ch = os.path.join(tempfile.mkdtemp(dir=TMP), 'tram.json')
     if cau_hinh:
         viet(ch, json.dumps(cau_hinh))
+    chon_gia = {'_tk': lambda: (None, None, None)} if chon is None else {'chon_thu_muc': lambda t: chon}
     with thu_hop(tra, loi) as (ve, mb, log), \
-            doi(khoi_dong, la_may_chu=lambda: False, thu_muc_syncthing=lambda: (list(lam), ''), CAU_HINH=ch, cai_tu_chay=lambda *a: True,
-                chon_thu_muc=lambda t: '', xin_noi=lambda: noi, cho_dong_bo=lambda: False), \
-            doi(syncthing_kem, la_goc_cai=lambda g: False), doi(ghi_an_toan, **({'ghi_json': hong_ghi} if ghi_hong else {})):
+            doi(khoi_dong, la_may_chu=lambda: False, CAU_HINH=ch, cai_tu_chay=lambda *a: True, **chon_gia), \
+            doi(may_cai, la_goc_cai=lambda g: False), doi(ghi_an_toan, **({'ghi_json': hong_ghi} if ghi_hong else {})):
         kq = khoi_dong.cai_dat()
     da = None
     if os.path.exists(ch):
@@ -114,30 +114,10 @@ def chay_cai_dat(lam, tra=0, loi=False, cau_hinh=None, noi=None, ghi_hong=False)
     return kq, ve, mb, log, (da if da != cau_hinh else None)
 
 
-def ca_noi_may(org=None, tra=0, loi=False, lam=()):
-    """xin_noi() trong tiến trình với đồng bộ giả: máy chủ đã có trong cấu hình đồng bộ, chưa duyệt. org: tên công ty trong trang-thai.json
-    của Chung\\Claude (None: chưa có tệp). lam: thư mục thu_muc_syncthing trả (máy chủ đã duyệt)."""
-    import khoi_dong
-    chung = ''
-    if org is not None:
-        chung = os.path.join(tempfile.mkdtemp(dir=TMP), 'Chung', 'Claude')
-        viet(os.path.join(chung, 'trang-thai.json'), json.dumps({'org': org, 'ver': 1}, ensure_ascii=False))
-
-    def st(duong, body=None, method=None):
-        if duong == '/rest/system/status':
-            return {'myID': 'ABCDEFG-HIJKLMN'}
-        if duong == '/rest/config/devices':
-            return [{'deviceID': 'MAYCHU', 'autoAcceptFolders': True}]
-        return {}
-    with thu_hop(tra, loi) as (ve, mb, log), doi(khoi_dong, ma_may_chu=lambda: 'MAYCHU', st_cho_thu_muc_moi=lambda: False, st_may_nay=st,
-                                                 thu_muc_syncthing=lambda: (list(lam), chung)):
-        kq = khoi_dong.xin_noi()
-    return kq, ve, mb, log
-
-
 # ---------------- ca theo dòng bảng kê (khung.CA): ca ngoài trình duyệt, trả chữ đọc được ----------------
-def test_H_001_H_002_H_004_H_005_H_006_H_007_H_009_tep_cai(t=None):
-    """Tệp cài: hộp báo tự vẽ, tiêu đề mới, nút "Đã hiểu" (H-009); sáu lời giữ nguyên chữ (điểm tốt E6: nói rõ chuyện gì và cách sửa).
+def test_H_001_H_002_H_004_H_005_H_007_H_009_tep_cai(t=None):
+    """Tệp cài: hộp báo tự vẽ, tiêu đề mới, nút "Đã hiểu" (H-009); năm lời giữ nguyên chữ (điểm tốt E6: nói rõ chuyện gì và cách sửa).
+    H-006 (chưa cài xong phần đồng bộ) gỡ ở B43 cùng Syncthing đi kèm.
     Hai ca chạy hết cai(): máy chủ (mã 2), gói hỏng (mã 3); các lời còn lại đi cùng đường may.bao → khoi_dong.bao → hop.bao."""
     import cai_mot_tep as cmt
     import khoi_dong
@@ -154,11 +134,13 @@ def test_H_001_H_002_H_004_H_005_H_006_H_007_H_009_tep_cai(t=None):
     with thu_hop() as (ve, mb, log):
         if cmt.cai(May(True), tempfile.mkdtemp(dir=TMP)) != 2 or cmt.cai(May(False), tempfile.mkdtemp(dir=TMP)) != 3:
             raise AssertionError('H-001, H-002: tệp cài không dừng đúng mã 2, 3')
-        for c in (cmt.LOI_GHI, cmt.LOI_KHOA, cmt.LOI_DONG_BO, cmt.LOI_MO):
+        for c in (cmt.LOI_GHI, cmt.LOI_KHOA, cmt.LOI_MO):
             May(False).bao(c)
-    if ve.loai() != ['bao'] * 6:
+    if ve.loai() != ['bao'] * 5:
         raise AssertionError('H-001 đến H-007: lời của tệp cài không đi qua hộp báo tự vẽ: %r' % ve.loai())
-    for (_, o), c in zip(ve.ds, (cmt.LOI_MAY_CHU, cmt.LOI_GOI, cmt.LOI_GHI, cmt.LOI_KHOA, cmt.LOI_DONG_BO, cmt.LOI_MO)):
+    if hasattr(cmt, 'LOI_DONG_BO'):
+        raise AssertionError('H-006 (gỡ ở B43): tệp cài còn lời phần đồng bộ')
+    for (_, o), c in zip(ve.ds, (cmt.LOI_MAY_CHU, cmt.LOI_GOI, cmt.LOI_GHI, cmt.LOI_KHOA, cmt.LOI_MO)):
         if o.get('tieu_de') != TIEU_DE or list(o.get('nut') or ()) != ['Đã hiểu'] or o.get('chu') != c:
             raise AssertionError('H-001 đến H-009: hộp báo sai tiêu đề, nút hay chữ: %r' % (o,))
     return '\n'.join(chu_hop(o) for _, o in ve.ds)
@@ -182,9 +164,9 @@ def test_H_003_H_008_H_035_H_096_khong_hop_cu(t=None):
     return chu_hop(o)
 
 
-def test_H_014_H_017_H_022_H_099_hop_bao(t=None):
-    """Lần mở đầu: máy chủ (H-014), không thấy thư mục (H-017), đã cài xong (H-022), không lưu được (H-099); chữ mới không có tên tệp chương
-    trình hay tệp cài (FR-022)."""
+def test_H_014_H_022_H_099_hop_bao(t=None):
+    """Lần mở đầu: máy chủ (H-014), đã cài xong (H-022), không lưu được (H-099); chữ mới không có tên tệp chương trình hay tệp cài (FR-022).
+    H-017 (không thấy thư mục đang đồng bộ) gỡ ở B43 cùng đồng bộ: chỉ còn kiểm lời cũ không còn."""
     import khoi_dong
     ra = []
     with thu_hop() as (ve, mb, log), doi(khoi_dong, la_may_chu=lambda: True):
@@ -193,18 +175,16 @@ def test_H_014_H_017_H_022_H_099_hop_bao(t=None):
     if ve.loai() != ['bao'] or 'Chép Bàn Việc sang máy làm việc của nhân viên rồi mở nó ở đó' not in chu_hop(ve.ds[0][1]):
         raise AssertionError('H-014: hộp máy chủ chưa có lời mới: %r' % ve.ds)
     ra.append(chu_hop(ve.ds[0][1]))
-    kq, ve, mb, log, da = chay_cai_dat([], noi=None)
-    c = [chu_hop(o) for _, o in ve.ds]
-    if kq is not None or not any('bấm đúp tệp cài Bàn Việc người điều hành gửi' in x for x in c):
-        raise AssertionError('H-017: chưa có lời mới khi không thấy thư mục làm việc: %r' % c)
-    ra += c
+    with open(os.path.join(TRAM, 'khoi_dong.py'), encoding='utf-8') as f:
+        if 'đang đồng bộ về máy chủ' in f.read():
+            raise AssertionError('H-017 (gỡ ở B43): còn lời không thấy thư mục đang đồng bộ')
     _, (lam,) = thu_muc('Lan')
-    kq, ve, mb, log, da = chay_cai_dat([lam], tra=1)
+    kq, ve, mb, log, da = chay_cai_dat(lam, tra=1)
     xong = [chu_hop(o) for _, o in ve.ds if 'Đã cài xong Bàn Việc' in chu_hop(o)]
     if not xong or 'Bấm đúp tệp chương trình Bàn Việc' not in xong[0] or not da:
         raise AssertionError('H-022: hộp Đã cài xong chưa có lời mới: %r' % xong)
     ra += xong
-    kq, ve, mb, log, da = chay_cai_dat([lam], ghi_hong=True)
+    kq, ve, mb, log, da = chay_cai_dat(lam, ghi_hong=True)
     luu = [chu_hop(o) for _, o in ve.ds if 'chưa lưu được cài đặt' in chu_hop(o)]
     if not luu or 'cạnh tệp chương trình Bàn Việc' not in luu[0] or not kq:
         raise AssertionError('H-099: lời không lưu được cài đặt chưa có chữ mới: %r' % [chu_hop(o) for _, o in ve.ds])
@@ -216,29 +196,11 @@ def test_H_014_H_017_H_022_H_099_hop_bao(t=None):
     return '\n'.join(ra)
 
 
-def test_H_015_H_016_H_019_chon_thu_muc(t=None):
-    """Cửa sổ chọn thư mục M29: danh sách chỉ thư mục đang đồng bộ (P13), dòng "đang dùng" là thư mục đã lưu; đóng cửa sổ thì dừng êm, không ghi."""
-    d, (a, b) = thu_muc('Lan', 'Kho-Lan')
-    kq, ve, mb, log, da = chay_cai_dat([a, b], tra=lambda loai, o: 1 if loai == 'chon' else 0, cau_hinh={'thu_muc': b})
-    chon = [o for l, o in ve.ds if l == 'chon']
-    if not chon:
-        raise AssertionError('H-015: không có cửa sổ chọn thư mục')
-    o = chon[0]
-    if list(o.get('ds') or ()) != [a, b] or o.get('dang_dung') != 1 or o.get('nhan_dang_dung') != 'đang dùng' or list(o.get('nut') or ()) != ['Chọn']:
-        raise AssertionError('H-015, P13: danh sách, dòng đang dùng hay nút sai: %r' % (o,))
-    if not da or da.get('thu_muc') != b:
-        raise AssertionError('H-015: chọn dòng 2 mà cấu hình không ghi thư mục đó: %r' % (da,))
-    kq, ve, mb, log, da = chay_cai_dat([a, b], tra=lambda loai, o: None if loai == 'chon' else 0)
-    if kq is not None or da is not None or ve.loai() != ['chon'] or mb:
-        raise AssertionError('H-016, H-019: đóng cửa sổ chọn thì Bàn Việc phải dừng êm, không ghi cấu hình, không hộp lỗi: %r' % ve.loai())
-    return chu_hop(o)
-
-
 def test_H_020_H_021_hoi_tu_chay(t=None):
     """H-020: hộp hỏi Có/Không tự vẽ, mặc định Không, Esc là Không; câu không còn "Yes". H-021: nút là chữ tiếng Việt do Bàn Việc vẽ.
     Bấm Không thì hộp Đã cài xong ghi dòng tự chạy chưa bật (F22)."""
     _, (lam,) = thu_muc('Lan')
-    kq, ve, mb, log, da = chay_cai_dat([lam], tra=lambda loai, o: 1 if loai == 'hoi' else 0)
+    kq, ve, mb, log, da = chay_cai_dat(lam, tra=lambda loai, o: 1 if loai == 'hoi' else 0)
     hoi = [o for l, o in ve.ds if l == 'hoi']
     if not hoi:
         raise AssertionError('H-020: không có hộp hỏi tự chạy')
@@ -253,42 +215,9 @@ def test_H_020_H_021_hoi_tu_chay(t=None):
     return chu_hop(o) + '\n' + xong[0]
 
 
-def test_H_026_H_027_H_028_H_029_H_097_H_101_noi_may(t=None):
-    """Cửa sổ nối máy M30: nút "Chép mã máy", mã 7 ký tự, câu P15 dưới nút, ô Gmail B36; tên công ty chỉ từ org của Chung (C10)."""
-    import khoi_dong
-    kq, ve, mb, log = ca_noi_may(org='Công Ty Mẫu Thử', tra=0)
-    if ve.loai() != ['noi_may'] or kq != []:
-        raise AssertionError('H-026, H-027: bấm Thôi, để sau phải ra [] (cai_dat dừng): %r %r' % (ve.loai(), kq))
-    o = ve.ds[0][1]
-    c = chu_hop(o)
-    if o.get('tieu_de') != TIEU_DE or o.get('dong_dau') != 'Công Ty Mẫu Thử' or list(o.get('chep') or ()) != ['Chép mã máy', 'Đã chép mã máy'] \
-            or o.get('ma') != 'ABCDEFG':
-        raise AssertionError('H-026: tiêu đề, dòng tên công ty, nút chép hay mã sai: %r' % (o,))
-    if o.get('ghi_duoi') != P15 or list(o.get('nut') or ()) != ['Thôi, để sau']:
-        raise AssertionError('H-027, P15: thiếu câu cách mở lại hay nút Thôi, để sau: %r' % (o,))
-    if o.get('dam') != 'Đã gửi yêu cầu nối máy này tới máy chủ' or 'ABCDEFG' not in c or not callable((o.get('gmail') or {}).get('gui')):
-        raise AssertionError('H-026, H-097, H-101: thiếu chữ đậm, mã máy hay ô Gmail: %s' % c)
-    with doi(khoi_dong, dat_ten_may=lambda g: True):
-        if 'Máy chủ tự nối máy này trong ít phút' not in o['gmail']['gui']('bls.lan@gmail.com'):
-            raise AssertionError('H-101: gửi Gmail không báo lời đã gửi')
-    kq, ve, _, _ = ca_noi_may(org=None, tra=0)
-    if ve.ds[0][1].get('dong_dau') or re.search(r'B[aả]o Long', chu_hop(ve.ds[0][1])):
-        raise AssertionError('C10: chưa có bản trạng thái chung mà cửa sổ có tên công ty: %r' % (ve.ds[0][1],))
-
-    def duyet(loai, o):                 # H-028: máy chủ duyệt thì cửa sổ tự đóng (o['xong']() đúng)
-        return True if o['xong']() else 0
-    kq, ve, _, _ = ca_noi_may(tra=duyet, lam=['C:/Lan'])
-    if kq != ['C:/Lan']:
-        raise AssertionError('H-028: được duyệt mà xin_noi không trả thư mục: %r' % (kq,))
-    kq, ve, mb, log = ca_noi_may(loi=True)
-    if kq is not None or not log or mb:
-        raise AssertionError('H-029: Tk lỗi thì xin_noi trả None (cai_dat đi nhánh như main) và ghi nhật ký: %r %r' % (kq, mb))
-    return c
-
-
 def test_H_025_tk_hong(t=None):
     """Tk không mở được (F5, F22): bao ghi nhật ký rồi dự phòng MỘT nút của Windows với đúng lời; hoi trả Không, ghi nhật ký, không hộp Windows;
-    chon trả None, cai_dat báo bằng bao rồi dừng không ghi cấu hình; noi_may trả None."""
+    chon trả None, noi_may trả None; cai_dat của Bàn Việc chép tay: hộp chọn thư mục không mở được thì báo bằng bao rồi dừng, không ghi cấu hình."""
     import hop
     with thu_hop(loi=True) as (ve, mb, log):
         hop.bao('Lời thử hộp báo.')
@@ -299,12 +228,11 @@ def test_H_025_tk_hong(t=None):
             raise AssertionError('hoi: Tk hỏng thì trả Không, ghi nhật ký, không hỏi bằng hộp Windows: %r' % mb)
         if hop.chon('Chọn', ['a', 'b']) is not None or hop.noi_may('ABCDEFG', lambda: False) is not None:
             raise AssertionError('chon, noi_may: Tk hỏng thì trả None')
-    d, (a, b) = thu_muc('Lan', 'Kho-Lan')
-    kq, ve, mb, log, da = chay_cai_dat([a, b], loi=True)
+    kq, ve, mb, log, da = chay_cai_dat(None, loi=True)
     if kq is not None or da is not None or CHON_LOI not in mb:
         raise AssertionError('chon hỏng: cai_dat phải báo "%s" rồi dừng, không ghi cấu hình: %r' % (CHON_LOI, mb))
     _, (lam,) = thu_muc('Lan')
-    kq, ve, mb, log, da = chay_cai_dat([lam], loi=True)
+    kq, ve, mb, log, da = chay_cai_dat(lam, loi=True)
     xong = [m for m in mb if 'Đã cài xong' in m]
     if not xong or CHUA_BAT not in xong[0]:
         raise AssertionError('hoi hỏng (H-020): hộp Đã cài xong (dự phòng của bao) phải ghi dòng tự chạy chưa bật: %r' % mb)
@@ -330,45 +258,37 @@ def test_H_034_H_092_loi_in_ra(t=None):
     return '\n'.join(ra)
 
 
-def test_H_060_H_079_H_095_H_098_hop_khac(t=None):
-    """H-060 (Gửi tới có file không bỏ vào được), H-095 (cửa sổ chờ lúc mở), H-098 (chờ đồng bộ, nút Thử lại không đóng cửa sổ): hộp tự vẽ.
-    H-079: không còn hộp "Không trợ lý nào vào ca" từ B23-1 (Bàn Việc vẫn chạy, trang có thanh nhắc)."""
+def test_H_060_H_079_H_095_hop_khac(t=None):
+    """H-060 (Gửi tới có file không bỏ vào được), H-095 (cửa sổ chờ lúc mở): hộp tự vẽ. H-079: không còn hộp "Không trợ lý nào vào ca" từ
+    B23-1 (Bàn Việc vẫn chạy, trang có thanh nhắc). H-098 (chờ đồng bộ) gỡ ở B43: cho_dong_bo không còn."""
     import khoi_dong
     import mot_tien_trinh as mtt
     with thu_hop() as (ve, mb, log):
         khoi_dong.bao('Có file chưa bỏ vào Gửi lên máy chủ được:\n\nmau.lnk: là lối tắt')
         with doi(sys, frozen=True):
             mtt.cua_so_cho(khoi_dong.CHO_MO).dong()
-        with doi(khoi_dong, ma_may_chu=lambda: 'MAYCHU', thu_muc_syncthing=lambda: ([], '')):
-            if khoi_dong.cho_dong_bo() is not False:
-                raise AssertionError('H-098: bấm Thôi, để sau mà cho_dong_bo không trả False')
-    if ve.loai() != ['bao', 'cho', 'cho']:
-        raise AssertionError('H-060, H-095, H-098: không đi qua hộp tự vẽ: %r' % ve.loai())
+    if ve.loai() != ['bao', 'cho']:
+        raise AssertionError('H-060, H-095: không đi qua hộp tự vẽ: %r' % ve.loai())
     ra = [chu_hop(o) for _, o in ve.ds]
-    o = ve.ds[2][1]
-    if khoi_dong.CHO_MO not in ra[1] or o.get('dam') != 'Đang chờ đường đồng bộ của máy này' or [x for x, _ in o.get('lam') or ()] != ['Thử lại'] \
-            or list(o.get('nut') or ()) != ['Thôi, để sau']:
-        raise AssertionError('H-095, H-098: cửa sổ chờ thiếu chữ hay nút Thử lại: %r' % ra)
+    if khoi_dong.CHO_MO not in ra[1]:
+        raise AssertionError('H-095: cửa sổ chờ thiếu chữ: %r' % ra)
+    if hasattr(khoi_dong, 'cho_dong_bo'):
+        raise AssertionError('H-098 (gỡ ở B43): còn cửa sổ chờ đồng bộ')
     with open(os.path.join(TRAM, 'khoi_dong.py'), encoding='utf-8') as f:
         if 'Sửa tram.json cạnh' in f.read():
             raise AssertionError('H-079: còn hộp lời cũ')
     return '\n'.join(ra)
 
 
-CA_HOP = (('H-001..H-002', test_H_001_H_002_H_004_H_005_H_006_H_007_H_009_tep_cai),
-          ('H-004..H-007', test_H_001_H_002_H_004_H_005_H_006_H_007_H_009_tep_cai),
-          ('H-009', test_H_001_H_002_H_004_H_005_H_006_H_007_H_009_tep_cai),
+CA_HOP = (('H-001..H-002', test_H_001_H_002_H_004_H_005_H_007_H_009_tep_cai),
+          ('H-004..H-005', test_H_001_H_002_H_004_H_005_H_007_H_009_tep_cai), ('H-007', test_H_001_H_002_H_004_H_005_H_007_H_009_tep_cai),
+          ('H-009', test_H_001_H_002_H_004_H_005_H_007_H_009_tep_cai),
           ('H-003', test_H_003_H_008_H_035_H_096_khong_hop_cu), ('H-008', test_H_003_H_008_H_035_H_096_khong_hop_cu),
           ('H-035', test_H_003_H_008_H_035_H_096_khong_hop_cu), ('H-096', test_H_003_H_008_H_035_H_096_khong_hop_cu),
-          ('H-014', test_H_014_H_017_H_022_H_099_hop_bao), ('H-017', test_H_014_H_017_H_022_H_099_hop_bao),
-          ('H-022', test_H_014_H_017_H_022_H_099_hop_bao), ('H-099', test_H_014_H_017_H_022_H_099_hop_bao),
-          ('H-015..H-016', test_H_015_H_016_H_019_chon_thu_muc), ('H-019', test_H_015_H_016_H_019_chon_thu_muc),
+          ('H-014', test_H_014_H_022_H_099_hop_bao), ('H-022', test_H_014_H_022_H_099_hop_bao), ('H-099', test_H_014_H_022_H_099_hop_bao),
           ('H-020..H-021', test_H_020_H_021_hoi_tu_chay), ('H-025', test_H_025_tk_hong),
-          ('H-026..H-029', test_H_026_H_027_H_028_H_029_H_097_H_101_noi_may), ('H-097', test_H_026_H_027_H_028_H_029_H_097_H_101_noi_may),
-          ('H-101', test_H_026_H_027_H_028_H_029_H_097_H_101_noi_may),
           ('H-034', test_H_034_H_092_loi_in_ra), ('H-092', test_H_034_H_092_loi_in_ra),
-          ('H-060', test_H_060_H_079_H_095_H_098_hop_khac), ('H-079', test_H_060_H_079_H_095_H_098_hop_khac),
-          ('H-095', test_H_060_H_079_H_095_H_098_hop_khac), ('H-098', test_H_060_H_079_H_095_H_098_hop_khac))
+          ('H-060', test_H_060_H_079_H_095_hop_khac), ('H-079', test_H_060_H_079_H_095_hop_khac), ('H-095', test_H_060_H_079_H_095_hop_khac))
 for _ma, _ham in CA_HOP:
     K.dang_ky_ca(_ma, K.mot_lan(_ham))
 
@@ -538,17 +458,10 @@ class B24Hop(unittest.TestCase):
         self.assertEqual(list(ve.ds[0][1]['nut']), ['Đóng'])
         self.assertEqual((list(ve.ds[1][1]['nut']), ve.ds[1][1]['mac_dinh'], ve.ds[1][1]['esc']), (['Thoát', 'Ở lại'], 0, 1))
 
-    def test_p15_mo_lai_thi_cua_so_noi_may_hien_lai(self):
-        """P15: bấm Thôi, để sau thì cai_dat dừng không ghi gì; lần mở sau cai_dat lại gọi cửa sổ nối máy."""
-        import khoi_dong
-        ch = os.path.join(tempfile.mkdtemp(dir=TMP), 'tram.json')
-        goi = []
-        with thu_hop() as (ve, mb, log), doi(khoi_dong, la_may_chu=lambda: False, thu_muc_syncthing=lambda: ([], ''), CAU_HINH=ch,
-                                             xin_noi=lambda: goi.append(1) or []):
-            self.assertIsNone(khoi_dong.cai_dat())
-            self.assertIsNone(khoi_dong.cai_dat())
-        self.assertFalse(os.path.exists(ch))
-        self.assertEqual(len(goi), 2, 'lần mở sau phải hiện lại cửa sổ nối máy')
+    def test_dong_hop_chon_thu_muc_thi_dung_em(self):
+        """B43, Bàn Việc chép tay: đóng hộp chọn thư mục thì cai_dat dừng êm, không ghi cấu hình, không hộp nào."""
+        kq, ve, mb, log, da = chay_cai_dat('')
+        self.assertEqual((kq, da, ve.loai(), mb), (None, None, [], []))
 
     def test_ten_cong_ty_khong_viet_cung(self):
         """C10: hộp tự vẽ không có tên công ty viết cứng."""

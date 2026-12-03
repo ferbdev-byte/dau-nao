@@ -6,7 +6,6 @@ Mọi hàm ở đây nhận dữ liệu và trả dữ liệu. Thời gian, ổ 
 import datetime
 import hashlib
 import json
-import os.path
 import re
 
 # ---------- đọc câu trả lời của AI ----------
@@ -267,7 +266,7 @@ def _sao_luu_can_de_y(sao_luu, them):
              {'do': 'backup_tu_dong', 'bat': True}, 'Bật sao lưu tự động')
 
 
-def can_de_y(s, now, ngay_lam_viec, linh_canh, o_dia, sau_gio_bao_cao=True, cua_phong=(), khong_gui=()):
+def can_de_y(s, now, ngay_lam_viec, linh_canh, o_dia, sau_gio_bao_cao=True, cua_phong=()):
     """Từ ảnh chụp trạng thái, rút ra danh sách điều cần để ý, nặng trước nhẹ sau.
 
     s: trạng thái của máy chủ. now: giây. ngay_lam_viec(t): số ngày làm việc từ t tới nay.
@@ -280,15 +279,10 @@ def can_de_y(s, now, ngay_lam_viec, linh_canh, o_dia, sau_gio_bao_cao=True, cua_
     def them(muc, ma, text, goi_y='', do=None, nut='', ai=''):
         W.append({'muc': muc, 'ma': ma, 'text': text, 'goi_y': goi_y, 'do': do, 'nut': nut, 'ai': ai})
 
-    dong_bo, sao_luu = s['sync'], s['backup']
-    for n in dong_bo.get('unsafe', []):
-        them(CAO, 'chia-se-nham', 'NGUY HIỂM: thư mục Syncthing “%s” chia sẻ cả kho, cả Nhan-vien hoặc mã của trung tâm.' % n,
-             'Vào Syncthing bỏ chia sẻ thư mục đó ngay. Chỉ chia sẻ từng thư mục Nhan-vien\\<Tên> và Chung\\<Phòng-ban>.')
+    sao_luu = s['backup']
     if s['cookie']['count']:
         them(CAO, 'ten-nhay-cam', 'Có %d file tên nghi chứa cookie, mật khẩu hoặc token trong kho giấy tờ.' % s['cookie']['count'],
              'Xem tên file trong nhật ký, báo người gửi chuyển sang kho mật khẩu riêng.')
-    if not dong_bo['running']:
-        them(CAO, 'dong-bo-dung', 'Syncthing không chạy nên không máy nào đồng bộ được.', 'Mở Syncthing trên máy host.')
     if o_dia and o_dia[0] < o_dia[1] * 0.1:
         them(CAO, 'o-day', 'Ổ chứa kho chỉ còn trống dưới 10%.', 'Dọn ổ hoặc chuyển kho sang ổ lớn hơn (xem docs\\SO-TAY-SU-CO.md).')
     khoa = ('Trên máy host mở cửa sổ cmd thường (không mở trong ứng dụng Claude), vào C:\\Kho\\_DAU-NAO và chạy: python cong-cu\\khoa-sao-luu.py tao. '
@@ -373,13 +367,7 @@ def can_de_y(s, now, ngay_lam_viec, linh_canh, o_dia, sau_gio_bao_cao=True, cua_
         them(THAP, 'chua-bao-cao', 'Hôm nay chưa có báo cáo.', '', {'do': 'report'}, 'Lập báo cáo')
     if not (s.get('ao') or {}).get('ok'):
         them(THAP, 'ao-dung', 'Chưa giao việc cho AI được vì ứng dụng điều phối đang tắt.', 'Mở ứng dụng Agent Orchestrator trên máy host.')
-    for u in s['staff_base']:
-        if u['name'] in khong_gui:      # đội máy chủ làm ngay trên máy host, không có máy nào phải gửi file về
-            continue
-        if not u['last']:
-            them(THAP, 'chua-gui', '%s chưa gửi file nào về kho.' % u['name'], ai=u['name'])
-        elif ngay_lam_viec(u['last']) > 3:
-            them(THAP, 'vang', '%s không có file mới trong %d ngày làm việc.' % (u['name'], ngay_lam_viec(u['last'])), ai=u['name'])
+    # B43: máy chủ không còn quét thư mục bàn nên không biết ai gửi file khi nào: bỏ nhắc "chưa gửi file" và "vắng".
     W.extend(cua_phong)   # điều cần để ý do các phòng ban tự nêu (thienkhu/phong)
     W.sort(key=lambda w: _THU_TU[w['muc']])
     return W
@@ -893,26 +881,10 @@ def tu_phat_hanh_can_de_y(tt):
 TEN_BAN = re.compile(r'^[A-Za-z0-9][A-Za-z0-9\-]{1,29}$')     # tên bàn (thư mục trong Nhan-vien) máy chủ nhận
 
 
-def ban_co_may(thu_muc, nha_nv, tru=()):
-    """B36: các bàn có máy đã duyệt, sắp theo tên. thu_muc: [(đường dẫn thư mục đồng bộ, số thiết bị)] đọc từ cấu hình Syncthing của máy chủ.
-    Bàn là thư mục ngay dưới nha_nv (Nhan-vien), tên đúng TEN_BAN, khác các tên trong tru (không phân biệt hoa thường), đang chia sẻ với từ
-    hai thiết bị trở lên (máy chủ và ít nhất một máy đã duyệt). Chỉ xử lý chuỗi đường dẫn, không đọc đĩa."""
-    goc, bo, ra = os.path.normcase(os.path.normpath(nha_nv)), {t.lower() for t in tru}, set()
-    for p, so in thu_muc:
-        if not isinstance(p, str) or not p or not isinstance(so, int) or isinstance(so, bool) or so < 2:
-            continue
-        q = os.path.normpath(p)
-        ten = os.path.basename(q)
-        if os.path.normcase(os.path.dirname(q)) == goc and TEN_BAN.fullmatch(ten) and ten.lower() not in bo:
-            ra.add(ten)
-    return sorted(ra)
-
-
 # B36 đổi luồng 03/12 03:10: máy báo Gmail bls.<tên> thì tự vào bàn <tên>, bị bó tới khi khớp mã xác minh (specs/036 plan.md QĐ-10..15)
 TDK_GIO, TDK_NGAY = 5, 20           # trần toàn cục: số bàn tự nối trong một giờ, trong một ngày; vượt thì người điều hành xử lý tay
 TDK_HAN = 7 * 86400                 # bàn chưa xác minh quá hạn này thì gỡ nối; cũng là hạn của mã
 TDK_SAI = 5                         # khai sai mã từng ấy lần (mã khác nhau) thì khoá bàn
-TDK_CO, TDK_TEP = 1 << 20, 50       # thư mục bàn chưa xác minh vượt 1 MB hay 50 tệp trên máy chủ thì gỡ nối
 TDK_XAC_NHAN = 15 * 60              # đã mở trang ghi ngần này mà bảng nhân sự đọc sau đó chưa có dòng của bàn: mở lại đúng mã đó
 TDK_MO_LAI = 3                      # mở trang ghi tối đa ngần ấy lần cho một lượt đăng ký; hết thì Cần để ý mức cao
 MA_XAC_MINH = re.compile(r'[0-9a-f]{32}')

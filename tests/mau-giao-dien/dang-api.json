@@ -37,6 +37,7 @@
    "/api/lo-drive",
    "/api/mo",
    "/api/mo-cua-so",
+   "/api/mo-drive",
    "/api/skill",
    "/api/xin"
   ]
@@ -2864,7 +2865,8 @@
   },
   "POST /api/drive {\"lam\": \"keo\"}": {
    "dang": {
-    "loi": "str"
+    "loi": "str",
+    "mo_drive": "bool"
    },
    "ma": 200
   },
@@ -2882,8 +2884,8 @@
   },
   "POST /api/gui (tệp)": {
    "dang": {
-    "ok": "bool",
-    "ten": "str"
+    "loi": "str",
+    "mo_drive": "bool"
    },
    "ma": 200
   },
@@ -2896,7 +2898,8 @@
   },
   "POST /api/hop-gui {\"lam\": \"gui\"}": {
    "dang": {
-    "loi": "str"
+    "loi": "str",
+    "mo_drive": "bool"
    },
    "ma": 200
   },
@@ -2908,8 +2911,8 @@
   },
   "POST /api/ke-toan/gui (tệp)": {
    "dang": {
-    "ok": "bool",
-    "ten": "str"
+    "loi": "str",
+    "mo_drive": "bool"
    },
    "ma": 200
   },
@@ -2927,17 +2930,15 @@
   },
   "POST /api/lay-chung {\"duong\": \"a.pdf\", \"id\": \"khong-co\"}": {
    "dang": {
-    "loi": "str"
+    "loi": "str",
+    "mo_drive": "bool"
    },
    "ma": 200
   },
   "POST /api/lay-lai {\"tat_ca\": true}": {
    "dang": {
-    "canh": "str",
-    "ma": "str",
-    "ngay": "int",
-    "ok": "bool",
-    "so": "int"
+    "loi": "str",
+    "mo_drive": "bool"
    },
    "ma": 200
   },
@@ -2961,19 +2962,22 @@
   },
   "POST /api/xin (thân hỏng)": {
    "dang": {
-    "loi": "str"
+    "loi": "str",
+    "mo_drive": "bool"
    },
-   "ma": 400
+   "ma": 200
   },
   "POST /api/xin {\"hoi\": \"H\\u1ee3p \\u0111\\u1ed3ng kh\\u00e1ch A\"}": {
    "dang": {
-    "ma": "str"
+    "loi": "str",
+    "mo_drive": "bool"
    },
    "ma": 200
   },
   "POST /api/xin {\"hoi\": \"x\"}": {
    "dang": {
-    "loi": "str"
+    "loi": "str",
+    "mo_drive": "bool"
    },
    "ma": 200
   }

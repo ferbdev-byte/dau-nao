@@ -22,7 +22,6 @@ PHONG = phong.hop_le([
     KeToan(KT_WEB, KT_API, KT_TRANG, KT_NHIP, doc_khoa=lambda: mc.so_sach.kt_khoa(), mo_trang=lambda u: mc.so_sach.mo_trang(u)),
     TayMay(AD_GOI_DS, AD_NHA),
     Marketing([os.path.join(KHO, 'Nhan-vien', mc.doi_may.DOI_NGUOI, ky_nang.TEN), KN_CHUNG], doc_vai=lambda: ky_nang.doc_vai(VAI_CHUNG), doi=lambda: mc.doi_may.doi_may_xem()),
-    mc.so_sach.SO_SACH_PHONG,
     NganHang(KHO, doc_khoa=lambda: mc.so_sach.sepay_khoa(), ban=lambda: mc.so_sach.ban_ke_toan(), mo=lambda p: mc.so_sach.mo_thu_muc(p), mo_khoa=lambda: mc.so_sach.nh_mo_khoa(), goc=NH_GOC, tu=NH_TU,
              ten_cong_ty=lambda: TEN_CONG_TY),
     TaiLieuDrive(KHO, rclone=lambda: mc.sao_luu.find_rclone(), co_remote=lambda: mc.sao_luu.rclone_co(REMOTE_TL), remote=REMOTE_TL, chay=lambda lenh, het_gio: mc.sao_luu._chay_rclone(lenh, het_gio),
@@ -54,9 +53,9 @@ def phong_bao_loi(ma):
 
 
 def co_san():
-    """Ba toà có sẵn trên trang, cũng là phòng ban theo khuôn chung: Đồng Bộ, Sao Lưu, Báo Cáo. Gọi lúc chạy, khi mọi phần đã nạp
+    """Hai toà có sẵn trên trang, cũng là phòng ban theo khuôn chung: Sao Lưu, Báo Cáo (B43 bỏ toà Đồng Bộ cùng Syncthing). Gọi lúc chạy, khi mọi phần đã nạp
     (Báo Cáo nằm trong phần bao_cao, nạp sau phần này)."""
-    return [mc.dong_bo.GIAO_LIEN, mc.sao_luu.THU_KHO, mc.bao_cao.THU_KY]
+    return [mc.sao_luu.THU_KHO, mc.bao_cao.THU_KY]
 
 
 def phong_xem():

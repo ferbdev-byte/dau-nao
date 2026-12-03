@@ -69,7 +69,7 @@ def make_report(auto=False):
     os.makedirs(BAOCAO, exist_ok=True)
     name = THU_KY.ten_file(now, auto)
     gat.ghi_de(os.path.join(BAOCAO, name),
-               THU_KY.soan(now, auto, s, recent, {'he_thong': [mc.dong_bo.GIAO_LIEN.bao_cao(s['sync']), mc.sao_luu.THU_KHO.bao_cao(s['backup'])], 'phong': dong_phong,
+               THU_KY.soan(now, auto, s, recent, {'he_thong': [mc.sao_luu.THU_KHO.bao_cao(s['backup'])], 'phong': dong_phong,
                                                   'quan_ly': L, 'can_de_y': watch_list(s, bo=('chua-bao-cao',))}), ma_hoa='utf-8')
     return name
 
@@ -109,7 +109,7 @@ def attention(s):
         them = them + mien.phuc_hoi_can_de_y(mc.phuc_hoi.trang_thai(), now)
     except Exception:
         logerr()
-    return mien.can_de_y(s, now, workdays_since, guard, disk, (d.hour, d.minute) >= REPORT_AT, them, khong_gui=(mc.doi_may.DOI_NGUOI,))
+    return mien.can_de_y(s, now, workdays_since, guard, disk, (d.hour, d.minute) >= REPORT_AT, them)
 
 
 def watch_list(s, bo=()):

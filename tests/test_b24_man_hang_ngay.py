@@ -677,7 +677,7 @@ def test_W_121_W_126_W_130_W_282_W_284_thu_muc_gui(t):
         kiem('Thư mục Gửi lên máy chủ:' not in man_chu(t, 'gui'), 'bàn không có thư mục Gửi lên máy chủ thì không có mục đó')
         t.tinh("BV.post('/api/hop-gui',{lam:'mo'})")
         cho(t, 150)
-        kiem(bao(t) == 'Bàn Việc này chưa có thư mục Gửi lên máy chủ.', 'W-130: %r' % bao(t))
+        kiem(bao(t) == 'Hệ thống không tự lấy file của bạn. Bấm Mở Drive rồi tự đưa file lên thư mục Drive của bạn.', 'W-130: %r' % bao(t))   # B43: Bàn Việc không còn đường gửi file
     finally:
         bo(t)
 

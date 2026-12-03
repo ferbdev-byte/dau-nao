@@ -313,7 +313,11 @@ class QuanLyThuongTruc(unittest.TestCase):
         srv.CLAUDE = __file__
         for x in (srv.TL_CHO, srv.TL_DEM, srv.KE_HOACH, srv.QL['da_hoi'], srv.QL['qd']):
             x.clear()
-        self.f = os.path.join(KHO, 'Nhan-vien', 'Binh', 'luong-to-boc-xep.txt')
+        # B43: file của Binh chỉ tới máy chủ qua bản kéo Drive (thư mục con mang tên bàn trong một nguồn đã chọn)
+        self.so = os.path.join(KHO, tai_lieu.LUU_TRU, tai_lieu.DRIVE_GOC, tai_lieu.DRIVE_SO)
+        self.so_cu = open(self.so, 'rb').read() if os.path.isfile(self.so) else None
+        viet(self.so, json.dumps({'v': 1, 'ghim': {}, 'nguon': [{'dich': 'Cong-ty'}]}))
+        self.f = os.path.join(KHO, tai_lieu.LUU_TRU, tai_lieu.DRIVE_GOC, 'Cong-ty', 'Binh', 'luong-to-boc-xep.txt')
         viet(self.f, 'Bảng lương tháng mười của tổ bốc xếp.')
         srv.tl_quet()
         self.loi = []
@@ -323,6 +327,11 @@ class QuanLyThuongTruc(unittest.TestCase):
         for x in (srv.TL_CHO, srv.TL_DEM, srv.KE_HOACH, srv.QL['da_hoi'], srv.QL['qd']):
             x.clear()
         os.remove(self.f)
+        if self.so_cu is None:
+            os.remove(self.so)
+        else:
+            with open(self.so, 'wb') as f:
+                f.write(self.so_cu)
         for n in ('An', 'Binh'):
             shutil.rmtree(os.path.join(KHO, 'Nhan-vien', n, tai_lieu.NHAN), ignore_errors=True)
             for k in (tai_lieu.XIN, tai_lieu.TRA):
