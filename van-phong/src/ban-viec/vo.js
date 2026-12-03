@@ -21,7 +21,7 @@ HM.nho={doc:k=>{try{return localStorage.getItem(k)}catch(e){return null}},ghi:(k
 let voHenBao=0;
 HM.bao=(chu,loi)=>{const b=HM.$('bv-bao');b.textContent=chu||'';b.classList.toggle('loi',!!loi);b.classList.toggle('mo',!!chu);clearTimeout(voHenBao);if(chu)voHenBao=setTimeout(()=>b.classList.remove('mo'),loi?7000:4500)};
 /* lời của Bàn Việc có thể kèm đường dẫn trên máy: người đọc không cần, bỏ đi */
-HM.loiDoc=s=>String(s==null?'':s).replace(/\s*(?:Thư mục|Đường dẫn)?:?\s*(?:[A-Za-z]:[\\/]|\\\\)\S*/g,'').trim()||'Chưa làm được. Thử lại sau vài giây.';
+HM.loiDoc=s=>String(s==null?'':s).replace(/\s*(?:Thư mục|Đường dẫn)?:?\s*(?:(?<!\w)[A-Za-z]:[\\/]|\\\\|(?<![\w.\/])\/[\w.-]+\/)\S*/g,'').trim()||'Chưa làm được. Thử lại sau vài giây.';
 /* bấm một nút gửi lệnh: khoá nút trong lúc chờ, lỗi thì báo bằng lời thường; trả lời của Bàn Việc hay null */
 HM.lam=async(nut,cong,than,xong)=>{if(nut)nut.disabled=true;const j=await HM.api.lam(cong,than);if(nut&&nut.isConnected)nut.disabled=false;
   if(!j||j.loi){HM.bao(HM.loiDoc(j&&j.loi),true);return null}if(xong)HM.bao(xong);return j};
