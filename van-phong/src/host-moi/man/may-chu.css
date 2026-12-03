@@ -16,3 +16,5 @@
 .m-may-chu .mc-kq{margin:0;min-height:1.4em;font-size:13px;color:var(--dna-chu2)}
 .m-may-chu .mc-kq.loi{color:var(--dna-loi)}
 @media (max-width:520px){.m-may-chu .mc-so{grid-template-columns:1fr 1fr}}
+.m-may-chu .mc-lnk{color:var(--dna-p4);text-decoration:underline;text-underline-offset:2px;overflow-wrap:anywhere}
+.m-may-chu .mc-lnk:focus-visible{outline:2px solid var(--dna-chu);outline-offset:2px}

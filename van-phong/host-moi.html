@@ -605,6 +605,8 @@ button.hm-the:focus-visible{outline:2px solid var(--mau,var(--dna-chu));outline-
 .m-may-chu .mc-kq{margin:0;min-height:1.4em;font-size:13px;color:var(--dna-chu2)}
 .m-may-chu .mc-kq.loi{color:var(--dna-loi)}
 @media (max-width:520px){.m-may-chu .mc-so{grid-template-columns:1fr 1fr}}
+.m-may-chu .mc-lnk{color:var(--dna-p4);text-decoration:underline;text-underline-offset:2px;overflow-wrap:anywhere}
+.m-may-chu .mc-lnk:focus-visible{outline:2px solid var(--dna-chu);outline-offset:2px}
 /* bản mô phỏng (B38-3 nhóm D): dải báo dưới thanh trên và màn Mô phỏng */
 .hm-mo-phong{position:sticky;top:56px;z-index:29;box-sizing:border-box;height:34px;margin:0;padding:8px var(--dna-k4);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px;color:var(--dna-chu);border-bottom:1px solid var(--dna-vien);
   background:color-mix(in srgb,var(--dna-p3) 18%,var(--dna-nen))}
@@ -2229,8 +2231,17 @@ CV.dang({ten:'giao-viec',nhan:'Giao việc',nhom:'Điều hành',tu:'giao viec k
       a.ok?'Đang chạy, dự án '+(a.project||'chưa chọn')+'.':a.installed?'Đã cài nhưng không chạy: mở ứng dụng Orchestrator trên máy host.':'Chưa cài Agent Orchestrator trên máy host.',
       dong([m?m+' model đăng ký trên máy host.':'Chưa có model nào.',a.loi||'']))}
 
+  /* B48: link cài Bàn Việc lần đầu: bản đang phát cho mọi bàn, bản đang thử chỉ gửi cho bàn thử (chỉ hiện khi lượt thử còn chạy) */
+  function taiBanViec(s){const t=s.tai_ban_viec;if(!t)return'';const th=t.thu||{};
+    const lk=(u,chu)=>'<p class="hm-mo"><a class="mc-lnk" href="'+HM.esc(u)+'" target="_blank" rel="noopener" title="'+HM.esc(u)+'">'+HM.esc(chu)+'</a></p>';
+    return the('Link tải Bàn Việc',t.link?['ready','Bản '+t.phien_ban]:['wait','Chưa có'],
+      t.link?'Gửi link này cho nhân viên cài Bàn Việc lần đầu; link giữ nguyên khi có bản mới.':'Chưa có link tải'+(t.loi?': '+t.loi:'.'),
+      (t.link?lk(t.link,'Link tải bản '+t.phien_ban+' cho mọi bàn'):'')
+        +(th.link?lk(th.link,'Link tải bản '+th.phien_ban+' đang thử, chỉ gửi cho bàn '+th.ban_thu):'')
+        +dong([th.ban_thu&&!th.link?'Bản đang thử ở bàn '+th.ban_thu+' chưa có link tải'+(th.loi?': '+th.loi:'.'):'','Bấm chuột phải vào link để chép.']))}
+
   function ve(s){if(!w||!s)return;
-    HM.dat(w.querySelector('.mc-ds'),[claude,saoLuu,tinHieuSong,maMayChu,kho,thongBao,dieuPhoi].map(f=>f(s)).join(''))}
+    HM.dat(w.querySelector('.mc-ds'),[claude,saoLuu,tinHieuSong,maMayChu,taiBanViec,kho,thongBao,dieuPhoi].map(f=>f(s)).join(''))}
   function hien(j){if(!w){kqCho={j,luc:Date.now()};return}const kq=w.querySelector('.mc-kq');kq.textContent=j.error||j.msg||'Đã gửi.';kq.classList.toggle('loi',!!j.error)}
   async function gui(ma){const b=LENH[ma];if(!b)return;
     if(ma==='ngat-drive'&&Date.now()-ngatLuc<400)return;   /* bấm đúp không tính là xác nhận */
@@ -2240,7 +2251,7 @@ CV.dang({ten:'giao-viec',nhan:'Giao việc',nhom:'Điều hành',tu:'giao viec k
     if(w)w.querySelector('.mc-kq').textContent='Đang gửi lệnh…';
     const j=await api.lam(b);if(ma==='cap-nhat'){dangCapNhat=false;if(w)ve(api.trang())}hien(j)}
 
-  HM.dangKy({ten:'may-chu',nhan:'Máy chủ',nhom:'Đầu vào',tu:'claude sao luu drive cap nhat ma thong bao telegram kho tin hieu song orchestrator',
+  HM.dangKy({ten:'may-chu',nhan:'Máy chủ',nhom:'Đầu vào',tu:'claude sao luu drive cap nhat ma thong bao telegram kho tin hieu song orchestrator link tai ban viec',
     mount(noi,a){api=a;w=document.createElement('div');w.className='m-may-chu';
       w.innerHTML='<p class="hm-mo">Tình trạng của chính máy host: số đo do máy chủ tự kiểm. Nút chỉ gửi những lệnh máy chủ đã có.</p><div class="mc-ds"></div><p class="mc-kq" role="status" aria-live="polite"></p>';
       noi.append(w);if(kqCho&&Date.now()-kqCho.luc<10000)hien(kqCho.j);kqCho=null;
