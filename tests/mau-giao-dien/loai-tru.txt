@@ -292,3 +292,4 @@ re:^\$n=0; Get-CimInstance Win32_Process -Filter "Name='syncthing\.exe'"	lệnh 
 =Máy chủ không nhận.	lỗi của kênh mạng nội bộ (tram/kenh.py): chỉ vào tram.log và trạng thái kênh, không hiện trên trang	B44
 =Máy chủ không trả bản kê.	lỗi của kênh mạng nội bộ (tram/kenh.py): chỉ vào tram.log và trạng thái kênh, không hiện trên trang	B44
 Luật cứng của công ty (máy chủ phát, phiên bản	tiêu đề tệp luật được quản lý (.claude/quy-tac-cong-ty.md) cho trợ lý đọc, không hiện trên trang	B46-B
+re:^// Bàn Việc tự ghi \(B49\)	nội dung tệp .stignore (may_cai.STIGNORE) ghi ra đĩa cho Syncthing, không hiện trên trang	B49

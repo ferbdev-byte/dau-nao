@@ -1509,13 +1509,15 @@ def _main_giu_khoa(nen, luot_co=False):
         return 0
     if not luot:                        # sớm nhất có thể, trước cả lúc chờ duyệt máy mới (R3); chạy nền, im lặng tới khi có trang
         bat_lo_claude()                 # bản mới của một lượt thay: bật sau dấu "đã lên" ở chay_ca (FR-035 B7: trước dấu không tự cài)
-    if os.name == 'nt' and not la_may_chu():    # B43: dừng Syncthing do bản cũ cài, gỡ lối tắt "Gửi lên máy chủ"; chạy nền, không chặn lúc mở
-        threading.Thread(target=lambda: ghi_tram_log('go-dong-bo-cu: %s' % may_cai.go_dong_bo_cu()), daemon=True).start()
+    if os.name == 'nt' and not la_may_chu():    # gỡ lối tắt "Gửi lên máy chủ" của bản cũ; chạy nền, không chặn lúc mở
+        threading.Thread(target=lambda: ghi_tram_log('go-loi-tat-cu: %s' % may_cai.go_loi_tat_cu()), daemon=True).start()
     c = doc_cau_hinh()
     vua_cai = not c
     c = c or cai_dat()
     if not c:
         return 2
+    if os.name == 'nt' and not la_may_chu():    # B49: .stignore danh sách trắng trước, rồi mới bật Syncthing đi kèm (chỉ chở tin nhắn)
+        threading.Thread(target=lambda: ghi_tram_log('dong-bo-kem: %s' % may_cai.bat_dong_bo(c['thu_muc'])), daemon=True).start()
     if not vua_cai and c.get('tu_chay'):                     # B27: lối tự chạy theo nội dung mới (mở người canh khi còn tệp lượt)
         cai_tu_chay()
     ch = tim_chung(c['thu_muc'], c.get('chung') or '')       # cấu hình trỏ vào chỗ cũ: lấy chỗ có bản trạng thái mới nhất
@@ -1721,6 +1723,16 @@ def chay_ca(c, nen=False, vua_cai=False, luot=None):
                     tb = vong_khay(_KHAY, su_viec_khay(gop_y.xem(c['thu_muc']), xong), time.time(), _tien_canh())
                     if tb:
                         khay.bao(*tb)
+                except Exception:
+                    pass
+            if dem % 60 == 3:    # B49: ai sửa .stignore thì ghi lại; tệp không phải tin nhắn trong _hop-thu thì không gửi, báo bỏ vào Drive
+                try:
+                    if may_cai.dat_stignore(c['thu_muc']) != 'dung':
+                        ghi_tram_log('stignore: da-ghi-lai')
+                    la = may_cai.tep_la_hop(c['thu_muc'])
+                    if la and la != _SK.get('hop_la'):
+                        giao_dien.ghi('tram', '%s (%s)' % (may_cai.BO_FILE_VAO_DRIVE, ', '.join(la[:3])))
+                    _SK['hop_la'] = la
                 except Exception:
                     pass
             if dem % 60 == 5:    # mỗi phút: kể về máy chủ máy này đang thấy gì (đã thấy thư mục Chung chưa, vì sao chưa)
