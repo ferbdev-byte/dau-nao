@@ -1,0 +1,19 @@
+/* ---------- Để file ở đâu M08: sơ đồ thư mục là ô có vạch màu, mỗi ngăn một màu (FR-028) ---------- */
+.noi-lam{display:grid;gap:var(--k2);margin-bottom:var(--k4);max-width:760px}
+.noi-lam .nut{justify-self:start}
+.duong-may{overflow-wrap:anywhere;font-family:var(--dna-mono);font-size:14px}
+.so-do,[data-o="ba-dieu"]{margin-bottom:var(--k4);max-width:760px}
+.cay{display:grid;gap:var(--k3)}
+.tang{display:grid;gap:var(--k2)}
+.tang .goc{font-family:var(--dna-mono);font-weight:600;overflow-wrap:anywhere}
+.o-ngan{display:grid;gap:2px;padding:var(--k2) var(--k3);border-radius:var(--bo);border:1px solid var(--dna-vien);border-left:4px solid;background:var(--dna-the2)}
+.o-ngan b{font-family:var(--dna-mono)}
+.o-ngan span{color:var(--dna-chu2);font-size:14px}
+/* nền mỗi ngăn pha 14 % màu nhấn vào nền thẻ (DNA không có token nền nhuốm màu; ghi cho B38) */
+.o-lam{border-left-color:var(--dna-p6);background:color-mix(in srgb,var(--dna-p6) 14%,var(--dna-the))}
+.o-cho{border-left-color:var(--dna-cho);background:color-mix(in srgb,var(--dna-cho) 14%,var(--dna-the))}
+.o-xong{border-left-color:var(--dna-p4);background:color-mix(in srgb,var(--dna-p4) 14%,var(--dna-the))}
+.o-duyet{border-left-color:var(--dna-ok);background:color-mix(in srgb,var(--dna-ok) 14%,var(--dna-the))}
+.nhom-ke{display:flex;gap:var(--k2);flex-wrap:wrap;margin-top:var(--k1)}
+.ba-dieu{padding-left:var(--k5);display:grid;gap:var(--k2);list-style:decimal}
+.ba-dieu code,.nhom-ke code{font-family:var(--dna-mono);font-size:13px;overflow-wrap:anywhere}

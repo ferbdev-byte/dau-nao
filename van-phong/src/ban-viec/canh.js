@@ -82,10 +82,10 @@
     nhom.rotation.y = -0.18;
     sc.add(nhom);
     var W = 3.2, D = 2.3, H = 0.42, DAY = 0.07, CACH = 0.95, hop = new T.BoxGeometry(1, 1, 1);
-    var khung = new T.InstancedMesh(hop, new T.MeshStandardMaterial({ color: mauToken(T, '--vien-2', '#C9D3E0'), roughness: 0.55 }), 12);
+    var khung = new T.InstancedMesh(hop, new T.MeshStandardMaterial({ color: mauToken(T, '--dna-mo', '#7c7b84'), roughness: 0.55 }), 12);
     var mat = new T.InstancedMesh(hop, new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.45 }), 3);
-    var cot = new T.InstancedMesh(new T.CylinderGeometry(0.045, 0.045, 1, 10), new T.MeshStandardMaterial({ color: mauToken(T, '--vien-o', '#9AA5B4'), roughness: 0.35, metalness: 0.6 }), 4);
-    var MAU = [mauToken(T, '--xong', '#006D75'), mauToken(T, '--canh-dau', '#AD6800'), mauToken(T, '--chinh', '#0958D9')];   // dưới Đã xong, giữa Chờ duyệt, trên Đang làm
+    var cot = new T.InstancedMesh(new T.CylinderGeometry(0.045, 0.045, 1, 10), new T.MeshStandardMaterial({ color: mauToken(T, '--dna-chu2', '#b4b3b8'), roughness: 0.35, metalness: 0.6 }), 4);
+    var MAU = [mauToken(T, '--dna-p4', '#2dd4bf'), mauToken(T, '--dna-cho', '#f5b942'), mauToken(T, '--dna-p6', '#60a5fa')];   // dưới Đã xong, giữa Chờ duyệt, trên Đang làm
     var nen = document.createElement('canvas');
     nen.width = nen.height = 128;
     var g = nen.getContext('2d'), r = g.createRadialGradient(64, 64, 4, 64, 64, 64);
