@@ -378,7 +378,142 @@ for _ma, _ham in CA_HOP:
     K.dang_ky_ca(_ma, K.mot_lan(_ham))
 
 
+def tk_gia(goc):
+    """tkinter giả đủ cho hop._dung, không màn hình. Như Tk thật: lệnh đăng ký (after, bind, protocol, command) do gốc giữ (Tcl giữ), gốc giữ
+    con và con giữ gốc; destroy xoá hết. goc nhận weakref của mỗi gốc tạo ra."""
+    import types
+    import weakref
+    tk = types.ModuleType('tkinter')
+
+    class W:
+        def __init__(s, master=None, **kw):
+            s.master, s.kw = master, dict(kw)
+            if master is not None:
+                s.goc.con.append(s)
+            s.config(**kw)
+
+        @property
+        def goc(s):                     # gốc không tự giữ mình (Tk thật cũng không)
+            return s.master.goc if s.master is not None else s
+
+        def config(s, **kw):
+            f = kw.pop('command', None)    # Tk thật không giữ hàm ở widget: Tcl giữ, xoá khi destroy
+            s.kw.update(kw)
+            if callable(f):
+                s.goc.lenh.append(f)
+
+        def bind(s, _ev, f):
+            s.goc.lenh.append(f)
+
+        def cget(s, k):
+            return s.kw.get(k, '')
+
+        def curselection(s):
+            return (0,)
+
+        def __getattr__(s, k):          # pack, insert, focus_set, title, attributes...: không làm gì
+            return lambda *a, **kw: None
+
+    class Tk(W):
+        def __init__(s):
+            s.lenh, s.con = [], []
+            W.__init__(s)
+            goc.append(weakref.ref(s))
+
+        def after(s, _ms, f):
+            s.lenh.append(f)
+
+        def protocol(s, _ten, f):
+            s.lenh.append(f)
+
+        def winfo_screenwidth(s):
+            return 1366
+        winfo_screenheight = winfo_reqwidth = winfo_reqheight = winfo_screenwidth
+
+        def destroy(s):
+            s.lenh.clear()
+            s.con.clear()
+    for ten in ('Label', 'Button', 'Frame', 'Listbox', 'Entry'):
+        setattr(tk, ten, type(ten, (W,), {}))
+    tk.Tk = Tk
+    return tk
+
+
+CHAY_TK_THAT = r'''
+import gc, sys, threading, weakref
+sys.path.insert(0, 'tram')
+try:
+    import tkinter
+    tkinter.Tk().destroy()
+except Exception as e:
+    print('KHONG_TK %s: %s' % (e.__class__.__name__, e)); sys.exit(3)
+gc.collect()
+import kieu_moi, hop
+goc = []
+class Tk(tkinter.Tk):
+    def __init__(s, *a, **k):
+        super().__init__(*a, **k); goc.append(weakref.ref(s)); s.after(200, s.quit)
+tkinter.Tk = Tk
+kieu_moi.BAT = True
+hop._log = hop._mb = lambda c: print('HONG', c)
+def mot(ten, ham, o_luong_phu):
+    if o_luong_phu:
+        t = threading.Thread(target=ham); t.start(); t.join()
+    else:
+        ham()
+    if goc[-1]() is not None:
+        print('CON_SONG', ten)
+    if o_luong_phu:
+        gc.collect()                                            # thu gom ở luồng khác luồng đã tạo Tk
+    else:
+        t = threading.Thread(target=gc.collect); t.start(); t.join()
+mot('hoi o luong phu (hoi Thoat o khay)', lambda: hop.hoi('Thoát Bàn Việc?'), True)
+mot('cho o luong phu (cua so cho)', lambda: hop.cho(lambda: 'Đang mở', lambda: False, nut=['Thôi']), True)
+mot('bao o luong chinh', lambda: hop.bao('Đã cài xong'), False)
+mot('noi_may o luong chinh', lambda: hop.noi_may('ABCDEFG', lambda: False, gmail={'nhan': 'Gmail', 'nut': 'Gửi', 'gui': lambda g: ''}, nut='Thôi'), False)
+print('SONG', len(goc))
+'''
+
+
 class B24Hop(unittest.TestCase):
+    def test_hop_khong_giu_tk_trong_vong_tham_chieu(self):
+        """Review PHẢI SỬA 1: Tk chỉ được giải phóng ở luồng đã tạo nó. Gốc Tk nằm trong vòng tham chiếu thì bộ thu gom ở luồng khác giải phóng
+        nó và Tcl dừng cả tiến trình (0x80000003). Bài thuần (Tk giả, chạy mọi máy): tắt bộ thu gom, gốc phải chết ngay khi _ve trả về."""
+        import gc
+        import hop
+        from unittest import mock
+        goc = []
+        chung = {'tieu_de': TIEU_DE, 'chu': 'Chữ', 'nut': ['Có', 'Không'], 'mac_dinh': 0, 'esc': 1}
+        ca = [('bao', {}), ('hoi', {'dam': 'Thoát Bàn Việc?'}), ('chon', {'ds': ['C:/A', 'C:/B'], 'dang_dung': 1, 'nhan_dang_dung': 'đang dùng'}),
+              ('noi_may', {'ma': 'ABCDEFG', 'chep': ('Chép mã máy', 'Đã chép mã máy'), 'xong': lambda: False, 'nhip': 3000,
+                           'gmail': {'nhan': 'Gmail', 'nut': 'Gửi', 'gui': lambda g: ''}, 'ghi_duoi': 'P15', 'mac_dinh': None}),
+              ('cho', {'chu': lambda: 'Đang chờ', 'xong': lambda: False, 'lam': [('Thử lại', lambda: None)], 'nut': ['Thôi'], 'mac_dinh': None})]
+        bat = gc.isenabled()
+        gc.disable()
+        try:
+            with mock.patch.dict(sys.modules, {'tkinter': tk_gia(goc)}):
+                for loai, o in ca:
+                    hop._ve(loai, dict(chung, **o))
+                    self.assertIsNone(goc[-1](), 'hộp %s: gốc Tk còn sống sau khi _ve trả về (vòng tham chiếu), bộ thu gom ở luồng khác sẽ '
+                                      'giải phóng nó và Bàn Việc chết' % loai)
+        finally:
+            if bat:
+                gc.enable()
+        self.assertEqual(len(goc), len(ca))
+
+    def test_hop_tk_that_thu_gom_o_luong_khac_khong_chet(self):
+        """Review PHẢI SỬA 1, tái hiện trên máy có màn hình: tiến trình con vẽ hộp thật (tự đóng sau 200 ms) ở luồng phụ rồi thu gom ở luồng
+        chính, và ngược lại; mã thoát phải 0. Máy không mở được Tk (CI Linux không màn hình) thì bỏ qua: bài thuần ở trên vẫn chạy."""
+        r = subprocess.run([sys.executable, '-c', CHAY_TK_THAT], cwd=GOC, capture_output=True, timeout=120,
+                           env=dict(os.environ, PYTHONIOENCODING='utf-8'))
+        ra = r.stdout.decode('utf-8', 'replace') + r.stderr.decode('utf-8', 'replace')
+        if r.returncode == 3 and 'KHONG_TK' in ra:
+            self.skipTest('máy này không mở được cửa sổ Tk (CI Linux không màn hình): %s' % ra.strip()[:200])
+        self.assertEqual(r.returncode, 0, 'tiến trình vẽ hộp thật chết khi thu gom ở luồng khác (mã %#x): %s' % (r.returncode & 0xffffffff, ra[-600:]))
+        self.assertIn('SONG 4', ra)
+        self.assertNotIn('CON_SONG', ra, ra)
+        self.assertNotIn('HONG', ra, ra)
+
 
     def test_ca_hop(self):
         for ma, ham in CA_HOP:
