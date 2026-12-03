@@ -156,6 +156,8 @@ class HostMoiMa(unittest.TestCase):
         a = self.doc('api.js')
         self.assertEqual(a.count("new EventSource('/api/su-kien-tram')"), 1)       # địa chỉ cố định, một dòng nối
         self.assertIn('HM.moPhong&&HM.moPhong.bat)){dong=new EventSource', a)       # bản mô phỏng không nối tới máy chủ
+        # trình duyệt không cửa sổ không nối: dòng sự kiện không bao giờ xong làm --dump-dom treo tới hết 90 giây (main đỏ sau #283 + #284)
+        self.assertIn('!/Headless/.test(navigator.userAgent)&&!(HM.moPhong', a)
         self.assertNotIn("HM.baoLoi('máy vẽ", m)                                  # máy chậm không phải lỗi: chip "Hiệu ứng: nhẹ", không dải lỗi
 
     def test_ha_bac_tung_buoc(self):
