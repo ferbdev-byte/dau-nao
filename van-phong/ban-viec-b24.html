@@ -3565,12 +3565,7 @@ button.nguoi{border:0;background:transparent;border-radius:var(--bo);min-height:
   var dangGui = function (e) { return !sec.hidden || vaoBanDo(e); };
   ['dragenter', 'dragover'].forEach(function (k) {
     document.addEventListener(k, function (e) {
-      if (!dangGui(e)) {
-        if (banDo) banDo.classList.remove('tha-vao');
-        // màn khác không nhận file ở chỗ này: chặn trình duyệt tự mở file thay cho trang (ô thả riêng của màn đã nhận thì để yên)
-        if (coFile(e) && !e.defaultPrevented) { e.preventDefault(); e.dataTransfer.dropEffect = 'none'; }
-        return;
-      }
+      if (!dangGui(e)) { if (banDo) banDo.classList.remove('tha-vao'); return; }
       e.preventDefault();
       (sec.hidden ? banDo : tha).classList.add(sec.hidden ? 'tha-vao' : 'tren');
     });
@@ -3578,6 +3573,15 @@ button.nguoi{border:0;background:transparent;border-radius:var(--bo);min-height:
   document.addEventListener('dragleave', function (e) {
     tha.classList.remove('tren');
     if (banDo && !e.relatedTarget) banDo.classList.remove('tha-vao');      // kéo ra khỏi cửa sổ
+  });
+  // chỗ không màn nào nhận file: chặn trình duyệt tự mở file thay cho trang. Gắn trên window để chạy sau mọi trình nghe của document:
+  // ô thả riêng của màn khác (Sổ sách, W-255) đã nhận thì để yên, không đặt dropEffect none đè lên (review delta B24-DNA 2)
+  ['dragenter', 'dragover', 'drop'].forEach(function (k) {
+    window.addEventListener(k, function (e) {
+      if (!coFile(e) || e.defaultPrevented) return;
+      e.preventDefault();
+      if (k !== 'drop') e.dataTransfer.dropEffect = 'none';
+    });
   });
   /* thả cả thư mục: lấy mọi file bên trong (sâu tối đa 5 tầng), giữ cây thư mục */
   function moTha(e, ra, sau) {
@@ -3601,7 +3605,7 @@ button.nguoi{border:0;background:transparent;border-radius:var(--bo);min-height:
     return lo();
   }
   document.addEventListener('drop', function (e) {
-    if (!dangGui(e)) { if (coFile(e) && !e.defaultPrevented) e.preventDefault(); return; }
+    if (!dangGui(e)) return;
     e.preventDefault();
     tha.classList.remove('tren');
     if (sec.hidden) { banDo.classList.remove('tha-vao'); location.hash = '#man=gui'; }
