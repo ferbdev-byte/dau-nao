@@ -874,7 +874,9 @@ class B24BanDoLuot3(unittest.TestCase):
         kiem(t.tinh("document.querySelector('[data-man=\"hom-nay\"] [data-lam=\"chon-file\"]').disabled"), 'Bàn Việc không trả lời mà nút Chọn file… ở Hôm nay còn sáng')
         dat(t, SUA + ";t.noi={tt:'ro'}")
         r = t.tinh(BANG)
-        kiem(not r['hien'] and chu(t, 'tt-chu') == 'Máy chủ: không rõ', 'máy chủ chưa rõ không phải sự cố: không băng đỏ, viên vàng cùng tên với Đầu vào: %r %r' % (r, chu(t, 'tt-chu')))
+        do = t.tinh("getComputedStyle(document.querySelector('[data-o=\"su-co\"]')).borderTopColor===getComputedStyle(document.querySelector('[data-o=\"sc-gi\"]')).color")
+        kiem(r['buoc'] == 0 and r['chu'].strip().startswith('File vẫn nằm trên máy này, không mất.') and not do and chu(t, 'tt-chu') == 'Máy chủ: không rõ',
+             'máy chủ chưa rõ không phải sự cố: một câu yên tâm, không đỏ, không bước; viên cùng tên với Đầu vào: %r đỏ=%r %r' % (r, do, chu(t, 'tt-chu')))
         dat(t, SUA + ";t.noi={tt:'noi'}")
         r = t.tinh(BANG)
         kiem(not r['hien'] and r['gui'] is None, 'nối lại mà băng báo còn hay nút Gửi file còn tắt: %r' % r)
