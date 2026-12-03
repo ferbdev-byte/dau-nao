@@ -76,8 +76,43 @@ class StignoreHaiPhia(unittest.TestCase):
 
     def test_tin_nhan_he_thong_dong_bo(self):
         for d in ('_hop-thu/ban-nay.json', '_hop-thu/viec-moi/2026-12-04-1.md', '_hop-thu/viec-xong/2026-12-04-1.md',
-                  '_hop-thu/trang-thai/tram.json', '_hop-thu/may-nay.json', '_hop-thu/ngan-hang/2026-12/a.json'):
+                  '_hop-thu/trang-thai/tram.json', '_hop-thu/may-nay.json', '_hop-thu/ngan-hang/2026-12/a.json',
+                  '_hop-thu/cap-nhat/Tram.exe', '_hop-thu/cap-nhat/phien-ban.json'):              # gói cập nhật máy chủ đặt (hop_thu.dat_ban_moi)
             self.assertFalse(bo_qua(mien.STIGNORE_BAN, d), d)
+
+    def test_ban_88_phia_ban_nhan_goi_cap_nhat(self):
+        # bản 87 ghi .stignore phía bàn chặn Tram.exe: bàn lên 87 không nhận được bản sau qua hộp thư, nên không phát 87, nhảy thẳng 88
+        self.assertGreaterEqual(tram.PHIEN_BAN, 88)
+        self.assertIn(tram.PHIEN_BAN, tram.THAY_DOI)
+        for d in ('_hop-thu/cap-nhat/Tram.exe', '_hop-thu/cap-nhat/phien-ban.json'):
+            self.assertFalse(bo_qua(may_cai.STIGNORE, d), d)
+
+    def test_chi_dung_goi_cap_nhat_duoc_qua(self):
+        for d in ('_hop-thu/cap-nhat/Khac.exe', '_hop-thu/cap-nhat/Tram.exe.bak', '_hop-thu/cap-nhat/x/Tram.exe', '_hop-thu/Tram.exe',
+                  '_hop-thu/viec-moi/Tram.exe', 'cap-nhat/Tram.exe', 'Tram.exe', '_hop-thu/cap-nhat/BanViec.exe'):
+            self.assertTrue(bo_qua(mien.STIGNORE_BAN, d), d)
+
+
+class GoiCapNhatQuaSyncthing(unittest.TestCase):
+    """Sửa gấp 04/12/2026: bàn không lên được bản mới vì .stignore B49 chặn _hop-thu\\cap-nhat\\Tram.exe. Dựng thư mục bàn giả như máy chủ thật:
+    máy chủ đặt .stignore và gói cập nhật, rồi xét từng tệp trên đĩa theo mẫu .stignore vừa ghi."""
+
+    def test_moi_tep_he_thong_qua_tep_nguoi_dung_bi_chan(self):
+        kho, chung = tempfile.mkdtemp(dir=TMP), tempfile.mkdtemp(dir=TMP)
+        exe = b'ban-87'
+        viet(os.path.join(chung, 'Tram.exe'), 'ban-87')
+        ph = {'sha256': hashlib.sha256(exe).hexdigest(), 'size': len(exe), 'luc': 1.0, 'phien_ban': 87}
+        for rel in ('Hop dong.docx', 'Tai-lieu-nhan/Bao-gia.xlsx', '_hop-thu/anh.png', '_hop-thu/viec-moi/a.md', '_hop-thu/ban-nay.json'):
+            viet(os.path.join(kho, 'Nhan-vien', 'Cuong', *rel.split('/')), 'x')
+        self.assertEqual(mc.stignore.dat_tat_ca(kho), ['Cuong'])
+        self.assertTrue(hop_thu.dat_ban_moi(kho, 'Cuong', chung, ph))
+        ban = os.path.join(kho, 'Nhan-vien', 'Cuong')
+        with open(os.path.join(ban, '.stignore'), encoding='utf-8') as f:
+            mau = f.read()
+        tep = {os.path.relpath(os.path.join(a, t), ban).replace(os.sep, '/') for a, _d, fs in os.walk(ban) for t in fs} - {'.stignore'}
+        qua = {t for t in tep if not bo_qua(mau, t)}
+        self.assertEqual(qua, {'_hop-thu/cap-nhat/Tram.exe', '_hop-thu/cap-nhat/phien-ban.json', '_hop-thu/viec-moi/a.md', '_hop-thu/ban-nay.json'})
+        self.assertEqual(may_cai.tep_la_hop(ban), ['anh.png'])                                       # Bàn Việc không báo gói cập nhật là file lạ
 
 
 class MayGia(may_cai.May):
