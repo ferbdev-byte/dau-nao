@@ -28,7 +28,7 @@
   var TRAN = 24, TU_LAN = 5000, DONG = 1000, PHONG = 700, DEM = 600, KHOI = 3000, HOI = 30000;
   var nhe = (navigator.hardwareConcurrency || 4) <= 2, HAT = nhe ? 60 : 260, HAT_HA = 60;
   var st = { nhom: [], chay: false, ha: false, giam: false, xin: 0, khung: 0, focus: -1, zoom: 0, loi: '' };
-  var M = null, quang = null, hat = [], chuNen = [], khoa = '', nkCu = null;
+  var M = null, quang = null, hat = [], khoa = '', nkCu = null;
   var hep = false, W = 0, H = 0, dpr = 1, C = { x: 0, y: 0 }, R = 60, id = 0, thay = !window.IntersectionObserver, du = thay, soO = [], soCu = {};
   var re = false, tDoi = null, tFocus = 0, tCuoi = 0, dongSang = -1, zTu = 0, zDen = 0, zT0 = null, zNhom = -1, fps = { t0: 0, n: 0, truoc: 0, bat: 0 }, tHoi = 0;
   var mq = window.matchMedia ? matchMedia('(prefers-reduced-motion: reduce)') : null;
@@ -216,10 +216,6 @@
       g.cb = q.bottom - r.top;
       g.qx = g.px; g.qy = g.py; g.qa = g0;
     });
-    chuNen = [];
-    st.nhom.forEach(function (g) { chuNen = chuNen.concat(g.ds.slice(0, 2)); });
-    var x0 = W < 600 ? 8 : a + 8, xw = Math.max(1, (W < 600 ? W : b - a) - 160);   // chữ mờ chỉ ở cột giữa, không nằm dưới thẻ
-    chuNen = chuNen.slice(0, 10).map(function (c, k) { return { chu: c, x: x0 + (k * 97) % xw, y: 16 + (k * 53) % Math.max(1, H - 24) }; });
     quang = null;
   }
 
@@ -278,13 +274,7 @@
     for (var x = (W % 28) / 2; x < W; x += 28) { cx.moveTo(Math.round(x) + 0.5, 0); cx.lineTo(Math.round(x) + 0.5, H); }
     for (var y = (H % 28) / 2; y < H; y += 28) { cx.moveTo(0, Math.round(y) + 0.5); cx.lineTo(W, Math.round(y) + 0.5); }
     cx.stroke();
-    cx.globalAlpha = 0.08;                                     // chữ mờ nền: tên việc thật
-    cx.fillStyle = M.chu;
-    cx.font = '10px ' + M.mono;
-    cx.textAlign = 'left';
     cx.textBaseline = 'alphabetic';
-    if ('letterSpacing' in cx) cx.letterSpacing = '0px';
-    chuNen.forEach(function (c, k) { cx.fillText(c.chu, c.x + Math.sin(td * 0.00012 + k) * 6, c.y); });
 
     var s = 1 + 0.7 * z, F = st.nhom[zNhom], fx = F ? C.x + (F.qx - C.x) * z : C.x, fy = F ? C.y + (F.qy - C.y) * z : C.y;
     cx.setTransform(dpr * s, 0, 0, dpr * s, dpr * (C.x - fx * s), dpr * (C.y - fy * s));
@@ -307,7 +297,7 @@
     }
     cx.globalAlpha = 0.9;
     cx.fillStyle = M.chu;
-    cx.font = '600 10px ' + M.mono;
+    cx.font = '600 14px ' + M.mono;
     cx.textAlign = 'center';
     if ('letterSpacing' in cx) cx.letterSpacing = '2px';
     cx.fillText('Trợ lý của bàn'.toUpperCase(), C.x, C.y + 4);
@@ -353,7 +343,7 @@
         cx.globalAlpha = mo ? 0.5 : 1;
       }
       cx.fillStyle = dang ? M.nen : M.chu;
-      cx.font = '600 11px ' + M.mono;
+      cx.font = '600 14px ' + M.mono;
       if ('letterSpacing' in cx) cx.letterSpacing = '0px';
       cx.textBaseline = 'middle';
       cx.fillText(String(g.so), px, py + 0.5);
@@ -362,7 +352,7 @@
 
     cx.setTransform(dpr, 0, 0, dpr, 0, 0);
     if (!hep && z < 0.98) {                                   // tên mọi nhóm đặt xa nút, sát cột thẻ; mũi tên ngang màu nhóm tới thẻ; nhóm đang chọn sáng lên
-      cx.font = '600 12px ' + M.mono;
+      cx.font = '600 14px ' + M.mono;
       if ('letterSpacing' in cx) cx.letterSpacing = '3px';
       st.nhom.forEach(function (g, i) {
         var p = viTri(i), ben = i < TRAI ? -1 : 1, dang = i === st.focus, mo = st.focus >= 0 && !dang, chu = g.ngan.toUpperCase();
