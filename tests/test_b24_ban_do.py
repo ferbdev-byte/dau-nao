@@ -19,7 +19,7 @@ import math
 
 from khung import *  # noqa: F401,F403
 import khung as K
-from test_b24_man_khung import kiem, cho, CHO, chu, hien, man_gia, MAN_THIEU
+from test_b24_man_khung import kiem, cho, cho_khi, CHO, HIEN, chu, hien, man_gia, MAN_THIEU
 from test_b24_man_hang_ngay import dat, goi
 
 GUI = r'C:\Orca\_tam\gui'
@@ -81,6 +81,14 @@ GIA = """(function(n){var q=null,t0=1e6,tt=t0,now=performance.now,raf=window.req
   var r=BV.banDo.tt();r.con=!!q;return r})(%d)"""
 
 
+DA_VE = "window.BV&&BV.banDo&&BV.banDo.tt().khung>=1"     # bản đồ đã vẽ ít nhất một khung
+
+
+def da_goi(api, n=1):
+    """Biểu thức JS: trang đã gọi cổng giả api ít nhất n lần (window.__goi của test_b24_man_hang_ngay.dat)."""
+    return "(window.__goi||[]).filter(function(x){return x.d===%s}).length>=%d" % (json.dumps(api), n)
+
+
 def tua(t, ms):
     """Tua đồng hồ giả ms mili giây, vẽ từng khung 16 ms (không ngủ thật), rồi cho vòng chạy lại."""
     t.tinh(TUA % ms)
@@ -92,8 +100,10 @@ def tt(t):
 
 
 def toi_ban_do(t):
+    # trang không cuộn mượt: cuộn xong ngay; chờ tới khi bản đồ ở đầu khung nhìn (hay trang hết chỗ cuộn) rồi hai khung cho bản đồ vẽ lại
     t.tinh("document.querySelector('[data-o=\"ban-do\"]').scrollIntoView({block:'start'})")
-    cho(t, 200)
+    cho_khi(t, "Math.abs(document.querySelector('[data-o=\"ban-do\"]').getBoundingClientRect().top)<1||"
+               "scrollY+innerHeight>=document.documentElement.scrollHeight-1", 1000)
 
 
 def chup(t, ten):
@@ -124,14 +134,17 @@ class B24BanDo(unittest.TestCase):
         self.assertTrue(K.trinh_duyet(), 'CI thiếu Chrome hay Edge: bài trình duyệt B24 HỎNG, chỉ bỏ qua khi KIEM_GIAO_DIEN=0')
         K.bat_co(self)
         url = K.ban_viec_thu(self, bo='du-man', dang_nhap=dang_nhap)
-        td = K.TrinhDuyet(che_do, '1366x768')
-        self.addCleanup(td.dong)
+        if che_do == 'giam' and not dong_ho:
+            td = trinh_duyet_giam(self)
+        else:
+            td = K.TrinhDuyet(che_do, '1366x768')
+            self.addCleanup(td.dong)
         if che_do == 'thuong':          # Windows tắt hiệu ứng (hay vào qua Remote Desktop) thì trình duyệt báo giảm chuyển động: ghim theo chế độ của ca
             td.gui('Emulation.setEmulatedMedia', features=[{'name': 'prefers-reduced-motion', 'value': 'no-preference'}])
         if dong_ho:
             td.gui('Page.addScriptToEvaluateOnNewDocument', source=DONG_HO)
         td.den(url)                     # lượt 2: bản đồ của bàn là màn chính
-        td.tinh(CHO % 200)
+        cho_khi(td, DA_VE, 2000)
         return td
 
     def test_ban_do_viec_that_chuyen_dong_tu_ha(self):
@@ -318,7 +331,7 @@ class B24BanDoManChinh(unittest.TestCase):
         if che_do == 'thuong':
             td.gui('Emulation.setEmulatedMedia', features=[{'name': 'prefers-reduced-motion', 'value': 'no-preference'}])
         td.den(url + hash)
-        td.tinh(CHO % 200)
+        cho_khi(td, DA_VE, 2000)
         if sua is not None:
             dat(td, sua)
         return td
@@ -412,10 +425,10 @@ class B24BanDoManChinh(unittest.TestCase):
         g = [x for x in tt(t)['nhom'] if x['ma'] == 'ho'][0]
         t.gui('Input.dispatchMouseEvent', type='mousePressed', x=g['x'], y=g['y'], button='left', clickCount=1)
         t.gui('Input.dispatchMouseEvent', type='mouseReleased', x=g['x'], y=g['y'], button='left', clickCount=1)
-        cho(t, 1500)
+        cho_khi(t, "location.hash==='#man=ho-so'&&" + HIEN % json.dumps('[data-man="ho-so"]'), 4000)
         kiem(t.tinh("location.hash") == '#man=ho-so' and hien(t, '[data-man="ho-so"]'), 'bấm nút Hồ sơ mà không mở màn Hồ sơ: %r' % t.tinh("location.hash"))
         t.tinh("document.querySelector('a.hieu').click()")
-        cho(t, 1200)
+        cho_khi(t, HIEN % json.dumps('[data-man="hom-nay"]') + "&&BV.banDo.tt().zoom<0.05", 4000)
         kiem(hien(t, '[data-man="hom-nay"]') and tt(t)['zoom'] < 0.05, 'về Hôm nay mà bản đồ chưa ở toàn cảnh: %r' % tt(t)['zoom'])
         self.assertEqual(t.loi, [], 'lỗi JavaScript')
 
@@ -441,7 +454,7 @@ class B24BanDoManChinh(unittest.TestCase):
         dat(t, SUA + ";t.lo_drive=null", "{'/api/gui':{ok:true}}")
         t.tinh("""(function(){var d=new DataTransfer();d.items.add(new File(['abc'],'Phieu can 0460.pdf'));
           document.querySelector('[data-man="hom-nay"] [data-o="bd-san"]').dispatchEvent(new DragEvent('drop',{bubbles:true,cancelable:true,dataTransfer:d}))})()""")
-        cho(t, 300)
+        cho_khi(t, "location.hash==='#man=gui'&&" + da_goi('/api/gui'), 3000)
         g = goi(t, '/api/gui')
         kiem(t.tinh("location.hash") == '#man=gui' and len(g) == 1 and g[0]['h'].get('X-Ten') == 'Phieu%20can%200460.pdf', 'thả file vào bản đồ không gửi: %r %r' % (t.tinh("location.hash"), g))
         self.assertEqual(t.loi, [], 'lỗi JavaScript')
@@ -499,7 +512,7 @@ class B24BanDoManChinh(unittest.TestCase):
             r = t.tinh("""(function(c){var d=new DataTransfer();['a','b','c'].forEach(function(n){d.items.add(new File(['abc'],n+'.pdf'))});
               var o=new DragEvent('dragover',{bubbles:true,cancelable:true,dataTransfer:d});c.dispatchEvent(o);
               c.dispatchEvent(new DragEvent('drop',{bubbles:true,cancelable:true,dataTransfer:d}));return o.defaultPrevented})(document.querySelector(%s))""" % json.dumps(chon))
-            cho(t, 300)
+            cho_khi(t, "location.hash==='#man=gui'&&" + da_goi('/api/gui', 3), 3000)
             g = goi(t, '/api/gui')
             kiem(r and t.tinh("location.hash") == '#man=gui' and len(g) == 3, 'thả 3 file vào %s không gửi: %r %r %r' % (chon, r, t.tinh("location.hash"), len(g)))
             self.assertEqual(t.loi, [], 'lỗi JavaScript')
@@ -514,13 +527,13 @@ class B24BanDoManChinh(unittest.TestCase):
         for man, o, api in (('so-sach', '[data-o="kt-tha"]', '/api/ke-toan/gui'), ('hom-nay', '[data-o="ban-do"]', '/api/gui')):
             dat(t, SUA + ";t.lo_drive=null", "{'%s':{ok:true}}" % api)
             t.tinh("location.hash='#man=%s'" % man)
-            cho(t, 200)
+            cho_khi(t, HIEN % json.dumps('[data-man="%s"] %s' % (man, o)), 2000)
             x, y = t.tinh("(function(e){e.scrollIntoView({block:'center'});var r=e.getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2]})"
                           "(document.querySelector('[data-man=\"%s\"] %s'))" % (man, o))
             d = {'items': [], 'files': [tep], 'dragOperationsMask': 1}
             for loai in ('dragEnter', 'dragOver', 'drop'):
                 t.gui('Input.dispatchDragEvent', type=loai, x=x, y=y, data=d)
-            cho(t, 400)
+            cho_khi(t, da_goi(api), 3000)
             kiem(len(goi(t, api)) == 1, '%s: kéo thả thật một file không gọi %s: %r' % (man, api, len(goi(t, api))))
         self.assertEqual(t.loi, [], 'lỗi JavaScript')
 
