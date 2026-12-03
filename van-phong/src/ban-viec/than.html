@@ -14,7 +14,7 @@
       <a href="#man=gui" data-den="gui">Gửi file lên máy chủ</a>
       <a href="#man=xoa" data-den="xoa">File đã xoá</a>
       <a href="#man=may-nay" data-den="may-nay">Máy này<span class="the-nho" data-dem="may"></span></a>
-      <a href="#man=tro-ly" data-den="tro-ly">Trợ lý</a>
+      <a href="#man=tro-ly" data-den="tro-ly">Trợ lý<span class="the-nho" data-dem="tro-ly"></span></a>
       <a href="#man=gap-chuyen" data-den="gap-chuyen">Gặp chuyện thì làm gì</a>
       <a href="#man=van-phong" data-den="van-phong">Văn phòng</a>
     </nav>
@@ -53,10 +53,19 @@
           <div data-o="ds-nhac"></div>
         </section>
       </div>
-      <span class="nguoi"><span class="vt" data-o="vt" aria-hidden="true"></span><span data-o="nguoi"></span></span>
+      <div class="noi-o" data-o="nguoi-o">
+        <button class="nguoi" type="button" data-o="nut-nguoi" aria-expanded="false" aria-controls="bv-bang-nguoi"><span class="vt" data-o="vt" aria-hidden="true"></span><span data-o="nguoi"></span></button>
+        <section class="noi bang-nguoi" id="bv-bang-nguoi" data-o="bang-nguoi" aria-label="Tài khoản và máy này">
+          <div class="muc"><button type="button" data-lam="nd-may">Máy này</button><small>Kết nối máy chủ, trợ lý, nhật ký, góp ý, có gì mới.</small></div>
+          <div class="muc"><button type="button" data-lam="may-dang-xuat">Đăng xuất</button><small>Về màn đăng nhập. Bàn Việc vẫn chạy, file vẫn đồng bộ.</small></div>
+          <div class="muc"><button type="button" class="nguy" data-lam="may-thoat">Thoát Bàn Việc</button><small>Tắt Bàn Việc trên máy này cho tới khi mở lại.</small></div>
+          <div class="muc"><button type="button" data-lam="nd-nen" data-o="nd-nen">Đổi sang nền tối</button><small>Đổi màu trang cho dễ nhìn; máy này nhớ lựa chọn.</small></div>
+        </section>
+      </div>
     </div>
   </header>
   <main class="giua">
+    <div class="cl-nhac" data-o="cl-nhac" role="region" aria-label="Claude Code" hidden></div>
     <section data-man="hom-nay" aria-labelledby="bv-t-hom-nay">
       <div class="chao">
         <h1 id="bv-t-hom-nay" tabindex="-1">Hôm nay</h1>
@@ -141,6 +150,13 @@
       </div>
     </section>
   </main>
+  <aside class="tl" id="bv-tl-k" aria-label="Trợ lý theo ngữ cảnh">
+    <div class="tl-ray">
+      <button class="nut-tron" type="button" data-o="tl-nut" aria-expanded="false" aria-controls="bv-tl-k" aria-label="Mở rộng trợ lý"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
+      <span class="tl-nhan">Trợ lý</span>
+      <span class="the-nho" data-o="tl-dem"></span>
+    </div>
+  </aside>
 </div>
 <section class="man-khoa" data-man="khoa" aria-labelledby="bv-khoa-ten" hidden>
   <div class="khoa-the">
@@ -184,6 +200,13 @@
     <p class="loi" data-o="cn-loi" role="alert" hidden></p>
     <button class="nut chinh" type="button" data-o="cn-nut" data-phai-thay>Cập nhật</button>
     <p class="phu nho" data-o="cn-cho" data-phai-thay>Chờ quá 1 phút chưa tự mở lại thì bấm đúp lối tắt Bàn Việc trên Desktop.</p>
+  </div>
+</div>
+<div class="cap-nhat cl-man" data-o="cl-man" role="alertdialog" aria-modal="true" aria-labelledby="bv-cl-ten" aria-describedby="bv-cl-vi" hidden>
+  <div class="cn-the">
+    <h2 id="bv-cl-ten" data-o="cl-ten"></h2>
+    <p id="bv-cl-vi" data-o="cl-vi"></p>
+    <div data-o="cl-than"></div>
   </div>
 </div>
 <p class="bao" data-o="bao" role="status" aria-live="polite"></p>

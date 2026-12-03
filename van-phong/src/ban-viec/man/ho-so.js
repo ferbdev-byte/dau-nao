@@ -117,6 +117,7 @@
     }
   }
   BV.hoSo = {
+    dang: function () { return dang; },        // hồ sơ đang mở (cột Trợ lý lấy làm ngữ cảnh)
     mo: function (ma, c) {
       dang = ma; chon = c || null; khoa = ''; moGan = {};
       $('tra-ho').hidden = true;

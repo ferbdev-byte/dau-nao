@@ -30,6 +30,7 @@ import drive_ban
 import ghi_an_toan as gat
 import giao_dien
 import giu_tam
+import kieu_moi
 import khay
 import hop_gui
 import lo_claude
@@ -309,11 +310,13 @@ def nhan_chung(duong):
     s = str(duong or '').strip().strip('"').strip()
     p = os.path.normpath(os.path.expandvars(os.path.expanduser(s))) if s else ''
     if not p or not os.path.isabs(p) or not os.path.isdir(p):
-        raise ValueError('Không thấy thư mục đó trên máy này. Chép đúng dòng Đường dẫn của thư mục Chung trong Syncthing.')
+        raise ValueError(kieu_moi.chu('Không thấy thư mục đó trên máy này. Chép đúng dòng Đường dẫn của thư mục Chung trong Syncthing.',
+                                      'Không thấy thư mục đó trên máy này. Nhờ người điều hành chỉ đúng đường dẫn thư mục Chung.'))
     for q in (os.path.join(p, 'Claude'), p, os.path.join(p, 'Chung', 'Claude')):
         if os.path.isfile(os.path.join(q, 'trang-thai.json')):
             return q
-    raise ValueError('Thư mục đó không phải thư mục Chung của công ty: trong đó không có Claude\\trang-thai.json. Xem lại đường dẫn của thư mục Chung trong Syncthing.')
+    raise ValueError(kieu_moi.chu('Thư mục đó không phải thư mục Chung của công ty: trong đó không có Claude\\trang-thai.json. Xem lại đường dẫn của thư mục Chung trong Syncthing.',
+                                  'Thư mục đó không phải thư mục Chung của công ty. Nhờ người điều hành chỉ đúng đường dẫn.'))
 
 
 def chan_doan(thu_muc):
