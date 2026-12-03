@@ -782,7 +782,6 @@ button.nguoi{border:0;background:transparent;border-radius:var(--bo);min-height:
           <div class="muc"><button type="button" data-lam="nd-may">Máy này</button><small>Kết nối máy chủ, trợ lý, nhật ký, góp ý, có gì mới.</small></div>
           <div class="muc"><button type="button" data-lam="may-dang-xuat">Đăng xuất</button><small>Về màn đăng nhập. Bàn Việc vẫn chạy, file vẫn đồng bộ.</small></div>
           <div class="muc"><button type="button" class="nguy" data-lam="may-thoat">Thoát Bàn Việc</button><small>Tắt Bàn Việc trên máy này cho tới khi mở lại.</small></div>
-          <div class="muc"><button type="button" data-lam="nd-nen" data-o="nd-nen">Đổi sang nền tối</button><small>Đổi màu trang cho dễ nhìn; máy này nhớ lựa chọn.</small></div>
           <nav class="moi-man" id="bv-moi-man" data-o="moi-man" aria-label="Tài khoản và công cụ">
             <a href="#man=hom-nay" data-den="hom-nay" data-chinh>Hôm nay</a>
             <a href="#man=ho-so" data-den="ho-so" data-chinh>Hồ sơ</a>
@@ -4869,12 +4868,12 @@ button.nguoi{border:0;background:transparent;border-radius:var(--bo);min-height:
 })();
 </script>
 <script>
-/* Bảng tên người dùng (M01, W-024, W-029 đến W-035, W-192): bấm tên mở bảng Máy này, Đăng xuất, Thoát Bàn Việc, Đổi nền (mỗi mục một dòng
-   giải thích, FR-025), rồi danh sách màn ít dùng (B24-DNA lượt 3: menu tài khoản thay thanh bên; màn chính ẩn ở đây, có trên bản đồ và Ctrl K). Đóng bằng Esc (tiêu điểm về nút tên), bấm ra ngoài, hay bấm một mục. Nền tối ghi data-nen="toi" lên gốc, máy này nhớ
-   ở localStorage (chỉ là tiện, không nhớ được thì mỗi lần mở là nền sáng). Đăng xuất và Thoát dùng việc của Máy này (may-nay.js). */
+/* Bảng tên người dùng (M01, W-024, W-029 đến W-035): bấm tên mở bảng Máy này, Đăng xuất, Thoát Bàn Việc (mỗi mục một dòng
+   giải thích, FR-025), rồi danh sách màn ít dùng (B24-DNA lượt 3: menu tài khoản thay thanh bên; màn chính ẩn ở đây, có trên bản đồ và Ctrl K). Đóng bằng Esc (tiêu điểm về nút tên), bấm ra ngoài, hay bấm một mục. W-192 (đổi nền) đã gỡ: DNA chỉ một nền.
+   Đăng xuất và Thoát dùng việc của Máy này (may-nay.js). */
 (function () {
   'use strict';
-  var BV = window.BV, goc = document.documentElement;
+  var BV = window.BV;
   var $ = function (o) { return document.querySelector('[data-o="' + o + '"]'); };
   var nut = $('nut-nguoi'), bang = $('bang-nguoi');
 
@@ -4887,7 +4886,7 @@ button.nguoi{border:0;background:transparent;border-radius:var(--bo);min-height:
     moBang(m);
     if (m) bang.querySelector('.muc button').focus();      // mở bảng thì tiêu điểm vào mục đầu (phím mũi tên đi qua danh sách màn, ui.js)
   });
-  bang.addEventListener('click', function (e) { if (e.target.closest('.muc button:not([data-lam="nd-nen"]),a[href]')) moBang(false); });   // đổi nền: bảng mở nguyên để thấy ngay
+  bang.addEventListener('click', function (e) { if (e.target.closest('.muc button,a[href]')) moBang(false); });
   window.addEventListener('hashchange', function () { moBang(false); });
   bang.addEventListener('keydown', function (e) {           // mũi tên, Home, End đi qua mục thấy được (màn chính ẩn bằng CSS, mục không quyền hidden)
     var k = { ArrowDown: 1, ArrowUp: -1, Home: 'dau', End: 'cuoi' }[e.key];
@@ -4904,16 +4903,6 @@ button.nguoi{border:0;background:transparent;border-radius:var(--bo);min-height:
     if (bang.classList.contains('mo') && e.target.closest('.noi-o') !== nut.parentNode) moBang(false);
   });
 
-  function datNen(toi) {
-    if (toi) goc.dataset.nen = 'toi'; else delete goc.dataset.nen;
-    $('nd-nen').textContent = toi ? 'Đổi sang nền sáng' : 'Đổi sang nền tối';
-  }
-  try { datNen(localStorage.getItem('bls-nen') === 'toi'); } catch (e) { /* không đọc được thì nền sáng */ }
-  BV.lam['nd-nen'] = function () {
-    var toi = goc.dataset.nen !== 'toi';
-    datNen(toi);
-    try { if (toi) localStorage.setItem('bls-nen', 'toi'); else localStorage.removeItem('bls-nen'); } catch (e) { /* chỉ đổi lần này */ }
-  };
   BV.lam['nd-may'] = function () { location.hash = 'man=may-nay'; };
 })();
 </script>

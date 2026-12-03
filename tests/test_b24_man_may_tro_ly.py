@@ -12,8 +12,8 @@ toán; không đổi bộ dữ liệu giữa chừng (mỗi lần đổi bộ l�
 
 Hợp đồng trang dùng ở đây (van-phong/src/ban-viec): màn section[data-man=may-nay|gap-chuyen]; cột Trợ lý aside.tl (lưới, không đè) có nút
 thu/mở [data-o="tl-nut"] (aria-expanded, aria-controls) và phần thân section[data-man="tro-ly"]; chỗ [data-o=…]; nút mang data-lam; bảng
-chuông [data-o="bang-chuong"] mở bằng [data-o="chuong"]; bảng tên người dùng [data-o="bang-nguoi"] mở bằng [data-o="nut-nguoi"]; nền tối là
-data-nen="toi" trên gốc; màn Claude [data-o="cl-man"], thanh nhắc [data-o="cl-nhac"]; hộp hỏi [data-o="hop"] (M22).
+chuông [data-o="bang-chuong"] mở bằng [data-o="chuong"]; bảng tên người dùng [data-o="bang-nguoi"] mở bằng [data-o="nut-nguoi"]; trang một nền (W-192 gỡ).
+màn Claude [data-o="cl-man"], thanh nhắc [data-o="cl-nhac"]; hộp hỏi [data-o="hop"] (M22).
 """
 import inspect
 import re
@@ -528,15 +528,9 @@ def test_W_297_W_310_W_312_gap_chuyen(t):
 
 
 # ---------------- bảng tên người dùng (M01) ----------------
-def tuong_phan(t, chon):
-    return t.tinh("""(function(e){if(!e)return 0;function l(c){var m=c.match(/[\\d.]+/g).map(Number).slice(0,3).map(function(v){v/=255;return v<=0.04045?v/12.92:Math.pow((v+0.055)/1.055,2.4)});
-      return 0.2126*m[0]+0.7152*m[1]+0.0722*m[2]}function nen(x){while(x){var b=getComputedStyle(x).backgroundColor;if(b&&!/rgba\\(.*,\\s*0\\)$/.test(b)&&b!=='transparent')return b;x=x.parentElement}return 'rgb(255,255,255)'}
-      var a=l(getComputedStyle(e).color),b=l(nen(e));return (Math.max(a,b)+0.05)/(Math.min(a,b)+0.05)})(document.querySelector(%s))""" % json.dumps(chon))
-
-
-def test_W_024_W_029_W_035_W_192_nguoi_dung(t):
+def test_W_024_W_029_W_035_nguoi_dung(t):
     """Bấm tên người dùng mở bảng có Máy này, Đăng xuất, Thoát Bàn Việc, mỗi mục một dòng giải thích (FR-025); nhóm "Công cụ khác" ở thanh bên
-    thay menu Thêm; đổi nền tối đạt tương phản (FR-046)."""
+    thay menu Thêm; không còn nút đổi nền (W-192 gỡ)."""
     n = '[data-o="nut-nguoi"]'
     try:
         mau(t, "t.nguoi_dung='Nguyễn Thị Lan'", "{'/api/dung':{ok:true},'/api/dang-xuat':{ok:true}}")
@@ -569,18 +563,11 @@ def test_W_024_W_029_W_035_W_192_nguoi_dung(t):
             kiem(t.tinh("location.hash") == '#man=' + den, 'W-031 đến W-035: %s mở %s' % (ten, den))
         t.man('hom-nay')
         t.tinh("document.querySelector('%s').click()" % n)
-        bam(t, 'Đổi sang nền tối', '[data-o="bang-nguoi"]')
-        kiem(t.tinh("document.documentElement.dataset.nen") == 'toi', 'W-192: đổi sang nền tối')
-        cho(t, 150)
-        for c in ('body', '[data-o="moi-man"] a:not([data-chinh])', '.loi-chao', n, '[data-o="bang-nguoi"] small'):
-            r = tuong_phan(t, c)
-            kiem(r and r >= 4.5, 'FR-046: nền tối, %s tương phản %.2f < 4,5' % (c, r or 0))
-        kiem(tim_nut(t, 'Đổi sang nền sáng', '[data-o="bang-nguoi"]'), 'W-192: nút đổi lại nền sáng')
-        bam(t, 'Đổi sang nền sáng', '[data-o="bang-nguoi"]')
-        kiem(t.tinh("document.documentElement.dataset.nen") is None, 'W-192: về nền sáng')
+        # W-192 gỡ: DNA lượt 1 bỏ cặp sáng/tối (lệnh 38c), trang chỉ một nền; nút đổi nền không đổi màu gì nên không còn ở menu (review B24-DNA 2)
+        kiem(not tim_nut(t, 'Đổi sang nền tối', '[data-o="bang-nguoi"]') and not t.tinh("!!document.querySelector('[data-lam=\"nd-nen\"]')"),
+             'W-192 gỡ: menu tài khoản còn nút đổi nền chết')
     finally:
-        t.tinh("delete document.documentElement.dataset.nen;try{localStorage.removeItem('bls-nen')}catch(e){};"
-               "var b=document.querySelector('[data-o=\"nut-nguoi\"]');if(b&&b.getAttribute('aria-expanded')==='true')b.click()")
+        t.tinh("var b=document.querySelector('[data-o=\"nut-nguoi\"]');if(b&&b.getAttribute('aria-expanded')==='true')b.click()")
         bo(t)
 
 
@@ -657,8 +644,8 @@ _DK = (
     ('W-231', test_W_028_W_163_W_172_W_231_tro_ly), ('W-164..W-165', test_W_164_W_165_tro_ly_khong_che),
     ('W-025', test_W_025_W_173_chuong), ('W-173', test_W_025_W_173_chuong),
     ('W-297..W-310', test_W_297_W_310_W_312_gap_chuyen), ('W-312', test_W_297_W_310_W_312_gap_chuyen),
-    ('W-024', test_W_024_W_029_W_035_W_192_nguoi_dung), ('W-029..W-035', test_W_024_W_029_W_035_W_192_nguoi_dung),
-    ('W-192', test_W_024_W_029_W_035_W_192_nguoi_dung),
+    ('W-024', test_W_024_W_029_W_035_nguoi_dung), ('W-029..W-035', test_W_024_W_029_W_035_nguoi_dung),
+    ('W-192', test_W_024_W_029_W_035_nguoi_dung),   # W-192 gỡ: ca kiểm menu không còn nút đổi nền
     ('W-338..W-339', test_W_338_W_339_claude),
 )
 
