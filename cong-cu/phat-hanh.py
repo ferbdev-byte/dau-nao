@@ -35,6 +35,7 @@ from thienkhu import ghi_an_toan as gat  # noqa: E402  (ghi an toàn của máy 
 ZIP_CU = 'BanViec-*.zip'   # gói zip cũ (cách cài trước tệp cài): dò bằng mẫu để mã không viết tên công ty; chỉ còn để báo trạng thái
 
 TEN_TEP_CAI = 'Cai-Ban-Viec.exe'
+TEN_TEP_CAI_THU = 'Cai-Ban-Viec-thu.exe'   # B48: tệp cài của bản đang thử, chỉ để gửi link cho bàn thử
 
 
 def bam(p):
@@ -236,11 +237,11 @@ def loi_tep_cai():
     return LOI_TEP_CAI[tt] + ' Máy chủ tự làm lại tệp cài ở các lượt tự phát hành sau (tối đa 3 lượt cho mỗi commit; có commit mới thì máy chủ thử lại).'
 
 
-def goi_tai_ve(exe, tai=None, doc_lai=None):
+def goi_tai_ve(exe, tai=None, doc_lai=None, ten=TEN_TEP_CAI):
     """Tệp cài một tệp cho máy mới app\\Cai-Ban-Viec.exe. Trả về (đường dẫn, mã băm). Hỏng thì SystemExit có lời; tệp cài và sổ cũ còn nguyên.
     Lập hàng hai tệp (BanViec.exe, ghim.json; B43 bỏ Syncthing), dựng bằng dong_goi.py --tep-cai (TRAM_CHUNG trỏ chỗ không có, như dung()), đọc lại
     BanViec.exe trong tệp vừa dựng, .tam rồi os.replace, rồi mới ghi sổ app\\Cai-Ban-Viec.json (mục 7)."""
-    import tram
+    import tram                         # ten: tên tệp trong app (TEN_TEP_CAI_THU cho bản đang thử); sổ cùng tên, đuôi .json
     app = os.path.join(REPO, 'app')
     sha_bv = bam(exe)
     hang = os.path.join(app, 'build', 'tep-cai')
@@ -266,7 +267,7 @@ def goi_tai_ve(exe, tai=None, doc_lai=None):
     if lech:
         _xoa(ra)
         raise SystemExit('Tệp cài vừa dựng hỏng: %s. Không thay tệp cài cũ.' % ', '.join(lech))
-    dich = os.path.join(app, TEN_TEP_CAI)
+    dich = os.path.join(app, ten)
     sha = bam(ra)
     tam = gat.ten_tam(dich)
     try:                                # chép dở (ổ đầy), lệch mã hay tệp cài đang bị giữ: tệp cũ còn nguyên, không sót bản tạm
@@ -277,7 +278,7 @@ def goi_tai_ve(exe, tai=None, doc_lai=None):
     except (OSError, SystemExit):
         _xoa(tam)
         raise
-    so = os.path.join(app, 'Cai-Ban-Viec.json')         # sổ chỉ ghi sau khi tệp cài đã thay xong (contracts mục 7)
+    so = os.path.join(app, os.path.splitext(ten)[0] + '.json')   # sổ chỉ ghi sau khi tệp cài đã thay xong (contracts mục 7)
     # ghi sổ hỏng: ghi an toàn không sót sổ tạm, sổ cũ nguyên; sổ vắng hay lệch thì máy chủ coi tệp cài là lệch và làm lại
     gat.ghi_json(so, {'v': 1, 'ban_viec_sha256': sha_bv, 'phien_ban': tram.PHIEN_BAN, 'sha256': sha, 'co': os.path.getsize(dich), 'luc': time.time()},
                  ma_hoa='utf-8')
@@ -335,6 +336,10 @@ def giu_thu(kho, exe):
         print('Giữ bản vừa dựng để thử không được (%s): thư mục Chung không đổi.' % type(e).__name__)
         return 18
     print('đã giữ bản', tram.PHIEN_BAN, 'để đưa tới bàn thử', ph['sha256'][:12])
+    try:                                # B48: tệp cài để bàn thử cài lần đầu qua link; hỏng thì chỉ thiếu link, bản đã giữ vẫn đúng
+        goi_tai_ve(exe, ten=TEN_TEP_CAI_THU)
+    except (Exception, SystemExit) as e:
+        print('Chưa làm được tệp cài cho bản đang thử (%s: %s): bàn thử chưa có link cài, lượt sau làm lại.' % (type(e).__name__, e))
     return 0
 
 

@@ -382,6 +382,10 @@ class H(http.server.BaseHTTPRequestHandler):
             if mc.tai_ban_viec.tbv_link():
                 return self._send(302, b'', 'text/plain', [('Location', mc.tai_ban_viec.tbv_link())])
             return self._send(404, 'Chưa có link tải Bàn Việc: máy chủ chưa đưa tệp cài lên Google Drive.'.encode('utf-8'), 'text/plain; charset=utf-8')
+        if u.path == mc.tai_ban_viec.DUONG_NGAN_THU:   # B48: link bản đang thử, chỉ gửi cho bàn thử; hết lượt thử thì 404
+            if mc.tai_ban_viec.tbv_thu_link():
+                return self._send(302, b'', 'text/plain', [('Location', mc.tai_ban_viec.tbv_thu_link())])
+            return self._send(404, 'Chưa có link tải bản Bàn Việc đang thử.'.encode('utf-8'), 'text/plain; charset=utf-8')
         if u.path in STATIC:
             name, ctype = STATIC[u.path]
             try:

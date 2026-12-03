@@ -33,6 +33,9 @@ BOOT_HEAD = _head()
 # Tệp cài cho máy mới, sổ của nó, gói zip cũ (specs/020-b12-mot-tep-cai: contracts/hang-so.md mục 2, 7, 9). Mọi chỗ đọc chỉ qua ba hằng này.
 TEP_CAI = os.path.join(mc.cap_nhat.REPO, 'app', 'Cai-Ban-Viec.exe')
 SO_TEP_CAI = os.path.join(mc.cap_nhat.REPO, 'app', 'Cai-Ban-Viec.json')
+# B48: tệp cài của bản đang thử (phat-hanh.py --giu-thu làm), chỉ để gửi link cho bàn thử cài lần đầu
+TEP_CAI_THU = os.path.join(mc.cap_nhat.REPO, 'app', 'Cai-Ban-Viec-thu.exe')
+SO_TEP_CAI_THU = os.path.join(mc.cap_nhat.REPO, 'app', 'Cai-Ban-Viec-thu.json')
 ZIP_CU = os.path.join(mc.cap_nhat.REPO, 'app', 'BanViec-*.zip')       # mẫu glob: không viết tên công ty vào mã
 SO_TEP_CAI_TOI_DA = 4096
 
@@ -196,16 +199,18 @@ def _xet_da_khop():
         emit('update', _chu(TPH['phat']))
 
 
-def _doc_so_tep_cai():
-    """(sổ tệp cài đã đọc hay None, cỡ thật của TEP_CAI hay None khi không có). Đọc sổ tối đa SO_TEP_CAI_TOI_DA byte."""
+def _doc_so_tep_cai(thu=False):
+    """(sổ tệp cài đã đọc hay None, cỡ thật của TEP_CAI hay None khi không có). Đọc sổ tối đa SO_TEP_CAI_TOI_DA byte.
+    thu: tệp cài và sổ của bản đang thử (TEP_CAI_THU, SO_TEP_CAI_THU)."""
+    tep, so_p = (TEP_CAI_THU, SO_TEP_CAI_THU) if thu else (TEP_CAI, SO_TEP_CAI)
     try:
-        with open(SO_TEP_CAI, 'rb') as f:
+        with open(so_p, 'rb') as f:
             b = f.read(SO_TEP_CAI_TOI_DA + 1)
         so = json.loads(b.decode('utf-8')) if len(b) <= SO_TEP_CAI_TOI_DA else None
     except (OSError, ValueError, RecursionError):      # JSON lồng quá sâu ra RecursionError, không phải ValueError: coi là sổ hỏng
         so = None
     try:
-        co_that = os.path.getsize(TEP_CAI) if os.path.isfile(TEP_CAI) else None
+        co_that = os.path.getsize(tep) if os.path.isfile(tep) else None
     except OSError:
         co_that = None
     return so, co_that
