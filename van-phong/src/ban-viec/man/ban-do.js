@@ -122,17 +122,14 @@
     nkCu = moi;
   }
 
-  var DRIVE = { chua: 'chưa chuẩn bị', dang: 'đang chuẩn bị', 'chua-thay': 'chưa thấy thư mục bàn', 'san-sang': 'sẵn sàng' };
   /* dải Đầu vào: nguồn của bàn, sáng khi đang hoạt động; chỉ từ trạng thái có sẵn */
   function veVao(t) {
-    var hs = t.ho_so || {}, ld = t.lo_drive && DRIVE[t.lo_drive.tt] ? t.lo_drive : null, noi = (t.noi || {}).tt, hg = t.hop_gui, tl = t.tac_nhan || [], ch = t.chung || {};
-    var dr = noi === 'mat' ? [false, ''] : ld ?   // mất máy chủ: tin Drive do máy chủ gửi đã cũ, chip tắt chứ không xanh
-      [ld.tt === 'san-sang', ld.buoc === 'chua-du-ngan' ? 'thư mục bàn chưa đủ ngăn' : DRIVE[ld.tt]]   // cùng quy tắc với thanh bên (ui.js)
-      : hs.co_drive ? [true, 'máy chủ đã gửi'] : [false, 'chưa có dữ liệu'];
+    var noi = (t.noi || {}).tt, hg = t.hop_gui, tl = t.tac_nhan || [], ch = t.chung || {};
+    var dr = BV.drive(t);   // cùng quy tắc với dòng trạng thái (ui.js): mất máy chủ thì "chưa rõ", không sáng
     // [sáng, chữ nhỏ, lỗi cần sửa]: chip lỗi đỏ, bấm ra Gặp chuyện thì làm gì (cách sửa); chip tốt bấm ra màn của nguồn đó
     var o = { 'may-chu': [noi === 'noi', noi === 'noi' ? 'đang nối' : noi === 'mat' ? 'mất kết nối · xem cách sửa' : '', noi === 'mat'],
-      drive: dr.concat(ld && noi !== 'mat' ? ld.tt !== 'san-sang' && ld.tt !== 'dang' : false),
-      gui: [!!hg, hg ? (hg.so_cho || 0) + ' chờ gửi' : ''], chung: [ch.so_muc > 0, ch.so_muc > 0 ? (ch.so_tep || 0) + ' file' : ''],
+      drive: [dr.sang, dr.chu, !!dr.loi],
+      gui: [!!hg && noi !== 'mat', hg ? (hg.so_cho || 0) + ' chờ gửi' : ''], chung: [ch.so_muc > 0, ch.so_muc > 0 ? (ch.so_tep || 0) + ' file' : ''],
       'tro-ly': [tl.length > 0 && t.tro_ly !== false, tl[0] ? String(tl[0].viec || '') : ''] };
     [].forEach.call(khoi.querySelectorAll('[data-vao]'), function (a) {
       var x = o[a.dataset.vao] || [false, ''];

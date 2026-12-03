@@ -1676,6 +1676,7 @@ Mở việc
 Mở thư mục Drive của bạn trên máy này
 Đi tới
 Tài khoản và công cụ
+Máy chủ ghi lần cuối lúc
 có đang đồng bộ
 đang dùng
 Có
