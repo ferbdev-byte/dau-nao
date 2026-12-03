@@ -1,21 +1,23 @@
 # -*- coding: utf-8 -*-
-"""B24 (T002): cờ giao diện mới tram/kieu_moi.BAT chỉ bật được từ tests/; cờ tắt thì Bàn Việc phục vụ trang y như main.
+"""B24 (T002, T085): PR cuối gỡ cờ giao diện mới. Không còn tram/kieu_moi.py, không chỗ nào gán hay nhập cờ; mọi bàn nhận trang mới
+(ban-viec.html) bất kể ban-nay.json ghi gì; BanViec.exe mang trang mới và biểu tượng mới.
 
-Cờ là một hằng trong tiến trình (research R-01): không đọc tệp, biến môi trường, dòng lệnh. Móc thử của trang là window.__bvThu, chỉ
-tests/khung.py chèn vào trang thử (research R-05; analyze-3 C13). Ở PR trung gian BanViec.exe không mang trang mới, chưa có biểu tượng mới.
+Móc thử của trang là window.__bvThu, chỉ tests/khung.py chèn vào trang thử (research R-05; analyze-3 C13).
 """
-import importlib
 import re
+import warnings
 
 from khung import *  # noqa: F401,F403
 import khung as K
 
-KIEU_MOI = os.path.join(GOC, 'tram', 'kieu_moi.py')
 BO_QUA = {'.git', 'node_modules', '__pycache__', 'tests'}
 
 
 def setUpModule():
     getattr(K, 'bat_dau_b24', lambda: None)()
+
+
+HERE_TESTS = os.path.dirname(os.path.abspath(__file__))
 
 
 def tep_py():
@@ -28,29 +30,26 @@ def tep_py():
 
 class B24Co(unittest.TestCase):
 
-    def test_chi_mot_cho_gan_BAT_la_false_o_kieu_moi(self):
+    def test_khong_con_co(self):
+        self.assertFalse(os.path.exists(os.path.join(GOC, 'tram', 'kieu_moi.py')), 'T085: tram/kieu_moi.py phải gỡ')
         ds = []
-        for p in tep_py():
+        for p in list(tep_py()) + [os.path.join(HERE_TESTS, t) for t in os.listdir(HERE_TESTS) if t.endswith('.py')]:
             with open(p, encoding='utf-8', errors='replace') as f:
                 try:
-                    cay = ast.parse(f.read())
+                    with warnings.catch_warnings():         # chuỗi \d... cũ trong vài bài: chỉ cần cây, không cần lời nhắc
+                        warnings.simplefilter('ignore', SyntaxWarning)
+                        cay = ast.parse(f.read())
                 except SyntaxError:
                     continue
+            rel = os.path.relpath(p, GOC).replace(os.sep, '/')
             for n in ast.walk(cay):
+                nhap = isinstance(n, ast.ImportFrom) and n.module == 'kieu_moi'
+                if nhap or isinstance(n, (ast.Import, ast.ImportFrom)) and any(a.name == 'kieu_moi' for a in n.names):
+                    ds.append(rel + ': nhập kieu_moi')
                 dich = n.targets if isinstance(n, ast.Assign) else [n.target] if isinstance(n, (ast.AnnAssign, ast.AugAssign)) else []
-                for d in dich:
-                    if (isinstance(d, ast.Name) and d.id == 'BAT') or (isinstance(d, ast.Attribute) and d.attr == 'BAT'):
-                        gt = n.value.value if isinstance(getattr(n, 'value', None), ast.Constant) else '?'
-                        ds.append((os.path.relpath(p, GOC).replace(os.sep, '/'), gt))
-        self.assertEqual(ds, [('tram/kieu_moi.py', False)], 'ngoài tests/ chỉ được một chỗ gán BAT: BAT = False ở tram/kieu_moi.py')
-
-    def test_kieu_moi_khong_doc_gi_tu_ngoai(self):
-        with open(KIEU_MOI, encoding='utf-8') as f:
-            cay = ast.parse(f.read())
-        ten = {n.id for n in ast.walk(cay) if isinstance(n, ast.Name)} | {n.attr for n in ast.walk(cay) if isinstance(n, ast.Attribute)}
-        nhap = {a.name for n in ast.walk(cay) if isinstance(n, (ast.Import, ast.ImportFrom)) for a in n.names}
-        self.assertFalse(ten & {'environ', 'getenv', 'argv', 'open'}, 'kieu_moi.py không đọc biến môi trường, dòng lệnh, tệp')
-        self.assertEqual(nhap, set(), 'kieu_moi.py không nhập mô-đun nào')
+                if not rel.startswith('tests/'):       # tests/ có biến BAT riêng (tệp .bat của test_tep_cmd), không phải cờ
+                    ds += [rel + ': gán BAT' for d in dich if (isinstance(d, ast.Name) and d.id == 'BAT') or (isinstance(d, ast.Attribute) and d.attr == 'BAT')]
+        self.assertEqual(ds, [], 'không còn cờ giao diện: không chỗ nào nhập kieu_moi hay gán BAT')
 
     def test_moc_thu_chi_tests_dat(self):
         lo = []
@@ -70,40 +69,23 @@ class B24Co(unittest.TestCase):
                         lo.append(rel + ': tram/ có __thu hay __bv')
         self.assertEqual(lo, [], 'chỉ tests/khung.py đặt móc thử; trang chỉ đọc nó, tram/ không có đường thử')
 
-    def test_co_tat_thi_phuc_vu_trang_nhu_main(self):
-        kieu_moi = importlib.import_module('kieu_moi')
-        self.assertFalse(kieu_moi.BAT)
+    def test_moi_ban_nhan_trang_moi(self):
+        """Bàn chưa chuyển, bàn ghi giao_dien cu hay moi, chưa đăng nhập hay đã đăng nhập: / và /index.html đều là ban-viec.html (no-store)."""
         web = giao_dien.thu_muc_web()
-        doc = lambda t: open(os.path.join(web, t), 'rb').read()
-        b24 = doc('ban-viec-b24.html')
-        for dang_nhap, moi in ((False, 'index.html'), (True, 'ban-viec.html')):
+        with open(os.path.join(web, 'ban-viec.html'), 'rb') as f:
+            moi = f.read()
+        self.assertIn(b'name="ban-viec-giao-dien"', moi[:4096])
+        for dang_nhap, gd in ((False, None), (True, 'cu'), (True, 'moi')):
             url = K.ban_viec_thu(self, bo='chua-chuyen', dang_nhap=dang_nhap, trang=False)
-            if dang_nhap:            # main: bàn được máy chủ bật giao diện mới (ban-nay.json giao_dien=moi), không phải kế toán, thì / là ban-viec.html
-                viet(os.path.join(giao_dien.S['thu_muc'], '_hop-thu', 'ban-nay.json'), json.dumps({'v': 1, 'ten': 'NhanvienD', 'giao_dien': 'moi'}))
-            for duong, tep in (('', moi), ('index.html', moi), ('moi', moi), ('cu', 'index.html')):
+            if gd:
+                viet(os.path.join(giao_dien.S['thu_muc'], '_hop-thu', 'ban-nay.json'), json.dumps({'v': 1, 'ten': 'NhanvienD', 'giao_dien': gd}))
+            for duong in ('', 'index.html'):
                 with urllib.request.urlopen(url + duong, timeout=10) as r:
-                    than, cc = r.read(), r.headers.get('Cache-Control')
-                self.assertEqual(than, doc(tep), '/%s (đăng nhập: %s) phải trả %s như main' % (duong, dang_nhap, tep))
-                self.assertNotEqual(than, b24, 'cờ tắt: không đường nào trả ban-viec-b24.html')
-                self.assertEqual(cc, 'no-store')
+                    self.assertEqual((r.read(), r.headers.get('Cache-Control')), (moi, 'no-store'), '/%s (đăng nhập %s, %s)' % (duong, dang_nhap, gd))
 
-    def test_co_bat_thi_trang_moi_o_goc_cu_van_nhu_main(self):
-        importlib.import_module('kieu_moi')
-        url = K.ban_viec_thu(self, bo='chua-chuyen', trang=False)
-        K.bat_co(self)
-        web = giao_dien.thu_muc_web()
-        doc = lambda t: open(os.path.join(web, t), 'rb').read()
-        for duong, tep in (('', 'ban-viec-b24.html'), ('index.html', 'ban-viec-b24.html'), ('moi', 'ban-viec-b24.html'), ('cu', 'index.html')):
-            with urllib.request.urlopen(url + duong, timeout=10) as r:
-                self.assertEqual(r.read(), doc(tep), '/%s phải trả %s khi cờ bật' % (duong, tep))
-                self.assertEqual(r.headers.get('Cache-Control'), 'no-store')
-        with self.assertRaises(urllib.error.HTTPError) as e:        # đường không có: JSON 404 như main (contracts, analyze-1 F6)
-            urllib.request.urlopen(url + 'khong-co', timeout=10)
-        self.assertEqual((e.exception.code, e.exception.headers.get('Content-Type')), (404, 'application/json; charset=utf-8'))
-        e.exception.close()
-
-    def test_goi_exe_chua_mang_trang_moi_chua_co_bieu_tuong_moi(self):
+    def test_goi_exe_mang_trang_moi_va_bieu_tuong_moi(self):
         with open(os.path.join(GOC, 'tram', 'dong_goi.py'), encoding='utf-8') as f:
             s = f.read()
-        self.assertNotIn('ban-viec-b24.html', s, 'PR trung gian không đóng giao diện mới vào BanViec.exe (analyze-1 E16)')
-        self.assertNotIn('--icon', s, 'biểu tượng mới chỉ có ở PR cuối (analyze-1 E13)')
+        self.assertIn('ban-viec.html', s, 'BanViec.exe đóng trang mới')
+        self.assertNotIn('ban-viec-b24.html', s)
+        self.assertIn('--icon', s, 'PR cuối có biểu tượng mới (analyze-1 E13)')

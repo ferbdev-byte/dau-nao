@@ -71,12 +71,11 @@ def doi(obj, **kv):
 
 
 @contextlib.contextmanager
-def thu_hop(tra=0, loi=False, bat=True):
-    """Bật cờ (bat) và thay ba bộ chuyển của hop trong tiến trình; trả (ve, mb, log). Dọn lại khi xong."""
-    import kieu_moi
+def thu_hop(tra=0, loi=False):
+    """Thay ba bộ chuyển của hop trong tiến trình; trả (ve, mb, log). Dọn lại khi xong."""
     import hop
     ve, mb, log = Ve(tra, loi), [], []
-    with doi(kieu_moi, BAT=bat), doi(hop, _ve=ve, _mb=mb.append, _log=log.append):
+    with doi(hop, _ve=ve, _mb=mb.append, _log=log.append):
         yield ve, mb, log
 
 
@@ -313,25 +312,21 @@ def test_H_025_tk_hong(t=None):
 
 
 def test_H_034_H_092_loi_in_ra(t=None):
-    """H-034 (ba cổng bận, nhật ký) và H-092 (dòng lệnh): lời in ra đi qua kieu_moi.chu; lời mới không có số cổng hay tên phần mềm đồng bộ."""
-    import kieu_moi
+    """H-034 (ba cổng bận, nhật ký) và H-092 (dòng lệnh): hai lời in ra không có số cổng hay tên phần mềm đồng bộ (FR-022)."""
     ra = []
     for tep in ('khoi_dong.py', 'tram.py'):
         with open(os.path.join(TRAM, tep), encoding='utf-8') as f:
             cay = ast.parse(f.read())
         for n in ast.walk(cay):
-            if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute) and n.func.attr == 'chu' and len(n.args) == 2 \
-                    and all(isinstance(a, ast.Constant) and isinstance(a.value, str) for a in n.args) \
-                    and re.search(r'8766|Syncthing', n.args[0].value) and re.search(r'Không mở được giao diện|Máy chủ chưa trả lời', n.args[0].value):
-                ra.append(n.args[1].value)
+            if isinstance(n, ast.Call) and isinstance(n.func, ast.Name) and n.func.id == 'print' and n.args \
+                    and isinstance(n.args[0], ast.Constant) and isinstance(n.args[0].value, str) \
+                    and re.match(r'Không mở được giao diện|Máy chủ chưa trả lời\. ', n.args[0].value):
+                ra.append(n.args[0].value)
     if len(ra) != 2:
-        raise AssertionError('H-034, H-092: hai lời in ra phải đi qua kieu_moi.chu: %r' % ra)
+        raise AssertionError('H-034, H-092: phải thấy đúng hai lời in ra: %r' % ra)
     for c in ra:
         if re.search(r'876\d|Syncthing', c):
-            raise AssertionError('FR-022: lời mới còn số cổng hay tên phần mềm: %s' % c)
-    with doi(kieu_moi, BAT=False):      # khung không lùi chạy ca với cờ bật: cờ tắt thì lời in ra vẫn là lời cũ
-        if kieu_moi.chu('cũ', 'mới') != 'cũ':
-            raise AssertionError('cờ tắt mà kieu_moi.chu không trả lời cũ')
+            raise AssertionError('FR-022: lời in ra còn số cổng hay tên phần mềm: %s' % c)
     return '\n'.join(ra)
 
 
@@ -448,13 +443,12 @@ try:
 except Exception as e:
     print('KHONG_TK %s: %s' % (e.__class__.__name__, e)); sys.exit(3)
 gc.collect()
-import kieu_moi, hop
+import hop
 goc = []
 class Tk(tkinter.Tk):
     def __init__(s, *a, **k):
         super().__init__(*a, **k); goc.append(weakref.ref(s)); s.after(200, s.quit)
 tkinter.Tk = Tk
-kieu_moi.BAT = True
 hop._log = hop._mb = lambda c: print('HONG', c)
 def mot(ten, ham, o_luong_phu):
     if o_luong_phu:
@@ -520,19 +514,7 @@ class B24Hop(unittest.TestCase):
             with self.subTest(ma=ma):
                 ham()
 
-    def test_co_tat_goi_ham_cu(self):
-        """Cờ tắt: bao, hoi_co, chon_mot, xin_noi của khoi_dong chạy đúng đường cũ (dòng lệnh khi Tk hỏng), không đụng hop._ve."""
-        import builtins
-        import khoi_dong
-        with thu_hop(bat=False) as (ve, mb, log), doi(khoi_dong, _tk=lambda: (None, None, None), ma_may_chu=lambda: ''), \
-                doi(builtins, input=lambda *a: '2'), contextlib.redirect_stdout(io.StringIO()):
-            khoi_dong.bao('x')
-            self.assertFalse(khoi_dong.hoi_co('Hỏi?'))
-            self.assertEqual(khoi_dong.chon_mot('Chọn:', ['a', 'b']), 'b')
-            self.assertIsNone(khoi_dong.xin_noi())
-        self.assertEqual((ve.ds, mb, log), ([], [], []), 'cờ tắt mà hộp tự vẽ được gọi')
-
-    def test_bao_hoi_chon_co_bat(self):
+    def test_bao_hoi_chon(self):
         import hop
         with thu_hop(tra=0) as (ve, mb, log):
             self.assertIsNone(hop.bao('Lời báo.'))
@@ -597,17 +579,15 @@ class B24Hop(unittest.TestCase):
         self.assertEqual(lo, [])
 
     def test_khong_con_yes_no(self):
-        """Chữ người đọc của hộp mới không còn Yes/No: chuỗi trong hop.py và mọi chữ mới (đối số sau của kieu_moi.chu) ở tram/."""
+        """Chữ người đọc của Bàn Việc không còn Yes/No (H-021): mọi hằng chuỗi ở tram/."""
         lo = []
         for t in os.listdir(TRAM):
             if not t.endswith('.py'):
                 continue
             with open(os.path.join(TRAM, t), encoding='utf-8') as f:
                 cay = ast.parse(f.read())
-            for n in ast.walk(cay):
-                if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute) and n.func.attr == 'chu' and len(n.args) == 2 \
-                        and isinstance(n.args[1], ast.Constant) and isinstance(n.args[1].value, str) and re.search(r'\b(Yes|No)\b', n.args[1].value):
-                    lo.append('%s: %s' % (t, n.args[1].value))
+            lo += ['%s: %s' % (t, n.value) for n in ast.walk(cay)
+                   if isinstance(n, ast.Constant) and isinstance(n.value, str) and re.search(r'\b(Yes|No)\b', n.value)]
         self.assertIn('hop.py', os.listdir(TRAM))
         self.assertEqual(lo, [])
 

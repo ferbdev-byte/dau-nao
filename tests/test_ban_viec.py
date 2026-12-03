@@ -1245,7 +1245,8 @@ class HoSoBanSauMuoi(unittest.TestCase):
         viet(os.path.join(nha, hs.HOP_THU, hs.TEN_SO), '{hong')                                                           # sổ hỏng: coi như trống, không sập
         self.assertEqual(hs.xem(nha, self.DRIVE, T0)['ho'], [])
 
-    def test_cong_api_va_chi_ban_duoc_bat_moi_thay_trang_moi(self):
+    def test_cong_api_ho_so_va_moi_ban_thay_trang_moi(self):
+        """B24-7: mọi bàn (cờ máy chủ, quyền kế toán, chưa đăng nhập) nhận trang mới ở /; /cu, /moi là màn lỗi M24. Cổng /api/ho-so như cũ."""
         nha, T0 = self.nha, self.T0
         cu = (dict(giao_dien.S), giao_dien.H._tk, giao_dien.webbrowser.open)
         da_mo = []
@@ -1269,15 +1270,26 @@ class HoSoBanSauMuoi(unittest.TestCase):
         def ban_nay(**them):
             viet(os.path.join(nha, tram.HOP_THU, 'ban-nay.json'), json.dumps(dict({'v': 1, 'ten': 'An', 'luc': T0, 'drive': self.DRIVE}, **them)))
 
-        moi, cu_trang = 'id="m-ho"', 'id="xin-kq"'
+        def lay_ma(duong):
+            try:
+                with urllib.request.urlopen(goc + duong, timeout=10) as r:
+                    return r.status, r.read().decode('utf-8')
+            except urllib.error.HTTPError as e:
+                return e.code, e.read().decode('utf-8')
+
+        moi = 'name="ban-viec-giao-dien"'
         ban_nay()
-        self.assertTrue(moi in lay('/') and cu_trang not in lay('/'))                                                    # B34: không có cờ của máy chủ vẫn trang mới
+        self.assertIn(moi, lay('/'))                                                                                     # không có cờ của máy chủ: trang mới
         ban_nay(giao_dien='moi')
-        self.assertTrue(moi in lay('/') and moi in lay('/moi') and cu_trang in lay('/cu') and moi not in lay('/cu'))     # trang cũ chỉ ở /cu (người dùng tự bấm)
+        self.assertIn(moi, lay('/'))
+        for duong in ('/cu', '/moi'):
+            ma_tt, chu = lay_ma(duong)
+            self.assertEqual(ma_tt, 404, duong)                                                                          # không còn trang cũ: màn lỗi M24
+            self.assertNotIn(moi, chu)
         giao_dien.H._tk = lambda self: {'quyen': ['ke-toan']}
-        self.assertNotIn(moi, lay('/'))                                                                                  # bàn kế toán giữ màn hình sổ sách
+        self.assertIn(moi, lay('/'))                                                                                     # bàn kế toán cũng trang mới
         giao_dien.H._tk = lambda self: None
-        self.assertIn(moi, lay('/'))                                                                                     # B34: chưa đăng nhập: thẻ khoá của trang mới
+        self.assertIn(moi, lay('/'))                                                                                     # chưa đăng nhập: màn khoá của trang mới
         giao_dien.H._tk = lambda self: {'quyen': []}
         t = json.loads(lay('/api/state'))['tram']
         self.assertEqual((t['giao_dien'], t['may_chu_luc'], t['ho_so']['ho'], len(t['ho_so']['le'])), ('moi', T0, [], 3))

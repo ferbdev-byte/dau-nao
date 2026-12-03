@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
-"""Giao diện: mở trang điều hành và trang Bàn Việc trong một trình duyệt không cửa sổ, bấm qua từng thẻ; có lỗi JavaScript là trượt.
+"""Giao diện: mở trang điều hành trong một trình duyệt không cửa sổ, bấm qua từng thẻ; có lỗi JavaScript là trượt. Trang Bàn Việc (giao diện
+mới, B24) kiểm ở tests/test_b24_*.py; bốn bài trang Bàn Việc cũ của tệp này gỡ ở B24-7, bài thay ghi ở tests/test_b24_bai_cu.py.
 
 Dùng Chrome, Chromium hay Edge có sẵn trên máy (máy chạy CI của GitHub có Chrome); không có thì bỏ qua. TRINH_DUYET=<đường dẫn> chọn trình duyệt khác,
 ANH_GIAO_DIEN=<thư mục> chụp thêm ảnh từng thẻ vào thư mục đó, KIEM_GIAO_DIEN=0 bỏ qua cả lớp (máy chủ tự cập nhật thì đặt biến này: không mở trình duyệt).
@@ -13,8 +14,6 @@ import subprocess
 
 from khung import *  # noqa: F401,F403  (kho tạm, máy chủ tạm, các mô-đun và hàm dùng chung)
 
-MAU = os.path.join(GOC, 'tests', 'mau-hop-thu', '_hop-thu')
-MK_RIENG = 'mat-khau-mau-cua-lan'      # mật khẩu mẫu trong tests/mau-hop-thu/_hop-thu/mat-khau, chỉ dùng trong kiểm thử
 
 # Chèn vào đầu <head>, chạy trước mọi mã của trang: ghi lại lỗi, đợi trang dựng xong rồi bấm lần lượt từng thẻ đang hiện,
 # cuối cùng ghi kết quả thành JSON trong <pre id="__ket-qua"> ở cuối trang. Địa chỉ có ?chup=<thẻ> thì chỉ mở thẻ đó để chụp ảnh.
@@ -26,7 +25,7 @@ var ce=console.error;console.error=function(){loi.push('CONSOLE: '+[].map.call(a
 function xong(kq){var p=document.createElement('pre');p.id='__ket-qua';p.textContent=JSON.stringify(kq);document.body.appendChild(p)}
 var chup=(location.search.match(/[?&]chup=([\w-]+)/)||[])[1];
 addEventListener('load',function(){setTimeout(function(){
- var tram=document.documentElement.dataset.tram==='1',ben=document.getElementById(tram?'cb':'ben'),da=[],sk=[],dau=0,i=0,
+ var ben=document.getElementById('ben'),da=[],sk=[],dau=0,i=0,
   san=function(){var f=document.getElementById('san-3d'),w=null;try{w=f&&f.contentWindow&&f.contentWindow.__thu3d||null}catch(e){}return{f:f,w:w,cua:f&&f.contentWindow}},
   nut=ben?[].slice.call(ben.querySelectorAll('[role=tablist] [data-the]')).filter(function(b){return !b.hidden}):[];
  if(chup){nut.forEach(function(b){if(b.dataset.the===chup)b.click()});return}     /* chụp ảnh: chỉ mở đúng một thẻ */
@@ -36,7 +35,7 @@ addEventListener('load',function(){setTimeout(function(){
    var s=san(),c=s.f&&s.f.parentNode;if(s.cua&&!dau){dau=1;try{s.cua.__dau=1}catch(e){}}      /* sân khấu 3D dùng chung: sau mỗi thẻ nó đang nằm ở trang nào, ngữ cảnh gì, có đang tạm dừng không */
    sk.push([b.dataset.the,c?(c.classList.contains('o-san')?'sodo':c.classList.contains('tq-san')?'tq':'?'):'',s.w&&s.w.nguCanh?s.w.ngu:null,s.w&&s.w.nguCanh?s.w.dangNgung:null]);buoc()},400);return}
   var an=function(id){var e=document.getElementById(id);return !e||e.hidden};
-  xong({loi:loi,the:da,tram:tram,song:(document.getElementById('tq-song')||{}).textContent||'',khoa:!an('khoa-man'),cap_nhat:!an('cn-man'),khong_3d:!an('nogl'),hq:document.documentElement.classList.contains('hq'),tc:document.documentElement.classList.contains('tc'),gon:document.documentElement.classList.contains('tc-gon'),nut_gon:!!document.querySelector('#nav-ben #btn-gon')&&!!document.getElementById('tc-che'),may:document.querySelectorAll('#may-dl dt').length,ag:(document.getElementById('tq-ag-dem')||{}).textContent||'',ag_hang:document.querySelectorAll('#tq-ag-ds li').length,dv:document.querySelectorAll('#tq-kpi .kpi-so .dv').length,kpi3:(document.querySelectorAll('#tq-kpi .kpi-phu')[2]||{}).textContent||'',nk_loai:[].map.call(document.querySelectorAll('#tq-log li'),function(e){return e.dataset.l||''}).filter(function(x){return !x}).length,nk_moi:(document.getElementById('tq-log-t')||{}).textContent||'',tieu:(document.getElementById('tieu-de')||{}).textContent||'',san3d_src:(document.getElementById('san-3d')||{}).src||'',kpi:document.querySelectorAll('#tq-kpi .kpi').length,nhan:document.querySelectorAll('#so2d .hq-nhan').length,
+  xong({loi:loi,the:da,song:(document.getElementById('tq-song')||{}).textContent||'',khong_3d:!an('nogl'),hq:document.documentElement.classList.contains('hq'),tc:document.documentElement.classList.contains('tc'),gon:document.documentElement.classList.contains('tc-gon'),nut_gon:!!document.querySelector('#nav-ben #btn-gon')&&!!document.getElementById('tc-che'),may:document.querySelectorAll('#may-dl dt').length,ag:(document.getElementById('tq-ag-dem')||{}).textContent||'',ag_hang:document.querySelectorAll('#tq-ag-ds li').length,dv:document.querySelectorAll('#tq-kpi .kpi-so .dv').length,kpi3:(document.querySelectorAll('#tq-kpi .kpi-phu')[2]||{}).textContent||'',nk_loai:[].map.call(document.querySelectorAll('#tq-log li'),function(e){return e.dataset.l||''}).filter(function(x){return !x}).length,nk_moi:(document.getElementById('tq-log-t')||{}).textContent||'',tieu:(document.getElementById('tieu-de')||{}).textContent||'',san3d_src:(document.getElementById('san-3d')||{}).src||'',kpi:document.querySelectorAll('#tq-kpi .kpi').length,nhan:document.querySelectorAll('#so2d .hq-nhan').length,
    tuy_chon:!!document.querySelector('#tk #btn-nen')&&!!document.querySelector('#tk #mode-link'),nut_chan:!!document.querySelector('.nav-chan #btn-tk'),tt:document.querySelectorAll('#hq-tt li').length,san3d:!!document.getElementById('san-3d'),co3d:!!document.querySelector('.tq-san.co-3d,.o-san.co-3d'),sk:sk,sk_khung:document.querySelectorAll('#san-3d').length,sk_cung:(function(){var s=san();try{return !!(s.cua&&s.cua.__dau===1)}catch(e){return false}})(),sk_doi:typeof Element.prototype.moveBefore==='function',lien:document.querySelectorAll('section.lien').length,xoa:an('xoa')?-1:document.querySelectorAll('#xoa-ds li').length})})()},1500)})})();</script>"""
 
 
@@ -134,7 +133,7 @@ class GiaoDien(unittest.TestCase):
 
     def test_trang_dieu_hanh_truc_tiep(self):
         kq = self.mo(self.dieu_hanh(), 'dieu-hanh')
-        self.assertEqual((kq['tram'], kq['song']), (False, 'Trực tiếp'))
+        self.assertEqual(kq['song'], 'Trực tiếp')
         self.assertGreaterEqual(len(kq['the']), 8)
         # trang máy chủ khoác khung mới (lớp tc, nền than chì) thay cho lớp hq: bốn thẻ số liệu, nhãn sống trên ảnh, nút tuỳ chọn giữ đổi nền và đường sang mô phỏng
         self.assertTrue(kq['tc'] and not kq['hq'] and kq['tuy_chon'] and kq['nut_chan'], kq)
@@ -158,7 +157,7 @@ class GiaoDien(unittest.TestCase):
 
     def test_trang_dieu_hanh_mo_phong(self):
         kq = self.mo(self.dieu_hanh() + '#mo-phong', 'dieu-hanh-mo-phong')
-        self.assertEqual((kq['tram'], kq['song']), (False, 'Mô phỏng'))
+        self.assertEqual(kq['song'], 'Mô phỏng')
         self.assertTrue(kq['tc'] and not kq['hq'], kq)
         self.assertEqual(kq['kpi'], 4)                             # bản mô phỏng cũng bốn thẻ, số của mô phỏng
 
@@ -271,100 +270,3 @@ class GiaoDien(unittest.TestCase):
                 self.assertEqual((ngu, ngung), (the, False), kq['sk'])      # đúng ngữ cảnh của trang, đang vẽ
             else:
                 self.assertTrue(ngung, kq['sk'])                    # trang không có sân khấu: tạm dừng vẽ
-
-    # ---------- Bàn Việc trên máy nhân viên ----------
-    def ban_viec(self, quyen):
-        """Một Bàn Việc chạy ngay trong tiến trình kiểm thử. Thư mục làm việc mang hộp thư mẫu (việc, xin tài liệu, góp ý, tiền ngân hàng),
-        giấy tờ đã nhận, file đã gửi, sổ sách. quyen None: chưa ai đăng nhập; còn lại: đã đăng nhập bằng tài khoản có các quyền đó."""
-        kho = tempfile.mkdtemp(dir=self.tam)
-        nha = os.path.join(kho, 'Nhan-vien', 'NhanvienD')
-        shutil.copytree(MAU, os.path.join(nha, '_hop-thu'), copy_function=shutil.copyfile, ignore=shutil.ignore_patterns('cap-nhat'))
-        hom_nay = time.strftime('%Y-%m-%d')
-        for rel in ('Tai-lieu-nhan/Hop-dong-mua-ban-Nguyen-Van-A.docx', 'Tai-lieu-nhan/Bien-ban-giao-hang-0457.pdf', 'Gui-len/Phieu-can-0457.pdf',
-                    'Ke-toan/%s/So-quy-thang-11.xlsx' % hom_nay, 'Ke-toan/Cong-no-thang-11.xlsx'):
-            viet(os.path.join(nha, *rel.split('/')), 'x' * 3000)
-        ma_xoa = time.strftime('%Y%m%d-%H%M%S') + '-0d0d'        # một file vừa xoá: mục File đã xoá có việc để bày
-        viet(os.path.join(nha, '_hop-thu', 'da-xoa', ma_xoa + '.json'), json.dumps({'v': 1, 'ma': ma_xoa, 'luc': int(time.time()) - 120, 'so': 1,
-             'ds': [{'duong': 'Bao-gia/Bao gia sat vun thang 11.xlsx', 'ten': 'Bao gia sat vun thang 11.xlsx', 'kb': 21}]}, ensure_ascii=False))
-        chung = os.path.join(kho, 'Chung', 'Claude')
-        shutil.copytree(os.path.join(HERE, 'quy-trinh', 'so-quy'), os.path.join(chung, 'ky-nang', 'so-quy'))
-        cu = dict(giao_dien.S)
-        self.addCleanup(lambda: (giao_dien.S.clear(), giao_dien.S.update(cu)))
-        giao_dien.S.update(thu_muc=nha, chung=chung, tac_nhan=[{'ten': 'claude-1', 'vai': '', 'nguon': 'claude'}, {'ten': 'claude-2', 'vai': 'doi-chieu', 'nguon': 'claude'}],
-                           luong=[], ten='NhanvienD', ban_moi=False, bat_dau=time.time())
-        so = {}
-        for i, (ma, thay) in enumerate(AG_MAU):
-            ag_mc.sua(so, ma, thay, 'Binh', time.time() - 3600 + i)
-        ag_mc.sua(so, 'xa-vinh-hau', {'gui': True}, 'Binh', time.time() - 20 * 86400)
-        viet(os.path.join(nha, '_hop-thu', 'an-giang-tt.json'), json.dumps({'v': 1, 'duoc': True, 'sua': True, 'tt': ag_mc.gon(so), 'ls': so['ls'], 'da': [], 'luc': int(time.time()),
-                                                                           'pl': ag_mc.phan_loai(so, time.time()), 'dx': ag_mc.de_xuat(so, time.time())}, ensure_ascii=False))
-        vp = giao_dien.van_phong_trong()
-        vp.pop('_tuoi', None)
-        viet(os.path.join(chung, 'trang-thai.json'), json.dumps(vp, ensure_ascii=False))     # bản trạng thái máy chủ ghi vào thư mục Chung
-        for duong in ('/', '/cu'):                                   # B34: bàn văn phòng chỉ tới trang cũ khi tự bấm (/cu); bàn kế toán vào thẳng ở /
-            self.addCleanup(giao_dien.TEP.__setitem__, duong, giao_dien.TEP[duong])
-            giao_dien.TEP[duong] = (self.trang, 'text/html; charset=utf-8')
-        if quyen is not None:
-            tai_khoan.doi(kho, 'NhanvienD', time.time(), quyen=quyen)              # cùng lần cấp: mật khẩu riêng trong hộp thư mẫu vẫn dùng được
-            ma, loi = khoa.dang_nhap(nha, MK_RIENG)
-            self.assertEqual(loi, '')
-            cu_phien = giao_dien.H._ma_phien
-            giao_dien.H._ma_phien = lambda h: ma                         # trình duyệt không mang được cookie: coi mọi yêu cầu là của phiên này
-            self.addCleanup(setattr, giao_dien.H, '_ma_phien', cu_phien)
-        sv = giao_dien.Sv(('127.0.0.1', 0), giao_dien.H)
-        threading.Thread(target=sv.serve_forever, daemon=True).start()
-        self.addCleanup(lambda: (sv.shutdown(), sv.server_close()))
-        return 'http://127.0.0.1:%d/' % sv.server_address[1]
-
-    def test_ban_viec_chua_dang_nhap(self):
-        kq = self.mo(self.ban_viec(None), 'ban-viec-khoa')         # tài khoản trong hộp thư mẫu là bàn kế toán: màn khoá trang cũ (B34 ngoại lệ)
-        self.assertEqual((kq['tram'], kq['khoa'], kq['cap_nhat']), (True, True, False))
-
-    def test_ban_viec_tai_khoan_van_phong(self):
-        kq = self.mo(self.ban_viec([]) + 'cu', 'ban-viec-van-phong')   # B34: trang đầu của bàn văn phòng là trang mới; trang cũ là nút người dùng tự bấm
-        the = [t[0] for t in kq['the']]
-        self.assertEqual((kq['tram'], kq['khoa']), (True, False))
-        self.assertFalse(kq['hq'])                                 # áo trụ sở chỉ dành cho trang máy chủ, Bàn Việc cũ giữ bố cục của nó
-        self.assertTrue(kq['tuy_chon'])                            # nút đổi nền nằm trong nút tuỳ chọn ở đầu trang
-        self.assertTrue({'giay', 'tv', 'may', 'sodo'} <= set(the) and 'kq' not in the, the)        # bàn văn phòng không có đường tới việc của bàn kế toán
-        self.assertGreaterEqual(kq['xoa'], 1)                                                     # mục File đã xoá bày file vừa xoá, có nút Lấy lại
-
-    def test_ban_viec_ban_60_trang_moi_cho_ban_duoc_bat(self):
-        """Bàn được máy chủ bật giao diện mới: trang riêng ban-viec.html, dựng từ sổ hồ sơ và phần drive trong ban-nay.json. Máy không có 3D vẫn dùng được."""
-        import ho_so
-        url = self.ban_viec([])
-        nha, now = giao_dien.S['thu_muc'], int(time.time())
-        drive = {'tep': [{'ma': 'A' * 14, 'ten': 'HD_KhachA_PL01_2026-11-16.docx', 'ngan': 'cho', 'duong': '2_ChoDuyet/HD_KhachA_PL01_2026-11-16.docx', 'tu': now - 4 * 86400}],
-                 'nhac': [{'ma': 'A' * 14, 'loai': 'cho', 'cau': 'HD_KhachA_PL01_2026-11-16.docx chờ duyệt đã 4 ngày.'}],
-                 'ke': [{'ma': 'E' * 14, 'ten': 'HD_KhachA_2026-11-06.docx', 'nhom': 'HopDong', 'tu': now - 14 * 86400}]}
-        viet(os.path.join(nha, '_hop-thu', 'ban-nay.json'), json.dumps({'v': 1, 'ten': 'NhanvienD', 'luc': now, 'drive': drive, 'giao_dien': 'moi'}))
-        ma = ho_so.mo(nha, 'Hợp đồng khách A', 'duyet', now - 86400)
-        for m in ('A', 'E'):
-            ho_so.gan(nha, ma, m * 14, drive, now - 3600)
-        with open(os.path.join(HERE, 'ban-viec.html'), encoding='utf-8') as f:
-            goc = f.read()
-        trang = os.path.join(self.tam, 'ban-viec-thu.html')
-        with open(trang, 'w', encoding='utf-8', newline='\n') as f:
-            f.write(goc.replace('<head>', '<head>' + CHEN, 1))
-        cu = giao_dien.TEP['/moi']
-        giao_dien.TEP['/moi'] = (trang, 'text/html; charset=utf-8')
-        self.addCleanup(giao_dien.TEP.__setitem__, '/moi', cu)
-        ra, loi_tr = self.chay(url, ['--disable-3d-apis', '--window-size=1366,768', '--dump-dom'], 9000)
-        if b'<html' not in ra[:2000].lower():
-            self.skipTest('trình duyệt không in được trang: ' + loi_tr.strip()[-300:])
-        dom = ra.decode('utf-8', 'replace')
-        m = re.search(r'<pre id="__ket-qua">(.*?)</pre>', dom, re.S)
-        self.assertTrue(m, 'trang mới không chạy tới cuối đoạn kiểm tra')
-        loi = [x for x in json.loads(_html.unescape(m.group(1)))['loi'] if not (x.startswith('TAI: ') and not x[5:].startswith(url.rstrip('/'))) and 'Error creating WebGL context' not in x]
-        self.assertEqual(loi, [])
-        self.assertNotRegex(dom, r'<a href="/cu">Tìm tài liệu')                                 # tìm trong kho công ty nằm ngay trên trang mới, không sang giao diện cũ
-        self.assertNotIn('href="/cu"', re.search(r'<div id="them".*?</div>', dom, re.S).group(0))   # mục Thêm không còn đường nào về giao diện cũ
-        for can in ('<button data-man="gui">Gửi file lên máy chủ</button>', '<button data-man="xoa">File đã xoá</button>', '<button data-man="may">Máy này</button>', 'id="m-kho"', '<button data-man="kho">Tìm tài liệu trong kho công ty</button>', 'id="m-ho"', 'class="holo"', 'Hợp đồng khách A', 'HD_KhachA_PL01_2026-11-16.docx', 'Bản duyệt gần nhất', '1 việc cần xử lý', 'Trợ lý'):
-            self.assertIn(can, dom)
-        self.assertNotIn('hiệu lực)', dom)                                                        # thẻ bản đã duyệt chỉ ghi ngày
-
-    def test_ban_viec_tai_khoan_ke_toan(self):
-        kq = self.mo(self.ban_viec(['ke-toan']), 'ban-viec-ke-toan')
-        the = [t[0] for t in kq['the']]
-        self.assertEqual((kq['tram'], kq['khoa']), (True, False))
-        self.assertTrue({'giay', 'kq', 'may', 'sodo'} <= set(the) and 'tv' not in the, the)      # thẻ Giấy tờ của bàn kế toán là Sổ sách

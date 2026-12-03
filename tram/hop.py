@@ -1,15 +1,13 @@
 # -*- coding: utf-8 -*-
 """Hộp tự vẽ của Bàn Việc (B24 M27 đến M30, contracts/hop-tu-ve.md): hộp báo, hộp hỏi Có/Không, cửa sổ chọn thư mục, cửa sổ nối máy và cửa sổ
-chờ, vẽ bằng tkinter theo màu DNA chung (van-phong/src/css/dna.css), thay messagebox, askyesno và MessageBoxW. Chỉ gọi khi kieu_moi.BAT bật;
-cờ tắt thì khoi_dong, khay, mot_tien_trinh đi đúng đường cũ.
+chờ, vẽ bằng tkinter theo màu DNA chung (van-phong/src/css/dna.css), thay messagebox, askyesno và MessageBoxW cho
+khoi_dong, khay, mot_tien_trinh.
 
 Mọi cửa sổ đi qua MỘT hàm _ve(loai, o); bài kiểm thay nó (và _mb, _log) trong tiến trình, chỉ tests/ được gán (bài quét chứng minh).
 Tk không mở được: ghi tram.log trước (không phải Windows thì in ra), rồi bao dùng hộp Windows MỘT nút cùng lời, hoi trả Không, chon và noi_may
 trả None. Không cổng nghe, không trình duyệt, không đường dẫn hay tham số tự do từ người dùng.
 """
 import os
-
-import kieu_moi
 
 # màu lấy đúng token của dna.css (bài test_b24_hop so từng mã); viền dùng --dna-tat vì Tk không có màu trong suốt
 MAU = {'nen': '#0b0b0e', 'the': '#15151b', 'the2': '#1b1b23', 'chu': '#f3f2ef', 'chu2': '#b4b3b8', 'mo': '#7c7b84', 'tat': '#4a4a55',
@@ -18,8 +16,8 @@ _HONG = [False]      # lần gọi gần nhất hỏng vì Tk (chỗ gọi phân
 
 
 def tieu_de():
-    """Tiêu đề mọi cửa sổ của hộp: không bắt đầu bằng "Bàn Việc" (H-032). Chỉ gọi khi cờ bật."""
-    return kieu_moi.chu('Bàn Việc', 'Thông báo của Bàn Việc')
+    """Tiêu đề mọi cửa sổ của hộp: không bắt đầu bằng "Bàn Việc" (H-032)."""
+    return 'Thông báo của Bàn Việc'
 
 
 def _log(chu):
@@ -56,14 +54,14 @@ def vua_hong():
 
 
 def bao(chu, nut=''):
-    _goi('bao', {'tieu_de': tieu_de(), 'chu': chu, 'nut': [nut or kieu_moi.chu('OK', 'Đã hiểu')], 'mac_dinh': 0, 'esc': 0})
+    _goi('bao', {'tieu_de': tieu_de(), 'chu': chu, 'nut': [nut or 'Đã hiểu'], 'mac_dinh': 0, 'esc': 0})
     if _HONG[0]:
         _mb(chu)
 
 
 def hoi(chu, co='', khong='', mac_dinh='khong', dam=''):
     """True khi bấm Có; False khi bấm Không, Esc, đóng hộp, hay Tk hỏng (không hỏi bằng hộp Windows)."""
-    nut = [co or kieu_moi.chu('Yes', 'Có'), khong or kieu_moi.chu('No', 'Không')]
+    nut = [co or 'Có', khong or 'Không']
     return _goi('hoi', {'tieu_de': tieu_de(), 'dam': dam, 'chu': chu, 'nut': nut, 'mac_dinh': 0 if mac_dinh == 'co' else 1, 'esc': 1}) == 0
 
 
@@ -71,7 +69,7 @@ def chon(tieu_de_, ds, dang_dung=''):
     """Chỉ số dòng chọn trong ds, hay None (đóng cửa sổ, hay Tk hỏng: xem vua_hong). Dòng dang_dung mang nhãn "đang dùng"."""
     ds = list(ds)
     kq = _goi('chon', {'tieu_de': tieu_de(), 'chu': tieu_de_, 'ds': ds, 'dang_dung': ds.index(dang_dung) if dang_dung in ds else None,
-                       'nhan_dang_dung': kieu_moi.chu('', 'đang dùng'), 'nut': [kieu_moi.chu('OK', 'Chọn')], 'mac_dinh': 0})
+                       'nhan_dang_dung': 'đang dùng', 'nut': ['Chọn'], 'mac_dinh': 0})
     return kq if type(kq) is int and 0 <= kq < len(ds) else None
 
 
@@ -79,7 +77,7 @@ def noi_may(ma, xong, ten_cong_ty='', loi=None, gmail=None, dam='', ghi_duoi='',
     """Cửa sổ nối máy M30. xong(): máy chủ đã duyệt chưa (hỏi ba giây một lần). loi: chữ (hay hàm trả chữ) dưới dòng đậm. gmail: {nhan, nut, gui}
     với gui(chữ gõ) trả lời báo. True khi đã duyệt; False khi bấm nút đóng hay đóng cửa sổ; None khi Tk hỏng."""
     kq = _goi('noi_may', {'tieu_de': tieu_de(), 'dong_dau': ten_cong_ty or '', 'dam': dam, 'chu': loi or '', 'ma': ma,
-                          'chep': (kieu_moi.chu('', 'Chép mã máy'), kieu_moi.chu('', 'Đã chép mã máy')), 'gmail': gmail, 'nut': [nut],
+                          'chep': ('Chép mã máy', 'Đã chép mã máy'), 'gmail': gmail, 'nut': [nut],
                           'mac_dinh': None, 'esc': 0, 'ghi_duoi': ghi_duoi, 'xong': xong, 'nhip': 3000})
     return None if _HONG[0] else kq is True
 

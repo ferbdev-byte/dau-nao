@@ -1,0 +1,532 @@
+# goc 2169f3f4caa33112297e5971ba597ea7746db90e
+html	
+head	
+meta	
+meta	
+style	
+body	
+title	
+link	
+meta	
+link	
+script	
+style	
+div	
+aside	nav-ben
+div	
+i	
+div	
+h1	org
+p	desk-ten
+button	btn-gon
+svg	
+rect	
+path	
+span	
+div	
+div	
+span	mode-tag
+dl	may-dl
+button	btn-tk
+svg	
+path	
+div	tc-che
+div	
+header	
+div	
+h2	tieu-de
+p	tieu-phu
+button	pal-open
+svg	
+circle	
+path	
+span	
+kbd	
+div	
+button	attn
+p	
+span	date
+b	clock
+details	tk
+summary	
+i	
+svg	
+circle	
+path	
+svg	
+path	
+div	
+button	btn-nen
+a	mode-link
+a	dn-link
+main	
+div	desk
+div	
+button	the-tq
+svg	
+path	
+span	
+span	
+button	the-viec
+svg	
+rect	
+path	
+span	
+button	the-ops
+svg	
+path	
+path	
+span	
+b	the-n
+button	the-khotl
+svg	
+path	
+span	
+button	the-aitl
+svg	
+path	
+path	
+path	
+circle	
+path	
+span	
+button	the-bcdh
+svg	
+path	
+path	
+path	
+path	
+path	
+span	
+button	the-ag
+svg	
+path	
+circle	
+span	
+span	
+button	the-pb
+svg	
+path	
+path	
+span	
+button	the-nv
+svg	
+circle	
+path	
+circle	
+path	
+span	
+button	the-sodo
+svg	
+path	
+path	
+span	
+span	
+button	the-ql
+svg	
+path	
+path	
+span	
+button	the-lich
+svg	
+rect	
+path	
+span	
+button	the-nk
+svg	
+circle	
+path	
+span	
+i	
+section	tq
+div	
+div	
+div	
+b	hq-ten
+span	hq-phu
+div	
+section	tq-ag
+header	
+h3	tq-ag-t
+span	tq-ag-dem
+ul	tq-ag-ds
+p	tq-ag-nghi
+section	
+header	
+h3	tq-log-t
+span	tq-song
+button	
+ol	tq-log
+footer	
+button	
+section	
+header	
+h3	hq-tt-t
+div	hq-tt
+div	tq-kpi
+section	
+header	
+h3	tq-viec-t
+small	tq-viec-dem
+button	
+div	tq-bc
+i	
+section	
+header	
+span	tqb-n-cho
+h4	
+ul	tqb-cho
+section	
+header	
+span	tqb-n-lam
+h4	
+ul	tqb-lam
+section	
+header	
+span	tqb-n-xong
+h4	
+ul	tqb-xong
+div	
+section	
+header	
+h3	tq-ops-t
+button	
+ul	tq-ops
+section	
+header	
+h3	tq-pb-t
+button	
+ul	tq-pb
+section	
+header	
+h3	tq-nv-t
+button	
+ul	tq-nv
+details	
+summary	
+p	sub
+p	note
+section	viec
+form	lenh
+h2	
+label	
+textarea	lenh-in
+p	lenh-err
+div	
+div	lenh-kieu
+label	
+input	
+label	
+input	
+label	
+input	ask-btn
+label	
+input	
+i	
+p	lenh-giai
+div	
+div	lenh-chon
+label	
+select	quick-who
+label	
+select	quick-vai
+button	kh-btn
+span	lenh-nut
+kbd	
+div	dap
+h3	
+div	msgs
+p	ask-note
+div	board
+section	lon
+header	
+span	
+svg	
+path	
+h3	
+b	kh-n
+ul	kh-ds
+section	
+header	
+span	n-cho
+h3	
+small	tasks-count
+ul	t-cho
+section	
+header	
+span	n-lam
+h3	
+ul	t-lam
+section	
+header	
+span	n-xong
+h3	
+ul	t-xong
+button	xong-them
+section	ops
+h2	
+span	
+small	watch-count
+ul	watch
+section	ql
+h2	
+span	
+small	
+p	ql-noi
+ul	ql-ds
+details	tk-hop
+summary	
+small	tk-dem
+p	
+ul	tk-ds
+details	kn-hop
+summary	
+small	kn-dem
+p	
+ul	kn-ds
+section	lich
+h2	
+span	
+small	lich-ai
+ul	lich-ds
+details	
+summary	
+form	lich-f
+label	
+input	
+label	
+textarea	
+label	
+select	lich-nguoi
+label	
+select	lich-vai
+label	
+select	lich-nhip
+option	
+option	
+option	
+option	
+option	
+label	lich-muc-l
+select	
+option	
+option	
+option	
+option	
+option	
+option	
+option	
+label	lich-thu-l
+select	
+option	
+option	
+option	
+option	
+option	
+option	
+option	
+label	lich-ngay-l
+input	
+label	lich-gio-l
+input	
+button	
+details	
+summary	
+p	
+p	doi-may
+div	
+button	doi-may-nut
+div	
+button	
+button	
+button	
+section	khotl
+h2	tl-dem
+p	tl-chot
+form	tl-f
+label	
+input	tl-q
+button	
+div	tl-muc
+ul	tl-ds
+details	sl
+summary	
+p	
+form	sl-f
+label	
+select	sl-ban
+label	
+input	sl-ngay
+label	
+input	sl-ten
+ul	sl-ds
+section	aitl
+p	ai-tt
+form	ai-f
+label	
+textarea	ai-q
+div	
+button	ai-hoi
+span	
+button	
+button	
+button	
+button	
+section	ai-kq
+div	
+section	
+header	
+h3	ai-ds-t
+small	ai-dem
+label	
+input	ai-loc
+label	
+input	ai-mat
+ul	ai-ds
+button	ai-ss
+section	ai-ls
+header	
+h3	ai-ls-t
+p	ai-ls-p
+ol	ai-ls-ds
+button	ai-dc
+div	ai-dc-kq
+section	bcdh
+header	
+div	
+h2	
+p	dh-tt
+div	
+button	dh-moi
+button	dh-ai
+div	dh-moc
+section	dh-nx
+section	dh-qd
+section	
+header	
+h3	dh-tq-t
+div	dh-tq
+section	
+header	
+h3	dh-vd-t
+small	dh-vd-dem
+span	
+button	
+button	
+button	
+button	
+ol	dh-vd
+section	
+header	
+h3	dh-bd-t
+div	dh-bd
+section	
+header	
+h3	dh-ct-t
+div	dh-ct
+section	
+header	
+h3	dh-qd-t
+small	dh-qd-dem
+p	
+ol	dh-qd-ds
+section	ag
+section	nk
+ol	log
+section	pb
+div	
+div	pb-ds
+div	
+section	nv
+div	
+div	nv-ds
+div	
+section	sodo
+div	
+div	
+div	view
+canvas	c
+dl	rail
+div	hint
+div	
+button	btn-full
+svg	
+path	
+span	
+button	btn-tour
+svg	
+path	
+circle	
+path	
+span	
+button	btn-spin
+svg	
+path	
+path	
+span	
+hr	
+button	btn-in
+svg	
+path	
+span	
+button	btn-out
+svg	
+path	
+span	
+nav	zones
+button	btn-home
+i	
+svg	
+path	
+path	
+div	
+div	r-dh
+button	
+div	
+div	r-kho
+button	
+div	
+div	r-lv
+button	
+span	rooms-count
+div	
+div	r-ai
+button	
+span	models-count
+div	nogl
+p	
+span	nogl-chu
+button	nogl-lai
+div	so2d
+div	console
+div	speed
+span	
+button	
+button	
+button	
+button	
+div	timebox
+label	
+input	time
+output	time-out
+div	powers
+span	
+button	pw-room
+button	pw-burst
+button	pw-net
+div	
+aside	card
+dialog	pal
+input	pal-in
+ul	pal-ls
+p	
+span	
+span	
+div	toast
+input	sk-dir
+input	sk-files
+script	
+script	
+script	
+script	
+script	

@@ -365,9 +365,9 @@ class HopGui:
         r = str(rel or '').replace('\\', '/').strip('/')
         p = os.path.normpath(os.path.join(self.dich, *r.split('/'))) if r else ''
         if not r or '..' in r.split('/') or not os.path.normcase(p).startswith(os.path.join(os.path.normcase(os.path.normpath(self.dich)), '')):
-            raise ValueError('Chỉ rút lại được file đã gửi trong Gui-len.')
+            raise ValueError('Chỉ rút lại được file đã gửi trong Gửi lên máy chủ.')
         if not os.path.isfile(p):
-            raise ValueError('Không thấy file này trong Gui-len nữa.')
+            raise ValueError('Không thấy file này trong Gửi lên máy chủ nữa.')
         sha, size = sha256_tep(p), os.path.getsize(p)
         with self.khoa:
             gd = self._gd_cua(r)
@@ -423,7 +423,7 @@ class HopGui:
                     elif x['tt'] == 'cho' and not os.path.isfile(src):
                         x.setdefault('mat_tu', now)
                         if now - x['mat_tu'] > CHO_TRA_LOI:
-                            x.update(tt='loi', het_gio=True, loi='File không còn trong Gui-len trên máy này mà máy chủ chưa nhận bản nào. Báo người điều hành kiểm lại.')
+                            x.update(tt='loi', het_gio=True, loi='File không còn trong Gửi lên máy chủ trên máy này mà máy chủ chưa nhận bản nào. Báo người điều hành kiểm lại.')
                             doi = True
                     continue
                 try:

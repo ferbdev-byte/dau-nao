@@ -16,7 +16,7 @@ CHO_LAU = 30 * 60              # file của máy này chưa lên máy chủ quá
 
 LOI = {   # mã -> (lời cho người dùng, việc cần làm)
     'mat-may-chu': ('Bàn Việc chưa thấy máy chủ.', 'Kiểm mạng của máy. File trong Gửi lên máy chủ vẫn nằm chờ, không mất; có mạng lại là gửi. Lâu không được thì báo người điều hành.'),
-    'dong-bo-tat': ('Bộ đồng bộ (Syncthing) trên máy này không chạy, nên file không lên được máy chủ.', 'Khởi động lại máy. Vẫn vậy thì báo người điều hành.'),
+    'dong-bo-tat': ('Bộ đồng bộ trên máy này không chạy, nên file không lên được máy chủ.', 'Khởi động lại máy. Vẫn vậy thì báo người điều hành.'),
     'o-day': ('Ổ đĩa của máy sắp đầy.', 'Dọn bớt file không cần (thùng rác, Tải về). Ổ đầy thì file mới không lưu và không gửi được.'),
     'gui-ket': ('Có file trong Gửi lên máy chủ chưa gửi được.', 'Thường do file đang mở (Excel, Word). Đóng file rồi bấm Gửi ngay.'),
     'dong-bo-loi': ('Có file trong thư mục làm việc không đồng bộ được.', 'Thường do tên file có ký tự lạ hay đường dẫn quá dài. Đổi tên file ngắn lại, bỏ ký tự lạ.'),
@@ -35,7 +35,7 @@ LOI = {   # mã -> (lời cho người dùng, việc cần làm)
                             'Bấm Mở trang thư mục bàn và thêm lối tắt; kiểm Google Drive trên máy đang dùng Gmail công ty cấp.'),
     'drive-loi-tat-lap': ('Thư mục bàn có một lối tắt đặt nhầm bên trong, làm thư mục lặp vòng.',
                           'Đừng xoá trên máy; báo người điều hành gỡ. Nếu là tệp hay thư mục bạn tự chép vào thì đổi tên nó.'),
-    # B24 (research R-13): phần riêng của bàn (_hop-thu/ban-nay.json) có mà không đọc được; chỉ phát khi kieu_moi.BAT
+    # B24 (research R-13): phần riêng của bàn (_hop-thu/ban-nay.json) có mà không đọc được
     'ban-nay-hong': ('Bàn Việc chưa đọc được phần riêng của bàn từ máy chủ.', 'Nhắn người điều hành: phần riêng của bàn bị hỏng.'),
 }
 CHI_MAY = {'bo-thang', 'ban-nay-hong'}         # chỉ nhắc trên máy này, không kể về máy chủ
@@ -81,8 +81,7 @@ def _di(thu_muc, now, toi_da=20000):
 
 def ban_nay_hong(thu_muc):
     """Máy chủ đã ghi phần riêng của bàn mà doc_ban_nay() không đọc được (quá lớn, JSON hỏng, thiếu tên). Bàn mới chưa có tệp thì không phải hỏng."""
-    import kieu_moi
-    if not kieu_moi.BAT or not os.path.isfile(os.path.join(thu_muc, '_hop-thu', 'ban-nay.json')):
+    if not os.path.isfile(os.path.join(thu_muc, '_hop-thu', 'ban-nay.json')):
         return False
     import giao_dien                # nạp muộn: giao_dien nạp suc_khoe
     return giao_dien.doc_ban_nay(thu_muc) is None

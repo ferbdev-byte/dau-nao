@@ -10,7 +10,6 @@ import sys
 import threading
 
 import ghi_an_toan as gat
-import kieu_moi
 
 CHO_GIAY = 120          # bên đến sau chờ bên giữ nhả khoá hay mở cửa sổ tối đa chừng này
 _GIU = {}               # tệp khoá -> tệp đang mở của chính tiến trình này
@@ -145,38 +144,10 @@ class CuaSoCho:
         self._xong.wait(3)
 
     def _chay(self):
-        if kieu_moi.BAT:     # B24 M27: cửa sổ chờ tự vẽ (tram/hop.py), tự đóng khi dong() được gọi
-            try:
-                import hop
-                hop.cho(lambda: self.chu, lambda: self._dong)
-            finally:
-                self._xong.set()
-            return
+        # B24 M27: cửa sổ chờ tự vẽ (tram/hop.py), tự đóng khi dong() được gọi
         try:
-            import tkinter
-            r = tkinter.Tk()
-        except Exception:
-            self._xong.set()
-            return
-        try:
-            r.title('Bàn Việc')
-            r.geometry('440x110')
-            r.resizable(False, False)
-            r.attributes('-topmost', True)
-            nhan = tkinter.Label(r, text=self.chu, justify='left', anchor='w', wraplength=400, font=('Segoe UI', 11))
-            nhan.pack(fill='both', expand=True, padx=18, pady=14)
-
-            def nhip():
-                if self._dong:
-                    r.destroy()
-                    return
-                if nhan.cget('text') != self.chu:
-                    nhan.config(text=self.chu)
-                r.after(200, nhip)
-            r.after(200, nhip)
-            r.mainloop()
-        except Exception:
-            pass
+            import hop
+            hop.cho(lambda: self.chu, lambda: self._dong)
         finally:
             self._xong.set()
 

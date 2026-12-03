@@ -17,7 +17,6 @@
    Sơ đồ công ty ở đáy và nút máy quay thôi hiện: các khối đã thay chúng */
 .view.khong-3d canvas#c,.view.khong-3d .cong,.view.khong-3d .hint,.view.khong-3d .dock,.view.khong-3d>.card{display:none}
 .phang{position:absolute;inset:0;z-index:1;box-sizing:border-box;overflow-y:auto;scrollbar-width:thin;padding:76px 16px 16px;display:flex;flex-direction:column;gap:12px}
-[data-tram] .phang{padding-top:16px}
 .phang-bao{margin:0 2px;display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;font-size:13px;line-height:1.5;color:var(--muted)}
 .phang-bao .btn{height:28px;font-size:12.5px}
 .phang-mat{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;align-content:start}
@@ -78,7 +77,6 @@
 .mach .sp{display:flex;align-items:flex-end;gap:2.5px;height:28px;margin-top:7px}
 .mach .sp i{width:6px;min-height:3px;border-radius:2px;background:var(--hl)}
 .mach .sp .co{background:var(--accent)}.mach .sp .nay{background:var(--lua)}
-[data-tram] .mach{display:none}
 @container (max-width:640px){.mach dt{display:none}.mach>div{padding:8px 11px 8px 9px}.hinh{grid-row:1}}
 
 /* nút máy quay: một cột nhỏ bên mép phải */
@@ -105,16 +103,15 @@
 .card .thu:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 .card .thu svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:transform .4s var(--ease)}
 .card.mo .thu svg{transform:rotate(180deg)}
-[data-tram] .view>.card{top:16px;max-height:calc(100% - 140px)}
 /* màn hẹp: khung 3D thấp lại, số đo lên trên, thẻ và sơ đồ xuống dưới */
 @media (max-width:640px){
   .view{height:auto;overflow:visible;border:0;border-radius:0;background:none;display:flex;flex-direction:column;gap:10px}
   .view canvas#c{height:clamp(320px,52vh,520px);border:1px solid var(--hl);border-radius:18px;background:var(--bg);box-sizing:border-box}
   .mach{position:static;order:-1;max-width:none;display:grid;grid-template-columns:1fr 1fr}
   .mach>div:nth-child(3)::before{display:none}.mach .s{display:none}
-  .view>.card,[data-tram] .view>.card{position:static;width:auto;max-height:none;--bu:0}
+  .view>.card{position:static;width:auto;max-height:none;--bu:0}
   .cong,.hint{display:none}
-  .phang,[data-tram] .phang{position:static;padding:0;overflow:visible}
+  .phang{position:static;padding:0;overflow:visible}
   .view.khong-3d,#sodo .view.khong-3d{height:auto}   /* sơ đồ phẳng dài hơn khung 3D: khung cao theo nó, không đè lên thẻ ở dưới */
 }
 

@@ -1036,8 +1036,7 @@ class B24ManBanRieng(unittest.TestCase):
             self.assertIn(f, ten)
 
     def test_ten_vai_p18(self):
-        """P18: tên vai lấy tiêu đề đầu của VAI.md khi tiêu đề có dấu; không thì để trống (trang ghi mã vai như hôm nay). Chỉ khi cờ giao diện mới bật."""
-        import kieu_moi
+        """P18: tên vai lấy tiêu đề đầu của VAI.md khi tiêu đề có dấu; không thì để trống (trang ghi mã vai như hôm nay)."""
         import giao_dien as gd
         with tempfile.TemporaryDirectory() as d:
             for ma, chu_vai in (('ke-toan', '# Kế toán\n\nLàm sổ.'), ('kho', '# kho\n'), ('rong', ''), ('dai', '# ' + 'Ế' * 200)):
@@ -1051,4 +1050,3 @@ class B24ManBanRieng(unittest.TestCase):
             for sai in ('../x', 'khong-co', ''):
                 self.assertEqual(gd.ten_vai(d, sai), '')
             self.assertEqual(gd.ten_vai('', 'ke-toan'), '')
-        self.assertFalse(kieu_moi.BAT, 'cờ giao diện mới tắt mặc định')

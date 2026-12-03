@@ -118,10 +118,10 @@ def chup(t, ten):
 class B24BanDoTinh(unittest.TestCase):
 
     def test_dna_ghep_truoc_kieu_ban_viec(self):
-        with open(os.path.join(HERE, 'ban-viec-b24.html'), encoding='utf-8') as f:
+        with open(os.path.join(HERE, 'ban-viec.html'), encoding='utf-8') as f:
             html = f.read()
         i, j = html.find('--dna-nen:'), html.find('.khung{')
-        self.assertTrue(i > 0 and j > i, 'ban-viec-b24.html phải có dna.css trước kieu.css')
+        self.assertTrue(i > 0 and j > i, 'ban-viec.html phải có dna.css trước kieu.css')
         k = html.find('[data-o="ban-do"]', html.find('<style>'))
         self.assertTrue(j < k < html.find('</style>'), 'kiểu của màn (man/ban-do.css) ghép sau kieu.css')
         self.assertIn('data-o="ban-do"', html)
@@ -132,7 +132,6 @@ class B24BanDo(unittest.TestCase):
 
     def mo(self, che_do, dang_nhap=True, dong_ho=False):
         self.assertTrue(K.trinh_duyet(), 'CI thiếu Chrome hay Edge: bài trình duyệt B24 HỎNG, chỉ bỏ qua khi KIEM_GIAO_DIEN=0')
-        K.bat_co(self)
         url = K.ban_viec_thu(self, bo='du-man', dang_nhap=dang_nhap)
         if che_do == 'giam' and not dong_ho:
             td = trinh_duyet_giam(self)
@@ -330,7 +329,6 @@ class B24BanDoManChinh(unittest.TestCase):
 
     def mo(self, che_do, hash='', sua=None):
         self.assertTrue(K.trinh_duyet(), 'CI thiếu Chrome hay Edge: bài trình duyệt B24 HỎNG, chỉ bỏ qua khi KIEM_GIAO_DIEN=0')
-        K.bat_co(self)
         url = K.ban_viec_thu(self, bo='du-man')
         if che_do == 'giam':
             td = trinh_duyet_giam(self)

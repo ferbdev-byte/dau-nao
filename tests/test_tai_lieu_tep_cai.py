@@ -229,12 +229,13 @@ class TaiLieuTepCai(unittest.TestCase):
         def khong(x, chu, ten):                                                # báo ngắn, không in cả tệp
             self.assertFalse(x in chu, '%s còn chữ cũ: %r' % (ten, x))
 
-        with self.subTest('1 ô tìm tài liệu: không có ô tên Lấy tài liệu; nêu chỗ ở cả hai trang'):
+        with self.subTest('1 ô tìm tài liệu: không có ô tên Lấy tài liệu; nêu đúng màn của giao diện mới'):
             for cu in ('ô **Lấy tài liệu**', 'ô Lấy tài liệu'):                 # chỉ cấm tên ô cũ; "Lấy tài liệu" làm tiêu đề vẫn được (review-v1 N5)
                 khong(cu, h, 'HN')
             drive = self.muc(HANG_NGAY, '## Tài liệu đang nằm trên Google Drive')
-            self.assertIn('Cần lấy giấy gì?', drive)                           # trang cũ (van-phong/src/than.html:351)
-            self.assertIn('Tìm tài liệu trong kho công ty', drive)             # trang mới (van-phong/src/ban-moi/than.html:20)
+            self.assertIn('Tìm trong kho công ty', drive)                      # màn kho (van-phong/src/ban-viec/man/kho.js)
+            for cu in ('Cần lấy giấy gì?', 'trang Giấy tờ', '**Thêm**'):        # B24-7 gỡ trang cũ: không còn chỉ tới ô, trang, nút cũ
+                khong(cu, h, 'HN')
         with self.subTest('2 bản sửa tên có (ban 2)'):
             for tep, chu in ((NHAN_VIEN, n), (HANG_NGAY, h)):                  # tram/tram.py:803 '%s (ban %d)'
                 self.assertTrue('"(ban 2)"' in chu, '%s thiếu chữ "(ban 2)"' % '/'.join(tep))
@@ -255,11 +256,17 @@ class TaiLieuTepCai(unittest.TestCase):
             khong('Muốn chọn lại thư mục thì', n, 'NV')
         with self.subTest('8 trang của bàn kế toán: kể tên, không đếm'):
             khong('có ba trang', h, 'HN')
-            for d in self.dong(HANG_NGAY, 'Kế toán', 'thanh bên trái'):
-                self.assertIn('**Sơ đồ văn phòng**', d)
+            for d in self.dong(HANG_NGAY, 'Kế toán', 'bấm tên bạn'):           # trình đơn tên người (van-phong/src/ban-viec/than.html)
+                for x in ('**Sổ sách**', '**Việc của bàn**', '**Sơ đồ văn phòng**'):
+                    self.assertIn(x, d)
+            khong('thanh bên trái', h, 'HN')
         with self.subTest('9 chỗ File đã xoá ở trang mới'):
-            for d in self.dong(NHAN_VIEN, 'mục File đã xoá', 'Để lâu hơn'):
-                self.assertIn('chọn **File đã xoá**', d)                       # van-phong/src/ban-moi/than.html:22
+            for d in self.dong(NHAN_VIEN, 'mục File đã xoá', 'để lâu hơn'):
+                self.assertIn('chọn **File đã xoá**', d)                       # trình đơn tên người (van-phong/src/ban-viec/than.html)
+        with self.subTest('10 B24-7: không còn chỉ tới giao diện cũ'):
+            for tep, chu in ((NHAN_VIEN, n), (HANG_NGAY, h), (GUI_KEM, g)):
+                for cu in ('trang Giấy tờ', 'nam châm', 'thẻ Máy này', 'thanh bên', 'đáy màn hình', 'Kệ giấy tờ'):
+                    khong(cu, chu, '/'.join(tep))
 
     def test_cong_cu_va_phuc_hoi(self):
         self.assertIn('app/' + TEP_CAI, doc(*README))

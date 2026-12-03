@@ -150,9 +150,8 @@ def ld(buoc, dong, **k):
 
 
 def cau(k):
-    """Lời bước của tram/lo_drive.py lúc cờ giao diện mới đang bật (bài chạy với cờ bật)."""
-    f = getattr(lo_drive, '_cau', None)
-    return f(k) if f else lo_drive.CAU[k]
+    """Lời bước của tram/lo_drive.py."""
+    return lo_drive.CAU[k]
 
 
 def chu_cb(t):
@@ -627,15 +626,13 @@ class B24ManVaoMay(unittest.TestCase):
         self.assertTrue(K.ca_cua('H-053') and K.ca_cua('H-064'), 'H-053 chỉ có chủ ở đây (analyze-2 A2); H-064 có ca điểm tốt ở M05 (analyze-2 E22)')
 
     def test_loi_buoc_lo_drive_dung_nam_nhan(self):
-        """T031: lời bước thêm lối tắt khi cờ bật có đúng năm nhãn P11."""
-        K.bat_co(self)
+        """T031: lời bước thêm lối tắt có đúng năm nhãn P11."""
         x = cau('cho-loi-tat')
         self.assertEqual(sorted(set(re.findall(r'\(([A-Z][A-Za-z ]+)\)', x))), sorted(TIENG_ANH), x)
 
     @unittest.skipIf(os.environ.get('KIEM_GIAO_DIEN') == '0', 'KIEM_GIAO_DIEN=0')
     def test_trang_that_chua_dang_nhap(self):
         self.assertTrue(K.trinh_duyet(), 'CI thiếu Chrome hay Edge: bài trình duyệt B24 HỎNG, chỉ bỏ qua khi KIEM_GIAO_DIEN=0 (analyze-2 C11)')
-        K.bat_co(self)
         url = K.ban_viec_thu(self, bo='du-man', dang_nhap=False, trang=False)
         td = K.TrinhDuyet('thuong', '1366x768')
         self.addCleanup(td.dong)

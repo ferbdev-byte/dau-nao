@@ -1,6 +1,6 @@
 /* M35 Duyệt tài liệu (B35, W-346): chỉ bàn máy chủ cho quyền mới có tram.duyet. Chờ duyệt (xem trước, khác bản trước), Duyệt hay Trả lại
    (/api/duyet: chỉ gửi phiếu mã tệp, mã băm máy chủ đưa; máy chủ xét lại quyền rồi ghi sổ, không đổi gì trên Drive), phiếu vừa gửi,
-   sổ ai lấy tài liệu nào (lọc theo bàn, ngày, tên). Lời như src/ban-moi/ui.js veDuyet. Chữ động chỉ qua textContent. */
+   sổ ai lấy tài liệu nào (lọc theo bàn, ngày, tên). Lời như trang Bàn Việc B34. Chữ động chỉ qua textContent. */
 (function () {
   'use strict';
   var BV = window.BV, el = BV.el;

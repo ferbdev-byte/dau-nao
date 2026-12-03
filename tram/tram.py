@@ -31,10 +31,11 @@ from xml.sax.saxutils import escape
 
 import ghi_an_toan as gat
 
-PHIEN_BAN = 84
+PHIEN_BAN = 85
 # Mỗi bản có gì mới, viết cho người dùng Bàn Việc đọc: màn hình cập nhật bày những dòng này trước khi họ bấm, và nhắc lại một lần sau khi lên bản mới.
 # Thêm bản mới thì thêm một mục ở đây; dong_goi.py chép các mục gần nhất vào phiếu phien-ban.json đi cùng file cài.
 THAY_DOI = {
+    85: ['Bàn Việc có giao diện mới: cột bên trái dẫn tới các màn chính, màn Hôm nay bày những việc cần bạn làm trước.'],
     84: ['Chưa đổi gì bạn thấy: Bàn Việc dùng như cũ.'],
     83: ['Chưa đổi gì bạn thấy: Bàn Việc dùng như cũ.'],
     82: ['Chưa đổi gì bạn thấy: Bàn Việc dùng như cũ.'],
@@ -94,7 +95,7 @@ THAY_DOI = {
     48: ['Gửi nhầm thì bấm Rút lại: máy chủ bỏ bản của nó và mọi bản cũ, file của bạn cất về _Đã rút lại.',
          'Lượt quá nhiều file hay toàn ảnh thì không tự gửi, chờ bạn xem lại. Thẻ Máy này có mục Gặp chuyện thì làm gì.'],
     47: ['Bản chép cũ trong Ngoai-thu-muc không bị xoá nữa: Bàn Việc chuyển ra chỗ riêng trên máy này, không đồng bộ đi đâu.'],
-    46: ['Logo Bảo Long Scrap (chữ BL trên nền cam) ở góc trên bên trái và trên thẻ trình duyệt.'],
+    46: ['Logo công ty (chữ BL trên nền cam) ở góc trên bên trái và trên thẻ trình duyệt.'],
     45: ['Drive: dán link thư mục được giao lại để lấy đúng thư mục đó về máy chủ, không lấy gì khác trong Drive.'],
     44: ['Drive: kéo trọn tài liệu công ty về máy chủ xong là Bàn Việc thôi lấy từ Drive; từ đó tìm tài liệu trên máy chủ.'],
     43: ['Gửi lên máy chủ: máy tắt lúc 16:30 thì mở lại là gửi bù. Gửi lại file cùng tên thì thay bản cũ, không sinh bản (2).',
@@ -107,7 +108,7 @@ THAY_DOI = {
          'Có lối tắt Gửi lên máy chủ trên Desktop: bỏ file vào thư mục đó là file lên máy chủ.'],
     39: ['Google Drive: không cần biết trước email của người giao lại tài liệu. Bàn Việc kể ra mọi tài khoản đã chia sẻ cho bạn, bấm Lấy cạnh đúng người là lấy về.',
          'Chọn xong là lấy ngay, không chờ lượt sau mười lăm phút.'],
-    38: ['Bấm vào biểu tượng Bàn Việc (hay bấm đúp BanViec.exe) khi cửa sổ đang mở: đưa đúng cửa sổ đó lên trước, không mở thêm cửa sổ thứ hai.'],
+    38: ['Bấm vào biểu tượng Bàn Việc (hay bấm đúp lối tắt Bàn Việc trên Desktop) khi cửa sổ đang mở: đưa đúng cửa sổ đó lên trước, không mở thêm cửa sổ thứ hai.'],
     37: ['Google Drive chỉ lấy thư mục của tài khoản được giao lại (người điều hành chọn). Drive riêng của bạn và file người khác chia sẻ cho bạn không lấy.',
          'Mục Google Drive của tôi kể rõ đang lấy của tài khoản nào và các mục bỏ qua.',
          'Gửi giấy tờ nhanh hơn: thả cả thư mục hàng nghìn file một lần, bốn file cùng lúc, giữ nguyên cây thư mục.',
@@ -149,7 +150,7 @@ THAY_DOI = {
          'Mục Góp ý cho người điều hành nằm ở thẻ Máy này, bên dưới mục Trợ lý của tôi.'],
     19: ['Màn hình cập nhật giờ nói rõ bản mới có gì trước khi bạn bấm, và nhắc lại một lần sau khi cập nhật xong.'],
     18: ['Thêm mục Góp ý cho người điều hành ở thẻ Máy này: viết vài dòng, gửi, và xem lời đáp ngay tại đó.'],
-    17: ['Máy mới nối vào kho: thư mục làm việc nằm trong thư mục riêng của bạn, không còn nằm trong chỗ cài Syncthing.'],
+    17: ['Máy mới nối vào kho: thư mục làm việc nằm trong thư mục riêng của bạn, không còn nằm trong chỗ cài phần đồng bộ.'],
     16: ['Máy chưa có Claude Code vẫn dùng được Bàn Việc để gửi, lấy giấy tờ và làm sổ sách; chỉ chưa có trợ lý nhận việc.',
          'Bàn Việc tìm Claude Code ở thêm nhiều chỗ cài.'],
     15: ['Thả cả thư mục vào ô gửi được: Bàn Việc gửi mọi file bên trong.',
@@ -1464,9 +1465,7 @@ def lay_dong_lenh(thu_muc, hoi=None, chon=None, cho=180):
                 print('Lấy một tài liệu: chạy lại với --lay-so <số>.')
             return 0 if j.get('tt') in ('da-giao', 'chon', 'cho-duyet') else 1
         time.sleep(2)
-    import kieu_moi
-    print(kieu_moi.chu('Máy chủ chưa trả lời. Kiểm tra Syncthing đang chạy và máy chủ đang bật; phiếu vẫn nằm trong hộp thư và sẽ được trả lời khi nối lại.',
-                       'Máy chủ chưa trả lời. Kiểm tra phần đồng bộ đang chạy và máy chủ đang bật; phiếu vẫn nằm trong hộp thư và sẽ được trả lời khi nối lại.'))
+    print('Máy chủ chưa trả lời. Kiểm tra phần đồng bộ đang chạy và máy chủ đang bật; phiếu vẫn nằm trong hộp thư và sẽ được trả lời khi nối lại.')
     return 1
 
 

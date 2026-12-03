@@ -24,7 +24,6 @@ import urllib.request
 import webbrowser
 
 import ghi_an_toan as gat
-import kieu_moi
 import suc_khoe
 
 URL_CAI = 'https://dl.google.com/drive-file-stream/GoogleDriveSetup.exe'   # viết cứng: không nhận địa chỉ từ trang hay hộp thư
@@ -674,8 +673,10 @@ CAU = {
     'chua-chay': 'Google Drive trên máy chưa chạy. Bấm Mở Google Drive.',
     'cho-dang-nhap': 'Đăng nhập Google Drive: bấm Đăng nhập bằng trình duyệt rồi đăng nhập Gmail công ty cấp cho bạn.',
     'da-dang-nhap': 'Google Drive đã đăng nhập.',
-    'cho-loi-tat': ('Bấm Mở trang thư mục bàn, đăng nhập Gmail công ty cấp nếu được hỏi, rồi bấm tên thư mục ở đầu trang → Sắp xếp → Thêm lối tắt → '
-                    'Tất cả vị trí → Drive của tôi (đừng chọn thư mục bàn hay ngăn đang mở) → Thêm. Báo không có quyền thì đổi sang Gmail công ty cấp.'),
+    # bước thêm lối tắt ghi kèm nhãn tiếng Anh của Google Drive (B24, plan P11)
+    'cho-loi-tat': ('Bấm Mở trang thư mục bàn, đăng nhập Gmail công ty cấp nếu được hỏi, rồi bấm tên thư mục ở đầu trang → '
+                    'Sắp xếp (Organize) → Thêm lối tắt (Add shortcut) → Tất cả vị trí (All locations) → Drive của tôi (My Drive) '
+                    '(đừng chọn thư mục bàn hay ngăn đang mở) → Thêm (Add). Báo không có quyền thì đổi sang Gmail công ty cấp.'),
     'cho-hien': 'Chờ thư mục hiện trên máy.',
     'chua-thay': ('Chưa thấy thư mục bàn %s trên ổ Google Drive. Kiểm hai việc: đã thêm lối tắt vào Drive của tôi chưa; '
                   'Google Drive trên máy có đang dùng Gmail công ty cấp không (đang dùng Gmail khác thì thêm Gmail công ty cấp làm tài khoản thứ hai, '
@@ -685,27 +686,15 @@ CAU = {
     'ngan-ten': 'Thấy thư mục %s nhưng chưa đủ ba ngăn 1_DangLam, 2_ChoDuyet, 3_DaXong. Chờ ít phút; lâu vẫn vậy thì báo người điều hành.',
     'san-sang': 'Sẵn sàng làm việc.',
     'theo-ten': ' Nếu đây không phải thư mục công ty chia sẻ cho bạn, báo người điều hành.',
-    'loi-tat-lap': ('Trong thư mục bàn có một lối tắt mang tên thư mục bàn, làm thư mục lặp vòng. Đừng xoá nó trên máy (Google Drive sẽ trả lại); '
-                    'báo người điều hành gỡ. Nếu đó là tệp hay thư mục chính bạn chép vào thì đổi tên nó, đừng xoá. Bàn Việc tạm gỡ lối tắt Thư mục '
-                    'của tôi trên Desktop và tạo lại khi xong; trong lúc chờ vẫn làm việc được trong thư mục bàn trên ổ Google Drive. Gỡ xong mà '
-                    'Drive của tôi chưa có thư mục bàn thì thêm lối tắt ở đó: Thêm lối tắt → Tất cả vị trí → Drive của tôi → Thêm.'),
+    'loi-tat-lap': ('Trong thư mục bàn có một lối tắt mang tên thư mục bàn, làm thư mục lặp vòng. Đừng xoá nó trên máy (Google Drive '
+                    'sẽ trả lại); báo người điều hành gỡ. Nếu đó là tệp hay thư mục chính bạn chép vào thì đổi tên nó, đừng xoá. Bàn Việc '
+                    'tạm gỡ lối tắt Thư mục của tôi trên Desktop và tạo lại khi xong; trong lúc chờ vẫn làm việc được trong thư mục bàn '
+                    'trên ổ Google Drive. Gỡ xong mà Drive của tôi chưa có thư mục bàn thì thêm lối tắt ở đó: '
+                    'Thêm lối tắt (Add shortcut) → Tất cả vị trí (All locations) → Drive của tôi (My Drive) → Thêm (Add).'),
     'ngoai-goc': 'Chưa thấy lối tắt thư mục bàn ở ngay Drive của tôi (có thể đang nằm trong thư mục khác, hay đã bị đổi tên). ',
 }
 
 
-def _cau(k):
-    """Lời bước; giao diện mới ghi kèm nhãn tiếng Anh của Google Drive ở bước thêm lối tắt (B24, plan P11)."""
-    if k == 'cho-loi-tat':
-        return kieu_moi.chu(CAU[k], 'Bấm Mở trang thư mục bàn, đăng nhập Gmail công ty cấp nếu được hỏi, rồi bấm tên thư mục ở đầu trang → '
-                            'Sắp xếp (Organize) → Thêm lối tắt (Add shortcut) → Tất cả vị trí (All locations) → Drive của tôi (My Drive) '
-                            '(đừng chọn thư mục bàn hay ngăn đang mở) → Thêm (Add). Báo không có quyền thì đổi sang Gmail công ty cấp.')
-    if k == 'loi-tat-lap':
-        return kieu_moi.chu(CAU[k], 'Trong thư mục bàn có một lối tắt mang tên thư mục bàn, làm thư mục lặp vòng. Đừng xoá nó trên máy (Google Drive '
-                            'sẽ trả lại); báo người điều hành gỡ. Nếu đó là tệp hay thư mục chính bạn chép vào thì đổi tên nó, đừng xoá. Bàn Việc '
-                            'tạm gỡ lối tắt Thư mục của tôi trên Desktop và tạo lại khi xong; trong lúc chờ vẫn làm việc được trong thư mục bàn '
-                            'trên ổ Google Drive. Gỡ xong mà Drive của tôi chưa có thư mục bàn thì thêm lối tắt ở đó: '
-                            'Thêm lối tắt (Add shortcut) → Tất cả vị trí (All locations) → Drive của tôi (My Drive) → Thêm (Add).')
-    return CAU[k]
 TT = {'kiem': 'dang', 'dang-tai': 'dang', 'dang-kiem-ky': 'dang', 'cho-uac': 'dang', 'dang-cai': 'dang', 'chua-chay': 'dang', 'cho-dang-nhap': 'dang',
       'cho-loi-tat': 'dang', 'loi-cai': 'chua', 'thieu-cai': 'chua', 'chua-thay': 'chua-thay', 'chua-du-ngan': 'chua-thay', 'san-sang': 'san-sang',
       'loi-tat-lap': 'chua-thay', 'ngoai-goc': 'chua-thay'}
@@ -1266,14 +1255,14 @@ class LoDrive:
         elif buoc in ('chua-chay', 'cho-dang-nhap'):
             d1, d2, d3, nut, thu_lai = ('cho', _co_gmail(CAU[buoc], gm, buoc)), chua, chua, dict(NUT_DRIVE), not dang
         elif buoc == 'cho-loi-tat':
-            d1, d2, d3, nut = xong1, ('cho', _co_gmail(_cau('cho-loi-tat'), gm, buoc)), ('dang', CAU['cho-hien']), dict(NUT_BAN)
+            d1, d2, d3, nut = xong1, ('cho', _co_gmail(CAU['cho-loi-tat'], gm, buoc)), ('dang', CAU['cho-hien']), dict(NUT_BAN)
         elif buoc == 'chua-thay':
             d1, d2, d3 = xong1, ('loi', _co_gmail(CAU['chua-thay'], gm, buoc) % ten), ('loi', CAU['chua-thay-3'])
             nut, nut_phu, thu_lai = dict(NUT_BAN), dict(NUT_DRIVE), True
         elif buoc == 'loi-tat-lap':                      # dòng 3 để trống: thư mục có thể đã ở gốc (spec 021 contracts mục 1, CHK008)
-            d1, d2, d3, thu_lai = xong1, ('loi', _cau('loi-tat-lap')), chua, True
+            d1, d2, d3, thu_lai = xong1, ('loi', CAU['loi-tat-lap']), chua, True
         elif buoc == 'ngoai-goc':
-            d1, d2, d3 = xong1, ('loi', _co_gmail(CAU['ngoai-goc'] + _cau('cho-loi-tat'), gm, buoc)), ('dang', CAU['cho-hien'])
+            d1, d2, d3 = xong1, ('loi', _co_gmail(CAU['ngoai-goc'] + CAU['cho-loi-tat'], gm, buoc)), ('dang', CAU['cho-hien'])
             nut, thu_lai = dict(NUT_BAN), True
         elif buoc == 'chua-du-ngan':
             d1, d2, d3, thu_lai = xong1, ('xong', ''), ('loi', CAU['ngan-ma'] if self.thieu == 'ma' else CAU['ngan-ten'] % ten), True

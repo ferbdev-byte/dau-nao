@@ -5,6 +5,8 @@ So với tests/mau-giao-dien/dang-api.json, mẫu do cong-cu/mau-giao-dien.py d�
 - danh sách đường /api mà tram/giao_dien.py phục vụ (GET và POST, đọc bằng ast);
 - dạng trả lời (tên trường, kiểu, mã trả; không ghi giá trị) của mọi GET /api/*, các POST với thân đúng và phiên mẫu, và các POST lỗi,
   trên Bàn Việc dựng trong tiến trình với bộ dữ liệu "đủ màn". Ngoại lệ duy nhất được thêm: giá trị mã vấn đề ban-nay-hong (R-13).
+PR cuối B24-7 (T085 gỡ cờ): trường vai_ten của tac_nhan trong /api/state, ở gốc chỉ có khi cờ kieu_moi bật, nay luôn có; mẫu dựng lại ở T089,
+chỉ thêm trường đó (chỉ THÊM, không đổi nghĩa).
 """
 import re
 import subprocess

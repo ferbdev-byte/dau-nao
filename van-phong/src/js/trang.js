@@ -67,7 +67,7 @@ function veSong(){
 function veTrang(){
   if(!trangSan)return;
   /* tổng quan: điều cần để ý, phòng ban, bàn làm việc; dòng việc; chuyện đang xảy ra */
-  if(!tramOn){
+  {
     const W=opsW||[],chinh=W.filter(w=>w.muc==='cao'||w.muc==='vua'),pbIds=['brain','report'].concat(PHONG.map(d=>d.ma),['sync','backup','kho','cloud','vault']);
     const k=JSON.stringify([chinh.map(w=>w.muc+w.text),W.length,pbIds.map(id=>{const e=E[id];return e?[e.st,e.stt,actOf(id)]:0}),ROOMS.map(r=>[r.staff,r.online,actOf(r.id),(r.agents||[]).filter(a=>a.active).length])]);
     if(k!==tqKey){tqKey=k;
@@ -135,7 +135,7 @@ function hqCo(){const v=$('view'),el=$('so2d');if(!ANH||!v||!el)return;const W=v
   v.classList.toggle('hq-gan',hqZ.z>1);el.style.setProperty('--k',Math.max(.74,Math.min(1.3,w/1073)).toFixed(3));   /* nhãn to nhỏ theo ảnh, để màn hẹp nhãn không đè lên nhau */
   el.style.width=w+'px';el.style.height=w/r+'px';el.style.transformOrigin=hqZ.x+'% '+hqZ.y+'%';el.style.transform='translate(-50%,-50%) scale('+hqZ.z+')'}
 /* Khung của trang máy chủ: khung mới (lớp tc, nền than chì) khi trang ở nền tối; nền sáng, hoặc localStorage bls-khung = cu (mở trang với ?khung=cu), thì dùng lớp hq như trước */
-var HQ=ANH&&!tramOn,TC=false;if(HQ){let cu=false;try{cu=localStorage.getItem('bls-khung')==='cu'}catch(e){}TC=DARK&&!cu;
+var HQ=ANH,TC=false;if(HQ){let cu=false;try{cu=localStorage.getItem('bls-khung')==='cu'}catch(e){}TC=DARK&&!cu;
   document.documentElement.classList.add(TC?'tc':'hq');if(!live)document.documentElement.classList.add(TC?'tc-mp':'hq-mp');if(TC)khungMoi()}
 /* thanh bên thu gọn của khung mới: nút bấm được bằng chuột, bàn phím và chạm; trình duyệt nhớ lựa chọn. Màn hẹp thì tự thu gọn, mở ra là nổi trên nội dung */
 function khungMoi(){const g=document.documentElement,nut=$('btn-gon'),hep=matchMedia('(max-width:1180px)'),muc=[...document.querySelectorAll('#ben .the [data-the]')];let tu=null;try{tu=localStorage.getItem('bls-gon')}catch(e){}
@@ -196,7 +196,7 @@ function ve2d(){
   const on=ids=>ids.filter(id=>R[id]?R[id].online:stCua(E[id])==='ready').length,
     khu=[['dh','Điều hành',['brain','report'].concat(PHONG.map(d=>d.ma)),'đang chạy'],['kho','Kho và hạ tầng',['vault','sync','kho','backup','cloud'],'đang chạy'],
       ['lv','Khu làm việc',ROOMS.map(r=>r.id),live?'đang kết nối':'trong ca'],['ai','AI Lab',MODELS.map(m=>m.id),'sẵn sàng']].map(k=>[k[0],k[1],k[2].filter(id=>E[id]),k[3]]).filter(k=>k[2].length),
-    t=tramOn&&LIVE&&LIVE.tram&&LIVE.tram.tuoi!=null?Date.now()/1000-LIVE.tram.tuoi:0,   /* bàn nhân viên: lúc máy chủ ghi bản trạng thái */
+    t=0,
     phu=x=>x[2].every(id=>!R[id]&&stCua(E[id])==='an')?'không chia sẻ':x[0]==='lv'&&t?(x[2].some(id=>stCua(E[id])==='kr')?'không rõ':on(x[2])+'/'+x[2].length+' '+x[3])+', cập nhật lúc '+tstr(t):on(x[2])+'/'+x[2].length+' '+x[3],
     k=JSON.stringify([Math.floor(t/60)].concat(khu.map(x=>x[2].map(id=>{const e=E[id],r=R[id];return[e.name,e.st,e.stt,actOf(id),r?[r.staff,r.online,(r.agents||[]).filter(a=>a.active).length]:0]}))));
   if(k!==k2d){k2d=k;
@@ -210,17 +210,16 @@ $('so2d').addEventListener('click',ev=>{const b=ev.target.closest('[data-so2d]')
 /* đổi trang: tên trang lên đầu trang. Văn phòng 3D đi theo trang có chỗ cho nó (Tổng quan hay Sơ đồ).
    Ở Tổng quan thẻ của thứ đang chọn nổi trên văn phòng, thu gọn; ở các trang có ô chi tiết thì thẻ nằm trong ô đó */
 window.doiTrang=(b,p)=>{
-  const t0=(b.querySelector('.nhan')||b).textContent.trim(),t=b.dataset.the==='tq'&&!tramOn&&!TC?t0+' – Agent Company HQ':t0,h=$('tieu-de');if(h&&h.textContent!==t)h.textContent=t;
+  const t0=(b.querySelector('.nhan')||b).textContent.trim(),t=b.dataset.the==='tq'&&!TC?t0+' – Agent Company HQ':t0,h=$('tieu-de');if(h&&h.textContent!==t)h.textContent=t;
   const so=p&&p.querySelector('[data-san]'),san=$('san');if(so&&san.parentNode!==so)so.appendChild(san);
   {const cu=HQ3D.p;if(p)p.classList.toggle('lien',!!(HQ3D_DOI&&HQ3D.ok&&cu&&cu!==p&&hq3dNoi(cu)&&hq3dNoi(p)))}      /* Tổng quan sang Sơ đồ hay ngược lại: cùng một sân khấu nên trang hiện ngay, không mờ dần */
   hq3dTheo(p);
-  if(so)$('nogl').inert=so.classList.contains('ban-san');   /* Bàn Việc, trang Giấy tờ: văn phòng chỉ là ô xem trước, bấm Xem cả văn phòng mới mở */
   if(p&&p.id==='tq'){if(card.parentNode!==view){view.appendChild(card);card.classList.remove('insp');cardMo(false)}}
   else{const o=p&&p.querySelector('[data-insp]');if(o&&card.parentNode!==o){o.appendChild(card);card.classList.add('insp')}}
   /* mở Bàn làm việc mà thẻ đang là của một phòng ban (hay ngược lại) thì chọn sẵn mục đầu của trang đó */
   if(p&&p.id==='nv'&&!R[selected]&&ROOMS.length)select(ROOMS[0].id);else if(p&&p.id==='pb'&&(R[selected]||selected==='me'))select('brain');
   if(so)requestAnimationFrame(resize)};
-{const the=$(tramOn?'cb':'ben').querySelector('[role="tablist"]'),b=the&&the.querySelector('[aria-selected="true"]');if(b)window.doiTrang(b,$(b.dataset.the))}
+{const the=$('ben').querySelector('[role="tablist"]'),b=the&&the.querySelector('[aria-selected="true"]');if(b)window.doiTrang(b,$(b.dataset.the))}
 {const sg=$('tq-song');if(sg){sg.textContent=live?'Trực tiếp':'Mô phỏng';sg.classList.toggle('mp',!live)}}
 /* bấm trong các trang mới */
 $('desk').addEventListener('click',ev=>{
@@ -230,7 +229,7 @@ $('desk').addEventListener('click',ev=>{
 /* Tổng quan để yên chừng một phút thì máy quay tự lượn chậm quanh văn phòng, như màn hình theo dõi; chạm chuột, cuộn hay gõ phím là dừng */
 {let yen=0,troi=false;const dung=()=>{yen=0;if(troi){troi=false;ctl.autoRotate=false;ctl.autoRotateSpeed=.8}};
   ['pointerdown','wheel','keydown'].forEach(n=>window.addEventListener(n,dung,{passive:true,capture:true}));
-  setInterval(()=>{const tq=$('tq');if(matchMedia('(prefers-reduced-motion:reduce)').matches||tramOn||!tq||tq.classList.contains('an')||!tq.contains(view)||tourTimer||followId||(ctl.autoRotate&&!troi)){yen=0;return}
+  setInterval(()=>{const tq=$('tq');if(matchMedia('(prefers-reduced-motion:reduce)').matches||!tq||tq.classList.contains('an')||!tq.contains(view)||tourTimer||followId||(ctl.autoRotate&&!troi)){yen=0;return}
     yen+=5;if(yen>=60&&!troi){troi=true;camFly=null;ctl.autoRotateSpeed=.25;ctl.autoRotate=true}},5000)}
 trangSan=true;veTrang();
 /* cuộn mượt bằng Lenis; vùng tự cuộn bên trong (cột bên, danh sách phiếu, khung 3D, ô nhập) giữ cách cuộn riêng */

@@ -2,7 +2,7 @@
    hay "Đăng nhập Claude" (chan), hoặc thanh nhắc đỏ đầu màn giữa (nhac). Lời như trang cũ (src/js/claude-ban.js CL_NUT, CL_CAU). Nút chỉ gửi
    tên lệnh Bàn Việc đã kể trong c.nut tới /api/claude. Màn khoá đang mở thì không vẽ nút, không che. Chữ động chỉ qua textContent.
    Bàn trong luồng Drive (tram.lo_drive): màn che có nút "Chuẩn bị máy làm việc"; bấm thì màn thu thành thanh có nút "Quay lại" để người dùng
-   làm thẻ Chuẩn bị máy M05 ở Hôm nay trong lúc chờ (như trang trên main, src/ban-moi/ui.js veClaude); hết chặn thì bỏ trạng thái cất. */
+   làm thẻ Chuẩn bị máy M05 ở Hôm nay trong lúc chờ (như trang Bàn Việc B34); hết chặn thì bỏ trạng thái cất. */
 (function () {
   'use strict';
   var BV = window.BV, el = BV.el, goc = document.documentElement;

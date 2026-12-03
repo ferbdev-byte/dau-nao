@@ -105,7 +105,6 @@
 .tk-bang #btn-nen:hover,.tk-bang #mode-link:hover,.tk-bang #dn-link:hover{background:var(--hover)}
 .tk-bang #btn-nen svg{flex:none;width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .tk-bang #btn-nen::after{content:attr(title)}
-[data-tram] #btn-tk{display:none}
 /* nhãn trên ảnh: nhãn phòng ban nền tối chữ trắng, nhãn bàn nền trắng có mũi chỉ xuống bàn; cỡ theo --s */
 .hq-nhan{font-weight:700;font-size:calc(14px*var(--s,1)*var(--k,1));height:2.25em;padding:0 .95em 0 .85em;gap:.5em;border:1px solid rgba(255,255,255,.26);background:linear-gradient(180deg,rgba(76,69,62,.96),rgba(46,44,40,.96));color:#fff;box-shadow:0 6px 16px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.1)}
 .hq-nhan svg{width:1.35em;height:1.35em;stroke:#fff;stroke-width:1.8}

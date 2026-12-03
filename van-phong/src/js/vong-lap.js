@@ -83,7 +83,7 @@ function palDraw(){
   const c=palLs.querySelector('[aria-selected="true"]');if(c&&c.scrollIntoView)c.scrollIntoView({block:'nearest'});
 }
 function palRun(k){const x=palL[k];if(!x||!x.run)return;pal.close();x.run()}
-function palOpen(){if(tramOn||pal.open||!pal.showModal)return;palIn.value='';palI=0;pal.showModal();palDraw();palIn.focus()}
+function palOpen(){if(pal.open||!pal.showModal)return;palIn.value='';palI=0;pal.showModal();palDraw();palIn.focus()}
 $('pal-open').addEventListener('click',palOpen);
 palIn.addEventListener('input',()=>{palI=0;palDraw()});
 palIn.addEventListener('keydown',ev=>{if(ev.key==='ArrowDown'||ev.key==='ArrowUp'){ev.preventDefault();palI=(palI+(ev.key==='ArrowDown'?1:palL.length-1))%Math.max(1,palL.length);palDraw()}else if(ev.key==='Enter'){ev.preventDefault();palRun(palI)}});

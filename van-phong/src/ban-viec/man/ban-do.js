@@ -7,7 +7,7 @@
    dữ liệu đổi hay rê chuột); máy chậm thì hạ từng bậc (bậc 1 bớt hạt, thôi trôi; bậc 2 đứng yên, dừng vòng), đo như máy chủ (B24-UX3): bỏ 3 giây đầu,
    chỉ đo khi tab hiện và cửa sổ có tiêu điểm, trung vị 5 mẫu một giây dưới 30 khung/giây mới hạ; hạ không phải lỗi, không báo gì.
    Máy ≤ 2 nhân thì bớt hạt, thôi trôi từ đầu.
-   Lỗi vẽ thì hiện lời trong khối và ghi console, không rơi về giao diện cũ. Chữ động chỉ textContent (BV.el). */
+   Lỗi vẽ thì hiện lời trong khối và ghi console, không đổi sang trang khác. Chữ động chỉ textContent (BV.el). */
 (function () {
   'use strict';
   var BV = window.BV, el = BV.el, G = BV.gio;
