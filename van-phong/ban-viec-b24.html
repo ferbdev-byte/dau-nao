@@ -304,7 +304,7 @@ dialog.hop .hang{display:flex;gap:var(--k2);justify-content:flex-end;margin-top:
 .bd-loi{color:var(--dna-loi);border:1px solid var(--dna-loi);border-radius:var(--bo);padding:var(--k2) var(--k3);margin-bottom:var(--k2)}
 .bd-san{position:relative;display:grid;grid-template-columns:minmax(0,220px) minmax(0,1fr) minmax(0,220px);flex:1 1 0;min-height:200px;margin:0 calc(-1 * var(--k2))}
 .bd-san>canvas{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
-.bd-cot{position:relative;z-index:1;display:grid;align-content:center;gap:var(--k2);padding:var(--k2);min-height:0;overflow:hidden}
+.bd-cot{position:relative;z-index:1;display:grid;align-content:safe center;gap:var(--k2);padding:var(--k2);min-height:0;overflow:hidden}
 /* thẻ nhóm gọn theo chiều cao màn: hai tên việc, màn thấp một tên (bản đồ trọn trong màn đầu) */
 .bd-ds li:nth-child(n+3){display:none}
 @media (max-height:740px){.bd-ds li:nth-child(n+2){display:none}}
@@ -2129,14 +2129,16 @@ button.nguoi{border:0;background:transparent;border-radius:var(--bo);min-height:
   }
 
   /* dải Đầu vào: nguồn của bàn, sáng khi đang hoạt động; chỉ từ trạng thái có sẵn */
+  // cùng quy tắc với cột Trợ lý (tro-ly.js): Bàn Việc không còn luồng chạy (song = 0) thì trợ lý đã dừng, việc trong tac_nhan là việc cũ
+  var tlDung = BV.tlDung = function (t) { return !t.song && t.tro_ly !== false; };
   function veVao(t) {
     var noi = (t.noi || {}).tt, hg = t.hop_gui, tl = t.tac_nhan || [], ch = t.chung || {};
     var dr = BV.drive(t);   // cùng quy tắc với dòng trạng thái (ui.js): mất máy chủ thì "chưa rõ", không sáng
     // [sáng, chữ nhỏ, lỗi cần sửa]: chip lỗi đỏ, bấm ra Gặp chuyện thì làm gì (cách sửa); chip tốt bấm ra màn của nguồn đó
     var o = { 'may-chu': [noi === 'noi', noi === 'noi' ? 'đang nối' : noi === 'mat' ? 'mất kết nối' + (BV.coMan('gap-chuyen') ? ' · xem cách sửa' : '') : '', noi === 'mat'],
       drive: [dr.sang, dr.chu, !!dr.loi],
-      gui: [!!hg && noi !== 'mat', hg ? (hg.so_cho || 0) + ' chờ gửi' : ''], chung: [ch.so_muc > 0, ch.so_muc > 0 ? (ch.so_tep || 0) + ' file' : ''],
-      'tro-ly': [tl.length > 0 && t.tro_ly !== false, tl[0] ? String(tl[0].viec || '') : ''] };
+      gui: [!!hg && noi !== 'mat', hg ? (hg.so_cho || 0) + ' chờ gửi' : ''], chung: [ch.so_muc > 0 && noi !== 'mat', ch.so_muc > 0 ? (ch.so_tep || 0) + ' file' : ''],
+      'tro-ly': [tl.length > 0 && t.tro_ly !== false && !!t.song, tlDung(t) ? 'đã dừng' : tl[0] ? String(tl[0].viec || '') : ''] };
     [].forEach.call(khoi.querySelectorAll('[data-vao]'), function (a) {
       var x = o[a.dataset.vao] || [false, ''];
       if (!a.dataset.den) a.dataset.den = a.getAttribute('href');
@@ -4095,7 +4097,7 @@ button.nguoi{border:0;background:transparent;border-radius:var(--bo);min-height:
       phuDem++;
       var v = String(tn.viec || '').trim();
       ds.appendChild(dongViec('tro-ly', el('b', null, tl.length === 1 ? 'Trợ lý của bàn' : 'Trợ lý ' + tn.ten),
-        !v ? 'Đang chờ việc' : /^[-\s]+$/.test(v) ? '(Việc chưa đặt tên)' : v, lien('Xem việc', 'tro-ly')));
+        BV.tlDung && BV.tlDung(t) ? 'đã dừng' : !v ? 'Đang chờ việc' : /^[-\s]+$/.test(v) ? '(Việc chưa đặt tên)' : v, lien('Xem việc', 'tro-ly')));
     }
     if (x.ke[0]) {
       phuDem++;
