@@ -131,6 +131,7 @@ DUOC = (
     ('van-phong/thienkhu/ky_nang.py', 'chep', 'shutil.copyfile(os.path.join(nguon, rel), d)', 1,
      'dựng trong thư mục tạm ten_tam(thu_muc=True) rồi thay_tam'),
     ('van-phong/thienkhu/ky_nang.py', 'nhan', "open(d, 'w', encoding='utf-8', newline='')", 1, 'dựng trong thư mục tạm rồi thay_tam'),
+    ('van-phong/thienkhu/kho_ky_nang.py', 'phat_hanh', "open(p, 'w', encoding='utf-8', newline='')", 1, 'B46: dựng phiên bản mới trong thư mục tạm rồi thay_tam'),
     ('van-phong/thienkhu/lay_lai.py', '_dat', 'os.rename(tam, dich)', 2, 'đặt tên không đè cho bản chép đã fsync (C)'),
     ('van-phong/thienkhu/lay_lai.py', 'chep_lai', 'shutil.copy2(ban, tam)', 1,
      'chép vào tệp tạm (.dang-ghi, hay .stversions khi chưa đặt chỗ) rồi dong_bo'),
