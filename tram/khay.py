@@ -206,11 +206,20 @@ def _vong(ten, mo, bao_nen, thoat=None):
     hwnd = u32.CreateWindowExW(0, 'BanViecKhay', ten, 0, 0, 0, 0, 0, None, None, hinst, None)   # cửa sổ ẩn chỉ để nhận thư của khay
     if not hwnd:
         raise OSError('CreateWindowExW %d' % ctypes.get_last_error())
-    co = u32.GetSystemMetrics(49) or 16                     # SM_CXSMICON: cỡ biểu tượng nhỏ của máy này (16 ở 100%, 20 ở 125%, 24 ở 150%)
-    bt = {k: u32.LoadImageW(None, tep_bieu_tuong(k), 1, co, co, 0x10) for k in BIEU_TUONG}      # IMAGE_ICON, LR_LOADFROMFILE: lấy đúng ảnh cỡ nhỏ vẽ riêng
+    try:        # exe không khai DPI nên Windows luôn báo 16 rồi tự kéo ảnh ra cho mờ: hỏi trong ngữ cảnh theo DPI của máy để lấy ảnh 20, 24 vẽ riêng
+        dpi = u32.SetThreadDpiAwarenessContext
+        dpi.argtypes, dpi.restype = [ctypes.c_void_p], ctypes.c_void_p
+        cu = dpi(-2)                                        # DPI_AWARENESS_CONTEXT_SYSTEM_AWARE, chỉ cho luồng khay, chỉ quanh câu hỏi này
+        co = u32.GetSystemMetrics(49) or 16                 # SM_CXSMICON: cỡ biểu tượng nhỏ của máy này (16 ở 100%, 20 ở 125%, 24 ở 150%)
+        dpi(cu)
+    except Exception:                                       # Windows trước 10 (1607) không có hàm này
+        co = u32.GetSystemMetrics(49) or 16
+    bt ={k: u32.LoadImageW(None, tep_bieu_tuong(k), 1, co, co, 0x10) for k in BIEU_TUONG}      # IMAGE_ICON, LR_LOADFROMFILE: lấy đúng ảnh cỡ nhỏ vẽ riêng
     icon = bt['thuong'] or (s32.ExtractIconW(hinst, sys.executable, 0) if getattr(sys, 'frozen', False) else None)     # tệp vắng: biểu tượng của exe
     if not icon or icon == 1:
         icon = u32.LoadIconW(None, ctypes.c_void_p(32512))       # biểu tượng ứng dụng mặc định của Windows
+    bt['thuong'] = icon                                     # tệp thường vắng thì hết "đang làm", "mất kết nối" vẫn về được biểu tượng đã chọn
+    khoa = threading.Lock()                                 # bong bóng (luồng báo) và đổi biểu tượng (luồng chính) cùng sửa nid
     nid.cbSize, nid.hWnd, nid.uID, nid.uCallbackMessage, nid.hIcon = ctypes.sizeof(NOTIFYICONDATAW), hwnd, 1, WM_APP + 1, icon
     nid.uFlags = NIF_MESSAGE | NIF_ICON | NIF_TIP
 
@@ -219,10 +228,11 @@ def _vong(ten, mo, bao_nen, thoat=None):
 
     def hien(tl):
         tieu_de, loi = tl
-        nid.uFlags = NIF_MESSAGE | NIF_ICON | NIF_TIP | NIF_INFO
-        nid.szInfoTitle, nid.szInfo = tieu_de[:63], loi[:255]
-        s32.Shell_NotifyIconW(NIM_MODIFY, ctypes.byref(nid))
-        nid.uFlags = NIF_MESSAGE | NIF_ICON | NIF_TIP          # Explorer chạy lại thì gắn lại không kèm dòng nhắc cũ
+        with khoa:
+            nid.uFlags = NIF_MESSAGE | NIF_ICON | NIF_TIP | NIF_INFO
+            nid.szInfoTitle, nid.szInfo = tieu_de[:63], loi[:255]
+            s32.Shell_NotifyIconW(NIM_MODIFY, ctypes.byref(nid))
+            nid.uFlags = NIF_MESSAGE | NIF_ICON | NIF_TIP      # Explorer chạy lại thì gắn lại không kèm dòng nhắc cũ
 
     _WIN.update(goi_y=dat_goi_y, menu=ve_menu)
     goi_y(ten)
@@ -233,8 +243,9 @@ def _vong(ten, mo, bao_nen, thoat=None):
     def dat_bt(khung):
         if not bt.get(khung):
             return False
-        nid.hIcon = bt[khung]
-        return bool(s32.Shell_NotifyIconW(NIM_MODIFY, ctypes.byref(nid)))
+        with khoa:
+            nid.hIcon = bt[khung]
+            return bool(s32.Shell_NotifyIconW(NIM_MODIFY, ctypes.byref(nid)))
 
     _WIN.update(bong=hien, bieu_tuong=dat_bt)
     if bao_nen:     # tự chạy lúc bật máy: báo một lần chỗ tìm Bàn Việc

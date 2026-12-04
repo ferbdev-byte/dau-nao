@@ -189,8 +189,9 @@ def anh_trong_exe(p):
         return dict(struct.unpack_from('<II', d, tho + o + 16 + 8 * j) for j in range(sum(struct.unpack_from('<HH', d, tho + o + 12))))
 
     def la(o):       # dữ liệu của lá đầu tiên dưới một mục (đi qua tầng ngôn ngữ)
-        while o & 0x80000000:
-            o = next(iter(con(o & 0x7fffffff).values()))
+        for _ in range(3):      # cây tài nguyên chỉ có ba tầng: tệp hỏng tự trỏ vòng cũng không lặp mãi
+            if o & 0x80000000:
+                o = next(iter(con(o & 0x7fffffff).values()))
         cho, co = struct.unpack_from('<II', d, tho + o)
         return d[tho + cho - ao:tho + cho - ao + co]
 
