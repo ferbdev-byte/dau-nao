@@ -18,11 +18,6 @@ NHOM = ('HopDong', 'BaoGia', 'HoaDon', 'BaoCao', 'Khac')
 CHO, HAN_CHO = '2_ChoDuyet', 3 * 86400
 TEN = re.compile(r'^[^_\s][^_]*(_[^_]+)+_\d{4}-\d{2}-\d{2}')   # Loai_DoiTac_Ngay, cho thêm phần ở giữa: HD_KhachA_2026-11-20.docx, HD_KhachA_PL01_2026-11-20.docx
 MAU_TEN = 'Loai_DoiTac_Ngay, ví dụ HD_KhachA_2026-11-20'
-# Danh mục mã loại của tên chuẩn {mã viết trong tên: tên đầy đủ} do người điều hành điền trên Host (B52); máy chủ đưa vào tai_lieu.DANH_MUC.
-# Chưa điền thì trống: tìm kiếm vẫn tách tên chuẩn, chỉ không đổi mã ra loại. Đây là MẪU để điền sẵn, chỉ gồm mã đã dùng: HD, BG, PC (mẫu
-# của Bàn Việc), BB, và tên nhóm ở 02_BaoCao_DaDuyet (NHOM).
-MA_LOAI_MAU = {'HD': 'Hợp đồng', 'HopDong': 'Hợp đồng', 'BG': 'Báo giá', 'BaoGia': 'Báo giá', 'PC': 'Phiếu cân', 'PhieuCan': 'Phiếu cân',
-               'BB': 'Biên bản', 'BienBan': 'Biên bản', 'HoaDon': 'Hoá đơn', 'BaoCao': 'Báo cáo'}
 _NGAY = re.compile(r'^(\d{4})-(\d{2})-(\d{2})')
 
 
