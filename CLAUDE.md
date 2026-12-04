@@ -18,6 +18,7 @@ Gốc repo chỉ có bốn file: `README.md`, file này, `TASKS.md`, `PROGRESS.m
 - `docs/`: tài liệu.
   - `HUONG-DAN-DAU-NAO.md`: quy tắc vận hành kho. Đọc trước khi làm bất cứ việc gì đụng tới `C:\Kho`.
   - `GIAO-THUC.md`: đặc tả hộp thư. Giao thức chỉ được thêm, không đổi nghĩa cái đã có.
+  - `huong-dan-ban-viec/`: nguồn duy nhất của màn Hướng dẫn trong Bàn Việc (mỗi mục một tệp `.md`, ảnh trong `anh/`); `build.py` dựng vào `ban-viec.html`. Sửa hướng dẫn cho nhân viên là sửa ở đây.
   - `HUONG-DAN-NHAN-VIEN.md` (cài Bàn Việc) và `DUNG-HANG-NGAY.md` (dùng hằng ngày, đi kèm gói tải về của Bàn Việc): viết cho nhân viên.
   - `HUONG-DAN-SAO-LUU.md`, `PHUC-HOI-HOST.md`, `SO-TAY-SU-CO.md`: sao lưu và thử khôi phục; dựng lại máy host từ bản sao lưu; xử lý sự cố.
   - `HUONG-DAN-TIN-HIEU-SONG.md`: tín hiệu sống của máy host (dịch vụ canh ngoài báo khi cả máy host im lặng): đặt khoá bằng Notepad, chạy lại lính canh, đọc thẻ "Máy chủ". Viết cho chủ máy.

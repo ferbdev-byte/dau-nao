@@ -4,6 +4,23 @@ Làm một lần, mất khoảng 10 phút.
 
 > Bàn Việc từ bản sau 86 không còn Syncthing và không tự lấy file nào trên máy bạn: giấy tờ muốn công ty giữ thì bạn tự đưa lên thư mục Drive của mình (nút **Mở Drive**). Bản đó chỉ phát hành khi có đường nối mới giữa máy bạn và máy chủ; tới lúc đó các bước nối máy dưới đây được viết lại.
 
+## Dùng Bàn Việc hằng ngày: xem mục Hướng dẫn
+
+Cách làm từng việc (mỗi bước một câu, kèm hình chỉ chỗ bấm) nằm ngay trong Bàn Việc: bấm nút **Hướng dẫn** (có dấu ?) ở góc trên bên phải. Chữ và hình của mục đó lấy từ các trang dưới đây; chỉ viết ở một chỗ này, sửa ở đây rồi dựng lại là Bàn Việc bản sau có theo:
+
+1. [Bàn Việc là gì](huong-dan-ban-viec/01-la-gi.md)
+2. [Lần đầu dùng: chuẩn bị máy](huong-dan-ban-viec/02-lan-dau.md)
+3. [Bỏ file vào Drive](huong-dan-ban-viec/03-bo-file.md)
+4. [Tìm tài liệu](huong-dan-ban-viec/04-tim.md)
+5. [Hỏi trợ lý](huong-dan-ban-viec/05-hoi-tro-ly.md)
+6. [Việc của tôi và Cần bạn làm](huong-dan-ban-viec/06-viec.md)
+7. [Kỹ năng của trợ lý](huong-dan-ban-viec/07-ky-nang.md)
+8. [Mất mạng, làm ở nhà, máy chậm](huong-dan-ban-viec/08-mat-mang.md)
+9. [Câu hỏi thường gặp](huong-dan-ban-viec/09-hoi-dap.md)
+10. [Cách đặt tên file](huong-dan-ban-viec/10-ten-chuan.md)
+
+Phần còn lại của trang này chỉ nói việc cài và nối máy lần đầu.
+
 ## 1. Cài Bàn Việc bằng một tệp
 
 Người điều hành gửi bạn một tệp `Cai-Ban-Viec.exe`. Chỉ cần tệp đó, làm trên máy làm việc (Windows 10 64-bit trở lên):

@@ -11,7 +11,10 @@
     python van-phong/src/build.py --check   chỉ so với các tệp hiện có, không ghi
 """
 import base64
+import html
+import json
 import pathlib
+import re
 import sys
 
 SRC = pathlib.Path(__file__).resolve().parent
@@ -70,19 +73,93 @@ def build():
 
 
 OUT_B24 = SRC.parent / "ban-viec.html"      # trang Bàn Việc (mọi bàn): tram/giao_dien.py phục vụ, tram/dong_goi.py đóng vào BanViec.exe
+HD = SRC.parent.parent / "docs" / "huong-dan-ban-viec"      # B56: một nguồn chữ và ảnh cho màn Hướng dẫn của Bàn Việc
+KIEU_ANH = {".webp": "image/webp", ".png": "image/png", ".svg": "image/svg+xml"}
+ANH_MD = re.compile(r"!\[(.*?)\]\((anh/[\w.-]+)\)$")
+
+
+def _md_chu(s):
+    """Chữ trong một dòng: thoát HTML, **đậm**, [chữ](#/man/...) thành liên kết trong trang, [chữ](#lam:<việc>) thành nút của màn."""
+    s = re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", html.escape(s, quote=False))
+    s = re.sub(r"\[([^\]]+)\]\(#lam:([a-z-]+)\)", r'<button type="button" class="dna-nut" data-lam="\2">\1</button>', s)
+    return re.sub(r"\[([^\]]+)\]\((#/man/[a-z0-9/-]+)\)", r'<a class="bv-lien" href="\2">\1</a>', s)
+
+
+def md_html(md):
+    """Markdown gọn của hướng dẫn -> (tiêu đề, HTML). Chỉ nhận: dòng # (tên mục), dòng ## (mục con, bọc trong m-hd-doan để ô tìm lọc tới
+    từng câu hỏi), đoạn văn, danh sách số (các bước), gạch đầu dòng, bảng, ảnh riêng một dòng (ảnh ngay sau một bước thì nằm trong bước đó;
+    ảnh thiếu thì dừng dựng). Dòng trống đóng danh sách và bảng."""
+    ten, ra, mo, doan = "", [], "", False
+    MO = {"ol": '<ol class="m-hd-buoc">', "ul": '<ul class="m-tg-ds">', "table": '<table class="m-hd-bang">'}
+    DONG = {"ol": "</ol>", "ul": "</ul>", "table": "</tbody></table>"}
+
+    def sang(the):
+        nonlocal mo
+        if mo != the:
+            ra.append((DONG[mo] if mo else "") + (MO[the] if the else ""))
+            mo = the
+        return the
+
+    for d in (x.strip() for x in md.splitlines()):
+        a = ANH_MD.match(d)
+        if a:
+            p = HD / a.group(2)
+            h = '<figure class="m-hd-anh"><img alt="%s" src="data:%s;base64,%s"></figure>' % (
+                html.escape(a.group(1)), KIEU_ANH[p.suffix], base64.b64encode(p.read_bytes()).decode())
+            if mo == "ol":
+                ra[-1] = ra[-1][:-5] + h + "</li>"
+            else:
+                sang("")
+                ra.append(h)
+        elif d.startswith("# "):
+            ten = d[2:]
+        elif d.startswith("## "):
+            sang("")
+            ra.append(("</div>" if doan else "") + '<div class="m-hd-doan"><h3>%s</h3>' % _md_chu(d[3:]))
+            doan = True
+        elif re.match(r"\d+\. ", d):
+            sang("ol")
+            ra.append("<li>%s</li>" % _md_chu(d.split(". ", 1)[1]))
+        elif d.startswith("- "):
+            sang("ul")
+            ra.append("<li>%s</li>" % _md_chu(d[2:]))
+        elif d.startswith("|"):
+            o = [_md_chu(x.strip()) for x in d.strip("|").split("|")]
+            if mo != "table":
+                sang("table")
+                ra.append("<thead><tr>%s</tr></thead><tbody>" % "".join('<th scope="col">%s</th>' % x for x in o))
+            elif not set(d) <= set("|-: "):
+                ra.append("<tr>%s</tr>" % "".join("<td>%s</td>" % x for x in o))
+        else:
+            sang("")
+            if d:
+                ra.append("<p>%s</p>" % _md_chu(d))
+    sang("")
+    return ten, "".join(ra) + ("</div>" if doan else "")
+
+
+def huong_dan():
+    """B56: các mục của màn Hướng dẫn (ban-viec/man/huong-dan.js) dựng từ docs/huong-dan-ban-viec/NN-<mã>.md, xếp theo số đầu tên tệp;
+    ảnh nhúng thẳng vào trang. Sửa hướng dẫn là sửa tệp .md rồi dựng lại, không viết chữ hướng dẫn trong mã trang."""
+    ds = []
+    for p in sorted(HD.glob("[0-9]*.md")):
+        ten, h = md_html(p.read_text(encoding="utf-8"))
+        ds.append({"ma": p.stem.split("-", 1)[1], "ten": ten, "html": h})
+    return "HM.hdMuc=" + json.dumps(ds, ensure_ascii=False).replace("</", "<\\/") + ";\n"
 
 
 def build_b24():
     """Trang Bàn Việc (B45) từ ban-viec/, viết trên nền app Host mới: css/dna.css, host-moi/vo.css (vỏ và khối dùng chung), host-moi/ban-do/ban-do.css
     (nền lưới, nút tròn, thẻ bên của bản đồ), ban-viec/vo.css, man/*.css; thân ban-viec/vo.html; JS host-moi/ui.js (HM.ui dùng chung),
-    host-moi/chuyen-dong.js (HM.cd: bộ vẽ và chuyển động của bản đồ, một bản cho cả hai trang), ban-viec/api.js, ban-viec/vo.js, man/*.js xếp theo tên (mỗi tệp một
+    host-moi/chuyen-dong.js (HM.cd: bộ vẽ và chuyển động của bản đồ, một bản cho cả hai trang), ban-viec/api.js, ban-viec/vo.js, HM.hdMuc (huong_dan(): chữ và ảnh
+    hướng dẫn từ docs/huong-dan-ban-viec), man/*.js xếp theo tên (mỗi tệp một
     khối { } riêng, chỉ dùng chung qua HM), cuối cùng HM.chay(). Không phông, không thư viện, không cảnh 3D. Dấu ban-viec-giao-dien cho máy chủ
     Bàn Việc (tram/giao_dien.py)."""
     d = SRC / "ban-viec"
     man = lambda duoi: [read("ban-viec/man/" + p.name) for p in sorted((d / "man").glob("*" + duoi))]  # noqa: E731
     bt = "data:image/svg+xml;base64," + base64.b64encode((SRC / "anh" / "ban-viec-nho.svg").read_bytes()).decode()   # biểu tượng Bàn Việc (B54, cong-cu/bieu-tuong.py): favicon (cả cửa sổ --app) và logo góc trái
     css = (read("css/dna.css") + read("host-moi/vo.css") + read("host-moi/ban-do/ban-do.css") + read("ban-viec/vo.css") + "".join(man(".css"))).replace("url(BIEU_TUONG)", "url(%s)" % bt)
-    js = [read("host-moi/ui.js"), read("host-moi/chuyen-dong.js"), read("ban-viec/api.js"), read("ban-viec/vo.js")] + man(".js")
+    js = [read("host-moi/ui.js"), read("host-moi/chuyen-dong.js"), read("ban-viec/api.js"), read("ban-viec/vo.js"), huong_dan()] + man(".js")
     return ('<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
             '<meta name="color-scheme" content="dark"><meta name="ban-viec-giao-dien" content="3"><title>Bàn Việc</title><link rel="icon" href="%s">\n' % bt
             + "<style>\n[hidden]{display:none!important}\n" + css + "</style></head><body>\n"
