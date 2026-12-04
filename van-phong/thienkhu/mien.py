@@ -1032,6 +1032,18 @@ def chon_ban_thu(khoa, chi_ban, ds_ban, doi_nguoi):
     return None, 'Chưa có bàn thử: bản Bàn Việc mới tới mọi bàn cùng lúc.'
 
 
+def ban_thu_them(khoa, ds_ban, doi_nguoi, ban_thu):
+    """B55: các bàn nhận bản đang thử cùng bàn thử (khoá ban_thu_them, danh sách tên bàn), không đổi cách chọn bàn thử chính. Chỉ giữ tên
+    đúng mẫu, có trong danh sách bàn máy chủ biết, không phải bàn đội máy hay chính bàn thử; bỏ trùng, giữ thứ tự. Khoá sai kiểu: []."""
+    if not isinstance(khoa, list):
+        return []
+    ra = []
+    for t in khoa:
+        if isinstance(t, str) and TEN_BAN.match(t) and t in ds_ban and t not in (doi_nguoi, ban_thu) and t not in ra:
+            ra.append(t)
+    return ra
+
+
 def so_rieng_xet(so, nguon_so, phieu, bam_tep):
     """So phiếu Chung với sổ riêng của máy chủ (data-model mục 2, dòng đầu khớp thắng). bam_tep None: không băm (chế độ ban_viec_bu)
     hay không băm được; sổ vắng thì chỉ nhận lần đầu khi băm được và khớp phiếu."""

@@ -113,8 +113,16 @@ def ban_viec_bu(now=None):
     with lock:
         ds = [(u['name'], list(u.get('agents') or []), (u.get('may_nay') or {}).get('thay'), (u.get('may_nay') or {}).get('ban')) for u in snap.get('staff_base', [])]
     ra, chan = [], tdk_chan()          # B36 F5: ban chua xac minh khong nhan tep lon (vuot co la tu khoa ban); xac minh xong thi cap nhat qua Chung
+    them = mien.ban_thu_them(dict(load_conf(CONF_KHO), **load_conf()).get('ban_thu_them'), [d[0] for d in ds], mc.doi_may.DOI_NGUOI,
+                             ban_thu) if ban_thu else []
+    for ten in them:                   # B55: bàn thêm nhận ngay bản đang thử như bàn thử (cùng chỗ giữ, cùng kiểm mã băm), không chờ 24 giờ
+        if ten in chan or luot.get('tt') == 'dang-mo' or (hop_thu.phieu_cap_nhat(KHO, ten) or {}).get('sha256') == luot.get('sha256'):
+            continue
+        if mc.phat_hanh.dat_lai(ten) == 'vua-dat':
+            ra.append(ten)
+            emit('sys', 'Bàn %s nhận bản Bàn Việc đang thử (%d) cùng bàn thử %s (ban_thu_them)' % (ten, luot['ban'], ban_thu))
     for ten, agents, thay, ban_ke in ds:
-        if ten in (mc.doi_may.DOI_NGUOI, ban_thu) or ten in chan or not hop_thu.can_bu(agents, ph, now, thay, ban_ke or 0):
+        if ten in (mc.doi_may.DOI_NGUOI, ban_thu) or ten in them or ten in chan or not hop_thu.can_bu(agents, ph, now, thay, ban_ke or 0):
             continue
         try:
             if hop_thu.dat_ban_moi(KHO, ten, nguon, ph):
@@ -576,9 +584,21 @@ def giao_dien_moi():
 TMD = {'so': None, 'ban': {}}      # so cua phong Drive o lan doc duoc gan nhat (thu_muc_drive); ket qua thu_muc_drive cua luot tt_ghi gan nhat
 
 
+def gmail_ngoai_le(ten_ban):
+    """B55: Gmail ngoại lệ luật bls. của bàn này theo drive_ngoai_le trong cau-hinh.json (đọc lại mỗi lần), hay ''."""
+    from thienkhu import drive_nhac
+    return drive_nhac.gmail_ngoai_le(dict(load_conf(CONF_KHO), **load_conf()).get('drive_ngoai_le'), ten_ban)
+
+
 def gmail_ban(ten_ban):
     """Spec 018: {'tt', 'ho_ten', 'gmail'} Gmail chuan cua mot ban, tu ho ten tren bang nhan su cua thu muc ban do (data-model muc 6).
-    tt: 'co' | 'khong-chuan' (ho ten khong tao duoc Gmail chuan) | 'thieu-ho-ten' | 'chua-co-thu-muc'. Khong ghi so, khong ghi nhat ky."""
+    tt: 'co' | 'khong-chuan' (ho ten khong tao duoc Gmail chuan) | 'thieu-ho-ten' | 'chua-co-thu-muc'. Khong ghi so, khong ghi nhat ky.
+    B55: ban co Gmail ngoai le (drive_ngoai_le) thi Gmail do thay Gmail chuan, tt 'co'."""
+    g, ng = _gmail_bang(ten_ban), gmail_ngoai_le(ten_ban)
+    return dict(g, tt='co', gmail=ng) if ng else g
+
+
+def _gmail_bang(ten_ban):
     from thienkhu import drive_nhac
     tm = (TMD.get('ban') or {}).get(ten_ban)
     if not tm:
@@ -692,9 +712,9 @@ def tt_ghi():
             if g['tt'] in ('co', 'khong-chuan'):            # spec 018: ho ten va Gmail chuan cua chinh ban nay, khong co thi khong co khoa
                 r['tai_khoan_google'] = {'ho_ten': g['ho_ten'], 'gmail': g['gmail']}
         tg = r.get('tai_khoan_google') or {}
-        if not tg.get('gmail'):                             # chưa có Gmail theo bảng: Gmail Drive ghi lần đầu (gdk_gmail)
+        if not tg.get('gmail'):                             # chưa có Gmail theo bảng: Gmail ngoại lệ (B55), không thì Gmail Drive ghi lần đầu (gdk_gmail)
             try:
-                gm = gdk_gmail(u['name'], hop, now)
+                gm = gmail_ngoai_le(u['name']) or gdk_gmail(u['name'], hop, now)
                 if gm:
                     r['tai_khoan_google'] = {'ho_ten': tg.get('ho_ten', ''), 'gmail': gm}
             except Exception:
