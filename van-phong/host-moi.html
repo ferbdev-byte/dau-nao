@@ -747,7 +747,7 @@ HM.cd={
   /* SVG của một nút: đường nối từ tâm, chùm tia (mỗi tia một thứ thật: {lop, ten, r}), quầng sáng, vòng tròn, chữ hay hình bên trong.
      o: {i, a (góc), x, y, cx, cy, mau, dong (đang có việc), chu, trong (SVG thay cho chữ), tia, r (bán kính vòng, mặc định 18),
          dai (hệ số chiều dài tia, mặc định r/18: vòng lớn mà cần tia ngắn thì đặt nhỏ hơn), lop} */
-  svgNut(o){const f=n=>n.toFixed(1),n=Math.min(30,o.tia.length),sp=n>1?Math.min(.5,4.4/n):0,R=o.r||18;
+  svgNut(o){const f=n=>n.toFixed(1),n=Math.min(30,o.tia.length),sp=n>1?Math.min(.5,(o.xoe||4.4)/n):0,R=o.r||18;      /* xoe: chùm tia xoè rộng nhất bao nhiêu radian (B62: Bàn Việc bó chùm lại để tia không chạm nhãn chữ) */
     let s='<g class="bd-nut'+(o.dong?' dong':'')+(o.lop?' '+o.lop:'')+'" data-i="'+o.i+'" style="--mau:'+o.mau+'"><line class="bd-tia" x1="'+o.cx+'" y1="'+o.cy+'" x2="'+f(o.x)+'" y2="'+f(o.y)+'"/>'
       +'<g class="bd-chum">';
     for(let j=0;j<n;j++){const t=o.tia[j],b=o.a+(j-(n-1)/2)*sp,d=(48+56*HM.cd.ngau(o.i,j))*(o.dai||R/18),px=o.x+d*Math.cos(b),py=o.y+d*Math.sin(b);
