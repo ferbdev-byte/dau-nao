@@ -176,6 +176,12 @@ UP_GIA = ("window.__up=[];window.XMLHttpRequest=function(){var x=this,h={};x.upl
           "x.send=function(f){window.__up.push([x.u,decodeURIComponent(h['X-Ten']),h['X-Tram'],f.size]);setTimeout(function(){"
           "x.upload.onprogress({lengthComputable:true,loaded:1,total:2});var r=window.__upTra||{ok:true,ten:decodeURIComponent(h['X-Ten']).replace('.',' (2).'),ma:'m'+window.__up.length,tt:'dang'};"
           "x.status=r.http||200;x.responseText=JSON.stringify(r);x.onload()},30)}}")
+# B52: bảng tên chuẩn như máy chủ phát, và vài file của bàn (ba file đúng chuẩn, một file tên tự do)
+TEN_CHUAN = {'loai': [{'ma': 'HD', 'ten': 'Hợp đồng', 'vi_du': 'HD_ThepTuanPhat_2026-11-05'}, {'ma': 'BG', 'ten': 'Báo giá', 'vi_du': 'BG_KhachB_2026-12-01'},
+                      {'ma': 'PC', 'ten': 'Phiếu cân', 'vi_du': 'PC_0457_2026-12-03'}],
+             'doi_tac': 'Tên khách hay đối tác viết liền, không dấu. Ví dụ: ThepTuanPhat.', 'ngay': 'Ngày viết năm trước, rồi tháng, rồi ngày. Ví dụ: 2026-11-05.'}
+TEP_CHUAN = {'le': [{'ma': 'f1', 'ten': 'HD_ThepTuanPhat_2026-11-05.docx', 'o': 'xong'}, {'ma': 'f2', 'ten': 'HD_<b>HoaPhat_2026-12-01.docx', 'o': 'cho'},
+                    {'ma': 'f3', 'ten': 'BG_ThepTuanPhat_2026-10-02.xlsx', 'o': 'lam'}, {'ma': 'f4', 'ten': 'hop dong thep tuan phat cu.docx', 'o': 'lam'}]}
 KY_NANG = {'dang': [{'ma': 'soan-bao-gia', 'ten': 'Soạn báo giá', 'mo_ta': 'Lập báo giá theo mẫu.', 'nguon': 'cong-ty', 'bat': True},
                     {'ma': 'doi-chieu', 'ten': 'Đối chiếu phiếu cân', 'mo_ta': '', 'nguon': 'vai', 'bat': True},
                     {'ma': 'nhac-no', 'ten': 'Viết thư nhắc nợ <b>', 'mo_ta': '', 'nguon': 'toi', 'bat': True}],
@@ -316,6 +322,54 @@ class BanViecMoiTrinhDuyet(unittest.TestCase):
         self.do('#c-tra', 'thẻ trả lời khi tìm')
         T("document.querySelector('[data-lam=dong-tra]').click()")
 
+        # --- B52: tìm theo tên chuẩn. Chưa có bảng của công ty thì không bày gì; có bảng thì ba ô chọn nhanh (chip loại, khách, tháng) ---
+        self.assertTrue(T("document.getElementById('c-tc').hidden"))
+        self.dat({'ten_chuan': TEN_CHUAN, 'ho_so': TEP_CHUAN})
+        self.cho("!document.getElementById('c-tc').hidden&&document.querySelectorAll('#c-tc-loai button').length===3")
+        kq = json.loads(T(r"""JSON.stringify({chip:[].map.call(document.querySelectorAll('#c-tc-loai button'),function(b){return b.textContent}),
+          khach:[].map.call(document.querySelectorAll('#c-tc-ds option'),function(o){return o.value}),thang:[].map.call(document.querySelectorAll('#c-tc-tu option'),function(o){return o.textContent})})"""))
+        self.assertEqual(kq, {'chip': ['Hợp đồng', 'Báo giá', 'Phiếu cân'], 'khach': ['<b>Hoa Phat', 'Thep Tuan Phat'], 'thang': ['Từ tháng', '12/2026', '11/2026', '10/2026']})
+        ds = r"""JSON.stringify([].map.call(document.querySelectorAll('#c-tra .bv-ds li'),function(li){var t=li.querySelector('.bv-tc');return[li.querySelector('span').firstChild.textContent,
+          t?[].map.call(t.querySelectorAll('b'),function(b){return b.className+'='+b.textContent}).join(' '):'',li.querySelector('small').textContent]}))"""
+        T("document.querySelector('#c-tc-loai [data-ma=HD]').click()")                  # bấm chip là tìm ngay
+        self.cho("!document.getElementById('c-tra').hidden")
+        self.assertEqual(T("document.querySelector('#c-tc-loai [data-ma=HD]').getAttribute('aria-pressed')"), 'true')
+        self.assertEqual(T("document.querySelector('#c-tra .m-chinh-cau').textContent"), 'Hợp đồng')
+        self.assertEqual(json.loads(T(ds)), [                                            # đúng chuẩn trước (mới nhất trước), tách ba phần có màu; tên tự do sau
+            ['HD_<b>HoaPhat_2026-12-01.docx', 'l=HD d=<b>HoaPhat n=2026-12-01', 'Hợp đồng · <b>Hoa Phat · 01/12/2026 · Chờ duyệt'],
+            ['HD_ThepTuanPhat_2026-11-05.docx', 'l=HD d=ThepTuanPhat n=2026-11-05', 'Hợp đồng · Thep Tuan Phat · 05/11/2026 · Đã xong'],
+            ['hop dong thep tuan phat cu.docx', '', 'Đang làm']])
+        self.assertEqual(T("document.querySelectorAll('#c-tra .bv-ds b b,#c-tc-ds b').length"), 0)       # tên file là dữ liệu, không thành thẻ HTML
+        self.assertEqual(len({T("getComputedStyle(document.querySelector('#c-tra .bv-tc .%s')).color" % k) for k in 'ldn'}), 3)     # ba phần ba màu
+        self.do('#bv', 'tìm theo tên chuẩn')
+        T("var o=document.getElementById('c-tc-doi');o.value='tuấn phát';o.dispatchEvent(new Event('change',{bubbles:true}));"
+          "o=document.getElementById('c-tc-tu');o.value='2026-11';o.dispatchEvent(new Event('change',{bubbles:true}))")
+        self.assertEqual(T("document.querySelector('#c-tra .m-chinh-cau').textContent"), 'Hợp đồng · tuấn phát · từ tháng 11/2026')      # ba ô ghép thành một câu tìm
+        self.assertEqual([x[0] for x in json.loads(T(ds))], ['HD_ThepTuanPhat_2026-11-05.docx'])
+        T("var o=document.getElementById('c-tim-o');o.value='hoa phat';o.form.requestSubmit()")       # ô gõ tự do vẫn dùng được, ghép với ba ô
+        self.assertIn('Không thấy file nào', T("document.getElementById('c-tra').innerText"))
+        T("document.getElementById('c-tc-doi').value='';document.getElementById('c-tc-tu').value='';document.querySelector('#c-tc-loai [data-ma=HD]').click()")
+        self.cho("document.getElementById('c-tra').hidden")                                # bỏ hết lựa chọn: thẻ kết quả đóng
+        # bỏ file tên chưa chuẩn vào Drive: trang gợi ý tên chuẩn và hỏi; bấm "Dùng tên này" mới đổi, "Giữ tên cũ" thì giữ; tên đã chuẩn hay không đoán được thì không hỏi
+        T(UP_GIA + ";window.__upTra={ok:true,tt:'xong',ma:'x'}")
+        hop = "document.querySelector('dialog.bv-hop[open]')"
+        for bam, ten in (('co', 'BG_ThepTuanPhat_2026-11-05.pdf'), ('khong', 'báo giá Thép Tuấn Phát 05-11-2026.pdf')):
+            T(tha % json.dumps(['báo giá Thép Tuấn Phát 05-11-2026.pdf'], ensure_ascii=False))
+            self.cho(hop)
+            self.assertIn('Tên gợi ý: BG_ThepTuanPhat_2026-11-05.pdf', T(hop + ".textContent"))
+            self.assertEqual(T("[].map.call(%s.querySelectorAll('button'),function(b){return b.textContent}).join('|')" % hop), 'Giữ tên cũ|Dùng tên này')
+            self.assertEqual(T("window.__up.length"), 0 if bam == 'co' else 1)             # chưa bấm thì chưa đưa lên
+            self.do('dialog.bv-hop', 'hỏi tên chuẩn')
+            T(hop + ".querySelector('[value=%s]').click()" % bam)
+            self.cho("window.__up.length===%d&&!%s" % (1 if bam == 'co' else 2, hop))
+            self.assertEqual(T("window.__up[window.__up.length-1][1]"), ten)
+            self.cho(up + "===%s" % json.dumps('✓ Đã lên Drive: ' + ten, ensure_ascii=False))
+        T(tha % json.dumps(['HD_KhachA_2026-11-20.docx', 'scan_0012.pdf']))
+        self.cho("window.__up.length===4")
+        self.assertFalse(T("!!document.querySelector('dialog.bv-hop')"))
+        T("window.XMLHttpRequest=window.__XHR;window.__upTra=null")
+        self.dat({})
+
         # --- việc 4: hỏi trợ lý. Bấm ô hỏi, bấm một câu gợi ý (hai lần bấm) ---
         T("var o=document.getElementById('bv-hoi-o');o.focus();o.click()")
         self.assertEqual(T("document.querySelectorAll('#bv-goi button[data-lam=goi]').length"), 3)
@@ -354,6 +408,18 @@ class BanViecMoiTrinhDuyet(unittest.TestCase):
                 self.assertGreaterEqual(T("document.querySelectorAll('#tg-loai option').length"), 2)
         T("location.hash='#/man/tro-giup/ten-file'")
         self.cho("document.getElementById('tg-ten-file')&&document.getElementById('tg-ten-file').getBoundingClientRect().top<200")   # "Cách đặt tên file" ở trang chính dẫn thẳng tới đây
+        # B52: bảng hướng dẫn tên chuẩn. Bảng của công ty chưa về thì nói thật; về rồi thì mã | nghĩa | ví dụ | Chép mẫu, ba ví dụ sai kèm cách viết đúng
+        self.assertIn('chưa về tới máy này', T("document.getElementById('tg-tc').textContent"))
+        self.dat({'ten_chuan': TEN_CHUAN})
+        self.cho("document.querySelectorAll('#tg-tc tbody tr').length===3")
+        self.assertEqual(json.loads(T("JSON.stringify([].map.call(document.querySelectorAll('#tg-tc tbody tr'),function(r){return[].map.call(r.cells,function(c){return c.textContent})}))")),
+                         [[x['ma'], x['ten'], x['vi_du'], 'Chép mẫu'] for x in TEN_CHUAN['loai']])
+        chu = self.do('#hm-man', 'bảng hướng dẫn tên chuẩn')
+        for x in (TEN_CHUAN['doi_tac'], TEN_CHUAN['ngay'], 'Sai: hop dong thep tuan phat (thiếu ngày, có dấu cách). Đúng: HD_ThepTuanPhat_2026-11-05',
+                  'Sai: HD_ThepTuanPhat_05-11-2026 (ngày viết ngược)', 'Sai: HD_2026-11-05 (thiếu tên khách)'):
+            self.assertIn(x, chu)
+        T("navigator.clipboard.writeText=function(c){window.__chep=c;return Promise.resolve()};document.querySelectorAll('#tg-tc [data-lam=chep]')[1].click()")
+        self.cho("window.__chep==='BG_KhachB_2026-12-01'&&document.getElementById('bv-bao').textContent.indexOf('Đã chép mẫu BG_KhachB_2026-12-01')===0")
 
         # --- màn Kỹ năng: của công ty và theo việc thì luôn bật (không nút); của tôi thì bật, tắt, xoá, đề xuất; thư viện có nút Cài ---
         self.dat({'ky_nang': KY_NANG})

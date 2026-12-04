@@ -50,6 +50,66 @@ def tach_ten(ten, danh_muc=None):
     muc = {str(k).lower(): v for k, v in (danh_muc or {}).items() if isinstance(v, str)} if isinstance(danh_muc, dict) else {}
     return {'ma': phan[0], 'loai': muc.get(phan[0].lower(), ''), 'doi_tac': ' '.join(tach_chu(p) for p in phan[1:i]), 'ngay': phan[i][:10]}
 
+# ---------- B52: bảng tên chuẩn. Một nguồn trên máy chủ (người điều hành sửa ở phòng Kỹ Năng), phát xuống mọi bàn qua kênh ----------
+TC_MAU = 'Loai_DoiTac_Ngay'
+TC_MAC_DINH = (('HD', 'Hợp đồng', 'HD_ThepTuanPhat_2026-11-05'), ('BG', 'Báo giá', 'BG_KhachB_2026-12-01'), ('PC', 'Phiếu cân', 'PC_0457_2026-12-03'))
+TC_DOI_TAC = 'Tên khách hay đối tác viết liền, không dấu, viết hoa chữ đầu mỗi từ. Ví dụ: ThepTuanPhat.'
+TC_NGAY = 'Ngày viết năm trước, rồi tháng, rồi ngày, cách nhau bằng gạch ngang. Ví dụ: 2026-11-05.'
+TC_TOI_DA = 30
+_TC_TEP = re.compile(r'[^\\/:*?"<>|\x00-\x1f\s]{1,80}')      # ví dụ là một tên file: không dấu cách, không ký tự Windows cấm
+
+
+def _tc_dong(ma, ten, vi_du):
+    """Một dòng của bảng {'ma', 'ten', 'vi_du'}, hay None khi sai luật: mã 2-6 chữ hoa hay số viết liền; tên 1-40 ký tự;
+    ví dụ là tên file đúng luật TEN và bắt đầu bằng chính mã đó."""
+    if not all(isinstance(x, str) for x in (ma, ten, vi_du)):
+        return None
+    ma, ten, vi_du = (unicodedata.normalize('NFC', x).strip() for x in (ma, ten, vi_du))
+    if not (2 <= len(ma) <= 6 and ma.isalnum() and ma == ma.upper()):
+        return None
+    if not 1 <= len(ten) <= 40 or any(unicodedata.category(c)[0] == 'C' for c in ten):
+        return None
+    if not (_TC_TEP.fullmatch(vi_du) and vi_du.startswith(ma + '_') and TEN.match(vi_du)):
+        return None
+    return {'ma': ma, 'ten': ten, 'vi_du': vi_du}
+
+
+def ten_chuan(loai=None):
+    """Bảng tên chuẩn phát cho bàn: {'v', 'mau', 'loai': [{'ma', 'ten', 'vi_du'}], 'doi_tac', 'ngay'}. loai là danh sách đã lưu (dữ liệu
+    trên đĩa: dòng sai luật hay trùng mã thì bỏ); không còn dòng nào thì dùng bảng mặc định."""
+    ds, co = [], set()
+    for x in (loai if isinstance(loai, list) else [])[:TC_TOI_DA * 4]:
+        d = _tc_dong(x.get('ma'), x.get('ten'), x.get('vi_du')) if isinstance(x, dict) else None
+        if d and d['ma'] not in co and len(ds) < TC_TOI_DA:
+            co.add(d['ma'])
+            ds.append(d)
+    return {'v': 1, 'mau': TC_MAU, 'loai': ds or [_tc_dong(*x) for x in TC_MAC_DINH], 'doi_tac': TC_DOI_TAC, 'ngay': TC_NGAY}
+
+
+def ten_chuan_sua(ds, gia_tri):
+    """Người điều hành gõ "MÃ: tên đầy đủ" (thêm hay sửa; muốn ví dụ riêng thì thêm ": tên file mẫu"), hay "MÃ:" (bỏ mã đó).
+    Trả (danh sách mới, câu báo); sai thì ValueError mang câu cho người đọc."""
+    ma, s, sau = str(gia_tri).partition(':')
+    ma = unicodedata.normalize('NFC', ma).strip().upper()
+    ten, _, vi_du = sau.partition(':')
+    if not s or not ma:
+        raise ValueError('Gõ mã loại rồi dấu hai chấm, ví dụ HD: Hợp đồng.')
+    if not ten.strip():
+        con = [x for x in ds if x['ma'] != ma]
+        if len(con) == len(ds):
+            raise ValueError('Bảng không có mã %s.' % ma[:10])
+        if not con:
+            raise ValueError('Bảng phải còn ít nhất một mã loại.')
+        return con, 'Đã bỏ mã %s khỏi bảng tên chuẩn.' % ma
+    d = _tc_dong(ma, ten, vi_du.strip() or '%s_KhachA_2026-11-20' % ma)
+    if not d:
+        raise ValueError('Mã loại gồm 2-6 chữ hoa hay số viết liền; tên đầy đủ tối đa 40 ký tự; ví dụ phải có dạng %s_KhachA_2026-11-20.' % (ma[:6] or 'HD'))
+    if any(x['ma'] == ma for x in ds):
+        return [d if x['ma'] == ma else x for x in ds], 'Đã sửa mã %s: %s.' % (ma, d['ten'])
+    if len(ds) >= TC_TOI_DA:
+        raise ValueError('Bảng đã có %d mã loại. Bỏ bớt rồi thêm.' % TC_TOI_DA)
+    return ds + [d], 'Đã thêm mã %s: %s.' % (ma, d['ten'])
+
 
 def _gon(s):
     return re.sub(r'[^0-9a-z]', '', str(s).lower())
