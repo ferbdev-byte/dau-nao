@@ -1,28 +1,34 @@
-/* ================= man/cap-nhat.js: màn "Có bản Bàn Việc mới" (B45) =================
-   Có bản mới (tram.ban_moi) thì màn này thay trang chính, kể cả lúc chưa đăng nhập: một câu, một nút Cập nhật. Bấm một lần, Bàn Việc tự thay
-   bản mới rồi chạy lại; trang hỏi /api/ping tới khi bản mới lên thì mở lại. Không phải tải hay cài gì. */
-HM.dangKy({ten:'cap-nhat',nhan:'Cập nhật',uu:1,
-  chan(t){return this.dang||!!t.ban_moi},
-  mount(goc,api){
-    const ds=(api.ban().ban_moi_gi||[]).filter(x=>typeof x==='string'&&x),cu=api.ban().phien_ban,man=this;
-    goc.innerHTML='<div class="m-khoa"><section class="dna-the"><h1 id="cn-ten" tabindex="-1">Có bản Bàn Việc mới</h1>'
-      +(api.ban().ban_moi_so?'<p class="bv-phu">Phiên bản mới: '+(api.ban().ban_moi_so-HM.GOC_HIEN_THI)+'</p>':'')
-      +'<p id="cn-dan">Bấm Cập nhật để dùng tiếp. Mất chừng nửa phút; không phải tải hay cài gì, và việc đang làm không mất.</p>'
-      +(ds.length?'<ul class="m-khoa-gi" id="cn-gi">'+ds.map(x=>'<li>'+HM.esc(x)+'</li>').join('')+'</ul>':'')
-      +'<button type="button" class="dna-nut hm-nut-chinh" data-lam="cap-nhat">Cập nhật</button><p class="bv-loi" id="cn-loi" role="alert" hidden></p></section></div>';
-    const $=id=>goc.querySelector('#'+id);
-    HM.bam(goc,{'cap-nhat':async b=>{
-      b.disabled=true;$('cn-loi').hidden=true;const j=await api.lam('cap-nhat');
-      if(!j||j.loi){b.disabled=false;$('cn-loi').textContent=HM.loiDoc(j&&j.loi);$('cn-loi').hidden=false;return}
-      man.dang=true;b.hidden=true;if($('cn-gi'))$('cn-gi').hidden=true;
-      $('cn-ten').textContent='Đang cập nhật Bàn Việc';$('cn-dan').textContent='Chờ chừng nửa phút. Trang này tự mở lại khi bản mới chạy lên.';$('cn-ten').focus();
-      let tat=false;const t0=Date.now();
-      const hoi=async()=>{const p=await api.song();
-        if(!p)tat=true;                                         /* bản cũ đã thoát */
-        if(p&&(tat||p.phien_ban!==cu)&&Date.now()-t0>3000){location.replace('/');return}
-        if(Date.now()-t0>150000){$('cn-ten').textContent='Chưa thấy Bàn Việc chạy lại';$('cn-dan').textContent='Bấm đúp biểu tượng Bàn Việc trên màn hình để mở lại. Bản mới đã được thay xong.';return}
-        setTimeout(hoi,1500)};
-      setTimeout(hoi,2000)}});
-    goc.querySelector('[data-lam]').focus();
+/* ================= man/cap-nhat.js: dải "Có phiên bản mới" (B60, thay màn chặn của B45) =================
+   Có bản mới (tram.ban_moi) mà cửa sổ đang mở thì một dải nhẹ trên cùng: Cập nhật ngay, Để sau. Không che màn hình, không hộp thoại.
+   Cập nhật ngay: Bàn Việc tự thay bản mới rồi chạy lại; api.js thấy phiên bản đổi thì tải lại cùng địa chỉ, nên mở lại đúng màn đang xem.
+   Bàn Việc trên máy sắp tự cập nhật (tram.tu_sau giây, bạn rời máy 10 phút, Để sau quá 24 giờ hay ngoài giờ làm) thì dải đếm ngược, có nút Huỷ.
+   Không phải màn đăng ký (HM.dangKy): chỉ nghe trạng thái và vẽ vào #bv-moi. */
+{
+  const C={dang:false,het:0,hen:0};
+  const dai=()=>HM.$('bv-moi');
+  function ve(s){
+    const t=(s&&s.tram)||{},d=dai();if(!d||C.dang)return;
+    const so=t.ban_moi_so?' ('+HM.banHien(t.ban_moi_so)+')':'';
+    if(t.ban_moi&&t.tu_sau>0){C.het=Date.now()+t.tu_sau*1000;
+      HM.dat(d,'<span id="bv-moi-chu">Bàn Việc tự cập nhật lên phiên bản mới'+so+' sau <b id="bv-moi-so">'+t.tu_sau+'</b> giây.</span>'
+        +'<button type="button" class="dna-nut" data-lam="de-sau">Huỷ</button>');d.hidden=false;dem();return}
+    clearTimeout(C.hen);
+    if(t.ban_moi&&!t.ban_de_sau){HM.dat(d,'<span>Có phiên bản mới'+so+'.</span>'
+      +'<button type="button" class="dna-nut hm-nut-chinh" data-lam="cap-nhat">Cập nhật ngay</button><button type="button" class="dna-nut" data-lam="de-sau">Để sau</button>');d.hidden=false;return}
+    d.hidden=true;HM.dat(d,'');
   }
-});
+  /* đếm ngược giữa hai lần hỏi trạng thái (5 giây), theo số giây máy đã báo */
+  function dem(){clearTimeout(C.hen);const o=document.getElementById('bv-moi-so');if(!o)return;
+    o.textContent=Math.max(1,Math.ceil((C.het-Date.now())/1000));C.hen=setTimeout(dem,1000)}
+  HM.moiGan=()=>{      /* vỏ gọi một lần trong HM.chay, khi đã có #bv-moi */const d=dai();
+    HM.bam(d,{
+      'cap-nhat':async b=>{b.disabled=true;const j=await HM.api.lam('cap-nhat');
+        if(!j||j.loi){b.disabled=false;HM.bao(HM.loiDoc(j&&j.loi),true);return}
+        C.dang=true;clearTimeout(C.hen);
+        HM.dat(d,'<span role="status">Đang cập nhật Bàn Việc, chờ chừng 10 giây. Trang tự mở lại đúng chỗ bạn đang xem.</span>');
+        setTimeout(()=>{if(C.dang)HM.dat(d,'<span role="status">Chưa thấy Bàn Việc chạy lại. Bấm đúp biểu tượng Bàn Việc trên màn hình để mở lại; bản mới đã thay xong.</span>')},150000)},
+      'de-sau':async b=>{b.disabled=true;const j=await HM.api.lam('cap-nhat',{lenh:'de-sau'});b.disabled=false;
+        if(j&&j.ok)HM.bao(b.textContent==='Huỷ'?'Đã huỷ. Bàn Việc chưa cập nhật lúc này.':'Được, để sau. Bàn Việc tự cập nhật khi bạn rời máy hay hết giờ làm.');
+        else HM.bao(HM.loiDoc(j&&j.loi),true)}});
+    HM.api.nghe(ve)};
+}

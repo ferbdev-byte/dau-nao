@@ -332,6 +332,8 @@ def trang_thai_chung(tk=None, doi=False):
                 t['ten'] = str(u.get('name') or t['ten'])
                 break
     t['tuoi'] = s.pop('_tuoi', None)
+    dem = S.get('dem_tu') or 0                            # B60: dải bản mới của trang: đã bấm Để sau chưa, còn mấy giây thì tự cập nhật
+    t.update(ban_de_sau=bool(S.get('de_sau_luc')), tu_sau=max(1, int(dem + 60 - time.time())) if dem else 0)
     t['trang'] = 'moi'                                    # B34: trang đầu của bàn; B24-7 chỉ còn một trang (giữ trường cho /api, FR-002)
     kt = dict(kenh.KT)                                    # B44: máy này nối máy chủ không: hỏi kênh mạng nội bộ, không đoán theo tuổi bản chung
     t['noi'] = dict(S.get('noi') or {}) or {'tt': 'noi' if kt['noi'] else ('mat' if kt['luc'] else ''), 'lien_lac': kt['luc'] or None}
@@ -627,7 +629,11 @@ class H(http.server.BaseHTTPRequestHandler):
         elif not duong.startswith(API):             # /cu, /moi và mọi đường trang khác: màn "không có trang này" kiểu mới (M24)
             self._man_loi(404, 'khong-co')
         elif duong == '/api/state':
-            S['xem_luc'] = time.time()                   # có cửa sổ đang mở: Bàn Việc không tự thay mình sau lưng người dùng, mà mời bấm cập nhật
+            S['xem_luc'] = now = time.time()             # có cửa sổ đang mở: Bàn Việc không tự thay mình sau lưng người dùng, mà mời bấm cập nhật
+            r = self.headers.get('X-Ranh') or ''          # B60: trang kể bao lâu rồi không ai bấm phím, chuột (giây); trang cũ không kể: coi như vừa có người
+            S['thao_tac_luc'] = max(S.get('thao_tac_luc', 0), now - int(r)) if r.isdigit() and len(r) < 8 else now
+            if self.headers.get('X-Ban') == '1':          # đang bỏ file, có ô nhập hay hộp hỏi chưa gửi: không tự cập nhật
+                S['ban_luc'] = now
             tk = self._tk()
             _lo_drive_bat(tk)                            # bản 63: phiên hợp lệ (cả phiên giữ lại qua tự cập nhật) tự bắt đầu chuẩn bị máy, một lần mỗi mã
             self._json(200, trang_thai_chung(tk, khoa.phai_doi(S['thu_muc'], self._ma_phien())))
@@ -736,9 +742,6 @@ class H(http.server.BaseHTTPRequestHandler):
         if self.path not in ('/api/dang-nhap', '/api/doi-mat-khau', '/api/dang-xuat', '/api/cap-nhat', '/api/da-hieu', '/api/mo-cua-so') and not self._tk():
             self._bo_than()
             return self._json(401, CHUA_VAO)
-        if S.get('ban_moi') and self.path not in ('/api/cap-nhat', '/api/dang-nhap', '/api/doi-mat-khau', '/api/dang-xuat', '/api/dung', '/api/da-hieu', '/api/mo-cua-so'):
-            self._bo_than()                                # đã có bản mới: phải cập nhật rồi mới dùng tiếp. Trang che màn hình bằng nút Cập nhật; đây là chốt phía sau nó
-            return self._json(409, {'loi': 'Có bản Bàn Việc mới. Bấm Cập nhật để dùng tiếp.', 'cap_nhat': True})
         if self.path not in MIEN_CHAN and _dang_chan():
             self._bo_than()                                # công ty đã cấp Claude mà bàn chưa đăng nhập (hay đang cài lần đầu): chốt sau màn chặn
             return self._json(423, {'loi': lo_claude.CAU['can-dang-nhap'], 'dang_nhap_claude': True})
@@ -1095,6 +1098,10 @@ class H(http.server.BaseHTTPRequestHandler):
                 os.makedirs(p, exist_ok=True)
             ok = os.path.exists(p) and _mo(p)
             return self._json(200, {'ok': ok} if ok else {'loi': 'Không mở được. Thư mục: ' + goc})
+        if self.path == '/api/cap-nhat' and b.get('lenh') == 'de-sau':      # B60: Để sau, hay Huỷ lần tự cập nhật: nửa giờ không đếm ngược lại
+            now = time.time()
+            S.update(de_sau_luc=S.get('de_sau_luc') or now, hoan_toi=now + 1800, dem_tu=0)
+            return self._json(200, {'ok': True})
         if self.path == '/api/cap-nhat':           # một lần bấm: Bàn Việc tự thay bản mới rồi chạy lại, trang tự tải lại. Không cần đăng nhập: nó chỉ chạy bản đã kiểm mã băm
             f = S.get('cap_nhat')
             if f and f():

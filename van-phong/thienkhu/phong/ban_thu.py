@@ -34,6 +34,7 @@ class BanThu(Phong):
             dc = self.doi_chieu()
         bat = self.tu_mo_bat()
         luot, nguon = self.doc_luot_may_chu()
+        qs = None
         if luot and luot.get('tt') in mien.LT_CHUA_XONG and luot['tt'] != 'dang-mo':
             qs = self.quan_sat(now)
             if qs is not None:
@@ -52,6 +53,7 @@ class BanThu(Phong):
         tl = bool(luot and luot.get('tt') == 'da-mo' and luot.get('ly_do') == 'mo-tep-cai-hong' and self.tep_cai_lech())
         _ten, cb = self.chon()
         tt = mien.luot_thu_trang_thai(luot, nguon, now, self.kiem_so(), cb, bat, tl)
+        tt['cho_mo'] = bool(qs and qs.get('cho_mo'))       # B60: bàn thử có bản mới mà đang mở cửa sổ Bàn Việc, chờ cập nhật
         vua_mo = isinstance(truoc, dict) and truoc.get('tt') in mien.LT_CHUA_XONG and (truoc.get('ban'), truoc.get('g')) == (tt['ban'], tt['g'])
         if tt['tt'] == 'da-mo' and (dc == 'da-mo' or vua_mo):
             self.nhan(self._da_mo(tt))

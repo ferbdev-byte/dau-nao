@@ -1076,7 +1076,8 @@ def luot_thu_trang_thai(luot, nguon, now, so, canh_bao, tu_mo_bat, tep_cai_lech)
     return {'ban': l.get('ban'), 'g': int(l['giu_luc']) if l else None, 'ban_thu': l.get('ban_thu'), 'tt': tt, 'ly_do': l.get('ly_do', ''),
             'con_giay': int(max(0, THU_GIAY - l.get('on', 0))) if l else 0,
             'qua_72': bool(tt in ('giu', 'da-dat', 'dang-thu') and now - moc >= HOI_GIAY), 'ma_loi': list(l.get('ma_loi') or []),
-            'so': so, 'so_luot': nguon, 'canh_bao_ban_thu': canh_bao or '', 'tu_mo_bat': bool(tu_mo_bat), 'tep_cai_lech': bool(tep_cai_lech)}
+            'so': so, 'so_luot': nguon, 'canh_bao_ban_thu': canh_bao or '', 'tu_mo_bat': bool(tu_mo_bat), 'tep_cai_lech': bool(tep_cai_lech),
+            'cho_mo': False}      # B60: phong/ban_thu.py đặt theo lần quan sát bàn thử
 
 
 def _lt_chua_xong(tt):
@@ -1108,12 +1109,14 @@ def luot_thu_the(tt, ten):
         pill = 'Đang thử'
     elif t == 'giu':
         text, pill = '%s đã dựng, chưa đặt được cho bàn %s' % (n, x), 'Chờ đặt'
+    elif t == 'da-dat' and tt.get('cho_mo'):
+        text, pill = '%s đã đặt cho bàn %s, bàn đang mở Bàn Việc nên chờ cập nhật' % (n, x), 'Chờ cập nhật'
     elif t == 'da-dat':
         text, pill = '%s đã đặt cho bàn %s, chờ bàn %s lên bản mới' % (n, x, x), 'Chờ lên'
     elif t == 'dang-mo':
         text, pill = '%s đang được mở cho mọi bàn' % n, 'Đang mở'
     else:
-        text, pill = '%s dừng thử ở bàn %s: %s' % (n, x, _lt_ly_do(tt)), 'Dừng'
+        text, pill = '%s dừng thử ở bàn %s: %s%s' % (n, x, _lt_ly_do(tt), ', chờ cập nhật vì đang mở Bàn Việc' if t == 'dung-chua-len' and tt.get('cho_mo') else ''), 'Dừng'
     detail = 'Chỉ bàn %s nhận %s; các bàn khác vẫn chạy bản đang phát hành.' % (x, n)
     if tt.get('qua_72'):
         detail += ' Đã quá 3 ngày mà chưa mở, chưa thôi.'
@@ -1144,6 +1147,10 @@ def luot_thu_can_de_y(tt, ten):
     elif t == 'dung-bam':
         them(CAO, 'ban-thu-luot', 'Bàn Việc %s dừng thử: %s; chưa bàn nào khác nhận bản này.' % (n, _lt_ly_do(tt)),
              'Máy chủ không tự mở bản chưa xác minh được. Bấm Thôi bản này; bản sau máy chủ dựng và thử lại từ đầu.%s' % con, *lenh['thoi'])
+    elif t == 'dung-chua-len' and tt.get('cho_mo'):
+        them(VUA, 'ban-thu-luot', 'Bàn Việc %s dừng thử tạm: bàn %s chờ cập nhật vì đang mở Bàn Việc.' % (n, x),
+             'Bàn %s tự cập nhật khi người dùng rời máy 10 phút hay hết giờ làm; muốn nhanh thì nhờ họ bấm Cập nhật ngay ở dải trên cùng '
+             'cửa sổ Bàn Việc. Tự hết khi bàn lên %s.%s' % (x, n, con))
     elif t == 'dung-chua-len':
         them(VUA, 'ban-thu-luot', 'Bàn Việc %s dừng thử tạm: bàn %s còn chạy bản cũ, chưa lên bản mới.' % (n, x),
              'Tự hết khi bàn %s lên %s (đồng hồ đếm lại từ đầu). Nhờ người ở bàn đó mở Bàn Việc và bấm cập nhật.%s' % (x, n, con))
