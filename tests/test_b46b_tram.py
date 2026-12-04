@@ -49,7 +49,10 @@ class LuatBls(unittest.TestCase):
     def test_gmail_dang_ky(self):
         g = lo_drive.gmail_dang_ky
         self.assertEqual(g({'tai_khoan_google': {'ho_ten': 'Võ Ngọc Cường', 'gmail': ' BLS.vongoccuong@gmail.com '}}), 'bls.vongoccuong@gmail.com')
-        self.assertEqual(g({'tai_khoan_google': {'ho_ten': 'x', 'gmail': 'la@gmail.com'}}), '')       # không bls.: coi như chưa đăng ký
+        self.assertEqual(g({'tai_khoan_google': {'ho_ten': 'x', 'gmail': 'La@gmail.com'}}), 'la@gmail.com')   # B55: Gmail ngoại lệ máy chủ đăng ký
+        self.assertTrue(lo_drive.khop_bls('la@gmail.com', 'la@gmail.com'))
+        self.assertFalse(lo_drive.khop_bls('bls.cuong@gmail.com', 'la@gmail.com'))                    # bàn có Gmail ngoại lệ: bls.* khác không vào
+        self.assertEqual(g({'tai_khoan_google': {'ho_ten': 'x', 'gmail': 'khong-phai-email'}}), '')
         self.assertEqual(g({}), '')
         self.assertEqual(g(None), '')
 

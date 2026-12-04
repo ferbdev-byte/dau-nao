@@ -341,21 +341,22 @@ def _thay_luot(ma):
         _danh_thuc()
 
 
-def dat_lai():
-    """Đặt bản đang thử ở chỗ giữ vào hộp thư bàn thử rồi băm bản vừa đặt (CHK009): 'vua-dat', 'da-dung' (đã có đúng bản), 'lech'
-    (chỗ giữ hay bản vừa đặt lệch mã băm sổ), 'loi' (không có lượt, không ghi được)."""
+def dat_lai(ban=None):
+    """Đặt bản đang thử ở chỗ giữ vào hộp thư bàn thử (hay bàn ban: B55 ban_thu_them) rồi băm bản vừa đặt (CHK009): 'vua-dat', 'da-dung'
+    (đã có đúng bản), 'lech' (chỗ giữ hay bản vừa đặt lệch mã băm sổ), 'loi' (không có lượt, không ghi được)."""
     luot, _ = sph.doc_luot_may_chu(KHO)
     if not luot or luot.get('tt') not in mien.LT_CHUA_XONG:
         return 'loi'
+    ban = ban or luot['ban_thu']
     pg, giu = sph.doc_giu(KHO), os.path.join(sph.cho_giu(KHO), 'Tram.exe')
     if not pg or pg['phien_ban'] != luot['ban'] or pg['sha256'] != luot['sha256'] or _bam_tep(giu) != luot['sha256']:
         return 'lech'
     try:
-        moi = hop_thu.dat_ban_moi(KHO, luot['ban_thu'], sph.cho_giu(KHO), pg)
+        moi = hop_thu.dat_ban_moi(KHO, ban, sph.cho_giu(KHO), pg)
     except OSError:
         logerr()
         return 'loi'
-    if hop_thu.bam_cap_nhat(KHO, luot['ban_thu']) != luot['sha256']:
+    if hop_thu.bam_cap_nhat(KHO, ban) != luot['sha256']:
         return 'lech'
     return 'vua-dat' if moi else 'da-dung'
 
