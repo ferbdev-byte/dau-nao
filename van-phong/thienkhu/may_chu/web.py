@@ -265,6 +265,11 @@ def snapshot(since):
     except Exception:
         logerr()
         s['so_lay'] = []
+    try:
+        s['nk_duyet'] = mc.duyet.dv_nk()       # B59: ai duyệt hay trả lại tệp nào, lúc nào
+    except Exception:
+        logerr()
+        s['nk_duyet'] = []
     s['an_giang'] = mc.an_giang.ag_xem()
     s['doi_may'] = mc.doi_may.doi_may_xem()
     s['kinh_nghiem'] = mc.tro_ly.kn_xem()
@@ -283,6 +288,7 @@ def snapshot(since):
                                'goi_y': 'Đầu não, quản lý và đặt tên tài liệu nghỉ tới ngày mai. Nâng tran_goi_ai trong cau-hinh.json nếu mức này thấp quá.', 'ai': ''})
         s['watch'] += mc.tai_lieu.tl_can_de_y()
         s['watch'] += mc.duyet.cp_can_de_y()
+        s['watch'] += mc.duyet.dv_can_de_y()
         s['watch'] += mc.ban.gy_can_de_y()
         s['watch'] += ke_hoach.can_de_y(s['ke_hoach'], s['now'])
         s['watch'] += vong.can_de_y(s['now'])
@@ -382,6 +388,7 @@ class H(http.server.BaseHTTPRequestHandler):
                 for st in s['staff']:
                     st['claude'].pop('email', None)
                 s['so_lay'] = []                                              # B35: sổ ai lấy tài liệu nào cũng vậy
+                s['nk_duyet'] = []                                            # B59: nhật ký duyệt cũng vậy
             return self._json(200, s)
         if u.path in STATIC:
             name, ctype = STATIC[u.path]

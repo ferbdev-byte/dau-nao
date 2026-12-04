@@ -1,5 +1,5 @@
 {
- "goc": "0fcfa1accd653ed4ae8ebf88b17749c918e694f6",
+ "goc": "d67a99e48517205eba408cc3b02fbc33ffd58771",
  "duong": {
   "GET": [
    "/api/ke-toan",
@@ -27,6 +27,7 @@
    "/api/duyet",
    "/api/gop-y",
    "/api/gui",
+   "/api/gui-duyet",
    "/api/ho-so",
    "/api/ho-so-tram",
    "/api/hop-gui",

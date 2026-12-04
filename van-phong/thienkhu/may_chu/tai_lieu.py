@@ -168,7 +168,7 @@ def tl_bo_file(n, now):
         x.update(luc=ds[0]['luc'], lan=0, ke=max(now, x['xin'] + 60))
     if x['lan'] >= len(BF_LUI) or now < x['ke']:
         return
-    co = {t.get('ten') for t in (mc.ban.ngan_xem(now)[0].get(n) or {}).get('tep') or [] if t.get('ngan') == 'lam' and t.get('tu', 0) >= x['luc'] - 3600}
+    co = {t.get('ten') for t in (mc.ban.ngan_xem(now)[0].get(n) or {}).get('tep') or [] if t.get('ngan') in ('lam', 'cho') and t.get('tu', 0) >= x['luc'] - 3600}   # B59: gửi duyệt là vào Chờ duyệt
     ph = drive_phong()
     if not ph or all(t['ten'] in co for t in ds if t['luc'] >= x['luc'] - 3600):
         x['lan'] = len(BF_LUI)            # file đã về (hay máy chủ không có phòng Drive): thôi xin

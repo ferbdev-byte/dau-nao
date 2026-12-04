@@ -31,6 +31,7 @@ import bo_file
 import ghi_an_toan as gat
 import ke_toan
 import gop_y
+import gui_duyet
 import ho_so
 import hop_gui
 import hop
@@ -311,8 +312,11 @@ def trang_thai_chung(tk=None, doi=False):
         except Exception:
             lam = None
         t['up_drive'] = bo_file.chang(list(UP_DRIVE), drive_cua_ban(rieng), time.time(),       # B57: chặng của từng file vừa bỏ
-                                      (lambda ten: os.path.exists(os.path.join(lam, ten))) if lam and os.path.isdir(lam) else None)
+                                      (lambda ten: any(os.path.exists(os.path.join(d, ten)) for d in (lam, os.path.join(os.path.dirname(lam), gui_duyet.CHO))))
+                                      if lam and os.path.isdir(lam) else None)      # B59: file gửi duyệt luôn nằm ở Chờ duyệt, không phải đã mất
         t['ten_chuan'] = _ten_chuan()
+        for ten in gui_duyet.da_sua():          # B59: file bị trả lại vừa được sửa và lưu: báo máy chủ kéo ngay để người duyệt thấy bản mới
+            bo_file.bao(S['thu_muc'], ten)
     else:
         rong = {'so': 0, 'ds': []}
         t = {'thu_muc': '', 'ten': S.get('ten') or os.path.basename(S['thu_muc'].rstrip('\\/')), 'phien_ban': tram.PHIEN_BAN, 'now': time.time(), 'bat_dau': S['bat_dau'],
@@ -691,6 +695,8 @@ class H(http.server.BaseHTTPRequestHandler):
             lam = ld.thu_muc_lam(self._tk()) if ld else None
             if not lam or not os.path.isdir(lam):          # không tạo thư mục nào trên Drive: chỉ chép vào chỗ lượt kiểm đã thấy
                 raise ValueError(CHUA_DRIVE)
+            if self.headers.get('X-Gui-Duyet') == '1':     # B59: người dùng chọn "Bỏ vào và gửi duyệt luôn": file vào thẳng ngăn Chờ duyệt
+                lam = gui_duyet.ngan_cho(os.path.dirname(lam))
             if dai > GUI_TOI_DA:
                 raise ValueError(QUA_LON % (GUI_TOI_DA // 1024 // 1024))
             ten = luu_gui(lam, urllib.parse.unquote(self.headers.get('X-Ten', '')), doc, dai, con='')
@@ -894,6 +900,30 @@ class H(http.server.BaseHTTPRequestHandler):
             ghi('tram', 'Gửi phiếu %s một tài liệu' % ('duyệt' if b.get('lenh') == 'duyet' else 'trả lại'))
             day_ngay(tram.HOP_THU)
             return self._json(200, {'ok': True, 'ma': ma})
+        if self.path == '/api/gui-duyet':        # B59: người dùng bấm Gửi sếp duyệt (chuyển file sang Chờ duyệt) hay Sửa và gửi lại (mở file bị trả lại)
+            lenh, tep, now = b.get('lenh'), str(b.get('tep') or '')[:100], time.time()
+            ld = S.get('lo_drive')
+            try:
+                lam = ld.thu_muc_lam(self._tk()) if ld else None
+                if not lam or not os.path.isdir(lam):
+                    raise ValueError(CHUA_DRIVE)
+                if lenh == 'gui':
+                    ten = gui_duyet.chuyen(os.path.dirname(lam), drive_cua_ban(), tep)
+                    bo_file.bao(S['thu_muc'], ten, now)     # máy chủ kéo ngay (B57), người duyệt thấy sau chừng một phút
+                    ghi('tram', 'Gửi duyệt: ' + ten)
+                    return self._json(200, {'ok': True, 'ten': ten})
+                if lenh == 'sua':
+                    p = gui_duyet.mo_sua(os.path.dirname(lam), drive_cua_ban(), tep, now)
+                    if CHAY.search(p) or not _mo(p):
+                        return self._json(200, {'loi': 'Không mở được file này trên máy. Bấm Mở để sửa trên Drive.'})
+                    ghi('tram', 'Mở file bị trả lại để sửa: ' + os.path.basename(p))
+                    return self._json(200, {'ok': True})
+                return self._json(200, {'loi': 'Lệnh không hợp lệ.'})
+            except ValueError as e:
+                return self._json(200, {'loi': str(e)})
+            except OSError:
+                hop._log('gui-duyet: loi chuyen file')          # không ghi đường dẫn hay tên file vào tram.log
+                return self._json(200, {'loi': 'Không chuyển được file. File đang mở ở chương trình khác thì đóng lại rồi bấm lại.'})
         if self.path == '/api/gop-y':            # góp ý cho người điều hành: một file nhỏ trong hộp thư, tự đồng bộ về máy chủ
             try:
                 ma = gop_y.gui(S['thu_muc'], b.get('loai'), b.get('noi_dung'), khoa.tinh_trang(S['thu_muc']).get('ten') or S.get('ten') or '', os.environ.get('COMPUTERNAME', ''))

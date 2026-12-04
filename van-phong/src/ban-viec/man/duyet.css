@@ -11,3 +11,9 @@
   font-family:var(--dna-mono);font-size:16px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
 .m-duyet .m-duyet-xem pre:focus-visible{outline:2px solid var(--dna-chu);outline-offset:1px}
 .m-duyet .m-duyet-ly .bv-hang{justify-content:flex-end}
+/* B59: ô chọn để duyệt hàng loạt (lớn, đủ chỗ bấm), hàng nút duyệt hàng loạt, lý do hay gặp */
+.m-duyet .m-duyet-chon-o{flex:0 0 44px;height:44px;display:grid;place-items:center;cursor:pointer}
+.m-duyet .m-duyet-chon{width:24px;height:24px;margin:0;accent-color:var(--dna-ok);cursor:pointer}
+.m-duyet .m-duyet-loat{align-items:center;flex-wrap:wrap}
+.m-duyet .m-duyet-loat .bv-phu{flex:1 1 200px}
+.m-duyet .m-duyet-goi{display:flex;flex-wrap:wrap;gap:8px}

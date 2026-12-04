@@ -6,7 +6,7 @@ HM.api=(()=>{
   let S=null,lan=0,mat=false,hen=0,truoc=null,nhip=5000;const nghe=new Set();
   /* cổng ghi (POST) và cổng đọc (GET) mà trang được gọi; cổng khác bị từ chối ngay ở trang */
   const CONG=['dang-nhap','doi-mat-khau','dang-xuat','dung','cap-nhat','da-hieu','lo-drive','mo-drive','claude','ho-so','gop-y','mo','duyet',
-    'ke-toan/giai-trinh','ke-toan/so','an-giang/sua','ky-nang','ky-nang-them','phan-hoi','mo-thung-rac'];
+    'ke-toan/giai-trinh','ke-toan/so','an-giang/sua','ky-nang','ky-nang-them','phan-hoi','mo-thung-rac','gui-duyet'];
   const LAI=['da-hieu','lo-drive','mo-drive','claude','ho-so','mo','mo-thung-rac'];      /* B53: cổng được tự thử lại khi máy chưa trả lời */
   const DOC=['ke-toan','ke-toan/huong-dan','an-giang'];
   const TINH={'an-giang':'/an-giang.json'};      /* danh sách xã là tệp đặt sẵn cạnh trang, không phải cổng /api */
@@ -42,10 +42,11 @@ HM.api=(()=>{
         return{mang:true,loi:'Bàn Việc trên máy này chưa trả lời. '+(lai?'Em đã thử lại một lần; chờ':'Chờ')+' vài giây rồi bấm lại giúp em.'}}},
     /* B50: đưa một file người dùng vừa tự chọn hay kéo thả vào thư mục Drive của họ trên máy này. Trang không biết đường dẫn trên máy nên thân
        là chính file đó, tên ở X-Ten. tien(p) nhận phần đã gửi 0..1 (XMLHttpRequest vì fetch không báo tiến trình gửi).
-       Trả {ok, ten, tt: 'dang'|'xong'} hay {loi}, không ném lỗi. Máy chưa có cổng này (mã khác 200) thì là {loi}: không bao giờ giả vờ đã xong. */
-    up(tep,tien){const HONG={loi:'Chưa đưa được file vào Drive. Bấm "Mở Drive của tôi" rồi kéo file vào đó.'};
+       Trả {ok, ten, tt: 'dang'|'xong'} hay {loi}, không ném lỗi. Máy chưa có cổng này (mã khác 200) thì là {loi}: không bao giờ giả vờ đã xong.
+       B59: duyet đúng (người dùng chọn "Bỏ vào và gửi duyệt luôn") thì máy đặt file vào thẳng ngăn Chờ duyệt. */
+    up(tep,tien,duyet){const HONG={loi:'Chưa đưa được file vào Drive. Bấm "Mở Drive của tôi" rồi kéo file vào đó.'};
       return new Promise(xong=>{const x=new XMLHttpRequest();x.open('POST','/api/up-drive');
-        x.setRequestHeader('X-Tram','1');x.setRequestHeader('X-Ten',encodeURIComponent(tep.name));x.setRequestHeader('Content-Type','application/octet-stream');
+        x.setRequestHeader('X-Tram','1');x.setRequestHeader('X-Ten',encodeURIComponent(tep.name));x.setRequestHeader('Content-Type','application/octet-stream');if(duyet)x.setRequestHeader('X-Gui-Duyet','1');
         x.upload.onprogress=e=>{if(tien&&e.lengthComputable)tien(e.loaded/e.total)};
         x.onload=()=>{let j=null;try{j=JSON.parse(x.responseText)}catch(e){}
           if(j&&j.khoa){location.reload();return xong(j)}
