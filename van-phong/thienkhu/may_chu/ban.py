@@ -493,6 +493,72 @@ def tdk_dat_quyen(ten, quyen):
             _tdk_luu(so)
 
 
+# Gmail Drive ghi lan dau: ban chua co Gmail theo bang nhan su thi Gmail cong ty dau tien Ban Viec ke trong chan-doan-drive.json thanh Gmail
+# dang ky cua ban (tai_khoan_google.gmail cua ban-nay.json); tu do ban chi nhan dung Gmail do. Khong bao gio thay Gmail da ghi; nguoi dieu hanh
+# xac nhan tren trang. So: {ban: {'gmail', 'luc', 'xn'}}.
+GDK_FILE = os.path.join(LOG_DIR, 'gmail-drive-ban.json')
+GDK = {'so': None}
+GDK_KHOA = threading.RLock()
+
+
+def gdk_so():
+    if GDK['so'] is None:
+        so, nguon = gat.doc_json(GDK_FILE, mac_dinh={}, kiem=lambda j: isinstance(j, dict))
+        if nguon == 'hong':
+            raise ValueError('sổ Gmail Drive của bàn hỏng, không có bản dự phòng: máy chủ ngừng ghi Gmail lần đầu')
+        GDK['so'] = so
+    return GDK['so']
+
+
+def _gdk_luu(so):
+    os.makedirs(LOG_DIR, exist_ok=True)
+    gat.ghi_json(GDK_FILE, so, bak=True, ma_hoa='utf-8')
+    GDK['so'] = so
+
+
+def gdk_gmail(ban, hop, now):
+    """Gmail Drive đã ghi cho bàn; chưa ghi mà chẩn đoán Drive của bàn kể đúng một Gmail công ty hợp lệ thì ghi (chờ xác nhận) rồi trả; không thì ''."""
+    with GDK_KHOA:
+        r = gdk_so().get(ban)
+        if r:
+            return r['gmail']
+        ds = hop_thu.gmail_drive(hop)
+        if len(ds) != 1:                    # chưa thấy hay thấy hai Gmail công ty cùng lúc: không đoán
+            return ''
+        g = ds.pop()
+        _gdk_luu(dict(gdk_so(), **{ban: {'gmail': g, 'luc': int(now), 'xn': False}}))
+    emit('device', 'Bàn %s đăng nhập Google Drive bằng Gmail công ty: máy chủ ghi đây là Gmail của bàn, chờ người điều hành xác nhận' % ban, owner=ban)   # Gmail không vào nhật ký sự kiện (/api/state): chỉ ở Cần để ý
+    return g
+
+
+def gdk_can_de_y():
+    try:
+        so = gdk_so()
+    except Exception:
+        logerr()
+        return [{'muc': 'cao', 'ma': 'gdk-so', 'text': 'Sổ Gmail Drive của bàn trên máy chủ hỏng: máy chủ ngừng ghi Gmail lần đầu.', 'ai': '', 'goi_y': 'Xem server.log.'}]
+    return [{'muc': 'vua', 'ma': 'gdk-' + b, 'ai': '', 'do': {'do': 'gdk_ok', 'ban': b}, 'nut': 'Xác nhận',
+             'text': 'Bàn %s đăng nhập Google Drive bằng %s. Máy chủ đã ghi đây là Gmail của bàn: từ nay bàn chỉ nhận đúng Gmail này.' % (b, r['gmail']),
+             'goi_y': 'Đúng người ngồi bàn thì bấm Xác nhận. Sai thì ghi họ và tên đúng của người đó vào bảng nhân sự: Gmail theo bảng được dùng thay.'}
+            for b, r in sorted(so.items()) if not r.get('xn')]
+
+
+def gdk_act(b):
+    """Lenh gdk_ok tren trang: chi nhan ten mot ban da co trong so Gmail Drive."""
+    ban = b.get('ban')
+    with GDK_KHOA:
+        so = json.loads(json.dumps(gdk_so()))
+        r = so.get(ban) if isinstance(ban, str) else None
+        if not r:
+            return {'error': 'Không có bàn đó trong sổ Gmail Drive.'}
+        if r.get('xn'):
+            return {'error': 'Gmail của bàn %s đã xác nhận rồi.' % ban}
+        r['xn'] = True
+        _gdk_luu(so)
+    emit('device', 'Người điều hành xác nhận Gmail Drive của bàn %s' % ban, owner=ban)
+    return {'msg': 'Đã xác nhận Gmail %s của bàn %s.' % (r['gmail'], ban)}
+
+
 def giao_dien_moi():
     """Cac ban duoc dung giao dien moi cua Ban Viec 60 (ten NFC): giao_dien_moi cua cau-hinh.json (danh sach ten la bat, nhu cu; hay doi tuong
     {ban: true | false}), cong cac ban co ten ro trong tran drive_chi_ban, tru ban ke toan va ban ghi ro tat (drive_nhac.giao_dien_moi_cho).
@@ -625,6 +691,14 @@ def tt_ghi():
             g = gmail_ban(u['name'])
             if g['tt'] in ('co', 'khong-chuan'):            # spec 018: ho ten va Gmail chuan cua chinh ban nay, khong co thi khong co khoa
                 r['tai_khoan_google'] = {'ho_ten': g['ho_ten'], 'gmail': g['gmail']}
+        tg = r.get('tai_khoan_google') or {}
+        if not tg.get('gmail'):                             # chưa có Gmail theo bảng: Gmail Drive ghi lần đầu (gdk_gmail)
+            try:
+                gm = gdk_gmail(u['name'], hop, now)
+                if gm:
+                    r['tai_khoan_google'] = {'ho_ten': tg.get('ho_ten', ''), 'gmail': gm}
+            except Exception:
+                logerr()
         k = re.sub(r'"(last|luc|lien_lac)": [0-9.e+]+', '', json.dumps(r, sort_keys=True, ensure_ascii=False))
         cu = TT_RIENG.get(u['name'])
         if cu and cu[0] == k and now - cu[1] < 120:

@@ -229,7 +229,7 @@ HANG_Q = ('AG_FILE', 'GY_BAO_FILE', 'CS_FILE', 'DOI_MAY_FILE', 'LL_FILE', 'GD_FI
           'AI_FILE', 'LICH_FILE', 'KN_FILE', 'HOC_FILE', 'DRIVE_SO',   # DRIVE_SO: Luu-tru\_Drive\_so.json (review M v2 PHẢI SỬA 3)
           'CAU_HINH')   # Bàn Việc: khoi_dong.CAU_HINH (tram.json); sổ Q khác của Bàn Việc là thuộc tính đối tượng, giữ bởi bài của T010
 # Sổ Q trong Nhat-ky (data-model.md §3b): mỗi tên một chỗ ghi bak=True
-Q_NHAT_KY = ('an-giang.json', 'bao-thieu.json', 'chot-ngay.json', 'dieu-le-de-xuat.json', 'doi-may-chu.json', 'drive-chia-se.json', 'giao-dich.json',
+Q_NHAT_KY = ('an-giang.json', 'bao-thieu.json', 'chot-ngay.json', 'dieu-le-de-xuat.json', 'doi-may-chu.json', 'drive-chia-se.json', 'giao-dich.json', 'gmail-drive-ban.json',
              'goi-ai.json', 'gop-y-da-bao.json', 'hoc-tung-ban.json', 'kinh-nghiem.json', 'lay-lai.json', 'lich.json', 'quan-ly-hoi-chu.json',
              'sao-luu.json', 'tu-dang-ky.json', 'tu-phat-hanh.json', 'xin-tai-lieu.json')
 
