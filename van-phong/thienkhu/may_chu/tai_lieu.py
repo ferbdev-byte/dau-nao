@@ -24,6 +24,23 @@ def tl_phan_quyen():
 tai_lieu.PHAN_QUYEN = tl_phan_quyen
 tai_lieu.DRIVE_BAN = lambda: dict(load_conf(CONF_KHO), **load_conf()).get('drive_ban') or {}     # thư mục con trên Drive -> bàn, khi tên khác tên bàn
 tai_lieu.DRIVE_CHUNG = lambda: dict(load_conf(CONF_KHO), **load_conf()).get('drive_chung') or []  # thư mục con chung của công ty: mọi bàn thấy
+_TC = [None, {}]
+
+
+def tl_danh_muc():
+    """B41: mã loại -> tên đầy đủ, từ bảng tên chuẩn B52 (một nguồn, kho_ky_nang.doc_ten_chuan); chỉ đọc lại khi tệp đổi, vì mỗi file quét đều hỏi."""
+    from thienkhu import kho_ky_nang as kkn
+    goc = mc.ky_nang_tt.KN_GOC
+    try:
+        moc = os.stat(os.path.join(goc, kkn.TEN_CHUAN)).st_mtime_ns
+    except OSError:
+        moc = 0
+    if _TC[0] != moc:
+        _TC[:] = [moc, {x['ma']: x['ten'] for x in kkn.doc_ten_chuan(goc)['loai']}]
+    return _TC[1]
+
+
+tai_lieu.DANH_MUC = tl_danh_muc
 
 
 def tl_drive_ghim():

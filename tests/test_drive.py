@@ -816,11 +816,17 @@ class DriveTrongMucLuc(unittest.TestCase):
                                'So quy T10.txt': ('Khác', 'So quy T10', 'duyet'), 'Nguyen Van Binh.txt': ('Hồ sơ nhân sự', 'Nguyen Van Binh', 'duyet'),
                                'Tong hop T10.txt': ('Bảng lương', 'Tong hop T10', 'duyet'), 'Phieu can xe 51C.txt': ('Phiếu cân', 'Phieu can xe 51C', 'thang')})
         tra, cho, giao = tai_lieu.xu_ly(self.kho, self.db, 'An', {'hoi': 'hợp đồng hoà phát'})
-        self.assertEqual((tra['tt'], tra['ds'][0]['thu_muc'], tra['ds'][0]['loai']), ('da-giao', 'Drive: Tai lieu cong ty/Hop dong', 'Hợp đồng'))
+        self.assertEqual((tra['tt'], tra['ds'][0]['thu_muc'], tra['ds'][0]['loai']), ('chon', 'Drive: Tai lieu cong ty/Hop dong', 'Hợp đồng'))   # B41: câu tả ra danh sách
+        tra, cho, giao = tai_lieu.xu_ly(self.kho, self.db, 'An', {'chon': tra['ds'][0]['id']})
+        self.assertEqual(tra['tt'], 'da-giao')
         self.assertTrue(os.path.isfile(os.path.join(self.nha, tai_lieu.NHAN, 'HD 01 Hoa Phat.txt')))
         tra, _c, _g = tai_lieu.xu_ly(self.kho, self.db, 'An', {'hoi': 'phường linh trung'})          # tìm theo chữ bên trong
+        self.assertEqual(tra['tt'], 'chon')
+        tra, _c, _g = tai_lieu.xu_ly(self.kho, self.db, 'An', {'chon': tra['ds'][0]['id']})
         self.assertEqual(tra['tt'], 'da-giao')
         tra, cho, giao = tai_lieu.xu_ly(self.kho, self.db, 'An', {'hoi': 'sổ quỹ tháng 10'})
+        self.assertEqual(tra['tt'], 'chon')
+        tra, cho, giao = tai_lieu.xu_ly(self.kho, self.db, 'An', {'chon': tra['ds'][0]['id']})
         self.assertEqual((tra['tt'], bool(cho), giao), ('cho-duyet', True, None))
         self.assertIn('phải có người điều hành duyệt', tra['loi'])
         self.assertEqual(tai_lieu.noi_o(cho), 'Drive của công ty')
