@@ -1960,7 +1960,7 @@ class TepCaiLamLaiQuyTac(unittest.TestCase):
         W = mien.tu_phat_hanh_can_de_y({'luot': luot_mau('tep-cai-hong', ma=65, dang=65, lan=3, buoc='tep-cai:khong; mã thoát 16'),
                                         'phat': luot_mau('goi-hong', buoc='tep-cai:co; mã thoát 16')})
         self.assertEqual([w['ma'] for w in W], ['tu-phat-hanh-tep-cai-hong'])
-        self.assertIn('bản 65', W[0]['text'])
+        self.assertIn('bản cũ (mã 65)', W[0]['text'])
         self.assertIn('máy chủ thôi thử tới khi có commit mới', W[0]['goi_y'])
         self.assertNotIn('Máy chủ tự làm lại tệp cài ở các lượt', W[0]['goi_y'])
         W = mien.tu_phat_hanh_can_de_y({'luot': luot_mau('dung-hong', ma=65, dang=64, lan=3), 'phat': luot_mau('goi-hong')})
@@ -2208,14 +2208,14 @@ class LuotThuQuyTac(unittest.TestCase):
     def test_the_mau_chu(self):
         for on, h in ((0, 24), (4 * 3600, 20), (23 * 3600, 1)):
             t = mien.luot_thu_the(self.trang_thai(luot_thu('dang-thu', on=float(on), dat_luc=1.0)), 'Phát hành thử')
-            self.assertIn('bản 64 đang thử ở bàn Cuong, còn %d giờ' % h, t['text'])
+            self.assertIn('bản cũ (mã 64) đang thử ở bàn Cuong, còn %d giờ' % h, t['text'])
         for tt, chu in (('giu', 'chưa đặt được'), ('da-dat', 'chờ bàn Cuong lên bản mới'), ('dung-loi', 'dừng thử ở bàn Cuong'),
                         ('dang-mo', 'đang được mở cho mọi bàn')):
             self.assertIn(chu, mien.luot_thu_the(self.trang_thai(luot_thu(tt)), 'Phát hành thử')['text'], tt)
         for l in ({}, luot_thu('da-mo')):
             t = mien.luot_thu_the(self.trang_thai(l), 'Phát hành thử')
             self.assertIn('Không có bản nào đang thử', t['text'])
-            self.assertNotIn('bản 64', t['text'] + t['detail'])
+            self.assertNotIn('mã 64', t['text'] + t['detail'])
 
     def test_lenh_gan_ma_luot(self):
         self.assertEqual(mien.luot_thu_lenh(self.trang_thai(luot_thu('dang-thu'))),
@@ -2239,7 +2239,7 @@ class LuotThuQuyTac(unittest.TestCase):
         for tt in ('giu', 'da-dat'):
             W = self.de_y(luot_thu(tt), now=1000.0 + mien.HOI_GIAY)
             self.assertEqual([(w['muc'], w['lenh']) for w in W], [(mien.VUA, 'thoi-64-1000')], tt)
-        self.assertIn('chưa đặt được bản 64 cho bàn Cuong', self.de_y(luot_thu('giu'), now=1000.0 + mien.HOI_GIAY)[0]['text'])
+        self.assertIn('chưa đặt được bản cũ (mã 64) cho bàn Cuong', self.de_y(luot_thu('giu'), now=1000.0 + mien.HOI_GIAY)[0]['text'])
         self.assertEqual(self.de_y(luot_thu('dang-thu', dat_luc=1.0)), [])
         self.assertEqual(mien.luot_thu_can_de_y({}, 'Phát hành thử'), [])        # phòng chưa hỏi thăm lần nào
         # mở xong mà tệp cài cho máy mới chưa làm lại: VỪA, tự hết khi tệp cài khớp
@@ -2317,7 +2317,7 @@ class LuotThuQuyTac(unittest.TestCase):
         W = mien.luot_thu_can_de_y(tt, 'Phát hành thử')
         self.assertEqual([w['ma'] for w in W], ['ban-thu-luot'])
         self.assertIn('bàn thử quay về bản cũ', W[0]['text'])
-        self.assertEqual(mien.luot_thu_the(tt, 'Phát hành thử')['text'], 'bản 64 dừng thử ở bàn Cuong: bàn thử quay về bản cũ')
+        self.assertEqual(mien.luot_thu_the(tt, 'Phát hành thử')['text'], 'bản cũ (mã 64) dừng thử ở bàn Cuong: bàn thử quay về bản cũ')
 
 
 # ---------- B26: vòng phát hành thử theo bàn (máy chủ, phat-hanh.py, đường thật) ----------
@@ -2497,7 +2497,7 @@ class LuotThuVong(_LuotThu, unittest.TestCase):
         self.assertEqual(len(self.goi), 2)
         l = self.luot_so()
         self.assertEqual((l['ban'], l['tt']), (65, 'da-dat'))
-        self.assertTrue(any('bản 64' in t and '65' in t for t in self.su()), self.su())
+        self.assertTrue(any('mã 64' in t and '65' in t for t in self.su()), self.su())
         self.assertGreaterEqual(len(self.thuc), 2)
 
     def test_so_rieng_vang_thi_nhan_lan_dau_truoc_tien_trinh_con(self):
@@ -2596,7 +2596,7 @@ class LuotThuVong(_LuotThu, unittest.TestCase):
         viet(self.tram_py, 'PHIEN_BAN = 65\n')
         n, truoc = len(self.goi), self.bam_cho_phat()
         r = self.ph.mo_ban_thu(ban, g, 'lenh-mo')
-        self.assertIn('bản 65', r['error'])
+        self.assertIn('bản cũ (mã 65)', r['error'])
         self.assertTrue(r.get('hoi_ngay'))
         self.assertEqual(len(self.goi), n)
         self.assertEqual(self.bam_cho_phat(), truoc)
@@ -2915,7 +2915,7 @@ class PhongBanThu(_PhongKhung, unittest.TestCase):
         self.assertEqual((tt['tt'], tt['ly_do']), ('da-mo', 'tu-mo'))
         moi = self.tin[n0:]
         self.assertEqual(len(moi), 1, moi)
-        self.assertIn('bản 64', moi[0])
+        self.assertIn('bản cũ (mã 64)', moi[0])
         self.assertEqual(len(self.tin[n0:]), len(moi))
         p.kiem(tt, now + 2)
         self.assertEqual(len(self.tin), n0 + 1)                                # không báo lại
@@ -2993,7 +2993,7 @@ class PhongBanThu(_PhongKhung, unittest.TestCase):
         self.assertEqual(sph.doc_so(KHO)[0]['nguon'], 'nhan-lan-dau')
         lan_dau = [t for t in self.su() if 'lần đầu' in t]
         self.assertEqual(len(lan_dau), 1, self.su())                            # FR-021: nhận qua phòng cũng để lại đúng một dòng nhật ký
-        self.assertIn('bản %d ' % sph.doc_so(KHO)[0]['phien_ban'], lan_dau[0])
+        self.assertIn(mien.ban_chu(sph.doc_so(KHO)[0]['phien_ban']) + ' ', lan_dau[0])
         self.assertEqual(self.phong().kiem(None, time.time())['so'], 'khop')
         self.assertEqual(len([t for t in self.su() if 'lần đầu' in t]), 1)    # lần sau đã khớp: không ghi thêm
 
@@ -3039,7 +3039,7 @@ class PhongBanThuCanDeY(_PhongKhung, unittest.TestCase):
         W = self.bao(tt2)
         w = self.mot_muc(W)
         self.assertEqual((w['muc'], w['nut'], w['do']['lenh']), (mien.CAO, 'Thôi bản này', 'thoi-64-%d' % tt2['g']))
-        self.assertIn('bản 64', w['text'])
+        self.assertIn('bản cũ (mã 64)', w['text'])
         self.may_nay(64, t0 + 600, van_de=('o-day',))
         tt3 = p.kiem(tt2, t0 + 600)
         self.assertEqual(set(self.bao(tt3)), set(W))                            # chữ mục không đổi: vòng báo không báo lần hai
@@ -3098,7 +3098,7 @@ class PhongBanThuCanDeY(_PhongKhung, unittest.TestCase):
         self.assertEqual((tt['tt'], tt['qua_72']), ('giu', True))
         w = self.mot_muc(self.bao(tt))
         self.assertEqual((w['muc'], w['nut']), (mien.VUA, 'Thôi bản này'))
-        self.assertIn('chưa đặt được bản 64', w['text'])
+        self.assertIn('chưa đặt được bản cũ (mã 64)', w['text'])
         self.assertIn('chưa đặt được', mien.luot_thu_the(tt, p.ten)['text'])
         sph.sua_luot(KHO, lambda d: dict(d, tt='dang-thu'))
         tt = p.kiem(tt, time.time())
@@ -3119,7 +3119,7 @@ class PhongBanThuCanDeY(_PhongKhung, unittest.TestCase):
         self.assertEqual([x['tt'] for x in (tt0, tt1, tt2, tt3, tt4)], ['', 'da-dat', 'dang-thu', 'dang-thu', 'dung-loi'])
         D = [p.su_kien(a, b, t0) for a, b in ((None, tt1), (tt0, tt1), (tt1, tt2), (tt2, tt3), (tt3, tt4))]
         self.assertEqual([len(x) for x in D], [0, 1, 1, 0, 1], D)
-        self.assertIn('bản 64', D[1][0])
+        self.assertIn('bản cũ (mã 64)', D[1][0])
         self.assertIn('An', D[1][0])
         self.assertIn('dừng thử', D[4][0])
         sph.sua_luot(KHO, lambda d: dict(d, tt='thoi', ly_do='lenh-thoi'))
@@ -3156,7 +3156,7 @@ class PhongBanThuLenh(_PhongKhung, unittest.TestCase):
     def test_the_con_h_gio_dung_o_0_4_23_gio(self):
         for on, h in ((0, 24), (4 * 3600, 20), (23 * 3600, 1)):
             _p, tt = self.dang_thu_tt(on)
-            self.assertEqual(self.state(tt)['text'], 'bản 64 đang thử ở bàn An, còn %d giờ' % h, on)
+            self.assertEqual(self.state(tt)['text'], 'bản cũ (mã 64) đang thử ở bàn An, còn %d giờ' % h, on)
             don_nhat_ky()
             sph.ghi_so(KHO, hop_thu.ban_phat_hanh(self.d), 'phat-tay')
 
@@ -3164,8 +3164,8 @@ class PhongBanThuLenh(_PhongKhung, unittest.TestCase):
         p = self.phong(dat_lai=lambda: 'loi')                                  # giữ lượt ở giu: không đặt được cho bàn thử
         self.assertEqual(self.state(p.kiem(None, time.time()))['text'], 'Không có bản nào đang thử')
         self.luot()
-        for tt_so, chu in (('giu', 'bản 64 đã dựng, chưa đặt được cho bàn An'), ('da-dat', 'bản 64 đã đặt cho bàn An, chờ bàn An lên bản mới'),
-                           ('dung-loi', 'bản 64 dừng thử ở bàn An: bàn thử báo lỗi'), ('dang-mo', 'bản 64 đang được mở cho mọi bàn')):
+        for tt_so, chu in (('giu', 'bản cũ (mã 64) đã dựng, chưa đặt được cho bàn An'), ('da-dat', 'bản cũ (mã 64) đã đặt cho bàn An, chờ bàn An lên bản mới'),
+                           ('dung-loi', 'bản cũ (mã 64) dừng thử ở bàn An: bàn thử báo lỗi'), ('dang-mo', 'bản cũ (mã 64) đang được mở cho mọi bàn')):
             sph.sua_luot(KHO, lambda d, t=tt_so: dict(d, tt=t, ly_do='ban-thu-bao-loi' if t == 'dung-loi' else d['ly_do']))
             the = self.state(p.kiem(None, time.time()))
             self.assertTrue(the['text'].startswith(chu), (tt_so, the['text']))
@@ -3182,7 +3182,7 @@ class PhongBanThuLenh(_PhongKhung, unittest.TestCase):
 
     def test_mo_qua_api_act_dat_chung_va_bao_cao_mot_dong(self):
         p, tt = self.dang_thu_tt()
-        self.assertTrue(p.bao_cao(tt).endswith('bản 64 đang thử ở bàn An, còn 24 giờ.'), p.bao_cao(tt))
+        self.assertTrue(p.bao_cao(tt).endswith('bản cũ (mã 64) đang thử ở bàn An, còn 24 giờ.'), p.bao_cao(tt))
         n = len(self.goi)
         r = self.act('mo-64-%d' % tt['g'], gia_tri='C:\\Kho\\la')            # gia_tri lạ bị bỏ qua: lệnh không khai câu hỏi
         self.assertIn('msg', r)
@@ -3194,7 +3194,7 @@ class PhongBanThuLenh(_PhongKhung, unittest.TestCase):
     def test_thoi_qua_api_act_va_luot_tu_phat_hanh_sau_khong_dung_lai(self):
         _p, tt = self.dang_thu_tt()
         r = self.act('thoi-64-%d' % tt['g'])
-        self.assertEqual(r['msg'], 'Đã thôi bản 64: máy chủ không đưa bản này tới các bàn khác. Bàn thử chưa lên bản 64 vẫn có thể tự lên '
+        self.assertEqual(r['msg'], 'Đã thôi bản cũ (mã 64): máy chủ không đưa bản này tới các bàn khác. Bàn thử chưa lên bản cũ (mã 64) vẫn có thể tự lên '
                                    'khi mở máy.')
         l = self.luot_so()
         self.assertEqual((l['tt'], l['ly_do']), ('thoi', 'lenh-thoi'))
@@ -3212,7 +3212,7 @@ class PhongBanThuLenh(_PhongKhung, unittest.TestCase):
         for l in ('mo-64-%d' % tt['g'], 'thoi-64-%d' % tt['g']):
             r = self.act(l)
             self.assertIn('không còn', r['error'], l)
-            self.assertIn('bản 65', r['error'], l)
+            self.assertIn('bản cũ (mã 65)', r['error'], l)
         self.assertEqual(len(self.goi), n)
         self.assertEqual(self.luot_so()['tt'], 'dang-thu')
         self.assertTrue([e for e in srv.events if e['id'] > ev0 and 'không còn' in e['text']])

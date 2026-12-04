@@ -349,7 +349,7 @@ def can_de_y(s, now, ngay_lam_viec, linh_canh, o_dia, sau_gio_bao_cao=True, cua_
                  ai=u['name'])
         qv = u.get('quay_ve')                    # Bàn Việc ở bàn đó vừa quay về bản cũ; chữ không có giờ để đường báo mục mới chỉ báo một lần
         if qv:
-            them(VUA, 'ban-viec-quay-ve-%s-%d' % (u['name'], qv['tu']), 'Bàn %s đã quay về bản %d (bản %d chưa chạy được trên máy đó).' % (u['name'], qv['ve'], qv['tu']),
+            them(VUA, 'ban-viec-quay-ve-%s-%d' % (u['name'], qv['tu']), 'Bàn %s đã quay về %s (%s chưa chạy được trên máy đó).' % (u['name'], ban_chu(qv['ve']), ban_chu(qv['tu'])),
                  'Bàn Việc ở bàn đó vẫn chạy bằng bản cũ. Xem docs\\SO-TAY-SU-CO.md, mục Bàn quay về bản cũ.', ai=u['name'])
         for x in (mn or {}).get('van_de') or []:     # Bàn Việc ở bàn đó tự kiểm thấy vấn đề (chỉ mã và số đếm, không có tên file)
             loi, goi_y = VAN_DE.get(x['ma'], ('', ''))
@@ -596,6 +596,16 @@ def tin_hieu_song_can_de_y(tsh):
 
 # ---------- máy chủ tự phát hành Bàn Việc (specs/015-tu-phat-hanh: contracts/phat-hanh-tu-dong.md, data-model.md mục 2) ----------
 _PHIEN_BAN = re.compile(r'PHIEN_BAN\s*=\s*(\d+)\s*(#.*)?')
+# B58: số phiên bản người dùng thấy = PHIEN_BAN (tram/tram.py) trừ mốc này: bản 96 là Phiên bản 1. Chỉ đổi chữ hiển thị; cập nhật, ghim mã băm,
+# lượt thử vẫn so số nội bộ. Chỗ duy nhất của mốc: van-phong/src/build.py đọc dòng này để điền vào trang Bàn Việc và các trang Host.
+GOC_HIEN_THI = 95
+
+
+def ban_chu(n):
+    """Bàn Việc bản n viết cho người điều hành: 'phiên bản 1 (mã 96)', bản trước mốc thì 'bản cũ (mã 79)'; mã nội bộ để đối chiếu nhật ký."""
+    if type(n) is not int or n <= 0:
+        return 'bản %s' % n
+    return '%s (mã %d)' % ('phiên bản %d' % (n - GOC_HIEN_THI) if n > GOC_HIEN_THI else 'bản cũ', n)
 TPH_HONG_DA_CHAY = ('kiem-hong', 'thieu-may-chu', 'dung-hong', 'thu-chua-dat', 'dat-hong', 'qua-gio', 'loi-khac', 'tep-cai-hong',
                     'giu-hong')   # tính lượt, tối đa 3 cho một (commit, bản)
 TPH_PHAT = ('da-phat-hanh', 'goi-hong', 'phat-do', 'bam-lech', 'nguon-lech', 'tep-cai-cham-ban')      # kết quả của lần phát hành: ghi cả luot lẫn phat
@@ -782,9 +792,9 @@ def ket_qua_giu(ma_thoat, qua_gio, giu_khop, nguon_khop):
 
 
 def _tph_dau(d):
-    """'bản 64 (commit a1b2c3d)' từ một khoá luot hay phat; giá trị lạ thì bỏ."""
+    """'phiên bản 1 (mã 96) (commit a1b2c3d)' từ một khoá luot hay phat; giá trị lạ thì bỏ."""
     ma, c = d.get('ma'), d.get('commit')
-    ban = ('bản %d' % ma) if isinstance(ma, int) and not isinstance(ma, bool) and ma > 0 else 'bản mới'
+    ban = ban_chu(ma) if isinstance(ma, int) and not isinstance(ma, bool) and ma > 0 else 'bản mới'
     c = c if isinstance(c, str) and re.fullmatch(r'[0-9a-f]{7,12}', c) else ''
     return ban + ((' (commit %s)' % c) if c else '')
 
@@ -1091,20 +1101,20 @@ def luot_thu_the(tt, ten):
     if not _lt_chua_xong(tt):
         return {'st': 'ready', 'off': False, 'pill': 'Rảnh', 'text': 'Không có bản nào đang thử',
                 'detail': 'Phòng %s đưa bản Bàn Việc mới tới bàn thử trước; đủ 24 giờ ổn mới mở cho mọi bàn.' % ten}
-    n, x, t = tt['ban'], tt.get('ban_thu') or '?', tt['tt']
+    n, x, t = ban_chu(tt['ban']), tt.get('ban_thu') or '?', tt['tt']
     if t == 'dang-thu':
         h = -(-tt.get('con_giay', 0) // 3600)
-        text = ('bản %d đang thử ở bàn %s, còn %d giờ' % (n, x, h)) if h else ('bản %d đã đủ 24 giờ ổn ở bàn %s, chờ mở cho mọi bàn' % (n, x))
+        text = ('%s đang thử ở bàn %s, còn %d giờ' % (n, x, h)) if h else ('%s đã đủ 24 giờ ổn ở bàn %s, chờ mở cho mọi bàn' % (n, x))
         pill = 'Đang thử'
     elif t == 'giu':
-        text, pill = 'bản %d đã dựng, chưa đặt được cho bàn %s' % (n, x), 'Chờ đặt'
+        text, pill = '%s đã dựng, chưa đặt được cho bàn %s' % (n, x), 'Chờ đặt'
     elif t == 'da-dat':
-        text, pill = 'bản %d đã đặt cho bàn %s, chờ bàn %s lên bản mới' % (n, x, x), 'Chờ lên'
+        text, pill = '%s đã đặt cho bàn %s, chờ bàn %s lên bản mới' % (n, x, x), 'Chờ lên'
     elif t == 'dang-mo':
-        text, pill = 'bản %d đang được mở cho mọi bàn' % n, 'Đang mở'
+        text, pill = '%s đang được mở cho mọi bàn' % n, 'Đang mở'
     else:
-        text, pill = 'bản %d dừng thử ở bàn %s: %s' % (n, x, _lt_ly_do(tt)), 'Dừng'
-    detail = 'Chỉ bàn %s nhận bản %d; các bàn khác vẫn chạy bản đang phát hành.' % (x, n)
+        text, pill = '%s dừng thử ở bàn %s: %s' % (n, x, _lt_ly_do(tt)), 'Dừng'
+    detail = 'Chỉ bàn %s nhận %s; các bàn khác vẫn chạy bản đang phát hành.' % (x, n)
     if tt.get('qua_72'):
         detail += ' Đã quá 3 ngày mà chưa mở, chưa thôi.'
     return {'st': 'wait', 'off': False, 'pill': pill, 'text': text, 'detail': detail}
@@ -1126,26 +1136,26 @@ def luot_thu_can_de_y(tt, ten):
             w.update(lenh=lenh, nut=nut)
         W.append(w)
     lenh = dict((k.split('-')[0], (k, nut)) for k, nut in luot_thu_lenh(tt))
-    n, x, t, ly = tt.get('ban'), tt.get('ban_thu'), tt.get('tt'), tt.get('ly_do')
+    n, x, t, ly = ban_chu(tt.get('ban')), tt.get('ban_thu'), tt.get('tt'), tt.get('ly_do')
     con = ' Lệnh còn lại ở thẻ phòng %s.' % ten
     if t == 'dung-loi':
-        them(CAO, 'ban-thu-luot', 'Bàn Việc bản %d dừng thử: %s; chưa bàn nào khác nhận bản này.' % (n, _lt_ly_do(tt)),
-             'Xem máy bàn %s. Bấm Thôi bản này để không đưa bản %d tới các bàn khác.%s' % (x, n, con), *lenh['thoi'])
+        them(CAO, 'ban-thu-luot', 'Bàn Việc %s dừng thử: %s; chưa bàn nào khác nhận bản này.' % (n, _lt_ly_do(tt)),
+             'Xem máy bàn %s. Bấm Thôi bản này để không đưa %s tới các bàn khác.%s' % (x, n, con), *lenh['thoi'])
     elif t == 'dung-bam':
-        them(CAO, 'ban-thu-luot', 'Bàn Việc bản %d dừng thử: %s; chưa bàn nào khác nhận bản này.' % (n, _lt_ly_do(tt)),
+        them(CAO, 'ban-thu-luot', 'Bàn Việc %s dừng thử: %s; chưa bàn nào khác nhận bản này.' % (n, _lt_ly_do(tt)),
              'Máy chủ không tự mở bản chưa xác minh được. Bấm Thôi bản này; bản sau máy chủ dựng và thử lại từ đầu.%s' % con, *lenh['thoi'])
     elif t == 'dung-chua-len':
-        them(VUA, 'ban-thu-luot', 'Bàn Việc bản %d dừng thử tạm: bàn %s còn chạy bản cũ, chưa lên bản mới.' % (n, x),
-             'Tự hết khi bàn %s lên bản %d (đồng hồ đếm lại từ đầu). Nhờ người ở bàn đó mở Bàn Việc và bấm cập nhật.%s' % (x, n, con))
+        them(VUA, 'ban-thu-luot', 'Bàn Việc %s dừng thử tạm: bàn %s còn chạy bản cũ, chưa lên bản mới.' % (n, x),
+             'Tự hết khi bàn %s lên %s (đồng hồ đếm lại từ đầu). Nhờ người ở bàn đó mở Bàn Việc và bấm cập nhật.%s' % (x, n, con))
     elif t == 'da-mo' and ly == 'mo-tep-cai-hong' and tt.get('tep_cai_lech'):
-        them(VUA, 'ban-thu-luot', 'Bàn Việc bản %d đã mở cho mọi bàn, tệp cài cho máy mới chưa làm lại.' % n,
+        them(VUA, 'ban-thu-luot', 'Bàn Việc %s đã mở cho mọi bàn, tệp cài cho máy mới chưa làm lại.' % n,
              'Máy chủ làm lại tệp cài ở lượt tự phát hành sau; mục này tự hết khi tệp cài khớp bản đang phát hành.' + _TPH_SO)
     elif tt.get('qua_72') and t == 'dang-thu':
-        them(VUA, 'ban-thu-luot', 'Bàn Việc bản %d đã thử ở bàn %s quá 3 ngày mà chưa đủ 24 giờ ổn.' % (n, x),
+        them(VUA, 'ban-thu-luot', 'Bàn Việc %s đã thử ở bàn %s quá 3 ngày mà chưa đủ 24 giờ ổn.' % (n, x),
              'Bàn thử ít bật máy hay hay tắt Bàn Việc. Bấm Mở cho mọi bàn ngay nếu bản này đã đủ tin.%s' % con, *lenh['mo'])
     elif tt.get('qua_72') and t in ('giu', 'da-dat'):
-        them(VUA, 'ban-thu-luot', ('Máy chủ chưa đặt được bản %d cho bàn %s sau 3 ngày.' if t == 'giu' else
-                                   'Bàn %s chưa chạy bản %d sau 3 ngày kể từ lúc đặt.') % ((n, x) if t == 'giu' else (x, n)),
+        them(VUA, 'ban-thu-luot', ('Máy chủ chưa đặt được %s cho bàn %s sau 3 ngày.' if t == 'giu' else
+                                   'Bàn %s chưa chạy %s sau 3 ngày kể từ lúc đặt.') % ((n, x) if t == 'giu' else (x, n)),
              'Bấm Thôi bản này để bỏ lượt thử; bản sau máy chủ thử lại từ đầu.%s' % con, *lenh['thoi'])
     so = tt.get('so')
     if so == 'lech':

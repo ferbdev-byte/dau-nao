@@ -120,14 +120,14 @@ def ban_viec_bu(now=None):
             continue
         if mc.phat_hanh.dat_lai(ten) == 'vua-dat':
             ra.append(ten)
-            emit('sys', 'Bàn %s nhận bản Bàn Việc đang thử (%d) cùng bàn thử %s (ban_thu_them)' % (ten, luot['ban'], ban_thu))
+            emit('sys', 'Bàn %s nhận Bàn Việc đang thử (%s) cùng bàn thử %s (ban_thu_them)' % (ten, mien.ban_chu(luot['ban']), ban_thu))
     for ten, agents, thay, ban_ke in ds:
         if ten in (mc.doi_may.DOI_NGUOI, ban_thu) or ten in them or ten in chan or not hop_thu.can_bu(agents, ph, now, thay, ban_ke or 0):
             continue
         try:
             if hop_thu.dat_ban_moi(KHO, ten, nguon, ph):
                 ra.append(ten)
-                emit('sys', 'Bàn %s còn chạy Bàn Việc bản cũ và chưa tự cập nhật được qua thư mục Chung: máy chủ đặt bản %d vào hộp thư của bàn đó' % (ten, ph['phien_ban']))
+                emit('sys', 'Bàn %s còn chạy Bàn Việc bản cũ và chưa tự cập nhật được qua thư mục Chung: máy chủ đặt %s vào hộp thư của bàn đó' % (ten, mien.ban_chu(ph['phien_ban'])))
         except OSError:
             logerr()
     return ra

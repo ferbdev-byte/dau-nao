@@ -8,7 +8,7 @@ from khung import *  # noqa: F401,F403  (kho tạm, máy chủ tạm, các mô-�
 
 MAU = os.path.join(GOC, 'tests', 'mau-hop-thu', '_hop-thu')
 TUAN = 7 * 86400
-CHU = 'Bàn Lan đã quay về bản 69 (bản 70 chưa chạy được trên máy đó).'
+CHU = 'Bàn Lan đã quay về bản cũ (mã 69) (bản cũ (mã 70) chưa chạy được trên máy đó).'
 GOI_Y = 'Bàn Việc ở bàn đó vẫn chạy bằng bản cũ. Xem docs\\SO-TAY-SU-CO.md, mục Bàn quay về bản cũ.'
 
 

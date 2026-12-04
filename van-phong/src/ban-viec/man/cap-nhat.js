@@ -6,6 +6,7 @@ HM.dangKy({ten:'cap-nhat',nhan:'Cập nhật',uu:1,
   mount(goc,api){
     const ds=(api.ban().ban_moi_gi||[]).filter(x=>typeof x==='string'&&x),cu=api.ban().phien_ban,man=this;
     goc.innerHTML='<div class="m-khoa"><section class="dna-the"><h1 id="cn-ten" tabindex="-1">Có bản Bàn Việc mới</h1>'
+      +(api.ban().ban_moi_so?'<p class="bv-phu">Phiên bản mới: '+(api.ban().ban_moi_so-HM.GOC_HIEN_THI)+'</p>':'')
       +'<p id="cn-dan">Bấm Cập nhật để dùng tiếp. Mất chừng nửa phút; không phải tải hay cài gì, và việc đang làm không mất.</p>'
       +(ds.length?'<ul class="m-khoa-gi" id="cn-gi">'+ds.map(x=>'<li>'+HM.esc(x)+'</li>').join('')+'</ul>':'')
       +'<button type="button" class="dna-nut hm-nut-chinh" data-lam="cap-nhat">Cập nhật</button><p class="bv-loi" id="cn-loi" role="alert" hidden></p></section></div>';
