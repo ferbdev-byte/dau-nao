@@ -50,7 +50,7 @@ def _goc_ten(ten):
 
 
 def chang(ds, drive, now, con=None):
-    """Mỗi lượt bỏ file {ma, ten, tt, luc} thêm 'chang' ('drive' | 'nhan' | 'tim' | 'mat') và 'cau' (lời cho người dùng). drive: phần Drive của
+    """Mỗi lượt bỏ file {ma, ten, tt, luc} thêm 'chang' ('drive' | 'nhan' | 'tim' | 'mat'), 'cau' (lời cho người dùng) và 'tep' (mã Drive khi công ty đã nhận). drive: phần Drive của
     ban-nay.json (None khi máy chủ chưa ghi). con(tên): file còn trong ngăn Đang làm trên ổ Drive không (None: không xem được). Lượt lỗi giữ nguyên.
     Khớp theo tên (kể cả bản xung đột "tên (1)") ở mọi ngăn, chỉ với file máy chủ thấy từ lúc bỏ trở về sau: người dùng đã kéo file sang Chờ duyệt vẫn khớp."""
     tep = [t for t in ((drive or {}).get('tep') or []) if isinstance(t, dict) and isinstance(t.get('tu'), (int, float))]
@@ -73,5 +73,5 @@ def chang(ds, drive, now, con=None):
         else:
             c, cau = 'drive', ('Bỏ lúc %s mà công ty chưa nhận. Bấm "Mở Drive của tôi" xem file đã lên Drive chưa: Google Drive trên máy phải đang chạy, '
                                'không tạm dừng, đúng tài khoản công ty và còn dung lượng. Xem Hướng dẫn, mục Bỏ file vào Drive.') % _gio(x['luc'])
-        ra.append(dict(x, chang=c, cau=cau))
+        ra.append(dict(x, chang=c, cau=cau, **({'tep': t['ma']} if t and t.get('ma') else {})))     # B59: mã Drive để trang có nút Gửi sếp duyệt
     return ra

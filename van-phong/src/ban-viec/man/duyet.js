@@ -3,12 +3,15 @@
    trước ngay dưới dòng), Trả lại (mở ô ghi lý do ngay dưới dòng), Duyệt (hỏi lại rồi mới gửi). Gửi qua cổng duyet: {lenh: duyet|tra, tep, sha, ly};
    hệ thống xét lại quyền rồi ghi sổ, file trên Drive không đổi chỗ. Dưới danh sách: các lần vừa bấm (đang chờ ghi nhận, đã ghi nhận, chưa ghi
    được kèm lý do) và sổ ai đã lấy tài liệu nào, có một ô tìm.
+   B59: file chưa ai xét đứng trên (mỗi dòng có ô chọn để duyệt hàng loạt, hỏi lại trước khi gửi); file đã xét mà còn ở Chờ duyệt xếp riêng bên
+   dưới. Ô lý do trả lại có các lý do hay gặp, bấm là điền. Mở màn này là đã xem: thẻ Chờ duyệt ở trang chính thôi nhấp (khoá bv-dv-thay).
    Khung dựng một lần. Ô lý do là một phần tử riêng, không nằm trong chuỗi HM.dat ghi: nó được nhấc ra trước khi danh sách ghi lại rồi đặt về
    đúng dòng, nên chữ đang gõ không mất khi trạng thái về mỗi 5 giây. */
 const E=HM.esc,boDau=s=>String(s==null?'':s).normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/đ/g,'d').replace(/Đ/g,'D').toLowerCase();
 const CACH={'tu-dong':'tự động','duoc-duyet':'được duyệt',link:'theo link'};
 /* các lần bấm từ lúc mở trang: câu trả lời chỉ mang mã phiếu, nên tên file phải nhớ ở đây. {ma, tep, sha, ten, tra, kq} */
-const GUI=[];
+const GUI=[],CHON=new Set();
+const GOI_LY=['Thiếu chữ ký','Thiếu trang hay phụ lục','Sai số liệu','Sai tên khách hay đối tác','Đặt tên file chưa đúng','Ảnh chụp mờ, khó đọc'];
 const lucPhieu=ma=>{const m=/^dv-\d{4}(\d\d)(\d\d)-(\d\d)(\d\d)/.exec(ma||'');return m?'Lần bấm lúc '+m[3]+':'+m[4]+' ngày '+m[2]+'/'+m[1]:'Một lần bấm trước'};
 const NUT=(lam,x,chu,them)=>'<button type="button" class="dna-nut" data-lam="'+lam+'" data-khoa="'+lam+':'+E(x.tep)+'" data-tep="'+E(x.tep)+'" aria-label="'+E(chu+' '+x.ten)+'"'+(them||'')+'>'+chu+'</button>';
 const XEM=x=>'<div class="m-duyet-xem">'
@@ -17,26 +20,35 @@ const XEM=x=>'<div class="m-duyet-xem">'
 HM.dangKy({ten:'duyet',nhan:'Duyệt tài liệu',them:true,duoc:t=>!!t.duyet,
   mount(goc,api){
     goc.innerHTML='<div class="m-duyet bv-cot"><p class="bv-phu" id="d-dan"></p><div class="bv-cot" id="d-co" hidden>'
-      +'<section class="dna-the" aria-labelledby="d-cho-t"><h2 class="bv-t" id="d-cho-t">Chờ bạn duyệt</h2><ul class="bv-ds" id="d-ds"></ul></section>'
+      +'<section class="dna-the" aria-labelledby="d-cho-t"><h2 class="bv-t" id="d-cho-t">Chờ bạn duyệt</h2>'
+        +'<div class="bv-hang m-duyet-loat" id="d-loat" hidden><span class="bv-phu" id="d-loat-so" aria-live="polite"></span><button type="button" class="dna-nut" data-lam="chon-het">Chọn hết</button>'
+        +'<button type="button" class="dna-nut hm-nut-chinh" data-lam="duyet-loat" data-khoa="duyet-loat">Duyệt các file đã chọn</button></div><ul class="bv-ds" id="d-ds"></ul></section>'
+      +'<section class="dna-the" id="d-xet-o" aria-labelledby="d-xet-t" hidden><h2 class="bv-t" id="d-xet-t">Đã xét, file vẫn ở Chờ duyệt</h2><ul class="bv-ds" id="d-xet"></ul></section>'
       +'<section class="dna-the" id="d-tra-o" aria-labelledby="d-tra-t" hidden><h2 class="bv-t" id="d-tra-t">Các lần bạn vừa bấm</h2><ul class="bv-ds" id="d-tra" aria-live="polite"></ul></section>'
       +'<section class="dna-the" id="d-so-o" aria-labelledby="d-so-t" hidden><h2 class="bv-t" id="d-so-t">Ai đã lấy tài liệu</h2>'
         +'<input class="bv-o" id="d-loc" type="text" autocomplete="off" maxlength="200" aria-label="Tìm trong danh sách ai đã lấy tài liệu" placeholder="Gõ tên file hoặc tên người, không dấu cũng được">'
         +'<ul class="bv-ds" id="d-so"></ul></section></div></div>';
-    const $=id=>goc.querySelector('#'+id),ds=$('d-ds'),oLoc=$('d-loc');
+    const $=id=>goc.querySelector('#'+id),ds=$('d-ds'),oLoc=$('d-loc'),xet=$('d-xet');
     const ly=document.createElement('form');ly.className='m-duyet-ly';ly.noValidate=true;
-    ly.innerHTML='<label class="bv-nhan" for="d-ly">Lý do trả lại</label><textarea class="bv-o" id="d-ly" maxlength="300" placeholder="Ví dụ: thiếu chữ ký ở trang 2"></textarea>'
+    ly.innerHTML='<label class="bv-nhan" for="d-ly">Lý do trả lại (bắt buộc)</label><div class="m-duyet-goi" role="group" aria-label="Lý do hay gặp, bấm là điền">'
+      +GOI_LY.map(x=>'<button type="button" class="dna-nut" data-lam="goi-ly">'+E(x)+'</button>').join('')+'</div>'
+      +'<textarea class="bv-o" id="d-ly" maxlength="300" placeholder="Ví dụ: thiếu chữ ký ở trang 2"></textarea>'
       +'<div class="bv-hang"><button type="button" class="dna-nut" data-lam="thoi">Thôi</button><button type="submit" class="dna-nut hm-nut-chinh">Gửi trả lại</button></div>';
     const oLy=ly.querySelector('textarea');
     let D=null,xem='',traTep='',dsH=null,soN=20;
-    const tim=tep=>((D&&D.ds)||[]).find(x=>x.tep===tep),dongCua=tep=>[...ds.children].find(l=>l.dataset.tep===tep);
+    const tim=tep=>((D&&D.tat)||[]).find(x=>x.tep===tep),dongCua=tep=>[...ds.children,...xet.children].find(l=>l.dataset.tep===tep);
     const dong=x=>{const cho=GUI.find(g=>g.tep===x.tep&&g.sha===x.sha&&!g.kq),mo=xem===x.tep,k=x.kq;
-      return'<li data-tep="'+E(x.tep)+'"><span>'+E(x.ten)+'<small>'+E(['Của '+x.ban,'bản '+x.n,x.tu?'chờ từ '+HM.ngay(x.tu):''].join(', ').replace(/, $/,''))+'</small>'
+      const o=!k&&!cho?'<label class="m-duyet-chon-o"><input type="checkbox" class="m-duyet-chon" data-tep="'+E(x.tep)+'"'+(CHON.has(x.tep)?' checked':'')+' aria-label="'+E('Chọn '+x.ten+' để duyệt cùng lúc')+'"></label>':'';
+      return'<li data-tep="'+E(x.tep)+'">'+o+'<span>'+E(x.ten)+'<small>'+E(['Của '+x.ban,'bản '+x.n,x.tu?'chờ từ '+HM.ngay(x.tu):''].join(', ').replace(/, $/,''))+'</small>'
         +(k?'<small class="'+(k.q==='duyet'?'bv-tot':'bv-canh')+'">'+E((k.q==='duyet'?'Đã duyệt':'Đã trả lại')+(k.ai?' ('+k.ai+')':''))+'</small>':'')
         +(cho?'<small class="bv-canh">Bạn đã bấm '+(cho.tra?'Trả lại':'Duyệt')+'. Đang chờ ghi nhận.</small>':'')+'</span>'
         +NUT('xem',x,mo?'Đóng xem':'Xem',' aria-expanded="'+mo+'"')+(cho?'':NUT('tra',x,'Trả lại')+NUT('duyet',x,'Duyệt'))+(mo?XEM(x):'')+'</li>'};
-    const veDs=()=>{const h=D.ds.length?D.ds.map(dong).join(''):'<li><span class="bv-phu">Không có tài liệu nào chờ bạn duyệt.</span></li>';
+    const veLoat=()=>{const n=D.ds.filter(x=>CHON.has(x.tep)&&!GUI.some(g=>g.tep===x.tep&&g.sha===x.sha&&!g.kq)).length;
+      $('d-loat').hidden=D.ds.length<2;$('d-loat-so').textContent=n?'Đã chọn '+n+' file.':'Chọn nhiều file rồi duyệt một lần.';$('d-loat').querySelector('[data-lam="duyet-loat"]').disabled=!n};
+    const veDs=()=>{[...CHON].forEach(t=>{if(!D.ds.some(x=>x.tep===t))CHON.delete(t)});veLoat();
+      const h=(D.ds.length?D.ds.map(dong).join(''):'<li><span class="bv-phu">Không có tài liệu nào chờ bạn duyệt.</span></li>')+'\u0000'+D.xet.map(dong).join('');
       if(h===dsH)return;dsH=h;
-      const go=ly.contains(document.activeElement);ly.remove();HM.dat(ds,h);
+      const go=ly.contains(document.activeElement);ly.remove();const p=h.split('\u0000');HM.dat(ds,p[0]);HM.dat(xet,p[1]);$('d-xet-o').hidden=!D.xet.length;
       const li=traTep?dongCua(traTep):null;
       if(li){li.appendChild(ly);if(go)oLy.focus({preventScroll:true})}
       else if(traTep){traTep='';HM.bao('Tài liệu bạn đang trả lại không còn chờ duyệt nữa.',true)}};
@@ -51,12 +63,13 @@ HM.dangKy({ten:'duyet',nhan:'Duyệt tài liệu',them:true,duoc:t=>!!t.duyet,
       HM.dat($('d-so'),ra.length?ra.slice(0,soN).map(x=>'<li><span>'+E(x.ten)+'<small>'+E([x.ban,x.luc?HM.gio(x.luc)+' ngày '+HM.ngay(x.luc):'',CACH[x.cach]||x.cach].filter(Boolean).join(', '))+'</small></span></li>').join('')
         +(ra.length>soN?'<li><span class="bv-phu">Còn '+(ra.length-soN)+' dòng nữa.</span><button type="button" class="dna-nut" data-lam="them" data-khoa="them">Xem thêm</button></li>':'')
         :'<li><span class="bv-phu">Không có dòng nào khớp.</span></li>')};
-    const ve=s=>{const d=((s&&s.tram)||{}).duyet||null;D=d&&{ds:d.ds||[],so_lay:d.so_lay||[]};
+    const ve=s=>{const d=((s&&s.tram)||{}).duyet||null,tat=d?d.ds||[]:[];D=d&&{tat,ds:tat.filter(x=>!x.kq),xet:tat.filter(x=>x.kq),so_lay:d.so_lay||[]};
+      if(D){const th=HM.bv.dvThay();D.ds.forEach(x=>th.add(x.tep+':'+x.sha));HM.nho.ghi('bv-dv-thay',JSON.stringify([...th].slice(-300)))}      /* đã xem: thẻ ở trang chính thôi nhấp */
       $('d-co').hidden=!d;
       $('d-dan').textContent=d?'Đây là tài liệu mọi người để trong thư mục Chờ duyệt trên Drive. Bạn bấm Duyệt hay Trả lại thì hệ thống ghi vào sổ; file trên Drive vẫn ở chỗ cũ.':'Bạn chưa được giao duyệt tài liệu.';
       if(!d)return;
       const tra=d.tra||[];GUI.forEach(g=>{if(!g.kq)g.kq=tra.find(x=>x.ma===g.ma)||null});
-      $('d-cho-t').textContent='Chờ bạn duyệt ('+D.ds.length+')';
+      $('d-cho-t').textContent='Chờ bạn duyệt ('+D.ds.length+')';$('d-xet-t').textContent='Đã xét, file vẫn ở Chờ duyệt ('+D.xet.length+')';
       veDs();veTra(tra);veSo()};
     const dongLy=()=>{const li=ly.parentNode;traTep='';oLy.value='';ly.remove();const n=li&&li.querySelector('[data-lam="tra"]');if(n)n.focus()};
     const gui=async(nut,x,tra,chu)=>{
@@ -70,8 +83,17 @@ HM.dangKy({ten:'duyet',nhan:'Duyệt tài liệu',them:true,duoc:t=>!!t.duyet,
       thoi:dongLy,
       /* bản đang xem (x) được giữ từ trước khi hỏi lại: trong lúc hộp hỏi mở mà có bản mới thì hệ thống từ chối mã băm cũ, không duyệt nhầm bản chưa xem */
       duyet:async b=>{const x=tim(b.dataset.tep);if(x&&await HM.hoi('Duyệt tài liệu “'+x.ten+'” của '+x.ban+'?','Duyệt'))gui(b,x,false,'')},
-      them:()=>{soN+=20;veSo()}
+      them:()=>{soN+=20;veSo()},
+      'goi-ly':b=>{const c=oLy.value.trim();oLy.value=c?c.replace(/[.;,]?$/,'; ')+b.textContent:b.textContent;oLy.focus()},
+      'chon-het':()=>{const het=D.ds.every(x=>CHON.has(x.tep));D.ds.forEach(x=>het?CHON.delete(x.tep):CHON.add(x.tep));dsH=null;veDs()},
+      /* duyệt hàng loạt: hỏi lại một lần, kể tên vài file; gửi từng phiếu (máy chủ xét từng file, file có bản mới sau lúc xem thì bị từ chối riêng) */
+      'duyet-loat':async b=>{const ds=D.ds.filter(x=>CHON.has(x.tep)&&!GUI.some(g=>g.tep===x.tep&&g.sha===x.sha&&!g.kq));if(!ds.length)return;
+        if(!await HM.hoi('Duyệt cùng lúc '+ds.length+' file: '+ds.slice(0,3).map(x=>'“'+x.ten+'”').join(', ')+(ds.length>3?' và '+(ds.length-3)+' file khác':'')+'?','Duyệt '+ds.length+' file'))return;
+        let ok=0;b.disabled=true;for(const x of ds){const j=await HM.api.lam('duyet',{lenh:'duyet',tep:x.tep,sha:x.sha,ly:''});if(j&&j.ma){ok++;GUI.unshift({ma:j.ma,tep:x.tep,sha:x.sha,ten:x.ten,tra:false,kq:null});CHON.delete(x.tep)}}
+        b.disabled=false;HM.bao(ok===ds.length?'Đã gửi lời duyệt '+ok+' file. Vài phút nữa hệ thống ghi nhận.':'Gửi được '+ok+' trong '+ds.length+' file. Bấm lại cho các file còn lại.',ok===ds.length?'':true);
+        dsH=null;ve(api.trang())}
     });
+    goc.addEventListener('change',e=>{const c=e.target.closest('.m-duyet-chon');if(!c)return;c.checked?CHON.add(c.dataset.tep):CHON.delete(c.dataset.tep);veLoat()});
     ly.addEventListener('submit',e=>{e.preventDefault();const x=tim(traTep),chu=oLy.value.trim().replace(/\s+/g,' ');
       if(!x)return dongLy();
       if(chu.length<3){HM.bao('Viết lý do trả lại, ít nhất 3 chữ cái.',true);return oLy.focus()}

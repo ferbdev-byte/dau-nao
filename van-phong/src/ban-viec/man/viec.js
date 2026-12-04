@@ -3,14 +3,25 @@
    bấm "Xem kết quả" để mở ngay tại dòng; mỗi việc đã xong có nút "Chưa đúng" để báo công ty khi trợ lý làm sai (B53). /api/state chỉ gửi đoạn đầu mỗi danh sách: còn bao nhiêu việc chưa kể thì ghi rõ. */
 const KHOI=(mau,ten,so,dong,rong)=>'<section class="dna-the bd-pb" style="--mau:var(--dna-'+mau+')"><span class="bd-pb-dau"><i class="dna-cham" aria-hidden="true"></i><h2 class="dna-nhan">'+ten+'</h2><em>'+so+' việc</em></span>'
   +(dong.length?'<ul class="bv-ds">'+dong.join('')+'</ul>':'<p class="bv-phu">'+rong+'</p>')+(dong.length&&so>dong.length?'<p class="bv-phu">Còn '+(so-dong.length)+' việc nữa chưa kể ở đây.</p>':'')+'</section>';
+/* B59: giấy tờ gửi sếp duyệt: file đang chờ, đã có kết quả (Đã duyệt ✓, Bị từ chối kèm lý do và nút Sửa và gửi lại), rồi vài file đang làm mới nhất
+   có nút Gửi sếp duyệt. Người duyệt không có khối này (file của họ không vào hàng chờ của ai). */
+const DUYET=(t,e)=>{const B=HM.bv,tep=B.tep(t);if(t.duyet||!tep.length)return'';
+  const co=tep.filter(f=>f.o==='cho'||f.kq||B.dvCho[f.ma]).filter(f=>B.dv(f,t)).slice(0,8),lam=tep.filter(f=>f.o==='lam'&&co.indexOf(f)<0).slice(0,Math.max(0,8-co.length));
+  const dong=co.concat(lam).map(f=>{const d=B.dvHtml(f,t);return'<li><span>'+e(f.ten)+'<small>'+e(B.NGAN[f.o]||'Ngoài ba thư mục')+'</small>'+d.chu+'</span>'+d.nut+'</li>'});
+  return'<section class="dna-the bd-pb" style="--mau:var(--dna-p3)"><span class="bd-pb-dau"><i class="dna-cham" aria-hidden="true"></i><h2 class="dna-nhan">Gửi sếp duyệt</h2><em>'
+    +tep.filter(f=>f.o==='cho').length+' file đang ở Chờ duyệt</em></span><p class="bv-phu">Bấm Gửi sếp duyệt là file chuyển sang thư mục Chờ duyệt trên Drive của bạn. Sếp duyệt hay trả lại thì hiện ngay ở đây.</p>'
+    +(dong.length?'<ul class="bv-ds">'+dong.join('')+'</ul>':'<p class="bv-phu">Chưa có file nào để gửi duyệt.</p>')+'</section>'};
 HM.dangKy({ten:'viec',nhan:'Việc của tôi',
-  mount(goc,api){goc.innerHTML='<div class="bv-cot m-viec"></div>';HM.bam(goc,{'chua-dung':b=>HM.chuaDung('Việc được giao: '+b.dataset.viec)});      /* B53: trợ lý làm chưa đúng thì báo công ty (vòng học) */
+  mount(goc,api){goc.innerHTML='<div class="bv-cot m-viec"></div>';
+    HM.bam(goc,{'chua-dung':b=>HM.chuaDung('Việc được giao: '+b.dataset.viec),      /* B53: trợ lý làm chưa đúng thì báo công ty (vòng học) */
+      'dv-gui':async b=>{if(await HM.bv.lamDv(b,api))api.hoiNgay()},'dv-sua':b=>HM.bv.lamDv(b,api)});
     this.bo=api.nghe(s=>{const t=(s&&s.tram)||{},B=HM.bv,v=B.viec(t),now=t.now||Date.now()/1000,e=HM.esc,luc=(chu,x)=>x.luc?'<small>'+chu+' '+e(HM.truoc(x.luc,now))+'</small>':'';
       HM.dat(goc.firstElementChild,
         KHOI('p8','Trợ lý đang làm',v.lam,v.dsLam.map(x=>'<li><i class="dna-cham ok chay" aria-hidden="true"></i><span>'+e(B.tenViec(x))+luc('Bắt đầu',x)+'</span></li>'),'Trợ lý chưa làm việc nào.')
         +KHOI('p5','Chờ tới lượt',v.cho,v.dsCho.map(x=>'<li><i class="dna-cham cho" aria-hidden="true"></i><span>'+e(B.tenViec(x))+luc('Giao',x)+'</span></li>'),'Không có việc nào đang chờ.')
         +KHOI('p6','Đã xong',v.xong,v.dsXong.map(x=>'<li><span>'+e(B.tenViec(x))+luc('Xong',x)+(x.ket_qua?'<details><summary>Xem kết quả</summary><p>'+e(HM.loiDoc(x.ket_qua))+'</p></details>':'')+'</span>'
-          +'<button type="button" class="dna-nut bv-sai" data-lam="chua-dung" data-viec="'+e(B.tenViec(x))+'">Chưa đúng</button></li>'),'Chưa có việc nào xong.'))});
+          +'<button type="button" class="dna-nut bv-sai" data-lam="chua-dung" data-viec="'+e(B.tenViec(x))+'">Chưa đúng</button></li>'),'Chưa có việc nào xong.')
+        +DUYET(t,e))});
   },
   unmount(){this.bo&&this.bo()}
 });

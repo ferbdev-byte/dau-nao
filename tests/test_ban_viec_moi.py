@@ -19,7 +19,7 @@ CU = ('canh.js', 'hop.js', 'kieu.css', 'than.html', 'man/hom-nay.js', 'man/gui.j
 # chữ không được có trên trang của người ít dùng máy tính: chỗ gửi file lên, phím tắt, tên kỹ thuật, tên model, đường dẫn ổ đĩa
 CAM = ('Gửi giấy tờ lên', 'Chờ gửi', 'Thả file vào đây', 'Ctrl', 'Syncthing', 'Claude', 'Opus', 'Sonnet', 'C:\\', 'máy chủ', 'Máy chủ', 'đồng bộ')
 THEM = ['Máy này', 'Kỹ năng của trợ lý', 'Phiên bản', 'Hướng dẫn']       # mục ai cũng thấy trong nút Thêm, đúng thứ tự
-HD_MUC = ['la-gi', 'lan-dau', 'bo-file', 'tim', 'hoi-tro-ly', 'viec', 'ky-nang', 'mat-mang', 'hoi-dap', 'ten-chuan']    # B56: các mục của màn Hướng dẫn, đúng thứ tự
+HD_MUC = ['la-gi', 'lan-dau', 'bo-file', 'tim', 'hoi-tro-ly', 'viec', 'ky-nang', 'mat-mang', 'hoi-dap', 'ten-chuan', 'gui-duyet']    # B56; B59 thêm gửi duyệt: các mục của màn Hướng dẫn, đúng thứ tự
 
 
 def doc(*p):
@@ -551,7 +551,7 @@ class BanViecMoiTrinhDuyet(unittest.TestCase):
                                   "ml:[].map.call(document.querySelectorAll('#hd-ml li:not([hidden])'),function(s){return s.dataset.ma}),"
                                   "buoc:Math.max.apply(0,[].map.call(document.querySelectorAll('.m-hd-buoc'),function(o){return o.children.length})),"
                                   "anh:[].map.call(document.querySelectorAll('#hm-man img'),function(i){return i.naturalWidth>0&&!!i.alt})})"))
-                self.assertEqual(kq['muc'], HD_MUC[:-1] + ['gop-y'], kq)
+                self.assertEqual(kq['muc'], [m for m in HD_MUC if m != 'ten-chuan'] + ['gop-y'], kq)
                 self.assertEqual(kq['ml'], kq['muc'], kq)
                 self.assertLessEqual(kq['buoc'], 6, kq)
                 self.assertTrue(len(kq['anh']) >= 15 and all(kq['anh']), kq)
