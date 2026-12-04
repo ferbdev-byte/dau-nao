@@ -639,7 +639,7 @@ def _cum(t, tach=False):
     return ' %s ' % ' '.join(re.findall(r'[0-9a-z]+', chuan(drive_nhac.tach_chu(t) if tach else t)))
 
 
-DANH_MUC = None     # DANH_MUC() -> {mã loại viết trong tên chuẩn: tên đầy đủ} (B52, người điều hành điền trên Host). Chưa có thì tên chuẩn chỉ được tách chữ
+DANH_MUC = None     # DANH_MUC() -> {mã loại viết trong tên chuẩn: tên đầy đủ}: bảng tên chuẩn B52 (máy chủ nối, may_chu/tai_lieu.py). Chưa có thì tên chuẩn chỉ được tách chữ
 
 
 def danh_muc():

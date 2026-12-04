@@ -6,7 +6,7 @@ Không đụng C:\\Kho, không gọi Claude, OCR tắt.
     python cong-cu/do-tim-kiem.py 1000 [--repo <thư mục repo>] [--ra kq.json]
 
 --repo: đo mã ở một thư mục khác (ví dụ một worktree của main để lấy số "trước"). Kho theo B43: file người dùng nằm trong bản kéo Drive
-Luu-tru\\_Drive\\Cong-ty\\<bàn>\\..., 10% nằm trong kho lưu trữ chung Luu-tru. Danh mục tên chuẩn đặt như người điều hành đã điền mẫu (DANH_MUC).
+Luu-tru\\_Drive\\Cong-ty\\<bàn>\\..., 10% nằm trong kho lưu trữ chung Luu-tru. Danh mục tên chuẩn là bảng B52 mặc định (HD, BG, PC), như máy chủ mới cài.
 In bảng kết quả. Bài tests/test_b41_tim_kiem.py chạy công cụ này khi đặt DO_B41=<N,...>."""
 import argparse
 import datetime
@@ -39,9 +39,6 @@ LOAI = [('HopDong', 'HỢP ĐỒNG MUA BÁN PHẾ LIỆU', 'docx', 'HĐ-2026/%04
         ('PhieuCan', 'PHIẾU CÂN XE', 'pdf', 'PC-%05d'), ('HoaDon', 'HOÁ ĐƠN GIÁ TRỊ GIA TĂNG', 'pdf', '0%06d'), ('BienBan', 'BIÊN BẢN GIAO NHẬN', 'docx', 'BB-%04d')]
 MA = {'HopDong': 'HD', 'BaoGia': 'BG', 'PhieuCan': 'PC', 'HoaDon': 'HoaDon', 'BienBan': 'BB'}   # mẫu HD_KhachA_2026-11-20 của Bàn Việc
 THU = ['Hop dong', 'Bao gia', 'Can xe', '2026/Thang %02d', 'Tai lieu', 'Zalo tai ve']
-# danh mục tên chuẩn như người điều hành điền theo mẫu (drive_nhac.MA_LOAI_MAU); viết lại ở đây để đo được cả mã cũ chưa có danh mục
-DANH_MUC = {'HD': 'Hợp đồng', 'HopDong': 'Hợp đồng', 'BG': 'Báo giá', 'BaoGia': 'Báo giá', 'PC': 'Phiếu cân', 'PhieuCan': 'Phiếu cân',
-            'BB': 'Biên bản', 'BienBan': 'Biên bản', 'HoaDon': 'Hoá đơn', 'BaoCao': 'Báo cáo'}
 PQ = {'NhanvienD': ['Hợp đồng', 'Báo giá', 'Chứng từ', 'Biên bản'], 'Phúc': ['Báo giá'], 'Admin': '*'}
 A = [('hợp đồng với anh Tuấn bên sắt thép tháng trước', 'T1'), ('phiếu cân xe 51C hôm thứ ba', 'T2'), ('báo giá nhôm cho khách Bình Dương', 'T3'),
      ('hợp đồng chị Hạnh ký với thép miền nam tháng 10', 'T4')]
@@ -64,13 +61,15 @@ def _goi(s):
 
 def nap(repo):
     sys.path.insert(0, os.path.join(repo, 'van-phong'))
-    from thienkhu import ocr, tai_lieu
+    from thienkhu import drive_nhac, ocr, tai_lieu
     sp = importlib.util.spec_from_file_location('thu_tai', os.path.join(repo, 'cong-cu', 'thu-tai.py'))
     tt = importlib.util.module_from_spec(sp)
     sp.loader.exec_module(tt)
     ocr.co = lambda: False          # ảnh mẫu không có chữ; OCR thật ~15 s/ảnh
     tai_lieu.PHAN_QUYEN = lambda: PQ
-    tai_lieu.DANH_MUC = lambda: DANH_MUC
+    if hasattr(drive_nhac, 'ten_chuan'):      # mã trước B52 không có bảng
+        dm = {x['ma']: x['ten'] for x in drive_nhac.ten_chuan()['loai']}
+        tai_lieu.DANH_MUC = lambda: dm
     return tai_lieu, tt
 
 

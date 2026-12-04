@@ -13,9 +13,10 @@ from khung import *  # noqa: F401,F403
 import importlib.util
 import re
 
-from thienkhu import drive_nhac
+from thienkhu import drive_nhac, kho_ky_nang as kkn
 
-DM = drive_nhac.MA_LOAI_MAU
+# bảng tên chuẩn B52 mặc định (HD, BG, PC) cộng một mã người điều hành thêm bằng lệnh ten_chuan
+DM = {x['ma']: x['ten'] for x in drive_nhac.ten_chuan_sua(drive_nhac.ten_chuan()['loai'], 'BB: Biên bản')[0]}
 
 
 def keo(kho, *phan):
@@ -45,13 +46,24 @@ class TenChuan(DatMoc):
         for vao, ra in (('ThepTuanPhat', 'Thep Tuan Phat'), ('HĐMB', 'HĐMB'), ('ABCCorp', 'ABC Corp'), ('ĐồngTiếnPhát', 'Đồng Tiến Phát'), ('PL01', 'PL 01')):
             self.assertEqual(drive_nhac.tach_chu(vao), ra)
 
+    def test_may_chu_doc_bang_ten_chuan_b52(self):
+        goc = mc.ky_nang_tt.KN_GOC                                                  # một nguồn: bảng người điều hành sửa ở phòng Kỹ Năng
+        self.addCleanup(shutil.rmtree, goc, True)
+        shutil.rmtree(goc, True)
+        self.assertEqual(tai_lieu.DANH_MUC, mc.tai_lieu.tl_danh_muc)
+        self.assertEqual(tai_lieu.danh_muc(), {'HD': 'Hợp đồng', 'BG': 'Báo giá', 'PC': 'Phiếu cân'})   # chưa ai sửa: bảng mặc định
+        self.assertEqual(tai_lieu.loai_theo_phan(['BB_ThepMienNam_2026-10-01']), '')
+        kkn.ghi_ten_chuan(goc, drive_nhac.ten_chuan_sua(drive_nhac.ten_chuan()['loai'], 'BB: Biên bản')[0])
+        self.assertEqual(tai_lieu.loai_theo_phan(['BB_ThepMienNam_2026-10-01']), 'Biên bản')         # sửa bảng là tìm kiếm hiểu ngay
+
     def test_ma_loai_theo_danh_muc(self):
+        self.dat(DANH_MUC=None)
         self.assertEqual(tai_lieu.loai_theo_phan(['BG_CoKhiHoaPhu_2026-11-20']), '')       # chưa có danh mục: BG không nói gì
         self.assertEqual(tai_lieu.loai_theo_phan(['BaoGia_CoKhiHoaPhu_2026-11-20']), 'Báo giá')   # viết đủ chữ thì tách ra vẫn hiểu
         self.dat(DANH_MUC=lambda: DM)
         for ten, loai in (('BG_CoKhiHoaPhu_2026-11-20', 'Báo giá'), ('PC_PheLieuThanhDat_2026-12-01', 'Phiếu cân'), ('BB_ThepMienNam_2026-10-01', 'Biên bản'),
                           ('HoaDon_NhomVietNhat_2026-09-09', 'Hoá đơn'), ('HD_ThepTuanPhat_2026-11-05', 'Hợp đồng'), ('PhieuCan_GiaySaiGon_2026-08-08', 'Phiếu cân')):
-            self.assertEqual(tai_lieu._loai_ten(ten), (loai, False), ten)                  # HD ở chỗ mã loại của tên chuẩn: không còn là dấu yếu
+            self.assertEqual(tai_lieu._loai_ten(ten, tach=True), (loai, False), ten)                # HD ở chỗ mã loại của tên chuẩn: không còn là dấu yếu
         self.assertEqual(tai_lieu.loai_theo_phan(['BG_BangLuong_2026-11-30']), 'Bảng lương')   # dấu nhạy cảm vẫn thắng mã loại
         self.assertEqual(tai_lieu._loai_ten('HD 0457 moi'), ('Hợp đồng', True))            # ngoài tên chuẩn, HĐ trơn vẫn là dấu yếu
         self.dat(DANH_MUC=lambda: 1 / 0)
