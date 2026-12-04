@@ -1399,7 +1399,7 @@ class LoDrive:
         return {'ok': True}
 
     def cho_trang(self):
-        """B53: trang đang hỏi trạng thái mà bước Drive chưa xong: lượt kiểm chỉ đọc chạy theo nhịp kiểm nhanh (NHIP giây) để người dùng làm
+        """B53: trang đang hỏi trạng thái mà bước Drive chưa xong: lượt kiểm chạy theo nhịp kiểm nhanh (NHIP giây) để người dùng làm
         xong là vòng sáng, không phải bấm Kiểm tra lại. Một đợt chờ dài hơn NHANH giây thì kiểm thưa lại (máy chậm, cửa sổ bỏ quên qua đêm).
         Vẫn là kiem(): không cài, không mở cửa sổ; đang có lượt chạy thì kiem() tự bỏ qua."""
         now = self.gio()

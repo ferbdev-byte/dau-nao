@@ -356,7 +356,7 @@ def _lo_drive_bat(tk):
     if ld and tk:
         try:
             ld.co_the_bat_dau(tk)
-            if ld.xong(tk) is False:             # B53: cửa sổ đang chờ ở màn Chuẩn bị máy: tự kiểm lại vài giây một lần (chỉ đọc)
+            if ld.xong(tk) is False:             # B53: cửa sổ đang chờ ở màn Chuẩn bị máy: tự kiểm lại vài giây một lần (không cài, không mở cửa sổ)
                 ld.cho_trang()
         except Exception:
             pass

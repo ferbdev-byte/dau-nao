@@ -412,6 +412,12 @@ class BanViecMoiTrinhDuyet(unittest.TestCase):
         # B53: câu trả lời có đủ chữ trong trang ngay (hiện dần chỉ là hiệu ứng CSS), có dòng Nguồn, có nút "Chưa đúng" đưa câu sửa về công ty (vòng học B46)
         self.assertTrue(T("var p=document.querySelector('#c-tra .m-chinh-tl');p.textContent.length>20&&p.textContent.indexOf('  ')<0&&p.querySelectorAll('span').length>3"))
         self.assertEqual(T("document.querySelector('#c-tra .m-chinh-nguon').textContent"), 'Nguồn: việc của bạn trên máy này.')
+        # B53: máy chưa trả lời thì báo dịu; chỉ lệnh làm hai lần cũng không sao mới tự thử lại một lần, góp ý thì không bao giờ gửi hai lần
+        kq = json.loads(T("(function(){var F=window.fetch,n={};window.fetch=function(u){var m=/api\\/(mo-thung-rac|gop-y)$/.exec(String(u));if(!m)return F.apply(this,arguments);"
+                          "n[m[1]]=(n[m[1]]||0)+1;return Promise.reject(new TypeError('mat'))};"
+                          "return Promise.all([HM.api.lam('mo-thung-rac'),HM.api.lam('gop-y',{})]).then(function(r){window.fetch=F;"
+                          "return JSON.stringify([n,r[0].mang,r[1].mang,r[0].loi.indexOf('thử lại một lần')>=0,r[1].loi.indexOf('thử lại một lần')>=0])})})()"))
+        self.assertEqual(kq, [{'mo-thung-rac': 2, 'gop-y': 1}, True, True, True, False])
         T("window.__goi=[];var l0=HM.api.lam;HM.api.lam=function(c,t){if(c==='phan-hoi'||c==='mo-thung-rac'||c==='ho-so'){window.__goi.push([c,t]);return Promise.resolve({ok:true})}return l0(c,t)}")
         T("document.querySelector('#c-tra [data-lam=chua-dung]').click()")
         cd = "document.querySelector('dialog.bv-cd[open]')"
@@ -559,9 +565,9 @@ class BanViecMoiTrinhDuyet(unittest.TestCase):
         self.assertEqual(json.loads(T("JSON.stringify([].map.call(document.querySelectorAll('#hm-chinh .m-cai #bd-sao .bd-nut'),function(n){return n.classList.contains('xong')}))")), [True, False])   # vòng Drive đã sáng xanh
         self.assertEqual(T("document.querySelectorAll('#hm-chinh .m-cai-hinh').length"), 1)       # bước đã xong thì hình của nó cũng thôi
         self.dat({'lo_drive': dict(DRIVE_SAI, tt='san-sang'), 'claude': dict(TL_CHUA, buoc='san-sang')})
-        self.cho("document.querySelector('#hm-chinh .m-cai .m-cai-chao')")              # B53: xong cả hai: lời chào ngắn, rồi trang chính tự mở
-        self.assertIn('Máy đã sẵn sàng', T("document.querySelector('.m-cai-chao').textContent"))
-        self.assertEqual(json.loads(T("JSON.stringify([].map.call(document.querySelectorAll('#hm-chinh .m-cai #bd-sao .bd-nut'),function(n){return n.classList.contains('xong')}))")), [True, True])
+        # B53: xong cả hai: lời chào ngắn (hai vòng đều sáng), rồi trang chính tự mở. Một biểu thức, vì lời chào chỉ đứng 2,6 giây
+        self.cho("(function(){var c=document.querySelector('#hm-chinh .m-cai .m-cai-chao'),n=document.querySelectorAll('#hm-chinh .m-cai #bd-sao .bd-nut.xong');"
+                 "return !!c&&c.textContent.indexOf('Máy đã sẵn sàng')>=0&&n.length===2})()")
         self.cho("document.querySelector('#hm-chinh .m-chinh:not(.m-cai)')&&!document.getElementById('bv-hoi').hidden")
 
         self.assertEqual(td.loi, [])
