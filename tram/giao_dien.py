@@ -51,6 +51,7 @@ GUI_TOI_DA = 300 * 1024 * 1024
 DA_BO_GUI_FILE = ('/api/gui', '/api/ke-toan/gui', '/api/hop-gui', '/api/drive', '/api/xin', '/api/lay-chung', '/api/lay-lai')
 KHONG_LAY_FILE = {'loi': 'Hệ thống không tự lấy file của bạn. Bấm Mở Drive rồi tự đưa file lên thư mục Drive của bạn.', 'mo_drive': True}
 URL_DRIVE = 'https://drive.google.com/drive/my-drive'
+URL_THUNG_RAC = 'https://drive.google.com/drive/trash'     # B53: file lỡ xoá khỏi Drive nằm ở đây 30 ngày; viết cứng, không nhận địa chỉ từ trang
 # B49-2: người dùng tự chọn file trong trang; Bàn Việc chép thẳng vào thư mục bàn trên Drive của chính họ (lo_drive.thu_muc_lam), không chỗ nào khác
 UP_DRIVE = collections.deque(maxlen=20)   # các lượt gần nhất {ma, ten, tt}: trang khớp theo ma (README của ban-viec, mục api.up)
 CHUA_DRIVE = 'Chưa thấy thư mục Drive của bạn trên máy này. Làm xong màn Chuẩn bị máy, hay bấm "Mở Drive của tôi" rồi kéo file vào đó.'
@@ -355,6 +356,8 @@ def _lo_drive_bat(tk):
     if ld and tk:
         try:
             ld.co_the_bat_dau(tk)
+            if ld.xong(tk) is False:             # B53: cửa sổ đang chờ ở màn Chuẩn bị máy: tự kiểm lại vài giây một lần (chỉ đọc)
+                ld.cho_trang()
         except Exception:
             pass
 
@@ -730,6 +733,12 @@ class H(http.server.BaseHTTPRequestHandler):
         if self.path == '/api/mo-drive':                   # B43: người dùng tự đưa file lên thư mục Drive của mình
             self._bo_than()
             return self._json(200, {'ok': True} if mo_drive(self._tk()) else {'loi': 'Không mở được Drive. Bấm lại sau ít phút.'})
+        if self.path == '/api/mo-thung-rac':               # B53: người dùng tự lấy lại file lỡ xoá trong Thùng rác Drive của chính họ
+            self._bo_than()
+            try:
+                return self._json(200, {'ok': True} if webbrowser.open(URL_THUNG_RAC) else {'loi': 'Không mở được Thùng rác của Drive. Bấm lại sau ít phút.'})
+            except Exception:
+                return self._json(200, {'loi': 'Không mở được Thùng rác của Drive. Bấm lại sau ít phút.'})
         if self.path == '/api/up-drive':                   # B49-2: thân là chính file người dùng tự chọn, không phải JSON
             return self._up_drive()
         if self.path == '/api/gui':
@@ -795,7 +804,7 @@ class H(http.server.BaseHTTPRequestHandler):
                 ghi('tram', ld.ghi_lenh(lenh))
                 return self._json(200, {'ok': True})
             return self._json(200, {'loi': str(r.get('loi') or 'Chưa làm được.')})
-        if self.path in ('/api/ky-nang', '/api/ky-nang-them', '/api/ho-so-tram'):    # B46 phần B: kỹ năng và hồ sơ trạm, chỉ khi đủ Chuẩn bị máy
+        if self.path in ('/api/ky-nang', '/api/ky-nang-them', '/api/ho-so-tram', '/api/phan-hoi'):    # B46 phần B: kỹ năng, hồ sơ trạm, phản hồi "Chưa đúng" (B53); chỉ khi đủ Chuẩn bị máy
             lk = S.get('luat_ky_nang')
             if lk is None:
                 return self._json(200, {'loi': 'Máy này chưa có phần kỹ năng của trợ lý.'})
@@ -803,12 +812,13 @@ class H(http.server.BaseHTTPRequestHandler):
                 return self._json(200, {'loi': CHUA_CHUAN_BI})
             try:
                 r = (lk.lenh(b.get('lenh'), b.get('ma')) if self.path == '/api/ky-nang' else
-                     lk.them(b.get('ten'), b.get('tep')) if self.path == '/api/ky-nang-them' else lk.ho_so(b.get('tra_loi')))
+                     lk.them(b.get('ten'), b.get('tep')) if self.path == '/api/ky-nang-them' else
+                     lk.phan_hoi(b.get('viec'), b.get('cau_sua')) if self.path == '/api/phan-hoi' else lk.ho_so(b.get('tra_loi')))
             except Exception:
                 r = {'loi': 'Chưa làm được. Bấm lại sau ít phút.'}
             if r.get('ok'):
                 ghi('tram', {'/api/ky-nang': 'Kỹ năng của trợ lý: %s' % b.get('lenh'), '/api/ky-nang-them': 'Thêm kỹ năng của tôi',
-                             '/api/ho-so-tram': 'Gửi hồ sơ trạm cho máy chủ'}[self.path])
+                             '/api/ho-so-tram': 'Gửi hồ sơ trạm cho máy chủ', '/api/phan-hoi': 'Báo công ty một chỗ trợ lý làm chưa đúng'}[self.path])
             return self._json(200, r)
         if self.path == '/api/dang-xuat':
             khoa.dang_xuat(self._ma_phien())

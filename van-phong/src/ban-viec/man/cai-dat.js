@@ -1,7 +1,9 @@
 /* ================= man/cai-dat.js: màn "Chuẩn bị máy", bắt buộc trước trang chính (B47) =================
    Bàn Việc trên máy tự kiểm hai thứ và soạn sẵn câu chữ: Google Drive (tram.lo_drive) và trợ lý (tram.claude). Màn này chỉ vẽ lại đúng câu đó,
    kể cả câu báo máy đang đăng nhập Drive bằng tài khoản không phải của công ty. Còn bước nào chưa xong thì màn thay trang chính: không có lối
-   đi tắt, chỉ có "Kiểm tra lại". Máy chưa báo một trong hai trạng thái (bản Bàn Việc cũ) thì không chặn vì bước đó.
+   đi tắt. B53: người dùng không phải bấm "Kiểm tra lại": trang hỏi máy dày hơn (api.nhip) và máy tự kiểm lại vài giây một lần khi màn này đang mở
+   (tram.lo_drive.cho_trang); bước nào xong thì vòng sáng xanh có dấu ✓ ngay, xong cả hai thì có lời chào ngắn rồi trang chính mở. Mỗi bước đang chờ
+   có một hình chỉ đúng chỗ phải bấm (HINH). Máy chưa báo một trong hai trạng thái (bản Bàn Việc cũ) thì không chặn vì bước đó.
    Trợ lý đang nghỉ, chưa kiểm được (mất mạng) hay máy không cài được trợ lý thì không chặn: người dùng không tự sửa được, khoá họ ngoài cửa là vô ích.
    Vẽ như trang chính (cùng bộ vẽ HM.cd, cùng cảnh HM.bv.canh): lõi là bàn của bạn, mỗi bước là một vòng tròn; bước chưa xong thì vòng vàng
    đang nháy, xong thì vòng sáng xanh có dấu ✓ và một loạt hạt chạy về lõi. Mỗi dòng kiểm của bước là một tia. Hai vòng xanh hết thì trang chính mở.
@@ -12,27 +14,46 @@ const xongDrive=d=>!d||d.tt==='san-sang';
 const xongTL=c=>!c||!c.buoc||['san-sang','tro-ly-nghi','chua-kiem-duoc','khong-ho-tro'].indexOf(c.buoc)>=0;
 const nut=(cong,x,chinh)=>x&&x.lenh&&x.nhan?'<button type="button" class="dna-nut'+(chinh?' hm-nut-chinh':'')+'" data-lam="cai" data-cong="'+cong+'" data-lenh="'+HM.esc(x.lenh)+'">'+HM.esc(x.nhan)+'</button>':'';
 const dau=(xong,ten)=>'<span class="bd-pb-dau"><i class="dna-cham" aria-hidden="true"></i><h2 class="dna-nhan">'+ten+'</h2><em>'+(xong?'Đã xong':'Chưa xong')+'</em></span>';
+/* B53: câu của máy gọi trợ lý bằng tên sản phẩm ("Bấm Đăng nhập Claude") trong khi nút trên trang ghi "Đăng nhập trợ lý": đổi cho khớp chữ trên nút */
+const loiTL=s=>HM.loiDoc(s).replace(/([.:!?]\s+)?Claude(?: Code)?/g,(m,d,i)=>d?d+'Trợ lý':i?'trợ lý':'Trợ lý');
 const CHUA='<p class="bv-phu">Máy này chưa báo bước này: bạn không phải làm gì.</p>';
+/* B53: hình chỉ chỗ bấm: một cửa sổ vẽ gọn, chỗ phải bấm có vòng nháy, dưới là một câu. Chọn theo trạng thái máy tự kể (nút máy đưa ra), không đoán thêm */
+const CUA=(trong,x,y)=>'<svg viewBox="0 0 300 120" aria-hidden="true"><rect class="k" x="1" y="1" width="298" height="118" rx="8"/><path class="k" d="M1 22h298"/><circle class="c" cx="14" cy="12" r="3"/><circle class="c" cx="26" cy="12" r="3"/>'
+  +trong+'<circle class="dich" cx="'+x+'" cy="'+y+'" r="16"/></svg>';
+const HINH={
+  'dang-nhap':[CUA('<text x="150" y="56" text-anchor="middle">Google Drive</text><rect class="n" x="88" y="70" width="124" height="30" rx="15"/><text class="tn" x="150" y="90" text-anchor="middle">Đăng nhập</text>',150,85),
+    'Cửa sổ Google Drive hiện ra: bấm nút Đăng nhập rồi chọn email công ty cấp cho bạn.'],
+  'tai-khoan':[CUA('<text x="16" y="47">Drive</text><rect class="m" x="70" y="34" width="150" height="18" rx="9"/><circle class="n" cx="274" cy="43" r="11"/><path class="k" d="M16 72h200M16 88h160M16 104h180"/>',274,43),
+    'Đổi tài khoản: bấm ảnh đại diện ở góc phải trên của Google Drive rồi chọn email công ty cấp cho bạn.'],
+  'loi-tat':[CUA('<text class="tn" x="16" y="46">Tên thư mục ▾</text><rect class="m" x="16" y="56" width="176" height="56" rx="6"/><text x="26" y="77">Sắp xếp ›</text><text x="26" y="101">Thêm lối tắt vào Drive</text>',64,42),
+    'Trên trang vừa mở: bấm tên thư mục ở đầu trang, chọn Sắp xếp, rồi Thêm lối tắt vào Drive.'],
+  'uac':[CUA('<text x="16" y="50">Nhà phát hành: Google LLC</text><rect class="n" x="140" y="76" width="64" height="30" rx="4"/><text class="tn" x="172" y="96" text-anchor="middle">Có</text><rect class="m" x="216" y="76" width="68" height="30" rx="4"/><text x="250" y="96" text-anchor="middle">Không</text>',172,91),
+    'Windows hỏi quyền cài: thấy dòng Google LLC thì bấm Có.'],
+  'cho-phep':[CUA('<text x="150" y="52" text-anchor="middle">Cho phép trợ lý làm việc?</text><rect class="n" x="96" y="68" width="108" height="32" rx="6"/><text class="tn" x="150" y="89" text-anchor="middle">Authorize</text>',150,84),
+    'Trình duyệt mở trang đăng nhập: đăng nhập xong thì bấm nút Authorize (nghĩa là Cho phép).']};
+const hinh=k=>HINH[k]?'<figure class="m-cai-hinh">'+HINH[k][0]+'<figcaption>'+HINH[k][1]+'</figcaption></figure>':'';
+const hinhDrive=d=>d.buoc==='cho-uac'?'uac':!d.nut?'':d.nut.lenh==='mo-trang-ban'?'loi-tat':d.nut.lenh!=='mo-google-drive'?'':(d.dong||[]).some(x=>x&&x.tt==='loi')||/tai-khoan/.test(d.buoc)?'tai-khoan':'dang-nhap';
 /* hai bước: {xong, ten, trong (HTML trong thẻ), tia (mỗi dòng kiểm một tia), co (máy có báo bước này)} */
 const buoc=t=>{const d=t.lo_drive,c=t.claude,xd=xongDrive(d),xc=xongTL(c),dong=d?(d.dong||[]).filter(x=>x&&(x.ten||x.cau)):[];
   return[{co:!!d,xong:xd,ten:'Bước 1 · Google Drive',tia:dong.map(x=>({lop:LOP[x.tt]||'tat',r:3.2,ten:x.ten||''})),
       trong:d?'<ul class="m-cai-ds">'+dong.map(x=>'<li><i class="dna-cham '+(LOP[x.tt]||'')+(x.tt==='dang'?' chay':'')+'" aria-hidden="true"></i><span><b>'+HM.esc(x.ten||'')+'</b>'
-        +(x.cau?'<small>'+HM.esc(HM.loiDoc(x.cau))+'</small>':'')+'</span></li>').join('')+'</ul>'+(xd?'':'<div class="bv-hang">'+nut('lo-drive',d.nut,true)+nut('lo-drive',d.nut_phu)+'</div>'):CHUA},
+        +(x.cau?'<small>'+HM.esc(HM.loiDoc(x.cau))+'</small>':'')+'</span></li>').join('')+'</ul>'+(xd?'':hinh(hinhDrive(d))+'<div class="bv-hang">'+nut('lo-drive',d.nut,true)+nut('lo-drive',d.nut_phu)+'</div>'):CHUA},
     {co:!!c,xong:xc,ten:'Bước 2 · Trợ lý',tia:c&&c.buoc?[{lop:xc?'ok':c.buoc==='loi-cai'?'loi':'cho',r:3.2,ten:'Trợ lý'}]:[],
-      trong:c?(c.cau?'<p>'+HM.esc(HM.loiDoc(c.cau))+'</p>':'')+(c.nhac?'<p class="bv-phu">'+HM.esc(HM.loiDoc(c.nhac))+'</p>':'')
-        +'<div class="bv-hang">'+(Array.isArray(c.nut)?c.nut:[]).filter(l=>NUT_TL[l]).map((l,i)=>nut('claude',{lenh:l,nhan:NUT_TL[l]},!xc&&i===0)).join('')+'</div>':CHUA}]};
+      trong:c?(c.cau?'<p>'+HM.esc(loiTL(c.cau))+'</p>':'')+(c.nhac?'<p class="bv-phu">'+HM.esc(loiTL(c.nhac))+'</p>':'')
+        +(!xc&&(c.nut||[]).indexOf('dang-nhap')>=0?hinh('cho-phep'):'')+'<div class="bv-hang">'+(Array.isArray(c.nut)?c.nut:[]).filter(l=>NUT_TL[l]).map((l,i)=>nut('claude',{lenh:l,nhan:NUT_TL[l]},!xc&&i===0)).join('')+'</div>':CHUA}]};
 HM.bv.cai={
   xong:t=>xongDrive(t.lo_drive)&&xongTL(t.claude),
   /* hai khối xếp dọc (màn Máy này): chỉ bước máy có báo */
   ve:t=>buoc(t).filter(b=>b.co).map(b=>'<section class="dna-the bd-pb" style="--mau:var(--dna-'+(b.xong?'ok':'cho')+')">'+dau(b.xong,b.ten)+b.trong+'</section>').join('')
     ||'<p class="hm-rong">Máy này chưa báo tình trạng Drive và trợ lý: chưa có gì phải làm.</p>',
   /* việc của các nút: lệnh là lệnh Bàn Việc trên máy tự kể ra; Kiểm tra lại thì nhờ máy dò lại Drive (khi máy cho phép) rồi hỏi lại trạng thái */
-  lam:{cai:b=>HM.lam(b,b.dataset.cong==='claude'?'claude':'lo-drive',{lenh:b.dataset.lenh}),
-    'kiem-lai':async b=>{const d=HM.api.ban().lo_drive;b.disabled=true;if(d&&d.thu_lai)await HM.api.lam('lo-drive',{lenh:'thu-lai'});else await HM.api.hoiNgay();if(b.isConnected)b.disabled=false;HM.bao('Đã kiểm tra lại.')}}
+  lam:{cai:b=>HM.lam(b,b.dataset.cong==='claude'?'claude':'lo-drive',{lenh:b.dataset.lenh},'Bàn Việc đã nhận. Bước nào xong thì tự sáng xanh, bạn không phải bấm gì thêm.'),
+    'kiem-lai':async b=>{const d=HM.api.ban().lo_drive;b.disabled=true;b.classList.add('dang-lam');if(d&&d.thu_lai)await HM.api.lam('lo-drive',{lenh:'thu-lai'});else await HM.api.hoiNgay();
+      b.classList.remove('dang-lam');if(b.isConnected)b.disabled=false;HM.bao('Đã kiểm tra lại.')}}
 };
 /* ---------- màn chặn: bản đồ hai vòng ---------- */
 const K={W:660,H:460,CX:330,CY:214},VT=[{x:150,y:214,ten:'1 · GOOGLE DRIVE'},{x:510,y:214,ten:'2 · TRỢ LÝ'}];
-const G={goc:null,canh:null,truoc:null,khiDoi:null,D:{pos:VT.map(v=>[v.x,v.y]),nut:[],tia:[],lech:[],loe:{},tieu:-1,muc:(navigator.hardwareConcurrency||4)<=2?1:3,chu:[],ban:[]}};
+const G={goc:null,canh:null,truoc:null,khiDoi:null,chao:0,D:{pos:VT.map(v=>[v.x,v.y]),nut:[],tia:[],lech:[],loe:{},tieu:-1,muc:(navigator.hardwareConcurrency||4)<=2?1:3,chu:[],ban:[]}};
 const mau=x=>'var(--dna-'+(x?'ok':'cho')+')',vt=i=>i<0?{x:K.CX,y:K.CY+82}:{x:VT[i].x,y:VT[i].y+40};
 function veCai(s){const g=G.goc,t=(s&&s.tram)||{},B=buoc(t),$=id=>g.querySelector('#'+id),ten=HM.tenGoi(t);if(!g)return;
   $('cd-ten').textContent=(ten||'Bàn của bạn').toUpperCase();
@@ -46,13 +67,17 @@ function veCai(s){const g=G.goc,t=(s&&s.tram)||{},B=buoc(t),$=id=>g.querySelecto
   const nay=B.map(b=>b.xong);
   if(G.truoc)nay.forEach((x,i)=>{if(x&&!G.truoc[i]){HM.cd.ban(G.D,i,-1,null,16);const li=$('cd-the'+i);li.classList.remove('loe');void li.offsetWidth;li.classList.add('loe')}});
   G.truoc=nay;
+  /* B53: xong cả hai (chan() vừa đặt G.chao): lời chào ngắn phủ lên bản đồ, hai loạt hạt về lõi; hết giờ chào thì trang chính mở */
+  if(G.chao&&nay.every(Boolean)&&!$('cd-chao')){const c=document.createElement('div');c.className='m-cai-chao';c.id='cd-chao';c.setAttribute('role','status');
+    c.innerHTML='<b aria-hidden="true">✓</b><h2>Máy đã sẵn sàng</h2><p>Chào anh/chị'+(ten?' '+HM.esc(ten):'')+'. Bàn Việc đang mở…</p>';g.firstElementChild.appendChild(c);HM.cd.ban(G.D,0,-1,null,16);HM.cd.ban(G.D,1,-1,null,16)}
   HM.bv.datNhan(g,K,vt);G.canh.chay()}
 const THE=(i,phia)=>'<ul class="bd-cot '+phia+'"><li id="cd-the'+i+'" data-i="'+i+'"><section class="dna-the bd-pb"></section><span class="bd-ten" aria-hidden="true"><i></i></span></li></ul>';
 HM.dangKy({ten:'cai-dat',nhan:'Chuẩn bị máy',uu:3,
-  chan:t=>!HM.bv.cai.xong(t),
-  mount(goc,api){G.goc=goc;G.truoc=null;
+  /* đang đứng ở màn này mà bước cuối vừa xong: giữ màn thêm 2,6 giây cho lời chào rồi mới nhường trang chính (mở máy đã xong sẵn thì không chào) */
+  chan:t=>{const x=HM.bv.cai.xong(t);if(x&&G.goc&&!G.chao&&G.truoc&&G.truoc.indexOf(false)>=0){G.chao=Date.now()+2600;setTimeout(()=>HM.api.hoiNgay(),2700)}return!x||Date.now()<G.chao},
+  mount(goc,api){G.goc=goc;G.truoc=null;G.chao=0;if(api.nhip)api.nhip(2500);
     goc.innerHTML='<div class="bd m-chinh m-cai" id="bd"><header class="m-chinh-dau"><h1 tabindex="-1">Chuẩn bị máy trước khi làm việc</h1>'
-      +'<p class="bv-phu">Hai vòng dưới đây sáng xanh hết thì Bàn Việc mới mở. Làm xong một bước thì bấm Kiểm tra lại.</p>'
+      +'<p class="bv-phu">Làm theo hình ở từng bước. Bàn Việc tự kiểm lại sau mỗi vài giây: bước nào xong thì vòng sáng xanh, xong cả hai thì tự mở.</p>'
       +'<button type="button" class="dna-nut" data-lam="kiem-lai">Kiểm tra lại</button></header>'
       +'<div class="bd-giua">'+THE(0,'trai')
         +'<div class="bd-sao-o"><div class="bd-zoom"><canvas id="bd-hat" aria-hidden="true"></canvas>'
@@ -63,6 +88,6 @@ HM.dangKy({ten:'cai-dat',nhan:'Chuẩn bị máy',uu:3,
     G.khiDoi=()=>{HM.bv.datNhan(goc,K,vt);G.canh.chay()};addEventListener('resize',G.khiDoi);document.addEventListener('visibilitychange',G.khiDoi);
     this.bo=api.nghe(veCai);
   },
-  unmount(){this.bo&&this.bo();removeEventListener('resize',G.khiDoi);document.removeEventListener('visibilitychange',G.khiDoi);if(G.canh)G.canh.huy();G.canh=null;G.goc=null},
+  unmount(){this.bo&&this.bo();if(HM.api.nhip)HM.api.nhip(5000);removeEventListener('resize',G.khiDoi);document.removeEventListener('visibilitychange',G.khiDoi);if(G.canh)G.canh.huy();G.canh=null;G.goc=null},
   tiep(){if(G.canh)G.canh.chay()}
 });
