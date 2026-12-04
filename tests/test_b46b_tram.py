@@ -120,6 +120,17 @@ class LuatBls(unittest.TestCase):
         self.assertEqual(lo_drive.doc_email_drive(g, cd), {so: ''})          # khoá khác có email cũng không lấy
         self.assertEqual(cd['csdl'], {so: 'doc:khong-email'})
 
+    def test_email_csdl_dung_do_dai_truong(self):
+        """Ca bàn Cuong bản 91: byte thẻ của trường kế tiếp là chữ ('z' = trường 15) nên dò chuỗi ra 'bls.vongoccuong@gmail.comz'.
+        Email phải lấy đúng theo byte độ dài đứng trước nó."""
+        e = lo_drive._email_pb
+        self.assertEqual(e(b'\x12\x30\x22\x19bls.vongoccuong@gmail.comz\x05https'), 'bls.vongoccuong@gmail.com')
+        dai = 'bls.' + 'a' * 32 + '@gmail.com'                                  # 46 ký tự: byte độ dài là '.', cũng là chữ của email
+        self.assertEqual(e(b'\x0a' + bytes([len(dai)]) + dai.encode() + b'com\x10\x01'), dai)
+        self.assertEqual(e(b'bls.x@gmail.com'), 'bls.x@gmail.com')            # giá trị là chữ trơn
+        self.assertEqual(e(b'\x22\x05la@gm'), '')
+        self.assertEqual(e(b'\x22\x30bls.vongoccuong@gmail.comz'), '')       # độ dài không khớp: không đoán
+
 
 class DriveSaiTaiKhoan(tld._NenLoDrive):
     """Máy kể email Drive: sai tài khoản thì không Sẵn sàng, câu nêu email đang dùng và tài khoản bls. phải dùng, không có nút bỏ qua."""

@@ -54,6 +54,7 @@ Mỗi dòng là một việc làm xong trong một lần ngồi. Làm xong thì 
 
 ## Tiếp theo (máy làm được)
 
+- [x] Sửa gấp email Drive thừa `z` (Bàn Việc 92): đọc email theo độ dài trường protobuf; máy chủ ghi Gmail Drive lần đầu cho bàn chưa có Gmail theo bảng, người điều hành xác nhận ở Cần để ý. — Ai: máy
 - [x] B52: bảng tên chuẩn `Loai_DoiTac_Ngay` một nguồn ở máy chủ, phát qua kênh bàn; Bàn Việc bản 91 có bảng hướng dẫn, tìm theo tên chuẩn, gợi ý tên khi bỏ file vào Drive. — Ai: máy
 - [ ] B52, còn lại (chưa làm, chờ chủ chốt có cần không): (1) màn riêng trên Host để sửa bảng (hiện là lệnh **Sửa bảng tên chuẩn** của phòng Kỹ Năng, mỗi lần một mã); (2) bỏ nhiều file một lượt thì hỏi tên từng file, chưa có hộp gộp; (3) đổi tên file đã nằm trên Drive (cần ghi vào Drive của người dùng: chờ chủ duyệt). — Ai: máy, (3) chờ chủ
 - [x] Sửa gấp: gói cập nhật `_hop-thu\cap-nhat\Tram.exe` bị `.stignore` B49 chặn; thêm vào danh sách trắng hai phía, Bàn Việc bản 88 (không phát 87). — Ai: máy
