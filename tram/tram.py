@@ -31,11 +31,13 @@ from xml.sax.saxutils import escape
 
 import ghi_an_toan as gat
 
-PHIEN_BAN = 92
+PHIEN_BAN = 93
 # Mỗi bản có gì mới, viết cho người dùng Bàn Việc đọc: màn hình cập nhật bày những dòng này trước khi họ bấm, và nhắc lại một lần sau khi lên bản mới.
 # Thêm bản mới thì thêm một mục ở đây; dong_goi.py chép các mục gần nhất vào phiếu phien-ban.json đi cùng file cài.
 THAY_DOI = {
-    92: ['Bàn Việc đọc đúng địa chỉ Gmail của tài khoản Google Drive trên máy, không còn thừa chữ ở cuối.'],
+    93: ['Bàn Việc đọc đúng địa chỉ Gmail của tài khoản Google Drive trên máy, không còn thừa chữ ở cuối.'],
+    92: ['Bàn Việc có biểu tượng mới: một lõi sáng với ba chấm cam, xanh dương, xanh lá.',
+         'Biểu tượng cạnh đồng hồ đổi theo tình hình: xám khi mất kết nối, nhấp nhẹ khi trợ lý đang làm việc, có chấm trắng khi có việc mới.'],
     91: ['Bấm Cách đặt tên file để xem bảng tên chuẩn của công ty, có nút Chép mẫu cho từng loại giấy tờ.',
          'Thẻ Tìm tài liệu có thêm nút chọn loại giấy tờ, ô khách hay đối tác và khoảng tháng.',
          'Bỏ file tên chưa đúng chuẩn vào Drive thì Bàn Việc gợi ý tên; chỉ đổi khi bạn bấm Dùng tên này.'],

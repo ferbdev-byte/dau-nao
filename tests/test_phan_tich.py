@@ -132,8 +132,7 @@ class PhanTich(_Drive):
         finally:
             phien_ban.doc_dong = cu
         luong = [os.path.normcase(os.path.join(self.kho, v['tep'])) for v in phien_ban.doc(self.kho)['tep'][F['luong']]['ban']]
-        self.assertTrue(doc)
-        self.assertFalse(set(doc) & set(luong))                                                  # máy không mở chữ của bảng lương
+        self.assertFalse(set(doc) & set(luong))     # B41: loại theo tiêu đề đã vào mục lục lúc quét, nên câu này có thể không phải mở chữ nào                                                  # máy không mở chữ của bảng lương
         for x in ('8.550.000', '9.000.000', 'thực lĩnh'):
             self.assertNotIn(x, kq['chu'])
             self.assertNotIn(x, loi)
