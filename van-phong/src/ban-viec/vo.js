@@ -4,8 +4,10 @@
      goc:true      trang chính (một màn duy nhất, không thanh bên, không bảng lệnh, không phím tắt phải nhớ)
      chan(t), uu   màn chặn: khi chan(t) đúng thì thay trang chính và đóng mọi màn khác (màn khoá, cập nhật, cài đặt máy); uu nhỏ xét trước
      them:true     có mục trong nút Thêm ở góc phải; duoc(t) (không bắt buộc) cho biết bàn này có được thấy mục đó không
+     luon:true     mở được cả khi một màn chặn đang đứng (B56: màn Hướng dẫn, để người đang kẹt ở Chuẩn bị máy đọc được cách làm)
    Địa chỉ: #/ là trang chính, #/man/<ten>[/<tham>] là một màn mở phủ lên. Esc hay nút "Về trang chính" để quay lại.
-   Thanh trên như app Host: tên, ô Hỏi trợ lý (thanh lệnh), chip kết nối (chấm xanh "Đã kết nối", xám "Đang kết nối lại…"), nút Thêm. Không băng
+   Thanh trên như app Host: tên, ô Hỏi trợ lý (thanh lệnh), chip kết nối (chấm xanh "Đã kết nối", xám "Đang kết nối lại…"), nút "? Hướng dẫn"
+   (B56, luôn thấy, kể cả ở màn chặn), nút Thêm. Không băng
    đỏ: người dùng không sửa được kết nối; chỉ khi chưa nối lại quá 30 phút mới hiện một dòng nhờ báo người điều hành.
    Chuyển động theo app Host (host-moi/chuyen-dong.js): mặc định bật dù Windows bớt chuyển động, tắt được trong nút Thêm (lớp .tinh trên #bv). */
 HM.dangKy=o=>{if(!o||!/^[a-z][a-z0-9-]{1,30}$/.test(o.ten||'')||typeof o.mount!=='function')throw new Error('màn đăng ký sai khuôn: '+(o&&o.ten));HM.man[o.ten]=o};
@@ -59,7 +61,7 @@ function voDong(){if(!VO.dang)return;const d=VO.dang;VO.dang=null;try{if(d.o.unm
 function voDinhTuyen(){
   const m=/^#\/man\/([a-z0-9-]+)(?:\/(.*))?$/.exec(location.hash),p=HM.$('hm-man'),noi=HM.$('hm-man-noi'),chinh=HM.$('hm-chinh');
   voDong();voThem(false);noi.replaceChildren();
-  const o=m&&!(VO.goc&&VO.goc.chan)?HM.man[m[1]]:null;                       /* đang ở màn chặn thì không mở màn nào khác */
+  const o=m&&(!(VO.goc&&VO.goc.chan)||(HM.man[m[1]]||{}).luon)?HM.man[m[1]]:null;      /* đang ở màn chặn thì chỉ mở được màn khai luon (Hướng dẫn) */
   if(!o||o.goc||o.chan){p.hidden=true;document.documentElement.classList.remove('hm-co-man');chinh.inert=false;
     if(m)history.replaceState(null,'','#/');if(VO.goc&&VO.goc.tiep)VO.goc.tiep();return}
   if(VO.goc&&VO.goc.dung)VO.goc.dung();
@@ -67,7 +69,7 @@ function voDinhTuyen(){
   p.style.transformOrigin=VO.diem?VO.diem[0]+'px '+VO.diem[1]+'px':'50% 30%';
   p.hidden=false;p.classList.remove('vao');void p.offsetWidth;p.classList.add('vao');p.scrollTop=0;
   document.documentElement.classList.add('hm-co-man');chinh.inert=true;
-  HM.$('hm-man-t').textContent=o.nhan;
+  HM.$('hm-man-t').textContent=o.nhan;HM.$('hm-ve-chu').textContent=VO.goc&&VO.goc.chan?'Quay lại':'Về trang chính';
   try{o.mount(voKhung(noi),HM.api,HM.dh,tham);VO.dang={ten:m[1],o}}catch(e){HM.baoLoi(e,o.nhan);noi.innerHTML=HM.ui.rong('Phần này đang gặp trục trặc. Bấm "Về trang chính" để dùng tiếp.')}
   HM.$('hm-man-t').focus({preventScroll:true});
 }

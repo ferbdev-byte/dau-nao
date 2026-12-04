@@ -7,7 +7,7 @@ Một trang cho nhân viên. Cài đặt lần đầu: bấm đúp tệp `Cai-Ba
 Bàn Việc hỏi mật khẩu khi mở; máy nhớ đăng nhập 30 ngày, tới khi bạn bấm Đăng xuất. Lần đầu, người điều hành đưa bạn một mật khẩu tạm; gõ vào thì Bàn Việc bắt bạn viết tên của mình và đặt một mật khẩu mới, từ đó chỉ mật khẩu mới dùng được. Cửa sổ hỏi mật khẩu của Bàn Việc ghi tên bàn và tên máy: báo đúng hai thứ đó khi xin mật khẩu. Quên mật khẩu thì nhờ người điều hành cấp lại mật khẩu tạm. Gõ sai năm lần thì phải chờ một lúc mới gõ tiếp được. Rời máy thì bấm nút **Thêm** ở góc trên bên phải, chọn **Đăng xuất**. Trợ lý vẫn nhận và làm việc được giao khi bạn chưa đăng nhập.
 
 ## Màn hình của Bàn Việc
-Bấm đúp lối tắt "Bàn Việc" trên Desktop (máy cài từ trước không có lối tắt: bấm đúp BanViec.exe như cũ) để mở cửa sổ Bàn Việc. Lần đầu mở, Bàn Việc chỉ ba bước ngắn; bấm Bỏ qua cũng được, xem lại ở **Thêm**, **Trợ giúp**.
+Bấm đúp lối tắt "Bàn Việc" trên Desktop (máy cài từ trước không có lối tắt: bấm đúp BanViec.exe như cũ) để mở cửa sổ Bàn Việc. Lần đầu mở, Bàn Việc chỉ ba bước ngắn; bấm Bỏ qua cũng được. Cần xem kỹ từng việc thì bấm nút **Hướng dẫn** (có dấu ?) ở góc trên bên phải: mỗi việc có từng bước kèm hình chỉ chỗ bấm, có ô tìm và các câu hỏi thường gặp; dấu ? nhỏ ở đầu mỗi khối của trang mở đúng phần hướng dẫn của khối đó.
 
 Vào xong là một trang duy nhất, trên cùng ghi "Chào anh/chị" kèm tên bạn. Giữa trang là tên bạn, quanh đó ba vòng tròn, mỗi vòng một việc và một nút:
 
@@ -20,7 +20,7 @@ Bấm vào vòng tròn, dòng chữ dưới vòng hay thẻ bên cạnh đều �
 - Ô **Hỏi trợ lý** ở trên cùng: bấm vào ô để chọn một trong bốn câu gợi ý. Gõ câu khác thì Bàn Việc tìm trong tên file của bạn; câu trợ lý chưa trả lời được thì hỏi người điều hành. Dưới câu trả lời có dòng **Nguồn** (trợ lý dựa vào đâu) và nút **Chưa đúng**: trợ lý trả lời sai thì bấm, viết đúng ra phải thế nào rồi bấm **Gửi cho công ty**; công ty đọc để dạy lại trợ lý.
 - Mục **Cần bạn làm** (nhiều nhất ba việc): mỗi việc một câu và một nút.
 - Góc trên bên phải ghi **Đã kết nối** (chấm xanh) là máy đang nối với công ty; ghi "Đang kết nối lại…" (chấm vàng) thì cứ làm việc tiếp, máy tự nối lại. Bấm vào dòng đó để mở **Máy này** xem kỹ hơn.
-- Nút **Thêm** ở góc trên bên phải: mọi thứ còn lại (Máy này, Kỹ năng của trợ lý, Phiên bản, Trợ giúp; bàn được cấp quyền thì có thêm Sổ sách, Duyệt tài liệu, An Giang), nút **Chữ to hơn** (phóng cả trang, nhớ theo máy; bấm lần nữa để về cỡ thường), nút tắt hay bật chuyển động, cùng hai nút **Đăng xuất** và **Thoát Bàn Việc**.
+- Nút **Thêm** ở góc trên bên phải: mọi thứ còn lại (Máy này, Kỹ năng của trợ lý, Phiên bản, Hướng dẫn; bàn được cấp quyền thì có thêm Sổ sách, Duyệt tài liệu, An Giang), nút **Chữ to hơn** (phóng cả trang, nhớ theo máy; bấm lần nữa để về cỡ thường), nút tắt hay bật chuyển động, cùng hai nút **Đăng xuất** và **Thoát Bàn Việc**.
 - Bấm nút nào cũng có phản hồi: nút quay một vòng nhỏ trong lúc làm, đáy trang hiện một dòng báo đã xong hay chưa làm được. Có việc mới hay trợ lý vừa làm xong thì cũng báo bằng một dòng như vậy, không bật hộp nào chặn bạn.
 
 ## Bỏ file vào Drive
@@ -41,7 +41,7 @@ Tìm lại theo tên chuẩn: ở thẻ **Tìm tài liệu**, bấm một nút l
 Ở trang chính, gõ vào ô **Tìm tài liệu**, ví dụ `hop dong nguyen van a`, rồi bấm **Tìm**. Gõ không dấu cũng được. Thẻ "Kết quả tìm" hiện ra bên phải, ghi những file của chính bạn trên Drive có tên khớp với chữ vừa gõ, mỗi file kèm loại, khách, ngày, thư mục đang nằm và lần sửa gần nhất; bấm **Mở** để mở file trong trình duyệt, hay **Hỏi trợ lý về file này** để nghe trợ lý kể những gì máy biết về file (trợ lý chỉ biết tên và chỗ để file, không đọc nội dung). Không ra kết quả thì thẻ chỉ cách gõ khác. File đã mở có ở dòng **Gần đây đã mở** ngay dưới ô tìm.
 
 ### Lỡ xoá file
-File bạn xoá trên Drive nằm trong Thùng rác của Google Drive 30 ngày rồi mới mất hẳn. Bấm **Thêm**, **Trợ giúp**, tới phần **Lỡ xoá file** rồi bấm **Mở Thùng rác của Drive**; bấm chuột phải vào file, chọn Khôi phục. Không thấy file ở đó thì báo người điều hành.
+File bạn xoá trên Drive nằm trong Thùng rác của Google Drive 30 ngày rồi mới mất hẳn. Bấm nút **Hướng dẫn** ở góc trên bên phải, tới câu hỏi **Lỡ xoá file thì lấy lại thế nào?** rồi bấm **Mở Thùng rác của Drive**; bấm chuột phải vào file, chọn Khôi phục. Không thấy file ở đó thì báo người điều hành.
 
 Bàn Việc không lấy tài liệu của công ty về máy bạn. Cần tài liệu của người khác thì hỏi người điều hành.
 
@@ -61,7 +61,7 @@ Tài liệu nằm trong thư mục Drive của công ty thì **không cần gử
 File Word, Excel, PDF thì kéo thả vào thư mục Drive bình thường. Tài liệu Google Docs, Sheets thì tạo thẳng trong thư mục đó.
 
 ## Góp ý cho người điều hành
-Bàn Việc chỗ nào chưa ổn, máy xếp sai giấy tờ nào, bạn muốn có thêm gì: bấm **Thêm**, chọn **Trợ giúp**, tới mục "Góp ý cho người điều hành", chọn loại, viết vài dòng rồi bấm Gửi góp ý. Người điều hành đọc trên trang điều hành; lời đáp hiện ngay dưới góp ý của bạn. Mỗi ngày gửi được tối đa mười góp ý; việc gấp thì nhắn thẳng.
+Bàn Việc chỗ nào chưa ổn, máy xếp sai giấy tờ nào, bạn muốn có thêm gì: bấm nút **Hướng dẫn** ở góc trên bên phải, tới mục "Góp ý cho người điều hành" ở cuối, chọn loại, viết vài dòng rồi bấm Gửi góp ý. Người điều hành đọc trên trang điều hành; lời đáp hiện ngay dưới góp ý của bạn. Mỗi ngày gửi được tối đa mười góp ý; việc gấp thì nhắn thẳng.
 
 ## Việc được giao
 

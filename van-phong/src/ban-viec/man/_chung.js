@@ -27,12 +27,13 @@ HM.bv={
     [['hop dong','hd'],['bao gia','bg'],['phieu can','pc']].forEach(x=>{if(c.indexOf(' '+x[0]+' ')>=0&&t.indexOf(' '+x[1])>=0){c=c.replace(' '+x[0]+' ',' ');co=true}});
     const tu=c.split(' ').filter(w=>w&&!/^(o|dau|thang|nam|ngay|cua|la|nao|tim|file|giay|to|tai|lieu|cho|toi|lay|xem|co|khong|voi|cai|nam o)$/.test(w));
     return(co||tu.length>0)&&tu.every(w=>t.indexOf(w)>=0)},
-  /* ---- B52: tên chuẩn Loai_DoiTac_Ngay. Bảng mã loại do công ty phát (t.ten_chuan); chưa nhận được thì null, trang ghi "chưa có" ---- */
-  tc(t){const d=t&&t.ten_chuan,l=d&&Array.isArray(d.loai)?d.loai.filter(x=>x&&x.ma&&x.ten&&x.vi_du):[];return l.length?{loai:l,doi_tac:String(d.doi_tac||''),ngay:String(d.ngay||'')}:null},
+  /* ---- B52: tên chuẩn Loai_DoiTac_Ngay. Bảng mã loại do công ty phát (t.ten_chuan); chưa nhận được thì null, trang ẩn mọi phần tên chuẩn.
+     B56: công tắc t.ten_chuan_hien === false (công ty tắt tên chuẩn) cũng là null: một chỗ tắt cho cả trang ---- */
+  tc(t){const d=t&&t.ten_chuan_hien!==false&&t.ten_chuan,l=d&&Array.isArray(d.loai)?d.loai.filter(x=>x&&x.ma&&x.ten&&x.vi_du):[];return l.length?{loai:l,doi_tac:String(d.doi_tac||''),ngay:String(d.ngay||'')}:null},
   /* tách một tên file đúng chuẩn thành {loai, doi, ngay, duoi}; sai chuẩn thì null. Cùng luật với công ty: cho thêm phần ở giữa (HD_KhachA_PL01_2026-11-20) */
   tach(ten){const m=/^([^_\s][^_]*)((?:_[^_]+)+?)_(\d{4}-\d{2}-\d{2})(.*)$/.exec(String(ten==null?'':ten));return m?{loai:m[1],doi:m[2].slice(1),ngay:m[3],duoi:m[4]}:null},
   /* chữ viết liền thành từng từ cho dễ đọc: ThepTuanPhat → Thep Tuan Phat */
-  /* một tên chuẩn đã tách, mỗi phần một màu (lớp bv-tc ở vo.css): loại, khách, ngày. Hàm duy nhất ở đây dựng HTML, để trang chính và màn Trợ giúp tô cùng một kiểu */
+  /* một tên chuẩn đã tách, mỗi phần một màu (lớp bv-tc ở vo.css): loại, khách, ngày. Hàm duy nhất ở đây dựng HTML, để trang chính và màn Hướng dẫn tô cùng một kiểu */
   tenMau:p=>'<span class="bv-tc"><b class="l">'+HM.esc(p.loai)+'</b>_<b class="d">'+HM.esc(p.doi)+'</b>_<b class="n">'+HM.esc(p.ngay)+'</b>'+HM.esc(p.duoi)+'</span>',
   tachTu:s=>String(s==null?'':s).replace(/_/g,' ').replace(/([a-z0-9])([A-Z])/g,'$1 $2'),
   lien:s=>HM.bv.kd(s).replace(/ /g,''),
