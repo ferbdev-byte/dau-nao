@@ -405,6 +405,17 @@ def vong_khay(st, nay, luc, tien_canh):
     return None if tien_canh else chu_khay([v for _, v in cho])
 
 
+def khay_tt(thu_muc):
+    """B54: trạng thái của biểu tượng khay lúc này. Kết nối: theo kênh mạng nội bộ; kênh chưa nối lần nào thì theo tuổi bản trạng thái của
+    máy chủ (dưới 5 phút), như thanh trên của trang. Việc: số phiếu trong hai ngăn hộp thư, chỉ đếm, không mở phiếu."""
+    noi = kenh.KT['noi']
+    if not noi and not kenh.KT['luc']:
+        tuoi = giao_dien.xem_may_chu()[1]
+        noi = tuoi is not None and tuoi <= 300
+    hop = os.path.join(thu_muc, tram.HOP_THU)
+    return khay.trang_thai(noi, *(giao_dien._viec(os.path.join(hop, ngan), '', 0)[0] for ngan in ('dang-lam', 'viec-moi')))
+
+
 def _tien_canh():
     """Cửa sổ Bàn Việc đang ở tiền cảnh (người dùng đang nhìn nó)."""
     h = giao_dien.tim_cua_so()
@@ -1698,11 +1709,18 @@ def chay_ca(c, nen=False, vua_cai=False, luot=None):
             os._exit(0)
         khay.bat('Bàn Việc ' + (giao_dien.S.get('ten') or ''), lambda man='': giao_dien.mo_cua_so(cong, man), bao_nen=bool(nen), thoat=thoat)
         giao_dien.S['tat_khay'] = khay.tat
-    dem, d_cu, ke_cu = 0, None, None
+    dem, d_cu, ke_cu, tt_khay = 0, None, None, 'thuong'
     try:
         while True:
             time.sleep(1)
             dem += 1
+            if cong:    # B54: biểu tượng khay theo tình hình, xét lại 5 giây một lần; nhịp mỗi giây để bản "đang làm" nhấp nhẹ
+                try:
+                    if dem % 5 == 1:
+                        tt_khay = khay_tt(c['thu_muc'])
+                    khay.nhip(tt_khay)
+                except Exception:
+                    pass
             if not luot or cong:    # bản mới của lượt mà giao diện không lên: không dấu, không trợ lý; người canh quay về
                 nhip_tro_ly(st, c, ds, chung, vai_ds, nha, ghi_cua, lo)
             ke = lo.ke() if lo is not None else None
