@@ -1,5 +1,5 @@
 /* ================= man/_chung.js: cách đọc /api/state dùng chung cho các màn của Bàn Việc (B45) =================
-   Một nguồn cho mỗi con số: trang chính, màn Việc của tôi, màn Tìm đều gọi các hàm ở đây. Không gọi máy, không dựng HTML. */
+   Một nguồn cho mỗi con số: trang chính, màn Việc của tôi, màn Tìm đều gọi các hàm ở đây. Không gọi máy; không dựng HTML, trừ tenMau (B52). */
 HM.bv={
   /* việc được giao: đang chờ, trợ lý đang làm, đã xong. /api/state chỉ gửi đoạn đầu danh sách, tổng nằm ở .so */
   viec(t){const v=t.viec||{},n=k=>{const o=v[k]||{},d=(o.ds||[]).length;return typeof o.so==='number'&&o.so>d?o.so:d},ds=k=>((v[k]||{}).ds||[]).filter(x=>x&&x.ten);
@@ -27,6 +27,31 @@ HM.bv={
     [['hop dong','hd'],['bao gia','bg'],['phieu can','pc']].forEach(x=>{if(c.indexOf(' '+x[0]+' ')>=0&&t.indexOf(' '+x[1])>=0){c=c.replace(' '+x[0]+' ',' ');co=true}});
     const tu=c.split(' ').filter(w=>w&&!/^(o|dau|thang|nam|ngay|cua|la|nao|tim|file|giay|to|tai|lieu|cho|toi|lay|xem|co|khong|voi|cai|nam o)$/.test(w));
     return(co||tu.length>0)&&tu.every(w=>t.indexOf(w)>=0)},
+  /* ---- B52: tên chuẩn Loai_DoiTac_Ngay. Bảng mã loại do công ty phát (t.ten_chuan); chưa nhận được thì null, trang ghi "chưa có" ---- */
+  tc(t){const d=t&&t.ten_chuan,l=d&&Array.isArray(d.loai)?d.loai.filter(x=>x&&x.ma&&x.ten&&x.vi_du):[];return l.length?{loai:l,doi_tac:String(d.doi_tac||''),ngay:String(d.ngay||'')}:null},
+  /* tách một tên file đúng chuẩn thành {loai, doi, ngay, duoi}; sai chuẩn thì null. Cùng luật với công ty: cho thêm phần ở giữa (HD_KhachA_PL01_2026-11-20) */
+  tach(ten){const m=/^([^_\s][^_]*)((?:_[^_]+)+?)_(\d{4}-\d{2}-\d{2})(.*)$/.exec(String(ten==null?'':ten));return m?{loai:m[1],doi:m[2].slice(1),ngay:m[3],duoi:m[4]}:null},
+  /* chữ viết liền thành từng từ cho dễ đọc: ThepTuanPhat → Thep Tuan Phat */
+  /* một tên chuẩn đã tách, mỗi phần một màu (lớp bv-tc ở vo.css): loại, khách, ngày. Hàm duy nhất ở đây dựng HTML, để trang chính và màn Trợ giúp tô cùng một kiểu */
+  tenMau:p=>'<span class="bv-tc"><b class="l">'+HM.esc(p.loai)+'</b>_<b class="d">'+HM.esc(p.doi)+'</b>_<b class="n">'+HM.esc(p.ngay)+'</b>'+HM.esc(p.duoi)+'</span>',
+  tachTu:s=>String(s==null?'':s).replace(/_/g,' ').replace(/([a-z0-9])([A-Z])/g,'$1 $2'),
+  lien:s=>HM.bv.kd(s).replace(/ /g,''),
+  /* gợi ý tên chuẩn cho một tên chưa đúng chuẩn: nhận ra loại (mã hay tên đầy đủ trong bảng), ngày trong tên (không có thì lấy ngay: yyyy-mm-dd),
+     phần còn lại là đối tác. Không nhận ra loại hay không còn chữ nào làm đối tác thì '' (không đoán bừa). Chỉ là gợi ý: người dùng bấm mới dùng. */
+  goiYTen(ten,dm,ngay){const B=HM.bv;ten=String(ten==null?'':ten);if(!dm||B.tach(ten))return'';const i=ten.lastIndexOf('.'),duoi=i>0?ten.slice(i):'';
+    let c=' '+B.kd(B.tachTu(i>0?ten.slice(0,i):ten))+' ',d='';const so=(y,m,n)=>+m>=1&&+m<=12&&+n>=1&&+n<=31?y+'-'+('0'+m).slice(-2)+'-'+('0'+n).slice(-2):'';
+    c=c.replace(/ (20\d\d) (\d\d?) (\d\d?) /,(a,y,m,n)=>(d=so(y,m,n))?' ':a);if(!d)c=c.replace(/ (\d\d?) (\d\d?) (20\d\d) /,(a,n,m,y)=>(d=so(y,m,n))?' ':a);
+    const l=dm.loai.find(x=>c.indexOf(' '+B.kd(x.ten)+' ')>=0||c.indexOf(' '+B.kd(x.ma)+' ')>=0);if(!l||!(d=d||ngay))return'';
+    const doi=c.replace(' '+B.kd(l.ten)+' ',' ').replace(' '+B.kd(l.ma)+' ',' ').trim().split(' ').filter(Boolean).map(w=>w[0].toUpperCase()+w.slice(1)).join('').slice(0,40);
+    return doi?l.ma+'_'+doi+'_'+d+duoi:''},
+  /* tìm trong ds file theo bo = {q (chữ gõ tự do), loai (mã), doi (đối tác), tu, den (tháng yyyy-mm)}. File đúng chuẩn so từng phần và đứng trước
+     (mới nhất trước, kèm .chuan); file tên tự do so theo chữ và đứng sau, có lọc tháng thì bỏ vì tên không cho biết ngày. */
+  tim(ds,bo,dm){const B=HM.bv,lo=dm&&bo.loai?dm.loai.find(x=>x.ma===bo.loai):null,doi=B.lien(bo.doi),dung=[],khac=[];
+    ds.forEach(f=>{const p=B.tach(f.ten);if(bo.q&&!B.khop(bo.q,f.ten))return;
+      if(p){const th=p.ngay.slice(0,7);if(lo&&B.lien(p.loai)!==B.lien(lo.ma)&&B.lien(p.loai)!==B.lien(lo.ten))return;
+        if(doi&&B.lien(p.doi).indexOf(doi)<0||bo.tu&&th<bo.tu||bo.den&&th>bo.den)return;dung.push(Object.assign({chuan:p},f))}
+      else if(!(bo.tu||bo.den||lo&&!B.khop(lo.ten,f.ten)&&!B.khop(lo.ma,f.ten)||doi&&B.lien(f.ten).indexOf(doi)<0))khac.push(f)});
+    return dung.sort((a,b)=>a.chuan.ngay<b.chuan.ngay?1:a.chuan.ngay>b.chuan.ngay?-1:0).concat(khac)},
   /* cảnh bản đồ của một màn (trang chính, màn Chuẩn bị máy): một vòng vẽ chừng 30 khung/giây bằng bộ vẽ dùng chung HM.cd. Đứng yên (một khung
      tĩnh) khi cửa sổ ẩn, khi người dùng đã tắt hiệu ứng, khi nghi() đúng. k: {W, H, CX, CY} của khung vẽ. goc.dataset.chuyenDong: chay | dung. */
   canh(goc,D,k,nghi){let id=0,luc=0;const hat=()=>goc.querySelector('#bd-hat,.bd-hat'),yen=()=>(nghi&&nghi())||document.hidden||!HM.cd.bat();

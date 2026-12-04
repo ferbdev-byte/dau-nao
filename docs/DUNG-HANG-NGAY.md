@@ -32,7 +32,9 @@ Bấm vào vòng tròn, dòng chữ dưới vòng hay thẻ bên cạnh đều �
 
 Không phải bấm gì thêm: trong giờ làm, cứ khoảng 15 phút công ty lấy file mới trên Drive một lần, đọc nội dung, đặt tên rõ ràng và xếp một bản vào đúng mục (Hợp đồng, Báo giá, Hoá đơn, Phiếu cân...). File trên Drive của bạn giữ nguyên tên và nội dung. File để ở Desktop, Tài liệu hay Tải về thì không ai lấy.
 
-Tên file để sao cũng được, nhưng đặt tên rõ thì tìm lại nhanh hơn: bấm dòng **Cách đặt tên file** ngay dưới nút Mở Drive của tôi để xem gợi ý.
+Tên file để sao cũng được, nhưng đặt đúng tên chuẩn của công ty (loại giấy tờ, tên khách, ngày, ví dụ `HD_ThepTuanPhat_2026-11-05`) thì tìm lại nhanh hơn: bấm dòng **Cách đặt tên file** ngay dưới nút Mở Drive của tôi để xem bảng mã loại, ba ví dụ sai và đúng, và nút **Chép mẫu** cho từng loại. Khi bạn bỏ một file tên chưa đúng chuẩn vào Drive, Bàn Việc hỏi có dùng tên gợi ý không: bấm **Dùng tên này** thì file lên Drive với tên mới, bấm **Giữ tên cũ** thì giữ nguyên. Bàn Việc không tự đổi tên file nào.
+
+Tìm lại theo tên chuẩn: ở thẻ **Tìm tài liệu**, bấm một nút loại giấy tờ (Hợp đồng, Báo giá...), gõ tên khách hay chọn khoảng tháng. File đặt tên đúng chuẩn hiện trước, tên tô ba màu theo ba phần.
 
 ## Tìm tài liệu
 Ở trang chính, gõ vào ô **Tìm tài liệu**, ví dụ `hop dong nguyen van a`, rồi bấm **Tìm**. Gõ không dấu cũng được. Thẻ "Kết quả tìm" hiện ra bên phải, ghi những file của chính bạn trên Drive có tên khớp với chữ vừa gõ; bấm **Mở** để mở file trong trình duyệt.

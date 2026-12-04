@@ -258,6 +258,15 @@ def _ky_nang(cb):
     return t
 
 
+def _ten_chuan():
+    """Khoá tram.ten_chuan (B52): bảng tên chuẩn máy chủ phát; None khi chưa có."""
+    lk = S.get('luat_ky_nang')
+    try:
+        return lk.ten_chuan() if lk is not None else None
+    except Exception:
+        return None
+
+
 # Lệnh POST vẫn qua khi đang ở màn chờ cài hay màn Đăng nhập Claude (Q3: thẻ Chuẩn bị máy làm việc và Google Drive)
 MIEN_CHAN = ('/api/claude', '/api/cap-nhat', '/api/dang-nhap', '/api/doi-mat-khau', '/api/dang-xuat', '/api/dung', '/api/da-hieu',
              '/api/lo-drive', '/api/drive', '/api/mo-drive')
@@ -295,6 +304,7 @@ def trang_thai_chung(tk=None, doi=False):
         t['chuan_bi'] = chuan_bi(tk)                     # B46 phần B: khoá màn chính tới khi Drive đúng tài khoản và Claude đã đăng nhập
         t['ky_nang'] = _ky_nang(t['chuan_bi'])
         t['up_drive'] = list(UP_DRIVE)
+        t['ten_chuan'] = _ten_chuan()
     else:
         rong = {'so': 0, 'ds': []}
         t = {'thu_muc': '', 'ten': S.get('ten') or os.path.basename(S['thu_muc'].rstrip('\\/')), 'phien_ban': tram.PHIEN_BAN, 'now': time.time(), 'bat_dau': S['bat_dau'],
