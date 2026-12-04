@@ -1,5 +1,5 @@
 {
- "goc": "b0b60fdcd75f886a0358420eba04867a27cf4fc0",
+ "goc": "4d822bbe50e175e4e8b3eb879fe85995002690bc",
  "duong": {
   "GET": [
    "/api/ke-toan",
@@ -41,6 +41,8 @@
    "/api/mo",
    "/api/mo-cua-so",
    "/api/mo-drive",
+   "/api/mo-thung-rac",
+   "/api/phan-hoi",
    "/api/skill",
    "/api/up-drive",
    "/api/xin"

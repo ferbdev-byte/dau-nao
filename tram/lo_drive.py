@@ -44,6 +44,7 @@ CAI_HAN = 900                                    # chờ bộ cài thoát: 15 ph
 CHO, NHIP = 600, 10                              # trong một lượt chạy: chờ gốc Drive và thư mục bàn 10 phút, kiểm 10 giây một lần
 NHANH = 600                                      # sau khi bấm Mở trang thư mục bàn hay Mở Google Drive: kiểm nhanh trong 10 phút
 DINH_KY = 300                                    # lượt kiểm định kỳ (chỉ đọc): 5 phút
+CHO_TRANG_THUA = 60                              # B53: cửa sổ chờ ở màn Chuẩn bị máy quá NHANH giây: kiểm thưa lại, một phút một lần
 KHOI_DONG = 180                                  # máy đã Sẵn sàng: 3 phút đầu sau khi Bàn Việc mở không báo mất (ổ chưa kịp gắn)
 CHUA_THAY_BAN = 86400                            # có gốc Drive mà quá một ngày chưa thấy thư mục bàn: kể về máy chủ
 MA_XAC_MINH = 'ma-xac-minh.txt'                   # B36: tệp Apps Script tài khoản mẹ đặt trong thư mục bàn tự đăng ký
@@ -898,6 +899,7 @@ class LoDrive:
         self.thieu = ''                   # 'ma' / 'ten': thấy thư mục mà chưa đủ ngăn
         self.lap_truoc = False            # lượt chạy bắt đầu từ loi-tat-lap và chưa có kết quả dò mới: van_de() vẫn kể mã (Codex 5)
         self._kiem_toi = 0
+        self._cho_tu = self._cho_luc = 0  # B53 cho_trang: đợt trang đang chờ ở màn Chuẩn bị máy bắt đầu lúc nào, lần hỏi gần nhất
         self._bat_toi = 0
         self.email = False                # {số tài khoản: email} đang đăng nhập Drive (doc_email_drive); False chưa kiểm; chỉ trong bộ nhớ
         self.tt = self._doc()
@@ -1395,6 +1397,16 @@ class LoDrive:
         self.nhanh_den = now + NHANH
         self._kiem_toi = min(self._kiem_toi, now + NHIP)
         return {'ok': True}
+
+    def cho_trang(self):
+        """B53: trang đang hỏi trạng thái mà bước Drive chưa xong: lượt kiểm chạy theo nhịp kiểm nhanh (NHIP giây) để người dùng làm
+        xong là vòng sáng, không phải bấm Kiểm tra lại. Một đợt chờ dài hơn NHANH giây thì kiểm thưa lại (máy chậm, cửa sổ bỏ quên qua đêm).
+        Vẫn là kiem(): không cài, không mở cửa sổ; đang có lượt chạy thì kiem() tự bỏ qua."""
+        now = self.gio()
+        if now - self._cho_luc > 2 * CHO_TRANG_THUA:     # trang vừa mở lại màn này: đợt chờ mới
+            self._cho_tu = now
+        self._cho_luc = now
+        self._kiem_toi = min(self._kiem_toi, now + (NHIP if now - self._cho_tu < NHANH else CHO_TRANG_THUA))
 
     @staticmethod
     def ghi_lenh(ten):
