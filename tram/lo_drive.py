@@ -141,37 +141,41 @@ def gmail_rut_gon(e):
 
 def doc_tai_khoan_google(ban_nay):
     """Khoá tai_khoan_google của ban-nay.json: {'ho_ten', 'gmail'} khi họ tên đúng luật; gmail là bản tự tính (có dấu chấm) chỉ khi khớp
-    Gmail máy chủ gửi theo dạng rút gọn, ngược lại ''. None khi không có hay họ tên sai luật."""
+    Gmail máy chủ gửi theo dạng rút gọn, không khớp mà máy chủ gửi Gmail ngoại lệ (không bls., B55) thì Gmail đó, ngược lại ''.
+    None khi không có hay họ tên sai luật (trừ khi có Gmail ngoại lệ: họ tên rỗng)."""
     tg = ban_nay.get('tai_khoan_google') if isinstance(ban_nay, dict) else None
     h = tg.get('ho_ten') if isinstance(tg, dict) else None
-    if not isinstance(h, str):
-        return None
-    h = unicodedata.normalize('NFC', h).strip()
+    dk = gmail_dang_ky(ban_nay)
+    ngoai = dk if dk and not dk.startswith(TIEN_TO_GMAIL) else ''      # B55: Gmail ngoại lệ máy chủ đăng ký riêng cho bàn này (drive_ngoai_le)
+    h = unicodedata.normalize('NFC', h).strip() if isinstance(h, str) else ''
     if not 1 <= len(h) <= 120 or any(unicodedata.category(c) in ('Cc', 'Cf', 'Zl', 'Zp') for c in h):   # Cf, Zl, Zp: ký tự ẩn, đảo chiều, xuống dòng
-        return None
+        return {'ho_ten': '', 'gmail': ngoai} if ngoai else None
     g = gmail_chuan(h)
-    return {'ho_ten': h, 'gmail': g if g and gmail_rut_gon(g) == gmail_rut_gon(tg.get('gmail')) else ''}
+    return {'ho_ten': h, 'gmail': g if g and gmail_rut_gon(g) == gmail_rut_gon(tg.get('gmail')) else ngoai}
 
 
 _EMAIL = re.compile(r'[A-Za-z0-9._%+\-]{1,64}@[A-Za-z0-9.\-]{1,190}\.[A-Za-z]{2,24}')
 
 
 def gmail_dang_ky(ban_nay):
-    """Gmail máy chủ đã đăng ký cho bàn (khoá tai_khoan_google.gmail của ban-nay.json, bảng nhân sự hay B36 tự vào bàn) khi đúng dạng email
-    bls.*, ngược lại ''."""
+    """Gmail máy chủ đã đăng ký cho bàn (khoá tai_khoan_google.gmail của ban-nay.json, bảng nhân sự hay B36 tự vào bàn) khi đúng dạng email,
+    ngược lại ''. Thường là bls.*; B55: máy chủ có thể đăng ký một Gmail ngoại lệ (không bls.) cho đúng một bàn (drive_ngoai_le)."""
     tg = ban_nay.get('tai_khoan_google') if isinstance(ban_nay, dict) else None
     g = tg.get('gmail') if isinstance(tg, dict) else None
     g = g.strip().lower() if isinstance(g, str) else ''
-    return g if len(g) <= 254 and _EMAIL.fullmatch(g) and g.startswith(TIEN_TO_GMAIL) else ''
+    return g if len(g) <= 254 and _EMAIL.fullmatch(g) else ''
 
 
 def khop_bls(email, dang_ky=''):
     """Luật bls. của chủ (bản 90): email bắt đầu bằng TIEN_TO_GMAIL (không phân biệt hoa thường) và, khi máy chủ đã đăng ký Gmail cho bàn,
-    trùng Gmail đó (so theo gmail_rut_gon). Không so phần sau tiền tố với tên bàn. Tiền tố chỉ đặt ở một chỗ: TIEN_TO_GMAIL."""
+    trùng Gmail đó (so theo gmail_rut_gon). Không so phần sau tiền tố với tên bàn. Tiền tố chỉ đặt ở một chỗ: TIEN_TO_GMAIL.
+    B55: trùng Gmail máy chủ đăng ký cho bàn thì nhận cả khi không có tiền tố (Gmail ngoại lệ của chủ, chỉ máy chủ đăng ký được)."""
     e = str(email or '').strip()
-    if len(e) > 254 or not _EMAIL.fullmatch(e) or not e.lower().startswith(TIEN_TO_GMAIL):
+    if len(e) > 254 or not _EMAIL.fullmatch(e):
         return False
-    return not dang_ky or gmail_rut_gon(e) == gmail_rut_gon(dang_ky)
+    if dang_ky:
+        return gmail_rut_gon(e) == gmail_rut_gon(dang_ky)
+    return e.lower().startswith(TIEN_TO_GMAIL)
 
 
 NHAT_KY_DOC = 8 * 1024 * 1024        # mỗi tệp nhật ký Drive chỉ đọc phần cuối này

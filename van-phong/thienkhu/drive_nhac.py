@@ -310,6 +310,20 @@ def gmail_chuan(ho_ten):
     return TIEN_TO_GMAIL + g + '@gmail.com' if 3 <= len(g) <= 26 else ''
 
 
+_EMAIL = re.compile(r'[a-z0-9._%+\-]{1,64}@[a-z0-9.\-]{1,190}\.[a-z]{2,24}')
+
+
+def gmail_ngoai_le(v, ban):
+    """B55: Gmail ngoại lệ luật bls. của đúng một bàn, từ khoá drive_ngoai_le của cau-hinh.json = {"<email>": "<tên bàn>"} (chủ đặt).
+    Email viết thường, so tên bàn không phân biệt hoa thường (NFC). '' khi khoá sai kiểu, bàn không có, hay hai email cho cùng một bàn (không đoán)."""
+    if not isinstance(v, dict) or not isinstance(ban, str):
+        return ''
+    k = unicodedata.normalize('NFC', ban).casefold()
+    ds = {e.strip().lower() for e, b in v.items() if isinstance(e, str) and isinstance(b, str) and len(e.strip()) <= 254
+          and _EMAIL.fullmatch(e.strip().lower()) and unicodedata.normalize('NFC', b.strip()).casefold() == k}
+    return ds.pop() if len(ds) == 1 else ''
+
+
 def gmail_rut_gon(email):
     """Dạng so sánh của một địa chỉ: viết thường, bỏ khoảng trắng hai đầu; Gmail thì bỏ mọi dấu chấm trước @ (Gmail không phân biệt chấm)."""
     if not isinstance(email, str):

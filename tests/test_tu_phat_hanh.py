@@ -2014,6 +2014,12 @@ def qs(now, song=True, ban=64, van_de=(), luc=None, cu=None, giu_khop=None, hop_
 class LuotThuQuyTac(unittest.TestCase):
     """Quy tắc thuần lượt thử trong mien (data-model mục 1-5, contracts/phat-hanh-thu.md mục 1-2, FR-027)."""
 
+    def test_b55_ban_thu_them_chi_giu_ban_hop_le(self):
+        ds = ['An', 'Binh', 'Chi', 'Doi']
+        self.assertEqual(mien.ban_thu_them(['Binh', 'An', 'Binh', 'Khong', 5, {}, 'Chi', 'Doi', '../x'], ds, 'Doi', 'An'), ['Binh', 'Chi'])
+        for sai in (None, 'Binh', {'Binh': True}, 5):
+            self.assertEqual(mien.ban_thu_them(sai, ds, 'Doi', 'An'), [])
+
     def buoc(self, l, q, now, bat=True):
         return mien.luot_thu_buoc(l, q, now, bat)
 
@@ -2435,6 +2441,27 @@ class LuotThuVong(_LuotThu, unittest.TestCase):
         self.assertEqual(srv.ban_viec_bu(time.time() + 1000), ['Binh'])        # Binh nhận bản đang phát hành (63), không phải 64
         self.assertEqual(hop_thu.phieu_cap_nhat(KHO, 'Binh')['phien_ban'], 63)
         self.assertEqual(hop_thu.bam_cap_nhat(KHO, 'An'), an)                  # hộp thư bàn thử không bị đè bằng bản 63
+
+    def test_b55_ban_thu_them_nhan_ngay_ban_dang_thu(self):
+        c = srv.load_conf(srv.CONF_KHO)
+        c['ban_thu_them'] = ['Binh', 'An', 'Khong-co']
+        viet(srv.CONF_KHO, json.dumps(c, ensure_ascii=False))
+        self.luot()
+        l = self.luot_so()
+        self.assertEqual((l['ban'], l['ban_thu']), (64, 'An'))                 # bàn thử chính không đổi
+        self.assertIsNone(hop_thu.phieu_cap_nhat(KHO, 'Binh'))
+        self.assertEqual(srv.ban_viec_bu(time.time()), ['Binh'])               # không chờ 24 giờ hay CHO_TU_CAP_NHAT
+        self.assertEqual(hop_thu.phieu_cap_nhat(KHO, 'Binh'), {'phien_ban': 64, 'sha256': l['sha256']})
+        self.assertEqual(hop_thu.bam_cap_nhat(KHO, 'Binh'), l['sha256'])
+        self.assertFalse(os.path.exists(os.path.join(KHO, 'Nhan-vien', 'Khong-co')))
+        self.assertEqual(srv.ban_viec_bu(time.time() + 1000), [])              # đã có đúng bản: không đặt lại, không đè bằng bản 63
+        self.assertEqual(hop_thu.phieu_cap_nhat(KHO, 'Binh')['phien_ban'], 64)
+        self.assertEqual(hop_thu.bam_cap_nhat(KHO, 'An'), l['sha256'])
+        with open(os.path.join(sph.cho_giu(KHO), 'Tram.exe'), 'ab') as f:      # chỗ giữ lệch mã băm sổ: không đặt cho bàn thêm
+            f.write(b'hong')
+        shutil.rmtree(os.path.join(KHO, 'Nhan-vien', 'Binh', '_hop-thu', 'cap-nhat'))
+        self.assertEqual(srv.ban_viec_bu(time.time()), [])
+        self.assertIsNone(hop_thu.phieu_cap_nhat(KHO, 'Binh'))
 
     def test_khong_ban_thu_thi_phat_nhu_hom_nay(self):
         self.chon(None)

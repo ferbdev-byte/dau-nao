@@ -1310,7 +1310,9 @@ class LoDriveGmailChuan(_NenLoDrive):
         self.assertEqual(doc({'tai_khoan_google': {'ho_ten': HO_TEN, 'gmail': 'BLSnguyenthanhduy@gmail.com'}}),
                          {'ho_ten': HO_TEN, 'gmail': GMAIL})                                    # khớp theo dạng rút gọn, trả bản tự tính có dấu chấm
         self.assertEqual(doc({'tai_khoan_google': {'ho_ten': '  Nguyễn Thanh Duy ', 'gmail': GMAIL}}), {'ho_ten': HO_TEN, 'gmail': GMAIL})
-        for khac in ('bls.nguyenthanhduy2@gmail.com', 'nguyenthanhduy@gmail.com', 'bls.nguyenthanhduy@congty.vn', 'bls.vongoccuong@gmail.com',
+        self.assertEqual(doc({'tai_khoan_google': {'ho_ten': HO_TEN, 'gmail': 'Nguyenthanhduy@gmail.com'}}),
+                         {'ho_ten': HO_TEN, 'gmail': 'nguyenthanhduy@gmail.com'})               # B55: máy chủ gửi Gmail ngoại lệ (không bls.)
+        for khac in ('bls.nguyenthanhduy2@gmail.com', 'bls.nguyenthanhduy@congty.vn', 'bls.vongoccuong@gmail.com',
                      '', None, 5, ['x']):
             self.assertEqual(doc({'tai_khoan_google': {'ho_ten': HO_TEN, 'gmail': khac}}), {'ho_ten': HO_TEN, 'gmail': ''}, repr(khac))
         self.assertEqual(doc({'tai_khoan_google': {'ho_ten': HO_TEN}}), {'ho_ten': HO_TEN, 'gmail': ''})
