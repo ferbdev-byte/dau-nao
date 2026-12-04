@@ -675,6 +675,15 @@ Thêm vào mục 17a, không đổi gì đã có. Bàn Việc 96 trở về trư
 - `ban-nay.json`: mỗi mục `drive.tep` có thể thêm `"tim": 1` khi máy chủ đã thấy file trước lượt sổ mục lục sạch gần nhất (trợ lý tìm được). Bàn Việc báo ba chặng của từng file vừa bỏ: Đã lên Drive → Công ty đã nhận (tên có trong `drive.tep`, `tu` từ lúc bỏ trở về sau) → Tìm được (`tim`).
 - Mẫu: `tests/mau-hop-thu/_hop-thu/bo-file/`.
 
+## 17i. Gửi duyệt và kết quả duyệt cho người gửi (B59, Bàn Việc 100, từ 04/12/2026)
+
+Thêm vào mục 17f và 17h, không đổi nghĩa gì đã có.
+
+- Người dùng tự bấm "Gửi sếp duyệt" trên một file máy chủ đã kể trong `drive.tep`: Bàn Việc chuyển (không chép) file đó trong thư mục bàn trên ổ Drive của máy sang ngăn `2_ChoDuyet`, rồi ghi tin `bo-file` như mục 17h với tên mới. Chọn "Bỏ vào và gửi sếp duyệt luôn" khi bỏ file thì file vào thẳng `2_ChoDuyet`. Không có tệp hộp thư mới.
+- Máy chủ coi tin `bo-file` là đã về khi tên có trong `drive.tep` ở ngăn `lam` hay `cho`.
+- `ban-nay.json`: `drive.tep[].kq.q` có thể là `"sua"`: bản mới nhất chưa ai xét, còn lần xét gần nhất của các bản trước là duyệt (sửa sau khi duyệt, chưa duyệt lại); `ai`, `luc` là của lần duyệt đó, `ly` rỗng. Bàn Việc 99 trở về trước bỏ qua giá trị này. Trang Bàn Việc 100 của bàn có thể nhận thêm `tep` (mã Drive) trong mỗi mục `up_drive` khi công ty đã nhận file.
+- Trang điều hành: `/api/state` có `nk_duyet` (đã đăng nhập; chưa đăng nhập thì rỗng): `[{"ten", "ban", "ai", "q", "ly", "luc", "n"}]`, mọi quyết định trong sổ phiên bản, mới nhất trước, tối đa 200. Cần để ý `cho-duyet-qua-han` khi tệp ở `2_ChoDuyet` chưa ai xét quá `han_cho_duyet_ngay` ngày (cau-hinh.json, mặc định 2).
+
 ## 18. Phân quyền giấy tờ theo mảng
 
 - `cau-hinh.json` của máy chủ: `"phan_quyen": {"<tên bàn>": "*" | ["<mục>", ...]}`, đọc lại mỗi phiếu xin. Mục là tên trong `tai_lieu.LOAI` (`Hợp đồng`, `Hoá đơn`...) hay tên nhóm `Chứng từ` (Hoá đơn, Phiếu thu chi, Phiếu cân, Công nợ).

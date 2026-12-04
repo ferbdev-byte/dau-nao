@@ -106,9 +106,38 @@ def xet(ai, p, ds_quyen, ngan):
 
 
 def kq_cho_ban(tep, so):
-    """Thêm kết quả duyệt của bản mới nhất vào từng tệp của một bàn (bản sao, không đổi danh sách gốc)."""
+    """Thêm kết quả duyệt của bản mới nhất vào từng tệp của một bàn (bản sao, không đổi danh sách gốc).
+    B59: bản mới nhất chưa ai xét mà có bản trước đã duyệt thì q 'sua' (sửa sau khi duyệt, chưa duyệt lại), kèm ai và lúc của lần duyệt đó."""
     ra = []
     for t in tep or []:
-        k = phien_ban.ket_qua(so['tep'].get(t.get('ma')))
+        s = so['tep'].get(t.get('ma'))
+        k = phien_ban.ket_qua(s)
+        xet = [v['duyet'][-1] for v in (s or {}).get('ban') or [] if v.get('duyet')]
+        if not k and xet and xet[-1].get('q') == 'duyet':      # lần xét gần nhất là duyệt (bị trả lại rồi sửa thì chỉ là chờ duyệt)
+            k = {'q': 'sua', 'ai': xet[-1].get('ai', ''), 'luc': xet[-1].get('luc', 0), 'n': s['ban'][-1]['n']}
         ra.append(dict(t, kq={'q': k['q'], 'ai': k['ai'], 'luc': k['luc'], 'ly': k.get('ly', ''), 'n': k['n']}) if k else t)
     return ra
+
+
+def nhat_ky(so, chu, che, toi_da=200):
+    """Nhật ký duyệt cho trang điều hành: mọi quyết định trong sổ phiên bản, mới nhất trước.
+    [{'ten', 'ban' (bàn chủ tệp), 'ai', 'q', 'ly', 'luc', 'n'}]. chu(đường Drive) -> bàn chủ; che(tên) -> tên đã che khi giống bí mật."""
+    ra = []
+    for t in (so or {}).get('tep', {}).values():
+        for v in t.get('ban') or []:
+            for d in v.get('duyet') or []:
+                dr = ((v.get('o') or [{}])[-1].get('drive') or '')
+                ra.append({'ten': che(str(v.get('ten') or dr.rsplit('/', 1)[-1])[:200]), 'ban': chu(dr) if dr else '', 'ai': str(d.get('ai') or ''),
+                           'q': d.get('q'), 'ly': str(d.get('ly') or '')[:300], 'luc': int(d.get('luc') or 0), 'n': v.get('n', 0)})
+    return sorted(ra, key=lambda x: -x['luc'])[:toi_da]
+
+
+def qua_han(so, ngan, now, ngay):
+    """Tệp ở 2_ChoDuyet mà bản mới nhất chưa ai xét quá ngay ngày (tính từ lúc vào ngăn): [(bàn, tên, lúc vào ngăn)], lâu nhất trước."""
+    ra = []
+    for b, x in (ngan or {}).items():
+        for t in (x or {}).get('tep') or []:
+            s = so['tep'].get(t.get('ma'))
+            if t.get('ngan') == 'cho' and s and s.get('ban') and not s.get('mat') and not phien_ban.ket_qua(s) and now - int(t.get('tu') or now) > ngay * 86400:
+                ra.append((b, str(t.get('ten') or ''), int(t['tu'])))
+    return sorted(ra, key=lambda x: x[2])

@@ -101,6 +101,43 @@ def dv_kq(drive, so):
     return dict(drive, tep=dv_quy.kq_cho_ban(drive.get('tep'), so))
 
 
+DV_HAN = 2                   # ngày: tệp chờ duyệt quá ngần này mà chưa ai xét thì lên Cần để ý (cấu hình han_cho_duyet_ngay)
+DV_NHO = {'luc': 0, 'nk': [], 'cdy': []}     # /api/state hỏi luôn: sổ phiên bản đọc lại nhiều nhất mỗi phút một lần
+
+
+def _dv_nho(now):
+    if now - DV_NHO['luc'] >= 60 or now < DV_NHO['luc']:
+        so = phien_ban.doc(KHO)
+        DV_NHO.update(luc=now, nk=dv_quy.nhat_ky(so, tai_lieu.chu_drive(KHO), lambda ten: so_lay.che(ten, _nhay)), cdy=_cdy(so, now))
+    return DV_NHO
+
+
+def dv_nk(now=None):
+    """B59: nhật ký duyệt cho trang điều hành (ai duyệt hay trả lại tệp nào, lúc nào), lấy từ sổ phiên bản; tên giống bí mật đã che."""
+    return list(_dv_nho(time.time() if now is None else now)['nk'])
+
+
+def dv_can_de_y(now=None):
+    """B59: hàng chờ duyệt có tệp quá hạn thì một mục Cần để ý."""
+    return list(_dv_nho(time.time() if now is None else now)['cdy'])
+
+
+def _cdy(so, now):
+    """Không có người duyệt nào trong cấu hình thì mức cao và nói rõ, vì tệp sẽ chờ mãi."""
+    ngay = _conf('han_cho_duyet_ngay')
+    ngay = ngay if isinstance(ngay, (int, float)) and not isinstance(ngay, bool) and 0 < ngay <= 60 else DV_HAN
+    ds = dv_quy.qua_han(so, _ngan(now), now, ngay)
+    if not ds:
+        return []
+    b, ten, tu = ds[0]
+    ai = sorted(dv_quyen())
+    return [{'muc': 'vua' if ai else 'cao', 'ma': 'cho-duyet-qua-han', 'ai': '',
+             'text': '%d tệp chờ duyệt quá %s ngày chưa ai xét. Lâu nhất: “%s” của %s, chờ từ %s.' % (
+                 len(ds), ('%g' % ngay).replace('.', ','), so_lay.che(ten, _nhay), b, time.strftime('%d/%m', time.localtime(tu))),
+             'goi_y': 'Nhắc người duyệt mở màn Duyệt tài liệu trong Bàn Việc.' if ai else
+                      'Chưa có ai được giao duyệt: ghi tên bàn người duyệt vào khoá nguoi_duyet trong cau-hinh.json.'}]
+
+
 def dv_tra(ban, ma, tt, loi):
     d = os.path.join(KHO, 'Nhan-vien', ban, hop_thu.TEN, DV_TRA)
     os.makedirs(d, exist_ok=True)
@@ -115,6 +152,7 @@ def dv_xet(ai, j, now, ngan=None):
     ngan = _ngan(now) if ngan is None else ngan
     loi = dv_quy.xet(ai, p, dv_quyen(), ngan) or phien_ban.ghi_duyet(KHO, p['tep'], p['sha'], p['q'], ai, now, p['ly'], p['ma'])
     if not loi:
+        DV_NHO['luc'] = 0                   # nhật ký duyệt trên trang điều hành hiện ngay quyết định này
         ten = next((t.get('ten') for x in ngan.values() for t in x.get('tep') or [] if t.get('ma') == p['tep']), p['tep'])
         emit('duyet', '%s %s “%s”%s' % (ai, 'duyệt' if p['q'] == 'duyet' else 'trả lại', ten, (': ' + p['ly']) if p['ly'] else ''), owner=ai)
     return p['ma'], loi

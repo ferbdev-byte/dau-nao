@@ -191,6 +191,8 @@ DUOC = (
     ('tram/lo_drive.py', '_doc_properties', "shutil.copyfile(p + '-wal', q + '-wal')", 1, 'như trên: tệp -wal đi kèm bản chép tạm'),
     ('tram/mot_tien_trinh.py', 'lay', "open(tep, 'a+b')", 1, 'tệp khoá một tiến trình: mở a+b (không cắt, không ghi nội dung) chỉ để giữ khoá một byte (L)'),
     ('tram/ngoai.py', 'Ngoai.luot', 'shutil.copy2(p, tam)', 1, 'chép vào tệp tạm rồi thay_tam (C)'),
+    ('tram/gui_duyet.py', 'chuyen', 'os.rename(p, os.path.join(cho, ten))', 1,
+     'B59: người dùng bấm Gửi sếp duyệt, chuyển file của chính họ sang 2_ChoDuyet trong thư mục bàn trên ổ Drive: đổi tên một bước cùng ổ, đích chưa có (C); Drive giữ mã file'),
     ('tram/ngoai.py', 'don_sach', 'os.rename(p, d)', 1, 'dời bản chép cũ ra ban-chep-cu: đổi tên một bước, đích chưa có (C); khác ổ thì gat.chep'),
     ('tram/ngoai.py', 'don_sach', "os.replace(so_file, so_file + '.da-don')", 1, 'đổi sổ đã dọn sang .da-don: đổi tên một bước (C)'),
     ('tram/tram.py', 'don_huy', 'os.rename(os.path.join(moi, f), os.path.join(tam, f))', 1, 'chuyển phiếu trong hộp thư: đổi tên một bước (C)'),

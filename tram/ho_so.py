@@ -75,9 +75,10 @@ def _bang(drive):
 
 
 def _kq(t):
-    """Kết quả duyệt máy chủ ghi cho bản mới nhất của tệp (B35, khoá kq trong drive.tep): {'q': 'duyet'|'tra', 'ai', 'luc', 'ly', 'n'} hay None."""
+    """Kết quả duyệt máy chủ ghi cho bản mới nhất của tệp (B35, khoá kq trong drive.tep): {'q': 'duyet'|'tra'|'sua', 'ai', 'luc', 'ly', 'n'} hay None.
+    B59 'sua': bản mới nhất chưa ai xét nhưng một bản trước đã được duyệt (sửa sau khi duyệt, chưa duyệt lại); ai, luc là của lần duyệt đó."""
     k = (t or {}).get('kq')
-    if not isinstance(k, dict) or k.get('q') not in ('duyet', 'tra'):
+    if not isinstance(k, dict) or k.get('q') not in ('duyet', 'tra', 'sua'):
         return None
     return {'q': k['q'], 'ai': str(k.get('ai') or '')[:80], 'luc': int(k.get('luc') or 0) if isinstance(k.get('luc'), (int, float)) else 0,
             'ly': str(k.get('ly') or '')[:300], 'n': int(k.get('n') or 0) if isinstance(k.get('n'), int) else 0}

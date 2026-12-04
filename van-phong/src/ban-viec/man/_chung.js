@@ -1,13 +1,13 @@
 /* ================= man/_chung.js: cách đọc /api/state dùng chung cho các màn của Bàn Việc (B45) =================
-   Một nguồn cho mỗi con số: trang chính, màn Việc của tôi, màn Tìm đều gọi các hàm ở đây. Không gọi máy; không dựng HTML, trừ tenMau (B52). */
+   Một nguồn cho mỗi con số: trang chính, màn Việc của tôi, màn Tìm đều gọi các hàm ở đây. Không gọi máy, trừ lamDv (B59); không dựng HTML, trừ tenMau (B52) và dvHtml (B59). */
 HM.bv={
   /* việc được giao: đang chờ, trợ lý đang làm, đã xong. /api/state chỉ gửi đoạn đầu danh sách, tổng nằm ở .so */
   viec(t){const v=t.viec||{},n=k=>{const o=v[k]||{},d=(o.ds||[]).length;return typeof o.so==='number'&&o.so>d?o.so:d},ds=k=>((v[k]||{}).ds||[]).filter(x=>x&&x.ten);
     const cho=n('cho'),lam=n('lam');return{cho,lam,xong:n('xong'),mo:cho+lam,dsCho:ds('cho'),dsLam:ds('lam'),dsXong:ds('xong')}},
   /* tên việc cho người đọc: phiếu chỉ có gạch ngang thì gọi là việc chưa đặt tên */
   tenViec:x=>{const s=String((x&&x.ten)||'').trim();return/^[-\s]*$/.test(s)?'Việc chưa đặt tên':s},
-  /* mọi file của bàn trên Drive mà máy chủ đã kể: [{ma, ten, o: lam|cho|xong|duyet, tu}] */
-  tep(t){const h=t.ho_so||{},ra=[],co={},them=(f,o)=>{if(f&&f.ma&&!co[f.ma]){co[f.ma]=1;ra.push({ma:f.ma,ten:String(f.ten||''),o:o||f.o||'',tu:f.tu||0})}};
+  /* mọi file của bàn trên Drive mà máy chủ đã kể: [{ma, ten, o: lam|cho|xong|duyet, tu, kq}] (kq: kết quả duyệt bản mới nhất, B35/B59) */
+  tep(t){const h=t.ho_so||{},ra=[],co={},them=(f,o)=>{if(f&&f.ma&&!co[f.ma]){co[f.ma]=1;ra.push({ma:f.ma,ten:String(f.ten||''),o:o||f.o||'',tu:f.tu||0,kq:f.kq&&typeof f.kq==='object'?f.kq:null})}};
     (h.ho||[]).forEach(x=>(x.tep||[]).forEach(f=>them(f)));(h.le||[]).forEach(f=>them(f));
     (h.ho||[]).forEach(x=>(x.duyet||[]).forEach(f=>them(f,'duyet')));(h.ke||[]).forEach(f=>them(f,'duyet'));return ra},
   NGAN:{lam:'Đang làm',cho:'Chờ duyệt',xong:'Đã xong',duyet:'Đã duyệt'},
@@ -16,9 +16,33 @@ HM.bv={
   canLam(t,n){const ra=[],B=HM.bv,tep=B.tep(t),v=B.viec(t);
     (t.van_de||[]).forEach(x=>{if(x&&x.text)ra.push({cau:String(x.text),nut:'Xem cách làm',den:'may-nay'})});
     (((t.ho_so||{}).nhac)||[]).forEach(x=>{const f=tep.find(y=>y.ma===x.ma);if(B.NHAC[x.loai])ra.push({cau:(f&&f.ten?f.ten:'Một file trên Drive')+': '+B.NHAC[x.loai],nut:'Mở file',tep:x.ma})});
+    tep.filter(f=>f.kq&&f.kq.q==='tra'&&f.o==='cho').slice(0,2).forEach(f=>ra.push({cau:f.ten+': sếp trả lại. Lý do: '+(f.kq.ly||'không ghi'),nut:'Sửa và gửi lại',dv:f.ma}));      /* B59 */
     const moi=v.dsXong.find(x=>x.ket_qua&&x.luc&&Date.now()/1000-x.luc<86400);
     if(moi)ra.push({cau:'Trợ lý đã làm xong: '+B.tenViec(moi),nut:'Xem kết quả',den:'viec'});
     return ra.slice(0,n||3)},
+  /* ---- B59: gửi duyệt. Người dùng tự bấm "Gửi sếp duyệt" trên một file của mình: máy chuyển file sang ngăn Chờ duyệt trên Drive của họ (cổng
+     gui-duyet, chỉ theo mã file máy chủ đã kể). Người duyệt (t.duyet) không có nút này: file của họ không vào hàng chờ của ai.
+     dvCho: file vừa bấm gửi mà danh sách công ty chưa thấy ở Chờ duyệt (nhớ trong trang 10 phút). ---- */
+  dvCho:{},
+  /* file chờ duyệt người duyệt đã xem trên máy này ("mã:sha"); màn Duyệt ghi, thẻ Chờ duyệt ở trang chính đọc */
+  dvThay(){try{const d=JSON.parse(HM.nho.doc('bv-dv-thay')||'[]');return new Set(Array.isArray(d)?d.filter(x=>typeof x==='string'):[])}catch(e){return new Set()}},
+  dv(f,t){const k=f.kq,cho=f.o==='cho',vua=HM.bv.dvCho[f.ma]&&Date.now()-HM.bv.dvCho[f.ma]<600000&&!cho,sep=!!(t&&t.duyet);
+    if(f.o==='duyet'||f.o==='mat')return null;
+    if(vua)return{chu:'Đang chuyển sang Chờ duyệt. Sếp thấy file sau chừng một phút.',lop:'bv-canh'};
+    if(k&&k.q==='duyet')return{chu:'Đã duyệt ✓'+(k.ai?' ('+k.ai+')':''),lop:'bv-tot'};
+    if(k&&k.q==='tra')return{chu:'Bị từ chối: '+(k.ly||'không ghi lý do'),lop:'bv-loi',nut:cho?['dv-sua','Sửa và gửi lại']:sep?null:['dv-gui','Gửi sếp duyệt']};
+    if(k&&k.q==='sua')return cho?{chu:'Đã sửa sau khi duyệt, đang chờ duyệt lại.',lop:'bv-canh'}:{chu:'Sửa sau khi duyệt, chưa duyệt lại.',lop:'bv-canh',nut:sep?null:['dv-gui','Gửi sếp duyệt lại']};
+    if(cho)return{chu:'Đang chờ sếp duyệt.',lop:'bv-canh'};
+    return sep?null:{chu:'',nut:['dv-gui','Gửi sếp duyệt']}},
+  /* dòng trạng thái (small) và nút của một file; '' khi không có gì */
+  dvHtml(f,t){const d=HM.bv.dv(f,t),e=HM.esc;if(!d)return{chu:'',nut:''};
+    return{chu:d.chu?'<small class="'+d.lop+'">'+e(d.chu)+'</small>':'',nut:d.nut?'<button type="button" class="dna-nut" data-lam="'+d.nut[0]+'" data-tep="'+e(f.ma)+'" data-khoa="'+d.nut[0]+':'+e(f.ma)+'" aria-label="'+e(d.nut[1]+': '+f.ten)+'">'+d.nut[1]+'</button>':''}},
+  /* bấm nút gửi duyệt hay sửa và gửi lại; trả true khi máy đã làm */
+  async lamDv(b,api){const f=HM.bv.tep(api.ban()).find(x=>x.ma===b.dataset.tep),ten=f?'“'+f.ten+'”':'file này';
+    if(b.dataset.lam==='dv-sua')return!!await HM.lam(b,'gui-duyet',{lenh:'sua',tep:b.dataset.tep},'Đã mở '+ten+'. Sửa xong bấm Lưu là file tự gửi lại cho sếp.');
+    if(!await HM.hoi('Gửi '+ten+' cho sếp duyệt? File sẽ chuyển sang thư mục Chờ duyệt trên Drive của bạn.','Gửi duyệt'))return false;
+    const j=await HM.lam(b,'gui-duyet',{lenh:'gui',tep:b.dataset.tep},'Đã chuyển '+ten+' sang Chờ duyệt. Sếp thấy file sau chừng một phút.');
+    if(j)HM.bv.dvCho[b.dataset.tep]=Date.now();return!!j},
   /* chữ để so khi tìm: bỏ dấu, chữ thường, gạch ngang gạch dưới dấu chấm như dấu cách */
   kd:s=>String(s==null?'':s).normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[đĐ]/g,'d').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim(),
   /* câu gõ có khớp tên file không: gõ như nói cũng ra. Tên tắt quen dùng (HD, BG, PC) khớp chữ viết đủ; từ đệm của câu hỏi thì bỏ qua;
