@@ -7,6 +7,7 @@ Chạy một phần: python van-phong/test_server.py test_ke_toan     (một fil
                python van-phong/test_server.py KeToan           (một lớp)
                python van-phong/test_server.py KeToan.test_x    (một kiểm thử)
 """
+import faulthandler
 import glob
 import importlib
 import os
@@ -45,8 +46,37 @@ def bo(lop, chon):
     return s
 
 
+def han_bai():
+    """Giây tối đa cho một bài (cả setUpClass, tearDown quanh nó): KIEM_HAN_BAI, mặc định 300. Quá hạn thì in ngăn xếp mọi luồng rồi thoát mã 1."""
+    try:
+        return max(5, int(os.environ.get('KIEM_HAN_BAI') or 300))
+    except ValueError:
+        return 300
+
+
+HAN_DON = 120   # giây cho phần sau bài cuối: in danh sách bỏ qua, tắt máy chủ tạm, xoá kho tạm
+
+
+def canh(giay):
+    """Đặt lại đồng hồ canh: hết giờ mà chưa đặt lại thì faulthandler in ngăn xếp mọi luồng ra stderr và thoát mã 1, không treo vô hạn
+    (lượt tự phát hành trên máy host chờ bộ kiểm này; treo là kẹt phát hành)."""
+    faulthandler.dump_traceback_later(giay, exit=True)
+
+
+class KetQua(unittest.TextTestResult):
+    """Mỗi lần bắt đầu và xong một bài thì đặt lại đồng hồ canh, nên khoảng giữa hai bài (setUpClass, tearDownModule) cũng có hạn."""
+    def startTest(self, test):
+        canh(han_bai())
+        super().startTest(test)
+
+    def stopTest(self, test):
+        super().stopTest(test)
+        canh(han_bai())
+
+
 if __name__ == '__main__':
     ok = False
+    canh(han_bai())                  # cả lúc nạp các tệp kiểm thử và dựng máy chủ tạm
     try:
         import khung   # dựng kho tạm và máy chủ tạm
         lop = cac_lop()
@@ -54,11 +84,17 @@ if __name__ == '__main__':
         con = [c for c in chon if c not in lop and c.split('.')[0] not in lop and c not in {t for _, t in lop.values()}]
         if con:
             raise SystemExit('Không có kiểm thử: %s' % ', '.join(con))
-        kq = unittest.TextTestRunner(verbosity=1, warnings=None if sys.warnoptions else 'default').run(bo(lop, chon))   # như unittest.main
+        kq = unittest.TextTestRunner(verbosity=1, warnings=None if sys.warnoptions else 'default',
+                                     resultclass=KetQua).run(bo(lop, chon))   # như unittest.main
+        canh(HAN_DON)
         for t, ly_do in kq.skipped:
             print('bỏ qua %s: %s' % (t.id(), ly_do), file=sys.stderr)
         ok = kq.wasSuccessful()
     finally:
+        canh(HAN_DON)
         if 'khung' in sys.modules:
             sys.modules['khung'].don()
-    sys.exit(0 if ok else 1)
+    sys.stdout.flush()
+    sys.stderr.flush()
+    # luồng nền các bài để lại (kênh Bàn Việc, máy chủ tạm...) có lúc làm bước dọn khi thoát trình thông dịch treo: kết quả đã in, thoát thẳng
+    os._exit(0 if ok else 1)
