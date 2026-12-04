@@ -504,7 +504,7 @@ def trang_thai():
             'tac_nhan': [dict(t, viec=VIEC.get(t['ten'], 'Đang chờ việc'), vai_ten=ten_vai(S['chung'], t.get('vai')))
                          for t in S['tac_nhan']],
             'ho_so': ho_so.xem(S['thu_muc'], drive_cua_ban(bn), time.time()), 'giao_dien': 'moi' if giao_dien_moi(bn) else '',
-            'duyet': _duyet_xem(),
+            'duyet': _duyet_xem(), 'sep_day': ho_so.doc_sep_day(S['thu_muc']),
             'may_chu_luc': int((bn or {}).get('luc') or 0),
             'viec': viec, 'nhan': nhan[:12], 'so_nhan': len(nhan), 'gui': gui[:5], 'so_gui': len(gui),
             'nhat_ky': [{'luc': a, 'ai': b, 'loi': c} for a, b, c in list(NHAT)[-40:]][::-1]}
@@ -900,6 +900,27 @@ class H(http.server.BaseHTTPRequestHandler):
             ghi('tram', 'Gửi phiếu %s một tài liệu' % ('duyệt' if b.get('lenh') == 'duyet' else 'trả lại'))
             day_ngay(tram.HOP_THU)
             return self._json(200, {'ok': True, 'ma': ma})
+        if self.path == '/api/sep-day':          # B59 phần 2: sếp đưa file vào kho công ty, gửi cho bàn khác, thu hồi; bàn nhận báo đã xem, đã làm, nhờ chia sẻ
+            lenh = b.get('lenh')
+            try:
+                if lenh == 'mo':                 # mở file được gửi trên Drive: chỉ mã Drive máy chủ đã ghi cho bàn này, rồi báo đã xem
+                    x = next((x for x in (ho_so.doc_sep_day(S['thu_muc']) or {}).get('nhan') or [] if x['ma'] == b.get('goc') and x['tep']), None)
+                    if not x:
+                        return self._json(200, {'loi': 'File này không còn được gửi cho bạn.'})
+                    webbrowser.open('https://drive.google.com/file/d/%s/view' % x['tep'])
+                    if not x['da_xem']:
+                        ho_so.gui_sep_day(S['thu_muc'], {'lenh': 'xem', 'goc': x['ma']}, time.time())
+                else:
+                    ho_so.gui_sep_day(S['thu_muc'], b, time.time())
+            except ValueError as e:
+                return self._json(200, {'loi': str(e)})
+            except OSError as e:
+                return self._json(200, {'loi': 'Không ghi được phiếu: %s' % e})
+            if lenh in ('kho', 'gui', 'thu', 'lam', 'nho'):
+                ghi('tram', {'kho': 'Đưa một file vào kho công ty', 'gui': 'Gửi một file cho người khác', 'thu': 'Thu hồi một file đã gửi',
+                             'lam': 'Báo đã làm xong việc kèm file được gửi', 'nho': 'Nhờ sếp chia sẻ thư mục'}[lenh])
+            day_ngay(tram.HOP_THU)
+            return self._json(200, {'ok': True})
         if self.path == '/api/gui-duyet':        # B59: người dùng bấm Gửi sếp duyệt (chuyển file sang Chờ duyệt) hay Sửa và gửi lại (mở file bị trả lại)
             lenh, tep, now = b.get('lenh'), str(b.get('tep') or '')[:100], time.time()
             ld = S.get('lo_drive')
