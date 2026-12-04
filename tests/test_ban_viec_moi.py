@@ -536,7 +536,8 @@ class BanViecMoiTrinhDuyet(unittest.TestCase):
             if ten == 'ky-nang':
                 self.assertIn('Chưa có', chu)                                       # bàn mẫu chưa kể kỹ năng: ghi "chưa có", không bịa
             if ten == 'phien-ban':
-                self.assertIn('Bản %d' % tram.PHIEN_BAN, chu)
+                self.assertIn('Phiên bản %d' % (tram.PHIEN_BAN - mien.GOC_HIEN_THI), chu)     # B58: số hiển thị, không số nội bộ
+                self.assertNotIn(str(tram.PHIEN_BAN), chu)
             if ten == 'huong-dan':
                 # B56: đủ mục theo thứ tự, mục lục khớp; mục đặt tên file ẩn khi chưa có bảng tên chuẩn; mỗi danh sách không quá sáu bước; ảnh nào cũng vẽ được
                 self.cho("[].every.call(document.querySelectorAll('#hm-man img'),function(i){return i.complete})")

@@ -40,7 +40,7 @@ function veHq(rd){
     H2='<svg class="hinh" viewBox="0 0 48 48" aria-hidden="true"><path d="M6 15v-4h13l4 5h19v22H6z"/><path d="M6 21h36"/></svg>',
     H3='<svg class="hinh" viewBox="0 0 48 48" aria-hidden="true"><circle cx="18" cy="17" r="6.500"/><path d="M6 39c1-8 6-11.500 12-11.500S29 31 30 39"/><circle cx="34" cy="19" r="5"/><path d="M33 28c5 .500 8.500 4 9.500 10"/></svg>',
     H4='<svg class="hinh" viewBox="0 0 48 48" aria-hidden="true"><rect x="7" y="9" width="34" height="32" rx="7"/><path d="M16 25l6 6 11-13"/></svg>',
-    tbvLink=()=>{const t=live&&LIVE.tai_ban_viec;return t&&t.link?'<p class="kpi-phu">Máy mới cài Bàn Việc: <a class="lnk" href="'+esc(t.link)+'" target="_blank" rel="noopener" title="'+esc(t.link)+' (bấm chuột phải để chép link gửi nhân viên; link giữ nguyên khi có bản mới)">link tải bản '+esc(t.phien_ban)+'</a></p>':''},
+    tbvLink=()=>{const t=live&&LIVE.tai_ban_viec;return t&&t.link?'<p class="kpi-phu">Máy mới cài Bàn Việc: <a class="lnk" href="'+esc(t.link)+'" target="_blank" rel="noopener" title="'+esc(t.link)+' (bấm chuột phải để chép link gửi nhân viên; link giữ nguyên khi có bản mới)">link tải '+esc((t.phien_ban>GOC_HIEN_THI_TU_MIEN?'phiên bản '+(t.phien_ban-GOC_HIEN_THI_TU_MIEN):'bản cũ')+' (mã '+t.phien_ban+')')+'</a></p>':''},
     the=(c,hinh,ten,so,phu,them)=>'<article class="kpi '+c+'">'+hinh+'<div><h4>'+ten+'</h4><p class="kpi-so">'+so+'</p><p class="kpi-phu">'+esc(phu)+'</p>'+(them||'')+'</div></article>';
   let k;
   if(live&&LIVE.cong_khai)k=rd.map((x,i)=>the(x.c,[H2,H2,H3,H1][i],x.k,esc(x.g),x.s)).join('');     /* bàn nhân viên: máy chủ không chia sẻ số liệu */

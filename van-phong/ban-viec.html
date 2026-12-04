@@ -640,6 +640,9 @@ HM.$=id=>document.getElementById(id);
 HM.esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 HM.ngan=(s,n)=>{s=String(s==null?'':s);return s.length>n?s.slice(0,n-1)+'…':s};
 HM.so=v=>Number(v)||0;
+HM.GOC_HIEN_THI=95;     /* B58: build.py điền mốc từ thienkhu/mien.py (chỗ duy nhất); số hiển thị = số nội bộ trừ mốc */
+HM.banHien=n=>'Phiên bản '+(HM.so(n)-HM.GOC_HIEN_THI);   /* Bàn Việc: người dùng chỉ thấy số mới, bản 96 là Phiên bản 1 */
+HM.banMa=n=>(n=HM.so(n),(n>HM.GOC_HIEN_THI?'Phiên bản '+(n-HM.GOC_HIEN_THI):'Bản cũ')+' (mã '+n+')');   /* Host: kèm mã nội bộ để đối chiếu nhật ký */
 HM.p2=n=>String(n).padStart(2,'0');
 HM.gio=t=>{const d=new Date(t*1000);return HM.p2(d.getHours())+':'+HM.p2(d.getMinutes())};
 HM.ngay=t=>{const d=new Date(t*1000);return HM.p2(d.getDate())+'/'+HM.p2(d.getMonth()+1)};
@@ -1250,6 +1253,7 @@ HM.dangKy({ten:'cap-nhat',nhan:'Cập nhật',uu:1,
   mount(goc,api){
     const ds=(api.ban().ban_moi_gi||[]).filter(x=>typeof x==='string'&&x),cu=api.ban().phien_ban,man=this;
     goc.innerHTML='<div class="m-khoa"><section class="dna-the"><h1 id="cn-ten" tabindex="-1">Có bản Bàn Việc mới</h1>'
+      +(api.ban().ban_moi_so?'<p class="bv-phu">Phiên bản mới: '+(api.ban().ban_moi_so-HM.GOC_HIEN_THI)+'</p>':'')
       +'<p id="cn-dan">Bấm Cập nhật để dùng tiếp. Mất chừng nửa phút; không phải tải hay cài gì, và việc đang làm không mất.</p>'
       +(ds.length?'<ul class="m-khoa-gi" id="cn-gi">'+ds.map(x=>'<li>'+HM.esc(x)+'</li>').join('')+'</ul>':'')
       +'<button type="button" class="dna-nut hm-nut-chinh" data-lam="cap-nhat">Cập nhật</button><p class="bv-loi" id="cn-loi" role="alert" hidden></p></section></div>';
@@ -1835,7 +1839,7 @@ HM.dangKy({ten:'may-nay',nhan:'Máy này',them:true,thu:10,
       HM.dat($('mn-noi'),'<section class="dna-the bd-pb" style="--mau:var(--dna-'+(noi?'ok':'tat')+')"><span class="bd-pb-dau"><i class="dna-cham" aria-hidden="true"></i><h2 class="dna-nhan">Kết nối</h2><em>'+(noi?'Đã kết nối':HM.chuaNoi(s)?'Chưa kết nối được máy chủ':'Đang kết nối lại…')+'</em></span>'
         +'<p>'+(noi?'Máy này đang nối với công ty. Mọi thứ chạy bình thường.':HM.chuaNoi(s)?'Máy này chưa tìm thấy máy chủ trong mạng nội bộ. Kiểm tra máy đang nối mạng của công ty; vẫn vậy thì báo người điều hành.'
           :'Máy này đang kết nối lại với công ty. Bạn cứ làm việc; em tự nối lại, bạn không cần làm gì.')+'</p>'
-        +'<p class="bv-phu">'+e([t.nguoi_dung||t.ten?'Tên của bạn: '+(t.nguoi_dung||t.ten):'',t.may?'Máy tính: '+t.may:'',t.phien_ban?'Bàn Việc bản '+t.phien_ban:''].filter(Boolean).join(' · '))+'</p></section>');
+        +'<p class="bv-phu">'+e([t.nguoi_dung||t.ten?'Tên của bạn: '+(t.nguoi_dung||t.ten):'',t.may?'Máy tính: '+t.may:'',t.phien_ban?'Bàn Việc '+HM.banHien(t.phien_ban):''].filter(Boolean).join(' · '))+'</p></section>');
       HM.dat($('mn-vd'),vd.length?'<section class="dna-the bd-pb" style="--mau:var(--dna-cho)"><span class="bd-pb-dau"><i class="dna-cham" aria-hidden="true"></i><h2 class="dna-nhan">Chuyện cần xem</h2><em>'+vd.length+'</em></span><ul class="bv-ds">'
         +vd.map(x=>'<li><span>'+e(HM.loiDoc(x.text))+(x.lam?'<small>'+e(HM.loiDoc(x.lam))+'</small>':'')+'</span></li>').join('')+'</ul></section>':'');
       HM.dat($('mn-cai'),HM.bv.cai.ve(t))});
@@ -1845,15 +1849,15 @@ HM.dangKy({ten:'may-nay',nhan:'Máy này',them:true,thu:10,
 }
 {
 /* ================= man/phien-ban.js: màn "Phiên bản" trong nút Thêm (B45) =================
-   Bàn Việc đang chạy bản nào và mỗi bản gần đây đổi gì (tram.thay_doi, do Bàn Việc trên máy soạn bằng lời thường). Có bản mới thì màn Cập nhật
+   Bàn Việc đang chạy phiên bản nào (số hiển thị, B58: HM.banHien) và mỗi bản gần đây đổi gì (tram.thay_doi, do Bàn Việc trên máy soạn bằng lời thường). Có bản mới thì màn Cập nhật
    tự hiện, ở đây không có nút cập nhật. */
 HM.dangKy({ten:'phien-ban',nhan:'Phiên bản',them:true,thu:40,
   mount(goc,api){goc.innerHTML='<div class="bv-cot"></div>';
-    this.bo=api.nghe(s=>{const t=(s&&s.tram)||{},td=t.thay_doi||{},e=HM.esc,ds=Object.keys(td).map(Number).filter(n=>n>0&&Array.isArray(td[n])).sort((a,b)=>b-a);
-      HM.dat(goc.firstElementChild,'<section class="dna-the bd-pb" style="--mau:var(--dna-p3)"><span class="bd-pb-dau"><i class="dna-cham" aria-hidden="true"></i><h2 class="dna-nhan">Bản đang chạy</h2><em>'+(t.phien_ban?'Bản '+e(t.phien_ban):'chưa có')+'</em></span>'
+    this.bo=api.nghe(s=>{const t=(s&&s.tram)||{},td=t.thay_doi||{},e=HM.esc,ds=Object.keys(td).map(Number).filter(n=>n>HM.GOC_HIEN_THI&&Array.isArray(td[n])).sort((a,b)=>b-a);
+      HM.dat(goc.firstElementChild,'<section class="dna-the bd-pb" style="--mau:var(--dna-p3)"><span class="bd-pb-dau"><i class="dna-cham" aria-hidden="true"></i><h2 class="dna-nhan">Bản đang chạy</h2><em>'+(t.phien_ban?e(HM.banHien(t.phien_ban)):'chưa có')+'</em></span>'
         +'<p class="bv-phu">Bàn Việc tự báo khi có bản mới; lúc đó bạn chỉ cần bấm Cập nhật.</p></section>'
         +(ds.length?'<section class="dna-the bd-pb" style="--mau:var(--dna-p6)"><span class="bd-pb-dau"><i class="dna-cham" aria-hidden="true"></i><h2 class="dna-nhan">Mỗi bản đổi gì</h2></span><ul class="bv-ds">'
-          +ds.map(n=>'<li><span><b>Bản '+n+'</b>'+td[n].filter(x=>typeof x==='string'&&x).map(x=>'<small>'+e(x)+'</small>').join('')+'</span></li>').join('')+'</ul></section>':''))});
+          +ds.map(n=>'<li><span><b>'+e(HM.banHien(n))+'</b>'+td[n].filter(x=>typeof x==='string'&&x).map(x=>'<small>'+e(x)+'</small>').join('')+'</span></li>').join('')+'</ul></section>':''))});
   },
   unmount(){this.bo&&this.bo()}
 });
