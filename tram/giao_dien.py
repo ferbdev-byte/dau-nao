@@ -27,6 +27,7 @@ import urllib.request
 import webbrowser
 
 import an_giang
+import bo_file
 import ghi_an_toan as gat
 import ke_toan
 import gop_y
@@ -56,6 +57,7 @@ URL_THUNG_RAC = 'https://drive.google.com/drive/trash'     # B53: file lỡ xoá
 UP_DRIVE = collections.deque(maxlen=20)   # các lượt gần nhất {ma, ten, tt}: trang khớp theo ma (README của ban-viec, mục api.up)
 CHUA_DRIVE = 'Chưa thấy thư mục Drive của bạn trên máy này. Làm xong màn Chuẩn bị máy, hay bấm "Mở Drive của tôi" rồi kéo file vào đó.'
 KHONG_CHEP = 'Không chép được file vào Drive. Bấm "Mở Drive của tôi" rồi kéo file vào đó.'
+QUA_LON = 'File lớn hơn %d MB. Bấm "Mở Drive của tôi" rồi kéo file vào đó.'      # % số MB của GUI_TOI_DA lúc gửi
 NHAT = collections.deque(maxlen=120)      # nhật ký của Bàn Việc: (giờ, ai, lời)
 VIEC = {}                                 # tác nhân -> lời gần nhất
 DA_KE = set()                             # file máy chủ vừa lấy lại đã ghi vào nhật ký
@@ -304,7 +306,12 @@ def trang_thai_chung(tk=None, doi=False):
             t['lo_drive'] = None
         t['chuan_bi'] = chuan_bi(tk)                     # B46 phần B: khoá màn chính tới khi Drive đúng tài khoản và Claude đã đăng nhập
         t['ky_nang'] = _ky_nang(t['chuan_bi'])
-        t['up_drive'] = list(UP_DRIVE)
+        try:
+            lam = S['lo_drive'].thu_muc_lam(tk) if S.get('lo_drive') else None
+        except Exception:
+            lam = None
+        t['up_drive'] = bo_file.chang(list(UP_DRIVE), drive_cua_ban(rieng), time.time(),       # B57: chặng của từng file vừa bỏ
+                                      (lambda ten: os.path.exists(os.path.join(lam, ten))) if lam and os.path.isdir(lam) else None)
         t['ten_chuan'] = _ten_chuan()
     else:
         rong = {'so': 0, 'ds': []}
@@ -685,16 +692,18 @@ class H(http.server.BaseHTTPRequestHandler):
             if not lam or not os.path.isdir(lam):          # không tạo thư mục nào trên Drive: chỉ chép vào chỗ lượt kiểm đã thấy
                 raise ValueError(CHUA_DRIVE)
             if dai > GUI_TOI_DA:
-                raise ValueError('File lớn hơn %d MB. Bấm "Mở Drive của tôi" rồi kéo file vào đó.' % (GUI_TOI_DA // 1024 // 1024))
+                raise ValueError(QUA_LON % (GUI_TOI_DA // 1024 // 1024))
             ten = luu_gui(lam, urllib.parse.unquote(self.headers.get('X-Ten', '')), doc, dai, con='')
         except (ValueError, OSError) as e:
             self._bo_than(max(0, dai - da[0]), 4 * GUI_TOI_DA)     # file người dùng chọn thường hơn 2 MB: đọc bỏ để câu lỗi tới được trang
             if isinstance(e, OSError):
                 hop._log('up-drive: %s' % type(e).__name__)      # không ghi đường dẫn hay tên file vào tram.log
             return self._json(200, {'loi': str(e) if isinstance(e, ValueError) else KHONG_CHEP})
-        # shortcut: Drive for desktop không báo đã đẩy xong; "xong" = file đã nằm đủ trong thư mục Drive của bạn, Drive tự đẩy khi có mạng. Nâng khi máy chủ báo đã kéo về.
-        r = {'ma': secrets.token_hex(6), 'ten': ten, 'tt': 'xong'}
+        # shortcut: Drive for desktop không báo đã đẩy xong; "xong" = file đã nằm đủ trong thư mục Drive của bạn, Drive tự đẩy khi có mạng.
+        # Chặng sau (công ty đã nhận, tìm được) lấy từ danh sách file máy chủ ghi cho bàn (bo_file.chang); B57: báo máy chủ kéo ngay
+        r = {'ma': secrets.token_hex(6), 'ten': ten, 'tt': 'xong', 'luc': int(time.time())}
         UP_DRIVE.append(r)
+        bo_file.bao(S['thu_muc'], ten, r['luc'])
         ghi('tram', 'Bỏ file vào Drive: ' + ten)
         return self._json(200, dict(r, ok=True))
 

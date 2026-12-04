@@ -463,6 +463,10 @@ select.bv-o{appearance:auto;color-scheme:dark}
 /* B50: bỏ file vào Drive ngay trong thẻ: dòng trạng thái và thanh tiến trình nhỏ (đang gửi: phần đã gửi thật; Drive đang đẩy: vạch chạy qua lại) */
 .m-chinh-up{display:flex;flex-direction:column;gap:8px;overflow-wrap:anywhere}
 .m-chinh-up:empty{display:none}
+.m-chinh-chang{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;overflow-wrap:anywhere}
+.m-chinh-chang:empty{display:none}
+.m-chinh-chang>li{display:flex;flex-direction:column;gap:2px}
+.m-chinh-buoc{display:flex;flex-wrap:wrap;gap:0 4px}
 .m-chinh-tt{height:6px;border-radius:3px;background:var(--dna-vien2);overflow:hidden}
 .m-chinh-tt>i{display:block;width:0;height:100%;border-radius:3px;background:var(--mau);transition:width .2s linear}
 .m-chinh-tt.cho>i{width:40%;animation:m-chinh-qua 1.2s ease-in-out infinite alternate}
@@ -1337,7 +1341,7 @@ const KHUNG=()=>'<div class="bd m-chinh" id="bd">'
       +THE(0,'<p>File đi thẳng vào Drive của bạn. Hệ thống không tự lấy file.</p>'
         +'<div class="bv-hang"><button type="button" class="dna-nut hm-nut-chinh" data-lam="chon-file">Chọn file</button><button type="button" class="dna-nut" data-lam="mo-drive">Mở Drive của tôi</button></div>'
         +'<input type="file" id="c-up-o" multiple hidden tabindex="-1" aria-label="Chọn file để bỏ vào Drive">'
-        +'<p class="bd-pb-mo">Kéo file thả vào bất cứ đâu trên trang này cũng được.</p><div class="m-chinh-up" id="c-up" role="status"></div>'
+        +'<p class="bd-pb-mo">Kéo file thả vào bất cứ đâu trên trang này cũng được.</p><div class="m-chinh-up" id="c-up" role="status"></div><ul class="m-chinh-chang" id="c-chang" aria-label="File vừa bỏ đang ở chặng nào"></ul>'
         +'<a class="bv-lien" id="c-ten-file" href="#/man/huong-dan/ten-chuan" hidden>Cách đặt tên file</a>')
       +THE(1,'<form class="m-chinh-f" data-f="tim" role="search"><div class="m-chinh-fh"><input class="bv-o" id="c-tim-o" name="q" type="text" autocomplete="off" maxlength="300" aria-label="Tìm tài liệu" placeholder="Tên khách hoặc tên giấy tờ">'
         +'<button type="submit" class="dna-nut hm-nut-chinh">Tìm</button></div><p class="bd-pb-mo">Gõ không dấu cũng được.</p><button type="button" class="bv-lien" id="c-gan" data-lam="gan-day" hidden></button>'
@@ -1386,6 +1390,9 @@ function ve(s){C.s=s;const t=(s&&s.tram)||{},B=HM.bv,v=B.viec(t),ten=HM.tenGoi(t
   let hong=false;(t.up_drive||[]).forEach(x=>{const ten=x&&C.doi.get(x.ma);if(!ten||x.tt!=='xong'&&x.tt!=='loi')return;C.doi.delete(x.ma);
     if(x.tt==='loi'){C.up.loi.push(HM.ngan(ten,40)+': '+HM.loiDoc(x.cau));hong=true}});
   if(!C.gui){if(hong)datUp('loi');else if(C.up.tt==='dang'&&!C.doi.size)datUp('xong')}      /* còn đang gửi thì chỉ ghi lỗi: dua() bày khi gửi hết */
+  HM.dat($('c-chang'),vua(t).slice(0,3).map(x=>{const k=Math.max(0,CHANG.indexOf(x.chang));return'<li><b>'+HM.esc(HM.ngan(x.ten,40))+'</b><span class="m-chinh-buoc">'
+    +['Đã lên Drive','Công ty đã nhận','Tìm được'].map((b,i)=>'<span class="'+(i<=k?'bv-tot':'bv-phu')+'">'+(i<=k?'✓ ':'')+b+'</span>').join('<span aria-hidden="true"> → </span>')
+    +'</span><span class="bv-phu">'+HM.esc(x.cau||'')+'</span></li>'}).join(''));
   if(HM.dat($('bd-sao'),sao(t)))HM.cd.gan(C.D,$('bd-sao'));
   if(C.D.tieu>=0)soi(C.D.tieu);
   C.D.chu=v.dsLam.concat(v.dsCho).map(B.tenViec).concat(B.tep(t).map(x=>x.ten)).filter(Boolean).slice(0,14).map(x=>HM.ngan(x,30));
@@ -1412,6 +1419,8 @@ function ve(s){C.s=s;const t=(s&&s.tram)||{},B=HM.bv,v=B.viec(t),ten=HM.tenGoi(t
     const th=[...new Set(chuan.map(p=>p.ngay.slice(0,7)))].sort().reverse().slice(0,36).map(x=>'<option value="'+x+'">'+x.slice(5)+'/'+x.slice(0,4)+'</option>').join('');
     [['tu','Từ tháng'],['den','Đến tháng']].forEach(k=>{const o=$('c-tc-'+k[0]),g=o.value;if(HM.dat(o,'<option value="">'+k[1]+'</option>'+th))o.value=g})}
   datNhan();chay()}
+/* B57: chặng của từng file vừa bỏ, Bàn Việc trên máy tính từ danh sách file công ty ghi cho bàn (tram/bo_file.py); mới nhất trước */
+const CHANG=['drive','nhan','tim'],vua=t=>(t.up_drive||[]).filter(x=>x&&(CHANG.indexOf(x.chang)>=0||x.chang==='mat')).reverse();      /* mat: file đã rời thư mục Đang làm */
 /* ---------- B50: bỏ file vào Drive ngay trong trang ----------
    Người dùng tự bấm Chọn file hay tự kéo thả. Mỗi file đi ba chặng: gửi cho Bàn Việc trên máy (gui: thanh tiến trình là phần đã gửi thật), máy chép
    vào thư mục Drive của bạn và Drive đẩy lên (dang: vạch chạy, vì Drive không báo phần trăm), rồi xong hay loi.
@@ -1477,6 +1486,11 @@ function hoi(q,ma,kieu,bo,tep){const t=C.api.ban(),B=HM.bv,r=C.tra={q,kieu:kieu|
     else{r.tl=(kieu==='tim'?'Không thấy file nào của bạn có tên như vậy.':'Em chưa trả lời được câu này. Thử một câu gợi ý trong ô Hỏi trợ lý.')+' Tài liệu của người khác thì hỏi người điều hành.';
       /* B53: không ra kết quả thì chỉ cách gõ khác, kèm lối sang ô Hỏi trợ lý */
       if(kieu==='tim')r.goi=['Gõ ít chữ hơn, ví dụ chỉ tên khách: tuan phat.','Gõ không dấu cũng được: hop dong, bao gia, phieu can.'].concat(r.dm?['Hoặc bấm một loại giấy tờ ở phần chọn nhanh trong thẻ Tìm tài liệu.']:[])}}
+  /* B57: câu tìm khớp file vừa bỏ mà công ty chưa nhận: nói file đang tới, không nói "không thấy". Không khớp thì vẫn "không thấy", kèm một câu nhắc */
+  if(r.kieu!=='gan'&&!ma){const cho=vua(t).filter(x=>x.chang==='drive'||x.chang==='mat'),khop=B.tim(cho,bo||{q},r.dm).slice(0,3),
+    noi=HM.daNoi(C.s)?'':' Bàn đang chưa nối được với công ty, nối lại xong danh sách mới cập nhật.';
+    if(khop.length)r.tl=(r.tai.length&&r.tl?r.tl+' ':'')+khop.map(x=>'File vừa bỏ “'+HM.ngan(x.ten,40)+'”: '+x.cau).join(' ')+noi+(r.tai.length?'':' Chờ ít phút rồi tìm lại.');
+    else if(cho.length&&!r.tai.length)r.tl+=' Bạn vừa bỏ '+cho.length+' file công ty chưa nhận: đang tìm file đó thì chờ ít phút rồi tìm lại.'+noi}
   veTra(true)}
 HM.dangKy({ten:'chinh',nhan:'Trang chính',goc:true,
   mount(goc,api,dh){C.goc=goc;C.api=api;C.dh=dh;C.truoc=null;C.can=null;C.tra=null;C.dung=false;goc.innerHTML=KHUNG();veUp();C.canh=HM.bv.canh(goc,C.D,{W,H,CX,CY},()=>C.dung);const bd=goc.firstElementChild;

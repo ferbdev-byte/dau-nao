@@ -215,6 +215,11 @@ def tt_rieng(u, now):
 NGAN = {'mt': None, 'luc': 0, 'ban': {}, 'ke': []}
 
 
+def dat_tim(drive, sach):
+    """B57: file máy chủ thấy trước lượt mục lục sạch gần nhất (sach) thì trợ lý tìm được: thêm cờ tim cho Bàn Việc báo chặng "Tìm được"."""
+    return dict(drive, tep=[dict(t, tim=1) if 0 < t.get('tu', 0) <= sach else t for t in drive.get('tep') or []])
+
+
 def ngan_xem(now):
     """({ban: {'tep', 'nhac'}}, ke da duyet) theo luot keo Drive gan nhat. Chua keo lan nao thi rong."""
     from thienkhu import drive_nhac
@@ -695,6 +700,7 @@ def tt_ghi():
         r['drive'] = dict(ngan.get(u['name']) or {'tep': [], 'nhac': []}, ke=[] if chan is None or u['name'] in chan else ke)     # ban 60: file cua ban nay trong ba ngan, loi nhac, ke da duyet
         try:
             r['drive'] = mc.duyet.dv_kq(r['drive'], so_pb)            # B35: kq = quyết định cuối của bản mới nhất (đã duyệt / trả lại + lý do)
+            r['drive'] = dat_tim(r['drive'], mc.tai_lieu.TL_VONG['sach'])
             if chan is not None and u['name'] not in chan:            # B36: bàn chưa xác minh không bao giờ nhận danh sách chờ duyệt
                 mc.duyet.dv_ghi_rieng(u['name'], now, ngan, so_pb)    # B35: duyet.json chỉ cho bàn có quyền
         except Exception:

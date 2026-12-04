@@ -1,0 +1,77 @@
+# -*- coding: utf-8 -*-
+"""B57: file người dùng vừa bỏ vào Drive qua Bàn Việc đang ở chặng nào, và báo máy chủ kéo ngay.
+
+Ba chặng: Đã lên Drive (Bàn Việc chép xong vào thư mục bàn trên ổ Drive; Google Drive for desktop tự đẩy lên) → Công ty đã nhận (máy chủ kéo
+về, file có trong danh sách file của bàn máy chủ ghi ở ban-nay.json, nên ô Tìm thấy) → Tìm được (máy chủ đã đưa file vào mục lục, cờ tim, nên
+trợ lý cũng thấy). Người dùng không phải đoán: tìm sớm thì trang nói file đang chờ công ty nhận, không nói "không thấy".
+
+Bỏ file xong, Bàn Việc ghi một tin nhỏ vào _hop-thu\\bo-file (tên file và giờ, không có nội dung file); máy chủ thấy tin thì kéo Drive ngay, kể cả
+ngoài giờ (GIAO-THUC mục 17h). Bàn Việc không biết mã Drive của file vừa chép vào ổ Drive, nên khớp theo tên file trong ngăn Đang làm và giờ.
+"""
+import os
+import re
+import secrets
+import time
+
+import ghi_an_toan as gat
+
+HOP_THU, CON = '_hop-thu', 'bo-file'
+CHO_PHUT = 5            # thường công ty nhận trong ngần này phút (bài giả lập B57: cong-cu/gia_lap_b57.py)
+TRE_PHUT = 15           # quá ngần này phút mà công ty chưa nhận thì nói rõ nguyên do có thể và cách xem
+LECH = 600              # giây: đồng hồ máy bàn và máy chủ lệch nhau tới chừng này vẫn khớp
+GIU = 86400             # tin cũ hơn chừng này giây thì dọn
+_MA = re.compile(r'^\d{8}-\d{6}-[0-9a-f]{4}\.json$')
+_XUNG_DOT = re.compile(r' \(\d{1,3}\)(?=\.[^.]*$|$)')
+
+
+def bao(thu_muc, ten, now=None):
+    """Ghi tin "vừa bỏ file" cho máy chủ. Dọn tin cũ. Hỏng thì thôi: file đã nằm trong Drive, máy chủ vẫn kéo theo nhịp thường."""
+    now = time.time() if now is None else now
+    d = os.path.join(thu_muc, HOP_THU, CON)
+    try:
+        os.makedirs(d, exist_ok=True)
+        ma = '%s-%s' % (time.strftime('%Y%m%d-%H%M%S', time.localtime(now)), secrets.token_hex(2))
+        gat.ghi_json(os.path.join(d, ma + '.json'), {'v': 1, 'ma': ma, 'ten': str(ten)[:200], 'luc': int(now)}, ma_hoa='utf-8', ensure_ascii=False)
+        for f in os.listdir(d):
+            if _MA.match(f) and now - time.mktime(time.strptime(f[:15], '%Y%m%d-%H%M%S')) > GIU:
+                os.remove(os.path.join(d, f))
+        return True
+    except (OSError, ValueError):
+        return False
+
+
+def _gio(luc):
+    return time.strftime('%H:%M', time.localtime(luc))
+
+
+def _goc_ten(ten):
+    """Tên bỏ phần " (1)" Drive thêm khi đẩy lên trùng tên một file đang có (bản xung đột)."""
+    return _XUNG_DOT.sub('', str(ten))
+
+
+def chang(ds, drive, now, con=None):
+    """Mỗi lượt bỏ file {ma, ten, tt, luc} thêm 'chang' ('drive' | 'nhan' | 'tim' | 'mat') và 'cau' (lời cho người dùng). drive: phần Drive của
+    ban-nay.json (None khi máy chủ chưa ghi). con(tên): file còn trong ngăn Đang làm trên ổ Drive không (None: không xem được). Lượt lỗi giữ nguyên.
+    Khớp theo tên (kể cả bản xung đột "tên (1)") ở mọi ngăn, chỉ với file máy chủ thấy từ lúc bỏ trở về sau: người dùng đã kéo file sang Chờ duyệt vẫn khớp."""
+    tep = [t for t in ((drive or {}).get('tep') or []) if isinstance(t, dict) and isinstance(t.get('tu'), (int, float))]
+    ra, cua_ta = [], {x.get('ten') for x in ds}
+    for x in ds:
+        if x.get('tt') != 'xong' or not x.get('luc'):
+            ra.append(x)
+            continue
+        moi = [t for t in tep if t['tu'] >= x['luc'] - LECH]
+        t = next((t for t in moi if t.get('ten') == x['ten']), None) or next(       # bản xung đột: tên khác, không phải tên một lượt bỏ khác
+            (t for t in moi if t.get('ten') not in cua_ta and _goc_ten(t.get('ten')) == x['ten']), None)
+        if t and t.get('tim'):
+            c, cau = 'tim', 'Tìm được: ô Tìm và trợ lý đều thấy file này.'
+        elif t:
+            c, cau = 'nhan', 'Công ty đã nhận. Gõ tên vào ô Tìm là ra; trợ lý thấy sau ít phút.'
+        elif con is not None and not con(x['ten']):
+            c, cau = 'mat', 'File không còn trong thư mục Đang làm trên Drive của bạn (đã đổi tên, chuyển đi hay xoá). Tìm theo tên mới, hay bấm "Mở Drive của tôi" để xem.'
+        elif now - x['luc'] < TRE_PHUT * 60:
+            c, cau = 'drive', 'Bỏ lúc %s, đang chờ công ty nhận (thường dưới %d phút).' % (_gio(x['luc']), CHO_PHUT)
+        else:
+            c, cau = 'drive', ('Bỏ lúc %s mà công ty chưa nhận. Bấm "Mở Drive của tôi" xem file đã lên Drive chưa: Google Drive trên máy phải đang chạy, '
+                               'không tạm dừng, đúng tài khoản công ty và còn dung lượng. Xem Hướng dẫn, mục Bỏ file vào Drive.') % _gio(x['luc'])
+        ra.append(dict(x, chang=c, cau=cau))
+    return ra

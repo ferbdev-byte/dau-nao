@@ -431,11 +431,17 @@ class BanViecMoiTrinhDuyet(unittest.TestCase):
         self.assertEqual([x[0] for x in json.loads(T(ds))], ['HD_ThepTuanPhat_2026-11-05.docx'])
         T("var o=document.getElementById('c-tim-o');o.value='hoa phat';o.form.requestSubmit()")       # ô gõ tự do vẫn dùng được, ghép với ba ô
         self.assertIn('Không thấy file nào', T("document.getElementById('c-tra').innerText"))
+        self.assertIn('công ty chưa nhận', T("document.getElementById('c-tra').innerText"))      # B57: còn file vừa bỏ chưa về thì nhắc
         self.assertEqual((T("document.querySelectorAll('#c-tra .m-chinh-thu li').length"), T("document.querySelector('#c-tra [data-lam=hoi-o]').textContent")), (3, 'Hỏi trợ lý'))   # B53: không ra thì chỉ cách gõ khác và lối sang ô hỏi
         T("document.querySelector('#c-tra [data-lam=hoi-o]').click()")
         self.assertEqual(T("document.activeElement.id"), 'bv-hoi-o')
         T("document.getElementById('c-tc-doi').value='';document.getElementById('c-tc-tu').value='';document.querySelector('#c-tc-loai [data-ma=HD]').click()")
         self.cho("document.getElementById('c-tra').hidden")                                # bỏ hết lựa chọn: thẻ kết quả đóng
+        T("var o=document.getElementById('c-tim-o');o.value='phieu can 0457';o.form.requestSubmit()")   # B57: tìm đúng file vừa bỏ: nói đang tới, không "không thấy"
+        self.assertIn('đang chờ công ty nhận (thường dưới 5 phút)', T("document.getElementById('c-tra').innerText"))
+        self.assertNotIn('Không thấy file nào', T("document.getElementById('c-tra').innerText"))
+        self.assertIn('✓ Đã lên Drive', T("document.getElementById('c-chang').innerText"))          # B57: chặng của file vừa bỏ ở thẻ Bỏ file
+        T("document.getElementById('c-tim-o').value='';document.querySelector('#c-tra [data-lam=dong-tra]').click()")
         # bỏ file tên chưa chuẩn vào Drive: trang gợi ý tên chuẩn và hỏi; bấm "Dùng tên này" mới đổi, "Giữ tên cũ" thì giữ; tên đã chuẩn hay không đoán được thì không hỏi
         T(UP_GIA + ";window.__upTra={ok:true,tt:'xong',ma:'x'}")
         hop = "document.querySelector('dialog.bv-hop[open]')"
