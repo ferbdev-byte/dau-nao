@@ -93,6 +93,14 @@ class KhoKyNangB46(_NenB46):
 
 
 class HangChoB46(_NenB46):
+    def test_vong_phong_hoi_nhip_khong_goi_claude(self):
+        # lỗi thật 04/12/2026: hàm gọi Claude gán vào self.nghi che mất Phong.nghi(tt), vòng phòng gọi Claude với dict trạng thái rồi sập
+        from thienkhu.phong import Phong
+        p = self.phong()
+        self.assertFalse(set(vars(p)) & {k for k in vars(Phong) if callable(getattr(Phong, k))})
+        self.assertEqual(p.nghi(p.dau()), p.nhip)
+        self.assertEqual(self.goi, [])
+
     def test_phan_hoi_kiem_va_tran_moi_ngay(self):
         ds = []
         self.assertTrue(dx.nhan_phan_hoi(ds, 'An', {'cau_sua': 'ngắn'}, 1000))
