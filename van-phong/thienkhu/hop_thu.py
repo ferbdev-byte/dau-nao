@@ -149,6 +149,22 @@ def may_nay_xac_minh(base, now):
     return x if isinstance(x, str) and mien.MA_XAC_MINH.fullmatch(x) else ''
 
 
+def gmail_drive(base):
+    """Các Gmail công ty Bàn Việc thấy đang đăng nhập Google Drive (khoá tai_khoan[].email_bls của chan-doan-drive.json, GIAO-THUC Chẩn đoán
+    Drive): set, chỉ giữ chuỗi đúng mẫu Gmail công ty (drive_nhac.gmail_tu_dang_ky, chữ thường, không chuẩn hoá hộ). Tệp từ máy nhân viên,
+    tối đa 8000 byte; thiếu, quá cỡ hay hỏng thì set rỗng."""
+    from .drive_nhac import gmail_tu_dang_ky
+    try:
+        with open(os.path.join(base, 'chan-doan-drive.json'), 'rb') as f:
+            b = f.read(8001)
+        j = json.loads(b.decode('utf-8-sig')) if len(b) <= 8000 else None
+    except (OSError, ValueError, RecursionError):
+        return set()
+    tk = j.get('tai_khoan') if isinstance(j, dict) else None
+    return {x['email_bls'] for x in (tk if isinstance(tk, list) else [])[:20]
+            if isinstance(x, dict) and isinstance(x.get('email_bls'), str) and gmail_tu_dang_ky(x['email_bls'])}
+
+
 QUAY_VE_TOI_DA = 7 * 86400    # dòng Cần để ý đọc quay_ve tới 7 ngày: máy bàn tắt qua đêm thì dòng không mất rồi bị báo lại mỗi sáng
 
 

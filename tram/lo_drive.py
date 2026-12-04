@@ -254,6 +254,19 @@ def _doc_properties(p):
         shutil.rmtree(tam, True)
 
 
+def _email_pb(v):
+    """Email trong một giá trị của properties (bytes): cả giá trị là một email, hay một trường protobuf có byte độ dài đứng ngay trước và
+    đúng bằng độ dài email. Không dò chuỗi tự do: byte thẻ của trường kế tiếp có thể là chữ ('z' = trường 15), ra '...@gmail.comz' (bản 92).
+    shortcut: chỉ đọc độ dài một byte (< 128), email dài hơn thì bỏ qua; gặp tài khoản như vậy thì đọc varint đủ."""
+    if _EMAIL_B.fullmatch(v.strip()):
+        return v.strip().decode('ascii')
+    for i in range(len(v) - 1):
+        n = v[i]
+        if 6 <= n < 128 and i + 1 + n <= len(v) and _EMAIL_B.fullmatch(v, i + 1, i + 1 + n):
+            return v[i + 1:i + 1 + n].decode('ascii')
+    return ''
+
+
 def _email_csdl(goc, ra, cd):
     """Điền email còn thiếu từ <goc>/<số>/metadata_sqlite_db, bảng properties, khoá driveway_account (rồi account): giá trị là protobuf của
     tài khoản; chỉ dò chuỗi email trong đó, không giải gì khác."""
@@ -268,9 +281,9 @@ def _email_csdl(goc, ra, cd):
             cd['csdl'][s] = 'loi:' + type(x).__name__
             continue
         for v in gt:
-            m = _EMAIL_B.search(v if isinstance(v, bytes) else str(v or '').encode('utf-8', 'replace'))
-            if m:
-                ra[s] = m.group(0).decode('ascii', 'replace')
+            e = _email_pb(v if isinstance(v, bytes) else str(v or '').encode('utf-8', 'replace'))
+            if e:
+                ra[s] = e
                 cd['nguon'][s] = 'csdl'
                 break
         cd['csdl'][s] = cach + ('' if ra[s] else ':khong-email')

@@ -18,7 +18,7 @@ NHIP_GIAY = 60
 HAN_DON = 30                          # giây cho bước dọn tệp tạm lúc khởi động; hết hạn thì phần còn lại chạy nền
 # Sổ quan trọng trong Nhat-ky bước phục hồi kiểm (data-model §3b, mỗi tên đều có chỗ ghi bak=True trong mã); sổ ở chỗ khác được giữ ở
 # lần đọc đầu tiên qua doc_json.
-TEP_Q = ('an-giang.json', 'bao-thieu.json', 'chot-ngay.json', 'dieu-le-de-xuat.json', 'doi-may-chu.json', 'drive-chia-se.json', 'giao-dich.json',
+TEP_Q = ('an-giang.json', 'bao-thieu.json', 'chot-ngay.json', 'dieu-le-de-xuat.json', 'doi-may-chu.json', 'drive-chia-se.json', 'giao-dich.json', 'gmail-drive-ban.json',
          'goi-ai.json', 'gop-y-da-bao.json', 'hoc-tung-ban.json', 'kinh-nghiem.json', 'lay-lai.json', 'lich.json', 'quan-ly-hoi-chu.json',
          'sao-luu.json', 'tu-dang-ky.json', 'tu-phat-hanh.json', 'xin-tai-lieu.json')
 _KHOA_DAU = threading.Lock()          # vòng nhịp và ghi_tat_sach() dùng chung: dấu cuối cùng luôn là tat-sach khi đã tắt sạch
