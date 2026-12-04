@@ -209,6 +209,7 @@ DOC_MO = (
     ('tram/giao_dien.py', 'H.do_POST', 'webbrowser.open(link)', 1, 'đọc: mở trang trong trình duyệt, không mở tệp'),
     ('tram/giao_dien.py', '_mo_url', 'webbrowser.open(url)', 1, 'đọc: mở trang trong trình duyệt, không mở tệp'),     # B34: mo_cua_so tách phần mở ra _mo_url
     ('tram/giao_dien.py', 'mo_drive', 'webbrowser.open(URL_DRIVE)', 1, 'đọc: mở trang Drive trong trình duyệt, không mở tệp'),   # B43: nút Mở Drive
+    ('tram/giao_dien.py', 'H.do_POST', 'webbrowser.open(URL_THUNG_RAC)', 1, 'đọc: mở trang Thùng rác của Drive trong trình duyệt, không mở tệp'),   # B53: lỡ xoá file
     ('tram/lo_claude.py', 'MayClaudeWindows.tai', "mo.open(urllib.request.Request(url, headers={'User-Agent': 'BanViec'}), timeout=min(60, het_gio))", 1,
      'đọc: urllib OpenerDirector.open, yêu cầu GET, không mở tệp'),
     ('tram/lo_drive.py', 'MayWindows.mo_web', 'webbrowser.open(url)', 1, 'đọc: mở trang trong trình duyệt, không mở tệp'),

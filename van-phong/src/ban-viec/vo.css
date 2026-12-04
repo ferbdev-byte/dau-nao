@@ -2,7 +2,10 @@
    Màu, thẻ, chip, bản đồ, chuyển động lấy từ css/dna.css, host-moi/vo.css và host-moi/ban-do/ban-do.css. Ở đây chỉ nới cỡ cho người ít dùng
    máy tính: câu chữ và nút từ 16 px, chỗ bấm cao từ 44 px (nhãn IN HOA giãn chữ là trang trí, 13-14 px). Nút viền mảnh, sáng theo màu nhóm
    (--mau); không có nút trắng đặc. Chuyển động mặc định bật như app Host; người dùng tắt trong nút Thêm (lớp .tinh trên #bv). */
-.bv{font-size:16px;line-height:1.5}
+.bv{font-size:16px;line-height:1.5;--bv-vh:100vh}
+/* B53: "Chữ to hơn" trong nút Thêm: phóng cả trang; các chỗ tính theo chiều cao cửa sổ dùng --bv-vh để không tràn */
+.bv.chu-to{zoom:1.15;--bv-vh:calc(100vh/1.15);min-height:var(--bv-vh)}
+.bv.chu-to .m-chinh-nhan{letter-spacing:.06em}      /* chữ dưới vòng tròn khít lại để không lấn sang thẻ bên khi trang đã phóng */
 /* đặt lại gốc với độ ưu tiên 0: mọi lớp của thành phần đều thắng */
 :where(.bv) :where(h1,h2,h3,p,ul,ol){margin:0}
 :where(.bv) :where(ul,ol){padding:0;list-style:none}
@@ -16,7 +19,7 @@
 .bv .bv-hoi{position:relative;max-width:620px;height:46px;padding:0 0 0 14px;cursor:text;transition:border-color .2s,box-shadow .3s}
 .bv-hoi>.dna-ic{color:var(--dna-p3)}
 .bv-hoi input{all:unset;flex:1;min-width:0;height:100%;font-size:16px;color:var(--dna-chu)}
-.bv-hoi input::placeholder{color:var(--dna-mo)}
+.bv-hoi input::placeholder{color:var(--dna-chu2)}
 .bv .bv-hoi:focus-within,.bv .bv-hoi.dang{border-color:color-mix(in srgb,var(--dna-p3) 70%,transparent);box-shadow:0 0 20px -5px var(--dna-p3);color:var(--dna-chu)}
 .bv-hoi.dang>.dna-ic{animation:dna-chop var(--dna-cham) ease-in-out infinite}
 .bv .bv-hoi .dna-nut{--mau:var(--dna-p3);min-height:44px;border:0;border-left:1px solid var(--dna-vien);border-radius:0 var(--dna-r2) var(--dna-r2) 0;padding:0 18px}
@@ -26,7 +29,10 @@
 .bv-goi .dna-nhan{padding:6px 14px 4px}
 @keyframes bv-mo{from{opacity:0;transform:translateY(-6px) scale(.97)}}
 .bv .hm-chip{min-height:44px;padding:0 14px;font:inherit;font-size:16px;font-weight:500;color:var(--dna-chu);gap:10px}
-.bv-noi{--mau:var(--dna-ok);margin:0;color:var(--dna-chu2)}
+.bv .bv-noi{--mau:var(--dna-ok);margin:0;color:var(--dna-chu2);text-decoration:none;cursor:pointer;transition:border-color .2s,background-color .2s}
+.bv .bv-noi:hover{border-color:var(--dna-vien2);background:var(--dna-the2)}
+/* B53: đang nối lại thì chấm vàng thở chậm: máy tự lo, không phải màu báo động */
+.bv-noi:not(.dang) .dna-cham{background:var(--dna-cho);animation:dna-chop 2.8s ease-in-out infinite}
 .bv-noi .dna-cham{width:10px;height:10px;transition:background-color .3s}
 .bv-noi.dang .dna-cham{box-shadow:0 0 10px var(--dna-ok);animation:dna-chop 2.8s ease-in-out infinite}
 .bv-them{cursor:pointer;transition:border-color .2s,background-color .2s}
@@ -39,6 +45,9 @@
 .bv .dna-nut:hover:not(:disabled){border-color:color-mix(in srgb,var(--mau,var(--dna-chu)) 70%,transparent);background:color-mix(in srgb,var(--mau,var(--dna-chu)) 10%,transparent)}
 .bv .dna-nut:active:not(:disabled){transform:scale(.95)}
 .bv .dna-nut .dna-ic{width:18px;height:18px}
+/* B53: nút đang làm việc vừa bấm: vòng nhỏ quay ở cuối nút cho tới khi máy trả lời */
+.bv .dna-nut.dang-lam::after,.bv-them-bang button.dang-lam::after{content:"";flex:none;width:14px;height:14px;margin-left:8px;border-radius:50%;border:2px solid color-mix(in srgb,currentColor 30%,transparent);border-top-color:currentColor;animation:bv-quay .8s linear infinite}
+@keyframes bv-quay{to{transform:rotate(1turn)}}
 .bv .hm-nut-chinh{min-height:48px;padding:0 22px;font-weight:600;justify-content:center;color:var(--dna-chu);
   background:color-mix(in srgb,var(--mau,var(--dna-p2)) 14%,transparent);border-color:color-mix(in srgb,var(--mau,var(--dna-p2)) 75%,transparent);box-shadow:0 0 18px -7px var(--mau,var(--dna-p2))}
 .bv .hm-nut-chinh:hover:not(:disabled){background:color-mix(in srgb,var(--mau,var(--dna-p2)) 26%,transparent);border-color:var(--mau,var(--dna-p2));box-shadow:0 0 26px -5px var(--mau,var(--dna-p2))}
@@ -59,7 +68,7 @@
 .bv .hm-man-dau,.bv .hm-man-noi{max-width:1040px;margin-left:auto;margin-right:auto}
 .bv .hm-man-dau{margin-bottom:20px;flex-wrap:wrap}
 .bv .hm-man-dau h1{font-size:24px;font-weight:650;outline:none}
-.bv .hm-rong{font-size:16px;color:var(--dna-chu2)}
+.bv .hm-rong,.bv .hm-mo{font-size:16px;color:var(--dna-chu2)}      /* B53: cả dòng "Chưa có việc nào được giao." (người mới ngày đầu thấy trước tiên) cũng 16 px, đủ tương phản */
 /* thẻ, tiêu đề, chữ phụ, danh sách "một câu, một nút" */
 .bv .dna-the{padding:18px 20px}
 .bv .dna-nhan{font-size:13px}
@@ -72,7 +81,7 @@
 .bv-ds li>span small{display:block;font-size:16px;color:var(--dna-chu2)}
 .bv-o{box-sizing:border-box;width:100%;min-height:48px;padding:0 14px;font:inherit;font-size:16px;color:var(--dna-chu);background:var(--dna-nen2);border:1px solid var(--dna-vien2);border-radius:var(--dna-r2);transition:border-color .2s,box-shadow .3s}
 textarea.bv-o{padding:12px 14px;min-height:120px;resize:vertical}
-.bv-o::placeholder{color:var(--dna-mo)}
+.bv-o::placeholder{color:var(--dna-chu2)}
 .bv-o:focus-visible{outline:none;border-color:var(--mau,var(--dna-chu));box-shadow:0 0 18px -6px var(--mau,var(--dna-chu))}
 .bv-nhan{display:grid;gap:6px}
 .bv .dna-chip{min-height:44px;padding:8px 14px;font-size:16px}
@@ -110,6 +119,12 @@ textarea.bv-o{padding:12px 14px;min-height:120px;resize:vertical}
   box-shadow:0 16px 48px rgba(0,0,0,.5);opacity:0;visibility:hidden;transform:translate(-50%,12px);transition:opacity .2s,transform .3s cubic-bezier(.34,1.56,.64,1),visibility 0s .2s}
 .bv-bao.mo{opacity:1;visibility:visible;transform:translate(-50%,0);transition-delay:0s}
 .bv-bao.loi{border-left-color:var(--dna-loi)}
+.bv-bao.cho{border-left-color:var(--dna-cho)}
+/* B53: nút "Chưa đúng" (trợ lý làm sai thì báo công ty): viền vàng nổi rõ, không phải màu đỏ */
+.bv .dna-nut.bv-sai{--mau:var(--dna-cho);border-color:color-mix(in srgb,var(--dna-cho) 75%,transparent);background:color-mix(in srgb,var(--dna-cho) 12%,transparent)}
+.bv-hop form{display:grid;gap:14px}
+.bv-hop form p{margin:0}
+.bv-hop form p:empty{display:none}
 /* hộp hỏi lại */
 .bv-hop{width:min(460px,calc(100vw - 32px));box-sizing:border-box;padding:24px;border:1px solid var(--dna-vien2);border-radius:var(--dna-r);background:var(--dna-the);color:var(--dna-chu);font-size:16px;line-height:1.5;box-shadow:0 24px 80px rgba(0,0,0,.6)}
 .bv-hop[open]{animation:bv-mo .25s var(--dna-em) both}

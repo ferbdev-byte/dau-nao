@@ -439,6 +439,18 @@ class LuatKyNang:
             return {'ok': True, 'ma': 'toi/' + t, 'quet': q, 'bat': not q,
                     'msg': 'Đã thêm và bật kỹ năng.' if not q else 'Đã lưu nhưng chưa bật: có chỗ đáng ngờ.'}
 
+    def phan_hoi(self, viec, cau_sua):
+        """POST /api/phan-hoi (B53): người dùng bấm "Chưa đúng" ở một câu trả lời hay một việc trợ lý đã làm, kèm câu sửa. Gửi về máy chủ
+        qua kênh (GIAO-THUC mục 21, loại phan_hoi); chỉ chữ, cắt ngắn ở đây, máy chủ giới hạn số phản hồi mỗi ngày."""
+        cau = ' '.join(cau_sua.split())[:800] if isinstance(cau_sua, str) else ''
+        if len(cau) < 8:
+            return {'loi': 'Viết rõ hơn một chút để công ty biết phải sửa thế nào.'}
+        try:
+            self._goi('phan_hoi', {'viec': ' '.join(viec.split())[:200] if isinstance(viec, str) else '', 'cau_sua': cau})
+        except LookupError as e:
+            return {'loi': str(e)}
+        return {'ok': True}
+
     def ho_so(self, tra_loi):
         """Học hỏi lần đầu (B47): câu trả lời ngắn của người dùng thành hồ sơ trạm, gửi máy chủ (chỉ JSON hồ sơ), nhận gợi ý kỹ năng."""
         if not isinstance(tra_loi, dict):
