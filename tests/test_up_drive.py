@@ -75,7 +75,12 @@ class UpDriveCong(tld._NenLoDrive):
                 self.assertEqual(f.read(), b)
         self.assertEqual(sorted(os.listdir(self.lam)), ['Báo giá 0457 (2).pdf', 'Báo giá 0457.pdf'])   # không sót tệp tạm
         s = giao_dien.trang_thai_chung(tld.TK)['tram']['up_drive']                    # /api/state kể từng lượt kèm mã, trang khớp theo mã
-        self.assertEqual(s, [{'ma': r['ma'], 'ten': 'Báo giá 0457.pdf', 'tt': 'xong'}, {'ma': r2['ma'], 'ten': 'Báo giá 0457 (2).pdf', 'tt': 'xong'}])
+        self.assertEqual([(x['ma'], x['ten'], x['tt'], x['chang']) for x in s], [(r['ma'], 'Báo giá 0457.pdf', 'xong', 'drive'), (r2['ma'], 'Báo giá 0457 (2).pdf', 'xong', 'drive')])
+        self.assertIn('đang chờ công ty nhận', s[0]['cau'])                           # B57: chặng của từng file; máy chủ chưa nhận thì nói đang chờ
+        tin = sorted(os.listdir(os.path.join(self.nha, '_hop-thu', 'bo-file')))       # B57: mỗi lượt một tin để máy chủ kéo ngay, chỉ tên và giờ
+        self.assertEqual(len(tin), 2)
+        with open(os.path.join(self.nha, '_hop-thu', 'bo-file', tin[0]), encoding='utf-8') as f:
+            self.assertEqual(sorted(json.load(f)), ['luc', 'ma', 'ten', 'v'])
         self.assertNotIn('up_drive', giao_dien.trang_thai_chung(None)['tram'])        # màn khoá không kể gì
 
     def test_ten_doc(self):

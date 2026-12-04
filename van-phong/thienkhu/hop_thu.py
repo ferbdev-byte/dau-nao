@@ -46,6 +46,31 @@ def _claude(base, now):
     return ds
 
 
+BO_FILE, BO_FILE_GIU = 'bo-file', 86400      # B57: Bàn Việc báo vừa bỏ file vào Drive (GIAO-THUC mục 17h); tin cũ hơn chừng này giây thì bỏ qua
+
+
+def bo_file(kho, nguoi, now):
+    """Tin "vừa bỏ file" còn mới của một bàn: [{'ten', 'luc'}], mới nhất trước, tối đa 50. Chỉ tên file và giờ: máy chủ không đọc file người dùng."""
+    d = os.path.join(kho, 'Nhan-vien', nguoi, TEN, BO_FILE)
+    try:
+        ten = sorted((f for f in os.listdir(d) if f.lower().endswith('.json')), reverse=True)[:50]
+    except OSError:
+        return []
+    ds = []
+    for f in ten:
+        try:
+            if os.path.getsize(os.path.join(d, f)) > 2000:
+                continue
+            with open(os.path.join(d, f), encoding='utf-8-sig') as fh:
+                j = json.load(fh)
+        except (OSError, ValueError):
+            continue
+        luc = j.get('luc') if isinstance(j, dict) else None
+        if isinstance(luc, (int, float)) and not isinstance(luc, bool) and -600 <= now - luc < BO_FILE_GIU and isinstance(j.get('ten'), str) and j['ten']:
+            ds.append({'ten': j['ten'][:200], 'luc': int(luc)})      # -600: đồng hồ máy bàn nhanh hơn máy chủ vài phút vẫn nhận
+    return sorted(ds, key=lambda x: -x['luc'])
+
+
 def da_huy(kho, nguoi):
     """Mã các việc trung tâm đã rút lại (mỗi việc một tờ phiếu trong _hop-thu\\huy)."""
     try:
