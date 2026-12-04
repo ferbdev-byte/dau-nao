@@ -19,7 +19,7 @@ CU = ('canh.js', 'hop.js', 'kieu.css', 'than.html', 'man/hom-nay.js', 'man/gui.j
 # chữ không được có trên trang của người ít dùng máy tính: chỗ gửi file lên, phím tắt, tên kỹ thuật, tên model, đường dẫn ổ đĩa
 CAM = ('Gửi giấy tờ lên', 'Chờ gửi', 'Thả file vào đây', 'Ctrl', 'Syncthing', 'Claude', 'Opus', 'Sonnet', 'C:\\', 'máy chủ', 'Máy chủ', 'đồng bộ')
 THEM = ['Máy này', 'Kỹ năng của trợ lý', 'Phiên bản', 'Hướng dẫn']       # mục ai cũng thấy trong nút Thêm, đúng thứ tự
-HD_MUC = ['la-gi', 'lan-dau', 'bo-file', 'tim', 'hoi-tro-ly', 'viec', 'ky-nang', 'mat-mang', 'hoi-dap', 'ten-chuan', 'gui-duyet']    # B56; B59 thêm gửi duyệt: các mục của màn Hướng dẫn, đúng thứ tự
+HD_MUC = ['la-gi', 'lan-dau', 'bo-file', 'tim', 'hoi-tro-ly', 'viec', 'ky-nang', 'mat-mang', 'hoi-dap', 'ten-chuan', 'gui-duyet', 'bao-mat']    # B56; B59 thêm gửi duyệt, B61 bảo mật: các mục của màn Hướng dẫn, đúng thứ tự
 
 
 def doc(*p):
@@ -532,6 +532,7 @@ class BanViecMoiTrinhDuyet(unittest.TestCase):
         muc = json.loads(T("JSON.stringify([].map.call(document.querySelectorAll('#bv-them-bang a,#bv-them-bang button'),function(e){return e.textContent}))"))
         self.assertEqual([m for m in muc if m in THEM], THEM, muc)
         self.assertEqual(muc[-4:], ['Chữ to hơn', 'Tắt hiệu ứng chuyển động', 'Đăng xuất', 'Thoát Bàn Việc'], muc)
+        self.assertEqual(T("document.querySelector('#bv-them-bang a[href=\"#/man/huong-dan/bao-mat\"]').textContent"), 'Bảo mật & dữ liệu')    # B61
         for x in ('Sổ sách', 'An Giang', 'Hồ sơ', 'Gửi lên', 'File đã xoá', 'chia sẻ'):                       # bàn không có quyền thì không thấy mục theo quyền; mục đã bỏ thì không còn
             self.assertFalse([m for m in muc if x in m], muc)
         self.do('#bv-them-bang', 'bảng Thêm')
@@ -652,6 +653,8 @@ class BanViecMoiTrinhDuyet(unittest.TestCase):
         self.assertTrue(T("new Promise(function(r){setTimeout(function(){r(document.getElementById('hm-man').hidden)},150)})"))
         # B56: riêng màn Hướng dẫn mở được cả khi đang chặn (chữ "Xem hướng dẫn"), tới thẳng mục Lần đầu; nút về ghi "Quay lại" và về đúng màn Chuẩn bị máy
         self.assertEqual(T("document.querySelector('#hm-chinh .m-cai a.bv-lien').getAttribute('href')"), '#/man/huong-dan/lan-dau')
+        self.assertEqual(T("document.querySelectorAll('#hm-chinh .m-cai a.bv-lien')[1].textContent"), 'Hệ thống làm gì với dữ liệu của bạn')    # B61
+        self.assertEqual(T("document.querySelectorAll('#hm-chinh .m-cai a.bv-lien')[1].getAttribute('href')"), '#/man/huong-dan/bao-mat')
         T("document.querySelector('#hm-chinh .m-cai a.bv-lien').click()")
         self.cho("!document.getElementById('hm-man').hidden&&document.getElementById('hm-ve-chu').textContent==='Quay lại'&&" + DEN % 'lan-dau')
         self.do('#hm-man', 'màn Hướng dẫn mở từ Chuẩn bị máy')
