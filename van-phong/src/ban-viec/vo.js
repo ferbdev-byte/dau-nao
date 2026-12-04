@@ -17,14 +17,17 @@ HM.dh={
 };
 /* nhớ nhỏ trên máy này (đã xem hướng dẫn chưa); trình duyệt không cho thì thôi */
 HM.nho={doc:k=>{try{return localStorage.getItem(k)}catch(e){return null}},ghi:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
-/* dòng báo ngắn ở đáy trang: phản hồi cho một lần bấm */
+/* dòng báo ngắn ở đáy trang: phản hồi cho một lần bấm. loi: true là hỏng thật (viền đỏ); 'cho' là đang làm hay chưa nối được, máy tự thử lại (viền vàng, không đỏ). lau: số mili giây giữ dòng báo (tin tự đến như "vừa có việc mới" giữ lâu hơn cho người đọc chậm) */
 let voHenBao=0;
-HM.bao=(chu,loi)=>{const b=HM.$('bv-bao');b.textContent=chu||'';b.classList.toggle('loi',!!loi);b.classList.toggle('mo',!!chu);clearTimeout(voHenBao);if(chu)voHenBao=setTimeout(()=>b.classList.remove('mo'),loi?7000:4500)};
+HM.bao=(chu,loi,lau)=>{const b=HM.$('bv-bao');b.textContent=chu||'';b.classList.toggle('loi',loi===true);b.classList.toggle('cho',loi==='cho');b.classList.toggle('mo',!!chu);clearTimeout(voHenBao);if(chu)voHenBao=setTimeout(()=>b.classList.remove('mo'),lau||(loi?7000:4500))};
 /* lời của Bàn Việc có thể kèm đường dẫn trên máy: người đọc không cần, bỏ đi */
 HM.loiDoc=s=>String(s==null?'':s).replace(/\s*(?:Thư mục|Đường dẫn)?:?\s*(?:(?<!\w)[A-Za-z]:[\\/]|\\\\|(?<![\w.\/])\/[\w.-]+\/)\S*/g,'').trim()||'Chưa làm được. Thử lại sau vài giây.';
-/* bấm một nút gửi lệnh: khoá nút trong lúc chờ, lỗi thì báo bằng lời thường; trả lời của Bàn Việc hay null */
-HM.lam=async(nut,cong,than,xong)=>{if(nut)nut.disabled=true;const j=await HM.api.lam(cong,than);if(nut&&nut.isConnected)nut.disabled=false;
-  if(!j||j.loi){HM.bao(HM.loiDoc(j&&j.loi),true);return null}if(xong)HM.bao(xong);return j};
+/* bấm một nút gửi lệnh: khoá nút và quay vòng nhỏ trên nút trong lúc chờ; chờ quá nửa giây thì có dòng "Đang làm"; xong hay lỗi đều báo bằng lời thường
+   (B53: không lần bấm nào im lặng). Lỗi do chưa gọi được máy (j.mang) thì báo dịu, không đỏ. Trả lời của Bàn Việc hay null. */
+HM.lam=async(nut,cong,than,xong)=>{let cham=false;if(nut){nut.disabled=true;nut.classList.add('dang-lam');nut.setAttribute('aria-busy','true')}
+  const hen=setTimeout(()=>{cham=true;HM.bao('Đang làm, chờ một chút…','cho')},600),j=await HM.api.lam(cong,than);clearTimeout(hen);
+  if(nut){nut.classList.remove('dang-lam');nut.removeAttribute('aria-busy');if(nut.isConnected)nut.disabled=false}
+  if(!j||j.loi){HM.bao(HM.loiDoc(j&&j.loi),j&&j.mang?'cho':true);return null}if(xong||cham)HM.bao(xong||'Đã xong.');return j};
 /* gắn việc cho các nút mang data-lam trong một màn: viec = {ten: hàm(nut, e)} */
 HM.bam=(goc,viec)=>goc.addEventListener('click',e=>{const b=e.target.closest('[data-lam]');if(b&&goc.contains(b)&&!b.disabled&&viec[b.dataset.lam]){e.preventDefault();viec[b.dataset.lam](b,e)}});
 /* tên gọi: chữ cuối của họ tên ("Nguyễn Thị Lan" → "Lan") */
@@ -36,6 +39,17 @@ HM.hoi=(cau,dongY,thoi)=>new Promise(xong=>{const d=document.createElement('dial
   d.innerHTML='<p>'+HM.esc(cau)+'</p><div class="bv-hang"><button type="button" class="dna-nut" value="khong">'+HM.esc(thoi||'Thôi')+'</button><button type="button" class="dna-nut hm-nut-chinh" value="co">'+HM.esc(dongY)+'</button></div>';
   d.addEventListener('click',e=>{const b=e.target.closest('button');if(b){d.returnValue=b.value;d.close()}});
   d.addEventListener('close',()=>{d.remove();xong(d.returnValue==='co')});HM.$('bv').appendChild(d);d.showModal()});
+/* B53: "Chưa đúng": hộp nhỏ để người dùng viết câu sửa khi trợ lý trả lời hay làm chưa đúng; câu đi về công ty theo vòng học (cổng phan-hoi).
+   viec: câu hỏi hay việc đang nói tới. Lỗi hiện ngay trong hộp (dòng báo ở đáy trang nằm dưới nền mờ của hộp); gửi được mới đóng, chữ đang gõ không mất. */
+HM.chuaDung=viec=>{const d=document.createElement('dialog');d.className='bv-hop bv-cd dna';d.setAttribute('aria-label','Báo trợ lý làm chưa đúng');
+  d.innerHTML='<form><label class="bv-nhan"><span>Đúng ra phải thế nào? Công ty đọc để dạy lại trợ lý.</span><textarea class="bv-o" name="cau" maxlength="800"></textarea></label><p class="bv-canh" role="alert"></p>'
+    +'<div class="bv-hang"><button type="button" class="dna-nut" value="thoi">Thôi</button><button type="submit" class="dna-nut hm-nut-chinh">Gửi cho công ty</button></div></form>';
+  const o=d.querySelector('textarea'),loi=d.querySelector('p'),gui=d.querySelector('[type=submit]');
+  d.addEventListener('click',e=>{if(e.target.closest('[value=thoi]'))d.close()});
+  d.addEventListener('submit',async e=>{e.preventDefault();const chu=o.value.trim();if(chu.length<8){loi.textContent='Viết rõ hơn một chút để công ty biết phải sửa thế nào.';return o.focus()}
+    gui.disabled=true;gui.classList.add('dang-lam');loi.textContent='';const j=await HM.api.lam('phan-hoi',{viec:String(viec).slice(0,200),cau_sua:chu});gui.disabled=false;gui.classList.remove('dang-lam');
+    if(j&&j.ok){d.close();HM.bao('Đã gửi cho công ty. Cảm ơn bạn, công ty sẽ xem và dạy lại trợ lý.')}else loi.textContent=HM.loiDoc(j&&j.loi)});
+  d.addEventListener('close',()=>d.remove());HM.$('bv').appendChild(d);d.showModal();o.focus()};
 
 /* ---- màn phủ: mỗi lần mở một khung mới, sự kiện của màn cũ đi theo khung cũ ---- */
 addEventListener('pointerdown',e=>{VO.diem=[e.clientX,e.clientY]},true);
@@ -84,15 +98,18 @@ function voThem(mo){
   const b=HM.$('bv-them'),bang=HM.$('bv-them-bang');if(mo===!bang.hidden)return;
   if(mo){const t=HM.api.ban(),hien=HM.dh.hien();
     bang.innerHTML=Object.values(HM.man).filter(o=>o.them&&(!o.duoc||o.duoc(t))).sort((a,b)=>(a.thu||60)-(b.thu||60)).map(o=>'<a href="#/man/'+o.ten+'"'+(o.ten===hien?' aria-current="page"':'')+'>'+HM.esc(o.nhan)+'</a>').join('')
-      +'<hr><button type="button" data-lam="hieu-ung" aria-pressed="'+HM.cd.bat()+'">'+(HM.cd.bat()?'Tắt hiệu ứng chuyển động':'Bật hiệu ứng chuyển động')+'</button>'
+      +'<hr><button type="button" data-lam="chu-to" aria-pressed="'+voChuTo()+'">'+(voChuTo()?'Chữ cỡ thường':'Chữ to hơn')+'</button>'
+      +'<button type="button" data-lam="hieu-ung" aria-pressed="'+HM.cd.bat()+'">'+(HM.cd.bat()?'Tắt hiệu ứng chuyển động':'Bật hiệu ứng chuyển động')+'</button>'
       +'<button type="button" data-lam="dang-xuat">Đăng xuất</button><button type="button" data-lam="thoat">Thoát Bàn Việc</button>'}
   bang.hidden=!mo;b.setAttribute('aria-expanded',String(mo));
   if(mo){const a=bang.querySelector('a,button');if(a)a.focus()}
 }
+/* B53: chữ to hơn cho người mắt kém: phóng cả trang 1,15 lần (lớp .chu-to trên #bv), nhớ theo máy này */
+const voChuTo=()=>HM.nho.doc('bv-chu-to')==='1';
 /* hiệu ứng bật hay tắt: lớp .tinh cho CSS, trang chính dừng hay chạy lại vòng vẽ */
 function voHieuUng(){const b=HM.cd.bat();HM.$('bv').classList.toggle('tinh',!b);if(VO.goc&&VO.goc.tiep&&HM.$('hm-man').hidden)VO.goc.tiep()}
 HM.chay=()=>{
-  voHieuUng();HM.$('hm-chinh').innerHTML='<p class="hm-rong bv-cho">Đang mở Bàn Việc…</p>';
+  voHieuUng();HM.$('bv').classList.toggle('chu-to',voChuTo());HM.$('hm-chinh').innerHTML='<p class="hm-rong bv-cho">Đang mở Bàn Việc…</p>';
   HM.$('bv-them').addEventListener('click',()=>voThem(HM.$('bv-them-bang').hidden));
   /* ô Hỏi trợ lý: câu hỏi chuyển cho trang chính (HM.hoiTroLy, do man/chinh.js đặt); ô nhận tiêu điểm thì hiện các câu gợi ý (HM.goiY) */
   const hoi=HM.$('bv-hoi'),oHoi=HM.$('bv-hoi-o'),goi=HM.$('bv-goi'),gui=(q,ma)=>{goi.hidden=true;HM.dh.ve();if(HM.hoiTroLy)HM.hoiTroLy(q,ma)};
@@ -104,6 +121,7 @@ HM.chay=()=>{
   hoi.addEventListener('click',e=>{if(e.target===hoi||e.target.closest('svg'))oHoi.focus()});
   HM.bam(goi,{goi:b=>gui(b.textContent,b.dataset.cau)});
   HM.bam(HM.$('bv-them-bang'),{
+    'chu-to':()=>{const b=!voChuTo();HM.nho.ghi('bv-chu-to',b?'1':'0');HM.$('bv').classList.toggle('chu-to',b);voThem(false);dispatchEvent(new Event('resize'));HM.bao(b?'Đã phóng chữ to hơn trên máy này.':'Đã về cỡ chữ thường.')},
     'hieu-ung':()=>{HM.cd.dat(!HM.cd.bat());voHieuUng();voThem(false);HM.bao(HM.cd.bat()?'Đã bật hiệu ứng chuyển động.':'Đã tắt hiệu ứng chuyển động trên máy này.')},
     'dang-xuat':async b=>{if(await HM.lam(b,'dang-xuat'))location.reload()},
     thoat:async b=>{voThem(false);if(await HM.hoi('Thoát Bàn Việc trên máy này? Trợ lý sẽ nghỉ cho tới khi bạn mở lại Bàn Việc.','Thoát')){await HM.api.lam('dung');HM.bao('Bàn Việc đã thoát. Bạn đóng cửa sổ này được rồi.')}}
@@ -116,7 +134,7 @@ HM.chay=()=>{
     if(!HM.$('bv-goi').hidden){e.preventDefault();HM.$('bv-goi').hidden=true;return}
     if(!HM.$('hm-man').hidden){e.preventDefault();HM.dh.ve()}});
   HM.$('hm-man').addEventListener('click',e=>{if(e.target.closest('[data-hm-ve]')){e.preventDefault();HM.dh.ve()}});
-  /* B50: thả file lệch ra ngoài bản đồ của trang chính thì không làm gì (kéo chữ vào ô nhập vẫn như thường); để mặc thì trình duyệt mở file đó thay cho Bàn Việc, mà cửa sổ này không có nút quay lại */
+  /* B50: thả file vào chỗ không nhận (màn phủ, màn chặn) thì không làm gì (kéo chữ vào ô nhập vẫn như thường); trang chính thì nhận ở mọi chỗ (B53, man/chinh.js). Để mặc thì trình duyệt mở file đó thay cho Bàn Việc, mà cửa sổ này không có nút quay lại */
   ['dragover','drop'].forEach(k=>addEventListener(k,e=>{if(!e.defaultPrevented&&e.dataTransfer&&[].indexOf.call(e.dataTransfer.types||[],'Files')>=0){e.preventDefault();e.dataTransfer.dropEffect='none'}}));
   addEventListener('hashchange',voDinhTuyen);
   HM.api.nghe(s=>{voThanhTren(s);voChonGoc(s)});
