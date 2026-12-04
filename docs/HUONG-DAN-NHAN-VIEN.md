@@ -19,6 +19,7 @@ Cách làm từng việc (mỗi bước một câu, kèm hình chỉ chỗ bấm
 9. [Câu hỏi thường gặp](huong-dan-ban-viec/09-hoi-dap.md)
 10. [Cách đặt tên file](huong-dan-ban-viec/10-ten-chuan.md)
 11. [Gửi duyệt và duyệt file](huong-dan-ban-viec/11-gui-duyet.md)
+12. [Hệ thống làm việc thế nào, bảo mật và dữ liệu](huong-dan-ban-viec/12-bao-mat.md)
 
 Phần còn lại của trang này chỉ nói việc cài và nối máy lần đầu.
 
