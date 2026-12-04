@@ -101,7 +101,7 @@ class TimTenChuan(DatMoc):
                 ('Son', 'Zalo', 'scan_0012.txt', 'PHIẾU CÂN XE\nBiển số xe: 60C-111.22\nKhách lẻ', (2026, 9, 1)),
                 # B39 lỗ hổng 1: đủ mọi từ nhờ đường dẫn (tên bàn Hạnh, thư mục "Thang 10"), nhưng là hợp đồng khác
                 ('Hanh', '2026/Thang 10', 'HopDong_ThepMienNam_2026-10-20.docx', 'HỢP ĐỒNG MUA BÁN\nSố: HĐ-2026/9037\nBên B: Công ty CP Thép Miền Nam', (2026, 10, 20)),
-                ('Minh', 'Tai lieu', 'Document7.docx', 'HỢP ĐỒNG MUA BÁN\nSố: HĐ-2026/0612\nBên B: Công ty CP Thép Miền Nam\nNgười ký: Trần Thị Mỹ Hạnh', (2026, 10, 14)),
+                ('Minh', 'Tai lieu', 'Document7.txt', 'HỢP ĐỒNG MUA BÁN\nSố: HĐ-2026/0612\nBên B: Công ty CP Thép Miền Nam\nNgười ký: Trần Thị Mỹ Hạnh', (2026, 10, 14)),
                 ('Minh', 'Tai lieu', 'BangLuong_Thang11_2026.xlsx', 'BẢNG LƯƠNG THÁNG 11/2026\nNguyễn Văn Minh: 12.500.000 đ', (2026, 12, 1))):
             p = keo(self.kho, ban, thu, ten)
             viet(p, chu)
@@ -132,14 +132,14 @@ class TimTenChuan(DatMoc):
     def test_chi_giao_ngay_khi_go_nguyen_ten_hay_so_hieu(self):
         self.assertEqual(self.ten('HD_ThepTuanPhat_2026-11-05'), (['HD_ThepTuanPhat_2026-11-05.docx'], True))
         self.assertEqual(self.ten('HD_ThepTuanPhat_2026-11-05.docx')[1], True)
-        self.assertEqual(self.ten('HĐ-2026/0612'), (['Document7.docx'], True))
+        self.assertEqual(self.ten('HĐ-2026/0612'), (['Document7.txt'], True))
         self.assertEqual(self.ten('51C-482.17')[0][0], 'PC_PheLieuThanhDat_2026-12-01.txt')
         tra, _cho, giao = self.bv('Lan', 'HĐ-2026/0612')
-        self.assertEqual((tra['tt'], giao and giao['ten']), ('da-giao', 'Document7.docx'))
+        self.assertEqual((tra['tt'], giao and giao['ten']), ('da-giao', 'Document7.txt'))
         # B39 lỗ hổng 1: mọi từ chỉ khớp ở một file nhờ đường dẫn: trước đây giao luôn file sai, nay trả danh sách
         tra, _cho, giao = self.bv('Lan', 'hợp đồng chị Hạnh ký với thép miền nam tháng 10')
         self.assertEqual((tra['tt'], giao), ('chon', None))
-        self.assertIn('Document7.docx', [x['goc'] for x in tra['ds']])
+        self.assertIn('Document7.txt', [x['goc'] for x in tra['ds']])
         self.assertEqual(self.ten('0457')[1], False)                                      # một khúc số không phải số hiệu
         self.assertEqual(self.ten('Thep Tuan Phat')[1], False)
 
