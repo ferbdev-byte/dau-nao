@@ -40,7 +40,7 @@ HM.dangKy({ten:'tro-giup',nhan:'Trợ giúp',them:true,thu:45,
       if(G.dai>0)$('tg-nd').maxLength=G.dai;
       HM.dat($('tg-ds'),(G.ds||[]).filter(x=>x&&x.nd).map(x=>'<li><span>'+e(x.nd)+'<small>'+e([x.loai,x.luc?'gửi '+HM.truoc(x.luc,now):'',x.tra?'':x.xem?'người điều hành đã xem':'chưa ai xem'].filter(Boolean).join(' · '))+'</small>'
         +(x.tra?'<small class="bv-tot">Trả lời: '+e(HM.loiDoc(x.tra))+'</small>':'')+'</span></li>').join(''))});
-    const den={'ten-file':'tg-ten-file',xoa:'tg-xoa'}[tham];if(den)$(den).scrollIntoView({block:'start'});
+    const den=tham==='ten-file'?'tg-ten-file':tham==='xoa'?'tg-xoa':'';if(den)$(den).scrollIntoView({block:'start'});
   },
   unmount(){this.bo&&this.bo()}
 });

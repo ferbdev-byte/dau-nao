@@ -40,7 +40,7 @@ const buoc=t=>{const d=t.lo_drive,c=t.claude,xd=xongDrive(d),xc=xongTL(c),dong=d
         +(x.cau?'<small>'+HM.esc(HM.loiDoc(x.cau))+'</small>':'')+'</span></li>').join('')+'</ul>'+(xd?'':hinh(hinhDrive(d))+'<div class="bv-hang">'+nut('lo-drive',d.nut,true)+nut('lo-drive',d.nut_phu)+'</div>'):CHUA},
     {co:!!c,xong:xc,ten:'Bước 2 · Trợ lý',tia:c&&c.buoc?[{lop:xc?'ok':c.buoc==='loi-cai'?'loi':'cho',r:3.2,ten:'Trợ lý'}]:[],
       trong:c?(c.cau?'<p>'+HM.esc(loiTL(c.cau))+'</p>':'')+(c.nhac?'<p class="bv-phu">'+HM.esc(loiTL(c.nhac))+'</p>':'')
-        +(!xc&&(c.nut||[]).indexOf('dang-nhap')>=0?hinh('cho-phep'):'')+'<div class="bv-hang">'+(Array.isArray(c.nut)?c.nut:[]).filter(l=>NUT_TL[l]).map((l,i)=>nut('claude',{lenh:l,nhan:NUT_TL[l]},!xc&&i===0)).join('')+'</div>':CHUA}]};
+        +(!xc&&Array.isArray(c.nut)&&c.nut.indexOf('dang-nhap')>=0?hinh('cho-phep'):'')+'<div class="bv-hang">'+(Array.isArray(c.nut)?c.nut:[]).filter(l=>NUT_TL[l]).map((l,i)=>nut('claude',{lenh:l,nhan:NUT_TL[l]},!xc&&i===0)).join('')+'</div>':CHUA}]};
 HM.bv.cai={
   xong:t=>xongDrive(t.lo_drive)&&xongTL(t.claude),
   /* hai khối xếp dọc (màn Máy này): chỉ bước máy có báo */
@@ -68,7 +68,8 @@ function veCai(s){const g=G.goc,t=(s&&s.tram)||{},B=buoc(t),$=id=>g.querySelecto
   if(G.truoc)nay.forEach((x,i)=>{if(x&&!G.truoc[i]){HM.cd.ban(G.D,i,-1,null,16);const li=$('cd-the'+i);li.classList.remove('loe');void li.offsetWidth;li.classList.add('loe')}});
   G.truoc=nay;
   /* B53: xong cả hai (chan() vừa đặt G.chao): lời chào ngắn phủ lên bản đồ, hai loạt hạt về lõi; hết giờ chào thì trang chính mở */
-  if(G.chao&&nay.every(Boolean)&&!$('cd-chao')){const c=document.createElement('div');c.className='m-cai-chao';c.id='cd-chao';c.setAttribute('role','status');
+  if(!nay.every(Boolean)){const c=$('cd-chao');if(c)c.remove();G.chao=0}        /* đang chào mà một bước lật lại chưa xong: thôi chào */
+  else if(G.chao&&!$('cd-chao')){const c=document.createElement('div');c.className='m-cai-chao';c.id='cd-chao';c.setAttribute('role','status');
     c.innerHTML='<b aria-hidden="true">✓</b><h2>Máy đã sẵn sàng</h2><p>Chào anh/chị'+(ten?' '+HM.esc(ten):'')+'. Bàn Việc đang mở…</p>';g.firstElementChild.appendChild(c);HM.cd.ban(G.D,0,-1,null,16);HM.cd.ban(G.D,1,-1,null,16)}
   HM.bv.datNhan(g,K,vt);G.canh.chay()}
 const THE=(i,phia)=>'<ul class="bd-cot '+phia+'"><li id="cd-the'+i+'" data-i="'+i+'"><section class="dna-the bd-pb"></section><span class="bd-ten" aria-hidden="true"><i></i></span></li></ul>';
