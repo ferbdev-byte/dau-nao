@@ -18,6 +18,10 @@ _GIU = []      # giữ hàm gọi lại và lớp cửa sổ sống suốt đờ
 _GO = []       # hàm gỡ biểu tượng, đặt khi đã gắn
 _WIN = {}      # hàm Windows thật theo loại chữ (goi_y, menu, bong, hoi), đặt khi đã gắn
 _MAN = ['']    # màn của bong bóng đang hiện: bấm bong bóng thì mở /#man=<màn> (B24 FR-030)
+# B54: biểu tượng theo trạng thái (cong-cu/bieu-tuong.py dựng, tram/dong_goi.py đóng vào exe). Chữ gợi ý nói cùng điều: không chỉ báo bằng màu.
+BIEU_TUONG = {'thuong': 'ban-viec.ico', 'lam': 'khay-lam.ico', 'mat': 'khay-mat.ico', 'moi': 'khay-moi.ico'}
+TT_CHU = {'lam': 'trợ lý đang làm việc', 'mat': 'đang mất kết nối', 'moi': 'có việc mới'}
+_BT = {'ten': '', 'hien': ('thuong', 'thuong'), 'nhip': 0}     # tên trên chữ gợi ý; (trạng thái, khung) đang hiện; số nhịp đã qua
 
 
 def _ve(loai, chu):
@@ -33,6 +37,29 @@ def goi_y(ten):
 
 def menu(co_thoat):
     return _ve('menu', ['Mở Bàn Việc'] + (['', 'Thoát Bàn Việc'] if co_thoat else []))
+
+
+def tep_bieu_tuong(khung):
+    """Tệp .ico của một khung: trong exe (thư mục web/vendor) hay van-phong/vendor của mã nguồn."""
+    goc = os.path.join(sys._MEIPASS, 'web') if getattr(sys, 'frozen', False) else os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'van-phong')
+    return os.path.join(goc, 'vendor', BIEU_TUONG[khung])
+
+
+def trang_thai(noi, lam, moi):
+    """Biểu tượng nói gì lúc này: mất kết nối đứng trước (xám), rồi trợ lý đang làm (nhấp nhẹ), rồi có việc mới (chấm); không thì bình thường."""
+    return 'mat' if not noi else 'lam' if lam else 'moi' if moi else 'thuong'
+
+
+def nhip(tt):
+    """Gọi mỗi giây với trạng thái lúc này. Đổi biểu tượng và chữ gợi ý khi cần; 'lam' thì xen bản thường với bản lõi dịu, mỗi giây một bản.
+    Khay chưa gắn hay thiếu tệp biểu tượng thì giữ nguyên, nhịp sau thử lại."""
+    _BT['nhip'] += 1
+    hien = (tt, ('lam', 'thuong')[_BT['nhip'] % 2] if tt == 'lam' else tt)
+    if hien == _BT['hien']:
+        return
+    goi_y(_BT['ten'] + (' · ' + TT_CHU[tt] if tt in TT_CHU else ''))
+    if _ve('bieu_tuong', hien[1]):
+        _BT['hien'] = hien
 
 
 def bao_bat_nen():
@@ -76,6 +103,7 @@ def bat(ten, mo, bao_nen=False, thoat=None):
     """Gắn biểu tượng vào khay trong một luồng riêng. mo(): mở cửa sổ. thoat(): thoát hẳn Bàn Việc (menu bấm phải). bao_nen: Bàn Việc vừa tự chạy ngầm lúc bật máy, báo một dòng cho người dùng biết."""
     if os.name != 'nt':
         return False
+    _BT['ten'] = ten
     threading.Thread(target=_chay, args=(ten, mo, bao_nen, thoat), daemon=True).start()
     return True
 
@@ -112,6 +140,8 @@ def _vong(ten, mo, bao_nen, thoat=None):
     u32.CreatePopupMenu.restype = w.HMENU
     u32.LoadIconW.argtypes = (w.HINSTANCE, w.LPVOID)
     u32.LoadIconW.restype = w.HICON
+    u32.LoadImageW.argtypes = (w.HINSTANCE, w.LPCWSTR, w.UINT, ctypes.c_int, ctypes.c_int, w.UINT)
+    u32.LoadImageW.restype = w.HANDLE
     s32.ExtractIconW.argtypes = (w.HINSTANCE, w.LPCWSTR, w.UINT)
     s32.ExtractIconW.restype = w.HICON
     k32.GetModuleHandleW.argtypes = (w.LPCWSTR,)
@@ -176,7 +206,9 @@ def _vong(ten, mo, bao_nen, thoat=None):
     hwnd = u32.CreateWindowExW(0, 'BanViecKhay', ten, 0, 0, 0, 0, 0, None, None, hinst, None)   # cửa sổ ẩn chỉ để nhận thư của khay
     if not hwnd:
         raise OSError('CreateWindowExW %d' % ctypes.get_last_error())
-    icon = s32.ExtractIconW(hinst, sys.executable, 0) if getattr(sys, 'frozen', False) else None
+    co = u32.GetSystemMetrics(49) or 16                     # SM_CXSMICON: cỡ biểu tượng nhỏ của máy này (16 ở 100%, 20 ở 125%, 24 ở 150%)
+    bt = {k: u32.LoadImageW(None, tep_bieu_tuong(k), 1, co, co, 0x10) for k in BIEU_TUONG}      # IMAGE_ICON, LR_LOADFROMFILE: lấy đúng ảnh cỡ nhỏ vẽ riêng
+    icon = bt['thuong'] or (s32.ExtractIconW(hinst, sys.executable, 0) if getattr(sys, 'frozen', False) else None)     # tệp vắng: biểu tượng của exe
     if not icon or icon == 1:
         icon = u32.LoadIconW(None, ctypes.c_void_p(32512))       # biểu tượng ứng dụng mặc định của Windows
     nid.cbSize, nid.hWnd, nid.uID, nid.uCallbackMessage, nid.hIcon = ctypes.sizeof(NOTIFYICONDATAW), hwnd, 1, WM_APP + 1, icon
@@ -197,7 +229,14 @@ def _vong(ten, mo, bao_nen, thoat=None):
     if not gan():
         raise OSError('Shell_NotifyIconW')
     _GO.append(lambda: s32.Shell_NotifyIconW(NIM_DELETE, ctypes.byref(nid)))
-    _WIN['bong'] = hien
+
+    def dat_bt(khung):
+        if not bt.get(khung):
+            return False
+        nid.hIcon = bt[khung]
+        return bool(s32.Shell_NotifyIconW(NIM_MODIFY, ctypes.byref(nid)))
+
+    _WIN.update(bong=hien, bieu_tuong=dat_bt)
     if bao_nen:     # tự chạy lúc bật máy: báo một lần chỗ tìm Bàn Việc
         bao_bat_nen()
     msg = w.MSG()

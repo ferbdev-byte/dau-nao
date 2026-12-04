@@ -13,6 +13,7 @@ STATIC = {'/': ('host-moi.html', 'text/html; charset=utf-8'), '/index.html': ('h
           '/three.min.js': ('vendor/three.min.js', 'application/javascript'), '/OrbitControls.js': ('vendor/OrbitControls.js', 'application/javascript'),
           '/gsap.min.js': ('vendor/gsap.min.js', 'application/javascript'), '/lenis.min.js': ('vendor/lenis.min.js', 'application/javascript'),
           '/an-giang.json': ('vendor/an-giang.json', 'application/json; charset=utf-8'),
+          '/ban-viec-512.png': ('vendor/ban-viec-512.png', 'image/png'),         # biểu tượng Bàn Việc trên thẻ Link tải Bàn Việc (B54)
           '/thu-3d': ('thu-3d.html', 'text/html; charset=utf-8'),                # bản thử sân khấu 3D, trang đứng riêng, chỉ đọc /api/state   # thư viện nằm trong van-phong/vendor
           '/dang-nhap': ('dang-nhap.html', 'text/html; charset=utf-8'),
           '/host-moi': ('host-moi.html', 'text/html; charset=utf-8')}           # app Host mới (B38-3), giữ cho liên kết cũ; chỉ đọc /api/state và gửi /api/act          # đặt mật khẩu, đăng nhập, đổi mật khẩu, đăng xuất (may_chu/dang_nhap.py)
