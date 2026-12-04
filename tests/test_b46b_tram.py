@@ -239,6 +239,8 @@ class KenhGia:
             return dict(chung, msg='Đã gửi đề xuất (mã dx-1). Người điều hành sẽ duyệt.', ma='dx-1', quet=[])
         if loai == 'ho_so':
             return dict(chung, goi_y=self.goi_y)
+        if loai == 'phan_hoi':
+            return dict(chung, msg='Đã nhận phản hồi.')
         return dict(chung, error='Loại tin không hợp lệ.')
 
 
@@ -382,6 +384,20 @@ class KyNangCuaToi(_NenLuat):
         self.lk.them('bao gia', {'SKILL.md': 'Báo giá kiểu của tôi.'})
         self.assertEqual(self.lk.ky_nang_cc()['bao-gia'], os.path.join(self.goc, 'cong-ty', 'muc', 'ky-nang', 'cong-ty', 'bao-gia'))
 
+    def test_phan_hoi_chua_dung(self):
+        """B53: câu sửa của người dùng gửi về máy chủ dưới tin phan_hoi (docs/GIAO-THUC.md mục 21.1); ngắn quá, sai kiểu thì không gửi; chưa có kênh thì nói thật."""
+        n = len(self.kenh.tin)
+        for sai in ('ngắn', '   a  b   ', None, 12, ['đủ dài nhưng sai kiểu']):
+            self.assertEqual(self.lk.phan_hoi('việc', sai), {'loi': 'Viết rõ hơn một chút để công ty biết phải sửa thế nào.'}, repr(sai))
+        self.assertEqual(len(self.kenh.tin), n)
+        self.assertEqual(self.lk.phan_hoi('  Soạn   báo giá ' + 'x' * 300, '  Giá nhôm   phải lấy\ntheo bảng tháng 12. ' + 'y' * 900), {'ok': True})
+        loai, d = self.kenh.tin[-1]
+        self.assertEqual((loai, set(d), len(d['viec']), len(d['cau_sua'])), ('phan_hoi', {'viec', 'cau_sua', 'phien_ban_luat'}, 200, 800))
+        self.assertTrue(d['viec'].startswith('Soạn báo giá x') and d['cau_sua'].startswith('Giá nhôm phải lấy theo bảng tháng 12. y'), d)
+        self.assertEqual(self.lk.phan_hoi(None, 'Đúng ra là để ở Đã xong.'), {'ok': True})
+        self.assertEqual(self.kenh.tin[-1][1]['viec'], '')
+        self.assertEqual(self.tao(kenh=None).phan_hoi('việc', 'Đúng ra là để ở Đã xong.'), {'loi': lkn.CAU['chua-kenh']})
+
     def test_ho_so_tram_va_goi_y(self):
         self.lk.dong_bo()
         self.kenh.goi_y = [{'khoa': 'ky-nang/vai-tro/kho/phieu-can', 'ly_do': 'Dành cho vai kho'}, {'khoa': '../x', 'ly_do': 'lạ'}]
@@ -480,6 +496,13 @@ class CongChuanBi(_NenLuat):
         self.assertEqual(gui('/api/ky-nang', {'lenh': 'tat', 'ma': 'toi/mau-lon'}), (200, {'ok': True}))
         self.assertEqual(gui('/api/ky-nang', {'lenh': 'xoa', 'ma': '../../x'}), (200, {'loi': lkn.CAU['khong-co']}))
         self.assertEqual(gui('/api/ho-so-tram', {'tra_loi': {'viec': 'cân hàng'}}), (200, {'ok': True, 'goi_y': 0}))
+        # B53: nút "Chưa đúng" trên trang: câu sửa đi về máy chủ theo vòng học; thân lạ không làm hỏng cổng
+        self.assertEqual(gui('/api/phan-hoi', {'viec': 'Hỏi trợ lý: để hợp đồng ở đâu', 'cau_sua': 'Hợp đồng đã ký để ở Đã xong.'}), (200, {'ok': True}))
+        self.assertEqual((self.kenh.tin[-1][0], self.kenh.tin[-1][1]['viec'], self.kenh.tin[-1][1]['cau_sua']), ('phan_hoi', 'Hỏi trợ lý: để hợp đồng ở đâu', 'Hợp đồng đã ký để ở Đã xong.'))
+        self.assertIn('Viết rõ hơn', gui('/api/phan-hoi', {'viec': ['x'], 'cau_sua': {'a': 1}})[1]['loi'])
+        self.drive[0] = False
+        self.assertEqual(gui('/api/phan-hoi', {'viec': 'x', 'cau_sua': 'Chưa chuẩn bị máy xong thì chưa gửi.'}), (200, {'loi': giao_dien.CHUA_CHUAN_BI}))
+        self.drive[0] = True
         self.assertEqual(gui('/api/ky-nang-them', {'ten': 'x', 'tep': {'SKILL.md': 'x' * 1300000}})[0], 413)
         s = giao_dien.trang_thai_chung({'quyen': []})['tram']
         self.assertEqual((s['chuan_bi'], s['ky_nang']['dang'][0]['ma']), ({'du': True, 'thieu': []}, 'toi/mau-lon'))

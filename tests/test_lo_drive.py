@@ -768,6 +768,45 @@ class LoDriveTrang(_NenLoDrive):
         except urllib.error.HTTPError as e:
             return e.code, json.loads(e.read().decode('utf-8') or '{}')
 
+    def test_trang_dang_cho_thi_tu_kiem_lai(self):
+        """B53: màn Chuẩn bị máy đang mở (trang hỏi /api/state, bước Drive chưa xong) thì lượt kiểm chỉ đọc chạy theo nhịp nhanh: người dùng không phải bấm
+        Kiểm tra lại. Hỏi dày không đẩy lùi lượt kiểm; chờ quá NHANH giây thì kiểm thưa lại; chưa có phiên hay bước đã xong thì không kéo gần."""
+        ld, D = self.ld, lo_drive
+        ld._kiem_toi = self.dong.t + D.DINH_KY
+        self.goi('/api/state')                                                  # chưa đăng nhập Bàn Việc: không đụng
+        self.assertEqual(ld._kiem_toi, self.dong.t + D.DINH_KY)
+        self.tk[0] = TK
+        self.assertEqual(self.goi('/api/state')[1]['tram']['lo_drive']['buoc'], 'cho-dang-nhap')
+        ld.nhanh_den = 0                                                        # lượt chạy vừa rồi tự bật kiểm nhanh: tắt để chỉ đo phần của trang
+        t0 = self.dong.t
+        ld._kiem_toi = t0 + D.DINH_KY
+        self.goi('/api/state')
+        self.assertEqual(ld._kiem_toi, t0 + D.NHIP)
+        self.dong.t += 4
+        self.goi('/api/state')
+        self.assertEqual(ld._kiem_toi, t0 + D.NHIP)                             # hỏi dày không đẩy lùi
+        so = []
+        cu = ld.kiem
+        ld.kiem = lambda *a, **k: (so.append(self.dong.t), cu(*a, **k))[1]
+        self.dong.t = t0 + D.NHIP
+        ld.nhip()
+        self.assertEqual(so, [t0 + D.NHIP])                                     # tới giờ thì kiểm, chỉ đọc (không mở lượt cài)
+        self.assertEqual(len(self.so), 1)
+        while self.dong.t < t0 + D.NHANH + 5:                                   # trang vẫn mở và hỏi đều: chờ đã lâu thì thưa lại
+            self.dong.t += 50
+            ld.cho_trang()
+        ld._kiem_toi = self.dong.t + D.DINH_KY
+        self.goi('/api/state')
+        self.assertEqual(ld._kiem_toi, self.dong.t + D.CHO_TRANG_THUA)
+        self.dong.t += 3 * D.CHO_TRANG_THUA                                     # trang đóng một lúc rồi mở lại: đợt chờ mới, lại nhanh
+        ld._kiem_toi = self.dong.t + D.DINH_KY
+        self.goi('/api/state')
+        self.assertEqual(ld._kiem_toi, self.dong.t + D.NHIP)
+        ld.xong = lambda tk: True                                               # bước Drive đã xong: thôi kéo gần
+        ld._kiem_toi = self.dong.t + D.DINH_KY
+        self.goi('/api/state')
+        self.assertEqual(ld._kiem_toi, self.dong.t + D.DINH_KY)
+
     def test_chua_dang_nhap_khong_co_lo_drive_va_401(self):
         code, s = self.goi('/api/state')
         self.assertEqual(code, 200)

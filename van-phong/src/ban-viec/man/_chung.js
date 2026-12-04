@@ -53,9 +53,12 @@ HM.bv={
       else if(!(bo.tu||bo.den||lo&&!B.khop(lo.ten,f.ten)&&!B.khop(lo.ma,f.ten)||doi&&B.lien(f.ten).indexOf(doi)<0))khac.push(f)});
     return dung.sort((a,b)=>a.chuan.ngay<b.chuan.ngay?1:a.chuan.ngay>b.chuan.ngay?-1:0).concat(khac)},
   /* cảnh bản đồ của một màn (trang chính, màn Chuẩn bị máy): một vòng vẽ chừng 30 khung/giây bằng bộ vẽ dùng chung HM.cd. Đứng yên (một khung
-     tĩnh) khi cửa sổ ẩn, khi người dùng đã tắt hiệu ứng, khi nghi() đúng. k: {W, H, CX, CY} của khung vẽ. goc.dataset.chuyenDong: chay | dung. */
-  canh(goc,D,k,nghi){let id=0,luc=0;const hat=()=>goc.querySelector('#bd-hat,.bd-hat'),yen=()=>(nghi&&nghi())||document.hidden||!HM.cd.bat();
+     tĩnh) khi cửa sổ ẩn, khi người dùng đã tắt hiệu ứng, khi nghi() đúng. k: {W, H, CX, CY} của khung vẽ. goc.dataset.chuyenDong: chay | dung.
+     B53: máy chậm thì tự bớt hạt. Đo khoảng cách giữa hai khung liên tiếp ngay trong vòng này: chậm hơn chừng 18 khung/giây suốt một lúc (25 khung chậm
+     nhiều hơn khung nhanh) thì hạ D.muc xuống 1 (một phần ba số hạt, tia đứng yên bớt) và giữ vậy tới khi mở lại; goc.dataset.hat = 'giam'. */
+  canh(goc,D,k,nghi){let id=0,luc=0,tr=0,cham=0;const hat=()=>goc.querySelector('#bd-hat,.bd-hat'),yen=()=>(nghi&&nghi())||document.hidden||!HM.cd.bat();
     const vong=t=>{id=0;if(!goc.isConnected)return;if(yen()||!goc.offsetParent){goc.dataset.chuyenDong='dung';return}
+      const g=t-tr;tr=t;if(D.muc>1&&g<400){cham=Math.max(0,cham+(g>55?1:-1));if(cham>=25){D.muc=1;goc.dataset.hat='giam'}}      /* khoảng trên 0,4 giây là vừa quay lại cửa sổ, không tính */
       if(t-luc>=33){luc=t;HM.cd.tho(D,t,k.CX,k.CY);HM.cd.veHat(D,hat(),t,k.W,k.H,k.CX,k.CY)}id=requestAnimationFrame(vong)};
     return{chay(){if(id||!goc.isConnected)return;goc.firstElementChild.classList.toggle('bat-tay',HM.cd.bat());
         if(yen()){HM.cd.veHat(D,hat(),0,k.W,k.H,k.CX,k.CY);goc.dataset.chuyenDong='dung';return}

@@ -15,18 +15,29 @@ const NUT=[{ma:'drive',ten:'Bỏ file vào Drive',mau:'var(--dna-p2)',x:158,y:21
   {ma:'tim',ten:'Tìm tài liệu',mau:'var(--dna-p6)',x:158,y:426,r:30,icon:'tim'},
   {ma:'viec',ten:'Việc của tôi',mau:'var(--dna-p8)',x:502,y:320,r:30},
   {ma:'cty',ten:'Công ty',mau:'var(--dna-chu2)',x:330,y:64,r:13}];
-const C={goc:null,api:null,dh:null,s:null,canh:null,dung:false,truoc:null,tra:null,can:null,khiDoi:null,up:{tt:'',loi:[]},doi:new Map(),gui:false,henUp:0,loai:'',
+const C={goc:null,api:null,dh:null,s:null,canh:null,dung:false,truoc:null,tra:null,can:null,khiDoi:null,keo:null,up:{tt:'',loi:[]},doi:new Map(),gui:false,henUp:0,loai:'',
   D:{pos:NUT.map(n=>[n.x,n.y]),nut:[],tia:[],lech:[],loe:{},tieu:-1,muc:(navigator.hardwareConcurrency||4)<=2?1:3,chu:[],ban:[]}};
 const $=id=>C.goc.querySelector('#'+id);
-const GOI=[['truoc','Hôm nay tôi nên làm gì trước?'],['ten','Đặt tên file thế nào cho đúng?'],['de','Để hợp đồng ở thư mục nào?']];
-/* câu trả lời cho ba câu gợi ý: lấy từ việc thật của bàn và cách làm của công ty, không gọi AI */
+const GOI=[['truoc','Hôm nay tôi nên làm gì trước?'],['ten','Đặt tên file thế nào cho đúng?'],['de','Để hợp đồng ở thư mục nào?'],['xoa','Tôi lỡ xoá file, lấy lại thế nào?']];
+/* câu trả lời cho các câu gợi ý: lấy từ việc thật của bàn và cách làm của công ty, không gọi AI */
 const TRA={
   truoc(t){const c=HM.bv.canLam(t,1)[0],v=HM.bv.viec(t);
     return c?c.cau+' Bấm nút "'+c.nut+'" ở mục Cần bạn làm.':v.mo?'Bạn không phải làm gì thêm. Trợ lý đang lo '+v.mo+' việc được giao; xong sẽ báo ở mục Việc của tôi.':'Hôm nay không có gì cần làm. Có giấy tờ mới thì bỏ vào Drive.'},
   ten(t){const dm=HM.bv.tc(t);      /* B52: mã loại lấy từ bảng tên chuẩn công ty phát, không viết cứng ở trang */
     return'Đặt tên theo mẫu: loại giấy tờ, tên khách, ngày. '+(dm?'Ví dụ '+dm.loai[0].vi_du+'. '+dm.loai.slice(0,6).map(x=>x.ma+' là '+x.ten.toLowerCase()).join(', ')+'.':'Bảng mã loại của công ty chưa về tới máy này.')+' Bấm "Cách đặt tên file" để xem cả bảng.'},
-  de:()=>'Đang soạn thì để trong thư mục Đang làm trên Drive của bạn. Soạn xong, cần người xem thì kéo sang Chờ duyệt. Người duyệt xem xong sẽ chuyển sang Đã duyệt.'
+  de:()=>'Đang soạn thì để trong thư mục Đang làm trên Drive của bạn. Soạn xong, cần người xem thì kéo sang Chờ duyệt. Người duyệt xem xong sẽ chuyển sang Đã duyệt.',
+  xoa:()=>'File bạn xoá trên Drive nằm trong Thùng rác của Google Drive 30 ngày. Bấm nút Thêm, chọn Trợ giúp, tới phần Lỡ xoá file rồi bấm Mở Thùng rác của Drive; bấm chuột phải vào file, chọn Khôi phục. Không thấy file ở đó thì báo người điều hành.',
+  /* B53: "Hỏi trợ lý về file này": kể đúng những gì máy biết về file (tên, loại, khách, ngày, thư mục, lời nhắc), nói thật là không đọc nội dung */
+  tep(t,ma){const B=HM.bv,f=B.tep(t).find(x=>x.ma===ma);if(!f)return'Em không còn thấy file này trên Drive của bạn. Có thể nó vừa bị đổi tên hay chuyển chỗ; thử tìm lại.';
+    const p=B.tach(f.ten),dm=B.tc(t),l=p&&dm&&dm.loai.find(x=>B.lien(x.ma)===B.lien(p.loai)||B.lien(x.ten)===B.lien(p.loai)),n=p&&p.ngay.split('-'),nh=(((t.ho_so||{}).nhac)||[]).find(x=>x&&x.ma===ma);
+    return(p?'Theo tên thì đây là '+(l?l.ten.toLowerCase():'giấy tờ loại '+p.loai)+' của '+B.tachTu(p.doi)+', ngày '+n[2]+'/'+n[1]+'/'+n[0]+'.':'Tên file này chưa theo cách đặt tên của công ty nên em không đọc ra được loại, khách và ngày.')
+      +(B.NGAN[f.o]?' File đang nằm ở thư mục '+B.NGAN[f.o]+' trên Drive của bạn.':'')+(nh&&B.NHAC[nh.loai]?' Lưu ý: file này '+B.NHAC[nh.loai]:'')
+      +' Em chỉ biết tên và chỗ để file, không đọc nội dung bên trong. Bấm Mở để xem.'}
 };
+const NGUON={xoa:'cách làm của Google Drive',truoc:'việc của bạn trên máy này',ten:'bảng tên chuẩn của công ty',de:'cách làm của công ty',tep:'tên và chỗ để file trên Drive của bạn'};
+/* B53: file đã mở gần đây, nhớ theo máy này (chỉ mã file; tên lấy lại từ danh sách thật mỗi lần vẽ, file không còn thì tự rơi) */
+const ganDay=()=>{try{const d=JSON.parse(HM.nho.doc('bv-gan')||'[]');return Array.isArray(d)?d.filter(x=>typeof x==='string').slice(0,5):[]}catch(e){return[]}};
+const daMo=ma=>{if(ma)HM.nho.ghi('bv-gan',JSON.stringify([ma].concat(ganDay().filter(x=>x!==ma)).slice(0,5)))};
 /* hướng dẫn lần mở đầu: ba bước, mỗi lần một bước, lúc nào cũng có nút Bỏ qua; xem lại được từ màn Trợ giúp */
 const BUOC=[['Bỏ file vào Drive','Kéo file vào thư mục Drive của bạn. Hệ thống tự lấy về công ty, bạn không phải gửi đi đâu.'],
   ['Tìm tài liệu','Gõ tên khách hay tên giấy tờ vào ô Tìm tài liệu là ra.'],['Hỏi trợ lý','Bấm ô Hỏi trợ lý ở trên cùng rồi chọn một câu gợi ý.']];
@@ -47,10 +58,10 @@ const KHUNG=()=>'<div class="bd m-chinh" id="bd">'
       +THE(0,'<p>File đi thẳng vào Drive của bạn. Hệ thống không tự lấy file.</p>'
         +'<div class="bv-hang"><button type="button" class="dna-nut hm-nut-chinh" data-lam="chon-file">Chọn file</button><button type="button" class="dna-nut" data-lam="mo-drive">Mở Drive của tôi</button></div>'
         +'<input type="file" id="c-up-o" multiple hidden tabindex="-1" aria-label="Chọn file để bỏ vào Drive">'
-        +'<p class="bd-pb-mo">Kéo file thả vào ô này cũng được.</p><div class="m-chinh-up" id="c-up" role="status"></div>'
+        +'<p class="bd-pb-mo">Kéo file thả vào bất cứ đâu trên trang này cũng được.</p><div class="m-chinh-up" id="c-up" role="status"></div>'
         +'<a class="bv-lien" href="#/man/tro-giup/ten-file">Cách đặt tên file</a>')
       +THE(1,'<form class="m-chinh-f" data-f="tim" role="search"><div class="m-chinh-fh"><input class="bv-o" id="c-tim-o" name="q" type="text" autocomplete="off" maxlength="300" aria-label="Tìm tài liệu" placeholder="Tên khách hoặc tên giấy tờ">'
-        +'<button type="submit" class="dna-nut hm-nut-chinh">Tìm</button></div><p class="bd-pb-mo">Gõ không dấu cũng được.</p>'
+        +'<button type="submit" class="dna-nut hm-nut-chinh">Tìm</button></div><p class="bd-pb-mo">Gõ không dấu cũng được.</p><button type="button" class="bv-lien" id="c-gan" data-lam="gan-day" hidden></button>'
         /* B52: tìm theo tên chuẩn. Ba ô chọn nhanh (loại, khách, tháng) ghép với chữ gõ ở trên; chỉ hiện khi công ty đã phát bảng tên chuẩn */
         +'<div class="m-chinh-tc" id="c-tc" hidden><p class="bd-pb-mo">Hoặc chọn nhanh theo tên chuẩn:</p><div class="m-chinh-chip" id="c-tc-loai" role="group" aria-label="Loại giấy tờ"></div>'
         +'<input class="bv-o" id="c-tc-doi" name="doi" type="text" autocomplete="off" maxlength="60" list="c-tc-ds" aria-label="Tên khách hay đối tác" placeholder="Khách hay đối tác"><datalist id="c-tc-ds"></datalist>'
@@ -110,8 +121,10 @@ function ve(s){C.s=s;const t=(s&&s.tram)||{},B=HM.bv,v=B.viec(t),ten=HM.tenGoi(t
     :'<a class="dna-nut" href="#/man/'+c.den+'">'+HM.esc(c.nut)+'</a>')+'</li>').join(''):'<li class="dna-the bd-pb"><span class="bv-phu">Hôm nay không có gì cần làm.</span></li>');
   /* công ty vừa giao việc, trợ lý vừa làm xong, file vừa về: hạt chạy từ Công ty xuống lõi rồi nút đó lóe sáng */
   const dem={mo:v.mo,xong:v.xong,nhan:(t.nhan||[]).length},tr=C.truoc;C.truoc=dem;
-  if(tr&&(dem.mo>tr.mo||dem.xong>tr.xong))HM.cd.ban(C.D,3,-1,()=>loe(2));
+  if(tr&&(dem.mo>tr.mo||dem.xong>tr.xong)){HM.cd.ban(C.D,3,-1,()=>loe(2));      /* B53: kèm một dòng báo nhẹ ở đáy trang, không bật hộp chặn */
+    HM.bao(dem.xong>tr.xong?'Trợ lý vừa làm xong một việc. Bấm Việc của tôi để xem kết quả.':'Công ty vừa giao việc mới. Trợ lý tự làm, bạn không phải bấm gì.','',9000)}
   if(tr&&dem.nhan>tr.nhan)HM.cd.ban(C.D,3,-1,()=>loe(1));
+  const gan=ganDay().filter(ma=>B.tep(t).some(f=>f.ma===ma)).length;$('c-gan').hidden=!gan;$('c-gan').textContent='Gần đây đã mở ('+gan+')';
   HM.$('bv-hoi').classList.toggle('dang',v.lam>0);      /* trợ lý đang làm việc: biểu tượng ở ô hỏi thở */
   /* B52: chip loại theo bảng tên chuẩn; gợi ý khách và tháng lấy từ chính các file đúng chuẩn của bàn (chỉ thứ có thật) */
   const dm=B.tc(t),e=HM.esc,chuan=dm?B.tep(t).map(f=>B.tach(f.ten)).filter(Boolean):[];$('c-tc').hidden=!dm;
@@ -162,18 +175,29 @@ const DS=(ten,dong)=>dong.length?'<h3 class="dna-nhan">'+ten+'</h3><ul class="bv
 function TEN(f,dm){const B=HM.bv,e=HM.esc,p=f.chuan,l=p&&dm&&dm.loai.find(x=>B.lien(x.ma)===B.lien(p.loai)||B.lien(x.ten)===B.lien(p.loai)),n=p&&p.ngay.split('-');
   return(p?B.tenMau(p):e(f.ten))
     +'<small>'+e((p?[l?l.ten:'',B.tachTu(p.doi),n[2]+'/'+n[1]+'/'+n[0]]:[]).concat(B.NGAN[f.o]||[]).filter(Boolean).join(' · '))+'</small>'}
-function veTra(moi){const r=C.tra,el=$('c-tra');if(!r){el.hidden=true;return}
-  HM.dat(el,'<span class="bd-pb-dau"><i class="dna-cham ok" aria-hidden="true"></i><h2 class="dna-nhan">'+(r.kieu==='tim'?'Kết quả tìm':'Trợ lý trả lời')+'</h2>'
-    +'<button type="button" class="dna-nut" data-lam="dong-tra">Đóng</button></span><p class="m-chinh-cau">'+HM.esc(r.q)+'</p>'
-    +(r.tl?'<p>'+HM.esc(r.tl)+'</p>':'')
-    +DS('Trên Drive của bạn',r.tai.map(f=>'<li><span>'+TEN(f,r.dm)+'</span><button type="button" class="dna-nut" data-lam="mo-tep" data-tep="'+HM.esc(f.ma)+'">Mở</button></li>')));
+/* B53: mỗi dòng kết quả là một bản xem trước: tên, loại · khách · ngày · thư mục, đường dẫn ngắn và lần sửa gần nhất; hai nút Mở và Hỏi trợ lý về file này.
+   Câu trả lời hiện dần từng chữ bằng CSS (chữ thật có đủ trong trang ngay từ đầu), kèm dòng Nguồn và nút "Chưa đúng" (vòng học B46). */
+function veTra(moi){const r=C.tra,el=$('c-tra'),e=HM.esc,now=(C.api.ban().now)||Date.now()/1000;if(!r){el.hidden=true;return}
+  const tieu=r.kieu==='tim'?'Kết quả tìm':r.kieu==='gan'?'Gần đây đã mở':'Trợ lý trả lời';
+  HM.dat(el,'<span class="bd-pb-dau"><i class="dna-cham ok" aria-hidden="true"></i><h2 class="dna-nhan">'+tieu+'</h2>'
+    +'<button type="button" class="dna-nut" data-lam="dong-tra">Đóng</button></span><p class="m-chinh-cau">'+e(r.q)+'</p>'
+    +(r.tl?'<p class="m-chinh-tl">'+r.tl.split(' ').map((w,i)=>'<span style="animation-delay:'+Math.min(i*30,1500)+'ms">'+e(w)+'</span>').join(' ')+'</p>':'')
+    +(r.goi?'<ul class="m-tg-ds m-chinh-thu">'+r.goi.map(x=>'<li>'+e(x)+'</li>').join('')+'</ul><div class="bv-hang"><button type="button" class="dna-nut" data-lam="hoi-o">Hỏi trợ lý</button></div>':'')
+    +DS('Trên Drive của bạn',r.tai.map(f=>'<li><span>'+TEN(f,r.dm)+'<small>'+e('Drive của bạn › '+(HM.bv.NGAN[f.o]||'Ngoài ba thư mục')+(f.tu?' · sửa '+HM.truoc(f.tu,now):''))+'</small></span>'
+      +'<div class="bv-hang"><button type="button" class="dna-nut" data-lam="mo-tep" data-tep="'+e(f.ma)+'">Mở</button><button type="button" class="dna-nut" data-lam="hoi-tep" data-tep="'+e(f.ma)+'">Hỏi trợ lý về file này</button></div></li>'))
+    +(r.nguon?'<p class="bv-phu m-chinh-nguon">Nguồn: '+e(r.nguon)+'.</p>':'')
+    +(r.kieu==='hoi'?'<div class="m-chinh-sai"><span class="bv-phu">Trợ lý trả lời chưa đúng?</span><button type="button" class="dna-nut bv-sai" data-lam="chua-dung">Chưa đúng</button></div>':''));
   el.hidden=false;if(moi){el.classList.remove('vao');void el.offsetWidth;el.classList.add('vao')}}
 /* B43: hệ thống không lấy file hộ ai, nên không còn đường xin tài liệu ở công ty về máy. Tìm chỉ dò trong danh sách file của chính bạn mà máy đã biết;
    ba câu gợi ý trả lời ngay từ trạng thái của máy. Câu gõ tự do chưa có ai trả lời: nói thật, không giả vờ đang hỏi. */
-function hoi(q,ma,kieu,bo){const t=C.api.ban(),r=C.tra={q,kieu:kieu||'hoi',tl:'',tai:[],dm:HM.bv.tc(t)};
-  if(ma&&TRA[ma])r.tl=TRA[ma](t);
-  else{r.tai=HM.bv.tim(HM.bv.tep(t),bo||{q},r.dm).slice(0,bo?8:5);HM.cd.ban(C.D,1,-1);
-    if(!r.tai.length)r.tl=(kieu==='tim'?'Không thấy file nào của bạn có tên như vậy.':'Em chưa trả lời được câu này. Thử một câu gợi ý trong ô Hỏi trợ lý.')+' Tài liệu của người khác thì hỏi người điều hành.'}
+function hoi(q,ma,kieu,bo,tep){const t=C.api.ban(),B=HM.bv,r=C.tra={q,kieu:kieu||'hoi',tl:'',tai:[],dm:B.tc(t),nguon:'',goi:null};
+  if(kieu==='gan'){const ds=B.tep(t);r.tai=ganDay().map(m=>ds.find(f=>f.ma===m)).filter(Boolean).map(f=>Object.assign({chuan:B.tach(f.ten)},f))}
+  else if(ma&&TRA[ma]){r.tl=TRA[ma](t,tep);r.nguon=NGUON[ma];const f=tep&&B.tep(t).find(x=>x.ma===tep);if(f)r.tai=[Object.assign({chuan:B.tach(f.ten)},f)]}      /* hỏi về một file: kèm chính dòng file đó để bấm Mở */
+  else{r.tai=B.tim(B.tep(t),bo||{q},r.dm).slice(0,bo?8:5);HM.cd.ban(C.D,1,-1);
+    if(r.tai.length){if(r.kieu==='hoi'){r.tl='Em tìm theo tên file và thấy '+r.tai.length+' file dưới đây.';r.nguon='tên file trên Drive của bạn'}}
+    else{r.tl=(kieu==='tim'?'Không thấy file nào của bạn có tên như vậy.':'Em chưa trả lời được câu này. Thử một câu gợi ý trong ô Hỏi trợ lý.')+' Tài liệu của người khác thì hỏi người điều hành.';
+      /* B53: không ra kết quả thì chỉ cách gõ khác, kèm lối sang ô Hỏi trợ lý */
+      if(kieu==='tim')r.goi=['Gõ ít chữ hơn, ví dụ chỉ tên khách: tuan phat.','Gõ không dấu cũng được: hop dong, bao gia, phieu can.'].concat(r.dm?['Hoặc bấm một loại giấy tờ ở phần chọn nhanh trong thẻ Tìm tài liệu.']:[])}}
   veTra(true)}
 HM.dangKy({ten:'chinh',nhan:'Trang chính',goc:true,
   mount(goc,api,dh){C.goc=goc;C.api=api;C.dh=dh;C.truoc=null;C.can=null;C.tra=null;C.dung=false;goc.innerHTML=KHUNG();veUp();C.canh=HM.bv.canh(goc,C.D,{W,H,CX,CY},()=>C.dung);const bd=goc.firstElementChild;
@@ -186,7 +210,11 @@ HM.dangKy({ten:'chinh',nhan:'Trang chính',goc:true,
       'da-hieu':b=>HM.lam(b,'da-hieu'),
       'mo-drive':moDrive,
       'chon-file':chon,
-      'mo-tep':b=>HM.lam(b,'ho-so',{lenh:'mo-drive',tep:b.dataset.tep},'Đã mở file trong trình duyệt.'),
+      'mo-tep':async b=>{if(await HM.lam(b,'ho-so',{lenh:'mo-drive',tep:b.dataset.tep},'Đã mở file trong trình duyệt.')){daMo(b.dataset.tep);if(C.s)ve(C.s)}},
+      'hoi-tep':b=>{const f=HM.bv.tep(C.api.ban()).find(x=>x.ma===b.dataset.tep);hoi('Hỏi về file '+(f?f.ten:'này'),'tep','hoi',null,b.dataset.tep)},
+      'gan-day':()=>hoi('Các file bạn mở gần đây trên máy này','','gan'),
+      'hoi-o':()=>HM.$('bv-hoi-o').focus(),
+      'chua-dung':()=>HM.chuaDung('Hỏi trợ lý: '+C.tra.q+(C.tra.tl?' | Trả lời: '+C.tra.tl:'')),
       nut:b=>lamNut(+b.dataset.i),
       'tc-loai':b=>{C.loai=C.loai===b.dataset.ma?'':b.dataset.ma;if(C.s)ve(C.s);tim()},      /* bấm chip là tìm ngay; bấm lần nữa là bỏ chọn */
       'dong-tra':()=>{C.tra=null;veTra()}
@@ -200,10 +228,13 @@ HM.dangKy({ten:'chinh',nhan:'Trang chính',goc:true,
       hoi([bo.q,lo&&lo.ten,bo.doi,bo.tu&&bo.den?(bo.tu===bo.den?'tháng '+th(bo.tu):'từ '+th(bo.tu)+' đến '+th(bo.den)):bo.tu?'từ tháng '+th(bo.tu):bo.den?'đến tháng '+th(bo.den):''].filter(Boolean).join(' · '),'','tim',bo)};
     bd.addEventListener('submit',e=>{e.preventDefault();tim(true)});
     bd.addEventListener('change',e=>{if(e.target.id==='c-up-o'){dua([...e.target.files]);e.target.value=''}else if(e.target.closest('#c-tc'))tim()});
-    /* kéo file vào bất cứ đâu trên bản đồ: vòng, dòng chữ và thẻ Bỏ file vào Drive cùng sáng; thả ra là đưa lên */
-    bd.addEventListener('dragover',e=>{if([].indexOf.call((e.dataTransfer||{}).types||[],'Files')<0)return;e.preventDefault();if(C.D.tieu!==0)soi(0)});
-    bd.addEventListener('dragleave',e=>{if(!bd.contains(e.relatedTarget))soi(-1)});
-    bd.addEventListener('drop',e=>{const ds=[...((e.dataTransfer||{}).files||[])];if(!ds.length)return;e.preventDefault();soi(-1);dua(ds)});
+    /* B53: kéo file vào bất cứ đâu trên trang chính (cả thanh trên): cả trang hiện khung "thả ra", vòng, dòng chữ và thẻ Bỏ file vào Drive cùng sáng; thả ra
+       là đưa lên. Nghe ở document (trước lưới chặn của vỏ ở window); đang có màn phủ hay hộp hỏi thì không nhận */
+    const nhan=()=>C.goc&&HM.$('hm-man').hidden&&!document.querySelector('dialog[open]'),keo=b=>{bd.classList.toggle('keo',b);if(b!==(C.D.tieu===0))soi(b?0:-1)};
+    C.keo={dragover:e=>{if(!nhan()||[].indexOf.call((e.dataTransfer||{}).types||[],'Files')<0)return;e.preventDefault();keo(true)},
+      dragleave:e=>{if(!e.relatedTarget)keo(false)},
+      drop:e=>{const ds=[...((e.dataTransfer||{}).files||[])];keo(false);if(!nhan()||!ds.length)return;e.preventDefault();dua(ds)}};
+    Object.keys(C.keo).forEach(k=>document.addEventListener(k,C.keo[k]));
     const co=e=>e.target.closest&&e.target.closest('#bd-sao .bd-nut,.bd-cot>li[data-i],.m-chinh-nhan[data-lam]');
     bd.addEventListener('mouseover',e=>{const n=co(e);if(n)soi(+n.dataset.i)});
     bd.addEventListener('mouseout',e=>{const n=co(e);if(n&&!n.contains(e.relatedTarget))soi(-1)});
@@ -215,7 +246,7 @@ HM.dangKy({ten:'chinh',nhan:'Trang chính',goc:true,
     this.bo=api.nghe(s=>{try{ve(s)}catch(e){HM.baoLoi(e,'Trang chính')}});
     if(HM.nho.doc('bv-hd')!=='1')HM.huongDan();
   },
-  unmount(){this.bo&&this.bo();removeEventListener('resize',C.khiDoi);document.removeEventListener('visibilitychange',C.khiDoi);
+  unmount(){this.bo&&this.bo();removeEventListener('resize',C.khiDoi);document.removeEventListener('visibilitychange',C.khiDoi);Object.keys(C.keo||{}).forEach(k=>document.removeEventListener(k,C.keo[k]));
     if(C.canh)C.canh.huy();C.canh=null;C.goc=null;C.tra=null;HM.hoiTroLy=null;HM.goiY=null;HM.$('bv-hoi').classList.remove('dang')},
   dung(){C.dung=true},      /* có màn khác phủ lên: vòng tự dừng ở khung kế */
   tiep(){C.dung=false;chay()}

@@ -31,10 +31,14 @@ from xml.sax.saxutils import escape
 
 import ghi_an_toan as gat
 
-PHIEN_BAN = 91
+PHIEN_BAN = 92
 # Mỗi bản có gì mới, viết cho người dùng Bàn Việc đọc: màn hình cập nhật bày những dòng này trước khi họ bấm, và nhắc lại một lần sau khi lên bản mới.
 # Thêm bản mới thì thêm một mục ở đây; dong_goi.py chép các mục gần nhất vào phiếu phien-ban.json đi cùng file cài.
 THAY_DOI = {
+    92: ['Chuẩn bị máy tự kiểm lại sau mỗi vài giây, có hình chỉ chỗ bấm; xong là Bàn Việc tự mở, không phải bấm Kiểm tra lại.',
+         'Kéo file thả vào bất cứ đâu trên trang chính là file vào Drive của bạn. Kết quả tìm có nút Hỏi trợ lý về file này.',
+         'Trợ lý trả lời chưa đúng thì bấm Chưa đúng để báo công ty. Nút Thêm có mục Chữ to hơn.',
+         'Lỡ xoá file: mở Trợ giúp, phần Lỡ xoá file, để lấy lại từ Thùng rác của Drive.'],
     91: ['Bấm Cách đặt tên file để xem bảng tên chuẩn của công ty, có nút Chép mẫu cho từng loại giấy tờ.',
          'Thẻ Tìm tài liệu có thêm nút chọn loại giấy tờ, ô khách hay đối tác và khoảng tháng.',
          'Bỏ file tên chưa đúng chuẩn vào Drive thì Bàn Việc gợi ý tên; chỉ đổi khi bạn bấm Dùng tên này.'],

@@ -1,5 +1,5 @@
 /* ================= man/tro-giup.js: màn "Trợ giúp" trong nút Thêm (B45) =================
-   Bốn khối: ba việc hay làm (xem lại hướng dẫn ba bước), cách đặt tên file (#/man/tro-giup/ten-file cuộn thẳng tới đây; B52: bảng hướng dẫn tên chuẩn), bỏ file ở thư mục
+   Năm khối (B53 thêm "Lỡ xoá file": mở Thùng rác Drive của chính người dùng, #/man/tro-giup/xoa cuộn tới đó): ba việc hay làm (xem lại hướng dẫn ba bước), cách đặt tên file (#/man/tro-giup/ten-file cuộn thẳng tới đây; B52: bảng hướng dẫn tên chuẩn), bỏ file ở thư mục
    nào, góp ý cho người điều hành (gửi qua /api/gop-y; câu trả lời của người điều hành hiện ngay dưới). Khung dựng một lần: chữ đang gõ không mất. */
 const KHOI=(mau,ten,trong,id)=>'<section class="dna-the bd-pb" style="--mau:var(--dna-'+mau+')"'+(id?' id="'+id+'"':'')+'><span class="bd-pb-dau"><i class="dna-cham" aria-hidden="true"></i><h2 class="dna-nhan">'+ten+'</h2></span>'+trong+'</section>';
 /* B52: bảng hướng dẫn tên chuẩn, vẽ từ bảng công ty phát (HM.bv.tc): mã loại | nghĩa | ví dụ tên đầy đủ | Chép mẫu; hai quy tắc khách và ngày;
@@ -22,11 +22,15 @@ HM.dangKy({ten:'tro-giup',nhan:'Trợ giúp',them:true,thu:45,
       +KHOI('p6','Cách đặt tên file','<p>Đặt tên theo mẫu: loại giấy tờ, tên khách, ngày. Đặt đúng tên thì ai tìm cũng ra và trợ lý xếp đúng chỗ.</p><div class="bv-cot" id="tg-tc"></div>','tg-ten-file')
       +KHOI('p8','Bỏ file ở thư mục nào','<ul class="m-tg-ds"><li><b>Đang làm:</b> file bạn còn đang soạn.</li><li><b>Chờ duyệt:</b> soạn xong, cần người xem thì kéo sang đây.</li>'
         +'<li><b>Đã duyệt:</b> người duyệt xem xong sẽ chuyển sang đây.</li></ul>')
+      +KHOI('p5','Lỡ xoá file','<p>File bạn xoá trên Drive nằm trong Thùng rác của Google Drive 30 ngày rồi mới mất hẳn. Lấy lại như sau:</p>'
+        +'<ol class="m-tg-ds"><li>Bấm nút dưới đây để mở Thùng rác.</li><li>Bấm chuột phải vào file, chọn Khôi phục.</li><li>File trở về đúng thư mục cũ.</li></ol>'
+        +'<div class="bv-hang"><button type="button" class="dna-nut" data-lam="thung-rac">Mở Thùng rác của Drive</button></div>'
+        +'<p class="bv-phu">Không thấy file trong Thùng rác thì kể cho người điều hành ở phần Góp ý ngay dưới.</p>','tg-xoa')
       +KHOI('p3','Góp ý cho người điều hành','<form id="tg-f"><label class="bv-nhan"><span>Chuyện gì?</span><select class="bv-o" id="tg-loai"></select></label>'
         +'<label class="bv-nhan"><span>Kể ngắn gọn</span><textarea class="bv-o" id="tg-nd" placeholder="Ví dụ: phiếu cân hôm qua bị xếp nhầm chỗ."></textarea></label>'
         +'<div class="bv-hang"><button type="submit" class="dna-nut hm-nut-chinh">Gửi góp ý</button></div></form><ul class="bv-ds" id="tg-ds"></ul>')+'</div>';
     const $=id=>goc.querySelector('#'+id),e=HM.esc;
-    HM.bam(goc,{'huong-dan':()=>HM.huongDan(),
+    HM.bam(goc,{'huong-dan':()=>HM.huongDan(),'thung-rac':b=>HM.lam(b,'mo-thung-rac',{},'Đã mở Thùng rác của Drive trong trình duyệt.'),
       chep:b=>(navigator.clipboard?navigator.clipboard.writeText(b.dataset.chu):Promise.reject()).then(()=>HM.bao('Đã chép mẫu '+b.dataset.chu+'. Dán vào tên file rồi sửa tên khách và ngày.'),()=>HM.bao('Chưa chép được. Bôi đen tên mẫu rồi bấm chuột phải, chọn Sao chép.',true))});
     $('tg-f').addEventListener('submit',async ev=>{ev.preventDefault();const nd=$('tg-nd'),chu=nd.value.trim();if(chu.length<3)return nd.focus();
       if(await HM.lam($('tg-f').querySelector('[type=submit]'),'gop-y',{loai:$('tg-loai').value,noi_dung:chu},'Đã gửi góp ý. Người điều hành trả lời thì hiện ở ngay đây.'))nd.value=''});
@@ -36,7 +40,7 @@ HM.dangKy({ten:'tro-giup',nhan:'Trợ giúp',them:true,thu:45,
       if(G.dai>0)$('tg-nd').maxLength=G.dai;
       HM.dat($('tg-ds'),(G.ds||[]).filter(x=>x&&x.nd).map(x=>'<li><span>'+e(x.nd)+'<small>'+e([x.loai,x.luc?'gửi '+HM.truoc(x.luc,now):'',x.tra?'':x.xem?'người điều hành đã xem':'chưa ai xem'].filter(Boolean).join(' · '))+'</small>'
         +(x.tra?'<small class="bv-tot">Trả lời: '+e(HM.loiDoc(x.tra))+'</small>':'')+'</span></li>').join(''))});
-    if(tham==='ten-file')$('tg-ten-file').scrollIntoView({block:'start'});
+    const den={'ten-file':'tg-ten-file',xoa:'tg-xoa'}[tham];if(den)$(den).scrollIntoView({block:'start'});
   },
   unmount(){this.bo&&this.bo()}
 });

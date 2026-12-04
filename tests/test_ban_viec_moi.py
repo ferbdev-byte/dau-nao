@@ -97,6 +97,18 @@ class BanViecMoiMa(unittest.TestCase):
         self.assertIn("data-lam=\"hieu-ung\"", doc('vo.js'))
         self.assertIn('.bv.tinh *', doc('vo.css'))
 
+    def test_may_cham_tu_bot_hat(self):
+        """B53: khung hình thấp kéo dài thì cảnh tự hạ mức hạt (D.muc 3 xuống 1) và giữ vậy; máy nhanh thì không đổi; vài lần khựng dài (đổi cửa sổ)
+        hay một đoạn chậm ngắn thì không tính."""
+        m = doc('man', '_chung.js')
+        js = ('let cb=null;const requestAnimationFrame=f=>{cb=f;return 1},cancelAnimationFrame=()=>{},document={hidden:false};'
+              'const HM={bv:{},cd:{bat:()=>true,tho(){},veHat(){}}};Object.assign(HM.bv,{'
+              + m[m.index('  canh(goc,D,k,nghi)'):m.index('  /* dòng chữ dưới mỗi nút là HTML')].rstrip().rstrip(',') + '});' + r'''
+const chay=(buoc,n)=>{const goc={isConnected:true,offsetParent:{},dataset:{},firstElementChild:{classList:{toggle(){}}},querySelector:()=>null},D={muc:3};
+  HM.bv.canh(goc,D,{W:1,H:1,CX:0,CY:0}).chay();let t=1000;for(let i=0;i<n;i++){const f=cb;cb=null;t+=typeof buoc==='function'?buoc(i):buoc;f(t)}return[D.muc,goc.dataset.hat||'']};
+console.log(JSON.stringify([chay(16,200),chay(70,40),chay(i=>i%10?16:900,200),chay(70,10),chay(i=>i%2?16:70,200)]))''')
+        self.assertEqual(node(self, js), [[3, ''], [1, 'giam'], [3, ''], [3, ''], [3, '']])
+
     def test_khong_viet_cung_ten(self):
         for t in cac_tep('.js') + cac_tep('.css') + ['vo.html']:
             m = doc(*t.split('/'))
@@ -295,8 +307,13 @@ class BanViecMoiTrinhDuyet(unittest.TestCase):
         self.assertIn('BG.txt: Chưa đưa được file vào Drive. Bấm "Mở Drive của tôi"', T(up))
         self.assertFalse(T("!!document.querySelector('#bd-sao .bd-nut.xong,#bd-sao .bd-nut.dong[data-i=\"0\"]')"))
         self.assertEqual(T("window.__up.length"), 6)
-        # thả file lệch ra ngoài bản đồ: vỏ chặn, trình duyệt không mở file thay cho trang
-        self.assertTrue(T("var d=new DataTransfer();d.items.add(new File(['x'],'f.txt'));var e=new DragEvent('drop',{bubbles:true,cancelable:true,dataTransfer:d});document.getElementById('bv-hoi').dispatchEvent(e);e.defaultPrevented"))
+        # B53: kéo file tới bất cứ đâu trên trang chính (cả thanh trên) thì cả trang hiện khung "thả ra"; thả là đưa lên như thả vào bản đồ, trình duyệt không mở file thay cho trang
+        keo = "var d=new DataTransfer();d.items.add(new File(['x'],'f.txt'));var e=new DragEvent('%s',{bubbles:true,cancelable:true,dataTransfer:d});document.getElementById('bv-hoi').dispatchEvent(e);e.defaultPrevented"
+        self.assertTrue(T(keo % 'dragover'))
+        self.assertTrue(T("document.getElementById('bd').classList.contains('keo')&&getComputedStyle(document.getElementById('bd'),'::after').content.indexOf('Thả ra để bỏ file vào Drive của bạn')>=0"))
+        self.assertTrue(T(keo % 'drop'))
+        self.assertFalse(T("document.getElementById('bd').classList.contains('keo')"))
+        self.cho("window.__up.length===7&&" + up + ".indexOf('f.txt: Chưa đưa được file vào Drive.')===0")      # đi cùng một đường với Chọn file (máy giả vẫn trả 404)
         self.assertFalse(T("var e=new DragEvent('drop',{bubbles:true,cancelable:true,dataTransfer:new DataTransfer()});document.getElementById('bv-hoi').dispatchEvent(e);e.defaultPrevented"))   # kéo chữ thì để yên
         # B49-2: không giả lập nữa. Kéo thả đi qua Bàn Việc thật (tram/giao_dien.py /api/up-drive) vào thư mục bàn trên "Drive" giả của bàn mẫu,
         # tên có ký tự Windows cấm thì máy làm sạch, cùng tên lần hai thì thêm (2), tới "Đã lên Drive"
@@ -342,12 +359,26 @@ class BanViecMoiTrinhDuyet(unittest.TestCase):
         self.assertEqual(T("document.querySelectorAll('#c-tra .bv-ds b b,#c-tc-ds b').length"), 0)       # tên file là dữ liệu, không thành thẻ HTML
         self.assertEqual(len({T("getComputedStyle(document.querySelector('#c-tra .bv-tc .%s')).color" % k) for k in 'ldn'}), 3)     # ba phần ba màu
         self.do('#bv', 'tìm theo tên chuẩn')
+        # B53: mỗi dòng kết quả là một bản xem trước: thêm đường dẫn ngắn, hai nút "Mở" và "Hỏi trợ lý về file này"
+        self.assertEqual(json.loads(T("JSON.stringify([].map.call(document.querySelectorAll('#c-tra .bv-ds li:first-child button'),function(b){return b.textContent}))")), ['Mở', 'Hỏi trợ lý về file này'])
+        self.assertEqual(T("document.querySelectorAll('#c-tra .bv-ds li:first-child small')[1].textContent"), 'Drive của bạn › Chờ duyệt')
+        T("document.querySelector('#c-tra .bv-ds li:first-child [data-lam=hoi-tep]').click()")       # hỏi về một file: kể đúng điều máy biết, nói thật là không đọc nội dung
+        self.cho("document.querySelector('#c-tra .m-chinh-tl')")
+        self.assertEqual(T("document.querySelector('#c-tra .m-chinh-tl').textContent"), 'Theo tên thì đây là hợp đồng của <b>Hoa Phat, ngày 01/12/2026. File đang nằm ở thư mục Chờ duyệt trên Drive của bạn. '
+                         'Em chỉ biết tên và chỗ để file, không đọc nội dung bên trong. Bấm Mở để xem.')
+        self.assertEqual(T("document.querySelector('#c-tra .m-chinh-nguon').textContent"), 'Nguồn: tên và chỗ để file trên Drive của bạn.')
+        self.assertEqual(T("document.querySelectorAll('#c-tra .bv-ds li [data-lam=mo-tep]').length"), 1)
+        self.assertEqual(T("document.querySelectorAll('#c-tra b b').length"), 0)
+        self.do('#bv', 'hỏi trợ lý về một file')
         T("var o=document.getElementById('c-tc-doi');o.value='tuấn phát';o.dispatchEvent(new Event('change',{bubbles:true}));"
           "o=document.getElementById('c-tc-tu');o.value='2026-11';o.dispatchEvent(new Event('change',{bubbles:true}))")
         self.assertEqual(T("document.querySelector('#c-tra .m-chinh-cau').textContent"), 'Hợp đồng · tuấn phát · từ tháng 11/2026')      # ba ô ghép thành một câu tìm
         self.assertEqual([x[0] for x in json.loads(T(ds))], ['HD_ThepTuanPhat_2026-11-05.docx'])
         T("var o=document.getElementById('c-tim-o');o.value='hoa phat';o.form.requestSubmit()")       # ô gõ tự do vẫn dùng được, ghép với ba ô
         self.assertIn('Không thấy file nào', T("document.getElementById('c-tra').innerText"))
+        self.assertEqual((T("document.querySelectorAll('#c-tra .m-chinh-thu li').length"), T("document.querySelector('#c-tra [data-lam=hoi-o]').textContent")), (3, 'Hỏi trợ lý'))   # B53: không ra thì chỉ cách gõ khác và lối sang ô hỏi
+        T("document.querySelector('#c-tra [data-lam=hoi-o]').click()")
+        self.assertEqual(T("document.activeElement.id"), 'bv-hoi-o')
         T("document.getElementById('c-tc-doi').value='';document.getElementById('c-tc-tu').value='';document.querySelector('#c-tc-loai [data-ma=HD]').click()")
         self.cho("document.getElementById('c-tra').hidden")                                # bỏ hết lựa chọn: thẻ kết quả đóng
         # bỏ file tên chưa chuẩn vào Drive: trang gợi ý tên chuẩn và hỏi; bấm "Dùng tên này" mới đổi, "Giữ tên cũ" thì giữ; tên đã chuẩn hay không đoán được thì không hỏi
@@ -372,18 +403,60 @@ class BanViecMoiTrinhDuyet(unittest.TestCase):
 
         # --- việc 4: hỏi trợ lý. Bấm ô hỏi, bấm một câu gợi ý (hai lần bấm) ---
         T("var o=document.getElementById('bv-hoi-o');o.focus();o.click()")
-        self.assertEqual(T("document.querySelectorAll('#bv-goi button[data-lam=goi]').length"), 3)
+        self.assertEqual(T("document.querySelectorAll('#bv-goi button[data-lam=goi]').length"), 4)
+        self.assertEqual(T("document.querySelectorAll('#bv-goi button[data-lam=goi]')[3].textContent"), 'Tôi lỡ xoá file, lấy lại thế nào?')    # B53: việc 8, tìm lại file đã xoá
         self.assertTrue(T("!!document.querySelector('#bv-goi a[href=\"#/man/ky-nang\"]')"))
         self.do('#bv-goi', 'câu gợi ý')
         T("document.querySelector('#bv-goi button[data-lam=goi]').click()")
         self.cho("!document.getElementById('c-tra').hidden")
+        # B53: câu trả lời có đủ chữ trong trang ngay (hiện dần chỉ là hiệu ứng CSS), có dòng Nguồn, có nút "Chưa đúng" đưa câu sửa về công ty (vòng học B46)
+        self.assertTrue(T("var p=document.querySelector('#c-tra .m-chinh-tl');p.textContent.length>20&&p.textContent.indexOf('  ')<0&&p.querySelectorAll('span').length>3"))
+        self.assertEqual(T("document.querySelector('#c-tra .m-chinh-nguon').textContent"), 'Nguồn: việc của bạn trên máy này.')
+        T("window.__goi=[];var l0=HM.api.lam;HM.api.lam=function(c,t){if(c==='phan-hoi'||c==='mo-thung-rac'||c==='ho-so'){window.__goi.push([c,t]);return Promise.resolve({ok:true})}return l0(c,t)}")
+        T("document.querySelector('#c-tra [data-lam=chua-dung]').click()")
+        cd = "document.querySelector('dialog.bv-cd[open]')"
+        self.cho(cd)
+        self.do('dialog.bv-cd', 'hộp Chưa đúng')
+        T(cd + ".querySelector('textarea').value='sai';" + cd + ".querySelector('form').requestSubmit()")
+        self.assertIn('Viết rõ hơn', T(cd + ".querySelector('[role=alert]').textContent"))
+        self.assertEqual(T("window.__goi.length"), 0)                                   # câu sửa quá ngắn: chưa gửi, hộp còn đó
+        T(cd + ".querySelector('textarea').value='Việc gấp nhất là phiếu cân.';" + cd + ".querySelector('form').requestSubmit()")
+        self.cho("!%s&&window.__goi.length===1" % cd)
+        kq = json.loads(T("JSON.stringify(window.__goi[0])"))
+        self.assertEqual((kq[0], kq[1]['cau_sua'], kq[1]['viec'].startswith('Hỏi trợ lý: Hôm nay tôi nên làm gì trước? | Trả lời: '), len(kq[1]['viec']) <= 200), ('phan-hoi', 'Việc gấp nhất là phiếu cân.', True, True), kq)
+        self.assertIn('Đã gửi cho công ty', T("document.getElementById('bv-bao').textContent"))
         T("document.querySelector('[data-lam=dong-tra]').click()")
+        # B53: file đã mở thì có lối "Gần đây đã mở" ngay trong thẻ Tìm tài liệu (nhớ theo máy, chỉ file còn thật)
+        self.assertTrue(T("document.getElementById('c-gan').hidden"))
+        self.dat({'ho_so': TEP_CHUAN})
+        T("var o=document.getElementById('c-tim-o');o.value='tuan phat';o.form.requestSubmit()")
+        self.cho("document.querySelector('#c-tra [data-lam=mo-tep]')")
+        T("document.querySelector('#c-tra [data-lam=mo-tep]').click()")
+        self.cho("!document.getElementById('c-gan').hidden&&document.getElementById('c-gan').textContent==='Gần đây đã mở (1)'")
+        T("document.getElementById('c-gan').click()")
+        self.cho("document.querySelector('#c-tra h2').textContent==='Gần đây đã mở'&&document.querySelectorAll('#c-tra .bv-ds li').length===1")
+        self.do('#bv', 'gần đây đã mở')
+        T("document.querySelector('[data-lam=dong-tra]').click()")
+        self.dat({})
+        self.assertTrue(T("document.getElementById('c-gan').hidden"))                    # file không còn trong danh sách thật thì không kể
+        # B53: công ty vừa giao việc mới: một dòng báo nhẹ ở đáy trang, không hộp chặn
+        self.dat({'viec': {'cho': {'so': 60, 'ds': []}, 'lam': {'so': 0, 'ds': []}, 'xong': {'so': 0, 'ds': []}}})
+        self.cho("document.getElementById('bv-bao').classList.contains('mo')&&document.getElementById('bv-bao').textContent.indexOf('Công ty vừa giao việc mới')===0")
+        self.assertFalse(T("!!document.querySelector('dialog[open]')"))
+        self.dat({})
+        self.assertEqual(T("document.getElementById('bv-noi').getAttribute('href')"), '#/man/may-nay')     # B53: bấm chip kết nối là tới màn Máy này
 
         # --- việc 3: xem việc được giao. Bấm nút tròn, nhãn hay thẻ đều mở cùng một màn (một lần bấm) ---
         for sel in ("#bd-sao .bd-nut[data-i='2']", ".m-chinh-nhan[data-i='2']", ".m-chinh .bd-cot li[data-i='2'] .bd-pb"):
             T("document.querySelector(%s).dispatchEvent(new MouseEvent('click',{bubbles:true}))" % json.dumps(sel))
             self.cho("!document.getElementById('hm-man').hidden&&document.getElementById('hm-man-t').textContent==='Việc của tôi'")
             self.cho("document.querySelector('#hm-chinh>div').dataset.chuyenDong==='dung'")                # màn phủ mở: vòng vẽ nghỉ
+            if sel.startswith('#bd-sao'):                                           # B53: việc đã xong có nút "Chưa đúng" mở cùng hộp báo công ty
+                self.cho("document.querySelector('#hm-man [data-lam=chua-dung]')")
+                T("document.querySelector('#hm-man [data-lam=chua-dung]').click()")
+                self.cho(cd)
+                T(cd + ".querySelector('[value=thoi]').click()")
+                self.cho("!" + cd)
             td.phim('Escape')
             self.cho("document.getElementById('hm-man').hidden")
 
@@ -391,7 +464,7 @@ class BanViecMoiTrinhDuyet(unittest.TestCase):
         T("document.getElementById('bv-them').click()")
         muc = json.loads(T("JSON.stringify([].map.call(document.querySelectorAll('#bv-them-bang a,#bv-them-bang button'),function(e){return e.textContent}))"))
         self.assertEqual([m for m in muc if m in THEM], THEM, muc)
-        self.assertEqual(muc[-3:], ['Tắt hiệu ứng chuyển động', 'Đăng xuất', 'Thoát Bàn Việc'], muc)
+        self.assertEqual(muc[-4:], ['Chữ to hơn', 'Tắt hiệu ứng chuyển động', 'Đăng xuất', 'Thoát Bàn Việc'], muc)
         for x in ('Sổ sách', 'An Giang', 'Hồ sơ', 'Gửi lên', 'File đã xoá', 'chia sẻ'):                       # bàn không có quyền thì không thấy mục theo quyền; mục đã bỏ thì không còn
             self.assertFalse([m for m in muc if x in m], muc)
         self.do('#bv-them-bang', 'bảng Thêm')
@@ -406,6 +479,9 @@ class BanViecMoiTrinhDuyet(unittest.TestCase):
             if ten == 'tro-giup':
                 self.assertIn('CÁCH ĐẶT TÊN FILE', chu)                             # nhãn đầu thẻ in hoa bằng CSS
                 self.assertGreaterEqual(T("document.querySelectorAll('#tg-loai option').length"), 2)
+                self.assertIn('LỠ XOÁ FILE', chu)                                   # B53: việc 8, lấy lại file lỡ xoá từ Thùng rác Drive của chính người dùng
+                T("document.querySelector('#tg-xoa [data-lam=thung-rac]').click()")
+                self.cho("window.__goi.some(function(x){return x[0]==='mo-thung-rac'})&&document.getElementById('bv-bao').textContent.indexOf('Đã mở Thùng rác')===0")
         T("location.hash='#/man/tro-giup/ten-file'")
         self.cho("document.getElementById('tg-ten-file')&&document.getElementById('tg-ten-file').getBoundingClientRect().top<200")   # "Cách đặt tên file" ở trang chính dẫn thẳng tới đây
         # B52: bảng hướng dẫn tên chuẩn. Bảng của công ty chưa về thì nói thật; về rồi thì mã | nghĩa | ví dụ | Chép mẫu, ba ví dụ sai kèm cách viết đúng
@@ -444,6 +520,15 @@ class BanViecMoiTrinhDuyet(unittest.TestCase):
         T("document.getElementById('bv-them').click();document.querySelector('#bv-them-bang [data-lam=hieu-ung]').click()")
         self.cho("!document.getElementById('bv').classList.contains('tinh')&&document.querySelector('#hm-chinh>div').dataset.chuyenDong==='chay'")
 
+        # --- B53: chữ to hơn trong nút Thêm: phóng cả trang, nhớ theo máy; bấm lần nữa thì về cỡ thường ---
+        T("document.getElementById('bv-them').click();document.querySelector('#bv-them-bang [data-lam=chu-to]').click()")
+        self.assertTrue(T("document.getElementById('bv').classList.contains('chu-to')&&localStorage.getItem('bv-chu-to')==='1'&&+getComputedStyle(document.getElementById('bv')).zoom===1.15"))
+        self.do('#bv', 'chữ to hơn')
+        T("document.getElementById('bv-them').click()")
+        self.assertEqual(T("document.querySelector('#bv-them-bang [data-lam=chu-to]').textContent"), 'Chữ cỡ thường')
+        T("document.querySelector('#bv-them-bang [data-lam=chu-to]').click()")
+        self.assertFalse(T("document.getElementById('bv').classList.contains('chu-to')"))
+
         # --- mất kết nối: chip xám, không băng đỏ; quá 30 phút mới có một dòng nhờ báo người điều hành ---
         self.dat({'noi': {'tt': 'mat'}, 'tuoi': 600})
         self.assertEqual(T("document.getElementById('bv-noi-chu').textContent"), 'Đang kết nối lại…')
@@ -453,10 +538,17 @@ class BanViecMoiTrinhDuyet(unittest.TestCase):
         self.assertIn('Báo người điều hành giúp em', T("document.getElementById('bv-lau').textContent"))
 
         # --- màn Chuẩn bị máy: Drive sai tài khoản hay trợ lý chưa đăng nhập thì chặn trang chính, vẽ đúng câu Bàn Việc trên máy gửi, không có nút bỏ qua ---
-        self.dat({'lo_drive': DRIVE_SAI, 'claude': TL_CHUA})
+        self.dat({'lo_drive': DRIVE_SAI, 'claude': dict(TL_CHUA, nhac='Claude chưa đăng nhập: trợ lý tạm nghỉ. Bấm Đăng nhập Claude để bật lại.')})
         self.cho("document.querySelector('#hm-chinh .m-cai')")
         chu = self.do('#hm-chinh', 'Chuẩn bị máy')
         self.assertIn(CAU_BLS, chu)
+        # B53: trang tự kiểm lại (không bắt bấm Kiểm tra lại); mỗi bước đang chờ có hình chỉ đúng chỗ bấm; câu của máy gọi trợ lý khớp chữ trên nút
+        self.assertIn('Bàn Việc tự kiểm lại sau mỗi vài giây', chu)
+        self.assertIn('Trợ lý chưa đăng nhập: trợ lý tạm nghỉ. Bấm Đăng nhập trợ lý để bật lại.', chu)
+        hinh = json.loads(T("JSON.stringify([].map.call(document.querySelectorAll('#hm-chinh .m-cai-hinh'),function(f){return[f.querySelectorAll('svg .dich').length,f.querySelector('figcaption').textContent]}))"))
+        self.assertEqual([h[0] for h in hinh], [1, 1], hinh)
+        self.assertIn('bấm ảnh đại diện ở góc phải trên của Google Drive', hinh[0][1])
+        self.assertIn('bấm nút Authorize', hinh[1][1])
         nut = json.loads(T("JSON.stringify([].map.call(document.querySelectorAll('#hm-chinh button'),function(b){return b.textContent}))"))
         self.assertEqual(nut, ['Kiểm tra lại', 'Mở Google Drive để đăng nhập', 'Đăng nhập trợ lý'], nut)
         self.assertEqual(json.loads(T("JSON.stringify([].map.call(document.querySelectorAll('#bd-sao .bd-nut'),function(n){return n.classList.contains('xong')}))")), [False, False])
@@ -465,7 +557,11 @@ class BanViecMoiTrinhDuyet(unittest.TestCase):
         self.assertTrue(T("new Promise(function(r){setTimeout(function(){r(document.getElementById('hm-man').hidden)},150)})"))
         self.dat({'lo_drive': dict(DRIVE_SAI, tt='san-sang'), 'claude': TL_CHUA})   # mới xong một bước: vẫn chặn
         self.assertEqual(json.loads(T("JSON.stringify([].map.call(document.querySelectorAll('#hm-chinh .m-cai #bd-sao .bd-nut'),function(n){return n.classList.contains('xong')}))")), [True, False])   # vòng Drive đã sáng xanh
+        self.assertEqual(T("document.querySelectorAll('#hm-chinh .m-cai-hinh').length"), 1)       # bước đã xong thì hình của nó cũng thôi
         self.dat({'lo_drive': dict(DRIVE_SAI, tt='san-sang'), 'claude': dict(TL_CHUA, buoc='san-sang')})
+        self.cho("document.querySelector('#hm-chinh .m-cai .m-cai-chao')")              # B53: xong cả hai: lời chào ngắn, rồi trang chính tự mở
+        self.assertIn('Máy đã sẵn sàng', T("document.querySelector('.m-cai-chao').textContent"))
+        self.assertEqual(json.loads(T("JSON.stringify([].map.call(document.querySelectorAll('#hm-chinh .m-cai #bd-sao .bd-nut'),function(n){return n.classList.contains('xong')}))")), [True, True])
         self.cho("document.querySelector('#hm-chinh .m-chinh:not(.m-cai)')&&!document.getElementById('bv-hoi').hidden")
 
         self.assertEqual(td.loi, [])

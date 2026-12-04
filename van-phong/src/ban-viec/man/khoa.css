@@ -1,6 +1,6 @@
 /* ================= man/khoa.css: các màn chặn của Bàn Việc (đăng nhập, cập nhật, chuẩn bị máy) =================
    Một thẻ giữa trang trên nền lưới của bản đồ, viền trái sáng. Mọi luật dưới .m-khoa. */
-.m-khoa{box-sizing:border-box;min-height:calc(100vh - 64px);display:grid;place-items:center;padding:24px 16px;
+.m-khoa{box-sizing:border-box;min-height:calc(var(--bv-vh) - 64px);display:grid;place-items:center;padding:24px 16px;
   background-image:linear-gradient(var(--dna-vien) 1px,transparent 1px),linear-gradient(90deg,var(--dna-vien) 1px,transparent 1px);background-size:44px 44px;background-position:-1px -1px}
 .m-khoa>.dna-the{--mau:var(--dna-p2);box-sizing:border-box;width:min(520px,100%);display:flex;flex-direction:column;gap:14px;padding:28px;border-left:3px solid var(--mau);
   box-shadow:0 0 70px -34px var(--mau);animation:bv-mo .4s var(--dna-em) both}
@@ -8,7 +8,7 @@
 .m-chinh.m-cai .bd-cot>li[data-i] .bd-pb,.m-chinh.m-cai .bd-cot>li[data-i] .bd-pb:hover,.m-chinh.m-cai .bd-cot>li[data-i] .bd-pb:active{cursor:default;transform:none;background:var(--dna-the)}
 .m-cai .m-chinh-dau{display:grid;justify-items:center;gap:8px}
 .m-cai .m-chinh-dau h1{outline:none}
-.m-cai .bd-sao-o{height:max(400px,calc(100vh - 64px - 190px))}
+.m-cai .bd-sao-o{height:max(400px,calc(var(--bv-vh) - 64px - 190px))}
 .m-cai .m-chinh-nhan{cursor:default}
 .m-cai .bd-nut{transition:filter .6s}
 .m-chinh .bd-nut.xong .bd-vong{fill:color-mix(in srgb,var(--dna-ok) 16%,var(--dna-nen));filter:drop-shadow(0 0 12px var(--dna-ok))}
@@ -24,3 +24,21 @@
 .m-cai-ds li{display:flex;gap:12px;align-items:baseline}
 .m-cai-ds .dna-cham{width:10px;height:10px;flex:none}
 .m-cai-ds small{display:block;font-size:16px;color:var(--dna-chu2)}
+/* B53: hình chỉ chỗ bấm của một bước: cửa sổ vẽ gọn bằng nét mảnh, chỗ phải bấm có vòng vàng nháy; câu dưới hình 16 px */
+.m-cai-hinh{margin:0;display:grid;gap:6px}
+.m-cai-hinh svg{width:100%;max-width:300px;height:auto;border-radius:8px;background:var(--dna-nen2)}
+.m-cai-hinh .k{fill:none;stroke:var(--dna-vien2);stroke-width:1.5}
+.m-cai-hinh .c{fill:var(--dna-vien2)}
+.m-cai-hinh .m{fill:var(--dna-the2);stroke:var(--dna-vien2)}
+.m-cai-hinh .n{fill:color-mix(in srgb,var(--dna-p2) 22%,var(--dna-nen2));stroke:var(--dna-p2);stroke-width:1.5}
+.m-cai-hinh text{font:500 13px var(--dna-font);fill:var(--dna-chu2)}
+.m-cai-hinh text.tn{font-weight:700;fill:var(--dna-chu)}
+.m-cai-hinh .dich{fill:none;stroke:var(--dna-cho);stroke-width:2.5;transform-box:fill-box;transform-origin:center;animation:m-cai-dich 1.4s ease-in-out infinite}
+@keyframes m-cai-dich{50%{transform:scale(1.35);opacity:.35}}
+.m-cai-hinh figcaption{color:var(--dna-chu)}
+/* B53: lời chào khi cả hai bước vừa xong: thẻ giữa bản đồ, hiện gần ba giây rồi trang chính mở */
+.m-cai-chao{position:absolute;left:50%;top:50%;z-index:5;transform:translate(-50%,-50%);display:grid;justify-items:center;gap:6px;padding:26px 40px;text-align:center;border-radius:var(--dna-r);
+  background:color-mix(in srgb,var(--dna-the2) 94%,transparent);border:1px solid var(--dna-ok);box-shadow:0 0 70px -14px var(--dna-ok),0 24px 70px rgba(0,0,0,.6);animation:m-cai-chao .5s var(--dna-em) both}
+.m-cai-chao b{font-size:40px;line-height:1;color:var(--dna-ok)}
+.m-cai-chao h2{font-size:24px;font-weight:650}
+@keyframes m-cai-chao{from{opacity:0;transform:translate(-50%,-50%) scale(.9)}}

@@ -3,10 +3,10 @@
    Lệnh chỉ gửi tới các cổng kể trong CONG (trang không gọi được địa chỉ tự do); trả {ok, ...} hay {loi}, không ném lỗi. Màn không tự gọi fetch.
    Ngoài CONG chỉ có một cổng viết sẵn: up-drive (HM.api.up), nhận file người dùng tự chọn. */
 HM.api=(()=>{
-  let S=null,lan=0,mat=false,hen=0,truoc=null;const nghe=new Set();
+  let S=null,lan=0,mat=false,hen=0,truoc=null,nhip=5000;const nghe=new Set();
   /* cổng ghi (POST) và cổng đọc (GET) mà trang được gọi; cổng khác bị từ chối ngay ở trang */
   const CONG=['dang-nhap','doi-mat-khau','dang-xuat','dung','cap-nhat','da-hieu','lo-drive','mo-drive','claude','ho-so','gop-y','mo','duyet',
-    'ke-toan/giai-trinh','ke-toan/so','an-giang/sua','ky-nang','ky-nang-them'];
+    'ke-toan/giai-trinh','ke-toan/so','an-giang/sua','ky-nang','ky-nang-them','phan-hoi','mo-thung-rac'];
   const DOC=['ke-toan','ke-toan/huong-dan','an-giang'];
   const TINH={'an-giang':'/an-giang.json'};      /* danh sách xã là tệp đặt sẵn cạnh trang, không phải cổng /api */
   const bao=()=>nghe.forEach(f=>{try{f(S)}catch(e){HM.baoLoi(e,'màn đang mở')}});
@@ -16,7 +16,7 @@ HM.api=(()=>{
       if(truoc&&(truoc.khoa!==k.khoa||truoc.ban!==k.ban)){location.reload();return}      /* vừa khoá, vừa mở khoá hay vừa lên bản mới: tải lại cùng trang */
       truoc=k;S=s;lan=0;mat=false;bao()}
     catch(e){if(++lan>=2&&!mat){mat=true;bao()}}
-    clearTimeout(hen);hen=setTimeout(hoi,5000);
+    clearTimeout(hen);hen=setTimeout(hoi,nhip);
   }
   const A={
     chay:hoi,
@@ -25,16 +25,19 @@ HM.api=(()=>{
     mat:()=>mat,                          /* Bàn Việc trên máy này không trả lời hai lượt liền */
     nghe(f){nghe.add(f);if(S)try{f(S)}catch(e){HM.baoLoi(e,'màn đang mở')}return()=>nghe.delete(f)},
     hoiNgay(){clearTimeout(hen);return hoi()},
+    nhip(ms){nhip=ms},                    /* B53: màn Chuẩn bị máy hỏi dày hơn để bước vừa làm xong sáng ngay; màn khác 5 giây */
     /* Bàn Việc trên máy còn sống không (/api/ping, mở cả lúc đang thay bản mới); JSON hay null */
     async song(){try{return await(await fetch('/api/ping',{cache:'no-store'})).json()}catch(e){return null}},
     /* gửi một lệnh: cong là tên cổng trong CONG, than là thân JSON. Xong thì hỏi lại trạng thái để màn vẽ theo trạng thái mới. */
-    async lam(cong,than){
+    async lam(cong,than,lai){
       if(CONG.indexOf(cong)<0)return{loi:'Cổng không được phép.'};
       try{const r=await fetch('/api/'+cong,{method:'POST',headers:{'Content-Type':'application/json','X-Tram':'1'},body:JSON.stringify(than||{})});
         const j=await r.json().catch(()=>({loi:'Bàn Việc trả lời không đọc được. Thử lại sau vài giây.'}));
         if(j&&j.khoa){location.reload();return j}
         await A.hoiNgay();return j||{loi:'Chưa làm được. Thử lại sau vài giây.'}}
-      catch(e){return{loi:'Không gọi được Bàn Việc trên máy này. Thử lại sau vài giây.'}}},
+      /* B53: lệnh chưa tới được máy (chưa gửi đi): tự thử lại một lần sau 2 giây rưỡi rồi mới báo, và báo dịu (mang: không phải lỗi của người dùng) */
+      catch(e){if(!lai&&cong!=='dung'&&cong!=='cap-nhat'){await new Promise(x=>setTimeout(x,2500));return A.lam(cong,than,true)}
+        return{mang:true,loi:'Bàn Việc trên máy này chưa trả lời. Em đã thử lại một lần; chờ vài giây rồi bấm lại giúp em.'}}},
     /* B50: đưa một file người dùng vừa tự chọn hay kéo thả vào thư mục Drive của họ trên máy này. Trang không biết đường dẫn trên máy nên thân
        là chính file đó, tên ở X-Ten. tien(p) nhận phần đã gửi 0..1 (XMLHttpRequest vì fetch không báo tiến trình gửi).
        Trả {ok, ten, tt: 'dang'|'xong'} hay {loi}, không ném lỗi. Máy chưa có cổng này (mã khác 200) thì là {loi}: không bao giờ giả vờ đã xong. */

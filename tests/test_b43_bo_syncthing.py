@@ -88,6 +88,15 @@ class BanViecKhongGuiFile(unittest.TestCase):
             self.assertEqual(self.post('/api/mo-drive', {'url': 'https://vi-du.invalid/'}), {'ok': True})
         self.assertEqual(mo, [giao_dien.URL_DRIVE])
 
+    def test_mo_thung_rac_chi_mo_dia_chi_viet_san(self):
+        """B53: lỡ xoá file thì người dùng tự lấy lại trong Thùng rác Drive của chính họ; cổng chỉ mở một địa chỉ viết sẵn, không nhận địa chỉ từ trang."""
+        mo = []
+        with mock.patch.object(giao_dien.webbrowser, 'open', lambda u: mo.append(u) or True):
+            self.assertEqual(self.post('/api/mo-thung-rac', {'url': 'https://vi-du.invalid/'}), {'ok': True})
+        self.assertEqual(mo, ['https://drive.google.com/drive/trash'])
+        with mock.patch.object(giao_dien.webbrowser, 'open', lambda u: False):
+            self.assertIn('Không mở được Thùng rác', self.post('/api/mo-thung-rac')['loi'])
+
     def test_trang_ghi_ro_khong_tu_lay_file(self):
         # B45: trang viết lại. Nút "Mở Drive của tôi" gọi cổng mo-drive; trang không còn gọi cổng nào trong DA_BO_GUI_FILE.
         def doc(*ten):
