@@ -17,7 +17,9 @@ SRC = os.path.join(HERE, 'src', 'ban-viec')
 CU = ('canh.js', 'hop.js', 'kieu.css', 'than.html', 'man/hom-nay.js', 'man/gui.js', 'man/ho-so.js', 'man/van-phong.js', 'man/ban-do.js', 'man/de-file.js',
       'man/kho.js', 'man/tim.js', 'man/tro-ly.js', 'man/claude.js', 'man/chuan-bi.js', 'man/nguoi-dung.js', 'man/viec-giao.js', 'man/_man-con.js')
 # chữ không được có trên trang của người ít dùng máy tính: chỗ gửi file lên, phím tắt, tên kỹ thuật, tên model, đường dẫn ổ đĩa
+KY_THUAT = ('Syncthing', 'Claude', 'máy chủ', 'Máy chủ')      # B61: tên công cụ chỉ được nói ở lớp Kỹ thuật của mục bảo mật
 CAM = ('Gửi giấy tờ lên', 'Chờ gửi', 'Thả file vào đây', 'Ctrl', 'Syncthing', 'Claude', 'Opus', 'Sonnet', 'C:\\', 'máy chủ', 'Máy chủ', 'đồng bộ')
+CAM_HD = tuple(x for x in CAM if x not in KY_THUAT)      # màn Hướng dẫn: mục bảo mật có tên công cụ; mục khác vẫn xét đủ CAM riêng
 THEM = ['Máy này', 'Kỹ năng của trợ lý', 'Phiên bản', 'Hướng dẫn']       # mục ai cũng thấy trong nút Thêm, đúng thứ tự
 HD_MUC = ['la-gi', 'lan-dau', 'bo-file', 'tim', 'hoi-tro-ly', 'viec', 'ky-nang', 'mat-mang', 'hoi-dap', 'ten-chuan', 'gui-duyet', 'bao-mat']    # B56; B59 thêm gửi duyệt, B61 bảo mật: các mục của màn Hướng dẫn, đúng thứ tự
 
@@ -139,7 +141,8 @@ console.log(JSON.stringify([chay(16,200),chay(70,40),chay(i=>i%10?16:900,200),ch
             self.assertTrue(ten, t)
             self.assertIn('"ten": %s' % json.dumps(ten, ensure_ascii=False), trang, t)
             for x in CAM + ('Bảo Long', 'Thiên Khu', 'hồ sơ', 'Hồ sơ'):
-                self.assertNotIn(x, md, t)
+                if not (t == '12-bao-mat.md' and x in KY_THUAT):              # B61: mục bảo mật có lớp Kỹ thuật, gọi đúng tên công cụ
+                    self.assertNotIn(x, md, t)
             for ds in re.findall(r'<ol class="m-hd-buoc">(.*?)</ol>', h, re.S):
                 self.assertLessEqual(ds.count('<li>'), 6, t)
             for a in re.findall(r'!\[[^\]]*\]\(([^)]+)\)', md):
@@ -539,7 +542,7 @@ class BanViecMoiTrinhDuyet(unittest.TestCase):
         for ten, nhan in zip(('may-nay', 'ky-nang', 'phien-ban', 'huong-dan'), THEM):
             T("location.hash='#/man/%s'" % ten)
             self.cho("!document.getElementById('hm-man').hidden&&document.getElementById('hm-man-t').textContent===%s" % json.dumps(nhan))
-            chu = self.do('#hm-man', nhan, () if ten == 'phien-ban' else CAM)      # lời kể các bản cũ là dữ liệu của Bàn Việc trên máy, viết từ trước
+            chu = self.do('#hm-man', nhan, () if ten == 'phien-ban' else CAM_HD if ten == 'huong-dan' else CAM)      # lời kể các bản cũ là dữ liệu của Bàn Việc trên máy, viết từ trước
             if ten == 'ky-nang':
                 self.assertIn('Chưa có', chu)                                       # bàn mẫu chưa kể kỹ năng: ghi "chưa có", không bịa
             if ten == 'phien-ban':
@@ -555,6 +558,12 @@ class BanViecMoiTrinhDuyet(unittest.TestCase):
                 self.assertEqual(kq['muc'], [m for m in HD_MUC if m != 'ten-chuan'] + ['gop-y'], kq)
                 self.assertEqual(kq['ml'], kq['muc'], kq)
                 self.assertLessEqual(kq['buoc'], 6, kq)
+                ngoai = T("[].filter.call(document.querySelectorAll('#hm-man .m-hd-muc'),function(s){return s.id!=='hd-bao-mat'}).map(function(s){return s.textContent}).join(' ')")
+                for x in CAM:                                                       # B61: chỉ mục bảo mật được gọi tên công cụ (lớp Kỹ thuật)
+                    self.assertNotIn(x, ngoai)
+                bm = T("document.getElementById('hd-bao-mat').textContent")
+                for x in set(CAM) - set(KY_THUAT):
+                    self.assertNotIn(x, bm)
                 self.assertTrue(len(kq['anh']) >= 15 and all(kq['anh']), kq)
                 self.assertGreaterEqual(T("document.querySelectorAll('#hd-loai option').length"), 2)
                 T("document.querySelector('#hd-hoi-dap [data-lam=thung-rac]').click()")      # B53: việc 8, lấy lại file lỡ xoá từ Thùng rác Drive của chính người dùng
@@ -584,7 +593,7 @@ class BanViecMoiTrinhDuyet(unittest.TestCase):
         self.cho("!document.getElementById('hd-ten-chuan').hidden&&document.querySelectorAll('#hd-tc tbody tr').length===3&&" + DEN % 'ten-chuan')
         self.assertEqual(json.loads(T("JSON.stringify([].map.call(document.querySelectorAll('#hd-tc tbody tr'),function(r){return[].map.call(r.cells,function(c){return c.textContent})}))")),
                          [[x['ma'], x['ten'], x['vi_du'], 'Chép mẫu'] for x in TEN_CHUAN['loai']])
-        chu = self.do('#hm-man', 'màn Hướng dẫn có bảng tên chuẩn')
+        chu = self.do('#hm-man', 'màn Hướng dẫn có bảng tên chuẩn', CAM_HD)
         for x in (TEN_CHUAN['doi_tac'], TEN_CHUAN['ngay'], 'Sai: hop dong thep tuan phat (thiếu ngày, có dấu cách). Đúng: HD_ThepTuanPhat_2026-11-05',
                   'Sai: HD_ThepTuanPhat_05-11-2026 (ngày viết ngược)', 'Sai: HD_2026-11-05 (thiếu tên khách)'):
             self.assertIn(x, chu)
@@ -657,7 +666,7 @@ class BanViecMoiTrinhDuyet(unittest.TestCase):
         self.assertEqual(T("document.querySelectorAll('#hm-chinh .m-cai a.bv-lien')[1].getAttribute('href')"), '#/man/huong-dan/bao-mat')
         T("document.querySelector('#hm-chinh .m-cai a.bv-lien').click()")
         self.cho("!document.getElementById('hm-man').hidden&&document.getElementById('hm-ve-chu').textContent==='Quay lại'&&" + DEN % 'lan-dau')
-        self.do('#hm-man', 'màn Hướng dẫn mở từ Chuẩn bị máy')
+        self.do('#hm-man', 'màn Hướng dẫn mở từ Chuẩn bị máy', CAM_HD)
         T("document.querySelector('#hm-man [data-hm-ve]').click()")
         self.cho("document.getElementById('hm-man').hidden&&document.querySelector('#hm-chinh .m-cai')")
         self.dat({'lo_drive': dict(DRIVE_SAI, tt='san-sang'), 'claude': TL_CHUA})   # mới xong một bước: vẫn chặn
