@@ -28,7 +28,7 @@ class KyNang(Phong):
     def __init__(self, goc, nhat_ky, cho_xoa, nghi=lambda loi: ('', 'Chưa nối Claude.'), co_claude=lambda: False, drive_moi=lambda sau, n, chu=True: ([], sau),
                  loai_ds=(), ban_ds=lambda: [], tran=lambda: 40, gio_tom_tat=(17, 30)):
         self.goc, self.nk, self.cho_xoa = goc, nhat_ky, cho_xoa
-        self.nghi, self.co_claude, self.drive_moi, self.loai_ds, self.ban_ds, self.tran, self.gio = nghi, co_claude, drive_moi, tuple(loai_ds), ban_ds, tran, gio_tom_tat
+        self.goi_ai, self.co_claude, self.drive_moi, self.loai_ds, self.ban_ds, self.tran, self.gio = nghi, co_claude, drive_moi, tuple(loai_ds), ban_ds, tran, gio_tom_tat
         self._ep = False
 
     def _p(self, ten):
@@ -134,7 +134,7 @@ class KyNang(Phong):
         if tran and dx.dem_luot(self._p(dx.LUOT), ngay) >= tran:
             return None
         bd = time.monotonic()
-        out, hong = self.nghi(loi)
+        out, hong = self.goi_ai(loi)
         dx.ghi_luot(self._p(dx.LUOT), viec, not hong, time.monotonic() - bd, len(loi), len(out or ''), time.time())
         return None if hong else out
 
