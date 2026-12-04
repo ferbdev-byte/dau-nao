@@ -256,7 +256,7 @@ def _doc_properties(p):
 
 def _email_pb(v):
     """Email trong một giá trị của properties (bytes): cả giá trị là một email, hay một trường protobuf có byte độ dài đứng ngay trước và
-    đúng bằng độ dài email. Không dò chuỗi tự do: byte thẻ của trường kế tiếp có thể là chữ ('z' = trường 15), ra '...@gmail.comz' (bản 92).
+    đúng bằng độ dài email. Không dò chuỗi tự do: byte thẻ của trường kế tiếp có thể là chữ ('z' = trường 15), ra '...@gmail.comz' (bản 93).
     shortcut: chỉ đọc độ dài một byte (< 128), email dài hơn thì bỏ qua; gặp tài khoản như vậy thì đọc varint đủ."""
     if _EMAIL_B.fullmatch(v.strip()):
         return v.strip().decode('ascii')

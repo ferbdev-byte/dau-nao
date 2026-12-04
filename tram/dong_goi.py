@@ -11,7 +11,7 @@ GOC = os.path.dirname(os.path.abspath(__file__))
 RA = os.path.join(GOC, '..', 'app', 'build')
 TAM = os.path.join(RA, 'tram-dung')
 VP = os.path.abspath(os.path.join(GOC, '..', 'van-phong'))   # trang Bàn Việc (ban-viec.html), thư viện 3D và biểu tượng đi cùng BanViec.exe
-ICO = os.path.join(VP, 'vendor', 'ban-viec.ico')             # biểu tượng (B24, FR-042), dựng bằng cong-cu/bieu-tuong.py
+ICO = os.path.join(VP, 'vendor', 'ban-viec.ico')             # biểu tượng (B24 FR-042, hình mới B54), dựng bằng cong-cu/bieu-tuong.py
 
 # python tram\dong_goi.py --tep-cai <thư mục hàng>: dựng app\build\Cai-Ban-Viec.exe, mọi tệp trong thư mục hàng vào goi/ của exe.
 # Thoát ngay sau lệnh dựng: chế độ này không bao giờ đặt gì vào thư mục Chung. --noupx: hai exe trong hàng phải giữ nguyên byte để đọc lại khớp.
@@ -23,6 +23,8 @@ if '--tep-cai' in sys.argv:
 ma = subprocess.call([sys.executable, '-m', 'PyInstaller', '--onefile', '--windowed', '--clean', '--noconfirm', '--name', 'BanViec', '--icon', ICO,
                           '--add-data', os.path.join(VP, 'ban-viec.html') + os.pathsep + 'web',     # trang Bàn Việc, giao diện duy nhất (B24)
                           '--add-data', os.path.join(VP, 'vendor', 'an-giang.json') + os.pathsep + 'web/vendor',   # danh sách và bản đồ 105 xã An Giang
+                          *[x for t in ('ban-viec.ico', 'khay-lam.ico', 'khay-mat.ico', 'khay-moi.ico')       # biểu tượng khay theo trạng thái (B54, tram/khay.py)
+                            for x in ('--add-data', os.path.join(VP, 'vendor', t) + os.pathsep + 'web/vendor')],
                           '--distpath', RA, '--workpath', TAM, '--specpath', TAM, '--paths', GOC, os.path.join(GOC, 'khoi_dong.py')])
 
 # Đặt bản vừa dựng vào Chung\Claude\tram: Syncthing đưa về mọi máy nhân viên, Bàn Việc ở đó tự thay mình.
