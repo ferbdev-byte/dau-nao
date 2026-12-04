@@ -297,6 +297,21 @@ def ghi_duyet(kho, ma, sha, q, ai, luc, ly, phieu):
         return ''
 
 
+def thu_duyet(kho, ma, phieu, ai, luc, phieu_thu):
+    """B59: người duyệt thu hồi quyết định duyệt mang mã phiếu phieu (ghi q 'thu' vào đúng bản đó; bản ấy thôi là bản hiệu lực).
+    Trả về '' khi ghi xong (hay đã ghi từ trước), hay câu lý do."""
+    with _khoa:
+        so = doc(kho)
+        v = next((v for v in (so['tep'].get(ma) or {}).get('ban') or [] if any(x.get('phieu') == phieu for x in v.get('duyet') or [])), None)
+        if v is None:
+            return 'Máy chủ không thấy quyết định duyệt này trong sổ phiên bản.'
+        if da_dung_phieu(so, phieu_thu):
+            return ''
+        v['duyet'].append({'q': 'thu', 'ai': ai, 'luc': int(luc), 'sha': v['sha'], 'ly': 'Người duyệt thu hồi', 'phieu': phieu_thu})
+        _ghi_so(kho, so)
+        return ''
+
+
 def ban_dung(kho, v):
     """Bản chép của phiên bản v còn nguyên không (SHA-256 khớp sổ). Hỏng hay mất thì không dùng làm bằng chứng."""
     p = os.path.join(kho, v.get('tep') or '')
