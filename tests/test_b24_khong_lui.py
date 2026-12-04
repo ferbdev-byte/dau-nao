@@ -391,7 +391,7 @@ class B24DuongVeCu(unittest.TestCase):
             for d in TRANG:
                 khong_duong_cu(trang_moi(goc, d), 'có bản mới')
             self.assertTrue(loi_json(goc, '/api/state', 200)['tram']['ban_moi'])
-            self.assertTrue(loi_json(goc, '/api/ho-so', 409, phuong='POST', than=b'{}', dau=X_TRAM).get('cap_nhat'))
+            self.assertNotEqual(lay(goc.rstrip('/') + '/api/ho-so', phuong='POST', than=b'{}', dau=X_TRAM)[0], 409)   # B60: có bản mới không chặn lệnh
 
     def test_duong_ve_web_07_xem_viec(self):
         with ban_thu() as goc:
@@ -416,8 +416,8 @@ class B24DuongVeCu(unittest.TestCase):
     def test_duong_ve_web_10_khoa_mat_khau_cap_nhat(self):
         with ban_thu(dang_nhap=False) as goc:
             b = trang_moi(goc, '/')
-        for c in ("ten:'khoa'", "'doi-mat-khau'", "ten:'cap-nhat'", 'ban_moi'):       # B45: ba màn chặn là ba màn đăng ký trong cùng trang
-            self.assertIn(c, b, 'màn khoá, đặt mật khẩu, cập nhật nằm trong trang mới')
+        for c in ("ten:'khoa'", "'doi-mat-khau'", 'id="bv-moi"', 'ban_moi'):       # B45: màn khoá, đặt mật khẩu; B60: dải bản mới thay màn chặn cập nhật
+            self.assertIn(c, b, 'màn khoá, đặt mật khẩu, dải cập nhật nằm trong trang mới')
 
     def test_duong_ve_web_11_ver_tu_trang_moi(self):
         """Khoá đổi hay ver đổi thì trang tải lại ở đường đang mở (/, trang mới); ver lấy giờ sửa ban-viec.html (C7)."""
@@ -639,7 +639,8 @@ class B24BanViecMay(unittest.TestCase):
         viet(os.path.join(d, tram.HOP_THU, 'dang-lam', 'claude-1', 'viec.md'), 'x')
         self.assertTrue(khoi_dong.dang_lam_viec(d))
         nguon = inspect.getsource(khoi_dong)
-        self.assertTrue(re.search(r"now - giao_dien\.S\.get\('xem_luc', 0\) > 30 and .*and da_ranh\(thu_muc\)", nguon), 'H-053: chỉ thay ngầm khi không ai xem và bàn rảnh')
+        tu = inspect.getsource(khoi_dong.tu_cap_nhat)
+        self.assertTrue('da_ranh(thu_muc)' in tu and re.search(r"if now - S\.get\('xem_luc', 0\) > 30:", tu), 'H-053: chỉ thay ngầm khi bàn rảnh; cửa sổ mở thì theo B60')
         self.assertIn('dang_lam_viec(thu_muc) is False', inspect.getsource(khoi_dong.da_ranh))
         self.assertTrue(re.search(r"if p and cap_nhat\(p, nen\):", nguon), 'H-054')
         ra = io.StringIO()
@@ -736,11 +737,13 @@ class B24TrangKhoa(unittest.TestCase):
         cho("document.querySelector('#hm-chinh .m-chinh')&&!document.getElementById('bv-hoi').hidden", 15)
         x = td.tinh("HM.api.lam('mo',{ten:'khong-co-file-nay.pdf'}).then(function(j){return HM.loiDoc(j.loi)})")      # H-078 (FR-022): trang cắt đường dẫn hệ thống khỏi lời báo
         self.assertTrue(x.startswith('Không mở được.') and not re.search(r'[A-Za-z]:[\\/]|Tai-lieu-nhan|/tmp/|\\\\', x), x)
-        giao_dien.S['ban_moi'] = True                              # H-051: có bản mới thì màn Cập nhật thay trang chính: một nút, không đòi mật khẩu
+        giao_dien.S['ban_moi'] = True                              # H-051 (B60): có bản mới thì dải nhẹ trên cùng, trang chính vẫn dùng được, không đòi mật khẩu
         td.tinh("HM.api.hoiNgay().then(function(){return 1})")     # ban_viec_thu trả lại giao_dien.S khi xong
-        cho("document.querySelector('#hm-chinh #cn-ten')")
-        self.assertEqual(td.tinh("[].map.call(document.querySelectorAll('#hm-chinh button'),function(b){return b.textContent}).join('|')"), 'Cập nhật')
-        self.assertTrue(td.tinh("!document.querySelector('#hm-chinh input')&&document.getElementById('bv-hoi').hidden&&document.getElementById('bv-them-o').hidden"))
+        cho("!document.getElementById('bv-moi').hidden")
+        self.assertEqual(td.tinh("[].map.call(document.querySelectorAll('#bv-moi button'),function(b){return b.textContent}).join('|')"), 'Cập nhật ngay|Để sau')
+        self.assertTrue(td.tinh("!!document.querySelector('#hm-chinh .m-chinh')&&!document.getElementById('bv-hoi').hidden"), 'dải không che trang chính')
+        td.tinh("document.querySelector('#bv-moi [data-lam=de-sau]').click()")
+        cho("document.getElementById('bv-moi').hidden")
         self.assertEqual(td.loi, [])
 
 

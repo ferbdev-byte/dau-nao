@@ -48,9 +48,14 @@ Bấm **Chưa đúng** ngay dưới câu trả lời hay cạnh việc đã xong
 
 Cứ làm việc tiếp, file không mất. Kiểm tra máy có mạng không. Quá nửa tiếng vẫn vậy thì nhắn người điều hành.
 
-## Bàn Việc báo có bản mới?
+## Khi có phiên bản mới
 
-Bấm **Cập nhật** rồi chờ chừng nửa phút. Bàn Việc tự mở lại, không phải cài hay đăng nhập lại.
+Trên cùng cửa sổ hiện một dải nhỏ: **Có phiên bản mới**, kèm hai nút. Dải không che màn hình, bạn cứ làm tiếp.
+
+- Bấm **Cập nhật ngay**: chờ chừng 10 giây, Bàn Việc tự mở lại đúng chỗ bạn đang xem, không phải cài hay đăng nhập lại.
+- Bấm **Để sau**: dải ẩn đi. Bàn Việc tự cập nhật khi bạn rời máy hơn 10 phút, khi đã ngoài giờ làm (sau 19 giờ, trước 7 giờ), hay sau một ngày.
+- Trước khi tự cập nhật, dải báo trước một phút. Đang bận thì bấm **Huỷ**.
+- Đang bỏ file, đang gõ dở một ô hay đang có hộp hỏi lại thì Bàn Việc không bao giờ tự cập nhật.
 
 ## Tôi đóng cửa sổ rồi, mở lại Bàn Việc ở đâu?
 

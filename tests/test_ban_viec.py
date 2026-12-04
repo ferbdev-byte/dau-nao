@@ -711,7 +711,7 @@ class CapNhatMotLanBam(unittest.TestCase):
         viet(tep, '{hong')
         self.assertEqual((khoa.nhan_phien(tep, now), os.path.exists(tep)), (0, False))
 
-    def test_co_ban_moi_thi_phai_cap_nhat_moi_dung_tiep_va_khong_can_dang_nhap_de_cap_nhat(self):
+    def test_co_ban_moi_van_dung_tiep_va_khong_can_dang_nhap_de_cap_nhat(self):
         nha, da_goi = os.path.join(self.goc, 'lam'), []
         os.makedirs(nha)
         giao_dien.S.update(thu_muc=nha, chung='', tac_nhan=[], luong=[], ten='Lan', ban_moi=False, cap_nhat=lambda: (da_goi.append(1), True)[1])
@@ -732,13 +732,11 @@ class CapNhatMotLanBam(unittest.TestCase):
         self.assertEqual((s['tram']['ban_moi'], time.time() - giao_dien.S['xem_luc'] < 5), (False, True))   # có cửa sổ đang mở thì Bàn Việc biết, để không tự thay mình sau lưng người dùng
         self.assertEqual(goi('/api/mo', {})[0], 401)
         giao_dien.S['ban_moi'] = True                                             # bản mới vừa về
-        self.assertTrue(goi('/api/state')[1]['tram']['ban_moi'])                  # chưa đăng nhập cũng được báo: màn hình khoá cũng bị che bằng nút Cập nhật
+        self.assertTrue(goi('/api/state')[1]['tram']['ban_moi'])                  # chưa đăng nhập cũng được báo: dải Cập nhật ngay hiện cả trên màn khoá
         self.assertEqual(goi('/api/mo', {})[0], 401)
         cu_tk, giao_dien.H._tk = giao_dien.H._tk, lambda self: {'quyen': ['ke-toan']}
         self.addCleanup(setattr, giao_dien.H, '_tk', cu_tk)
-        for duong, body in (('/api/mo', {'noi': 'lam'}), ('/api/ke-toan/so', {'ma': 'so-quy'}), ('/api/ke-toan/giai-trinh', {'id': 'x'}), ('/api/xin', {'hoi': 'x'}), ('/api/chon-chung', {'duong': 'x'})):
-            code, j = goi(duong, body)
-            self.assertEqual((code, j.get('cap_nhat')), (409, True), duong)       # đã đăng nhập mà chưa cập nhật: không dùng tiếp được
+        self.assertEqual(goi('/api/mo', {'noi': 'lam'})[0], 200)                 # B60: có bản mới vẫn dùng tiếp được, không chốt 409
         giao_dien.H._tk = lambda self: None
         self.assertEqual((goi('/api/cap-nhat', {}), da_goi), ((200, {'ok': True}), [1]))             # một lần bấm, không cần đăng nhập
         giao_dien.S['cap_nhat'] = lambda: False                                   # không thay được file: không nhốt người dùng lại

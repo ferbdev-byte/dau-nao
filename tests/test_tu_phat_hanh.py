@@ -2191,7 +2191,7 @@ class LuotThuQuyTac(unittest.TestCase):
         return mien.luot_thu_trang_thai(l, a['nguon'], now, a['so'], a['canh_bao'], a['tu_mo_bat'], a['tep_cai_lech'])
 
     def test_trang_thai_chi_dung_khoa(self):
-        KHOA = {'ban', 'g', 'ban_thu', 'tt', 'ly_do', 'con_giay', 'qua_72', 'ma_loi', 'so', 'so_luot', 'canh_bao_ban_thu', 'tu_mo_bat', 'tep_cai_lech'}
+        KHOA = {'ban', 'g', 'ban_thu', 'tt', 'ly_do', 'con_giay', 'qua_72', 'ma_loi', 'so', 'so_luot', 'canh_bao_ban_thu', 'tu_mo_bat', 'tep_cai_lech', 'cho_mo'}   # cho_mo: B60
         for l in (luot_thu('dang-thu', on=3600.0, dat_luc=1.0), {}, None):
             t = self.trang_thai(l)
             self.assertEqual(set(t), KHOA, l)
@@ -2894,7 +2894,7 @@ class PhongBanThu(_PhongKhung, unittest.TestCase):
         self.assertEqual((p.ten, p.nhip, p.noi), ('Phát hành thử', 300, 'brain'))
         self.assertLessEqual(len(mc.phong.PHONG), phong.TOI_DA)
         self.assertEqual(sorted(p.dau()), sorted(['ban', 'g', 'ban_thu', 'tt', 'ly_do', 'con_giay', 'qua_72', 'ma_loi', 'so', 'so_luot',
-                                                  'canh_bao_ban_thu', 'tu_mo_bat', 'tep_cai_lech']))
+                                                  'canh_bao_ban_thu', 'tu_mo_bat', 'tep_cai_lech', 'cho_mo']))
 
     def test_du_24_gio_on_thi_tu_mo_mot_thong_bao_roi_bu_cho_ban_khac(self):
         p = self.phong()

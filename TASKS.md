@@ -54,6 +54,7 @@ Mỗi dòng là một việc làm xong trong một lần ngồi. Làm xong thì 
 
 ## Tiếp theo (máy làm được)
 
+- [x] B60: Bàn Việc lên bản mới cả khi cửa sổ luôn mở (dải Cập nhật ngay / Để sau, tự cập nhật khi rời máy 10 phút, Để sau quá 24 giờ hay ngoài giờ, báo trước một phút có Huỷ; phòng phát hành thử hiện "chờ cập nhật vì đang mở"), Bàn Việc bản 102. Bàn đang chạy bản cũ (98-101) vẫn phải bấm Cập nhật một lần ở màn chặn cũ. — Ai: máy
 - [x] Sửa gấp email Drive thừa `z` (Bàn Việc 94): đọc email theo độ dài trường protobuf; máy chủ ghi Gmail Drive lần đầu cho bàn chưa có Gmail theo bảng, người điều hành xác nhận ở Cần để ý. — Ai: máy
 - [x] B52: bảng tên chuẩn `Loai_DoiTac_Ngay` một nguồn ở máy chủ, phát qua kênh bàn; Bàn Việc bản 91 có bảng hướng dẫn, tìm theo tên chuẩn, gợi ý tên khi bỏ file vào Drive. — Ai: máy
 - [ ] B52, còn lại (chưa làm, chờ chủ chốt có cần không): (1) màn riêng trên Host để sửa bảng (hiện là lệnh **Sửa bảng tên chuẩn** của phòng Kỹ Năng, mỗi lần một mã); (2) bỏ nhiều file một lượt thì hỏi tên từng file, chưa có hộp gộp; (3) đổi tên file đã nằm trên Drive (cần ghi vào Drive của người dùng: chờ chủ duyệt). — Ai: máy, (3) chờ chủ

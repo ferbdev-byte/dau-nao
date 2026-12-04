@@ -437,6 +437,8 @@ Mã `drive-loi-tat-lap` thêm sau bốn mã trên, chỉ thêm. Từ bản Bàn 
 - **Quay về là khôi phục bản đã có trên máy, không đổi nghĩa "không bao giờ nhận bản số nhỏ hơn".** Bàn Việc không nhận bản số nhỏ hơn từ `Chung\Claude\tram` hay `cap-nhat`; nó chỉ chạy lại bản trước đã cài sẵn trên chính máy đó khi bản mới không lên được.
 - Mẫu: `tests/mau-hop-thu/_hop-thu/may-nay-quay-ve.json` (mẫu cũ `may-nay.json` giữ nguyên, không có khoá này).
 
+**Chờ cập nhật vì đang mở (khoá `cho_cap_nhat`, B60).** Một khoá mới của `may-nay.json`; chỉ thêm, các khoá đã có giữ nguyên nghĩa. Bàn Việc ghi `"cho_cap_nhat": true` khi đã có bản mới hợp lệ mà cửa sổ Bàn Việc đang mở (trang hỏi trạng thái trong 30 giây qua), nên chưa tự thay; không có thì không ghi khoá. Trung tâm chỉ nhận đúng `true` (`hop_thu.may_nay_cho_mo`), và chỉ để phòng phát hành thử nói bàn thử "chờ cập nhật vì đang mở" thay vì "chưa lên". Không đổi luật đếm giờ của lượt thử. Trung tâm cũ bỏ qua khoá này.
+
 ## 15. Góp ý của người dùng
 
 ```
