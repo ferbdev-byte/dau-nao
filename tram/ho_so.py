@@ -131,6 +131,97 @@ def gui_duyet(thu_muc, tep, sha, q, ly, now):
     return ma
 
 
+# ---------- B59 phần 2: sếp đưa file vào kho công ty hay gửi cho bàn khác (máy chủ ghi sep-day.json, bàn ghi phiếu sep-day\<mã>.json) ----------
+SEP_DAY, GUI_SD = 'sep-day.json', 'sep-day'
+_HAN = re.compile(r'^\d{4}-\d{2}-\d{2}$')
+
+
+def _sd_chu(x, n):
+    return str(x or '')[:n] if isinstance(x, (str, int, float)) else ''
+
+
+def _sd_so(x):
+    return int(x) if isinstance(x, (int, float)) and not isinstance(x, bool) and x > 0 else 0
+
+
+def doc_sep_day(thu_muc):
+    """Phần máy chủ ghi: {'sep', 'nhan', 'gui', 'kho', 'ban', 'tra'}, hay None khi chưa có. Dữ liệu từ máy chủ: chỉ giữ khoá biết, cắt độ dài."""
+    p = os.path.join(thu_muc, HOP_THU, SEP_DAY)
+    try:
+        if os.path.getsize(p) > 3000000:
+            return None
+        with open(p, encoding='utf-8') as f:
+            j = json.load(f)
+    except (OSError, ValueError):
+        return None
+    if not isinstance(j, dict):
+        return None
+    ds = lambda k: [d for d in j.get(k) or [] if isinstance(d, dict) and isinstance(d.get('ma'), str)][:50]
+    nhan = [{'ma': d['ma'][:40], 'tep': d['tep'] if _MA_TEP.match(str(d.get('tep') or '')) else '', 'ten': _sd_chu(d.get('ten'), 255),
+             'tu': _sd_chu(d.get('tu'), 80), 'viec': _sd_chu(d.get('viec'), 500), 'han': d['han'] if _HAN.match(str(d.get('han') or '')) else '',
+             'luc': _sd_so(d.get('luc')), 'xem': [_sd_chu(x, 200) for x in (d.get('xem') or [])[:30] if isinstance(x, str)],
+             'da_xem': _sd_so(d.get('da_xem')), 'da_lam': _sd_so(d.get('da_lam')), 'nho': _sd_so(d.get('nho'))} for d in ds('nhan')]
+    ra = {'sep': j.get('sep') is True, 'nhan': nhan, 'gui': [], 'kho': [], 'ban': [],
+          'tra': {k[:40]: {'tt': v.get('tt'), 'loi': _sd_chu(v.get('loi'), 300)} for k, v in list((j.get('tra') or {}).items())[:50]
+                  if isinstance(v, dict) and v.get('tt') in ('cho', 'nhan', 'khong')} if isinstance(j.get('tra'), dict) else {}}
+    if ra['sep']:
+        ra['gui'] = [{'ma': d['ma'][:40], 'ten': _sd_chu(d.get('ten'), 255), 'viec': _sd_chu(d.get('viec'), 500), 'han': _sd_chu(d.get('han'), 10),
+                      'luc': _sd_so(d.get('luc')), 'thu': _sd_so(d.get('thu')), 'den': [_sd_chu(b, 80) for b in (d.get('den') or [])[:20]],
+                      'tt': [{'ban': _sd_chu(x.get('ban'), 80), 'xem': _sd_so(x.get('xem')), 'lam': _sd_so(x.get('lam')), 'nho': _sd_so(x.get('nho'))}
+                             for x in (d.get('tt') or [])[:20] if isinstance(x, dict)]} for d in ds('gui')]
+        ra['kho'] = [{'ma': d['ma'][:40], 'ten': _sd_chu(d.get('ten'), 255), 'luc': _sd_so(d.get('luc')), 'thu': _sd_so(d.get('thu'))} for d in ds('kho')]
+        ra['ban'] = [_sd_chu(b, 80) for b in (j.get('ban') or [])[:200] if isinstance(b, str) and b.strip()]
+    return ra
+
+
+def gui_sep_day(thu_muc, b, now):
+    """Ghi một phiếu sep-day. b: {'lenh': 'kho'|'gui'|'thu'|'xem'|'lam'|'nho', 'tep'|'ten', 'den', 'viec', 'han', 'goc'}.
+    Bàn chỉ kiểm điều nó biết (máy chủ xét lại quyền và file): lệnh của sếp chỉ khi máy chủ ghi sep true; báo xem, làm, nhờ chỉ cho file đã gửi tới bàn này."""
+    d = doc_sep_day(thu_muc) or {'sep': False, 'nhan': [], 'gui': [], 'kho': []}
+    lenh = b.get('lenh')
+    j = {'lenh': lenh}
+    if lenh in ('kho', 'gui', 'thu') and not d['sep']:
+        raise ValueError('Chỉ người duyệt mới đưa file vào kho công ty hay gửi file cho người khác.')
+    if lenh in ('kho', 'gui'):
+        tep, ten = str(b.get('tep') or ''), ' '.join(str(b.get('ten') or '').split())
+        if not (_MA_TEP.match(tep) or (ten and len(ten) <= 255)):
+            raise ValueError('Không rõ file nào.')
+        j.update(tep=tep if _MA_TEP.match(tep) else '', ten=ten)
+        if lenh == 'gui':
+            den = [str(x).strip() for x in b.get('den') or [] if isinstance(x, str) and x.strip()][:20]
+            if not den:
+                raise ValueError('Chọn ít nhất một người để gửi.')
+            han = str(b.get('han') or '')
+            if han and not _HAN.match(han):
+                raise ValueError('Hạn không đúng dạng.')
+            viec = ' '.join(str(b.get('viec') or '').split())
+            if len(viec) > 500:
+                raise ValueError('Việc cần làm dài quá 500 ký tự.')
+            j.update(den=den, viec=viec, han=han)
+    elif lenh == 'thu':
+        goc = str(b.get('goc') or '')
+        if not any(x['ma'] == goc and not x['thu'] for x in d['gui'] + d['kho']):
+            raise ValueError('Không thấy lần gửi này, hay đã thu hồi rồi.')
+        j['goc'] = goc
+    elif lenh in ('xem', 'lam', 'nho'):
+        goc = str(b.get('goc') or '')
+        if not any(x['ma'] == goc for x in d['nhan']):
+            raise ValueError('File này không còn được gửi cho bạn.')
+        j['goc'] = goc
+    else:
+        raise ValueError('Lệnh không hợp lệ.')
+    g = os.path.join(thu_muc, HOP_THU, GUI_SD)
+    os.makedirs(g, exist_ok=True)
+    while True:                       # như gui_duyet: không đè phiếu chưa xét
+        _SO_PHIEU[0] += 1
+        ma = 'sd-%s-%03d' % (time.strftime('%Y%m%d-%H%M%S', time.localtime(now)), _SO_PHIEU[0] % 1000)
+        p = os.path.join(g, ma + '.json')
+        if not os.path.exists(p):
+            break
+    gat.ghi_json(p, dict(j, ma=ma), ma_hoa='utf-8', ensure_ascii=False)
+    return ma
+
+
 def tra_duyet(thu_muc, n=20):
     """Các câu trả lời gần nhất của máy chủ cho phiếu duyệt: [{'ma', 'tt': 'nhan'|'khong', 'loi'}], mới nhất trước."""
     d = os.path.join(thu_muc, HOP_THU, TRA_DUYET)
