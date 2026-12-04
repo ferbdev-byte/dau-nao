@@ -240,7 +240,7 @@ Thêm hai thư mục trong `_hop-thu` và một thư mục cạnh nó. Bàn Vi�
 | Thư mục | Ai ghi | Nội dung |
 |---|---|---|
 | `_hop-thu\xin\<mã>.json` | Máy nhân viên (Bàn Việc hoặc trợ lý) | `{"hoi": "<mô tả tài liệu>"}` hoặc `{"chon": <id>}`. Mã gồm chữ thường, số, gạch ngang, 6 đến 40 ký tự. |
-| `_hop-thu\tra\<mã>.json` | Trung tâm | `tt` là `da-giao` (kèm `file`), `chon` (kèm `ds`), `cho-duyet`, `khong-thay` hoặc `tu-choi` (kèm `loi`). Mỗi dòng của `ds`: `id`, `ten`, `goc`, `loai`, `thu_muc`, `ngay`, `kb`, `quyen`. |
+| `_hop-thu\tra\<mã>.json` | Trung tâm | `tt` là `da-giao` (kèm `file`), `chon` (kèm `ds`), `cho-duyet`, `khong-thay` hoặc `tu-choi` (kèm `loi`). Mỗi dòng của `ds`: `id`, `ten`, `goc`, `loai`, `thu_muc`, `ngay`, `kb`, `quyen`. B41: `da-giao` (hay `cho-duyet`) ngay chỉ khi `hoi` là nguyên tên một file hay số hiệu (HĐ-2026/0457) chỉ một tài liệu có; câu tả khác trả `chon`, kể cả khi chỉ một dòng. Dòng `quyen` = `duyet` của giấy tờ nhạy cảm có `ten` là câu chung, `goc`, `thu_muc`, `loai` rỗng (bấm dòng đó là xin duyệt). Có tài liệu khớp mà bàn không được xem thì `khong-thay` với `loi` là câu chung, không kể tên. |
 | `Tai-lieu-nhan\` | Trung tâm | Bản chép tài liệu đã giao. Trùng tên thì thêm số, không ghi đè. Thư mục này không vào sổ mục lục. |
 
 Phiếu đã có câu trả lời cùng mã thì trung tâm không xử lý lại. Bàn Việc dọn phiếu và câu trả lời cũ hơn hai ngày. Dòng lệnh: `BanViec.exe --lay "hợp đồng nguyễn văn a"` và `BanViec.exe --lay-so <id>`.
