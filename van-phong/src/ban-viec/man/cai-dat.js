@@ -7,6 +7,7 @@
    Trợ lý đang nghỉ, chưa kiểm được (mất mạng) hay máy không cài được trợ lý thì không chặn: người dùng không tự sửa được, khoá họ ngoài cửa là vô ích.
    Vẽ như trang chính (cùng bộ vẽ HM.cd, cùng cảnh HM.bv.canh): lõi là bàn của bạn, mỗi bước là một vòng tròn; bước chưa xong thì vòng vàng
    đang nháy, xong thì vòng sáng xanh có dấu ✓ và một loạt hạt chạy về lõi. Mỗi dòng kiểm của bước là một tia. Hai vòng xanh hết thì trang chính mở.
+   B56: chữ "Xem hướng dẫn" ở đầu màn mở mục Lần đầu dùng của màn Hướng dẫn (màn duy nhất mở được khi đang bị chặn).
    Hai khối và các nút của chúng dùng lại ở màn Máy này (HM.bv.cai). */
 const LOP={xong:'ok',dang:'cho',cho:'cho',loi:'loi'};
 const NUT_TL={'thu-lai':'Thử cài lại','dang-nhap':'Đăng nhập trợ lý','nhan-dieu-hanh':'Nhờ người điều hành giúp'};
@@ -79,7 +80,7 @@ HM.dangKy({ten:'cai-dat',nhan:'Chuẩn bị máy',uu:3,
   mount(goc,api){G.goc=goc;G.truoc=null;G.chao=0;if(api.nhip)api.nhip(2500);
     goc.innerHTML='<div class="bd m-chinh m-cai" id="bd"><header class="m-chinh-dau"><h1 tabindex="-1">Chuẩn bị máy trước khi làm việc</h1>'
       +'<p class="bv-phu">Làm theo hình ở từng bước. Bàn Việc tự kiểm lại sau mỗi vài giây: bước nào xong thì vòng sáng xanh, xong cả hai thì tự mở.</p>'
-      +'<button type="button" class="dna-nut" data-lam="kiem-lai">Kiểm tra lại</button></header>'
+      +'<div class="bv-hang"><button type="button" class="dna-nut" data-lam="kiem-lai">Kiểm tra lại</button><a class="bv-lien" href="#/man/huong-dan/lan-dau">Xem hướng dẫn</a></div></header>'
       +'<div class="bd-giua">'+THE(0,'trai')
         +'<div class="bd-sao-o"><div class="bd-zoom"><canvas id="bd-hat" aria-hidden="true"></canvas>'
           +'<svg id="bd-sao" viewBox="0 0 '+K.W+' '+K.H+'" role="img" aria-label="Hai bước chuẩn bị máy: Google Drive và trợ lý. Vòng nào xanh là bước đó đã xong."></svg>'

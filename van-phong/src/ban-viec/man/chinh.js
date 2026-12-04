@@ -24,9 +24,9 @@ const TRA={
   truoc(t){const c=HM.bv.canLam(t,1)[0],v=HM.bv.viec(t);
     return c?c.cau+' Bấm nút "'+c.nut+'" ở mục Cần bạn làm.':v.mo?'Bạn không phải làm gì thêm. Trợ lý đang lo '+v.mo+' việc được giao; xong sẽ báo ở mục Việc của tôi.':'Hôm nay không có gì cần làm. Có giấy tờ mới thì bỏ vào Drive.'},
   ten(t){const dm=HM.bv.tc(t);      /* B52: mã loại lấy từ bảng tên chuẩn công ty phát, không viết cứng ở trang */
-    return'Đặt tên theo mẫu: loại giấy tờ, tên khách, ngày. '+(dm?'Ví dụ '+dm.loai[0].vi_du+'. '+dm.loai.slice(0,6).map(x=>x.ma+' là '+x.ten.toLowerCase()).join(', ')+'.':'Bảng mã loại của công ty chưa về tới máy này.')+' Bấm "Cách đặt tên file" để xem cả bảng.'},
+    return'Đặt tên theo mẫu: loại giấy tờ, tên khách, ngày. '+(dm?'Ví dụ '+dm.loai[0].vi_du+'. '+dm.loai.slice(0,6).map(x=>x.ma+' là '+x.ten.toLowerCase()).join(', ')+'.':'Bảng mã loại của công ty chưa về tới máy này.')+(dm?' Bấm "Cách đặt tên file" để xem cả bảng.':'')},
   de:()=>'Đang soạn thì để trong thư mục Đang làm trên Drive của bạn. Soạn xong, cần người xem thì kéo sang Chờ duyệt. Người duyệt xem xong sẽ chuyển sang Đã duyệt.',
-  xoa:()=>'File bạn xoá trên Drive nằm trong Thùng rác của Google Drive 30 ngày. Bấm nút Thêm, chọn Trợ giúp, tới phần Lỡ xoá file rồi bấm Mở Thùng rác của Drive; bấm chuột phải vào file, chọn Khôi phục. Không thấy file ở đó thì báo người điều hành.',
+  xoa:()=>'File bạn xoá trên Drive nằm trong Thùng rác của Google Drive 30 ngày. Bấm nút Hướng dẫn ở góc trên bên phải, tới câu hỏi Lỡ xoá file rồi bấm Mở Thùng rác của Drive; bấm chuột phải vào file, chọn Khôi phục. Không thấy file ở đó thì báo người điều hành.',
   /* B53: "Hỏi trợ lý về file này": kể đúng những gì máy biết về file (tên, loại, khách, ngày, thư mục, lời nhắc), nói thật là không đọc nội dung */
   tep(t,ma){const B=HM.bv,f=B.tep(t).find(x=>x.ma===ma);if(!f)return'Em không còn thấy file này trên Drive của bạn. Có thể nó vừa bị đổi tên hay chuyển chỗ; thử tìm lại.';
     const p=B.tach(f.ten),dm=B.tc(t),l=p&&dm&&dm.loai.find(x=>B.lien(x.ma)===B.lien(p.loai)||B.lien(x.ten)===B.lien(p.loai)),n=p&&p.ngay.split('-'),nh=(((t.ho_so||{}).nhac)||[]).find(x=>x&&x.ma===ma);
@@ -38,16 +38,18 @@ const NGUON={xoa:'cách làm của Google Drive',truoc:'việc của bạn trên
 /* B53: file đã mở gần đây, nhớ theo máy này (chỉ mã file; tên lấy lại từ danh sách thật mỗi lần vẽ, file không còn thì tự rơi) */
 const ganDay=()=>{try{const d=JSON.parse(HM.nho.doc('bv-gan')||'[]');return Array.isArray(d)?d.filter(x=>typeof x==='string').slice(0,5):[]}catch(e){return[]}};
 const daMo=ma=>{if(ma)HM.nho.ghi('bv-gan',JSON.stringify([ma].concat(ganDay().filter(x=>x!==ma)).slice(0,5)))};
-/* hướng dẫn lần mở đầu: ba bước, mỗi lần một bước, lúc nào cũng có nút Bỏ qua; xem lại được từ màn Trợ giúp */
+/* hướng dẫn lần mở đầu: ba bước, mỗi lần một bước, lúc nào cũng có nút Bỏ qua; bản đầy đủ là màn Hướng dẫn (B56, man/huong-dan.js) */
 const BUOC=[['Bỏ file vào Drive','Kéo file vào thư mục Drive của bạn. Hệ thống tự lấy về công ty, bạn không phải gửi đi đâu.'],
-  ['Tìm tài liệu','Gõ tên khách hay tên giấy tờ vào ô Tìm tài liệu là ra.'],['Hỏi trợ lý','Bấm ô Hỏi trợ lý ở trên cùng rồi chọn một câu gợi ý.']];
+  ['Tìm tài liệu','Gõ tên khách hay tên giấy tờ vào ô Tìm tài liệu là ra.'],['Hỏi trợ lý','Bấm ô Hỏi trợ lý ở trên cùng rồi chọn một câu gợi ý. Cần xem kỹ từng việc thì bấm nút Hướng dẫn ở góc trên bên phải.']];
 HM.huongDan=()=>{if(document.querySelector('dialog.bv-hd'))return;const d=document.createElement('dialog');let i=0;d.className='bv-hop bv-hd dna';d.setAttribute('aria-label','Hướng dẫn ba bước');
   const ve=()=>{d.innerHTML='<p class="bv-buoc">Bước '+(i+1)+' trong 3</p><h2>'+HM.esc(BUOC[i][0])+'</h2><p>'+HM.esc(BUOC[i][1])+'</p><div class="bv-hang"><button type="button" class="dna-nut" value="bo">Bỏ qua</button>'
     +'<button type="button" class="dna-nut hm-nut-chinh" value="tiep">'+(i<2?'Tiếp':'Bắt đầu dùng')+'</button></div>';d.querySelector('[value="tiep"]').focus()};
   d.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.value==='tiep'&&i<2){i++;ve()}else d.close()});
   d.addEventListener('close',()=>{HM.nho.ghi('bv-hd','1');d.remove()});HM.$('bv').appendChild(d);d.showModal();ve()};
 /* ---------- khung: dựng một lần ---------- */
-const DAU=(i,phai)=>'<span class="bd-pb-dau"><i class="dna-cham" aria-hidden="true"></i><h2 class="dna-nhan" id="c-t'+i+'">'+HM.esc(NUT[i].ten)+'</h2>'+(phai||'')+'</span>';
+/* B56: dấu ? nhỏ ở đầu mỗi khối mở thẳng mục hướng dẫn của khối đó (mã mục là tên tệp trong docs/huong-dan-ban-viec) */
+const MUC=['bo-file','tim','viec'],HOI=(muc,ten)=>'<a class="bv-hoi-nho" href="#/man/huong-dan/'+muc+'" aria-label="Xem hướng dẫn: '+HM.esc(ten)+'" title="Xem hướng dẫn mục này"><span aria-hidden="true">?</span></a>';
+const DAU=(i,phai)=>'<span class="bd-pb-dau"><i class="dna-cham" aria-hidden="true"></i><h2 class="dna-nhan" id="c-t'+i+'">'+HM.esc(NUT[i].ten)+'</h2>'+(phai||'')+HOI(MUC[i],NUT[i].ten)+'</span>';
 const THE=(i,trong,phai)=>'<li style="--mau:'+NUT[i].mau+'" data-i="'+i+'"><section class="dna-the bd-pb" aria-labelledby="c-t'+i+'">'+DAU(i,phai)+trong+'</section><span class="bd-ten" aria-hidden="true"><i></i></span></li>';
 const NHAN=(i,them)=>'<span class="m-chinh-nhan m-'+NUT[i].ma+'" data-i="'+i+'" data-lam="nut" style="--mau:'+NUT[i].mau+'" aria-hidden="true">'+HM.esc(NUT[i].ten.toUpperCase())+(them||'')+'</span>';
 const KHUNG=()=>'<div class="bd m-chinh" id="bd">'
@@ -59,7 +61,7 @@ const KHUNG=()=>'<div class="bd m-chinh" id="bd">'
         +'<div class="bv-hang"><button type="button" class="dna-nut hm-nut-chinh" data-lam="chon-file">Chọn file</button><button type="button" class="dna-nut" data-lam="mo-drive">Mở Drive của tôi</button></div>'
         +'<input type="file" id="c-up-o" multiple hidden tabindex="-1" aria-label="Chọn file để bỏ vào Drive">'
         +'<p class="bd-pb-mo">Kéo file thả vào bất cứ đâu trên trang này cũng được.</p><div class="m-chinh-up" id="c-up" role="status"></div>'
-        +'<a class="bv-lien" href="#/man/tro-giup/ten-file">Cách đặt tên file</a>')
+        +'<a class="bv-lien" id="c-ten-file" href="#/man/huong-dan/ten-chuan" hidden>Cách đặt tên file</a>')
       +THE(1,'<form class="m-chinh-f" data-f="tim" role="search"><div class="m-chinh-fh"><input class="bv-o" id="c-tim-o" name="q" type="text" autocomplete="off" maxlength="300" aria-label="Tìm tài liệu" placeholder="Tên khách hoặc tên giấy tờ">'
         +'<button type="submit" class="dna-nut hm-nut-chinh">Tìm</button></div><p class="bd-pb-mo">Gõ không dấu cũng được.</p><button type="button" class="bv-lien" id="c-gan" data-lam="gan-day" hidden></button>'
         /* B52: tìm theo tên chuẩn. Ba ô chọn nhanh (loại, khách, tháng) ghép với chữ gõ ở trên; chỉ hiện khi công ty đã phát bảng tên chuẩn */
@@ -72,7 +74,7 @@ const KHUNG=()=>'<div class="bd m-chinh" id="bd">'
       +NHAN(0)+NHAN(1)+NHAN(2,' (<span id="c-so">0</span>)')+NHAN(3)+'<span class="m-chinh-nhan tam" data-i="-1" id="c-ten" aria-hidden="true"></span></div></div>'
     +'<ul class="bd-cot phai">'
       +THE(2,'<span class="bd-pb-ds" id="c-viec"></span><span class="bd-pb-mo" id="c-viec-phu"></span><a class="dna-nut hm-nut-chinh" href="#/man/viec">Xem việc của tôi</a>','<em id="c-dem"></em>')
-      +'<li class="m-chinh-can" style="--mau:var(--dna-p5)"><section aria-labelledby="c-can-t"><h2 class="dna-nhan" id="c-can-t">Cần bạn làm</h2><ul id="c-can"></ul></section></li>'
+      +'<li class="m-chinh-can" style="--mau:var(--dna-p5)"><section aria-labelledby="c-can-t"><span class="bd-pb-dau"><h2 class="dna-nhan" id="c-can-t">Cần bạn làm</h2>'+HOI('viec','Cần bạn làm')+'</span><ul id="c-can"></ul></section></li>'
     +'</ul></div>'
   +'<aside class="dna-the bd-pb m-chinh-tra" id="c-tra" aria-live="polite" aria-label="Trợ lý trả lời" hidden></aside></div>';
 /* ---------- đồ thị: lõi, ba nút việc, nút công ty; mỗi tia một thứ thật ---------- */
@@ -127,7 +129,7 @@ function ve(s){C.s=s;const t=(s&&s.tram)||{},B=HM.bv,v=B.viec(t),ten=HM.tenGoi(t
   const gan=ganDay().filter(ma=>B.tep(t).some(f=>f.ma===ma)).length;$('c-gan').hidden=!gan;$('c-gan').textContent='Gần đây đã mở ('+gan+')';
   HM.$('bv-hoi').classList.toggle('dang',v.lam>0);      /* trợ lý đang làm việc: biểu tượng ở ô hỏi thở */
   /* B52: chip loại theo bảng tên chuẩn; gợi ý khách và tháng lấy từ chính các file đúng chuẩn của bàn (chỉ thứ có thật) */
-  const dm=B.tc(t),e=HM.esc,chuan=dm?B.tep(t).map(f=>B.tach(f.ten)).filter(Boolean):[];$('c-tc').hidden=!dm;
+  const dm=B.tc(t),e=HM.esc,chuan=dm?B.tep(t).map(f=>B.tach(f.ten)).filter(Boolean):[];$('c-tc').hidden=$('c-ten-file').hidden=!dm;      /* B56: chưa có bảng tên chuẩn (hay công ty tắt) thì lối sang mục đặt tên file cũng ẩn */
   if(dm){HM.dat($('c-tc-loai'),dm.loai.map(x=>'<button type="button" class="dna-nut'+(C.loai===x.ma?' chon':'')+'" data-lam="tc-loai" data-ma="'+e(x.ma)+'" aria-pressed="'+(C.loai===x.ma)+'">'+e(x.ten)+'</button>').join(''));
     HM.dat($('c-tc-ds'),[...new Set(chuan.map(p=>B.tachTu(p.doi.split('_')[0])))].sort().slice(0,60).map(x=>'<option value="'+e(x)+'">').join(''));
     const th=[...new Set(chuan.map(p=>p.ngay.slice(0,7)))].sort().reverse().slice(0,36).map(x=>'<option value="'+x+'">'+x.slice(5)+'/'+x.slice(0,4)+'</option>').join('');
@@ -179,7 +181,7 @@ function TEN(f,dm){const B=HM.bv,e=HM.esc,p=f.chuan,l=p&&dm&&dm.loai.find(x=>B.l
    Câu trả lời hiện dần từng chữ bằng CSS (chữ thật có đủ trong trang ngay từ đầu), kèm dòng Nguồn và nút "Chưa đúng" (vòng học B46). */
 function veTra(moi){const r=C.tra,el=$('c-tra'),e=HM.esc,now=(C.api.ban().now)||Date.now()/1000;if(!r){el.hidden=true;return}
   const tieu=r.kieu==='tim'?'Kết quả tìm':r.kieu==='gan'?'Gần đây đã mở':'Trợ lý trả lời';
-  HM.dat(el,'<span class="bd-pb-dau"><i class="dna-cham ok" aria-hidden="true"></i><h2 class="dna-nhan">'+tieu+'</h2>'
+  HM.dat(el,'<span class="bd-pb-dau"><i class="dna-cham ok" aria-hidden="true"></i><h2 class="dna-nhan">'+tieu+'</h2>'+HOI(r.kieu==='hoi'?'hoi-tro-ly':'tim',tieu)
     +'<button type="button" class="dna-nut" data-lam="dong-tra">Đóng</button></span><p class="m-chinh-cau">'+e(r.q)+'</p>'
     +(r.tl?'<p class="m-chinh-tl">'+r.tl.split(' ').map((w,i)=>'<span style="animation-delay:'+Math.min(i*30,1500)+'ms">'+e(w)+'</span>').join(' ')+'</p>':'')
     +(r.goi?'<ul class="m-tg-ds m-chinh-thu">'+r.goi.map(x=>'<li>'+e(x)+'</li>').join('')+'</ul><div class="bv-hang"><button type="button" class="dna-nut" data-lam="hoi-o">Hỏi trợ lý</button></div>':'')

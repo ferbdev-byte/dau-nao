@@ -37,6 +37,13 @@
 .bv-noi.dang .dna-cham{box-shadow:0 0 10px var(--dna-ok);animation:dna-chop 2.8s ease-in-out infinite}
 .bv-them{cursor:pointer;transition:border-color .2s,background-color .2s}
 .bv-them:hover,.bv-them[aria-expanded="true"]{border-color:var(--dna-vien2);background:var(--dna-the2)}
+/* B56: nút "? Hướng dẫn" luôn thấy ở thanh trên, và dấu ? nhỏ ở đầu mỗi khối của trang chính (chỗ bấm 44 px, vòng nhìn thấy 26 px) mở đúng mục hướng dẫn của khối đó */
+.bv .bv-hd-nut{--mau:var(--dna-p3);margin:0;text-decoration:none;cursor:pointer;transition:border-color .2s,background-color .2s}
+.bv .bv-hd-nut:hover{border-color:color-mix(in srgb,var(--dna-p3) 70%,transparent);background:var(--dna-the2)}
+.bv-hd-nut b{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;border:1px solid var(--dna-p3);color:var(--dna-p3);font-size:16px;line-height:1}
+.bv-hoi-nho{flex:none;display:grid;place-items:center;width:44px;height:44px;margin:-12px -8px -12px 0;border-radius:50%;text-decoration:none}
+.bv-hoi-nho span{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;border:1px solid var(--dna-vien2);color:var(--dna-chu2);font-size:16px;font-weight:650;line-height:1;transition:border-color .2s,color .2s}
+.bv-hoi-nho:hover span{border-color:var(--mau,var(--dna-chu));color:var(--dna-chu)}
 .bv-lau{padding:12px 24px;border-bottom:1px solid var(--dna-vien);background:color-mix(in srgb,var(--dna-cho) 12%,var(--dna-nen))}
 .bv-cho{padding:40px 24px;text-align:center}
 /* nút: viền mảnh, cao 44 px, chữ 16 px; rê chuột thì sáng theo màu nhóm, nhấn thì lún rồi nảy lại. Nút chính: viền màu, nền nhuộm nhẹ, hào quang */
@@ -99,12 +106,12 @@ textarea.bv-o{padding:12px 14px;min-height:120px;resize:vertical}
 .bv summary{min-height:44px;display:flex;align-items:center;cursor:pointer;border-radius:6px;color:var(--dna-chu2);text-decoration:underline;text-underline-offset:4px}
 .bv summary:focus-visible{outline:2px solid var(--dna-chu);outline-offset:2px}
 .bv [role=tab].dang{border-color:var(--dna-p2);box-shadow:0 0 16px -6px var(--dna-p2)}
-/* màn Trợ giúp, màn Kỹ năng */
+/* màn Hướng dẫn, màn Kỹ năng */
 .m-tg-ds{display:grid;gap:8px;padding-left:22px;list-style:revert}
 /* B52: một tên chuẩn Loai_DoiTac_Ngay, mỗi phần một màu (trang chính và bảng hướng dẫn tô cùng kiểu) */
 .bv-tc{font-weight:600;overflow-wrap:anywhere}
 .bv-tc .l{color:var(--dna-p2)}.bv-tc .d{color:var(--dna-p6)}.bv-tc .n{color:var(--dna-p8)}
-/* bảng hướng dẫn tên chuẩn ở màn Trợ giúp: mã loại, nghĩa, ví dụ, nút Chép mẫu */
+/* bảng hướng dẫn tên chuẩn ở màn Hướng dẫn: mã loại, nghĩa, ví dụ, nút Chép mẫu */
 .m-tg-bang{width:100%;border-collapse:collapse;font-size:16px}
 .m-tg-bang th{text-align:left;font-weight:600;color:var(--dna-chu2);padding:6px 10px 6px 0}
 .m-tg-bang td{padding:8px 10px 8px 0;border-top:1px solid var(--dna-vien);vertical-align:middle}
@@ -134,7 +141,7 @@ textarea.bv-o{padding:12px 14px;min-height:120px;resize:vertical}
 .bv-hop .bv-buoc{color:var(--dna-p2);margin:0 0 6px;font-size:13px;font-weight:600;letter-spacing:.18em;text-transform:uppercase}
 .bv-hop .bv-hang{justify-content:flex-end}
 @media (max-width:760px){
-  .bv .hm-logo span{display:none}.bv .bv-hoi{flex:1;margin:0}.bv-noi span{display:none}
+  .bv .hm-logo span{display:none}.bv .bv-hoi{flex:1;margin:0}.bv-noi span,.bv-hd-nut span{display:none}
   .bv .hm-man{padding:16px 16px 48px}
   .bv-ds li{flex-wrap:wrap}
 }
