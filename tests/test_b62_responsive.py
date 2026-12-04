@@ -98,7 +98,7 @@ DUYET = {'ds': [{'tep': 'd%d' % i, 'sha': 's%d' % i, 'ten': 'HD_ThepTuanPhat_202
                 for i in range(3)], 'so_lay': [{'ten': 'BG_KhachB_2026-12-01.xlsx', 'ban': 'Binh', 'luc': 1796000000, 'cach': 'tu-dong'}]}
 SEP = {'sep': True, 'ban': ['Binh', 'Chi', 'Dung'], 'nhan': [], 'gui': [{'ma': 'sd-1', 'ten': 'HD_ThepTuanPhat_2026-12-01.docx', 'den': ['Binh', 'Chi'], 'luc': 1796000000, 'han': '2026-12-10',
                                                                        'viec': 'Xem và ký nháy', 'tt': [{'ban': 'Binh', 'xem': True}, {'ban': 'Chi'}]}], 'kho': [], 'tra': {}}
-DAY = {'ten_chuan': TEN_CHUAN, 'ho_so': TEP_CHUAN, 'viec': VIEC, 'duyet': DUYET, 'sep_day': SEP, 'ban_moi': True, 'ban_moi_so': 104}
+DAY = {'ten_chuan': TEN_CHUAN, 'ho_so': TEP_CHUAN, 'viec': VIEC, 'duyet': DUYET, 'sep_day': SEP, 'ban_moi': True, 'ban_moi_so': 106}
 # Màn của Bàn Việc: (tên, trạng thái thêm vào /api/state .tram, địa chỉ, mã chạy sau mỗi lần đổi khung, điều kiện đã vẽ xong, tuỳ chọn đo)
 CHINH = {'thay': ['#bv-hoi', '#c-can']}
 MAN_BV = (
