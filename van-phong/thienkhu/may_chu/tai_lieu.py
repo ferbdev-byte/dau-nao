@@ -93,7 +93,7 @@ def tl_quet(han=None):
 
 
 TL_HAN, TL_NGHI = 20, 60    # giây đọc tối đa mỗi lượt sổ mục lục (phiếu xin không phải chờ lâu); giây nghỉ giữa hai lượt khi không còn file chờ đọc
-TL_VONG = {'cho_doc': 0, 'tri': 0.0}   # số file lượt quét vừa rồi để lại vì hết giờ đọc; lần cuối cập nhật chỉ mục tri thức và báo cáo điều hành
+TL_VONG = {'cho_doc': 0, 'tri': 0.0, 'sach': 0.0}   # số file lượt quét vừa rồi để lại vì hết giờ đọc; lần cuối cập nhật chỉ mục tri thức và báo cáo điều hành
 
 
 def tl_luot(now=None):
@@ -105,6 +105,8 @@ def tl_luot(now=None):
     if not lien and now - TL['quet'] <= TL_NGHI:
         return False
     tl_quet(TL_HAN)
+    if not TL_VONG['cho_doc']:
+        TL_VONG['sach'] = now            # B57: file có trên đĩa trước lúc lượt này bắt đầu đã vào mục lục (Bàn Việc báo chặng "Tìm được")
     TL.update(tai_lieu.thong_ke(TL_DB))
     if mc.tro_ly.tri_thuc_bat() and (not lien or now - TL_VONG['tri'] > TL_NGHI):     # chi muc tri thuc: phien ban Drive moi hay doi cua luot keo vua roi, moi luot toi da vai giay
         TL_VONG['tri'] = now
@@ -151,6 +153,32 @@ def tl_link(ma, phieu, now):
     return {'chon': d['id']}
 
 
+BF = {}                                     # B57: bàn -> {'luc': tin mới nhất đã thấy, 'lan': số lần đã xin kéo, 'ke': lúc được xin lần kế}
+BF_LUI = (0, 90, 240, 600, 1200, 2400, 3600, 7200, 14400)   # giây sau tin: xin kéo lại khi file chưa về (Drive trên máy bàn chưa đẩy xong, mất mạng); hết lượt thì chờ nhịp thường
+
+
+def tl_bo_file(n, now):
+    """B57: bàn vừa bỏ file qua Bàn Việc (hop_thu.bo_file) thì xin phòng Tài Liệu Drive kéo ngay, kể cả ngoài giờ. Lượt kéo xong mà file
+    chưa có trong danh sách file của bàn thì xin lại theo BF_LUI; mỗi bàn nhiều nhất một lần mỗi phút, nên bàn gửi tin liên tục không kéo liên tục."""
+    ds = hop_thu.bo_file(KHO, n, now)
+    if not ds:
+        return
+    x = BF.setdefault(n, {'luc': 0, 'lan': 0, 'ke': 0, 'xin': 0})
+    if ds[0]['luc'] > x['luc']:
+        x.update(luc=ds[0]['luc'], lan=0, ke=max(now, x['xin'] + 60))
+    if x['lan'] >= len(BF_LUI) or now < x['ke']:
+        return
+    co = {t.get('ten') for t in (mc.ban.ngan_xem(now)[0].get(n) or {}).get('tep') or [] if t.get('ngan') == 'lam' and t.get('tu', 0) >= x['luc'] - 3600}
+    ph = drive_phong()
+    if not ph or all(t['ten'] in co for t in ds if t['luc'] >= x['luc'] - 3600):
+        x['lan'] = len(BF_LUI)            # file đã về (hay máy chủ không có phòng Drive): thôi xin
+        return
+    ph.xin_keo()
+    x['lan'] += 1
+    x['xin'] = now
+    x['ke'] = max(now + 60, x['luc'] + BF_LUI[min(x['lan'], len(BF_LUI) - 1)])
+
+
 def tl_tick():
     with lock:
         names = [u['name'] for u in snap['staff_base']]
@@ -164,6 +192,11 @@ def tl_tick():
         if mat:
             tl_luu()
     chan = mc.ban.tdk_chan()      # B36: ban tu dang ky chua xac minh khong xin tai lieu
+    for n in [x for x in names if x not in chan]:
+        try:
+            tl_bo_file(n, now)
+        except Exception:
+            logerr()
     for n in [x for x in names if x not in chan]:
         for ma, phieu in tai_lieu.phieu_cho(KHO, n, hop_thu.TEN):
             gan = [t for t in TL_DEM.get(n, []) if now - t < 3600]

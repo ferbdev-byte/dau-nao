@@ -1371,7 +1371,7 @@ KENH_SAI = (5, 300)              # mỗi địa chỉ: tối đa 5 lần vào sa
 KENH_GOC = ('hop', 'chung', 'nhan')      # hộp thư của bàn; Chung\Claude; Tai-lieu-nhan của bàn
 KENH_HOP_H = ('viec-moi', 'huy', 'ban-nay.json', 'tai-khoan', 'cap-nhat', 'gop-y-tra', 'ngan-hang', 'quy-trinh', 'duyet.json', 'duyet-tra',
               'an-giang-tt.json', 'tra')                                  # trong hộp thư: máy chủ ghi, bàn nhận
-KENH_HOP_B = ('dang-lam', 'viec-xong', 'trang-thai', 'may-nay.json', 'mat-khau', 'gop-y', 'giai-trinh', 'duyet-gui', 'an-giang', 'xin')   # bàn ghi
+KENH_HOP_B = ('dang-lam', 'viec-xong', 'trang-thai', 'may-nay.json', 'mat-khau', 'gop-y', 'giai-trinh', 'duyet-gui', 'an-giang', 'xin', 'bo-file')   # bàn ghi
 KENH_HOP_HAI = ('viec-moi',)     # của máy chủ, nhưng bàn được trả việc về đây (tram.tra_lai)
 KENH_HOP_BO = ('viec-moi', 'tra')   # bàn dùng xong (nhận việc, đọc câu trả lời) thì báo, máy chủ bỏ bản của mình
 KENH_TEP_B = 512 * 1024          # tệp bàn gửi lên tối đa (chỉ .json, .md)

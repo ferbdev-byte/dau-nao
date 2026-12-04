@@ -1012,6 +1012,11 @@ class TaiLieuDrive(Phong):
                 'chi_ban': self.ds_chi_ban(),
                 'bang': (dict(self._bang_tt, ban=list(self._bang_tt['ban'])) if cf else ('hong' if cf is False else None))}
 
+    def xin_keo(self):
+        """B57: một bàn vừa bỏ file qua Bàn Việc. Lượt hỏi thăm kế (mỗi phút) kéo ngay, kể cả ngoài giờ, như dán link một file chưa có mã:
+        Bàn Việc không biết mã Drive của file vừa chép vào ổ Drive, nên kéo lại các thư mục đã chọn (rclone chỉ tải file mới hay vừa sửa)."""
+        self._xin_keo = True
+
     # ---------- lấy theo link ----------
     def tim_ma(self, ma):
         """File Drive mang mã này nằm ở đâu trong kho (đường dẫn tương đối từ kho), hoặc None: chưa kéo về, hay không nằm trong thư mục đã chọn."""
