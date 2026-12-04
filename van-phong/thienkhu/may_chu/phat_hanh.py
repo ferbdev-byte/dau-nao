@@ -464,7 +464,8 @@ def quan_sat(now):
     return {'song': m is not None, 'luc': m['luc'] if m else None, 'ban': m['ban'] if m else 0, 'quay_ve_tu': qv['tu'] if qv else None,
             'van_de': [x['ma'] for x in m['van_de']] if m else [], 'cu': hop_thu.may_nay(base, now, cho_cu=True),
             'chung': ch['phien_ban'] if ch else None, 'so_rieng': (so['phien_ban'], so['nguon'], so['luc']) if so else None,
-            'giu_khop': giu_khop, 'hop_thu_dung': bool(hd and hd['phien_ban'] == luot['ban'] and hd['sha256'] == luot['sha256'])}
+            'giu_khop': giu_khop, 'hop_thu_dung': bool(hd and hd['phien_ban'] == luot['ban'] and hd['sha256'] == luot['sha256']),
+            'cho_mo': bool(m) and hop_thu.may_nay_cho_mo(base, now)}
 
 
 def kiem_so():

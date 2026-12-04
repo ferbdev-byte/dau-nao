@@ -193,6 +193,13 @@ def gmail_drive(base):
 QUAY_VE_TOI_DA = 7 * 86400    # dòng Cần để ý đọc quay_ve tới 7 ngày: máy bàn tắt qua đêm thì dòng không mất rồi bị báo lại mỗi sáng
 
 
+def may_nay_cho_mo(base, now):
+    """B60: Bàn Việc kể đã có bản mới mà cửa sổ đang mở nên chưa tự thay (khoá cho_cap_nhat của may-nay.json, đúng true mới nhận),
+    cùng trần và tuổi với may_nay. Chỉ cho phòng phát hành thử nói "chờ cập nhật vì đang mở"."""
+    j = _doc_may_nay(base, now)[0]
+    return bool(j) and j.get('cho_cap_nhat') is True
+
+
 def may_nay_quay_ve(base, now, toi_da=mien.LOI_KE_TUOI):
     """Khoá quay_ve của may-nay.json đã lọc (mien.loc_quay_ve): {'tu', 've'} hay None. Cùng trần 8000 byte với may_nay; tuổi tệp tối đa toi_da giây
     (mặc định còn mới như may_nay, cho lượt thử; dòng Cần để ý gọi với QUAY_VE_TOI_DA)."""
