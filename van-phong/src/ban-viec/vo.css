@@ -86,6 +86,7 @@
 .bv-ds li:first-child{border-top:0}
 .bv-ds li>span{flex:1;min-width:0;overflow-wrap:anywhere}
 .bv-ds li>span small{display:block;font-size:16px;color:var(--dna-chu2)}
+.bv-ds li>span small.bv-tot{color:var(--dna-ok)}.bv-ds li>span small.bv-canh{color:var(--dna-cho)}.bv-ds li>span small.bv-loi{color:var(--dna-loi)}      /* B59: dòng trạng thái duyệt */
 .bv-o{box-sizing:border-box;width:100%;min-height:48px;padding:0 14px;font:inherit;font-size:16px;color:var(--dna-chu);background:var(--dna-nen2);border:1px solid var(--dna-vien2);border-radius:var(--dna-r2);transition:border-color .2s,box-shadow .3s}
 textarea.bv-o{padding:12px 14px;min-height:120px;resize:vertical}
 .bv-o::placeholder{color:var(--dna-chu2)}

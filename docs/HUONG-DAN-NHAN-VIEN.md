@@ -18,6 +18,7 @@ Cách làm từng việc (mỗi bước một câu, kèm hình chỉ chỗ bấm
 8. [Mất mạng, làm ở nhà, máy chậm](huong-dan-ban-viec/08-mat-mang.md)
 9. [Câu hỏi thường gặp](huong-dan-ban-viec/09-hoi-dap.md)
 10. [Cách đặt tên file](huong-dan-ban-viec/10-ten-chuan.md)
+11. [Gửi duyệt và duyệt file](huong-dan-ban-viec/11-gui-duyet.md)
 
 Phần còn lại của trang này chỉ nói việc cài và nối máy lần đầu.
 

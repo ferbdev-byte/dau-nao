@@ -88,3 +88,15 @@ button.bv-lien:focus-visible{outline:2px solid var(--dna-chu);outline-offset:2px
   border:2px dashed var(--dna-p2);border-radius:var(--dna-r);background:color-mix(in srgb,var(--dna-nen) 78%,transparent)}
 @media (max-width:1000px){.m-chinh .bd-giua{grid-template-columns:1fr}.m-chinh .bd-sao-o{order:-1;height:min(56vh,460px);min-height:320px}.m-chinh .bd-ten{display:none}}
 @media (max-width:760px){.m-chinh{padding:10px 12px 20px}.m-chinh-nhan{font-size:16px;letter-spacing:.08em}}
+/* B59: lựa chọn "Bỏ vào và gửi sếp duyệt luôn" (ô đánh dấu lớn, cả dòng bấm được) và dòng trạng thái duyệt của từng file */
+.m-chinh-luon{display:flex;align-items:center;gap:10px;min-height:44px;font-size:16px;cursor:pointer}
+.m-chinh-luon input{width:22px;height:22px;margin:0;accent-color:var(--mau);cursor:pointer}
+.m-chinh-luon[hidden],.m-chinh-dv[hidden]{display:none}
+.m-chinh-dvd{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
+/* B59: thẻ Chờ duyệt của người duyệt: có file mới chưa xem thì viền và chấm nhấp sáng (tắt hiệu ứng thì chỉ sáng, không nhấp) */
+.m-chinh-dv>section{flex:0 0 100%;min-width:0}
+.m-chinh-dv .dna-nhan{font-size:14px}
+.m-chinh-dv.nhap .bd-pb{border-color:var(--mau);animation:m-chinh-nhap 1.8s ease-in-out infinite}
+.m-chinh-dv.nhap .dna-cham{background:var(--mau)}
+@keyframes m-chinh-nhap{0%,100%{box-shadow:0 0 0 0 transparent}50%{box-shadow:0 0 0 2px var(--mau),0 0 30px -4px var(--mau)}}
+#bv.tinh .m-chinh-dv.nhap .bd-pb{animation:none;box-shadow:0 0 0 2px var(--mau)}
