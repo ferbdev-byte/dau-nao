@@ -10,6 +10,7 @@
     python van-phong/src/build.py           dựng lại index.html, ban-viec.html, host-moi.html
     python van-phong/src/build.py --check   chỉ so với các tệp hiện có, không ghi
 """
+import base64
 import pathlib
 import sys
 
@@ -79,11 +80,12 @@ def build_b24():
     Bàn Việc (tram/giao_dien.py)."""
     d = SRC / "ban-viec"
     man = lambda duoi: [read("ban-viec/man/" + p.name) for p in sorted((d / "man").glob("*" + duoi))]  # noqa: E731
-    css = read("css/dna.css") + read("host-moi/vo.css") + read("host-moi/ban-do/ban-do.css") + read("ban-viec/vo.css") + "".join(man(".css"))
+    bt = "data:image/svg+xml;base64," + base64.b64encode((SRC / "anh" / "ban-viec-nho.svg").read_bytes()).decode()   # biểu tượng Bàn Việc (B54, cong-cu/bieu-tuong.py): favicon (cả cửa sổ --app) và logo góc trái
+    css = (read("css/dna.css") + read("host-moi/vo.css") + read("host-moi/ban-do/ban-do.css") + read("ban-viec/vo.css") + "".join(man(".css"))).replace("url(BIEU_TUONG)", "url(%s)" % bt)
     js = [read("host-moi/ui.js"), read("host-moi/chuyen-dong.js"), read("ban-viec/api.js"), read("ban-viec/vo.js")] + man(".js")
     return ('<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
-            '<meta name="color-scheme" content="dark"><meta name="ban-viec-giao-dien" content="3"><title>Bàn Việc</title>\n'
-            "<style>\n[hidden]{display:none!important}\n" + css + "</style></head><body>\n"
+            '<meta name="color-scheme" content="dark"><meta name="ban-viec-giao-dien" content="3"><title>Bàn Việc</title><link rel="icon" href="%s">\n' % bt
+            + "<style>\n[hidden]{display:none!important}\n" + css + "</style></head><body>\n"
             + read("ban-viec/vo.html") + "<script>\n" + "".join("{\n" + j + "}\n" for j in js) + "HM.chay();\n</script>\n</body></html>\n")
 
 

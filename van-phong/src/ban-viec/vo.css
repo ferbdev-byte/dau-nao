@@ -10,6 +10,7 @@
 /* thanh trên: tên, ô Hỏi trợ lý, chip kết nối, nút Thêm */
 .bv .hm-tren{height:64px}
 .bv .hm-logo{min-height:44px}
+.bv .hm-dau{width:28px;height:28px;border-radius:0;background:url(BIEU_TUONG) center/contain no-repeat;box-shadow:none}   /* B54: logo là biểu tượng Bàn Việc (bản gọn), build.py nhúng */
 .bv .hm-logo b{font-size:16px}
 .bv .hm-logo small{font-size:11px;max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bv .bv-hoi{position:relative;max-width:620px;height:46px;padding:0 0 0 14px;cursor:text;transition:border-color .2s,box-shadow .3s}
