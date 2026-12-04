@@ -45,9 +45,15 @@ class GmailChuanMayChu(unittest.TestCase):
         self.assertEqual(f(v, 'An'), 'bls.an@gmail.com')
         self.assertEqual(f(v, 'Binh'), '')                                       # bàn khác: không có ngoại lệ
         self.assertEqual(f({'a@gmail.com': 'An', 'b@gmail.com': 'an'}, 'An'), '')  # hai email cho một bàn: không đoán
-        for sai in (None, [], 'a@gmail.com', {'khong-phai-email': 'An'}, {'a@gmail.com': 5}, {'a@gmail.com': ['An']}):
+        for sai in (None, [], 'a@gmail.com', {'khong-phai-email': 'An'}, {'a@gmail.com': 5}, {'a@gmail.com': [5, None]}, {'a@gmail.com': []}):
             self.assertEqual(f(sai, 'An'), '')
         self.assertEqual(f(v, None), '')
+        n = {'NhanVienAOneDrive@gmail.com': ['NhanvienA', ' admin ']}              # một người hai máy: danh sách bàn
+        self.assertEqual(f(n, 'NhanvienA'), 'nhanvienaonedrive@gmail.com')
+        self.assertEqual(f(n, 'Admin'), 'nhanvienaonedrive@gmail.com')
+        self.assertEqual(f(n, 'An'), '')                                         # bàn ngoài danh sách: vẫn chặn
+        self.assertEqual(f({'a@gmail.com': ['An', 5]}, 'An'), 'a@gmail.com')     # phần tử sai kiểu bỏ qua
+        self.assertEqual(f({'a@gmail.com': ['An'], 'b@gmail.com': 'an'}, 'An'), '')   # hai email cho một bàn: không đoán
 
 
     # ---------- quy tắc thuần ----------
@@ -354,6 +360,12 @@ class GmailChuanBanNay(unittest.TestCase):
         r = self.ghi({'Binh': 'Nguyễn Văn Bình'})                               # bảng thiếu họ tên của bàn: vẫn gửi Gmail ngoại lệ
         self.assertEqual(r['An']['tai_khoan_google'], {'ho_ten': '', 'gmail': ng})
         self.assertEqual(lo_drive.doc_tai_khoan_google(r['An']), {'ho_ten': '', 'gmail': ng})
+        self.cau(drive_chi_ban=[], drive_ngoai_le={'Sep.Rieng@Gmail.com': ['an', 'Binh']})   # một người hai máy, hai bàn
+        r = self.ghi({'An': HO_TEN, 'Binh': 'Nguyễn Văn Bình'})
+        for b in ('An', 'Binh'):
+            dk = lo_drive.gmail_dang_ky(r[b])
+            self.assertEqual(dk, ng)
+            self.assertTrue(lo_drive.khop_bls('Sep.Rieng@gmail.com', dk))
         self.cau(drive_chi_ban=[], drive_ngoai_le={'Sep.Rieng@Gmail.com': 'Khac'})
         r = self.ghi({'An': HO_TEN})
         self.assertEqual(r['An']['tai_khoan_google'], {'ho_ten': HO_TEN, 'gmail': GMAIL})   # ngoại lệ của bàn khác: An giữ Gmail chuẩn
