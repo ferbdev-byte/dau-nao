@@ -93,7 +93,7 @@ function veNk(){
   if(!g.A.co()){o.nkRong.textContent='Đang đọc nhật ký duyệt từ máy chủ…';o.nkRong.hidden=false;return}
   if(k===g.nkKhoa)return;g.nkKhoa=k;
   const ra=ds.filter(x=>!q||CV.norm(x.ten+' '+x.ban+' '+x.ai).indexOf(q)>=0).slice(0,200);
-  o.nkDs.replaceChildren(...ra.map(x=>h('tr',h('td',x.ten),h('td',x.ban||'—'),h('td',x.ai),h('td',x.q==='duyet'?'Duyệt':'Trả lại'),h('td',x.ly||''),h('td.dna-so',new Date(x.luc*1000).toLocaleString('vi-VN')))));
+  o.nkDs.replaceChildren(...ra.map(x=>h('tr',h('td',x.ten),h('td',x.ban||'—'),h('td',x.ai),h('td',x.q==='duyet'?'Duyệt':x.q==='thu'?'Thu hồi':'Trả lại'),h('td',x.ly||''),h('td.dna-so',new Date(x.luc*1000).toLocaleString('vi-VN')))));
   o.nkRong.textContent=ra.length?'':ds.length?'Không có dòng nào khớp.':'Chưa có lần duyệt nào, hoặc bạn chưa đăng nhập trang điều hành.';o.nkRong.hidden=!!ra.length;
 }
 CV.dang({ten:'tai-lieu',nhan:'Tài liệu',nhom:'Kho tri thức',tu:'kho tai lieu tim muc luc loai so lay',mount,unmount,

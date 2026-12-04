@@ -1,0 +1,7 @@
+/* B59 phần 2: file sếp gửi cho bàn này (màn Việc của tôi) */
+.m-viec-nhan li{flex-wrap:wrap}
+.m-viec-nhan .m-viec-lam{display:block;margin-top:4px;font-weight:600}
+.m-viec-nhan details{margin-top:6px}
+.m-viec-nhan summary{min-height:44px;display:flex;align-items:center;cursor:pointer}
+.m-viec-nhan .m-viec-xem{margin:0;padding:12px 16px;max-height:320px;overflow:auto;border-radius:12px;background:var(--dna-nen2);border:1px solid var(--dna-vien);
+  font-family:var(--dna-mono);font-size:16px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}

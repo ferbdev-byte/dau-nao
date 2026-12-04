@@ -684,6 +684,19 @@ Thêm vào mục 17f và 17h, không đổi nghĩa gì đã có.
 - `ban-nay.json`: `drive.tep[].kq.q` có thể là `"sua"`: bản mới nhất chưa ai xét, còn lần xét gần nhất của các bản trước là duyệt (sửa sau khi duyệt, chưa duyệt lại); `ai`, `luc` là của lần duyệt đó, `ly` rỗng. Bàn Việc 99 trở về trước bỏ qua giá trị này. Trang Bàn Việc 100 của bàn có thể nhận thêm `tep` (mã Drive) trong mỗi mục `up_drive` khi công ty đã nhận file.
 - Trang điều hành: `/api/state` có `nk_duyet` (đã đăng nhập; chưa đăng nhập thì rỗng): `[{"ten", "ban", "ai", "q", "ly", "luc", "n"}]`, mọi quyết định trong sổ phiên bản, mới nhất trước, tối đa 200. Cần để ý `cho-duyet-qua-han` khi tệp ở `2_ChoDuyet` chưa ai xét quá `han_cho_duyet_ngay` ngày (cau-hinh.json, mặc định 2).
 
+## 17j. Sếp đưa file vào kho công ty hay gửi cho bàn khác (B59 phần 2, Bàn Việc 101, từ 04/12/2026)
+
+Chỉ thêm. Người duyệt (bàn có tên trong `nguoi_duyet`) bỏ file lên Drive của chính mình rồi chọn: chỉ mình tôi (không phiếu nào), đưa vào kho công ty, hay gửi cho bàn khác. Không đổi quyền Drive, không chép file sang bàn khác.
+
+- **Phiếu của bàn** `_hop-thu/sep-day/<mã>.json`, mã `sd-YYYYMMDD-HHMMSS-nnn` trùng tên tệp: `{"ma", "lenh", ...}`.
+  - `lenh` `kho` (đưa vào kho công ty) hay `gui` (gửi cho bàn khác) kèm `tep` (mã Drive) hay `ten` (tên file vừa bỏ, khi Bàn Việc chưa biết mã). `gui` kèm thêm `den` (1 tới 20 tên bàn), `viec` (tối đa 500 ký tự, có thể rỗng), `han` (`YYYY-MM-DD` hay rỗng). Chỉ bàn người duyệt.
+  - `lenh` `thu` kèm `goc` (mã phiếu `kho` hay `gui` của chính bàn đó): thu hồi lần gửi, hay bỏ file khỏi kho công ty.
+  - `lenh` `xem`, `lam`, `nho` kèm `goc` (mã lần gửi tới bàn này): đã xem, đã làm xong việc kèm, nhờ sếp chia sẻ thư mục. Mỗi trạng thái giữ lần đầu.
+- **Máy chủ xét** phiếu là dữ liệu: người gửi là bàn của thư mục chứa phiếu. File theo tên chưa về máy chủ thì phiếu chờ, xét lại mỗi lượt, quá một ngày thì trả lời không làm được. `kho` ghi một quyết định `duyet` của người duyệt vào bản mới nhất trong sổ phiên bản (mục 17i, nhật ký duyệt); `thu` của lần đưa vào kho ghi thêm `q: "thu"` vào đúng bản đó, bản ấy thôi là bản hiệu lực. `gui` bỏ bàn không có và chính người gửi. Sổ: `Nhat-ky/sep-day.json`; mỗi lần gửi, đưa vào kho, thu hồi, làm xong, nhờ chia sẻ là một sự kiện `duyet` trên trang điều hành.
+- **Tệp của máy chủ** `_hop-thu/sep-day.json`: `{"v": 1, "sep", "nhan": [{"ma", "tep", "ten", "tu", "viec", "han", "luc", "xem": [dòng đầu], "da_xem", "da_lam", "nho"}], "tra": {"<mã phiếu>": {"tt": "cho"|"nhan"|"khong", "loi"}}, "luc"}`; bàn người duyệt có thêm `gui` (mỗi lần gửi, `tt` từng bàn), `kho`, `ban` (các bàn gửi được). `xem` lấy từ bản chép trên máy chủ, rỗng với tài liệu kín. Lần gửi đã thu hồi không còn trong `nhan`.
+- **Kênh bàn** (mục 22): `sep-day.json` thêm vào bên máy chủ ghi, `sep-day` vào bên bàn ghi.
+- Bàn Việc mở file được gửi bằng `https://drive.google.com/file/d/<tep>/view` với quyền Drive của chính người dùng; chỉ mã có trong `nhan`.
+
 ## 18. Phân quyền giấy tờ theo mảng
 
 - `cau-hinh.json` của máy chủ: `"phan_quyen": {"<tên bàn>": "*" | ["<mục>", ...]}`, đọc lại mỗi phiếu xin. Mục là tên trong `tai_lieu.LOAI` (`Hợp đồng`, `Hoá đơn`...) hay tên nhóm `Chứng từ` (Hoá đơn, Phiếu thu chi, Phiếu cân, Công nợ).

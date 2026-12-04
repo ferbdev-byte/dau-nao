@@ -31,10 +31,12 @@ from xml.sax.saxutils import escape
 
 import ghi_an_toan as gat
 
-PHIEN_BAN = 100
+PHIEN_BAN = 101
 # Mỗi bản có gì mới, viết cho người dùng Bàn Việc đọc: màn hình cập nhật bày những dòng này trước khi họ bấm, và nhắc lại một lần sau khi lên bản mới.
 # Thêm bản mới thì thêm một mục ở đây; dong_goi.py chép các mục gần nhất vào phiếu phien-ban.json đi cùng file cài.
 THAY_DOI = {
+    101: ['Người duyệt bỏ file thì chọn được: chỉ mình tôi, đã duyệt đưa vào kho công ty, hay gửi cho người khác kèm việc cần làm và hạn.',
+          'File được gửi cho bạn hiện ở Việc của tôi: xem trước, mở trên Drive, nhờ sếp chia sẻ thư mục, báo đã làm xong.'],
     100: ['File nào cũng có nút Gửi sếp duyệt (ở kết quả tìm, Việc của tôi và file vừa bỏ). Bỏ file mới có thể chọn Bỏ vào và gửi sếp duyệt luôn.',
          'Sếp duyệt hay trả lại thì hiện ngay cạnh file: Đã duyệt, hay Bị từ chối kèm lý do và nút Sửa và gửi lại.',
          'Người duyệt có thẻ Chờ duyệt ở trang chính, nhấp sáng khi có file mới; màn Duyệt có lý do hay gặp và duyệt nhiều file một lần.'],
