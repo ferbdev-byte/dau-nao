@@ -61,14 +61,14 @@ class BanThu(Phong):
     def _da_mo(tt):
         vi = {'tu-mo': ' sau 24 giờ ổn ở bàn thử %s' % tt['ban_thu'], 'lenh-mo': ' theo lệnh người điều hành'}.get(tt['ly_do'], '')
         them = ' Tệp cài cho máy mới chưa làm lại; máy chủ làm lại ở lượt tự phát hành sau.' if tt['ly_do'] == 'mo-tep-cai-hong' else ''
-        return 'Máy chủ đã mở Bàn Việc bản %d cho mọi bàn%s; các bàn tự lên bản này.%s' % (tt['ban'], vi, them)
+        return 'Máy chủ đã mở Bàn Việc %s cho mọi bàn%s; các bàn tự lên bản này.%s' % (mien.ban_chu(tt['ban']), vi, them)
 
     def can_de_y(self, tt, now):
         return mien.luot_thu_can_de_y(tt, self.ten)
 
-    _XONG = {'da-mo': 'Bàn Việc bản %d đã mở cho mọi bàn.', 'thoi': 'Đã thôi Bàn Việc bản %d: máy chủ không đưa bản này tới các bàn khác.',
-             'thay-bang-ban-moi': 'Lượt thử Bàn Việc bản %d kết thúc: mã trên máy chủ đã có bản mới hơn.',
-             'phat-tay': 'Lượt thử Bàn Việc bản %d kết thúc: bản đang phát hành đã được phát hành tay.'}
+    _XONG = {'da-mo': 'Bàn Việc %s đã mở cho mọi bàn.', 'thoi': 'Đã thôi Bàn Việc %s: máy chủ không đưa bản này tới các bàn khác.',
+             'thay-bang-ban-moi': 'Lượt thử Bàn Việc %s kết thúc: mã trên máy chủ đã có bản mới hơn.',
+             'phat-tay': 'Lượt thử Bàn Việc %s kết thúc: bản đang phát hành đã được phát hành tay.'}
 
     def su_kien(self, truoc, tt, now):
         """Một dòng khi lượt thử đổi trạng thái (bắt đầu, dừng, trở lại, mở, thôi, thay, phát tay). Lần hỏi thăm đầu sau khởi động: không."""
@@ -78,7 +78,7 @@ class BanThu(Phong):
         if tuple(truoc.get(x) for x in k) == tuple(tt.get(x) for x in k):
             return []
         if tt['tt'] in self._XONG:
-            return [self._XONG[tt['tt']] % tt['ban']]
+            return [self._XONG[tt['tt']] % mien.ban_chu(tt['ban'])]
         return ['Bàn Việc %s.' % mien.luot_thu_the(tt, self.ten)['text']]
 
     def nghi(self, tt):
@@ -111,16 +111,16 @@ class BanThu(Phong):
         def sua(d):
             if d and (d.get('ban'), int(d.get('giu_luc') or 0)) == (n, g) and d.get('tt') in mien.LT_CHUA_XONG and d['tt'] != 'dang-mo':
                 return dict(d, tt='thoi', ly_do='lenh-thoi', xong_luc=time.time())
-            ra['loi'] = 'Lượt thử bản %d không còn (sổ đang ở %s); xem thẻ mới.' % (
-                n, ('bản %s, %s' % (d.get('ban'), d.get('tt'))) if d else 'không có lượt thử')
+            ra['loi'] = 'Lượt thử %s không còn (sổ đang ở %s); xem thẻ mới.' % (
+                mien.ban_chu(n), ('%s, %s' % (mien.ban_chu(d.get('ban')), d.get('tt'))) if d else 'không có lượt thử')
             return None
         _moi, nguon = self.sua_luot(sua)
         if nguon == 'hong':
             return {'error': 'Sổ lượt thử hỏng: không thôi được; xem mục Cần để ý.', 'hoi_ngay': True}
         if 'loi' in ra:
             return {'error': ra['loi'], 'hoi_ngay': True}
-        return {'msg': 'Đã thôi bản %d: máy chủ không đưa bản này tới các bàn khác. Bàn thử chưa lên bản %d vẫn có thể tự lên khi mở máy.'
-                % (n, n), 'hoi_ngay': True}
+        return {'msg': 'Đã thôi %s: máy chủ không đưa bản này tới các bàn khác. Bàn thử chưa lên %s vẫn có thể tự lên khi mở máy.'
+                % (mien.ban_chu(n), mien.ban_chu(n)), 'hoi_ngay': True}
 
 
 _LENH = re.compile(r'(mo|thoi)-([0-9]{1,6})-([0-9]{1,12})$')

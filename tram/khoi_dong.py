@@ -653,6 +653,16 @@ def ban_moi_gi(p):
         return []
 
 
+def ban_moi_so(p):
+    """Số bản (nội bộ) của bản mới ở p theo phiếu nằm cạnh, để màn cập nhật ghi "Phiên bản mới: N" (B58); không lớn hơn bản đang chạy hay hỏng thì 0."""
+    try:
+        with open(os.path.join(os.path.dirname(p), 'phien-ban.json'), encoding='utf-8') as f:
+            so = json.load(f).get('phien_ban')
+    except (OSError, ValueError, AttributeError):
+        return 0
+    return so if type(so) is int and so > tram.PHIEN_BAN else 0
+
+
 def dang_lam_viec(thu_muc):
     """Có trợ lý nào đang làm dở một việc không (việc .md trong dang-lam\\*). Đang làm thì chưa cập nhật, để không cắt ngang.
     None khi không đọc được dang-lam (bước dừng coi là chưa rảnh, hoãn); chưa có dang-lam là không việc."""
@@ -1775,6 +1785,7 @@ def chay_ca(c, nen=False, vua_cai=False, luot=None):
                 p = ban_moi(giao_dien.S.get('chung') or chung, c['thu_muc'])
                 giao_dien.S['ban_moi'] = bool(p) and time.time() >= giao_dien.S.get('ban_moi_tu', 0)
                 giao_dien.S['ban_moi_gi'] = ban_moi_gi(p) if p else []
+                giao_dien.S['ban_moi_so'] = ban_moi_so(p) if p else 0
                 # không ai mở cửa sổ và đã rảnh: tự thay qua bước dừng. Đang có người dùng thì trang che màn hình bằng nút Cập nhật, bấm một lần là xong
                 if p:
                     tu_cap_nhat(p, c['thu_muc'])

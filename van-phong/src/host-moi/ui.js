@@ -8,6 +8,9 @@ HM.$=id=>document.getElementById(id);
 HM.esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 HM.ngan=(s,n)=>{s=String(s==null?'':s);return s.length>n?s.slice(0,n-1)+'…':s};
 HM.so=v=>Number(v)||0;
+HM.GOC_HIEN_THI=GOC_HIEN_THI_TU_MIEN;     /* B58: build.py điền mốc từ thienkhu/mien.py (chỗ duy nhất); số hiển thị = số nội bộ trừ mốc */
+HM.banHien=n=>'Phiên bản '+(HM.so(n)-HM.GOC_HIEN_THI);   /* Bàn Việc: người dùng chỉ thấy số mới, bản 96 là Phiên bản 1 */
+HM.banMa=n=>(n=HM.so(n),(n>HM.GOC_HIEN_THI?'Phiên bản '+(n-HM.GOC_HIEN_THI):'Bản cũ')+' (mã '+n+')');   /* Host: kèm mã nội bộ để đối chiếu nhật ký */
 HM.p2=n=>String(n).padStart(2,'0');
 HM.gio=t=>{const d=new Date(t*1000);return HM.p2(d.getHours())+':'+HM.p2(d.getMinutes())};
 HM.ngay=t=>{const d=new Date(t*1000);return HM.p2(d.getDate())+'/'+HM.p2(d.getMonth()+1)};

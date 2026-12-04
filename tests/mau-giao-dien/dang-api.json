@@ -1,5 +1,5 @@
 {
- "goc": "4d822bbe50e175e4e8b3eb879fe85995002690bc",
+ "goc": "0fcfa1accd653ed4ae8ebf88b17749c918e694f6",
  "duong": {
   "GET": [
    "/api/ke-toan",
@@ -1308,6 +1308,7 @@
      "ban_da_xem": "int",
      "ban_moi": "bool",
      "ban_moi_gi": [],
+     "ban_moi_so": "int",
      "bat_dau": "float",
      "chuan_bi": {
       "du": "bool",
@@ -2638,6 +2639,7 @@
     "ban_da_xem": "int",
     "ban_moi": "bool",
     "ban_moi_gi": [],
+    "ban_moi_so": "int",
     "bat_dau": "float",
     "chung": {
      "so_muc": "int",
