@@ -1254,8 +1254,8 @@ class LoClaudeGiaoDien(_Nen):
         for p in ('/api/lo-drive', '/api/drive', '/api/claude', '/api/da-hieu', '/api/cap-nhat'):
             self.assertNotEqual(self.goi(p, {'lenh': 'la'})[0], 423, p)
         self.assertEqual(self.goi('/api/state')[0], 200)
-        giao_dien.S['ban_moi'] = True                                                     # bản mới: chốt 409 đứng trước
-        self.assertEqual(self.goi('/api/gop-y', body)[0], 409)
+        giao_dien.S['ban_moi'] = True                                                     # B60: bản mới không chặn, chốt 423 vẫn đứng
+        self.assertEqual(self.goi('/api/gop-y', body)[0], 423)
         giao_dien.S['ban_moi'] = False
         self.cap(False)                                                                   # tắt chặn ở lần hỏi kế tiếp (C2)
         self.assertNotEqual(self.goi('/api/gop-y', body)[0], 423)

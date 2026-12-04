@@ -32,7 +32,7 @@ class PhienBanHienThi(unittest.TestCase):
         for x in re.findall(r"[Bb]ản '\s*\+\s*([\w.(]+)", h):               # còn lại: số phiên bản tài liệu Drive (màn Duyệt) và hai hàm hiển thị
             self.assertIn(x, ('x.n', '(HM.so(n', '(n'), x)
         self.assertIn("'Bàn Việc '+HM.banHien(t.phien_ban)", h)            # Thêm, Máy này
-        self.assertIn('Phiên bản mới: ', h)                                # màn cập nhật
+        self.assertIn("' ('+HM.banHien(t.ban_moi_so)+')'", h)              # dải bản mới (B60)
 
     def test_cap_nhat_van_so_so_noi_bo(self):
         import khoi_dong

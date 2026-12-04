@@ -56,6 +56,17 @@ HM.chuaDung=viec=>{const d=document.createElement('dialog');d.className='bv-hop 
 /* ---- màn phủ: mỗi lần mở một khung mới, sự kiện của màn cũ đi theo khung cũ ---- */
 addEventListener('pointerdown',e=>{VO.diem=[e.clientX,e.clientY]},true);
 addEventListener('keydown',()=>{VO.diem=null},true);
+/* ---- B60: Bàn Việc trên máy chỉ tự cập nhật khi cửa sổ đang mở nếu không ai bấm phím, chuột 10 phút và không có gì đang dở ----
+   HM.ranh(): số giây từ lần thao tác cuối. HM.dangBan(): đang gửi lệnh, bỏ file, có hộp hỏi đang mở, hay một ô nhập đã gõ mà chưa gửi
+   (data-go: gõ vào thì đặt, bấm gửi hay một nút cùng khối thì gỡ). api.js kể hai số này mỗi lần hỏi /api/state. */
+VO.thaoTac=Date.now();
+['pointerdown','pointermove','keydown','wheel'].forEach(k=>addEventListener(k,()=>{VO.thaoTac=Date.now()},{capture:true,passive:true}));
+addEventListener('input',e=>{const o=e.target;if(o.matches&&o.matches('textarea,input:not([type=checkbox]):not([type=radio]):not([type=file])'))o.dataset.go='1'},true);
+const voDaGui=k=>{if(k)k.querySelectorAll('[data-go]').forEach(o=>delete o.dataset.go)};
+addEventListener('submit',e=>voDaGui(e.target),true);
+addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button');if(b)voDaGui(b.closest('form,section,.dna-the'))},true);
+HM.ranh=()=>Math.floor((Date.now()-VO.thaoTac)/1000);
+HM.dangBan=()=>HM.api.dangGui()>0||!!document.querySelector('dialog[open]')||[].some.call(document.querySelectorAll('[data-go]'),o=>!!o.value.trim());
 function voKhung(cha){const k=document.createElement('div');cha.replaceChildren(k);return k}
 function voDong(){if(!VO.dang)return;const d=VO.dang;VO.dang=null;try{if(d.o.unmount)d.o.unmount()}catch(e){HM.baoLoi(e,d.o.nhan)}}
 function voDinhTuyen(){
@@ -140,5 +151,6 @@ HM.chay=()=>{
   ['dragover','drop'].forEach(k=>addEventListener(k,e=>{if(!e.defaultPrevented&&e.dataTransfer&&[].indexOf.call(e.dataTransfer.types||[],'Files')>=0){e.preventDefault();e.dataTransfer.dropEffect='none'}}));
   addEventListener('hashchange',voDinhTuyen);
   HM.api.nghe(s=>{voThanhTren(s);voChonGoc(s)});
+  HM.moiGan();
   voThanhTren(null);HM.api.chay();
 };

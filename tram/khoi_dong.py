@@ -1343,13 +1343,40 @@ def lam_cap_nhat(tim, thu_muc, han=600, nhip=2, may=None):
     return l.ket_qua
 
 
+RANH_GIAY, DE_SAU_GIAY, GIO_LAM = 600, 86400, (7, 19)
+
+
+def duoc_tu_khi_mo(now, S):
+    """B60: cửa sổ đang mở mà vẫn được tự cập nhật không. Không bao giờ khi trang đang bỏ file, đang có ô nhập hay hộp hỏi chưa gửi,
+    hay vừa bấm Để sau, Huỷ (hoan_toi). Được khi không ai bấm phím, chuột trong cửa sổ 10 phút, khi Để sau đã quá 24 giờ, hay ngoài giờ làm."""
+    if now - S.get('ban_luc', 0) < 15 or now < S.get('hoan_toi', 0):
+        return False
+    gio = time.localtime(now).tm_hour
+    return bool(now - S.get('thao_tac_luc', now) >= RANH_GIAY or (S.get('de_sau_luc') and now - S['de_sau_luc'] >= DE_SAU_GIAY)
+                or not GIO_LAM[0] <= gio < GIO_LAM[1])
+
+
 def tu_cap_nhat(p, thu_muc):
-    """Đường tự cập nhật (vòng mỗi phút): không ai mở cửa sổ quá 30 giây, đã tới giờ mời lại và lúc xét đã rảnh thì đi qua bước dừng;
-    chưa rảnh thì không tạm ngừng gì, phút sau xét lại (CHK026)."""
-    now = time.time()
-    if p and now - giao_dien.S.get('xem_luc', 0) > 30 and now >= giao_dien.S.get('ban_moi_tu', 0) and da_ranh(thu_muc):
+    """Đường tự cập nhật (vòng mỗi phút): đã tới giờ mời lại và lúc xét đã rảnh thì đi qua bước dừng; chưa rảnh thì không tạm ngừng gì,
+    phút sau xét lại (CHK026). Không ai mở cửa sổ quá 30 giây thì thay ngay; cửa sổ đang mở (B60) thì chỉ khi duoc_tu_khi_mo, và báo trước
+    một phút (dem_tu: trang đếm ngược, có nút Huỷ); phút sau vẫn được mới thay."""
+    S, now = giao_dien.S, time.time()
+    if not (p and now >= S.get('ban_moi_tu', 0) and da_ranh(thu_muc)):
+        S['dem_tu'] = 0
+        return False
+    if now - S.get('xem_luc', 0) > 30:
+        S['dem_tu'] = 0
         return lam_cap_nhat(lambda: p, thu_muc)
-    return False
+    if not duoc_tu_khi_mo(now, S):
+        S['dem_tu'] = 0
+        return False
+    if not S.get('dem_tu'):
+        S['dem_tu'] = now
+        return False
+    if now - S['dem_tu'] < 50:
+        return False
+    S['dem_tu'] = 0
+    return lam_cap_nhat(lambda: p, thu_muc)
 
 
 DA_XEM = os.path.join(GOC, 'ban-da-xem.json')
@@ -1777,6 +1804,8 @@ def chay_ca(c, nen=False, vua_cai=False, luot=None):
                     qv = quay_ve_hien()
                     if qv:          # B27: vừa quay về bản cũ, kể về máy chủ (FR-015, contracts/may-nay-quay-ve.md)
                         d['quay_ve'] = qv
+                    if giao_dien.S.get('ban_moi_so') and time.time() - giao_dien.S.get('xem_luc', 0) <= 30:
+                        d['cho_cap_nhat'] = True     # B60: có bản mới mà cửa sổ đang mở: kể để phòng phát hành thử nói "chờ cập nhật vì đang mở"
                     d_cu = dict(d, **({} if d['thay'] else {'canh': chung_gan(c['thu_muc'])[:200], 'nha': [p[:200] for p in chung_trong_nha()]}))
                     may_nay = ghi_may_nay(c['thu_muc'], may_nay_gon(dict(d_cu, **({'claude': ke} if ke is not None else {}))), may_nay)
                 except Exception:
@@ -1786,7 +1815,7 @@ def chay_ca(c, nen=False, vua_cai=False, luot=None):
                 giao_dien.S['ban_moi'] = bool(p) and time.time() >= giao_dien.S.get('ban_moi_tu', 0)
                 giao_dien.S['ban_moi_gi'] = ban_moi_gi(p) if p else []
                 giao_dien.S['ban_moi_so'] = ban_moi_so(p) if p else 0
-                # không ai mở cửa sổ và đã rảnh: tự thay qua bước dừng. Đang có người dùng thì trang che màn hình bằng nút Cập nhật, bấm một lần là xong
+                # không ai mở cửa sổ và đã rảnh: tự thay qua bước dừng. Cửa sổ đang mở thì trang hiện dải Cập nhật ngay / Để sau (B60, tu_cap_nhat)
                 if p:
                     tu_cap_nhat(p, c['thu_muc'])
     except KeyboardInterrupt:
