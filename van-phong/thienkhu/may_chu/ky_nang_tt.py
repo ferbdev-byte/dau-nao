@@ -53,7 +53,7 @@ def kenh(ban, loai, d):
         if loai == 'ky_nang_ds':
             if 'dang_dung' in d:
                 dx.sua(_p(dx.HO_SO), lambda h: dx.ghi_dang_dung(h.setdefault('ban', {}), ban, d['dang_dung'], now), {'v': 1, 'ban': {}})
-            return dict(chung, ds=bo['ds'])
+            return dict(chung, ds=bo['ds'], ten_chuan=kkn.doc_ten_chuan(KN_GOC))      # B52: bảng tên chuẩn đi cùng danh sách luật và kỹ năng
         if loai == 'ky_nang_lay':
             x = kkn.lay_cho_ban(KN_GOC, vai, str(d.get('khoa', '')))
             return dict(chung, **x) if x else dict(chung, error='Không có mục đó cho bàn này, hoặc mục đang chờ duyệt lại.')

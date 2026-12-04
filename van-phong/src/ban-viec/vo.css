@@ -91,6 +91,15 @@ textarea.bv-o{padding:12px 14px;min-height:120px;resize:vertical}
 .bv [role=tab].dang{border-color:var(--dna-p2);box-shadow:0 0 16px -6px var(--dna-p2)}
 /* màn Trợ giúp, màn Kỹ năng */
 .m-tg-ds{display:grid;gap:8px;padding-left:22px;list-style:revert}
+/* B52: một tên chuẩn Loai_DoiTac_Ngay, mỗi phần một màu (trang chính và bảng hướng dẫn tô cùng kiểu) */
+.bv-tc{font-weight:600;overflow-wrap:anywhere}
+.bv-tc .l{color:var(--dna-p2)}.bv-tc .d{color:var(--dna-p6)}.bv-tc .n{color:var(--dna-p8)}
+/* bảng hướng dẫn tên chuẩn ở màn Trợ giúp: mã loại, nghĩa, ví dụ, nút Chép mẫu */
+.m-tg-bang{width:100%;border-collapse:collapse;font-size:16px}
+.m-tg-bang th{text-align:left;font-weight:600;color:var(--dna-chu2);padding:6px 10px 6px 0}
+.m-tg-bang td{padding:8px 10px 8px 0;border-top:1px solid var(--dna-vien);vertical-align:middle}
+.m-tg-bang td:last-child{padding-right:0;text-align:right;white-space:nowrap}
+.m-tg-sai{text-decoration:line-through;text-decoration-color:var(--dna-loi)}
 .m-kn-tha{display:grid;justify-items:center;gap:12px;padding:24px 16px;border:1px dashed var(--dna-vien2);border-radius:var(--dna-r);color:var(--dna-chu2);transition:border-color .2s,background-color .2s}
 .m-kn-tha.tren{border-color:var(--dna-p3);background:color-mix(in srgb,var(--dna-p3) 10%,transparent)}
 .m-kn .bv-ds li{flex-wrap:wrap}

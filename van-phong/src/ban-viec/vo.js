@@ -31,9 +31,9 @@ HM.bam=(goc,viec)=>goc.addEventListener('click',e=>{const b=e.target.closest('[d
 HM.tenGoi=t=>{const n=String(t.nguoi_dung||t.ten||'').trim().split(/\s+/);return n[n.length-1]||''};
 HM.baoLoi=(e,noi)=>{const t=(noi?noi+': ':'')+String(e&&e.message||e);HM.loi.push({t:Date.now()/1000,chu:t});if(HM.loi.length>50)HM.loi.shift();
   const el=HM.$('hm-loi');if(el){el.hidden=false;el.textContent='Phần "'+(noi||'này')+'" đang gặp trục trặc. Các phần khác vẫn dùng được. Báo người điều hành giúp em.'}if(window.console)console.error(t)};
-/* hộp hỏi lại trước một việc khó quay lui (thoát, lấy lại hàng loạt): trả true khi người dùng đồng ý */
-HM.hoi=(cau,dongY)=>new Promise(xong=>{const d=document.createElement('dialog');d.className='bv-hop dna';
-  d.innerHTML='<p>'+HM.esc(cau)+'</p><div class="bv-hang"><button type="button" class="dna-nut" value="khong">Thôi</button><button type="button" class="dna-nut hm-nut-chinh" value="co">'+HM.esc(dongY)+'</button></div>';
+/* hộp hỏi lại trước một việc khó quay lui (thoát, lấy lại hàng loạt): trả true khi người dùng đồng ý. thoi: chữ trên nút từ chối (mặc định "Thôi") */
+HM.hoi=(cau,dongY,thoi)=>new Promise(xong=>{const d=document.createElement('dialog');d.className='bv-hop dna';
+  d.innerHTML='<p>'+HM.esc(cau)+'</p><div class="bv-hang"><button type="button" class="dna-nut" value="khong">'+HM.esc(thoi||'Thôi')+'</button><button type="button" class="dna-nut hm-nut-chinh" value="co">'+HM.esc(dongY)+'</button></div>';
   d.addEventListener('click',e=>{const b=e.target.closest('button');if(b){d.returnValue=b.value;d.close()}});
   d.addEventListener('close',()=>{d.remove();xong(d.returnValue==='co')});HM.$('bv').appendChild(d);d.showModal()});
 

@@ -30,23 +30,28 @@ EMAIL = re.compile(r'[\w.+-]+@[\w-]+\.[\w.]+')
 class LuatBls(unittest.TestCase):
     def test_khop_bls(self):
         k = lo_drive.khop_bls
-        self.assertTrue(k('bls.cuong@gmail.com', 'cuong'))                     # đúng
-        self.assertFalse(k('cuong@gmail.com', 'cuong'))                        # thiếu tiền tố
-        self.assertFalse(k('xbls.cuong@gmail.com', 'cuong'))                   # tiền tố không ở đầu
-        self.assertFalse(k('bls-cuong@gmail.com', 'cuong'))                    # sai tiền tố
-        self.assertFalse(k('bls.an@gmail.com', 'cuong'))                       # đúng tiền tố, sai tên
-        self.assertFalse(k('bls.cuong2@gmail.com', 'cuong'))
-        self.assertTrue(k('BLS.Cuong@Gmail.com', 'CUONG'))                     # hoa thường
-        self.assertTrue(k('bls.cường@gmail.com', 'Cuong'))                     # có dấu ở email
-        self.assertTrue(k('bls.cuong@gmail.com', 'Cường'))                     # có dấu ở tên bàn
-        self.assertTrue(k('bls.ngoc.cuong@gmail.com', 'Ngọc Cường'))           # Gmail bỏ qua dấu chấm trong phần tên
-        self.assertFalse(k('bls.@gmail.com', ''))
-        self.assertFalse(k('bls.cuong', 'cuong'))                              # không phải email
+        self.assertTrue(k('bls.cuong@gmail.com'))                              # chưa có Gmail đăng ký: mọi bls.* đều nhận
+        self.assertTrue(k('bls.vongoccuong@gmail.com'))                        # không so phần sau bls. với tên bàn nữa
+        self.assertTrue(k('BLS.Cuong@Gmail.com'))                              # hoa thường
+        self.assertFalse(k('cuong@gmail.com'))                                 # thiếu tiền tố
+        self.assertFalse(k('xbls.cuong@gmail.com'))                            # tiền tố không ở đầu
+        self.assertFalse(k('bls-cuong@gmail.com'))                             # sai tiền tố
+        self.assertFalse(k('bls.cuong'))                                       # không phải email
+        self.assertFalse(k(''))
+        dk = 'bls.vongoccuong@gmail.com'
+        self.assertTrue(k('bls.vongoccuong@gmail.com', dk))                    # trùng Gmail đã đăng ký
+        self.assertTrue(k('BLS.VoNgocCuong@gmail.com', dk))
+        self.assertTrue(k('bls.vo.ngoc.cuong@gmail.com', dk))                  # Gmail bỏ qua dấu chấm
+        self.assertFalse(k('bls.cuong@gmail.com', dk))                         # bls.* khác Gmail đã đăng ký: chặn
+        self.assertFalse(k('vongoccuong@gmail.com', dk))                       # không bls.: chặn
         self.assertEqual(lo_drive.TIEN_TO_GMAIL, 'bls.')                       # tiền tố đặt một chỗ
 
-    def test_ten_bls_theo_gmail_may_chu_roi_ten_ban(self):
-        self.assertEqual(lo_drive.ten_bls({'tai_khoan_google': {'ho_ten': 'Võ Ngọc Cường', 'gmail': 'bls.vongoccuong@gmail.com'}}, 'Cuong'), 'vongoccuong')
-        self.assertEqual(lo_drive.ten_bls({}, 'Cuong'), 'Cuong')
+    def test_gmail_dang_ky(self):
+        g = lo_drive.gmail_dang_ky
+        self.assertEqual(g({'tai_khoan_google': {'ho_ten': 'Võ Ngọc Cường', 'gmail': ' BLS.vongoccuong@gmail.com '}}), 'bls.vongoccuong@gmail.com')
+        self.assertEqual(g({'tai_khoan_google': {'ho_ten': 'x', 'gmail': 'la@gmail.com'}}), '')       # không bls.: coi như chưa đăng ký
+        self.assertEqual(g({}), '')
+        self.assertEqual(g(None), '')
 
     def test_doc_email_drive(self):
         g = tempfile.mkdtemp(prefix='drivefs-', dir=TMP)
@@ -59,6 +64,62 @@ class LuatBls(unittest.TestCase):
              'authorized as la@gmail.com (999999999999)\n')
         self.assertEqual(lo_drive.doc_email_drive(g), {'112233445566778899': 'bls.cuong@gmail.com'})   # số tài khoản không có thư mục thì bỏ
 
+    def test_nhat_ky_xoay_vong(self):
+        """Drive chạy lâu: dòng đăng nhập chỉ còn trong tệp nhật ký cũ (ngoài ba tệp mới nhất, cả thư mục con); tệp mới không còn email."""
+        g = tempfile.mkdtemp(prefix='drivefs-', dir=TMP)
+        self.addCleanup(shutil.rmtree, g, True)
+        so = '108765432109876543210'
+        os.makedirs(os.path.join(g, so))
+        cu = os.path.join(g, 'Logs', 'cu', 'drive_fs_7.txt')
+        viet(cu, 'I1204 authorized as bls.vongoccuong@gmail.com (%s)\n' % so)
+        os.utime(cu, (1, 1))
+        for i in range(5):
+            p = os.path.join(g, 'Logs', 'drive_fs_%d.txt' % i if i else 'drive_fs.txt')
+            viet(p, 'I1204 sync ok %d (%s)\n' % (i, so) * 50)                 # số tài khoản có mà không đi cùng email
+            os.utime(p, (100 + i, 100 + i))
+        cd = {}
+        self.assertEqual(lo_drive.doc_email_drive(g, cd), {so: 'bls.vongoccuong@gmail.com'})
+        self.assertEqual((cd['nguon'], cd['nhat_ky_tep']), ({so: 'nhat-ky'}, 6))
+        os.remove(cu)                                                         # xoay vòng hết: không còn email ở nhật ký
+        cd = {}
+        self.assertEqual(lo_drive.doc_email_drive(g, cd), {so: ''})
+        self.assertEqual(cd['csdl'], {so: 'khong-co'})
+        self.assertEqual(lo_drive.doc_email_drive(g, {}, {so: 'bls.vongoccuong@gmail.com'}), {so: 'bls.vongoccuong@gmail.com'})   # đã biết từ lượt trước
+
+    def test_email_tu_csdl(self):
+        """Nhật ký không còn email: đọc metadata_sqlite_db (bảng properties, khoá driveway_account dạng protobuf) chỉ đọc."""
+        import sqlite3
+        g = tempfile.mkdtemp(prefix='drive fs-', dir=TMP)                     # có dấu cách trong đường dẫn
+        self.addCleanup(shutil.rmtree, g, True)
+        so = '108765432109876543210'
+        os.makedirs(os.path.join(g, so))
+        db = os.path.join(g, so, 'metadata_sqlite_db')
+        c = sqlite3.connect(db)
+        c.execute('CREATE TABLE properties (property TEXT PRIMARY KEY, value BLOB)')
+        c.execute('INSERT INTO properties VALUES (?, ?)', ('driveway_account', b'\x12\x30\x0a\x2e\x1a\x0cVo Ngoc Cuong\x22\x19bls.vongoccuong@gmail.com\x2a\x05https'))
+        c.execute('INSERT INTO properties VALUES (?, ?)', ('khac', b'la@gmail.com'))
+        c.commit()
+        c.close()
+        cd = {}
+        self.assertEqual(lo_drive.doc_email_drive(g, cd), {so: 'bls.vongoccuong@gmail.com'})
+        self.assertEqual((cd['nguon'], cd['csdl']), ({so: 'csdl'}, {so: 'doc'}))
+        self.assertEqual(sorted(os.listdir(os.path.join(g, so))), ['metadata_sqlite_db'])     # chỉ đọc: không để lại tệp nào cạnh CSDL của Drive
+        khoa = sqlite3.connect(db)                                            # Drive đang giữ khoá ghi: đọc bản chép tạm
+        khoa.execute('PRAGMA locking_mode=EXCLUSIVE')
+        khoa.execute("INSERT INTO properties VALUES ('x', 'y')")
+        khoa.commit()
+        cd = {}
+        self.assertEqual(lo_drive.doc_email_drive(g, cd), {so: 'bls.vongoccuong@gmail.com'})
+        self.assertEqual(cd['csdl'], {so: 'ban-sao'})
+        khoa.close()
+        c = sqlite3.connect(db)
+        c.execute("DELETE FROM properties WHERE property = 'driveway_account'")
+        c.commit()
+        c.close()
+        cd = {}
+        self.assertEqual(lo_drive.doc_email_drive(g, cd), {so: ''})          # khoá khác có email cũng không lấy
+        self.assertEqual(cd['csdl'], {so: 'doc:khong-email'})
+
 
 class DriveSaiTaiKhoan(tld._NenLoDrive):
     """Máy kể email Drive: sai tài khoản thì không Sẵn sàng, câu nêu email đang dùng và tài khoản bls. phải dùng, không có nút bỏ qua."""
@@ -70,37 +131,74 @@ class DriveSaiTaiKhoan(tld._NenLoDrive):
         self.may.cai, self.may.chay, self.may.goc = 'x', True, [self.o]
         self.ban_theo_ten()
 
+    def gmail_dk(self, g):
+        p = os.path.join(self.nha, '_hop-thu', 'ban-nay.json')
+        with open(p, encoding='utf-8') as f:
+            j = json.load(f)
+        j['tai_khoan_google'] = {'ho_ten': 'Võ Ngọc Cường', 'gmail': g}
+        viet(p, json.dumps(j, ensure_ascii=False))
+
+    def chan_doan(self):
+        with open(os.path.join(self.nha, '_hop-thu', 'chan-doan-drive.json'), encoding='utf-8') as f:
+            return json.load(f)
+
     def test_sai_roi_dung(self):
         self.ld.co_the_bat_dau(tld.TK)
         t = self.tt()
         self.assertEqual((t['buoc'], t['tt'], t['nut']['lenh'], t['thu_lai'], t['dong'][0]['tt']), ('san-sang', 'sai-tai-khoan', 'mo-google-drive', True, 'loi'))
-        self.assertEqual(t['dong'][0]['cau'], 'Máy này đang đăng nhập Drive bằng la.nguoi@gmail.com. Hãy đăng nhập bằng tài khoản bls.cuong của công ty.')
+        self.assertEqual(t['dong'][0]['cau'], 'Máy này đang đăng nhập Drive bằng la.nguoi@gmail.com. Hãy đăng nhập bằng tài khoản bls.… công ty đã cấp cho bạn.')
         self.assertIs(self.ld.xong(tld.TK), False)
         self.assertEqual([v['ma'] for v in self.ld.van_de()], ['drive-sai-tai-khoan'])
         with open(self.ld.tep, encoding='utf-8') as f:
             self.assertNotIn('@', f.read())                                                  # email chỉ trong bộ nhớ
+        self.assertNotIn('@', json.dumps(self.chan_doan()))                                  # email không bls. không vào chẩn đoán
         self.email = {'222222': 'BLS.Cuong@gmail.com', '111111': 'la.nguoi@gmail.com'}       # thêm đúng tài khoản rồi bấm Kiểm tra lại
         self.ld.kiem()
         t = self.tt()
         self.assertEqual((t['tt'], t['dong'][0]['cau']), ('san-sang', 'Google Drive đã đăng nhập.'))
         self.assertIs(self.ld.xong(tld.TK), True)
         self.assertEqual(self.ld.van_de(), [])
+        self.assertEqual([(x['so'], x['email_bls'], x['khop']) for x in self.chan_doan()['tai_khoan']],
+                         [('111111', '', False), ('222222', 'bls.cuong@gmail.com', True)])     # máy chủ thấy Gmail bls. bàn đang dùng
         self.email = {'222222': '', '111111': ''}                                             # nhật ký xoay vòng, dòng cũ trôi mất: vẫn nhận
         ld2 = self.tao()                                                                      # kể cả sau khi mở lại Bàn Việc
         ld2.kiem()
         self.assertIs(ld2.xong(tld.TK), True)
         with open(self.ld.tep, encoding='utf-8') as f:
             self.assertNotIn('@', f.read())
-        self.email = {'222222': 'bls.an@gmail.com'}                                           # cùng số mà nay là người khác: thôi nhận
+        self.email = {'222222': 'la.khac@gmail.com'}                                          # cùng số mà nay là người khác: thôi nhận
         ld2.kiem()
         self.assertIs(ld2.xong(tld.TK), False)
+
+    def test_gmail_dang_ky_khac_ten_ban(self):
+        """Ca 04/12: bàn tên Cuong, máy chủ đăng ký bls.vongoccuong@gmail.com, Drive đăng nhập đúng Gmail đó: đạt."""
+        self.gmail_dk('bls.vongoccuong@gmail.com')
+        self.email = {'333333': 'bls.vongoccuong@gmail.com'}
+        self.ld.co_the_bat_dau(tld.TK)
+        self.assertEqual(self.tt()['tt'], 'san-sang')
+        self.assertIs(self.ld.xong(tld.TK), True)
+        self.assertEqual(self.chan_doan()['gmail_dang_ky'], 'bls.vongoccuong@gmail.com')
+        self.email = {'444444': 'bls.cuong@gmail.com'}                                        # bls.* khác Gmail đã đăng ký: chặn
+        self.ld.kiem()
+        self.assertIs(self.ld.xong(tld.TK), False)
+        self.assertEqual(self.tt()['dong'][0]['cau'], 'Máy này đang đăng nhập Drive bằng bls.cuong@gmail.com. Hãy đăng nhập bằng tài khoản '
+                                                      'bls.… công ty đã cấp cho bạn (bls.vongoccuong@gmail.com).')
+        self.email = {'555555': 'vongoccuong@gmail.com'}                                      # không bls.: chặn
+        self.ld.kiem()
+        self.assertIs(self.ld.xong(tld.TK), False)
 
     def test_khong_doc_duoc_hay_chua_dang_nhap_van_khoa(self):
         self.email = {'111111': ''}
         self.ld.co_the_bat_dau(tld.TK)
         t = self.tt()
-        self.assertEqual(t['tt'], 'sai-tai-khoan')
-        self.assertIn('Chưa đọc được', t['dong'][0]['cau'])
+        self.assertEqual((t['tt'], t['thu_lai']), ('sai-tai-khoan', True))
+        self.assertTrue(t['dong'][0]['cau'].startswith('Không đọc được tên tài khoản Drive. Bấm ảnh đại diện trong Google Drive xem có phải bls.'))
+        self.assertNotIn('chưa đăng nhập', t['dong'][0]['cau'])                              # Drive có tài khoản: không nói chưa đăng nhập
+        cd = self.chan_doan()
+        self.assertEqual((cd['thay_ban'], cd['tai_khoan'][0]['co_email'], cd['drive_chay']), (True, False, True))
+        self.gmail_dk('bls.vongoccuong@gmail.com')
+        self.ld.kiem()
+        self.assertIn('có phải bls.vongoccuong@gmail.com không', self.tt()['dong'][0]['cau'])
         self.email = {}
         self.ld.kiem()
         self.assertIn('chưa đăng nhập', self.tt()['dong'][0]['cau'])

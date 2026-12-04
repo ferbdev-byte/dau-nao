@@ -28,6 +28,7 @@ import ghi_an_toan as gat
 TEN = re.compile(r'[a-z0-9][a-z0-9\-]{0,39}$')          # tên mục, tên vai: như máy chủ (ky_nang.TEN_HOP_LE)
 KHOA = re.compile(r'(quy-tac/cong-ty|ky-nang/cong-ty|ky-nang/vai-tro/[a-z0-9][a-z0-9\-]{0,39})/[a-z0-9][a-z0-9\-]{0,39}$')
 PHAN = re.compile(r'[^\\/:*?"<>|\x00-\x1f]{1,80}$')
+NGAY_CUOI = re.compile(r'_[0-9]{4}-[0-9]{2}-[0-9]{2}')     # tên chuẩn Loai_DoiTac_Ngay: phần ngày
 THIET_BI = re.compile(r'(con|prn|aux|nul|com\d|lpt\d)(\..*)?$', re.I)
 CHU = ('.md', '.txt', '.csv')
 CHAY = ('.py', '.pyw', '.ps1', '.bat', '.cmd', '.exe', '.com', '.scr', '.msi', '.dll', '.js', '.vbs', '.wsf', '.sh', '.jar', '.lnk', '.hta')
@@ -140,8 +141,21 @@ def kenh_mac_dinh():
     return getattr(kenh, 'gui', None) if callable(getattr(kenh, 'gui', None)) else None
 
 
+def loc_ten_chuan(d):
+    """B52: bảng tên chuẩn máy chủ phát kèm danh sách kỹ năng (dữ liệu, kiểm lại ở đây): {'loai': [{'ma', 'ten', 'vi_du'}], 'doi_tac', 'ngay'}.
+    Dòng sai dạng thì bỏ; không còn dòng nào thì {} (trang ghi "chưa có")."""
+    loai = []
+    for x in (d.get('loai') if isinstance(d, dict) and isinstance(d.get('loai'), list) else [])[:30]:
+        ma, ten, vd = (x.get(k) for k in ('ma', 'ten', 'vi_du')) if isinstance(x, dict) else (None, None, None)
+        if (isinstance(ma, str) and isinstance(ten, str) and isinstance(vd, str) and 2 <= len(ma) <= 6 and ma.isalnum() and 1 <= len(ten) <= 40
+                and ten.isprintable() and PHAN.match(vd) and ' ' not in vd and vd.startswith(ma + '_') and NGAY_CUOI.search(vd)):
+            loai.append({'ma': ma, 'ten': ten, 'vi_du': vd})
+    return {'loai': loai, 'doi_tac': str(d.get('doi_tac') or '')[:200], 'ngay': str(d.get('ngay') or '')[:200]} if loai else {}
+
+
 def _trong():
-    return {'v': 1, 'phien_ban_luat': '', 'vai': [], 'muc': {}, 'toi': {}, 'ho_so': None, 'goi_y': [], 'luat_sha': '', 'bi_sua': 0, 'luc': 0}
+    return {'v': 1, 'phien_ban_luat': '', 'vai': [], 'muc': {}, 'toi': {}, 'ho_so': None, 'goi_y': [], 'luat_sha': '', 'bi_sua': 0, 'luc': 0,
+            'ten_chuan': {}}
 
 
 class LuatKyNang:
@@ -258,7 +272,8 @@ class LuatKyNang:
                 for k in set(self.so['muc']) - set(moi):              # máy chủ thôi phát: bỏ bản đã kiểm trên máy (của Bàn Việc, không phải của người)
                     shutil.rmtree(self._thu('muc', k), ignore_errors=True)
                 self.so.update(muc=moi, phien_ban_luat=str(r.get('phien_ban_luat') or '')[:16],
-                               vai=[v for v in r.get('vai') or [] if isinstance(v, str) and TEN.match(v)][:10])
+                               vai=[v for v in r.get('vai') or [] if isinstance(v, str) and TEN.match(v)][:10],
+                               ten_chuan=loc_ten_chuan(r.get('ten_chuan')) or self.so['ten_chuan'])      # máy chủ bản cũ không gửi: giữ bảng đang có
                 self.loi = ''
             except LookupError as e:
                 self.loi = str(e)
@@ -351,6 +366,11 @@ class LuatKyNang:
             return {'dang': dang, 'kho': kho, 'cau': self.loi or ('' if self.kenh else CAU['chua-kenh']),
                     'quy_tac': {'phien_ban': self.so['phien_ban_luat'], 'so_luat': co_luat, 'bi_sua': self._bi_sua()},
                     'hoc_hoi': {'can': self.so['ho_so'] is None, 'cau_hoi': [{'ma': m, 'cau': c} for m, c in CAU_HOI]}}
+
+    def ten_chuan(self):
+        """Khoá tram.ten_chuan (B52): bảng tên chuẩn của công ty; None khi chưa lấy được lần nào."""
+        with self._khoa:
+            return dict(self.so['ten_chuan']) or None
 
     def _bi_sua(self):
         return bool(self.so['bi_sua'] and self.gio() - self.so['bi_sua'] < BAO_SUA)
