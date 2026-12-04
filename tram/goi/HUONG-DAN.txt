@@ -30,7 +30,7 @@ CẬP NHẬT VỀ SAU: không phải tải lại tệp này. Có bản mới th�
 4. Lấy mật khẩu
    Cửa sổ Bàn Việc hỏi mật khẩu, và ghi tên bàn cùng tên máy của bạn. Báo người điều hành hai thứ đó để nhận một mật khẩu tạm.
    Gõ mật khẩu tạm, rồi viết tên của bạn và đặt một mật khẩu mới. Từ lần sau chỉ mật khẩu mới dùng được.
-   Vào xong là một trang duy nhất với ba việc: Bỏ file vào Drive, Tìm tài liệu, Việc của tôi; ô Hỏi trợ lý ở trên cùng. Mọi thứ khác (Máy này, Kỹ năng của trợ lý, Trợ giúp...) nằm trong nút Thêm ở góc trên bên phải.
+   Vào xong là một trang duy nhất với ba việc: Bỏ file vào Drive, Tìm tài liệu, Việc của tôi; ô Hỏi trợ lý ở trên cùng. Mọi thứ khác (Máy này, Kỹ năng của trợ lý...) nằm trong nút Thêm ở góc trên bên phải. Cần xem từng việc làm thế nào thì bấm nút Hướng dẫn (có dấu ?) cạnh nút Thêm.
 
 5. Đăng nhập Claude
    Bàn Việc tự cài Claude Code, bạn không phải tải hay cài gì. Chưa cài xong thì màn hình ghi "Đang cài Claude Code": chờ vài phút.

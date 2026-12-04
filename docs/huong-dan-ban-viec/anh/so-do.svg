@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 260" width="640" height="260" font-family="Segoe UI,system-ui,sans-serif" font-size="16" fill="#e9eaee">
+<defs>
+<marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#ff9f43"/></marker>
+<marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#34d399"/></marker>
+</defs>
+<rect width="640" height="260" rx="10" fill="#0c0d11"/>
+<path d="M120 96C150 40 230 34 252 44" fill="none" stroke="#ff9f43" stroke-width="2" marker-end="url(#a)"/>
+<path d="M388 44C420 34 490 40 520 96" fill="none" stroke="#ff9f43" stroke-width="2" marker-end="url(#a)"/>
+<path d="M124 168C160 226 220 224 240 218" fill="none" stroke="#34d399" stroke-width="2" marker-start="url(#b)" marker-end="url(#b)"/>
+<path d="M400 218C430 224 480 226 516 168" fill="none" stroke="#34d399" stroke-width="2" marker-start="url(#b)" marker-end="url(#b)"/>
+<g text-anchor="middle">
+<rect x="30" y="98" width="180" height="68" rx="12" fill="#17191f" stroke="#ffd9a8" stroke-width="1.5"/>
+<text x="120" y="127" font-weight="700" font-size="18">Bàn Việc</text><text x="120" y="150" fill="#b4b7c2">trên máy của bạn</text>
+<rect x="430" y="98" width="180" height="68" rx="12" fill="#17191f" stroke="#8b8fa0" stroke-width="1.5"/>
+<text x="520" y="127" font-weight="700" font-size="18">Công ty</text><text x="520" y="150" fill="#b4b7c2">người điều hành</text>
+<rect x="254" y="22" width="132" height="44" rx="22" fill="#17191f" stroke="#ff9f43" stroke-width="1.5"/>
+<text x="320" y="50" font-weight="600">Google Drive</text>
+<text x="320" y="92" fill="#ffb86b">File của bạn</text>
+<rect x="242" y="196" width="156" height="44" rx="22" fill="#17191f" stroke="#34d399" stroke-width="1.5"/>
+<text x="320" y="224" font-weight="600">Hệ thống công ty</text>
+<text x="320" y="182" fill="#6ee7b7">Việc và tin nhắn</text>
+</g>
+</svg>

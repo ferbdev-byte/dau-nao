@@ -1,0 +1,24 @@
+/* ================= man/huong-dan.css: màn Hướng dẫn (B56) =================
+   Hai cột: mục lục và ô tìm đứng yên bên trái, các mục xếp dọc bên phải; màn hẹp thì một cột. Mỗi bước là một câu có số trong vòng tròn,
+   ảnh chụp chỗ bấm nằm ngay dưới câu đó. Chữ từ 16 px, chỗ bấm từ 44 px như mọi màn. */
+.m-hd{display:grid;grid-template-columns:280px minmax(0,1fr);gap:20px;align-items:start}
+/* hướng dẫn dài, lại hay mở thẳng tới một mục ở giữa: nút quay lại đứng yên ở đầu màn */
+.bv .hm-man:has(.m-hd) .hm-man-dau{position:sticky;top:0;z-index:2;padding:8px 0;margin-bottom:12px;background:var(--dna-nen);box-shadow:0 -20px 0 var(--dna-nen)}      /* bóng che khe đệm phía trên: chữ cuộn qua không lộ ra */
+.m-hd-ml{position:sticky;top:68px;display:grid;gap:14px;max-height:calc(var(--bv-vh) - 172px);overflow:auto;padding:2px}
+.m-hd-ml ul{display:grid;gap:6px}
+.m-hd-ml .dna-nut{width:100%;justify-content:flex-start;white-space:normal;text-align:left;padding:8px 14px;line-height:1.35}
+.m-hd-muc{display:grid;gap:12px;scroll-margin-top:68px}
+.m-hd-muc .bv-t{font-size:22px}
+.m-hd-doan{display:grid;gap:10px;padding-top:14px;border-top:1px solid var(--dna-vien);scroll-margin-top:68px}
+.m-hd-muc h3{font-size:18px;font-weight:650}
+.m-hd-buoc{display:grid;gap:16px;counter-reset:b}
+.m-hd-buoc>li{counter-increment:b;position:relative;padding-left:46px;min-height:32px}
+.m-hd-buoc>li::before{content:counter(b);position:absolute;left:0;top:-3px;box-sizing:border-box;width:32px;height:32px;display:grid;place-items:center;border-radius:50%;
+  font-size:16px;font-weight:650;border:1px solid var(--mau);background:color-mix(in srgb,var(--mau) 16%,transparent)}
+.m-hd-anh{margin:0}
+.m-hd-buoc .m-hd-anh{margin-top:10px}
+.m-hd-anh img{display:block;max-width:100%;height:auto;border:1px solid var(--dna-vien2);border-radius:var(--dna-r2)}
+.m-hd-bang{width:100%;border-collapse:collapse}
+.m-hd-bang th{text-align:left;font-weight:600;color:var(--dna-chu2);padding:6px 12px 6px 0}
+.m-hd-bang td{padding:10px 12px 10px 0;border-top:1px solid var(--dna-vien);vertical-align:top}
+@media (max-width:900px){.m-hd{grid-template-columns:minmax(0,1fr)}.m-hd-ml{position:static;max-height:none}}
