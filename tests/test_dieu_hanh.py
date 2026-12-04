@@ -341,6 +341,10 @@ class QuanLyThuongTruc(unittest.TestCase):
         nha = os.path.join(KHO, 'Nhan-vien', 'An')
         ma = tram.xin_tai_lieu(nha, 'bảng lương tổ bốc xếp')
         srv.tl_tick()
+        tra = tram.doc_tra(nha, ma)
+        self.assertEqual((tra['tt'], tra['ds'][0]['ten']), ('chon', tai_lieu.AN_TEN))   # B41: tài liệu kín chưa được giao thì không lộ tên, chọn dòng đó để xin
+        ma = tram.xin_tai_lieu(nha, chon=tra['ds'][0]['id'])
+        srv.tl_tick()
         self.assertEqual(tram.doc_tra(nha, ma)['tt'], 'cho-duyet')
         return nha, ma
 

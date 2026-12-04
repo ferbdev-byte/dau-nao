@@ -18,6 +18,32 @@ NHOM = ('HopDong', 'BaoGia', 'HoaDon', 'BaoCao', 'Khac')
 CHO, HAN_CHO = '2_ChoDuyet', 3 * 86400
 TEN = re.compile(r'^[^_\s][^_]*(_[^_]+)+_\d{4}-\d{2}-\d{2}')   # Loai_DoiTac_Ngay, cho thêm phần ở giữa: HD_KhachA_2026-11-20.docx, HD_KhachA_PL01_2026-11-20.docx
 MAU_TEN = 'Loai_DoiTac_Ngay, ví dụ HD_KhachA_2026-11-20'
+_NGAY = re.compile(r'^(\d{4})-(\d{2})-(\d{2})')
+
+
+def tach_chu(s):
+    """Tách chữ viết liền kiểu CamelCase và chữ dính số thành từ riêng: 'ThepTuanPhat' -> 'Thep Tuan Phat', 'PL01' -> 'PL 01'."""
+    s, ra = unicodedata.normalize('NFC', str(s)), []
+    for i, ch in enumerate(s):
+        t = s[i - 1] if i else ''
+        if t and ((ch.isdigit() != t.isdigit() and ch.isalnum() and t.isalnum()) or (ch.isupper() and t.islower())
+                  or (ch.isupper() and t.isupper() and s[i + 1:i + 2].islower())):       # 'ABCCorp' -> 'ABC Corp'
+            ra.append(' ')
+        ra.append(ch)
+    return ''.join(ra)
+
+
+def tach_ten(ten, danh_muc=None):
+    """Một tên file theo luật Loai_DoiTac_Ngay: {'ma', 'loai', 'doi_tac', 'ngay'}, hay None khi tên không theo luật.
+    danh_muc: {mã: tên đầy đủ}; loai là tên đầy đủ của mã (không phân biệt hoa thường), rỗng khi mã không có trong danh mục.
+    doi_tac: các phần giữa, chữ viết liền tách ra ('Thep Tuan Phat'). ngay: 'YYYY-MM-DD'."""
+    goc = re.sub(r'\.[A-Za-z0-9]{1,5}$', '', str(ten or '').replace('\\', '/').split('/')[-1])
+    if not TEN.match(goc):
+        return None
+    phan = goc.split('_')
+    i = next((i for i in range(len(phan) - 1, 0, -1) if _NGAY.match(phan[i])), len(phan) - 1)
+    muc = {str(k).lower(): v for k, v in (danh_muc or {}).items() if isinstance(v, str)} if isinstance(danh_muc, dict) else {}
+    return {'ma': phan[0], 'loai': muc.get(phan[0].lower(), ''), 'doi_tac': ' '.join(tach_chu(p) for p in phan[1:i]), 'ngay': phan[i][:10]}
 
 # ---------- B52: bảng tên chuẩn. Một nguồn trên máy chủ (người điều hành sửa ở phòng Kỹ Năng), phát xuống mọi bàn qua kênh ----------
 TC_MAU = 'Loai_DoiTac_Ngay'
