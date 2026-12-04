@@ -314,13 +314,16 @@ _EMAIL = re.compile(r'[a-z0-9._%+\-]{1,64}@[a-z0-9.\-]{1,190}\.[a-z]{2,24}')
 
 
 def gmail_ngoai_le(v, ban):
-    """B55: Gmail ngoại lệ luật bls. của đúng một bàn, từ khoá drive_ngoai_le của cau-hinh.json = {"<email>": "<tên bàn>"} (chủ đặt).
-    Email viết thường, so tên bàn không phân biệt hoa thường (NFC). '' khi khoá sai kiểu, bàn không có, hay hai email cho cùng một bàn (không đoán)."""
+    """B55: Gmail ngoại lệ luật bls. của các bàn chủ chỉ định, từ khoá drive_ngoai_le của cau-hinh.json = {"<email>": "<tên bàn>"}
+    hay {"<email>": ["<tên bàn>", ...]} (một người nhiều máy, mỗi máy một bàn; chủ đặt). Email viết thường, so tên bàn không phân biệt
+    hoa thường (NFC). '' khi khoá sai kiểu, bàn không có trong danh sách, hay hai email cho cùng một bàn (không đoán)."""
     if not isinstance(v, dict) or not isinstance(ban, str):
         return ''
     k = unicodedata.normalize('NFC', ban).casefold()
-    ds = {e.strip().lower() for e, b in v.items() if isinstance(e, str) and isinstance(b, str) and len(e.strip()) <= 254
-          and _EMAIL.fullmatch(e.strip().lower()) and unicodedata.normalize('NFC', b.strip()).casefold() == k}
+    def co(b):
+        return any(isinstance(x, str) and unicodedata.normalize('NFC', x.strip()).casefold() == k for x in ([b] if isinstance(b, str) else b))
+    ds = {e.strip().lower() for e, b in v.items() if isinstance(e, str) and isinstance(b, (str, list)) and len(e.strip()) <= 254
+          and _EMAIL.fullmatch(e.strip().lower()) and co(b)}
     return ds.pop() if len(ds) == 1 else ''
 
 
