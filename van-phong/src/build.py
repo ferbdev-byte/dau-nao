@@ -57,8 +57,11 @@ JS = ("du-lieu",           # dữ liệu, thẻ, nhật ký, ô ra lệnh; mở 
 THU_VIEN = ("three.min.js", "OrbitControls.js", "gsap.min.js", "lenis.min.js")   # trong van-phong/vendor; gsap và lenis thiếu thì trang vẫn chạy
 
 
+GOC_HIEN_THI = re.search(r"^GOC_HIEN_THI = (\d+)$", (SRC.parent / "thienkhu" / "mien.py").read_text(encoding="utf-8"), re.M).group(1)   # B58: mốc số phiên bản hiển thị, một chỗ
+
+
 def read(name):
-    return (SRC / name).read_text(encoding="utf-8").replace("\r\n", "\n")
+    return (SRC / name).read_text(encoding="utf-8").replace("\r\n", "\n").replace("GOC_HIEN_THI_TU_MIEN", GOC_HIEN_THI)
 
 
 def build():

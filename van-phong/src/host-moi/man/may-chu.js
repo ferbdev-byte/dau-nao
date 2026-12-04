@@ -91,11 +91,11 @@
      Bản đang phát cho mọi bàn; bản đang thử chỉ gửi cho bàn thử (chỉ hiện khi lượt thử còn chạy) */
   function taiBanViec(s){const t=s.tai_ban_viec;if(!t)return'';const th=t.thu||{};
     const lk=(u,chu)=>'<p class="hm-mo"><a class="mc-lnk" href="'+HM.esc(u)+'" target="_blank" rel="noopener" title="'+HM.esc(u)+'">'+HM.esc(chu)+'</a></p>';
-    return the('Link tải Bàn Việc',t.link?['ready','Bản '+t.phien_ban]:['wait','Chưa có'],
+    return the('Link tải Bàn Việc',t.link?['ready',HM.banMa(t.phien_ban)]:['wait','Chưa có'],
       t.link?'Gửi link này cho nhân viên cài Bàn Việc lần đầu. Chỉ tải được từ máy trong mạng nội bộ của công ty; link giữ nguyên khi có bản mới.':'Chưa có link tải'+(t.loi?': '+t.loi:'.'),
       '<img src="/ban-viec-512.png" width="56" height="56" alt="" loading="lazy">'   /* B54: biểu tượng người cài sẽ thấy trên máy */
-        +(t.link?lk(t.link,'Link tải bản '+t.phien_ban+' cho mọi bàn'):'')
-        +(th.link?lk(th.link,'Link tải bản '+th.phien_ban+' đang thử, chỉ gửi cho bàn '+th.ban_thu):'')
+        +(t.link?lk(t.link,'Link tải '+HM.banMa(t.phien_ban).toLowerCase()+' cho mọi bàn'):'')
+        +(th.link?lk(th.link,'Link tải '+HM.banMa(th.phien_ban).toLowerCase()+' đang thử, chỉ gửi cho bàn '+th.ban_thu):'')
         +dong([th.ban_thu&&!th.link?'Bản đang thử ở bàn '+th.ban_thu+' chưa có link tải'+(th.loi?': '+th.loi:'.'):'',
           t.link?'Trình duyệt sẽ cảnh báo chứng chỉ (chứng chỉ do máy chủ tự ký): chọn Nâng cao rồi Tiếp tục. Mã SHA-256 tệp cài: '+t.sha.slice(0,16)+'…':'',
           'Bấm chuột phải vào link để chép.']))}

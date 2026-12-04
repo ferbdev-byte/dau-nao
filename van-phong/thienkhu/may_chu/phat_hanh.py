@@ -156,7 +156,7 @@ def _bam_khop(ph):
 
 def _chu(d):
     """Lời nhật ký cho một kết quả: lời Cần để ý của kết quả đó nếu có, không thì câu riêng."""
-    kq, ban = d['kq'], ('Bàn Việc bản %d' % d['ma']) if d.get('ma') else 'Bàn Việc'
+    kq, ban = d['kq'], ('Bàn Việc %s' % mien.ban_chu(d['ma'])) if d.get('ma') else 'Bàn Việc'
     c = (' (commit %s)' % d['commit']) if d.get('commit') else ''
     if kq == 'da-phat-hanh':
         return 'Máy chủ đã tự phát hành %s%s: Tram.exe đã đặt trùng mã băm trong phiếu, máy nhân sự tự lên bản này.' % (ban, c)
@@ -337,7 +337,7 @@ def _thay_luot(ma):
         return None
     moi, _ = sph.sua_luot(KHO, sua)
     if moi and moi.get('tt') == 'thay-bang-ban-moi' and moi.get('ly_do') == 'ban-moi-hon':
-        emit('update', 'Lượt thử Bàn Việc bản %d kết thúc: mã trên máy chủ đã có bản %s mới hơn.' % (moi['ban'], ma))
+        emit('update', 'Lượt thử Bàn Việc %s kết thúc: mã trên máy chủ đã có %s mới hơn.' % (mien.ban_chu(moi['ban']), mien.ban_chu(ma)))
         _danh_thuc()
 
 
@@ -390,16 +390,16 @@ def mo_ban_thu(ban, g, ly_do):
 
     def sua(d):
         if not d or d.get('ban') != ban or int(d.get('giu_luc') or 0) != g or d.get('tt') not in mien.LT_CHUA_XONG or d.get('tt') == 'dang-mo':
-            ra['loi'] = 'Lượt thử bản %s không còn (sổ đang ở %s); xem thẻ mới.' % (
-                ban, ('bản %s, %s' % (d.get('ban'), d.get('tt'))) if d else 'không có lượt thử')
+            ra['loi'] = 'Lượt thử %s không còn (sổ đang ở %s); xem thẻ mới.' % (
+                mien.ban_chu(ban), ('%s, %s' % (mien.ban_chu(d.get('ban')), d.get('tt'))) if d else 'không có lượt thử')
             return None
         m = _ban_trong_ma()
         if m != ban:
             if type(m) is int and m > ban:
-                ra['loi'] = ('Mã trên máy chủ đã là bản %d: bản %d không mở được; lượt thử bản %d bắt đầu ở lượt tự phát hành kế (khi tự phát '
-                             'hành đang bật; đang tắt thì chưa có lượt mới tới khi bật lại).' % (m, ban, m))
+                ra['loi'] = ('Mã trên máy chủ đã là %s: %s không mở được; lượt thử %s bắt đầu ở lượt tự phát hành kế (khi tự phát '
+                             'hành đang bật; đang tắt thì chưa có lượt mới tới khi bật lại).' % (mien.ban_chu(m), mien.ban_chu(ban), mien.ban_chu(m)))
                 return dict(d, tt='thay-bang-ban-moi', ly_do='ban-moi-hon', xong_luc=time.time())
-            ra['loi'] = 'Bản trong mã trên máy chủ không đọc được hay cũ hơn bản %d: chưa mở, lượt thử dừng chờ người xem.' % ban
+            ra['loi'] = 'Bản trong mã trên máy chủ không đọc được hay cũ hơn %s: chưa mở, lượt thử dừng chờ người xem.' % mien.ban_chu(ban)
             return dict(d, tt='dung-bam', ly_do='mo-hong')
         sph._MO['tai_cho'] = True
         ra['luot'] = dict(d, tt='dang-mo', ly_do=ly_do)
@@ -415,10 +415,10 @@ def mo_ban_thu(ban, g, ly_do):
     if 'loi' in ra:
         sph._MO['tai_cho'] = False
         mc.cap_nhat.updating.release()
-        emit('update', 'Lệnh mở Bàn Việc bản %s cho mọi bàn không làm: %s' % (ban, ra['loi']))
+        emit('update', 'Lệnh mở Bàn Việc %s cho mọi bàn không làm: %s' % (mien.ban_chu(ban), ra['loi']))
         return {'error': ra['loi'], 'hoi_ngay': True}
     _NEN(lambda: _mo_nen(ra['luot']))
-    return {'msg': 'Đang mở Bàn Việc bản %d cho mọi bàn; thẻ phòng đổi khi xong.' % ban, 'hoi_ngay': True}
+    return {'msg': 'Đang mở Bàn Việc %s cho mọi bàn; thẻ phòng đổi khi xong.' % mien.ban_chu(ban), 'hoi_ngay': True}
 
 
 def _mo_nen(luot):
@@ -442,9 +442,9 @@ def _mo_nen(luot):
     finally:
         sph._MO['tai_cho'] = False
         mc.cap_nhat.updating.release()
-    emit('update', ('Máy chủ đã mở Bàn Việc bản %d cho mọi bàn.' % luot['ban']) if ok else
-         'Mở Bàn Việc bản %d cho mọi bàn chưa được (mã thoát %s): bản đang phát hành giữ nguyên chỗ cũ, lượt thử dừng chờ người xem.'
-         % (luot['ban'], ma_thoat))
+    emit('update', ('Máy chủ đã mở Bàn Việc %s cho mọi bàn.' % mien.ban_chu(luot['ban'])) if ok else
+         'Mở Bàn Việc %s cho mọi bàn chưa được (mã thoát %s): bản đang phát hành giữ nguyên chỗ cũ, lượt thử dừng chờ người xem.'
+         % (mien.ban_chu(luot['ban']), ma_thoat))
     _danh_thuc()
 
 
@@ -478,8 +478,8 @@ def _nhan_lan_dau():
     kq = sph.nhan_lan_dau(KHO)
     if kq == 'nhan-lan-dau':
         p = hop_thu.ban_phat_hanh(PH_DIR)
-        emit('update', 'Máy chủ nhận bản %s đang có trong thư mục Chung vào sổ riêng (lần đầu, chưa đối chiếu được với lần phát trước).'
-             % (p['phien_ban'] if p else '?'))
+        emit('update', 'Máy chủ nhận %s đang có trong thư mục Chung vào sổ riêng (lần đầu, chưa đối chiếu được với lần phát trước).'
+             % (mien.ban_chu(p['phien_ban']) if p else 'bản ?'))
     return kq
 
 
