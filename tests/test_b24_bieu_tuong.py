@@ -117,10 +117,14 @@ def test_H_011_tep_cai(t=None):
 
 
 def test_H_038_khay(t=None):
-    """H-038: biểu tượng ở khay lấy từ chính exe đang chạy (ExtractIconW chỉ số 0), nên là biểu tượng mới đóng vào BanViec.exe."""
-    if not re.search(r"ExtractIconW\(hinst, sys\.executable, 0\) if getattr\(sys, 'frozen', False\)", nguon('khay.py')):
-        raise AssertionError('khay phải lấy biểu tượng số 0 của exe đang chạy')
-    return 'Khay: biểu tượng lấy từ exe, là biểu tượng mới.'
+    """H-038: biểu tượng ở khay là biểu tượng mới: tệp ban-viec.ico đóng kèm exe, lấy đúng cỡ nhỏ của máy (B54); tệp vắng thì lấy
+    biểu tượng số 0 của chính exe đang chạy (ExtractIconW)."""
+    s = nguon('khay.py')
+    if "'thuong': 'ban-viec.ico'" not in s or 'LoadImageW(None, tep_bieu_tuong(k), 1, co, co, 0x10)' not in s:
+        raise AssertionError('khay phải nạp ban-viec.ico đóng kèm exe ở cỡ biểu tượng nhỏ của máy')
+    if not re.search(r"bt\['thuong'\] or \(s32\.ExtractIconW\(hinst, sys\.executable, 0\) if getattr\(sys, 'frozen', False\)", s):
+        raise AssertionError('tệp biểu tượng vắng thì khay phải lấy biểu tượng số 0 của exe đang chạy')
+    return 'Khay: biểu tượng mới đóng kèm exe; tệp vắng thì lấy từ exe.'
 
 
 def test_H_062_loi_tat_gui_len(t=None):
@@ -178,11 +182,8 @@ class B24BieuTuong(unittest.TestCase):
         self.assertTrue(all(bpp == 32 and kieu == ('png' if n == 256 else 'dib') for n, kieu, bpp in ds), ds)
 
     def test_ico_dung_token_dna(self):
-        """ban-viec.ico đúng là bản cong-cu/bieu-tuong.py dựng từ token hiện tại của dna.css (đổi token mà quên dựng lại: HỎNG)."""
-        m = bieu_tuong()
-        with open(ICO, 'rb') as f:
-            self.assertEqual(f.read(), m.ico(), 'chạy python cong-cu/bieu-tuong.py để dựng lại ban-viec.ico')
-        self.assertEqual(m.doc_mau()['ok'], (0x3d, 0xdc, 0x97))
+        """Bộ dựng đọc màu từ token của dna.css. Tệp trong kho mã có đúng là bản dựng lại không: tests/test_b54_bieu_tuong.py (hình mới B54)."""
+        self.assertEqual(bieu_tuong().doc_mau()['ok'], (0x3d, 0xdc, 0x97))
 
     def test_tu_kiem_bat_thieu_icon(self):
         with self.assertRaises(AssertionError):
