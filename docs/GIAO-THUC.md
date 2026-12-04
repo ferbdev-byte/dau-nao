@@ -666,6 +666,15 @@ Mã không bao giờ lên trang, nhật ký, báo cáo hay `ban-nay.json`, và d
 
 - Mẫu: `tests/mau-hop-thu/_hop-thu/may-nay-xac-minh.json`. Apps Script: `cong-cu/drive-chuan-bi/chuan-bi-thu-muc.gs` bản 7 (`docs/HUONG-DAN-DRIVE-CHUAN-BI.md`).
 
+## 17h. Bàn Việc báo vừa bỏ file vào Drive (B57, từ 04/12/2026)
+
+Thêm vào mục 17a, không đổi gì đã có. Bàn Việc 96 trở về trước không ghi tin này (Bàn Việc 97 trở đi ghi): máy chủ kéo theo nhịp như cũ.
+
+- `_hop-thuo-file\<mã>.json` (Bàn Việc ghi, mỗi lần người dùng bỏ một file qua Bàn Việc): `{"v": 1, "ma", "ten", "luc"}`. `ma` dạng `YYYYMMDD-HHMMSS-xxxx` và trùng tên tệp; `ten` là tên file đã nằm trong ngăn `1_DangLam` của thư mục bàn trên ổ Drive (tối đa 200 ký tự); `luc` giờ Unix lúc bỏ. Không có nội dung hay đường dẫn file. Bàn Việc dọn tin cũ hơn một ngày. Kênh bàn chở thư mục này (`mien.KENH_HOP_B`); Syncthing chở như mọi `.json` trong `_hop-thu`.
+- Máy chủ chỉ đọc qua `hop_thu.bo_file`: tệp tối đa 2 KB, 50 tệp mới nhất, bỏ tin cũ hơn một ngày. Bàn chưa xác minh (B36) thì không đọc. Tin mới thì phòng Tài Liệu Drive kéo ở lượt hỏi thăm kế (mỗi phút), kể cả ngoài giờ; lượt kéo xong mà file chưa có trong danh sách file của bàn (Google Drive trên máy bàn chưa đẩy xong) thì xin lại sau 1,5; 4; 10; 20; 40 phút; 1; 2; 4 giờ rồi thôi. Mỗi bàn nhiều nhất một lần xin mỗi phút.
+- `ban-nay.json`: mỗi mục `drive.tep` có thể thêm `"tim": 1` khi máy chủ đã thấy file trước lượt sổ mục lục sạch gần nhất (trợ lý tìm được). Bàn Việc báo ba chặng của từng file vừa bỏ: Đã lên Drive → Công ty đã nhận (tên có trong `drive.tep`, `tu` từ lúc bỏ trở về sau) → Tìm được (`tim`).
+- Mẫu: `tests/mau-hop-thu/_hop-thu/bo-file/`.
+
 ## 18. Phân quyền giấy tờ theo mảng
 
 - `cau-hinh.json` của máy chủ: `"phan_quyen": {"<tên bàn>": "*" | ["<mục>", ...]}`, đọc lại mỗi phiếu xin. Mục là tên trong `tai_lieu.LOAI` (`Hợp đồng`, `Hoá đơn`...) hay tên nhóm `Chứng từ` (Hoá đơn, Phiếu thu chi, Phiếu cân, Công nợ).
