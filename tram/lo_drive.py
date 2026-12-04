@@ -159,7 +159,7 @@ _EMAIL = re.compile(r'[A-Za-z0-9._%+\-]{1,64}@[A-Za-z0-9.\-]{1,190}\.[A-Za-z]{2,
 
 def gmail_dang_ky(ban_nay):
     """Gmail máy chủ đã đăng ký cho bàn (khoá tai_khoan_google.gmail của ban-nay.json, bảng nhân sự hay B36 tự vào bàn) khi đúng dạng email,
-    ngược lại ''. Thường là bls.*; B55: máy chủ có thể đăng ký một Gmail ngoại lệ (không bls.) cho đúng một bàn (drive_ngoai_le)."""
+    ngược lại ''. Thường là bls.*; B55: máy chủ có thể đăng ký một Gmail ngoại lệ (không bls.) cho các bàn chủ chỉ định (drive_ngoai_le)."""
     tg = ban_nay.get('tai_khoan_google') if isinstance(ban_nay, dict) else None
     g = tg.get('gmail') if isinstance(tg, dict) else None
     g = g.strip().lower() if isinstance(g, str) else ''
