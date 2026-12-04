@@ -157,6 +157,8 @@ def act(b):
             return {'error': 'Syncthing trên máy chủ không làm được việc này. Kiểm tra Syncthing đang chạy.'}
     if do in ('tdk_khoa', 'tdk_mo'):    # B36: gỡ và khoá, hay mở khoá, một bàn tự đăng ký bằng Gmail
         return mc.ban.tdk_act(do, b)
+    if do == 'gdk_ok':                  # người điều hành xác nhận Gmail Drive máy chủ ghi lần đầu cho một bàn
+        return mc.ban.gdk_act(b)
     if do == 'update':
         return mc.cap_nhat.update_apply()
     if do == 'skill_share':
@@ -273,6 +275,7 @@ def snapshot(since):
     try:
         s['watch'] += mc.dang_nhap.can_de_y()
         s['watch'] += mc.ban.tdk_can_de_y()
+        s['watch'] += mc.ban.gdk_can_de_y()
         s['watch'] += mc.quan_ly.ql_can_de_y()
         s['watch'] += mc.quan_ly.bt_can_de_y()
         if mc.tro_ly.AI_TRAN and s['goi_ai']['so'] >= mc.tro_ly.AI_TRAN:
@@ -460,7 +463,7 @@ class H(http.server.BaseHTTPRequestHandler):
             try:
                 res = act(body)
                 do = str(body.get('do', ''))[:20]
-                if do in ('assign', 'task', 'task_lai', 'kn_xoa', 'tk_cap', 'tk_khoa', 'tk_quyen', 'backup', 'backup_thu', 'backup_tu_dong', 'cloud_noi', 'cloud_ngat', 'update', 'report', 'skill_share', 'phong', 'plan_ok', 'plan_drop', 'doc_ok', 'doc_no', 'tdk_khoa', 'tdk_mo'):
+                if do in ('assign', 'task', 'task_lai', 'kn_xoa', 'tk_cap', 'tk_khoa', 'tk_quyen', 'backup', 'backup_thu', 'backup_tu_dong', 'cloud_noi', 'cloud_ngat', 'update', 'report', 'skill_share', 'phong', 'plan_ok', 'plan_drop', 'doc_ok', 'doc_no', 'tdk_khoa', 'tdk_mo', 'gdk_ok'):
                     emit('act', 'Lệnh từ trang: %s → %s' % (do, str(res.get('msg') or res.get('error') or '')[:160]),
                          do=do, ok='msg' in res, staff=str(body.get('staff', ''))[:40], model=str(body.get('model', ''))[:30])
                 return self._json(200, res)
