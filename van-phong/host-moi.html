@@ -2295,7 +2295,7 @@ CV.dang({ten:'giao-viec',nhan:'Giao việc',nhom:'Điều hành',tu:'giao viec k
   const ban=(i,ten)=>({name:ten,files:20+i*7,bytes:(3+i)*4200000,today:i%3,last:T0-600*(i+1),inbox:0,doing:0,done:0,skills:[],quay_ve:null,inbox_old:null,doing_old:null,
     agents:[{name:'claude-1',viec:'Đang chờ việc',t:T0,active:true,tram:60+i,vai:'',nguon:'claude',ky_nang:[]}],devices:[{name:'May-mau-'+(i+1),connected:i!==2,lien_lac:T0}],
     tai_khoan:{co:true,khoa:false,quyen:i===1?['ke-toan']:[],luc:T0-86400,tam:false,ten:ten,doi_luc:T0-80000},gmail:{tt:'thieu-ho-ten',ho_ten:'',gmail:''},
-    claude:{tt:'da-dang-nhap',da_cap:true,co_email:false,gmail_khop:'khong-so',canh_bao:[]},may_nay:null});
+    claude:{tt:'da-dang-nhap',da_cap:true,co_email:false,gmail_khop:'khong-so',canh_bao:[]},may_nay:null,cam_tay:i===3?null:i?{buoc:2+i*2,xong:0}:{buoc:8,xong:T0-7200}});      /* B64: bước của hướng dẫn lần đầu */
   const M={org:'Công ty mẫu (mô phỏng)',mo_phong:true,started:T0,ver:1,conf:{bao_cao:'07:35',sao_luu:'22:00',nhac_viec:'17:00',tu_cap_nhat:false},
     staff:['Bàn mẫu An','Bàn mẫu Bình','Bàn mẫu Chi','Bàn mẫu Dũng'].map((t,i)=>ban(i,t)),tasks:[],watch:[],events:[],ke_hoach:[],so_lay:[],lich:[],phong:[],models:[],
     toa:[['backup','Sao Lưu','#3b82f6'],['report','Báo Cáo','#e3a008']].map(([ma,ten,mau])=>({ma,ten,vai_tro:'Phòng '+ten+' (mô phỏng)',mau,noi:'brain',st:'ready',off:false,pill:'',text:'Mô phỏng: đang chạy bình thường',detail:'Số liệu ví dụ.',lenh:[]})),
@@ -2504,6 +2504,9 @@ function qlVe(s){
       +qlE(t.co?(kt?' Tài khoản kế toán: Bàn Việc mở ra màn hình bỏ sổ sách.':' Tài khoản văn phòng.'):'')+'</span>'
       +'<small>'+qlE(g.tt==='co'?'Họ và tên trên bảng: '+g.ho_ten+' · Gmail chuẩn: '+g.gmail:g.tt==='khong-chuan'?'Họ và tên trên bảng không tạo được Gmail chuẩn.':g.tt==='thieu-ho-ten'?'Bảng nhân sự chưa có họ và tên cho bàn này.':'Máy chủ chưa đọc thư mục Drive của bàn này nên chưa tính được Gmail chuẩn.')+'</small>'
       +'<small>'+qlClaude(u.claude)+'</small>'
+      /* B64: chuyến đi cầm tay lần đầu của Bàn Việc ở bàn đó (máy tự kể); bản Bàn Việc cũ không kể thì không có dòng này */
+      +(u.cam_tay?'<small>'+qlE(u.cam_tay.xong?'Hướng dẫn lần đầu: đã đi xong '+ag(u.cam_tay.xong)+' ('+new Date(u.cam_tay.xong*1000).toLocaleString('vi-VN',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})+').'
+        :u.cam_tay.buoc>=8?'Hướng dẫn lần đầu: đã đi xong.':'Hướng dẫn lần đầu: đang ở bước '+(u.cam_tay.buoc+1)+'/8.')+'</small>':'')
       +(QL_TAM[n]?'<div class="m-tam" role="status"><span>Mật khẩu tạm của bàn '+qlE(n)+'. Hiện tới khi bấm Đã đưa xong, tải lại trang là mất: đưa tận tay người dùng bàn này, lần đầu mở Bàn Việc họ phải đặt tên và mật khẩu mới.</span><code>'+qlE(QL_TAM[n])+'</code><div class="m-nut">'
         +HM.ui.nut('Chép',{khoa:'tk-chep-'+n,du:{'tk-chep':n}})+HM.ui.nut('Đã đưa xong',{khoa:'tk-an-'+n,du:{'tk-an':n}})+'</div></div>':'')
       +'<fieldset><legend>Loại tài khoản</legend><label><input type="radio" name="tk-loai-'+qlE(n)+'" value="vp" data-khoa="tk-vp-'+qlE(n)+'" data-tk-loai="'+qlE(n)+'"'+(kt?'':' checked')+'> Văn phòng</label>'

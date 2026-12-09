@@ -39,14 +39,6 @@ const NGUON={xoa:'cách làm của Google Drive',truoc:'việc của bạn trên
 /* B53: file đã mở gần đây, nhớ theo máy này (chỉ mã file; tên lấy lại từ danh sách thật mỗi lần vẽ, file không còn thì tự rơi) */
 const ganDay=()=>{try{const d=JSON.parse(HM.nho.doc('bv-gan')||'[]');return Array.isArray(d)?d.filter(x=>typeof x==='string').slice(0,5):[]}catch(e){return[]}};
 const daMo=ma=>{if(ma)HM.nho.ghi('bv-gan',JSON.stringify([ma].concat(ganDay().filter(x=>x!==ma)).slice(0,5)))};
-/* hướng dẫn lần mở đầu: ba bước, mỗi lần một bước, lúc nào cũng có nút Bỏ qua; bản đầy đủ là màn Hướng dẫn (B56, man/huong-dan.js) */
-const BUOC=[['Bỏ file vào Drive','Kéo file vào thư mục Drive của bạn. Hệ thống tự lấy về công ty, bạn không phải gửi đi đâu.'],
-  ['Tìm tài liệu','Gõ tên khách hay tên giấy tờ vào ô Tìm tài liệu là ra.'],['Hỏi trợ lý','Bấm ô Hỏi trợ lý ở trên cùng rồi chọn một câu gợi ý. Cần xem kỹ từng việc thì bấm nút Hướng dẫn ở góc trên bên phải.']];
-HM.huongDan=()=>{if(document.querySelector('dialog.bv-hd'))return;const d=document.createElement('dialog');let i=0;d.className='bv-hop bv-hd dna';d.setAttribute('aria-label','Hướng dẫn ba bước');
-  const ve=()=>{d.innerHTML='<p class="bv-buoc">Bước '+(i+1)+' trong 3</p><h2>'+HM.esc(BUOC[i][0])+'</h2><p>'+HM.esc(BUOC[i][1])+'</p><div class="bv-hang"><button type="button" class="dna-nut" value="bo">Bỏ qua</button>'
-    +'<button type="button" class="dna-nut hm-nut-chinh" value="tiep">'+(i<2?'Tiếp':'Bắt đầu dùng')+'</button></div>';d.querySelector('[value="tiep"]').focus()};
-  d.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.value==='tiep'&&i<2){i++;ve()}else d.close()});
-  d.addEventListener('close',()=>{HM.nho.ghi('bv-hd','1');d.remove()});HM.$('bv').appendChild(d);d.showModal();ve()};
 /* ---------- khung: dựng một lần ---------- */
 /* B56: dấu ? nhỏ ở đầu mỗi khối mở thẳng mục hướng dẫn của khối đó (mã mục là tên tệp trong docs/huong-dan-ban-viec) */
 const MUC=['bo-file','tim','viec'],HOI=(muc,ten)=>'<a class="bv-hoi-nho" href="#/man/huong-dan/'+muc+'" aria-label="Xem hướng dẫn: '+HM.esc(ten)+'" title="Xem hướng dẫn mục này"><span aria-hidden="true">?</span></a>';
@@ -318,12 +310,11 @@ HM.dangKy({ten:'chinh',nhan:'Trang chính',goc:true,
     bd.addEventListener('focusout',e=>{if(e.target.closest('.bd-cot>li[data-i]'))soi(-1)});
     bd.addEventListener('animationend',e=>{if(e.animationName==='m-chinh-loe')e.target.closest('li').classList.remove('loe')});
     C.khiDoi=()=>{datNhan();chay()};addEventListener('resize',C.khiDoi);document.addEventListener('visibilitychange',C.khiDoi);
-    HM.goiY=GOI;HM.hoiTroLy=(q,ma)=>hoi(q,ma,'hoi');
+    HM.goiY=GOI;HM.hoiTroLy=(q,ma)=>hoi(q,ma,'hoi');HM.bv.traHien=()=>C.tra;      /* B64: chuyến đi cầm tay xét thẻ trả lời đang bày */
     this.bo=api.nghe(s=>{try{ve(s)}catch(e){HM.baoLoi(e,'Trang chính')}});
-    if(HM.nho.doc('bv-hd')!=='1')HM.huongDan();
   },
   unmount(){this.bo&&this.bo();removeEventListener('resize',C.khiDoi);document.removeEventListener('visibilitychange',C.khiDoi);Object.keys(C.keo||{}).forEach(k=>document.removeEventListener(k,C.keo[k]));
-    if(C.canh)C.canh.huy();C.canh=null;C.goc=null;C.tra=null;HM.hoiTroLy=null;HM.goiY=null;HM.$('bv-hoi').classList.remove('dang')},
+    if(C.canh)C.canh.huy();C.canh=null;C.goc=null;C.tra=null;HM.hoiTroLy=null;HM.goiY=null;HM.bv.traHien=null;HM.$('bv-hoi').classList.remove('dang')},
   dung(){C.dung=true},      /* có màn khác phủ lên: vòng tự dừng ở khung kế */
   tiep(){C.dung=false;chay();if(C.hatCty){C.hatCty=false;setTimeout(()=>{if(C.goc)HM.cd.ban(C.D,3,1,null,12)},300)}}
 });

@@ -31,10 +31,12 @@ from xml.sax.saxutils import escape
 
 import ghi_an_toan as gat
 
-PHIEN_BAN = 110
+PHIEN_BAN = 111
 # Mỗi bản có gì mới, viết cho người dùng Bàn Việc đọc: màn hình cập nhật bày những dòng này trước khi họ bấm, và nhắc lại một lần sau khi lên bản mới.
 # Thêm bản mới thì thêm một mục ở đây; dong_goi.py chép các mục gần nhất vào phiếu phien-ban.json đi cùng file cài.
 THAY_DOI = {
+    111: ['Lần đầu mở bản này, Bàn Việc dẫn bạn đi 8 bước. Mỗi bước bạn tự tay làm một việc, làm xong mới sang bước sau.',
+          'Bận thì bấm Tạm dừng, làm sau. Lần mở sau, hướng dẫn đi tiếp đúng bước đang dở. Muốn xem lại: bấm nút Thêm, chọn Xem lại hướng dẫn.'],
     110: ['Kỹ năng của bạn chưa bật được thì màn Kỹ năng dẫn từng bước: vì sao bị chặn, sửa thế nào, và nút Gửi người điều hành xem.',
           'Người điều hành cho bật thì kỹ năng tự bật, cả ở máy kia của bạn; không cho thì thấy lý do. Mô tả kỹ năng viết nhiều dòng nay hiện đúng.'],
     109: ['Màn Chuẩn bị máy có bước 3: bỏ thử một file. Bàn Việc tạo sẵn tệp thử, bạn chỉ bấm một nút; công ty nhận được là trang chính mở.',

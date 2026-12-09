@@ -572,7 +572,8 @@ def cg_can_de_y(now=None):
             continue
         thieu = {'drive': 'Google Drive', 'claude': 'trợ lý', 'thu-bo': 'bỏ thử một file', 'phien': 'đăng nhập'}
         ra.append({'muc': 'vua', 'ma': 'can-giup-' + b, 'ai': '',
-                   'text': 'Bàn %s cần giúp ở màn Chuẩn bị máy (%s).%s%s' % (b, ', '.join(thieu[x] for x in j['thieu']) or 'chưa rõ bước',
+                   'text': 'Bàn %s cần giúp ở %s (%s).%s%s' % (b, 'màn Chuẩn bị máy' if j['thieu'] or not j['huong_dan'] else 'hướng dẫn cầm tay lần đầu',
+                                                            ', '.join(thieu[x] for x in j['thieu']) or ('bước %d/%d' % (j['huong_dan'], hop_thu.CAM_TAY_BUOC) if j['huong_dan'] else 'chưa rõ bước'),
                                                                          (' Máy báo: ' + j['cau']) if j['cau'] else '', (' ' + j['thay']) if j['thay'] else ''),
                    'goi_y': 'Xem chẩn đoán đầy đủ trong Nhan-vien\\%s\\_hop-thu\\chan-doan-drive.json (gốc Drive đã thử, lý do loại).' % b})
     return ra
