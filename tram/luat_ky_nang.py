@@ -34,7 +34,7 @@ CHU = ('.md', '.txt', '.csv')
 CHAY = ('.py', '.pyw', '.ps1', '.bat', '.cmd', '.exe', '.com', '.scr', '.msi', '.dll', '.js', '.vbs', '.wsf', '.sh', '.jar', '.lnk', '.hta')
 TOI_DA_FILE, TOI_DA_BYTE, TOI_DA_MOT = 40, 400000, 200000
 TOI_DA_TOI = 30                                          # kỹ năng của tôi trên một máy
-LENH = ('cai', 'bat', 'tat', 'xoa', 'de-xuat')
+LENH = ('cai', 'bat', 'tat', 'xoa', 'de-xuat', 'xin-xem')
 TEP_LUAT = os.path.join('.claude', 'quy-tac-cong-ty.md')
 LUAT_RIENG = 'LUAT-CUA-TOI.md'                           # luật cá nhân của người dùng, trong thư mục làm việc
 DONG_BO = 900                                            # lượt đồng bộ định kỳ: 15 phút
@@ -46,8 +46,10 @@ CAU = {
     'chua-kenh': 'Chưa nối được máy chủ để lấy kỹ năng của công ty. Bàn Việc tự thử lại.',
     'khoa': 'Kỹ năng của công ty luôn bật, không tắt hay xoá được.',
     'khong-co': 'Không có kỹ năng này trên máy.',
-    'quet': 'Kỹ năng có chỗ đáng ngờ nên chưa bật được.',
+    'quet': 'Kỹ năng có chỗ đáng ngờ nên chưa bật được. Sửa SKILL.md rồi thêm lại, hay bấm Gửi người điều hành xem.',
+    'cho-xem': 'Đã gửi người điều hành xem. Có kết quả thì hiện ở kỹ năng này (Bàn Việc hỏi máy chủ mỗi 15 phút).',
 }
+XEM = ('cho', 'duyet', 'tu-choi')                        # B63: kết quả người điều hành xem một kỹ năng bị chặn
 
 # ---------- quét tĩnh: cùng luật với máy chủ (thienkhu/kho_ky_nang._QUET), chép riêng vì Bàn Việc không dùng chung mã ----------
 _QUET = (
@@ -84,6 +86,43 @@ def quet(tep):
     return ra[:30]
 
 
+_DOAN = re.compile(r': (.+?) \((.*)\)$')
+_O = re.compile(r'^([A-Za-z]):[\\/]')
+_Y = (('đường dẫn ngoài', 'đọc/ghi chỗ ngoài thư mục làm việc', 'bỏ đường dẫn tới ổ khác hay thư mục hệ thống, chỉ dùng thư mục làm việc'),
+      ('xoá file', 'xoá file', 'bỏ lệnh xoá file, để người dùng tự xoá'),
+      ('mạng ra ngoài', 'gửi hay lấy dữ liệu qua mạng', 'bỏ phần gửi, lấy dữ liệu qua mạng'),
+      ('lệnh shell', 'chạy lệnh hệ thống', 'bỏ lệnh hệ thống'))
+
+
+def giai_thich(q):
+    """B63: lời thường cho người dùng từ kết quả quet(), hai bước trên màn Kỹ năng: {'vi_sao': kỹ năng muốn làm gì (nêu ổ, lệnh cụ thể),
+    'sua': sửa SKILL.md thế nào để bật được ngay}. Hai chuỗi rỗng khi sạch."""
+    doan = {}
+    for x in q or ():
+        m = _DOAN.search(str(x))
+        if m:
+            doan.setdefault(m.group(1), []).append(m.group(2))
+    muon, sua = [], []
+    for khoa, cau, cach in _Y:
+        ds = [d for k, v in doan.items() if k.startswith(khoa) for d in v]
+        if not ds:
+            continue
+        o = sorted({m.group(1).upper() + ':' for m in map(_O.match, ds) if m})
+        khac = sorted({d for d in ds if not _O.match(d)})[:3]
+        if khoa == 'đường dẫn ngoài' and o:
+            cau = 'đọc/ghi ổ %s (ngoài Drive)' % ', '.join(o) + (' và chỗ khác ngoài thư mục làm việc (%s)' % ', '.join(khac) if khac else '')
+        else:
+            cau += ' (%s)' % ', '.join(sorted(set(ds))[:3])
+        muon.append(cau)
+        sua.append(cach)
+    if not muon:
+        return {'vi_sao': 'Kỹ năng này có chỗ cần người điều hành xem trước.' if q else '',
+                'sua': 'Mở SKILL.md, bỏ những dòng được nêu ở trên, rồi thêm lại kỹ năng.' if q else ''}
+    noi = lambda ds: ds[0] if len(ds) == 1 else ', '.join(ds[:-1]) + ' và ' + ds[-1]
+    return {'vi_sao': 'Kỹ năng này muốn %s.' % noi(muon),
+            'sua': 'Mở SKILL.md, %s, rồi thêm lại kỹ năng (bấm Thêm bản đã sửa). Cần đúng những việc đó thì sang bước 3.' % noi(sua)}
+
+
 def bam(tep):
     """Mã băm của một mục, đúng cách của máy chủ: sha256 trên các cặp (đường dẫn, nội dung) xếp theo đường dẫn."""
     h = hashlib.sha256()
@@ -118,14 +157,41 @@ def ten_tu(t):
     return s if TEN.match(s) else ''
 
 
+_KHOI = re.compile(r'[>|][+-]?$')
+
+
+def doc_dau(text, toi_da=80):
+    """(phần đầu dạng dict, phần thân) của một tệp có phần đầu --- như SKILL.md. Bộ đọc chung của Bàn Việc (tram.tach, ke_toan, mo_ta).
+    Chỉ khoá ở đầu dòng; giá trị khối nhiều dòng của YAML (`key: >`, `|`, `>-`, `|-`...) gom các dòng thụt vào ngay bên dưới: dạng `>` nối
+    bằng dấu cách (dòng trống thành xuống dòng), dạng `|` giữ xuống dòng (B63). Viết hỏng thì coi cả tệp là phần thân, không vỡ."""
+    dong = str(text or '').lstrip('﻿').replace('\r\n', '\n').split('\n')
+    j = next((j for j in range(1, min(len(dong), toi_da)) if dong[j].strip() == '---'), 0) if dong[0].strip() == '---' else 0
+    if not j:
+        return {}, str(text or '').strip()
+    meta, i = {}, 1
+    while i < j:
+        ln = dong[i]
+        i += 1
+        k, s, v = ln.partition(':')
+        if not s or ln[:1] in (' ', '\t'):
+            continue
+        v = v.strip()
+        if _KHOI.match(v):
+            khoi = []
+            while i < j and (dong[i][:1] in (' ', '\t') or not dong[i].strip()):
+                khoi.append(dong[i].strip())
+                i += 1
+            if v[0] == '|':
+                v = '\n'.join(khoi).strip('\n')
+            else:
+                v = '\n'.join(' '.join(d.split()) for d in '\n'.join(khoi).split('\n\n') if d.strip())
+        meta[k.strip().lower()] = v
+    return meta, '\n'.join(dong[j + 1:]).strip()
+
+
 def mo_ta(chu):
-    """Dòng description trong phần đầu --- của SKILL.md, tối đa 240 ký tự."""
-    m = re.match(r'﻿?---\s*\n(.*?)\n---', chu or '', re.S)
-    for d in (m.group(1).split('\n') if m else ()):
-        k, _, v = d.partition(':')
-        if k.strip().lower() == 'description':
-            return v.strip().strip('"\'')[:240]
-    return ''
+    """Mô tả (description) trong phần đầu --- của SKILL.md trên một dòng, tối đa 240 ký tự."""
+    return ' '.join(str(doc_dau(chu)[0].get('description') or '').strip('"\'').split())[:240]
 
 
 def _bam_chu(chu):
@@ -271,6 +337,7 @@ class LuatKyNang:
                               'mo_ta': str(x.get('mo_ta') or '')[:240]}
                 for k in set(self.so['muc']) - set(moi):              # máy chủ thôi phát: bỏ bản đã kiểm trên máy (của Bàn Việc, không phải của người)
                     shutil.rmtree(self._thu('muc', k), ignore_errors=True)
+                self._nhan_xem(r.get('xem'))
                 self.so.update(muc=moi, phien_ban_luat=str(r.get('phien_ban_luat') or '')[:16],
                                vai=[v for v in r.get('vai') or [] if isinstance(v, str) and TEN.match(v)][:10],
                                ten_chuan=loc_ten_chuan(r.get('ten_chuan')) or self.so['ten_chuan'])      # máy chủ bản cũ không gửi: giữ bảng đang có
@@ -285,6 +352,27 @@ class LuatKyNang:
                 self._luu()
             self.ap()
             return True
+
+    def _nhan_xem(self, ds):
+        """B63: kết quả người điều hành xem kỹ năng bị chặn (máy chủ gửi kèm ky_nang_ds). Chỉ nhận khi đúng mã băm bản bàn đã gửi; duyệt thì bật."""
+        for y in (ds if isinstance(ds, list) else [])[:60]:
+            if not (isinstance(y, dict) and isinstance(y.get('ten'), str) and y.get('kq') in XEM and isinstance(y.get('sha'), str)):
+                continue
+            m = self.so['toi'].get(y['ten'])
+            if m and m.get('quet') and not isinstance(m.get('xem'), dict) and bam(self._doc_thu(self._thu('toi', y['ten']))) == y['sha']:
+                m['xem'] = {'tt': '', 'sha': y['sha'], 'ly_do': '', 'ma': ''}     # bàn cùng người (cung_nguoi) xin xem đúng bản này
+            x = (m or {}).get('xem')
+            if not isinstance(x, dict) or x.get('sha') != y['sha'] or x.get('tt') == y['kq']:
+                continue
+            x.update(tt=y['kq'], ly_do=' '.join(str(y.get('ly_do') or '').split())[:200])
+            if y['kq'] == 'duyet':
+                m['bat'] = True
+            self.ghi('Người điều hành %s kỹ năng %s.' % ('đã cho bật' if y['kq'] == 'duyet' else 'không cho bật', m.get('ten') or y['ten']))
+
+    def _duyet(self, t, m):
+        """Kỹ năng của tôi bị chặn mà người điều hành đã cho bật, và nội dung trên máy vẫn đúng bản đã gửi xem (sửa sau đó là phải xin lại)."""
+        x = m.get('xem') or {}
+        return x.get('tt') == 'duyet' and x.get('sha') == bam(self._doc_thu(self._thu('toi', t)))
 
     def luat(self):
         """Chữ của tệp luật được quản lý: mọi luật cứng của công ty, xếp theo khoá. '' khi máy chủ chưa phát luật nào."""
@@ -344,7 +432,7 @@ class LuatKyNang:
     def ky_nang_cc(self):
         """{tên: thư mục} cho .claude/skills: kỹ năng của tôi đang bật, rồi kỹ năng công ty và vai trò (trùng tên thì công ty thắng)."""
         with self._khoa:
-            ra = {t: self._thu('toi', t) for t, m in self.so['toi'].items() if m.get('bat') and not m.get('quet')}
+            ra = {t: self._thu('toi', t) for t, m in self.so['toi'].items() if m.get('bat') and (not m.get('quet') or self._duyet(t, m))}
             for k, m in sorted(self.so['muc'].items()):
                 if not m.get('cung') and bam(self._doc_thu(self._thu('muc', k))) == m['sha']:
                     ra[k.split('/')[-1]] = self._thu('muc', k)
@@ -359,7 +447,9 @@ class LuatKyNang:
             dang = [{'ma': k, 'ten': k.split('/')[-1], 'mo_ta': m.get('mo_ta', ''), 'nguon': 'vai' if '/vai-tro/' in k else 'cong-ty', 'bat': True}
                     for k, m in sorted(self.so['muc'].items()) if not m.get('cung')]
             dang += [{'ma': 'toi/' + t, 'ten': m.get('ten') or t, 'mo_ta': m.get('mo_ta', ''), 'nguon': 'toi', 'bat': bool(m.get('bat')),
-                      'quet': list(m.get('quet') or [])[:30], 'de_xuat': m.get('de_xuat', '')} for t, m in sorted(self.so['toi'].items())]
+                      'quet': list(m.get('quet') or [])[:30], 'de_xuat': m.get('de_xuat', ''), 'duyet': bool(m.get('quet')) and self._duyet(t, m),
+                      'giai_thich': giai_thich(m.get('quet')), 'xem': {k: (m.get('xem') or {}).get(k, '') for k in ('tt', 'ly_do')} if m.get('xem') else None}
+                     for t, m in sorted(self.so['toi'].items())]
             kho = [{'ma': g['khoa'], 'ten': g['khoa'].split('/')[-1], 'mo_ta': (self.so['muc'].get(g['khoa']) or {}).get('mo_ta', ''),
                     'ly_do': g.get('ly_do', ''), 'da_cai': g['khoa'] in self.so['muc']} for g in self.so['goi_y']]
             co_luat = sum(1 for m in self.so['muc'].values() if m.get('cung'))
@@ -394,8 +484,20 @@ class LuatKyNang:
             m = self.so['toi'].get(t)
             if not m:
                 return {'loi': CAU['khong-co']}
-            if lenh in ('bat', 'de-xuat') and m.get('quet'):
-                return {'loi': CAU['quet'], 'quet': m['quet']}
+            # B63: không có đường bỏ qua quét ở bàn, kể cả bàn có quyền duyệt: chỉ người điều hành trên máy chủ cho bật (xin-xem)
+            if m.get('quet') and (lenh == 'de-xuat' or (lenh == 'bat' and not self._duyet(t, m))):
+                return {'loi': CAU['quet'], 'quet': m['quet'], 'giai_thich': giai_thich(m['quet'])}
+            if lenh == 'xin-xem':
+                if not m.get('quet'):
+                    return {'loi': 'Kỹ năng này không bị chặn: bấm Bật.'}
+                tep = self._doc_thu(self._thu('toi', t))
+                try:
+                    r = self._goi('ky_nang_xin_xem', {'ten': t, 'tep': tep})
+                except LookupError as e:
+                    return {'loi': str(e)}
+                m['xem'] = {'tt': 'cho', 'sha': bam(tep), 'ly_do': '', 'ma': str(r.get('ma') or '')[:40]}
+                self._luu()
+                return {'ok': True, 'msg': CAU['cho-xem']}
             if lenh == 'bat':
                 m['bat'] = True
             elif lenh == 'tat':
@@ -436,7 +538,7 @@ class LuatKyNang:
             self.so['toi'][t] = {'ten': str(ten).strip()[:60], 'mo_ta': mo_ta(tep['SKILL.md']), 'bat': not q, 'quet': q, 'luc': int(self.gio()),
                                  'de_xuat': ''}
             self._luu()
-            return {'ok': True, 'ma': 'toi/' + t, 'quet': q, 'bat': not q,
+            return {'ok': True, 'ma': 'toi/' + t, 'quet': q, 'bat': not q, 'giai_thich': giai_thich(q),
                     'msg': 'Đã thêm và bật kỹ năng.' if not q else 'Đã lưu nhưng chưa bật: có chỗ đáng ngờ.'}
 
     def phan_hoi(self, viec, cau_sua):

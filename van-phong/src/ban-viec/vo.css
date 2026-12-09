@@ -120,6 +120,7 @@ textarea.bv-o{padding:12px 14px;min-height:120px;resize:vertical}
 .bv [role=tab].dang{border-color:var(--dna-p2);box-shadow:0 0 16px -6px var(--dna-p2)}
 /* màn Hướng dẫn, màn Kỹ năng */
 .m-tg-ds{display:grid;gap:8px;padding-left:22px;list-style:revert}
+.m-kn-buoc{display:grid;gap:8px;margin:8px 0 0;padding-left:22px;list-style:decimal;white-space:normal}.m-kn-buoc b{display:block}.m-kn-buoc .dna-nut{margin-top:4px}      /* B63: kỹ năng bị chặn, dẫn từng bước */
 /* B52: một tên chuẩn Loai_DoiTac_Ngay, mỗi phần một màu (trang chính và bảng hướng dẫn tô cùng kiểu) */
 .bv-tc{font-weight:600;overflow-wrap:anywhere}
 .bv-tc .l{color:var(--dna-p2)}.bv-tc .d{color:var(--dna-p6)}.bv-tc .n{color:var(--dna-p8)}

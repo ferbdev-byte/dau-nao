@@ -31,10 +31,12 @@ from xml.sax.saxutils import escape
 
 import ghi_an_toan as gat
 
-PHIEN_BAN = 106
+PHIEN_BAN = 108
 # Mỗi bản có gì mới, viết cho người dùng Bàn Việc đọc: màn hình cập nhật bày những dòng này trước khi họ bấm, và nhắc lại một lần sau khi lên bản mới.
 # Thêm bản mới thì thêm một mục ở đây; dong_goi.py chép các mục gần nhất vào phiếu phien-ban.json đi cùng file cài.
 THAY_DOI = {
+    108: ['Kỹ năng của bạn chưa bật được thì màn Kỹ năng dẫn từng bước: vì sao bị chặn, sửa thế nào, và nút Gửi người điều hành xem.',
+          'Người điều hành cho bật thì kỹ năng tự bật, cả ở máy kia của bạn; không cho thì thấy lý do. Mô tả kỹ năng viết nhiều dòng nay hiện đúng.'],
     106: ['Màn hình chính vừa hơn với laptop nhỏ và khi phóng to trang: tên các vòng tròn không còn đè lên đường nối, cửa sổ hẹp thì các thẻ tự xếp xuống dưới bản đồ, không phải cuộn ngang.'],
     105: ['Sửa lỗi phía máy chủ: bước kiểm trước khi phát hành bản mới không còn bị kẹt, nên bản mới đến máy bạn đều đặn hơn.'],
     104: ['Mục Bảo mật & dữ liệu của Hướng dẫn có thêm dòng Kỹ thuật nói rõ cơ chế từng ý, và một bảng thuật ngữ ở cuối.'],
@@ -310,17 +312,10 @@ CO_RAO = ('--tools', 'Read,Glob,Edit,Write', '--restricted', '--strict-mcp-confi
 
 
 def tach(text):
-    """Tách phần đầu và lời giao việc. Chịu được file viết hỏng: thiếu gì thì coi cả file là lời giao việc."""
-    dong, meta = text.replace('\r\n', '\n').split('\n'), {}
-    if dong and dong[0].strip() == '---':
-        for i in range(1, min(len(dong), 40)):
-            if dong[i].strip() == '---':
-                for ln in dong[1:i]:
-                    if ':' in ln:
-                        k, v = ln.split(':', 1)
-                        meta[k.strip().lower()] = v.strip()
-                return meta, '\n'.join(dong[i + 1:]).strip()
-    return meta, text.strip()
+    """Tách phần đầu và lời giao việc. Chịu được file viết hỏng: thiếu gì thì coi cả file là lời giao việc.
+    B63: một bộ đọc chung với kỹ năng (luat_ky_nang.doc_dau), đọc đúng giá trị khối nhiều dòng `key: >` của YAML."""
+    import luat_ky_nang
+    return luat_ky_nang.doc_dau(text)
 
 
 def tieu_de(viec, n=70):
@@ -1097,23 +1092,6 @@ _TEN_KN = re.compile(r'[a-z0-9][a-z0-9\-]{0,39}$')
 _CHU_KN = ('.md', '.txt', '.csv')
 
 
-def _khoi_mo_ta(p):
-    try:
-        with open(p, encoding='utf-8-sig', errors='replace') as f:
-            dong = f.read(6000).replace('\r\n', '\n').split('\n')
-    except OSError:
-        return ''
-    for i, ln in enumerate(dong[:80]):
-        if ln.lower().startswith('description:'):
-            khoi = []
-            for x in dong[i + 1:]:
-                if x.strip() == '---' or (x.strip() and x[:1] not in (' ', '\t')):
-                    break
-                khoi.append(x.strip())
-            return ' '.join(k for k in khoi if k)
-    return ''
-
-
 def doc_ky_nang(goc):
     """Các kỹ năng trong một thư mục: mỗi kỹ năng là một thư mục con có SKILL.md. Trả về [(tên, mô tả)]."""
     ra = []
@@ -1130,9 +1108,7 @@ def doc_ky_nang(goc):
                 meta, than = tach(f.read(6000))
         except OSError:
             continue
-        mo_ta = ' '.join(str(meta.get('description') or '').strip('"\'').split())
-        if mo_ta[:1] in ('>', '|') and len(mo_ta) <= 2:   # mô tả viết thành khối nhiều dòng của YAML: gom các dòng thụt vào bên dưới
-            mo_ta = _khoi_mo_ta(p)
+        mo_ta = ' '.join(str(meta.get('description') or '').strip('"\'').split())     # khối nhiều dòng của YAML: tach đã gom
         mo_ta = mo_ta[:300] or tieu_de(than, 120)
         ra.append((ten, mo_ta))
         if len(ra) >= 30:
