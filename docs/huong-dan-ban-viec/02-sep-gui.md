@@ -16,6 +16,14 @@ Khi bỏ file, bạn chọn file đó dành cho ai. Chọn trước, rồi mới
 | **Đã duyệt, đưa vào kho công ty** | File thành bản đã duyệt. Ai được xem loại giấy tờ này đều tìm thấy. |
 | **Gửi cho người khác** | Bạn đánh dấu người nhận. Họ thấy file ở Việc của tôi. |
 
+## Gửi file kèm một việc cần làm
+
+1. Chọn **Gửi cho người khác**, rồi đánh dấu tên người nhận.
+2. Gõ việc vào ô **Việc cần làm**. Có hạn thì chọn ngày ở ô **Hạn**.
+3. Bấm **Chọn file** rồi chọn file đi kèm việc đó.
+
+Người nhận làm xong thì bấm Đã làm xong. Dòng của họ ở khối Bạn đã gửi ghi **đã làm xong ✓**.
+
 ## Xem ai đã đọc file tôi gửi
 
 1. Mở [màn Duyệt tài liệu](#/man/duyet).

@@ -24,6 +24,10 @@ const NHAN=(t,e,now)=>{const ds=((t.sep_day||{}).nhan)||[];if(!ds.length)return'
       +(x.nho?'':'<button type="button" class="dna-nut" data-lam="sd-nho" data-ma="'+e(x.ma)+'">Nhờ sếp chia sẻ thư mục</button>')
       +(x.viec&&!x.da_lam?'<button type="button" class="dna-nut hm-nut-chinh" data-lam="sd-lam" data-ma="'+e(x.ma)+'">Đã làm xong</button>':'')+'</span></li>').join('')+'</ul>'
     +'<p class="bv-phu">Mở trên Drive không được thì bấm Nhờ sếp chia sẻ thư mục: sếp sẽ thấy lời nhờ của bạn.</p></section>'};
+/* B65: việc người quản lý giao cho bạn qua máy chủ công ty (thẻ và nút ở man/giao.js, HM.gv): việc của tôi, việc làm cùng. */
+const GIAO=t=>{const G=HM.gv,ds=G&&G.ds(t);if(!ds||!ds.bat||!ds.ten)return'';const ct=ds.cua_toi||[],cl=ds.cung_lam||[];
+  return G.khoi('p4','Việc được giao cho bạn',ct.length+cl.length,ct.map(v=>G.the(v,ds.ten,'cua_toi')).concat(cl.map(v=>G.the(v,ds.ten,'cung_lam'))),
+    'Chưa có việc nào được giao cho bạn.',(ds.nhieu_nguoi?'<p class="bv-canh">'+HM.esc(ds.nhieu_nguoi)+'</p>':'')+G.cho(t))};
 const sd=(api,lenh,ma,ok)=>b=>HM.lam(b,'sep-day',{lenh,goc:ma||b.dataset.ma},ok).then(r=>{if(r)api.hoiNgay();return r});
 HM.dangKy({ten:'viec',nhan:'Việc của tôi',
   mount(goc,api){goc.innerHTML='<div class="bv-cot m-viec"></div>';
@@ -31,12 +35,13 @@ HM.dangKy({ten:'viec',nhan:'Việc của tôi',
       'dv-gui':async b=>{if(await HM.bv.lamDv(b,api))api.hoiNgay()},'dv-sua':b=>HM.bv.lamDv(b,api),
       'sd-mo':sd(api,'mo',null,'Đã mở file trên Drive. Không mở được thì bấm Nhờ sếp chia sẻ thư mục.'),
       'sd-nho':sd(api,'nho',null,'Đã nhờ sếp chia sẻ thư mục.'),
+      gv:b=>HM.gv.bam(b,api),
       'sd-lam':async b=>{if(await HM.hoi('Báo với sếp là bạn đã làm xong việc kèm file này?','Đã làm xong','Chưa'))sd(api,'lam',null,'Đã báo sếp là bạn làm xong.')(b)}});
     /* mở Xem trước lần đầu là báo đã xem (mỗi file một lần) */
     goc.addEventListener('toggle',e=>{const d=e.target;if(!d.dataset||!d.dataset.ma)return;this.mo[d.open?'add':'delete'](d.dataset.ma);if(!d.open)return;const x=(((api.ban().sep_day||{}).nhan)||[]).find(y=>y.ma===d.dataset.ma);
       if(x&&!x.da_xem&&!this.da.has(x.ma)){this.da.add(x.ma);api.lam('sep-day',{lenh:'xem',goc:x.ma})}},true);this.da=new Set();this.mo=new Set();
     this.bo=api.nghe(s=>{const t=(s&&s.tram)||{},B=HM.bv,v=B.viec(t),now=t.now||Date.now()/1000,e=HM.esc,luc=(chu,x)=>x.luc?'<small>'+chu+' '+e(HM.truoc(x.luc,now))+'</small>':'';
-      HM.dat(goc.firstElementChild,
+      HM.dat(goc.firstElementChild,GIAO(t)+
         KHOI('p8','Trợ lý đang làm',v.lam,v.dsLam.map(x=>'<li><i class="dna-cham ok chay" aria-hidden="true"></i><span>'+e(B.tenViec(x))+luc('Bắt đầu',x)+'</span></li>'),'Trợ lý chưa làm việc nào.')
         +KHOI('p5','Chờ tới lượt',v.cho,v.dsCho.map(x=>'<li><i class="dna-cham cho" aria-hidden="true"></i><span>'+e(B.tenViec(x))+luc('Giao',x)+'</span></li>'),'Không có việc nào đang chờ.')
         +KHOI('p6','Đã xong',v.xong,v.dsXong.map(x=>'<li><span>'+e(B.tenViec(x))+luc('Xong',x)+(x.ket_qua?'<details><summary>Xem kết quả</summary><p>'+e(HM.loiDoc(x.ket_qua))+'</p></details>':'')+'</span>'

@@ -156,7 +156,7 @@ def huong_dan():
     """B56: các mục của màn Hướng dẫn (ban-viec/man/huong-dan.js) dựng từ docs/huong-dan-ban-viec/NN-<mã>.md, xếp theo số đầu tên tệp;
     ảnh nhúng thẳng vào trang. Sửa hướng dẫn là sửa tệp .md rồi dựng lại, không viết chữ hướng dẫn trong mã trang.
     B66: mỗi mục là một việc người dùng muốn làm; dòng "nhom: <tên nhóm>" xếp mục vào một nhóm trên trang đầu (bắt buộc), dòng
-    "vai: sep" hay "vai: nhan-vien" là mục chỉ bàn người duyệt hay chỉ bàn thường mới thấy."""
+    "vai: sep" hay "vai: nhan-vien" là mục chỉ bàn người duyệt hay chỉ bàn thường mới thấy; "vai: quan-ly" là mục chỉ bàn được giao việc thấy."""
     ds = []
     for p in sorted(HD.glob("[0-9]*.md")):
         md = p.read_text(encoding="utf-8")

@@ -28,6 +28,7 @@ import time
 import drive_ban
 import ghi_an_toan as gat
 import giao_dien
+import giao_viec
 import giu_tam
 import gop_y
 import hop as htv
@@ -1653,6 +1654,11 @@ def chay_ca(c, nen=False, vua_cai=False, luot=None):
         bat_luat_ky_nang(c['thu_muc'], lambda: tram.dat_khoi_dau(c['thu_muc'], chung, vai_ds, nha))
     except Exception as e:
         print('Không bật được phần luật và kỹ năng công ty: %s' % e, flush=True)
+    try:                       # B65: giao việc qua kênh bàn (máy chủ quyết, bàn chỉ chở tin)
+        giao_dien.S['giao_viec'] = gv = giao_viec.GiaoViec(c['thu_muc'])
+        threading.Thread(target=giao_viec.vong, args=(gv,), daemon=True).start()
+    except Exception as e:
+        print('Không bật được phần giao việc: %s' % e, flush=True)
     try:   # đặt ngay khi đăng nhập, trước cả khi tác nhân vào ca: mọi trợ lý mở trên máy đều đọc quy tắc công ty trước
         if tram.dat_khoi_dau(c['thu_muc'], chung, vai_ds, nha):
             print('Đã đặt quy tắc công ty cho mọi trợ lý trên máy này (Claude, Codex, Gemini).', flush=True)

@@ -1,7 +1,9 @@
-# Tôi muốn xem việc được giao và kết quả
+# Tôi muốn xem việc trợ lý đang làm và kết quả
 nhom: Việc hằng ngày
 
 Công ty giao việc cho trợ lý của bạn. Trợ lý là chương trình máy tính làm việc giấy tờ thay bạn. Phần lớn việc bạn không phải bấm gì.
+
+Việc sếp giao cho chính bạn thì xem mục [nhận và làm việc sếp giao](#/man/huong-dan/nhan-viec).
 
 1. Ở trang chính, nhìn thẻ **Việc của tôi** để biết đang có bao nhiêu việc.
 ![Thẻ Việc của tôi và mục Cần bạn làm ở bên phải trang chính](anh/viec-the.webp)
