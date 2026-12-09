@@ -90,7 +90,8 @@ HM.bv={
         if(yen()){HM.cd.veHat(D,hat(),0,k.W,k.H,k.CX,k.CY);goc.dataset.chuyenDong='dung';return}
         goc.dataset.chuyenDong='chay';id=requestAnimationFrame(vong)},
       huy(){if(id)cancelAnimationFrame(id);id=0}}},
-  /* dòng chữ dưới mỗi nút là HTML (chữ 16 px dù đồ thị co giãn): đặt theo toạ độ nút mỗi khi khung đổi cỡ. vt(i) trả {x, y} trong khung vẽ */
+  /* dòng chữ dưới mỗi nút là HTML (chữ 16 px dù đồ thị co giãn): đặt theo toạ độ nút mỗi khi khung đổi cỡ. vt(i) trả {x, y, tren} trong khung vẽ; tren: nhãn nằm trên điểm đó thay vì dưới */
   datNhan(goc,k,vt){const z=goc&&goc.querySelector('.bd-zoom');if(!z||!z.clientWidth)return;const K=HM.cd.vua(z.clientWidth,z.clientHeight,k.W,k.H);
-    z.querySelectorAll('.m-chinh-nhan').forEach(e=>{const p=vt(+e.dataset.i);e.style.left=(K.ox+p.x*K.k).toFixed(1)+'px';e.style.top=(K.oy+p.y*K.k).toFixed(1)+'px'})}
+    z.style.setProperty('--bd-k',K.k.toFixed(3));      /* B62: hình co bao nhiêu thì cỡ chữ của nhãn co theo (CSS, không dưới 13 px) */
+    z.querySelectorAll('.m-chinh-nhan').forEach(e=>{const p=vt(+e.dataset.i);e.classList.toggle('tren',!!p.tren);e.style.left=(K.ox+p.x*K.k).toFixed(1)+'px';e.style.top=(K.oy+p.y*K.k).toFixed(1)+'px'})}
 };
