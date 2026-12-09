@@ -96,6 +96,12 @@ button.bv-lien:focus-visible{outline:2px solid var(--dna-chu);outline-offset:2px
 /* B53: đang kéo file trên trang chính: khung nét đứt phủ cả cửa sổ, một câu nói thả ra thì file đi đâu */
 .m-chinh.keo::after{content:"Thả ra để bỏ file vào Drive của bạn";position:fixed;inset:10px;z-index:50;display:grid;place-items:center;pointer-events:none;font-size:24px;font-weight:650;color:var(--dna-chu);
   border:2px dashed var(--dna-p2);border-radius:var(--dna-r);background:color-mix(in srgb,var(--dna-nen) 78%,transparent)}
+/* cửa sổ thấp dưới 600 px (.thap): bỏ dòng mách nước, thẻ khít lại, để ba cột vẫn thấy thẻ Cần bạn làm không cần cuộn */
+.bv.thap .m-chinh{--bd-cao:clamp(300px,calc(var(--bv-vh) - var(--bv-dau) - 78px),720px)}
+.bv.thap .m-chinh-dau p{display:none}
+.bv.thap .m-chinh-dau h1{font-size:18px}
+.bv.thap .m-chinh .bd-pb{padding:10px 16px}
+.bv.thap .m-chinh .bd-cot{gap:10px}
 .bv.hep .m-chinh .bd-giua{grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));align-items:start}
 .bv.hep .m-chinh .bd-sao-o{order:-1;grid-column:1/-1;height:clamp(300px,calc(var(--bv-vh) - var(--bv-dau) - 150px),460px)}
 .bv.vua .m-chinh .bd-ten{display:none}      /* trang dưới 1340 px: mũi tên nối thẻ với bản đồ không còn chỗ, sẽ đè lên nhãn và vòng tròn */

@@ -122,7 +122,7 @@ function voThem(mo){
 const voChuTo=()=>HM.nho.doc('bv-chu-to')==='1';
 /* B62: bố cục đổi theo bề rộng thật của trang, tức đã chia mức "Chữ to hơn" (@media không biết mức đó): lớp .hep dưới 1100 px (thẻ bên xếp dưới
    bản đồ), .nho dưới 900 px (thanh trên chỉ còn hình). --bv-dau: thanh trên cộng dải bản mới đang hiện, để màn phủ và thẻ trả lời nằm ngay dưới. */
-HM.co=()=>{const b=HM.$('bv'),w=innerWidth/(b.classList.contains('chu-to')?1.15:1),m=HM.$('bv-moi');b.classList.toggle('vua',w<1340);b.classList.toggle('hep',w<1100);b.classList.toggle('nho',w<900);
+HM.co=()=>{const b=HM.$('bv'),z=b.classList.contains('chu-to')?1.15:1,w=innerWidth/z,m=HM.$('bv-moi');b.classList.toggle('thap',innerHeight/z<600);b.classList.toggle('vua',w<1340);b.classList.toggle('hep',w<1100);b.classList.toggle('nho',w<900);
   b.style.setProperty('--bv-dau',(b.querySelector('.hm-tren').offsetHeight+(m.hidden?0:m.offsetHeight))+'px')};
 /* hiệu ứng bật hay tắt: lớp .tinh cho CSS, trang chính dừng hay chạy lại vòng vẽ */
 function voHieuUng(){const b=HM.cd.bat();HM.$('bv').classList.toggle('tinh',!b);if(VO.goc&&VO.goc.tiep&&HM.$('hm-man').hidden)VO.goc.tiep()}
