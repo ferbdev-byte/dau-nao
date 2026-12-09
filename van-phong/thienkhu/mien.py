@@ -895,7 +895,7 @@ QS_TOI_DA = 900           # hai lần quan sát cách nhau hơn chừng này gi�
 LT_CHUA_XONG = ('giu', 'da-dat', 'dang-thu', 'dung-chua-len', 'dung-loi', 'dung-bam', 'dang-mo')
 LT_XONG = ('da-mo', 'thoi', 'thay-bang-ban-moi', 'phat-tay')
 LT_LY_DO = ('', 'ban-thu-bao-loi', 'chua-len', 'giu-lech', 'giu-mat', 'mo-hong', 'lenh-thoi', 'lenh-mo', 'tu-mo', 'ban-moi-hon', 'phat-tay',
-            'mo-tep-cai-hong', 'ban-thu-quay-ve')
+            'mo-tep-cai-hong', 'ban-thu-quay-ve', 'phat-thang')
 _LT_TRUONG = frozenset(('v', 'ban', 'commit', 'sha256', 'size', 'ban_thu', 'giu_luc', 'dat_luc', 'on', 'chua_len', 'qs_luc', 'qs_ok', 'qs_cu',
                         'co_so', 'tt', 'ly_do', 'ma_loi', 'xong_luc'))
 _SO_NGUON = ('tu-dong', 'mo', 'phat-tay', 'nhan-lan-dau')
@@ -1011,10 +1011,15 @@ def luot_thu_dat(luot, kq, now):
     return L
 
 
-def xet_luot_thu(ma, luot, nguon):
+def thu_truoc_bat(v):
+    """B67: khoá thu_truoc_khi_phat. Mặc định tắt: bản mới qua bộ thử tự động là tới thẳng mọi bàn; chỉ "1" (hay true) mới thử ở bàn thử trước."""
+    return str(v).strip().lower() in ('1', 'true')
+
+
+def xet_luot_thu(ma, luot, nguon, thu_truoc=True):
     """Trước xet_tu_phat_hanh, khi có bàn thử: 'so-hong' (sổ lượt thử hỏng: bỏ lượt, không tạo lượt mới, không phát thẳng), 'bo-qua'
     (đang thử hay đã thôi đúng bản trong mã, hay đang mở), 'thay' (lượt bản cũ hơn chưa kết thúc: kết thúc thay-bang-ban-moi rồi đi tiếp),
-    'di-tiep'."""
+    'di-tiep'. thu_truoc False (B67): mọi lượt chưa kết thúc, kể cả đúng bản trong mã, là 'thay' để phát thẳng, không để kẹt."""
     if nguon == 'hong':
         return 'so-hong'
     if not luot:
@@ -1022,6 +1027,8 @@ def xet_luot_thu(ma, luot, nguon):
     tt, n = luot.get('tt'), luot.get('ban')
     if tt == 'dang-mo':
         return 'bo-qua'
+    if not thu_truoc and tt in LT_CHUA_XONG:
+        return 'thay'
     if n == ma:
         return 'bo-qua' if tt in LT_CHUA_XONG or tt == 'thoi' else 'di-tiep'
     if type(ma) is int and type(n) is int and n < ma and tt in LT_CHUA_XONG:
@@ -1068,7 +1075,7 @@ def so_rieng_xet(so, nguon_so, phieu, bam_tep):
     return 'khop'
 
 
-def luot_thu_trang_thai(luot, nguon, now, so, canh_bao, tu_mo_bat, tep_cai_lech):
+def luot_thu_trang_thai(luot, nguon, now, so, canh_bao, tu_mo_bat, tep_cai_lech, thu_truoc=True):
     """Trạng thái phòng phát hành thử lên trang (data-model mục 5): đúng các khoá này, không đường dẫn, không mã băm."""
     l = luot if isinstance(luot, dict) and luot else {}
     tt = l.get('tt', '')
@@ -1077,7 +1084,7 @@ def luot_thu_trang_thai(luot, nguon, now, so, canh_bao, tu_mo_bat, tep_cai_lech)
             'con_giay': int(max(0, THU_GIAY - l.get('on', 0))) if l else 0,
             'qua_72': bool(tt in ('giu', 'da-dat', 'dang-thu') and now - moc >= HOI_GIAY), 'ma_loi': list(l.get('ma_loi') or []),
             'so': so, 'so_luot': nguon, 'canh_bao_ban_thu': canh_bao or '', 'tu_mo_bat': bool(tu_mo_bat), 'tep_cai_lech': bool(tep_cai_lech),
-            'cho_mo': False}      # B60: phong/ban_thu.py đặt theo lần quan sát bàn thử
+            'thu_truoc': bool(thu_truoc), 'cho_mo': False}      # B60: phong/ban_thu.py đặt theo lần quan sát bàn thử
 
 
 def _lt_chua_xong(tt):
@@ -1099,6 +1106,10 @@ def luot_thu_lenh(tt):
 
 def luot_thu_the(tt, ten):
     """Thẻ của phòng (contracts mục 2): một dòng "bản N ..." khi có lượt thử chưa kết thúc; không thì chỉ trạng thái phòng."""
+    if not _lt_chua_xong(tt) and tt.get('thu_truoc') is False:
+        return {'st': 'ready', 'off': False, 'pill': 'Phát thẳng', 'text': 'Đang phát thẳng tới mọi bàn (không thử trước)',
+                'detail': 'Bản Bàn Việc mới qua bộ thử tự động là tới mọi bàn ngay. Muốn thử ở một bàn trước thì đặt khoá thu_truoc_khi_phat '
+                          'là "1" trong cau-hinh.json.'}
     if not _lt_chua_xong(tt):
         return {'st': 'ready', 'off': False, 'pill': 'Rảnh', 'text': 'Không có bản nào đang thử',
                 'detail': 'Phòng %s đưa bản Bàn Việc mới tới bàn thử trước; đủ 24 giờ ổn mới mở cho mọi bàn.' % ten}

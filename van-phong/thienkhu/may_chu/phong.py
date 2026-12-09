@@ -13,7 +13,7 @@ def ban_thu_moi(**doi):
     ph = mc.phat_hanh
     tiem = dict(quan_sat=ph.quan_sat, doc_luot_may_chu=lambda: sph.doc_luot_may_chu(KHO), sua_luot=lambda fn: sph.sua_luot(KHO, fn),
                 tep_cai_lech=ph.tep_cai_lech_chung, dat_lai=ph.dat_lai, mo=ph.mo_ban_thu, tu_mo_bat=ph.tu_phat_hanh_bat, chon=ph.chon_ban_thu,
-                kiem_so=ph.kiem_so, nhan=lambda chu: ph.notify(chu), doi_chieu=lambda: sph.doi_chieu_dang_mo(KHO))
+                thu_truoc=ph.thu_truoc_bat, kiem_so=ph.kiem_so, nhan=lambda chu: ph.notify(chu), doi_chieu=lambda: sph.doi_chieu_dang_mo(KHO))
     tiem.update(doi)
     return BanThu(**tiem)
 
