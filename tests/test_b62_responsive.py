@@ -4,7 +4,7 @@
 không cuộn ngang, không phần tử nào thò ra ngoài khung, không chữ bị cắt, không hai khối hay hai chỗ bấm đè nhau, nhãn IN HOA của bản đồ
 không đè tia, vòng tròn, thẻ bên; Bàn Việc thêm: chữ từ 16 px, chỗ bấm từ 44 px, màn thấp vẫn thấy ô hỏi trợ lý và thẻ Cần bạn làm.
 
-CI đo mọi màn của Bàn Việc trên ma trận gọn (ma_tran); app Host chưa sửa nên chỉ đo khi đặt DO_B62.
+CI đo mọi màn của Bàn Việc và của app Host (bản mô phỏng) trên ma trận gọn (ma_tran).
 Đặt DO_B62=<thư mục> để đo đủ ma trận và chụp ảnh từng màn vào đó
 (b62-<màn>-<rộng>x<cao>.png, kèm một ảnh ghép lưới cho mỗi màn, một tệp .txt liệt kê chỗ hỏng); DO_B62_TEN=<tiền tố> đổi tiền tố tên ảnh (vd b62-truoc);
 DO_B62_CHU=<phông> ép trang sang phông khác (máy CI Linux không có phông của Windows, chữ rộng hơn: thử bằng Verdana trước khi đẩy).
@@ -38,7 +38,7 @@ def ma_tran(du=bool(RA)):
 DO = r"""(function(o){
 var W=innerWidth,H=innerHeight,ra=[],G=document.querySelector('.hm'),man=document.getElementById('hm-man'),chinh=document.getElementById('hm-chinh'),coMan=man&&!man.hidden;
 var hop=function(e){var r=e.getBoundingClientRect();return{l:r.left,t:r.top,r:r.right,b:r.bottom,w:r.width,h:r.height}};
-var hien=function(e){if(!e.getClientRects().length)return false;var s=getComputedStyle(e);return s.visibility!=='hidden'&&+s.opacity>.01};
+var hien=function(e){if(!e.getClientRects().length||e.matches('.vh')||(e.checkVisibility&&!e.checkVisibility()))return false;var s=getComputedStyle(e);return s.visibility!=='hidden'&&+s.opacity>.01};      /* .vh: nhãn chỉ cho trình đọc màn hình; checkVisibility: nội dung <details> đang đóng */
 var ten=function(e){return e.tagName.toLowerCase()+(e.id?'#'+e.id:'')+(typeof e.className==='string'&&e.className.trim()?'.'+e.className.trim().split(/\s+/).slice(0,2).join('.'):'')+' "'+(e.textContent||e.placeholder||'').trim().replace(/\s+/g,' ').slice(0,24)+'"'};
 var de=function(a,b,du){return Math.min(a.r,b.r)-Math.max(a.l,b.l)>du&&Math.min(a.b,b.b)-Math.max(a.t,b.t)>du};
 var catBoi=function(e){for(var p=e.parentElement;p&&p!==document.documentElement;p=p.parentElement){if(getComputedStyle(p).overflowX!=='visible')return p}return null};
@@ -71,7 +71,7 @@ for(i=0;i<B.length;i++)for(j=i+1;j<B.length;j++){if(B[i].contains(B[j])||B[j].co
 tat.forEach(function(e){if(getComputedStyle(e).position!=='fixed'||e===man||e.matches('.hm-tren'))return;var r=hop(e);if(r.l<-1||r.r>W+1)ra.push('bảng nổi thò ngoài khung: '+ten(e))});
 /* 5. bản đồ: nhãn IN HOA không đè nhãn khác, vòng tròn khác, thẻ bên, tia; vòng tròn và lõi không nằm dưới thẻ bên */
 [].forEach.call(G.querySelectorAll('.bd-zoom'),function(z){if(!trong(z)||!hien(z))return;var sv=z.querySelector('svg');if(!sv)return;
-  var nhan=[].filter.call(z.querySelectorAll('.m-chinh-nhan'),hien),the=K.filter(function(e){return e.matches('.dna-the,.hm-the')}),
+  var nhan=[].filter.call((z.closest('.bd-giua')||z).querySelectorAll('.m-chinh-nhan,.bd-ten b'),hien),the=K.filter(function(e){return e.matches('.dna-the,.hm-the')}),
     vong=[].map.call(sv.querySelectorAll('.bd-vong'),function(c){return{i:c.parentNode.dataset.i,h:hop(c)}}),loi=sv.querySelector('.bd-troi>circle');
   var chu=function(e){var r=hop(e),s=getComputedStyle(e);return{l:r.l+parseFloat(s.paddingLeft),r:r.r-parseFloat(s.paddingRight),t:r.t+parseFloat(s.paddingTop),b:r.b-parseFloat(s.paddingBottom)}};
   var co=function(h,k){var x=(h.r-h.l)*(1-k)/2,y=(h.b-h.t)*(1-k)/2;return{l:h.l+x,r:h.r-x,t:h.t+y,b:h.b-y}};
@@ -216,7 +216,6 @@ class B62BanViec(_Khung, unittest.TestCase):
 
 @unittest.skipIf(os.environ.get('KIEM_GIAO_DIEN') == '0', 'KIEM_GIAO_DIEN=0')
 @unittest.skipUnless(gd.TRINH_DUYET, 'không có Chrome, Chromium hay Edge trên máy này')
-@unittest.skipUnless(RA, 'app Host chưa sửa (đợt sau): chỉ đo khi đặt DO_B62')
 class B62Host(_Khung, unittest.TestCase):
 
     def test_moi_man_moi_khung_nhin(self):
@@ -227,6 +226,8 @@ class B62Host(_Khung, unittest.TestCase):
         td.tinh("localStorage.setItem('hm-hieu-ung','tat')")
         td.tai_lai()
         self.cho("document.querySelector('#bd-sao .bd-nut')")
+        if CHU:
+            td.tinh("document.head.insertAdjacentHTML('beforeend','<style>*{font-family:'+%s+'!important}</style>')" % json.dumps(CHU))
         for man in MAN_HOST:
             ten = 'host-' + (man.split('/')[0] or 'ban-do')
             td.tinh("location.hash=%s" % json.dumps('#/man/' + man if man else '#/'))
