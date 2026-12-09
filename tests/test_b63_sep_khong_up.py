@@ -185,5 +185,119 @@ class CungNguoi(unittest.TestCase):
         self.assertEqual({(a[0], a[-1]) for a in dv}, {('Admin', 'Thanhduy'), ('Thanhduy', 'Thanhduy')})
 
 
+class LoDriveGia:
+    """Luồng Drive giả cho bước 3: xong(tk) và thư mục làm việc tạm; nhớ thu_bo như LoDrive thật."""
+    def __init__(self, lam, xong=True):
+        self.lam, self._xong, self.thu = lam, xong, False
+
+    def xong(self, tk):
+        return self._xong
+
+    def thu_bo_xong(self):
+        return self.thu
+
+    def dat_thu_bo(self):
+        self.thu = True
+
+    def thu_muc_lam(self, tk):
+        return self.lam if self._xong else None
+
+    def trang_thai(self, tk):
+        return {'buoc': 'chua-thay', 'dong': [{'tt': 'loi', 'cau': 'Chưa thấy thư mục bàn Thanhduy.'}], 'thay': 'Bàn Việc đang thấy: Google Drive đang chạy.'}
+
+
+class DanTungBuoc(unittest.TestCase):
+    """Chủ 09/12 17:19: màn Chuẩn bị máy dẫn tới khi bỏ được một file tới công ty; kẹt thì gọi người điều hành."""
+    TK = {'quyen': []}
+
+    def setUp(self):
+        self.goc = tempfile.mkdtemp(prefix='b63-buoc-')
+        self.addCleanup(shutil.rmtree, self.goc, True)
+        self.lam = thu_muc(self.goc, 'Drive', 'Thanhduy', '1_DangLam')
+        self.nha = thu_muc(self.goc, 'Nha')
+        thu_muc(self.nha, '_hop-thu')
+        self.ld = LoDriveGia(self.lam)
+        p = mock.patch.dict(giao_dien.S, {'lo_drive': self.ld, 'thu_muc': self.nha, 'lo_claude': None})
+        p.start()
+        self.addCleanup(p.stop)
+        giao_dien.UP_DRIVE.clear()
+        self.addCleanup(giao_dien.UP_DRIVE.clear)
+
+    def test_chua_bo_thu_thi_chan_trang_chinh(self):
+        t = giao_dien.thu_bo(self.TK, {})
+        self.assertFalse(t['xong'])
+        self.assertEqual(t['nut']['lenh'], 'tep-thu')
+        self.assertEqual(giao_dien.chuan_bi(self.TK), {'du': False, 'thieu': ['thu-bo']})
+
+    def test_bo_tep_thu_roi_cong_ty_nhan(self):
+        r = giao_dien.bo_tep_thu(self.TK)
+        self.assertTrue(r['ok'])
+        self.assertTrue(os.path.isfile(os.path.join(self.lam, giao_dien.TEP_THU)))
+        self.assertTrue(os.listdir(os.path.join(self.nha, '_hop-thu', 'bo-file')))        # báo máy chủ kéo ngay
+        t = giao_dien.thu_bo(self.TK, {})
+        self.assertEqual((t['xong'], t['chang']), (False, 'drive'))                          # đã lên Drive, chờ công ty nhận
+        nhan = {'drive': {'tep': [{'ten': giao_dien.TEP_THU, 'tu': time.time(), 'ma': 'm1'}]}}
+        self.assertTrue(giao_dien.thu_bo(self.TK, nhan)['xong'])
+        self.assertTrue(self.ld.thu)                                                         # nhớ: không bắt làm lại
+        self.assertTrue(giao_dien.thu_bo(self.TK, {})['xong'])
+        self.assertEqual(giao_dien.chuan_bi(self.TK), {'du': True, 'thieu': []})
+
+    def test_cong_ty_da_co_file_cua_ban_thi_xong_ngay(self):
+        self.assertTrue(giao_dien.thu_bo(self.TK, {'drive': {'tep': [{'ten': 'cu.pdf', 'tu': 1}]}})['xong'])
+
+    def test_chua_xong_drive_hay_khong_co_buoc_drive(self):
+        self.ld._xong = False
+        self.assertFalse(giao_dien.thu_bo(self.TK, {})['xong'])
+        self.assertEqual(giao_dien.bo_tep_thu(self.TK), {'loi': giao_dien.CHUA_DRIVE})
+        self.assertEqual(giao_dien.chuan_bi(self.TK), {'du': False, 'thieu': ['drive']})
+        self.ld._xong = None                                                                   # bàn kế toán: không có bước Drive, không chặn
+        self.assertTrue(giao_dien.thu_bo(self.TK, {})['xong'])
+
+    def test_goi_dieu_hanh_va_may_chu_doc(self):
+        self.assertEqual(giao_dien.goi_dieu_hanh(self.TK), {'ok': True})
+        hop = os.path.join(self.nha, '_hop-thu')
+        j = hop_thu.can_giup(hop, time.time())
+        self.assertEqual(j['thieu'], ['thu-bo'])
+        self.assertIn('Chưa thấy thư mục bàn Thanhduy', j['cau'])
+        self.assertIn('Google Drive đang chạy', j['thay'])
+        self.assertIsNone(hop_thu.can_giup(hop, time.time() + 3 * 86400))                   # quá 2 ngày thì thôi
+        with open(os.path.join(hop, 'can-giup.json'), 'w', encoding='utf-8') as f:
+            json.dump({'luc': time.time(), 'thieu': ['drive', 'lam-gi-do'], 'drive': '../x', 'cau': 'a\x00b' * 300}, f)
+        j = hop_thu.can_giup(hop, time.time())
+        self.assertEqual((j['thieu'], j['drive']), (['drive'], ''))
+        self.assertLessEqual(len(j['cau']), 400)
+        self.assertNotIn('\x00', j['cau'])
+        kho = tempfile.mkdtemp(prefix='b63-cg-')
+        self.addCleanup(shutil.rmtree, kho, True)
+        shutil.copytree(hop, os.path.join(kho, 'Nhan-vien', 'Thanhduy', hop_thu.TEN))
+        with mock.patch.object(mc.ban, 'KHO', kho):
+            w = mc.ban.cg_can_de_y(time.time())
+        self.assertEqual([x['ma'] for x in w], ['can-giup-Thanhduy'])
+        self.assertIn('Google Drive', w[0]['text'])
+
+    def test_lo_drive_ke_dang_thay_va_nho_thu_bo(self):
+        ld = lo_drive.LoDrive.__new__(lo_drive.LoDrive)
+        ld.thay_cuoi = {'chay': True, 'so_goc': 4, 'goc_drive': 0, 'che_do': '', 'ban': False}
+        c = ld.cau_thay('Thanhduy', 'mau@example.com', True)
+        self.assertIn('đang chạy bằng tài khoản mau@example.com', c)
+        self.assertIn('đã dò 4 chỗ', c)
+        self.assertIn('chưa thấy thư mục Thanhduy', c)
+        self.assertNotIn('mau@example.com', ld.cau_thay('Thanhduy', 'mau@example.com', False))   # sai tài khoản: không kể Gmail
+        ld.tt, ld._luu = lo_drive._trong(), (lambda: None)
+        ld.tt['ma'] = 'MaThuMuc000001'
+        self.assertFalse(ld.thu_bo_xong())
+        ld.dat_thu_bo()
+        self.assertTrue(ld.thu_bo_xong())
+        ld.tt['ma'] = 'MaKhac00000001'                                                          # đổi thư mục bàn: phải bỏ thử lại
+        self.assertFalse(ld.thu_bo_xong())
+        self.assertEqual(lo_drive.NHIP_TRANG, 3)
+
+    def test_man_chuan_bi_co_buoc_3_va_nut_goi(self):
+        with open(os.path.join(HERE, 'src', 'ban-viec', 'man', 'cai-dat.js'), encoding='utf-8') as f:
+            js = f.read()
+        for x in ("'Bước 3 · Thử bỏ 1 file'", "xongThu(t.thu_bo)", "lenh:'goi-dieu-hanh'", "Date.now()-G.mo>=300000", "d.thay"):
+            self.assertIn(x, js)
+
+
 if __name__ == '__main__':
     unittest.main()
