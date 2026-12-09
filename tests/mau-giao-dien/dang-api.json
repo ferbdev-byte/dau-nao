@@ -1,5 +1,5 @@
 {
- "goc": "c9bbd5264d95cadb2e74911b8bdfc5216025838a",
+ "goc": "721a9b159a3fffc9f7c46df0b13538609d91712c",
  "duong": {
   "GET": [
    "/api/ke-toan",
@@ -1472,6 +1472,12 @@
         "str"
        ]
       ]
+     },
+     "thu_bo": {
+      "cau": "str",
+      "chang": "str",
+      "nut": "null",
+      "xong": "bool"
      },
      "thu_muc": "str",
      "trang": "str",

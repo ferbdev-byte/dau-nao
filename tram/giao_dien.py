@@ -253,14 +253,83 @@ def chuan_bi(tk):
     thieu = []
     ld = S.get('lo_drive')
     try:
-        if ld is not None and ld.xong(tk) is False:
+        x = ld.xong(tk) if ld is not None else None
+        if x is False:
             thieu.append('drive')
+        elif x is True and not thu_bo(tk)['xong']:      # B63: Drive xong mà chưa bỏ thử được một file tới công ty thì chưa mở trang chính
+            thieu.append('thu-bo')
     except Exception:
         thieu.append('drive')
     c = _claude(tk)
     if c and c.get('buoc') and c['buoc'] not in CLAUDE_XONG:
         thieu.append('claude')
     return {'du': not thieu, 'thieu': thieu}
+
+
+TEP_THU = 'Tep-thu-Ban-Viec.txt'
+CHU_TEP_THU = 'Tệp thử của Bàn Việc: kiểm tra bỏ file vào Google Drive tới công ty. Bạn xoá tệp này lúc nào cũng được.\r\n'
+TT_THU_BO = ('nhan', 'tim')
+
+
+def thu_bo(tk, bn=None):
+    """B63: bước 3 của màn Chuẩn bị máy, "Thử bỏ 1 file": {xong, cau, nut, chang}. Xong khi công ty đã nhận một file của bàn này từ thư mục
+    Drive hiện tại: danh sách file máy chủ ghi cho bàn có file, hay một lượt bỏ trên máy tới chặng "Công ty đã nhận". Xong rồi thì nhớ theo mã
+    thư mục (lo-drive.json), không bắt làm lại. Bàn không có bước Drive thì xong (không chặn vì bước máy không có)."""
+    ld = S.get('lo_drive')
+    x = ld.xong(tk) if ld is not None else None
+    if x is None or not hasattr(ld, 'thu_bo_xong'):      # luồng Drive không có bước này (bản cũ, máy giả): không chặn vì bước máy không có
+        return {'xong': True, 'cau': '', 'nut': None, 'chang': ''}
+    if ld.thu_bo_xong():
+        return {'xong': True, 'cau': 'Công ty đã nhận file bạn bỏ vào Drive.', 'nut': None, 'chang': 'nhan'}
+    if not x:
+        return {'xong': False, 'cau': 'Làm xong bước Google Drive trước, rồi bỏ thử một file.', 'nut': None, 'chang': ''}
+    d = drive_cua_ban(bn)
+    vua = bo_file.chang(list(UP_DRIVE), d, time.time())
+    if (d and d.get('tep')) or any(v.get('chang') in TT_THU_BO for v in vua):
+        ld.dat_thu_bo()
+        return {'xong': True, 'cau': 'Công ty đã nhận file bạn bỏ vào Drive.', 'nut': None, 'chang': 'nhan'}
+    cho = next((v for v in reversed(vua) if v.get('chang') == 'drive'), None)
+    if cho:
+        return {'xong': False, 'cau': 'Đã lên Drive: %s. %s' % (cho['ten'], cho.get('cau') or ''), 'nut': None, 'chang': 'drive'}
+    return {'xong': False, 'cau': ('Bấm Bỏ tệp thử: Bàn Việc tạo một tệp chữ nhỏ (%s) và bỏ vào Drive của bạn. Công ty nhận được tệp là xong, '
+                                   'thường dưới %d phút.') % (TEP_THU, bo_file.CHO_PHUT),
+            'nut': {'lenh': 'tep-thu', 'nhan': 'Bỏ tệp thử'}, 'chang': ''}
+
+
+def bo_tep_thu(tk):
+    """B63: lệnh tep-thu: chép tệp thử vào ngăn làm việc của thư mục bàn trên Drive như một lượt bỏ file (UP_DRIVE, báo máy chủ kéo ngay)."""
+    ld = S.get('lo_drive')
+    lam = ld.thu_muc_lam(tk) if ld else None
+    if not lam or not os.path.isdir(lam):
+        return {'loi': CHUA_DRIVE}
+    b = CHU_TEP_THU.encode('utf-8')
+    doc = __import__('io').BytesIO(b).read
+    ten = luu_gui(lam, TEP_THU, doc, len(b), con='')
+    r = {'ma': secrets.token_hex(6), 'ten': ten, 'tt': 'xong', 'luc': int(time.time())}
+    UP_DRIVE.append(r)
+    bo_file.bao(S['thu_muc'], ten, r['luc'])
+    ghi('tram', 'Bỏ tệp thử vào Drive: ' + ten)
+    return {'ok': True, 'ten': ten}
+
+
+TEP_CAN_GIUP = 'can-giup.json'
+
+
+def goi_dieu_hanh(tk):
+    """B63: người dùng kẹt ở màn Chuẩn bị máy bấm Gọi người điều hành: ghi _hop-thu/can-giup.json (bước còn thiếu, câu đang hiện, câu Bàn Việc
+    đang thấy); chẩn đoán đầy đủ đã nằm ở chan-doan-drive.json. Không đường dẫn, không email ngoài câu đã hiện cho chính người dùng."""
+    t = {'v': 1, 'luc': int(time.time()), 'thieu': chuan_bi(tk)['thieu'][:4]}
+    try:
+        ld = S['lo_drive'].trang_thai(tk) if S.get('lo_drive') else None
+    except Exception:
+        ld = None
+    if ld:
+        t['drive'] = ld.get('buoc', '')
+        t['cau'] = ' '.join(d.get('cau', '') for d in ld.get('dong') or [] if d.get('tt') in ('loi', 'cho', 'dang'))[:400]
+        t['thay'] = str(ld.get('thay') or '')[:300]
+    gat.ghi_json(os.path.join(S['thu_muc'], tram.HOP_THU, TEP_CAN_GIUP), t, ma_hoa='utf-8', ensure_ascii=False)
+    ghi('tram', 'Gọi người điều hành giúp màn Chuẩn bị máy')
+    return {'ok': True}
 
 
 def _ky_nang(cb):
@@ -320,7 +389,11 @@ def trang_thai_chung(tk=None, doi=False):
             t['lo_drive'] = S['lo_drive'].trang_thai(tk) if S.get('lo_drive') else None
         except Exception:
             t['lo_drive'] = None
-        t['chuan_bi'] = chuan_bi(tk)                     # B46 phần B: khoá màn chính tới khi Drive đúng tài khoản và Claude đã đăng nhập
+        t['chuan_bi'] = chuan_bi(tk)
+        try:
+            t['thu_bo'] = thu_bo(tk, rieng)               # B63: bước 3 của màn Chuẩn bị máy
+        except Exception:
+            t['thu_bo'] = None                     # B46 phần B: khoá màn chính tới khi Drive đúng tài khoản và Claude đã đăng nhập
         t['ky_nang'] = _ky_nang(t['chuan_bi'])
         try:
             lam = S['lo_drive'].thu_muc_lam(tk) if S.get('lo_drive') else None
@@ -831,6 +904,11 @@ class H(http.server.BaseHTTPRequestHandler):
             ld, lenh = S.get('lo_drive'), b.get('lenh')
             if not ld:
                 return self._json(200, {'loi': 'Bàn này chưa được chuẩn bị máy làm việc.'})
+            if lenh in ('tep-thu', 'goi-dieu-hanh'):     # B63: bỏ tệp thử (bước 3), gọi người điều hành khi kẹt
+                try:
+                    return self._json(200, (bo_tep_thu if lenh == 'tep-thu' else goi_dieu_hanh)(self._tk()))
+                except (OSError, ValueError):
+                    return self._json(200, {'loi': 'Chưa làm được. Bấm lại sau ít phút.'})
             try:
                 r = ld.lenh(lenh, self._tk())
             except Exception:

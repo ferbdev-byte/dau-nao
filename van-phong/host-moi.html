@@ -168,6 +168,9 @@ button.hm-the:focus-visible{outline:2px solid var(--mau,var(--dna-chu));outline-
 .bd-ten b{position:absolute;top:50%;transform:translateY(-50%);white-space:nowrap;font:700 15px var(--dna-font);letter-spacing:.2em;color:var(--dna-chu);text-shadow:0 0 12px color-mix(in srgb,var(--mau) 60%,transparent)}
 .bd-cot.trai .bd-ten i{left:6px}.bd-cot.trai .bd-ten b{left:60px}
 .bd-cot.phai .bd-ten i{right:6px}.bd-cot.phai .bd-ten b{right:60px}
+/* B62: trang dưới 1400 px thì tên nhóm cạnh mũi tên xuống hai dòng, chữ nhỏ lại, để không đè lên vòng tròn và chùm tia của bản đồ; dưới 1100 px hết chỗ thì ẩn (tên vẫn có trên thẻ) */
+@media (max-width:1400px){.bd-ten b{white-space:normal;max-width:6.2em;text-wrap:balance;line-height:1.25;font-size:13px;letter-spacing:.14em}.bd-cot.phai .bd-ten b{text-align:right}}
+@media (max-width:1100px){.bd-ten b{display:none}}
 .bd-ten i::after{content:"";position:absolute;top:-3px;border:4px solid transparent}
 .bd-cot.trai .bd-ten i::after{right:-7px;border-left:7px solid var(--mau)}
 .bd-cot.phai .bd-ten i::after{left:-7px;border-right:7px solid var(--mau)}
@@ -608,10 +611,11 @@ button.hm-the:focus-visible{outline:2px solid var(--mau,var(--dna-chu));outline-
 .m-may-chu .mc-lnk{color:var(--dna-p4);text-decoration:underline;text-underline-offset:2px;overflow-wrap:anywhere}
 .m-may-chu .mc-lnk:focus-visible{outline:2px solid var(--dna-chu);outline-offset:2px}
 /* bản mô phỏng (B38-3 nhóm D): dải báo dưới thanh trên và màn Mô phỏng */
-.hm-mo-phong{position:sticky;top:56px;z-index:29;box-sizing:border-box;height:34px;margin:0;padding:8px var(--dna-k4);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px;color:var(--dna-chu);border-bottom:1px solid var(--dna-vien);
+.hm-mo-phong{position:sticky;top:56px;z-index:29;box-sizing:border-box;height:34px;margin:0;padding:8px var(--dna-k4);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px;line-height:17px;color:var(--dna-chu);border-bottom:1px solid var(--dna-vien);
   background:color-mix(in srgb,var(--dna-p3) 18%,var(--dna-nen))}
 .hm-mo-phong b{margin-right:8px;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--dna-p3)}
 .hm-mp .hm-man{top:90px}   /* khung màn nằm dưới dải mô phỏng, không bị che */
+@media (max-width:760px){.hm-mo-phong{height:52px;white-space:normal}.hm-mp .hm-man{top:108px}}      /* B62: cửa sổ hẹp thì dải xuống hai dòng, không cắt mất đường về bản trực tiếp */
 .hm-mo-phong a{color:var(--dna-chu);margin-left:6px}
 .m-mo-phong{display:flex;flex-direction:column;gap:var(--dna-k3);max-width:760px}
 .m-mo-phong p{margin:0}
