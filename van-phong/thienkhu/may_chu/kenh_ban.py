@@ -188,8 +188,10 @@ SU_KIEN_TIN = {'phan_hoi': ('tram-gui', 'phan-hoi', 'Bàn báo một câu trả 
 
 
 def tin(ban, d):
-    """Một tin JSON cho kho quy tắc và kỹ năng (B46, mục 21)."""
+    """Một tin JSON cho kho quy tắc và kỹ năng (B46, mục 21), hay cho giao việc (B65, mục 23)."""
     loai = str(d.get('loai') or '')
+    if loai.startswith('giao_'):          # B65: giao việc thông minh (mục 23)
+        return 200, mc.giao_nguoi.kenh(ban, loai, d.get('d'))
     ra = mc.ky_nang_tt.kenh(ban, loai, d.get('d'))
     if loai in SU_KIEN_TIN and not ra.get('error'):
         mc.su_kien_tram.phat(SU_KIEN_TIN[loai][0], ban, *SU_KIEN_TIN[loai][1:])

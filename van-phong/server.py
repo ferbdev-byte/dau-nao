@@ -78,6 +78,7 @@ if __name__ == '__main__':
     vong.chay('tt', mc.ban.tt_loop)
     vong.chay('duyet', mc.duyet.dv_loop)          # B35: phiếu duyệt của bàn có quyền
     vong.chay('sep_day', mc.sep_day.sd_loop)      # B59: sếp đưa file vào kho công ty hay gửi cho bàn khác
+    vong.chay('giao_nguoi', mc.giao_nguoi.gn_loop)   # B65: giao việc thông minh: nhắc việc, duyệt qua B59, file nộp đã về chưa
     vong.chay('chong_pha', mc.duyet.cp_loop)      # B35: sửa xoá hàng loạt
     vong.chay('hang_ban', mc.duyet.hang_loop)     # B35: hàng chờ tệp lớn của sổ phiên bản
     vong.chay('ql', mc.quan_ly.ql_loop)
