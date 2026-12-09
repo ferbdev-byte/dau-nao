@@ -658,7 +658,7 @@ class BanViecMoiTrinhDuyet(unittest.TestCase):
         self.assertIn('bấm nút Authorize', hinh[1][1])
         nut = json.loads(T("JSON.stringify([].map.call(document.querySelectorAll('#hm-chinh button'),function(b){return b.textContent}))"))
         self.assertEqual(nut, ['Kiểm tra lại', 'Mở Google Drive để đăng nhập', 'Đăng nhập trợ lý'], nut)
-        self.assertEqual(json.loads(T("JSON.stringify([].map.call(document.querySelectorAll('#bd-sao .bd-nut'),function(n){return n.classList.contains('xong')}))")), [False, False])
+        self.assertEqual(json.loads(T("JSON.stringify([].map.call(document.querySelectorAll('#bd-sao .bd-nut'),function(n){return n.classList.contains('xong')}))")), [False, False, True])   # B63: máy chưa báo bước 3 thì vòng 3 coi như xong
         self.assertTrue(T("document.getElementById('bv-hoi').hidden&&document.getElementById('bv-them-o').hidden"))
         T("location.hash='#/man/viec'")                                             # đang bị chặn thì không mở được màn nào khác
         self.assertTrue(T("new Promise(function(r){setTimeout(function(){r(document.getElementById('hm-man').hidden)},150)})"))
@@ -672,12 +672,12 @@ class BanViecMoiTrinhDuyet(unittest.TestCase):
         T("document.querySelector('#hm-man [data-hm-ve]').click()")
         self.cho("document.getElementById('hm-man').hidden&&document.querySelector('#hm-chinh .m-cai')")
         self.dat({'lo_drive': dict(DRIVE_SAI, tt='san-sang'), 'claude': TL_CHUA})   # mới xong một bước: vẫn chặn
-        self.assertEqual(json.loads(T("JSON.stringify([].map.call(document.querySelectorAll('#hm-chinh .m-cai #bd-sao .bd-nut'),function(n){return n.classList.contains('xong')}))")), [True, False])   # vòng Drive đã sáng xanh
+        self.assertEqual(json.loads(T("JSON.stringify([].map.call(document.querySelectorAll('#hm-chinh .m-cai #bd-sao .bd-nut'),function(n){return n.classList.contains('xong')}))")), [True, False, True])   # vòng Drive đã sáng xanh
         self.assertEqual(T("document.querySelectorAll('#hm-chinh .m-cai-hinh').length"), 1)       # bước đã xong thì hình của nó cũng thôi
         self.dat({'lo_drive': dict(DRIVE_SAI, tt='san-sang'), 'claude': dict(TL_CHUA, buoc='san-sang')})
         # B53: xong cả hai: lời chào ngắn (hai vòng đều sáng), rồi trang chính tự mở. Một biểu thức, vì lời chào chỉ đứng 2,6 giây
         self.cho("(function(){var c=document.querySelector('#hm-chinh .m-cai .m-cai-chao'),n=document.querySelectorAll('#hm-chinh .m-cai #bd-sao .bd-nut.xong');"
-                 "return !!c&&c.textContent.indexOf('Máy đã sẵn sàng')>=0&&n.length===2})()")
+                 "return !!c&&c.textContent.indexOf('Máy đã sẵn sàng')>=0&&n.length===3})()")
         self.cho("document.querySelector('#hm-chinh .m-chinh:not(.m-cai)')&&!document.getElementById('bv-hoi').hidden")
 
         self.assertEqual(td.loi, [])

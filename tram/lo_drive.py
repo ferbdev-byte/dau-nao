@@ -42,6 +42,7 @@ TAI_HAN, TAI_TOI_DA = 600, 600 * 1024 * 1024     # tải bộ cài: 10 phút, 60
 KY_HAN = 60                                      # kiểm chữ ký: 60 giây
 CAI_HAN = 900                                    # chờ bộ cài thoát: 15 phút
 CHO, NHIP = 600, 10                              # trong một lượt chạy: chờ gốc Drive và thư mục bàn 10 phút, kiểm 10 giây một lần
+NHIP_TRANG = 3                                   # B63: màn Chuẩn bị máy đang mở mà bước Drive chưa xong: tự kiểm lại 3 giây một lần
 NHANH = 600                                      # sau khi bấm Mở trang thư mục bàn hay Mở Google Drive: kiểm nhanh trong 10 phút
 DINH_KY = 300                                    # lượt kiểm định kỳ (chỉ đọc): 5 phút
 CHO_TRANG_THUA = 60                              # B53: cửa sổ chờ ở màn Chuẩn bị máy quá NHANH giây: kiểm thưa lại, một phút một lần
@@ -1021,12 +1022,13 @@ NUT_DRIVE = {'lenh': 'mo-google-drive', 'nhan': 'Mở Google Drive'}
 NUT_BAN = {'lenh': 'mo-trang-ban', 'nhan': 'Mở trang thư mục bàn'}
 NUT_LAM = {'lenh': 'mo-thu-muc', 'nhan': 'Mở thư mục của tôi'}
 VAN_DE = {'can-quan-tri': 'drive-can-quan-tri', 'tai-hong': 'drive-tai-hong', 'bo-cai-hong': 'drive-bo-cai-hong'}
-TRUONG = ('v', 'ma', 'buoc', 'loi', 'luc_cai', 'luc_san_sang', 'luc_co_o', 'loi_tat', 'luc', 'tk_ok')
+TRUONG = ('v', 'ma', 'buoc', 'loi', 'luc_cai', 'luc_san_sang', 'luc_co_o', 'loi_tat', 'luc', 'tk_ok', 'thu_bo')
 
 
 def _trong():
     return {'v': 1, 'ma': '', 'buoc': '', 'loi': '', 'luc_cai': 0, 'luc_san_sang': 0, 'luc_co_o': 0, 'loi_tat': '', 'luc': 0,
-            'tk_ok': []}     # B46 phần B: số tài khoản Drive đã thấy khớp bls.<tên> của bàn này (không có email)
+            'tk_ok': [],     # B46 phần B: số tài khoản Drive đã thấy khớp bls.<tên> của bàn này (không có email)
+            'thu_bo': ''}    # B63: mã thư mục bàn mà công ty đã nhận được một file bỏ từ máy này (bước Thử bỏ 1 file của màn Chuẩn bị máy)
 
 
 class LoDrive:
@@ -1190,6 +1192,7 @@ class LoDrive:
             else:                            # cùng mã ở hai gốc: chọn ứng viên có mục ở gốc, không theo thứ tự gốc (review-gop-v1 NÊN SỬA 2 ý 3)
                 nb['ban'] = next((b for b in ds if b['o_goc']), ds[0])
                 nb['lap'] = None if chua_lap else False     # quá hạn hay lỗi đọc là chưa kiểm được (None), không đoán (research R2)
+        self.thay_cuoi = {'chay': nb['chay'], 'so_goc': len(thu), 'goc_drive': len(goc_drive), 'che_do': che_do(goc_drive), 'ban': bool(nb['ban'])}
         if nb['cai'] and hasattr(m, 'email_drive'):
             self._ghi_chan_doan(nb, getattr(m, 'chan_doan', None), goc_drive, thu)
         return nb
@@ -1568,7 +1571,7 @@ class LoDrive:
         if now - self._cho_luc > 2 * CHO_TRANG_THUA:     # trang vừa mở lại màn này: đợt chờ mới
             self._cho_tu = now
         self._cho_luc = now
-        self._kiem_toi = min(self._kiem_toi, now + (NHIP if now - self._cho_tu < NHANH else CHO_TRANG_THUA))
+        self._kiem_toi = min(self._kiem_toi, now + (NHIP_TRANG if now - self._cho_tu < NHANH else CHO_TRANG_THUA))
 
     @staticmethod
     def ghi_lenh(ten):
@@ -1654,7 +1657,30 @@ class LoDrive:
                 'dong': [{'ten': D[i], 'tt': d[0], 'cau': d[1]} for i, d in enumerate((d1, d2, d3))],
                 'nut': nut, 'nut_phu': nut_phu, 'thu_lai': bool(thu_lai), 'ten_ban': ten,
                 'noi_lam': (self.ban or {}).get('lam', '') if san else '', 'theo': (self.ban or {}).get('theo', '') if san else '',
-                'ho_ten': tg['ho_ten'] if tg else '', 'gmail': gm, 'gmail_loi': bool(tg) and not gm, 'thieu_ho_ten': not tg}
+                'ho_ten': tg['ho_ten'] if tg else '', 'gmail': gm, 'gmail_loi': bool(tg) and not gm, 'thieu_ho_ten': not tg,
+                'thay': self.cau_thay(ten, gm, ok is True)}
+
+    def cau_thay(self, ten, gm, dung_tk):
+        """B63: một câu kể lượt kiểm gần nhất đang thấy gì trên máy (người dùng và người điều hành biết máy đã dò tới đâu). '' khi chưa kiểm."""
+        x = getattr(self, 'thay_cuoi', None)
+        if not x:
+            return ''
+        cau = 'Bàn Việc đang thấy: Google Drive ' + ('đang chạy' if x['chay'] else 'chưa chạy')
+        if x['chay'] and dung_tk and gm:
+            cau += ' bằng tài khoản ' + gm
+        cau += '; đã dò %d chỗ trên máy, ' % x['so_goc']
+        cau += ('%d chỗ có Drive của tôi (%s)' % (x['goc_drive'], {'o-ao': 'ổ Google Drive', 'guong': 'thư mục trên máy'}.get(x['che_do'], ''))
+                if x['goc_drive'] else 'chưa chỗ nào có Drive của tôi')
+        return cau + ('; đã thấy thư mục %s.' if x['ban'] else '; chưa thấy thư mục %s.') % ten
+
+    def thu_bo_xong(self):
+        """B63: công ty đã nhận được một file bỏ từ máy này vào đúng thư mục bàn hiện tại."""
+        return bool(self.tt['thu_bo']) and self.tt['thu_bo'] == self.tt['ma']
+
+    def dat_thu_bo(self):
+        if self.tt['ma'] and self.tt['thu_bo'] != self.tt['ma']:
+            self.tt['thu_bo'] = self.tt['ma']
+            self._luu()
 
     def tai_khoan_drive(self):
         """(ok, câu): ok True khi một tài khoản đang đăng nhập Drive khớp bls.<tên bàn>; False chưa kiểm xong; None sai hay không đọc được.
