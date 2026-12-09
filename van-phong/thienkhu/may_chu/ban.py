@@ -595,6 +595,15 @@ def gmail_ngoai_le(ten_ban):
     return drive_nhac.gmail_ngoai_le(dict(load_conf(CONF_KHO), **load_conf()).get('drive_ngoai_le'), ten_ban)
 
 
+def cung_nguoi():
+    """B63: {bàn phụ: bàn chính} theo khoá cung_nguoi của cau-hinh.json (đọc lại mỗi lần, đã lọc ở mien.cung_nguoi)."""
+    try:
+        return mien.cung_nguoi(dict(load_conf(CONF_KHO), **load_conf()).get('cung_nguoi'))
+    except Exception:
+        logerr()
+        return {}
+
+
 def gmail_ban(ten_ban):
     """Spec 018: {'tt', 'ho_ten', 'gmail'} Gmail chuan cua mot ban, tu ho ten tren bang nhan su cua thu muc ban do (data-model muc 6).
     tt: 'co' | 'khong-chuan' (ho ten khong tao duoc Gmail chuan) | 'thieu-ho-ten' | 'chua-co-thu-muc'. Khong ghi so, khong ghi nhat ky.
@@ -692,17 +701,21 @@ def tt_ghi():
     except Exception:
         logerr()
         so_pb = {'v': 1, 'tep': {}}
+    cung = cung_nguoi()
     for u in snap.get('staff') or []:         # phan rieng: chi ghi vao hop thu da co cua ban do, doi gi thi ghi, khong thi hai phut mot lan
         hop = os.path.join(KHO, 'Nhan-vien', str(u.get('name') or ''), hop_thu.TEN)
         if not u.get('name') or not os.path.isdir(hop):
             continue
         r = tt_rieng(u, now)
-        r['drive'] = dict(ngan.get(u['name']) or {'tep': [], 'nhac': []}, ke=[] if chan is None or u['name'] in chan else ke)     # ban 60: file cua ban nay trong ba ngan, loi nhac, ke da duyet
+        nguon = cung.get(u['name'], u['name'])        # B63: bàn phụ dùng chung thư mục Drive, file, hàng chờ duyệt, Gmail của bàn chính
+        if nguon != u['name']:
+            r['cung_nguoi'] = nguon
+        r['drive'] = dict(ngan.get(nguon) or {'tep': [], 'nhac': []}, ke=[] if chan is None or u['name'] in chan or nguon in chan else ke)     # ban 60: file cua ban nay trong ba ngan, loi nhac, ke da duyet
         try:
             r['drive'] = mc.duyet.dv_kq(r['drive'], so_pb)            # B35: kq = quyết định cuối của bản mới nhất (đã duyệt / trả lại + lý do)
             r['drive'] = dat_tim(r['drive'], mc.tai_lieu.TL_VONG['sach'])
-            if chan is not None and u['name'] not in chan:            # B36: bàn chưa xác minh không bao giờ nhận danh sách chờ duyệt
-                mc.duyet.dv_ghi_rieng(u['name'], now, ngan, so_pb)    # B35: duyet.json chỉ cho bàn có quyền
+            if chan is not None and nguon not in chan and u['name'] not in chan:     # B36: bàn chưa xác minh không bao giờ nhận danh sách chờ duyệt
+                mc.duyet.dv_ghi_rieng(u['name'], now, ngan, so_pb, nguon)    # B35: duyet.json chỉ cho bàn có quyền
         except Exception:
             logerr()
         if unicodedata.normalize('NFC', u['name']) in gd:
@@ -712,15 +725,15 @@ def tt_ghi():
                 r['claude_da_cap'] = True                 # spec 025: chỉ bàn người điều hành đã đánh dấu, không có dấu thì không có khoá
         except Exception:                                 # lỗi bất ngờ của sổ dấu: bàn này không có dấu, các khoá khác vẫn ghi
             logerr()
-        if u['name'] in tmd:
-            r['thu_muc_drive'] = dict(tmd[u['name']])      # ban 63: chi ma va ten thu muc cua chinh ban nay, khong co thi khong co khoa
-            g = gmail_ban(u['name'])
+        if nguon in tmd:
+            r['thu_muc_drive'] = dict(tmd[nguon])      # ban 63: chi ma va ten thu muc cua chinh ban nay (B63: ban phu: cua ban chinh)
+            g = gmail_ban(nguon)
             if g['tt'] in ('co', 'khong-chuan'):            # spec 018: ho ten va Gmail chuan cua chinh ban nay, khong co thi khong co khoa
                 r['tai_khoan_google'] = {'ho_ten': g['ho_ten'], 'gmail': g['gmail']}
         tg = r.get('tai_khoan_google') or {}
         if not tg.get('gmail'):                             # chưa có Gmail theo bảng: Gmail ngoại lệ (B55), không thì Gmail Drive ghi lần đầu (gdk_gmail)
             try:
-                gm = gmail_ngoai_le(u['name']) or gdk_gmail(u['name'], hop, now)
+                gm = gmail_ngoai_le(nguon) or gdk_gmail(nguon, os.path.join(KHO, 'Nhan-vien', nguon, hop_thu.TEN), now)
                 if gm:
                     r['tai_khoan_google'] = {'ho_ten': tg.get('ho_ten', ''), 'gmail': gm}
             except Exception:

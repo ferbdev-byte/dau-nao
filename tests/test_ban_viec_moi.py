@@ -326,6 +326,8 @@ class BanViecMoiTrinhDuyet(unittest.TestCase):
         self.assertTrue(T("!!document.querySelector('.m-chinh [data-lam=mo-drive]')"))  # việc 1: bỏ file, một lần bấm, nút nằm ngay trang chính
 
         # --- B50: bỏ file vào Drive ngay trong trang. Kéo thả: gọi đúng một cổng, thân là file; máy trả "dang" thì vạch chạy và chốt sáng ra vòng Drive ---
+        # B63: bộ chua-chuyen không có thư mục Drive nên ô Bỏ file chặn trước khi gửi; bài này giả cổng up-drive nên cho ô coi như đã có
+        T('(function(a){var f=a.ban;a.ban=function(){var t=f();t.bo_file={san:true};return t}})(HM.api)')
         T('window.__XHR=window.XMLHttpRequest;' + UP_GIA)
         tha = "var d=new DataTransfer();%s.forEach(function(t){d.items.add(new File(['x'],t))});document.getElementById('bd').dispatchEvent(new DragEvent('drop',{bubbles:true,cancelable:true,dataTransfer:d}))"
         up = "document.getElementById('c-up').textContent"

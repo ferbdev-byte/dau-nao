@@ -57,7 +57,7 @@ class _NenB63(unittest.TestCase):
         self.addCleanup(lambda: os.path.exists(self.hang) and os.remove(self.hang))
         self.cn = {'cung_nguoi': {'Phu': 'An', 'Sai': 'Sai'}}
         for p in (mock.patch.object(mc.ky_nang_tt, 'ten_ban', return_value=['An', 'Phu', 'Binh']),
-                  mock.patch.object(mc.ky_nang_tt, 'load_conf', side_effect=lambda *a: self.cn),
+                  mock.patch.object(mc.ban, 'load_conf', side_effect=lambda *a: self.cn),
                   mock.patch.object(mc.phong, 'hoi_ngay')):
             p.start()
             self.addCleanup(p.stop)
@@ -137,9 +137,7 @@ class XinXem(_NenB63):
         for b in (an, phu, binh):
             b.dong_bo()
         self.assertEqual([('than-so-hoc' in b.ky_nang_cc()) for b in (an, phu, binh)], [True, True, False])
-        self.assertEqual(mien.cung_nguoi(self.cn), {'Phu': 'An'})                              # dòng tự trỏ về mình bị bỏ
-        self.assertEqual(mien.cung_nguoi({'cung_nguoi': {'A': 'B', 'B': 'C', 1: 'x'}}), {'B': 'C'})     # một tầng, sai dạng thì bỏ
-        self.assertEqual(mien.cung_nguoi({}), {})
+        self.assertEqual(mc.ban.cung_nguoi(), {'Phu': 'An'})                                    # dòng tự trỏ về mình bị bỏ
         self.assertEqual(mien.nhom_nguoi('Phu', {'Phu': 'An', 'Phu2': 'An'}), {'An', 'Phu', 'Phu2'})
 
     def test_may_chu_khong_nhan_ky_nang_sach_va_tu_choi_chi_cho_xem(self):

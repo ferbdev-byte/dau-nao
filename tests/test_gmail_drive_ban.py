@@ -75,7 +75,9 @@ class GmailDriveBan(unittest.TestCase):
     def test_tt_ghi_chi_khi_bang_chua_co_gmail(self):
         """ban-nay.json: Gmail theo bảng nhân sự thắng; chưa có thì Gmail Drive ghi lần đầu, giữ họ tên của bảng nếu có."""
         src = inspect.getsource(mc.ban.tt_ghi)
-        self.assertRegex(src, r"if not tg\.get\('gmail'\):[^\n]*\n(.*\n){1,2}\s*gm = (gmail_ngoai_le\(u\['name'\]\) or )?gdk_gmail\(u\['name'\], hop, now\)")
+        # B63: bàn phụ của cùng một người (cung_nguoi) lấy Gmail theo bàn chính (nguon); bàn thường nguon là chính nó
+        self.assertRegex(src, r"if not tg\.get\('gmail'\):[^\n]*\n(.*\n){1,2}\s*gm = gmail_ngoai_le\(nguon\) or gdk_gmail\(nguon, os\.path\.join\(KHO, 'Nhan-vien', nguon, hop_thu\.TEN\), now\)")
+        self.assertIn("nguon = cung.get(u['name'], u['name'])", src)
         self.assertLess(src.index("r['tai_khoan_google'] = {'ho_ten': g['ho_ten']"), src.index('gdk_gmail('))
 
 

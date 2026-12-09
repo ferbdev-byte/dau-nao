@@ -189,6 +189,8 @@ DUOC = (
     ('tram/lo_drive.py', 'tai_https', "open(dich, 'wb')", 1, 'tải về tệp tạm do người gọi đưa (gat.ten_tam), người gọi thay_tam (C)'),
     ('tram/lo_drive.py', '_doc_properties', 'shutil.copyfile(p, q)', 1, 'bản chép tạm chỉ để đọc CSDL Drive bị khoá, trong mkdtemp riêng, xoá ngay'),
     ('tram/lo_drive.py', '_doc_properties', "shutil.copyfile(p + '-wal', q + '-wal')", 1, 'như trên: tệp -wal đi kèm bản chép tạm'),
+    ('tram/lo_drive.py', '_doc_goc_guong', 'shutil.copyfile(p, q)', 1, 'B63: như _doc_properties, bản chép tạm để đọc bảng roots khi CSDL Drive bị khoá'),
+    ('tram/lo_drive.py', '_doc_goc_guong', "shutil.copyfile(p + '-wal', q + '-wal')", 1, 'như trên: tệp -wal đi kèm bản chép tạm'),
     ('tram/mot_tien_trinh.py', 'lay', "open(tep, 'a+b')", 1, 'tệp khoá một tiến trình: mở a+b (không cắt, không ghi nội dung) chỉ để giữ khoá một byte (L)'),
     ('tram/ngoai.py', 'Ngoai.luot', 'shutil.copy2(p, tam)', 1, 'chép vào tệp tạm rồi thay_tam (C)'),
     ('tram/gui_duyet.py', 'chuyen', 'os.rename(p, os.path.join(cho, ten))', 1,

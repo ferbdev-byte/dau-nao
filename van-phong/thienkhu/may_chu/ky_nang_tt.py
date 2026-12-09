@@ -40,7 +40,7 @@ def _p(ten):
 
 def nhom(ban):
     """B63: các bàn của cùng một người (khoá cung_nguoi của cau-hinh.json, đọc lại mỗi lần): kỹ năng riêng duyệt cho một bàn thì bàn kia cũng bật."""
-    return mien.nhom_nguoi(ban, mien.cung_nguoi(dict(load_conf(CONF_KHO), **load_conf())))
+    return mien.nhom_nguoi(ban, mc.ban.cung_nguoi())
 
 
 def kenh(ban, loai, d):
