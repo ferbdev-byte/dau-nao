@@ -2,7 +2,7 @@
    Màu, thẻ, chip, bản đồ, chuyển động lấy từ css/dna.css, host-moi/vo.css và host-moi/ban-do/ban-do.css. Ở đây chỉ nới cỡ cho người ít dùng
    máy tính: câu chữ và nút từ 16 px, chỗ bấm cao từ 44 px (nhãn IN HOA giãn chữ là trang trí, 13-14 px). Nút viền mảnh, sáng theo màu nhóm
    (--mau); không có nút trắng đặc. Chuyển động mặc định bật như app Host; người dùng tắt trong nút Thêm (lớp .tinh trên #bv). */
-.bv{font-size:16px;line-height:1.5;--bv-vh:100vh}
+.bv{font-size:16px;line-height:1.5;--bv-vh:100vh;--bv-dau:64px}      /* --bv-dau: thanh trên cộng dải bản mới đang hiện (vo.js HM.co đo) */
 /* B53: "Chữ to hơn" trong nút Thêm: phóng cả trang; các chỗ tính theo chiều cao cửa sổ dùng --bv-vh để không tràn */
 .bv.chu-to{zoom:1.15;--bv-vh:calc(100vh/1.15);min-height:var(--bv-vh)}
 .bv.chu-to .m-chinh-nhan{letter-spacing:.06em}      /* chữ dưới vòng tròn khít lại để không lấn sang thẻ bên khi trang đã phóng */
@@ -12,6 +12,13 @@
 :where(.bv a){color:inherit}
 /* thanh trên: tên, ô Hỏi trợ lý, chip kết nối, nút Thêm */
 .bv .hm-tren{height:64px}
+/* B62: thanh trên co dần theo bề rộng trang (lớp .hep, .nho do vo.js đặt, đã tính "Chữ to hơn"): hẹp thì khít lại, nhỏ nữa thì nút chỉ còn hình, ô hỏi chiếm phần còn lại */
+.bv .hm-phai{gap:clamp(8px,1.2vw,16px)}
+.bv.hep .hm-tren{gap:10px;padding:0 16px}
+.bv.nho .hm-logo span,.bv.nho .bv-noi span,.bv.nho .bv-hd-nut span,.bv.nho .bv-them span{display:none}
+.bv.nho .bv-hoi{flex:1;min-width:0;margin:0}
+.bv.nho .hm-chip{min-width:44px;justify-content:center;padding:0 10px}
+.bv.nho .bv-hoi .dna-nut{padding:0 12px}
 .bv .hm-logo{min-height:44px}
 .bv .hm-dau{width:28px;height:28px;border-radius:0;background:url(BIEU_TUONG) center/contain no-repeat;box-shadow:none}   /* B54: logo là biểu tượng Bàn Việc (bản gọn), build.py nhúng */
 .bv .hm-logo b{font-size:16px}
@@ -44,7 +51,7 @@
 .bv-hoi-nho{flex:none;display:grid;place-items:center;width:44px;height:44px;margin:-12px -8px -12px 0;border-radius:50%;text-decoration:none}
 .bv-hoi-nho span{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;border:1px solid var(--dna-vien2);color:var(--dna-chu2);font-size:16px;font-weight:650;line-height:1;transition:border-color .2s,color .2s}
 .bv-hoi-nho:hover span{border-color:var(--mau,var(--dna-chu));color:var(--dna-chu)}
-.bv-moi{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:8px 24px;border-bottom:1px solid var(--dna-vien);background:color-mix(in srgb,var(--dna-ok) 10%,var(--dna-nen))}
+.bv-moi{position:sticky;top:64px;z-index:29;display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:8px clamp(12px,2vw,24px);border-bottom:1px solid var(--dna-vien);background:color-mix(in srgb,var(--dna-ok) 10%,var(--dna-nen))}
 .bv-moi[hidden]{display:none}
 .bv-moi>span{flex:1 1 280px}
 .bv-lau{padding:12px 24px;border-bottom:1px solid var(--dna-vien);background:color-mix(in srgb,var(--dna-cho) 12%,var(--dna-nen))}
@@ -55,6 +62,7 @@
 .bv .dna-nut:hover:not(:disabled){border-color:color-mix(in srgb,var(--mau,var(--dna-chu)) 70%,transparent);background:color-mix(in srgb,var(--mau,var(--dna-chu)) 10%,transparent)}
 .bv .dna-nut:active:not(:disabled){transform:scale(.95)}
 .bv .dna-nut .dna-ic{width:18px;height:18px}
+.bv .bd-pb .dna-nut{max-width:100%;white-space:normal;padding-top:8px;padding-bottom:8px}      /* B62: thẻ hẹp thì chữ trên nút xuống dòng, nút không thò ra ngoài thẻ */
 /* B53: nút đang làm việc vừa bấm: vòng nhỏ quay ở cuối nút cho tới khi máy trả lời */
 .bv .dna-nut.dang-lam::after,.bv-them-bang button.dang-lam::after{content:"";flex:none;width:14px;height:14px;margin-left:8px;border-radius:50%;border:2px solid color-mix(in srgb,currentColor 30%,transparent);border-top-color:currentColor;animation:bv-quay .8s linear infinite}
 @keyframes bv-quay{to{transform:rotate(1turn)}}
@@ -73,7 +81,7 @@
 .bv-them-bang a:focus-visible,.bv-them-bang button:focus-visible,.bv-goi button:focus-visible,.bv-goi a:focus-visible{outline:2px solid var(--dna-chu);outline-offset:-2px}
 .bv-them-bang hr,.bv-goi hr{width:100%;border:0;border-top:1px solid var(--dna-vien);margin:6px 0}
 /* màn phủ: một cột giữa trang, nền lưới như bản đồ, tiêu đề lớn */
-.bv .hm-man{inset:64px 0 0;padding:20px 24px 56px;
+.bv .hm-man{inset:var(--bv-dau) 0 0;padding:20px clamp(12px,2vw,24px) 56px;
   background-image:linear-gradient(var(--dna-vien) 1px,transparent 1px),linear-gradient(90deg,var(--dna-vien) 1px,transparent 1px);background-size:44px 44px;background-position:-1px -1px}
 .bv .hm-man-dau,.bv .hm-man-noi{max-width:1040px;margin-left:auto;margin-right:auto}
 .bv .hm-man-dau{margin-bottom:20px;flex-wrap:wrap}
@@ -144,11 +152,7 @@ textarea.bv-o{padding:12px 14px;min-height:120px;resize:vertical}
 .bv-hop h2{margin:0 0 8px;font-size:22px;font-weight:650}
 .bv-hop .bv-buoc{color:var(--dna-p2);margin:0 0 6px;font-size:13px;font-weight:600;letter-spacing:.18em;text-transform:uppercase}
 .bv-hop .bv-hang{justify-content:flex-end}
-@media (max-width:760px){
-  .bv .hm-logo span{display:none}.bv .bv-hoi{flex:1;margin:0}.bv-noi span,.bv-hd-nut span{display:none}
-  .bv .hm-man{padding:16px 16px 48px}
-  .bv-ds li{flex-wrap:wrap}
-}
+.bv.nho .bv-ds li{flex-wrap:wrap}
 /* tắt hiệu ứng trong nút Thêm: mọi thứ đứng yên. Windows bớt chuyển động thì vẫn chạy (người điều hành chọn, như app Host) */
 .bv.tinh *,.bv.tinh *::before,.bv.tinh *::after{animation:none!important;transition:none!important}
 @media (prefers-reduced-motion:reduce){.bv:not(.tinh) .chay{animation:dna-chop var(--dna-cham) ease-in-out infinite!important}.bv:not(.tinh) .hm-man.vao{animation:hm-vao .45s var(--dna-em) both}}

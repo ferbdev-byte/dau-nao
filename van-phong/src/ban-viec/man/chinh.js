@@ -11,9 +11,10 @@
    Khung dựng một lần khi mở; phần đổi theo trạng thái ghi bằng HM.dat (chỉ ghi khi đổi) nên chữ đang gõ trong ô tìm không mất.
    Một vòng requestAnimationFrame; dừng khi trang ẩn, có màn khác phủ lên hay người dùng tắt hiệu ứng trong nút Thêm. */
 const W=660,H=600,CX=330,CY=320;      /* ba nút lớn cân quanh lõi: hai nút trái cách đều trên dưới, nút phải ngang lõi */
-const NUT=[{ma:'drive',ten:'Bỏ file vào Drive',mau:'var(--dna-p2)',x:158,y:214,r:30,icon:'tep'},
+/* B62: nhãn của nút nằm phía không có tia nào đi qua: nút phía trên lõi (và nút ngang lõi) thì nhãn ở trên, nút phía dưới thì nhãn ở dưới; chùm tia bó lại, chĩa ngang ra phía thẻ của nó */
+const NUT=[{ma:'drive',ten:'Bỏ file vào Drive',mau:'var(--dna-p2)',x:158,y:214,r:30,icon:'tep',tren:1},
   {ma:'tim',ten:'Tìm tài liệu',mau:'var(--dna-p6)',x:158,y:426,r:30,icon:'tim'},
-  {ma:'viec',ten:'Việc của tôi',mau:'var(--dna-p8)',x:502,y:320,r:30},
+  {ma:'viec',ten:'Việc của tôi',mau:'var(--dna-p8)',x:502,y:320,r:30,tren:1},
   {ma:'cty',ten:'Công ty',mau:'var(--dna-chu2)',x:330,y:64,r:13}];
 const C={goc:null,api:null,dh:null,s:null,canh:null,dung:false,truoc:null,tra:null,can:null,khiDoi:null,keo:null,up:{tt:'',loi:[]},doi:new Map(),gui:false,cho:[],henUp:0,loai:'',
   D:{pos:NUT.map(n=>[n.x,n.y]),nut:[],tia:[],lech:[],loe:{},tieu:-1,muc:(navigator.hardwareConcurrency||4)<=2?1:3,chu:[],ban:[]}};
@@ -97,14 +98,14 @@ function sao(t){const B=HM.bv,v=B.viec(t),len=C.up.tt==='gui'||C.up.tt==='dang',
     v.dsLam.map(x=>({lop:'ok',r:3.4,ten:'Trợ lý đang làm: '+B.tenViec(x)})).concat(v.dsCho.map(x=>({lop:'cho',r:2.8,ten:'Chờ tới lượt: '+B.tenViec(x)})),v.dsXong.map(x=>({lop:'ky',r:2.4,ten:'Đã xong: '+B.tenViec(x)}))),[]];
   let o='<defs><radialGradient id="bd-tam"><stop offset="0" stop-color="#fff" stop-opacity=".85"/><stop offset=".3" stop-color="#ffd9a8" stop-opacity=".28"/><stop offset="1" stop-color="#ff9f43" stop-opacity="0"/></radialGradient></defs><g class="bd-troi">'
     +'<circle cx="'+CX+'" cy="'+CY+'" r="70" fill="url(#bd-tam)"/>';
-  NUT.forEach((n,i)=>{const ok=!i&&da;o+=HM.cd.svgNut({i,a:Math.atan2(n.y-CY,n.x-CX),x:n.x,y:n.y,cx:CX,cy:CY,mau:ok?'var(--dna-ok)':n.mau,r:n.r,dai:1.05,lop:'m-'+n.ma+(ok?' xong':''),tia:tia[i],
+  NUT.forEach((n,i)=>{const ok=!i&&da;o+=HM.cd.svgNut({i,a:n.x<CX?Math.PI:0,xoe:.8,x:n.x,y:n.y,cx:CX,cy:CY,mau:ok?'var(--dna-ok)':n.mau,r:n.r,dai:1.05,lop:'m-'+n.ma+(ok?' xong':''),tia:tia[i],
     dong:i===2&&v.lam>0||!i&&len,chu:i===2?String(v.mo):ok?'✓':'',
     trong:ok?'':n.icon?HM.icon(n.icon,'m-chinh-ic').replace('<svg ','<svg x="'+(n.x-12)+'" y="'+(n.y-12)+'" width="24" height="24" '):i===3?'<circle class="bd-diem '+(HM.daNoi(C.s)?'ok':'tat')+'" cx="'+n.x+'" cy="'+n.y+'" r="4.5"/>':''})});
   (t.tac_nhan||[]).forEach((a,i,A)=>{const g=i*2*Math.PI/Math.max(1,A.length)+.4,r=26+(i%2)*12;      /* trợ lý của bàn: chấm nhỏ quanh lõi */
     o+='<circle class="bd-diem ok" cx="'+(CX+r*Math.cos(g)).toFixed(1)+'" cy="'+(CY+r*Math.sin(g)).toFixed(1)+'" r="4.2"><title>'+HM.esc('Trợ lý '+(i+1)+(a&&a.viec?': '+a.viec:''))+'</title></circle>'});
   return o+'</g>'}
 /* dòng chữ dưới mỗi nút và vòng vẽ: cảnh dùng chung của Bàn Việc (HM.bv.canh, HM.bv.datNhan trong _chung.js) */
-const datNhan=()=>HM.bv.datNhan(C.goc,{W,H},i=>i<0?{x:CX,y:CY+82}:{x:NUT[i].x,y:NUT[i].y+(i===3?0:NUT[i].r+10)});
+const datNhan=()=>HM.bv.datNhan(C.goc,{W,H},i=>i<0?{x:CX,y:CY+82}:{x:NUT[i].x,y:NUT[i].y+(i===3?0:(NUT[i].tren?-1:1)*(NUT[i].r+14)),tren:NUT[i].tren});
 const chay=()=>{if(C.canh)C.canh.chay()};
 /* rê chuột hay Tab tới nút, dòng chữ, thẻ: cả bộ ba cùng sáng */
 function soi(i){C.D.tieu=i;C.goc.querySelectorAll('.tieu').forEach(n=>n.classList.remove('tieu'));if(i>=0)C.goc.querySelectorAll('[data-i="'+i+'"]').forEach(n=>n.classList.add('tieu'))}
