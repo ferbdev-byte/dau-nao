@@ -305,6 +305,7 @@ button.hm-the:focus-visible{outline:2px solid var(--mau,var(--dna-chu));outline-
 .bv .dna-nut:hover:not(:disabled){border-color:color-mix(in srgb,var(--mau,var(--dna-chu)) 70%,transparent);background:color-mix(in srgb,var(--mau,var(--dna-chu)) 10%,transparent)}
 .bv .dna-nut:active:not(:disabled){transform:scale(.95)}
 .bv .dna-nut .dna-ic{width:18px;height:18px}
+.bv .bd-pb .dna-nut{max-width:100%;white-space:normal;padding-top:8px;padding-bottom:8px}      /* B62: thẻ hẹp thì chữ trên nút xuống dòng, nút không thò ra ngoài thẻ */
 /* B53: nút đang làm việc vừa bấm: vòng nhỏ quay ở cuối nút cho tới khi máy trả lời */
 .bv .dna-nut.dang-lam::after,.bv-them-bang button.dang-lam::after{content:"";flex:none;width:14px;height:14px;margin-left:8px;border-radius:50%;border:2px solid color-mix(in srgb,currentColor 30%,transparent);border-top-color:currentColor;animation:bv-quay .8s linear infinite}
 @keyframes bv-quay{to{transform:rotate(1turn)}}
@@ -515,6 +516,12 @@ button.bv-lien:focus-visible{outline:2px solid var(--dna-chu);outline-offset:2px
 /* B53: đang kéo file trên trang chính: khung nét đứt phủ cả cửa sổ, một câu nói thả ra thì file đi đâu */
 .m-chinh.keo::after{content:"Thả ra để bỏ file vào Drive của bạn";position:fixed;inset:10px;z-index:50;display:grid;place-items:center;pointer-events:none;font-size:24px;font-weight:650;color:var(--dna-chu);
   border:2px dashed var(--dna-p2);border-radius:var(--dna-r);background:color-mix(in srgb,var(--dna-nen) 78%,transparent)}
+/* cửa sổ thấp dưới 600 px (.thap): bỏ dòng mách nước, thẻ khít lại, để ba cột vẫn thấy thẻ Cần bạn làm không cần cuộn */
+.bv.thap .m-chinh{--bd-cao:clamp(300px,calc(var(--bv-vh) - var(--bv-dau) - 78px),720px)}
+.bv.thap .m-chinh-dau p{display:none}
+.bv.thap .m-chinh-dau h1{font-size:18px}
+.bv.thap .m-chinh .bd-pb{padding:10px 16px}
+.bv.thap .m-chinh .bd-cot{gap:10px}
 .bv.hep .m-chinh .bd-giua{grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));align-items:start}
 .bv.hep .m-chinh .bd-sao-o{order:-1;grid-column:1/-1;height:clamp(300px,calc(var(--bv-vh) - var(--bv-dau) - 150px),460px)}
 .bv.vua .m-chinh .bd-ten{display:none}      /* trang dưới 1340 px: mũi tên nối thẻ với bản đồ không còn chỗ, sẽ đè lên nhãn và vòng tròn */
@@ -1031,7 +1038,7 @@ function voThem(mo){
 const voChuTo=()=>HM.nho.doc('bv-chu-to')==='1';
 /* B62: bố cục đổi theo bề rộng thật của trang, tức đã chia mức "Chữ to hơn" (@media không biết mức đó): lớp .hep dưới 1100 px (thẻ bên xếp dưới
    bản đồ), .nho dưới 900 px (thanh trên chỉ còn hình). --bv-dau: thanh trên cộng dải bản mới đang hiện, để màn phủ và thẻ trả lời nằm ngay dưới. */
-HM.co=()=>{const b=HM.$('bv'),w=innerWidth/(b.classList.contains('chu-to')?1.15:1),m=HM.$('bv-moi');b.classList.toggle('vua',w<1340);b.classList.toggle('hep',w<1100);b.classList.toggle('nho',w<900);
+HM.co=()=>{const b=HM.$('bv'),z=b.classList.contains('chu-to')?1.15:1,w=innerWidth/z,m=HM.$('bv-moi');b.classList.toggle('thap',innerHeight/z<600);b.classList.toggle('vua',w<1340);b.classList.toggle('hep',w<1100);b.classList.toggle('nho',w<900);
   b.style.setProperty('--bv-dau',(b.querySelector('.hm-tren').offsetHeight+(m.hidden?0:m.offsetHeight))+'px')};
 /* hiệu ứng bật hay tắt: lớp .tinh cho CSS, trang chính dừng hay chạy lại vòng vẽ */
 function voHieuUng(){const b=HM.cd.bat();HM.$('bv').classList.toggle('tinh',!b);if(VO.goc&&VO.goc.tiep&&HM.$('hm-man').hidden)VO.goc.tiep()}
@@ -1986,7 +1993,7 @@ const KB={W:660,H:320,CX:330,CY:150},VT=[['cong-ty',130,110,'CÔNG TY'],['vai',5
 HM.dangKy({ten:'ky-nang',nhan:'Kỹ năng của trợ lý',them:true,thu:30,
   mount(goc,api){let the='dang',truoc=null;
     const B={pos:VT.map(v=>[v[1],v[2]]),nut:[],tia:[],lech:[],loe:{},tieu:-1,muc:(navigator.hardwareConcurrency||4)<=2?1:3,chu:[],ban:[]};
-    const vt=i=>i<0?{x:KB.CX,y:KB.CY+38}:{x:VT[i][1],y:VT[i][2]+30};
+    const vt=i=>i<0?{x:KB.CX,y:KB.CY-38,tren:1}:{x:VT[i][1],y:VT[i][2]+30};      // tên lõi nằm trên lõi: bên dưới là đường nối xuống nút Của tôi
     goc.innerHTML='<div class="bv-cot m-kn"><p class="bv-phu">Kỹ năng là lời dặn để trợ lý làm tốt một loại việc, ví dụ soạn báo giá.</p>'
       +'<div id="kn-canh" hidden><div class="bd m-kn-bd"><div class="bd-sao-o"><div class="bd-zoom"><canvas class="bd-hat" aria-hidden="true"></canvas>'
         +'<svg class="bd-sao" viewBox="0 0 '+KB.W+' '+KB.H+'" role="img" aria-label="Trợ lý ở giữa; ba vòng là kỹ năng của công ty, kỹ năng theo việc của bạn và kỹ năng của riêng bạn. Số trong vòng là số kỹ năng."></svg>'
@@ -2002,7 +2009,7 @@ HM.dangKy({ten:'ky-nang',nhan:'Kỹ năng của trợ lý',them:true,thu:30,
     const veBanDo=D=>{const n=VT.map(v=>D.filter(x=>x.nguon===v[0])),svg=canh.querySelector('svg');
       let o='<defs><radialGradient id="kn-tam"><stop offset="0" stop-color="#fff" stop-opacity=".85"/><stop offset=".3" stop-color="#ffd9a8" stop-opacity=".28"/><stop offset="1" stop-color="#ff9f43" stop-opacity="0"/></radialGradient></defs>'
         +'<g class="bd-troi"><circle cx="'+KB.CX+'" cy="'+KB.CY+'" r="56" fill="url(#kn-tam)"/>';
-      n.forEach((ds,i)=>{const v=VT[i];o+=HM.cd.svgNut({i,a:Math.atan2(v[2]-KB.CY,v[1]-KB.CX),x:v[1],y:v[2],cx:KB.CX,cy:KB.CY,mau:'var(--dna-'+NGUON[v[0]][1]+')',r:24,dai:.8,
+      n.forEach((ds,i)=>{const v=VT[i];o+=HM.cd.svgNut({i,a:i===2?0:Math.atan2(v[2]-KB.CY,v[1]-KB.CX),x:v[1],y:v[2],cx:KB.CX,cy:KB.CY,mau:'var(--dna-'+NGUON[v[0]][1]+')',r:24,dai:.8,
         tia:ds.slice(0,12).map(x=>({lop:x.bat===false?'tat':'ok',r:3,ten:x.ten||x.ma})),chu:String(ds.length)})});
       if(HM.dat(svg,o+'</g>'))HM.cd.gan(B,svg);
       const nay=n.map(ds=>ds.filter(x=>x.bat!==false).length);if(truoc)nay.forEach((x,i)=>{if(x>truoc[i])HM.cd.ban(B,i,-1,null,12)});truoc=nay;

@@ -4,9 +4,10 @@
 không cuộn ngang, không phần tử nào thò ra ngoài khung, không chữ bị cắt, không hai khối hay hai chỗ bấm đè nhau, nhãn IN HOA của bản đồ
 không đè tia, vòng tròn, thẻ bên; Bàn Việc thêm: chữ từ 16 px, chỗ bấm từ 44 px, màn thấp vẫn thấy ô hỏi trợ lý và thẻ Cần bạn làm.
 
-CI chạy phần đã sửa xong (DA_SUA: màn nào, cỡ nào), ở cả ba mức phóng, có và không Chữ to hơn; đợt sau sửa thêm màn nào, cỡ nào thì thêm vào đó.
-Đặt DO_B62=<thư mục> để đo đủ mọi màn trên đủ ma trận (kể cả phần chưa sửa, nên còn báo hỏng) và chụp ảnh từng màn vào đó
-(b62-<màn>-<rộng>x<cao>.png, kèm một ảnh ghép lưới cho mỗi màn, một tệp .txt liệt kê chỗ hỏng); DO_B62_TEN=<tiền tố> đổi tiền tố tên ảnh (vd b62-truoc).
+CI đo mọi màn của Bàn Việc trên ma trận gọn (ma_tran); app Host chưa sửa nên chỉ đo khi đặt DO_B62.
+Đặt DO_B62=<thư mục> để đo đủ ma trận và chụp ảnh từng màn vào đó
+(b62-<màn>-<rộng>x<cao>.png, kèm một ảnh ghép lưới cho mỗi màn, một tệp .txt liệt kê chỗ hỏng); DO_B62_TEN=<tiền tố> đổi tiền tố tên ảnh (vd b62-truoc);
+DO_B62_CHU=<phông> ép trang sang phông khác (máy CI Linux không có phông của Windows, chữ rộng hơn: thử bằng Verdana trước khi đẩy).
 Không có trình duyệt thì bỏ qua."""
 import base64
 
@@ -19,15 +20,17 @@ KHUNG_NHIN = ((1280, 649), (1366, 657), (1440, 789), (1536, 735), (1280, 632), (
 PHONG = (1, 1.25, 1.5)          # mức phóng to của trình duyệt: khung nhìn CSS nhỏ đi đúng bấy nhiêu lần
 RA = os.environ.get('DO_B62', '')
 TEN_ANH = os.environ.get('DO_B62_TEN', 'b62')
-
-
-# đã sửa xong, CI giữ: màn của Bàn Việc và cỡ cửa sổ (hai cỡ laptop phổ biến nhất trước; các màn và cỡ còn lại ở đợt sau)
-DA_SUA = {'man': ('chinh', 'chinh-day', 'them', 'tra-loi', 'chuan-bi-may'), 'khung': ((1366, 657), (1536, 735))}
+CHU = os.environ.get('DO_B62_CHU', '')      # ép cả trang sang một phông khác (vd Verdana, rộng như phông của máy CI Linux) để thử trước khi đẩy
 
 
 def ma_tran(du=bool(RA)):
-    """Các ô phải đạt: (rộng, cao, phóng, chữ to). du: đủ 11 × 3 × 2 ô; không thì chỉ các cỡ đã sửa xong."""
-    return [(w, h, z, c) for w, h in (KHUNG_NHIN if du else DA_SUA['khung']) for z in PHONG for c in (False, True)]
+    """Các ô phải đạt: (rộng, cao, phóng, chữ to). du: đủ 11 × 3 × 2 ô; không thì ma trận gọn cho CI: đủ mười một cỡ ở 100%,
+    hai cỡ laptop phổ biến nhất ở mọi mức phóng và Chữ to hơn, cùng các ô từng hỏng (màn thấp có Chữ to hơn, cửa sổ nhỏ phóng 150%)."""
+    if du:
+        return [(w, h, z, c) for w, h in KHUNG_NHIN for z in PHONG for c in (False, True)]
+    return ([(w, h, 1, False) for w, h in KHUNG_NHIN]
+            + [(w, h, z, c) for w, h in ((1366, 657), (1536, 735)) for z in PHONG for c in (False, True) if z != 1 or c]
+            + [(1280, 649, 1, True), (1280, 632, 1, True), (1920, 969, 1.5, True), (1920, 969, 1, True), (1024, 640, 1, True), (820, 600, 1.5, True), (3440, 1329, 1, True)])
 
 
 # Đo màn đang mở. o: {thay: [bộ chọn phải nằm trọn trong khung nhìn], catDuoc: bộ chọn chữ được phép cắt bằng dấu ba chấm,
@@ -81,7 +84,7 @@ tat.forEach(function(e){if(getComputedStyle(e).position!=='fixed'||e===man||e.ma
       var x1=+d.getAttribute('x1'),y1=+d.getAttribute('y1'),x2=+d.getAttribute('x2'),y2=+d.getAttribute('y2');
       for(var k=0;k<=40;k++){var px=x1+(x2-x1)*k/40,py=y1+(y2-y1)*k/40,sx=m.a*px+m.c*py+m.e,sy=m.b*px+m.d*py+m.f;if(sx>ha.l&&sx<ha.r&&sy>ha.t&&sy<ha.b){dem++;return}}});
     if(dem)ra.push('nhãn đè tia: '+ten(a)+' ('+dem+' tia)')});
-  [].forEach.call(z.closest('.bd-giua').querySelectorAll('.bd-ten i'),function(t){if(!hien(t))return;var ht=hop(t);      /* mũi tên nối thẻ với bản đồ */
+  [].forEach.call((z.closest('.bd-giua')||z).querySelectorAll('.bd-ten i'),function(t){if(!hien(t))return;var ht=hop(t);      /* mũi tên nối thẻ với bản đồ */
     nhan.forEach(function(a){if(de(chu(a),ht,0))ra.push('mũi tên thẻ đè nhãn: '+ten(a))});vong.forEach(function(v){if(de(v.h,ht,0))ra.push('mũi tên thẻ đè vòng tròn: vòng '+v.i)})});
   vong.forEach(function(v){the.forEach(function(t){if(de(v.h,hop(t),0))ra.push('thẻ đè vòng tròn: vòng '+v.i+' × '+ten(t))})})});
 /* 6. phải thấy mà không cuộn */
@@ -185,11 +188,12 @@ class B62BanViec(_Khung, unittest.TestCase):
         td.tai_lai()
         self.cho("document.querySelector('#bd-sao .bd-nut')")
         td.tinh(BOC)
+        if CHU:
+            td.tinh("document.head.insertAdjacentHTML('beforeend','<style>*{font-family:'+%s+'!important}</style>')" % json.dumps(CHU))
         for ten, them, hash_, moi_lan, xong, o in MAN_BV:
-            if not RA and ten not in DA_SUA['man']:
-                continue
             td.tinh("location.hash='#/'")
             self.dat(them)
+            self.cho("!!document.querySelector('#hm-chinh .m-cai')===%s" % ('true' if 'lo_drive' in them else 'false'))      # trang chính đã đổi xong giữa Chuẩn bị máy và bản đồ rồi mới mở màn
             td.tinh("location.hash=%s" % json.dumps(hash_))
             for w, h, z, to in ma_tran():
                 self.khung_nhin(w, h, z)
