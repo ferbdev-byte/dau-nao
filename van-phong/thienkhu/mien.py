@@ -1442,15 +1442,21 @@ def kenh_gui_len(may_chu, ban):
     return can, bo
 
 
-def cung_nguoi(conf):
-    """B63: bàn phụ của cùng một người, từ khoá cung_nguoi của cấu hình = {"<bàn phụ>": "<bàn chính>"}. Trả {phụ: chính} đã lọc: tên là chữ
-    ngắn, phụ khác chính, bàn chính không là bàn phụ của bàn khác (một tầng). conf: dict cấu hình đã nạp. Dòng sai thì bỏ."""
-    d = conf.get('cung_nguoi') if isinstance(conf, dict) else None
-    if not isinstance(d, dict):
+def cung_nguoi(gt):
+    """B63: khoá cung_nguoi của cau-hinh.json = {"<bàn phụ>": "<bàn chính>"}: một người dùng hai máy. Trả {phụ: chính} đã lọc: tên đúng
+    luật TEN_BAN, phụ khác chính, chính không phải phụ của bàn khác (không nối chuỗi),
+    bỏ dòng sai. Bàn phụ dùng chung thư mục Drive, danh sách file, hàng chờ duyệt và Gmail của bàn chính."""
+    if not isinstance(gt, dict):
         return {}
-    ra = {k.strip(): v.strip() for k, v in list(d.items())[:50]
-          if isinstance(k, str) and isinstance(v, str) and 0 < len(k.strip()) <= 80 and 0 < len(v.strip()) <= 80 and k.strip() != v.strip()}
-    return {k: v for k, v in ra.items() if v not in ra}
+    ra = {}
+    for p, c in list(gt.items())[:50]:
+        if not (isinstance(p, str) and isinstance(c, str)):
+            continue
+        p, c = p.strip(), c.strip()
+        if p == c or not all(TEN_BAN.fullmatch(x) for x in (p, c)):
+            continue
+        ra[p] = c
+    return {p: c for p, c in ra.items() if c not in ra}
 
 
 def nhom_nguoi(ban, cn):

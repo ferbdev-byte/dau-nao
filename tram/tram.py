@@ -37,6 +37,8 @@ PHIEN_BAN = 108
 THAY_DOI = {
     108: ['Kỹ năng của bạn chưa bật được thì màn Kỹ năng dẫn từng bước: vì sao bị chặn, sửa thế nào, và nút Gửi người điều hành xem.',
           'Người điều hành cho bật thì kỹ năng tự bật, cả ở máy kia của bạn; không cho thì thấy lý do. Mô tả kỹ năng viết nhiều dòng nay hiện đúng.'],
+    107: ['Bàn Việc tìm thư mục Google Drive của bạn kỹ hơn (ổ chữ cái bất kỳ, thư mục gương, tên Drive của tôi viết kiểu khác), nên bỏ file được trên nhiều máy hơn.',
+          'Ô Bỏ file báo ngay khi chưa bỏ được kèm nút sửa; file đã chọn lúc đó được giữ lại và tự bỏ tiếp khi sửa xong.'],
     106: ['Màn hình chính vừa hơn với laptop nhỏ và khi phóng to trang: tên các vòng tròn không còn đè lên đường nối, cửa sổ hẹp thì các thẻ tự xếp xuống dưới bản đồ, không phải cuộn ngang.'],
     105: ['Sửa lỗi phía máy chủ: bước kiểm trước khi phát hành bản mới không còn bị kẹt, nên bản mới đến máy bạn đều đặn hơn.'],
     104: ['Mục Bảo mật & dữ liệu của Hướng dẫn có thêm dòng Kỹ thuật nói rõ cơ chế từng ý, và một bảng thuật ngữ ở cuối.'],
