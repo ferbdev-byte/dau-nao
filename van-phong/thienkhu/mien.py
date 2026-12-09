@@ -1440,3 +1440,20 @@ def kenh_gui_len(may_chu, ban):
     can = sorted(d for d, s in ban.items() if may_chu.get(d) != s)
     bo = sorted(d for d in may_chu if d not in ban and d.split('/')[0] in KENH_HOP_B)
     return can, bo
+
+
+def cung_nguoi(gt):
+    """B63: khoá cung_nguoi của cau-hinh.json = {"<bàn phụ>": "<bàn chính>"}: một người dùng hai máy. Trả {phụ: chính} đã lọc: tên đúng
+    luật TEN_BAN, phụ khác chính, chính không phải phụ của bàn khác (không nối chuỗi),
+    bỏ dòng sai. Bàn phụ dùng chung thư mục Drive, danh sách file, hàng chờ duyệt và Gmail của bàn chính."""
+    if not isinstance(gt, dict):
+        return {}
+    ra = {}
+    for p, c in list(gt.items())[:50]:
+        if not (isinstance(p, str) and isinstance(c, str)):
+            continue
+        p, c = p.strip(), c.strip()
+        if p == c or not all(TEN_BAN.fullmatch(x) for x in (p, c)):
+            continue
+        ra[p] = c
+    return {p: c for p, c in ra.items() if c not in ra}

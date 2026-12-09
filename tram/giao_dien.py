@@ -57,6 +57,21 @@ URL_THUNG_RAC = 'https://drive.google.com/drive/trash'     # B53: file lỡ xoá
 # B49-2: người dùng tự chọn file trong trang; Bàn Việc chép thẳng vào thư mục bàn trên Drive của chính họ (lo_drive.thu_muc_lam), không chỗ nào khác
 UP_DRIVE = collections.deque(maxlen=20)   # các lượt gần nhất {ma, ten, tt}: trang khớp theo ma (README của ban-viec, mục api.up)
 CHUA_DRIVE = 'Chưa thấy thư mục Drive của bạn trên máy này. Làm xong màn Chuẩn bị máy, hay bấm "Mở Drive của tôi" rồi kéo file vào đó.'
+CHUA_GAN = 'Máy này chưa được gắn thư mục Drive của bạn, nên chưa bỏ file được. Báo người điều hành gắn thư mục Drive cho bàn này.'
+
+
+def bo_file_san(lam, ld):
+    """B63: ô Bỏ file biết trước có bỏ được không, cùng một điều kiện với cổng /api/up-drive (lam = lo_drive.thu_muc_lam).
+    Chưa được thì kèm câu vì sao (dòng chưa xong của màn Chuẩn bị máy) và nút sửa đúng của bước đó; ld: khoá lo_drive của /api/state."""
+    if lam and os.path.isdir(lam):
+        return {'san': True}
+    if not isinstance(ld, dict):
+        return {'san': False, 'cau': CHUA_GAN, 'nut': None, 'nut_phu': None, 'thu_lai': False}
+    ly = next((d.get('cau') for d in ld.get('dong') or [] if isinstance(d, dict) and d.get('tt') in ('loi', 'cho', 'dang') and d.get('cau')), '')
+    return {'san': False, 'cau': 'Chưa bỏ file được: chưa thấy thư mục Drive của bạn trên máy này.' + (' ' + ly if ly else ''),
+            'nut': ld.get('nut'), 'nut_phu': ld.get('nut_phu'), 'thu_lai': bool(ld.get('thu_lai'))}
+
+
 KHONG_CHEP = 'Không chép được file vào Drive. Bấm "Mở Drive của tôi" rồi kéo file vào đó.'
 QUA_LON = 'File lớn hơn %d MB. Bấm "Mở Drive của tôi" rồi kéo file vào đó.'      # % số MB của GUI_TOI_DA lúc gửi
 NHAT = collections.deque(maxlen=120)      # nhật ký của Bàn Việc: (giờ, ai, lời)
@@ -311,6 +326,7 @@ def trang_thai_chung(tk=None, doi=False):
             lam = S['lo_drive'].thu_muc_lam(tk) if S.get('lo_drive') else None
         except Exception:
             lam = None
+        t['bo_file'] = bo_file_san(lam, t['lo_drive'])
         t['up_drive'] = bo_file.chang(list(UP_DRIVE), drive_cua_ban(rieng), time.time(),       # B57: chặng của từng file vừa bỏ
                                       (lambda ten: any(os.path.exists(os.path.join(d, ten)) for d in (lam, os.path.join(os.path.dirname(lam), gui_duyet.CHO))))
                                       if lam and os.path.isdir(lam) else None)      # B59: file gửi duyệt luôn nằm ở Chờ duyệt, không phải đã mất
@@ -700,7 +716,8 @@ class H(http.server.BaseHTTPRequestHandler):
         try:
             lam = ld.thu_muc_lam(self._tk()) if ld else None
             if not lam or not os.path.isdir(lam):          # không tạo thư mục nào trên Drive: chỉ chép vào chỗ lượt kiểm đã thấy
-                raise ValueError(CHUA_DRIVE)
+                self._bo_than(dai, 4 * GUI_TOI_DA)
+                return self._json(200, {'loi': CHUA_DRIVE, 'cho': True})     # B63: trang giữ file lại "chờ bỏ", sửa xong tự bỏ tiếp
             if self.headers.get('X-Gui-Duyet') == '1':     # B59: người dùng chọn "Bỏ vào và gửi duyệt luôn": file vào thẳng ngăn Chờ duyệt
                 lam = gui_duyet.ngan_cho(os.path.dirname(lam))
             if dai > GUI_TOI_DA:

@@ -45,21 +45,21 @@ class UpDriveCong(tld._NenLoDrive):
                       if not d.startswith((os.path.join(self.goc, 'LocalAppData'), os.path.join(self.nha, '_hop-thu'), self.dt)))
 
     def test_chua_co_drive(self):
-        self.assertEqual(self.up('a.pdf'), (200, {'loi': giao_dien.CHUA_DRIVE}))      # chưa có lượt kiểm nào thấy thư mục bàn
+        self.assertEqual(self.up('a.pdf'), (200, {'loi': giao_dien.CHUA_DRIVE, 'cho': True}))      # chưa có lượt kiểm nào thấy thư mục bàn; B63: trang giữ file chờ
         giao_dien.S['lo_drive'] = None
-        self.assertEqual(self.up('a.pdf'), (200, {'loi': giao_dien.CHUA_DRIVE}))
+        self.assertEqual(self.up('a.pdf'), (200, {'loi': giao_dien.CHUA_DRIVE, 'cho': True}))
         giao_dien.S['lo_drive'] = self.ld
         self.ld.co_the_bat_dau(tld.TK)
         self.tk[0] = {'quyen': ['ke-toan']}                                           # bàn kế toán không có bước Drive
-        self.assertEqual(self.up('a.pdf'), (200, {'loi': giao_dien.CHUA_DRIVE}))
+        self.assertEqual(self.up('a.pdf'), (200, {'loi': giao_dien.CHUA_DRIVE, 'cho': True}))
         self.tk[0] = tld.TK
         self.may.email_drive = lambda: {'111111': 'la.nguoi@gmail.com'}               # Drive trên máy đang đăng nhập tài khoản khác bls.cuong
         self.ld.kiem()
-        self.assertEqual(self.up('a.pdf', b'x' * 3000000), (200, {'loi': giao_dien.CHUA_DRIVE}))   # thân hơn 2 MB: vẫn nhận được câu lỗi
+        self.assertEqual(self.up('a.pdf', b'x' * 3000000), (200, {'loi': giao_dien.CHUA_DRIVE, 'cho': True}))   # thân hơn 2 MB: vẫn nhận được câu lỗi
         del self.may.email_drive
         self.ld.kiem()
         shutil.rmtree(self.lam)                                                       # ngăn làm việc vừa mất: không tạo lại trên Drive
-        self.assertEqual(self.up('a.pdf'), (200, {'loi': giao_dien.CHUA_DRIVE}))
+        self.assertEqual(self.up('a.pdf'), (200, {'loi': giao_dien.CHUA_DRIVE, 'cho': True}))
         self.assertEqual([x for x in self.cay() if x.endswith('a.pdf')], [])
 
     def test_chep_vao_drive_ten_trung_khong_de(self):
