@@ -18,10 +18,12 @@ class BanThu(Phong):
     nhip = 300
     noi = 'brain'
 
-    def __init__(self, quan_sat, doc_luot_may_chu, sua_luot, tep_cai_lech, dat_lai, mo, tu_mo_bat, chon, kiem_so, nhan, doi_chieu):
+    def __init__(self, quan_sat, doc_luot_may_chu, sua_luot, tep_cai_lech, dat_lai, mo, tu_mo_bat, chon, kiem_so, nhan, doi_chieu,
+                 thu_truoc=lambda: True):
         self.quan_sat, self.doc_luot_may_chu, self.sua_luot = quan_sat, doc_luot_may_chu, sua_luot
         self.tep_cai_lech, self.dat_lai, self.mo, self.tu_mo_bat = tep_cai_lech, dat_lai, mo, tu_mo_bat
         self.chon, self.kiem_so, self.nhan, self.doi_chieu = chon, kiem_so, nhan, doi_chieu
+        self.thu_truoc = thu_truoc
         self._da_doi_chieu = False
 
     def dau(self):
@@ -52,7 +54,7 @@ class BanThu(Phong):
                     luot, nguon = self.sua_luot(lambda d: mien.luot_thu_dat(d, kq, now) if (d.get('ban'), d.get('giu_luc')) == ma else None)
         tl = bool(luot and luot.get('tt') == 'da-mo' and luot.get('ly_do') == 'mo-tep-cai-hong' and self.tep_cai_lech())
         _ten, cb = self.chon()
-        tt = mien.luot_thu_trang_thai(luot, nguon, now, self.kiem_so(), cb, bat, tl)
+        tt = mien.luot_thu_trang_thai(luot, nguon, now, self.kiem_so(), cb, bat, tl, self.thu_truoc())
         tt['cho_mo'] = bool(qs and qs.get('cho_mo'))       # B60: bàn thử có bản mới mà đang mở cửa sổ Bàn Việc, chờ cập nhật
         vua_mo = isinstance(truoc, dict) and truoc.get('tt') in mien.LT_CHUA_XONG and (truoc.get('ban'), truoc.get('g')) == (tt['ban'], tt['g'])
         if tt['tt'] == 'da-mo' and (dc == 'da-mo' or vua_mo):
@@ -79,6 +81,8 @@ class BanThu(Phong):
         k = ('ban', 'g', 'tt', 'ly_do')
         if tuple(truoc.get(x) for x in k) == tuple(tt.get(x) for x in k):
             return []
+        if tt['tt'] == 'thay-bang-ban-moi' and tt.get('ly_do') == 'phat-thang':
+            return ['Lượt thử Bàn Việc %s kết thúc: máy chủ thôi thử trước, phát thẳng bản mới nhất tới mọi bàn.' % mien.ban_chu(tt['ban'])]
         if tt['tt'] in self._XONG:
             return [self._XONG[tt['tt']] % mien.ban_chu(tt['ban'])]
         return ['Bàn Việc %s.' % mien.luot_thu_the(tt, self.ten)['text']]
