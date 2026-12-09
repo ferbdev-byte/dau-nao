@@ -1,5 +1,5 @@
 {
- "goc": "8b8b7c0c8227909cd72f38d0260012370dd29fcd",
+ "goc": "184f325aab3b20df918bb4467ae042f13b5fc84c",
  "duong": {
   "GET": [
    "/api/ke-toan",
@@ -25,6 +25,7 @@
    "/api/drive",
    "/api/dung",
    "/api/duyet",
+   "/api/giao-viec",
    "/api/gop-y",
    "/api/gui",
    "/api/gui-duyet",
@@ -1365,6 +1366,7 @@
        }
       ]
      },
+     "giao": "null",
      "giao_dien": "str",
      "gop_y": {
       "dai": "int",
@@ -2699,6 +2701,7 @@
       }
      ]
     },
+    "giao": "null",
     "giao_dien": "str",
     "gop_y": {
      "dai": "int",

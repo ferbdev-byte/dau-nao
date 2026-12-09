@@ -21,7 +21,7 @@ KY_THUAT = ('Syncthing', 'Claude', 'máy chủ', 'Máy chủ')      # B61: tên 
 CAM = ('Gửi giấy tờ lên', 'Chờ gửi', 'Thả file vào đây', 'Ctrl', 'Syncthing', 'Claude', 'Opus', 'Sonnet', 'C:\\', 'máy chủ', 'Máy chủ', 'đồng bộ')
 CAM_HD = tuple(x for x in CAM if x not in KY_THUAT)      # màn Hướng dẫn: mục bảo mật có tên công cụ; mục khác vẫn xét đủ CAM riêng
 THEM = ['Máy này', 'Kỹ năng của trợ lý', 'Phiên bản', 'Hướng dẫn']       # mục ai cũng thấy trong nút Thêm, đúng thứ tự
-HD_MUC = ['la-gi', 'lan-dau', 'bo-file', 'tim', 'hoi-tro-ly', 'viec', 'ky-nang', 'mat-mang', 'hoi-dap', 'ten-chuan', 'gui-duyet', 'bao-mat']    # B56; B59 thêm gửi duyệt, B61 bảo mật: các mục của màn Hướng dẫn, đúng thứ tự
+HD_MUC = ['la-gi', 'lan-dau', 'bo-file', 'tim', 'hoi-tro-ly', 'viec', 'ky-nang', 'mat-mang', 'hoi-dap', 'ten-chuan', 'gui-duyet', 'bao-mat', 'giao-viec']    # B56; B59 thêm gửi duyệt, B61 bảo mật, B65 giao việc: các mục của màn Hướng dẫn, đúng thứ tự
 
 
 def doc(*p):
