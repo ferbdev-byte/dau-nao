@@ -81,11 +81,12 @@ def dv_noi_dung(ban, now, ngan=None, so=None):
     return {'v': 1, 'quyen': True, 'luc': int(now), 'ds': dv_quy.cho_duyet(KHO, so, ngan, ban, kin=_kin),'so_lay': so_lay.xem(sl_ds()[:SL_XEM], _nhay)}
 
 
-def dv_ghi_rieng(ban, now, ngan=None, so=None):
-    """Ghi duyet.json vào hộp thư của bàn có quyền; bàn không quyền mà còn tệp cũ thì ghi đè bằng bản rỗng. Bàn khác không có tệp này."""
+def dv_ghi_rieng(ban, now, ngan=None, so=None, nguon=None):
+    """Ghi duyet.json vào hộp thư của bàn có quyền; bàn không quyền mà còn tệp cũ thì ghi đè bằng bản rỗng. Bàn khác không có tệp này.
+    B63: nguon là bàn chính khi ban là bàn phụ của cùng một người: nội dung (quyền, hàng chờ duyệt) theo bàn chính, ghi vào hộp thư của ban."""
     hop = os.path.join(KHO, 'Nhan-vien', ban, hop_thu.TEN)
     p = os.path.join(hop, DV_TEP)
-    nd = dv_noi_dung(ban, now, ngan, so)
+    nd = dv_noi_dung(nguon or ban, now, ngan, so)
     if not nd['quyen'] and not os.path.exists(p):
         return
     k = json.dumps({x: y for x, y in nd.items() if x != 'luc'}, sort_keys=True, ensure_ascii=False)

@@ -483,9 +483,39 @@ def _do_lap(duong, ten):
     return any(_co_muc(os.path.join(duong, *x), ten) for x in ((),) + tuple((n,) for n in NGAN))
 
 
+def _chuan(t):
+    """B63: so tên thư mục theo NFC, không phân hoa thường: Drive tiếng Việt có thể đặt "Drive của tôi" ở dạng tổ hợp (NFD)."""
+    return unicodedata.normalize('NFC', str(t)).casefold().strip()
+
+
+def _ten_that(cha, ten):
+    """Tên thật trên đĩa của mục ten trong cha: chính ten nếu có, không thì mục cùng tên khi so theo _chuan (chỉ xem tên), không thấy thì ten."""
+    if os.path.lexists(os.path.join(cha, ten)):
+        return ten
+    try:
+        ds = os.listdir(cha)
+    except OSError:
+        return ten
+    c = _chuan(ten)
+    return next((x for x in ds if _chuan(x) == c), ten)
+
+
+def _ten_md(goc):
+    """B63: tên các thư mục My Drive / Drive của tôi ngay dưới gốc, kể cả khi tên trên đĩa khác dạng Unicode hay hoa thường. Không lỗi."""
+    ra = [x for x in MY_DRIVE if _la_thu_muc(os.path.join(goc, x))]
+    if ra:
+        return ra
+    try:
+        ds = os.listdir(goc)
+    except OSError:
+        return []
+    md = {_chuan(x) for x in MY_DRIVE}
+    return [x for x in ds if _chuan(x) in md and _la_thu_muc(os.path.join(goc, x))]
+
+
 def _o_goc(goc, ten):
     """Gốc "Drive của tôi" của ổ goc có mục của bàn (spec 021 data-model mục 1). Lỗi đọc nêu ra (o_goc chưa biết)."""
-    return any(_co_muc(os.path.join(goc, x), ten) for x in MY_DRIVE if _loai(os.path.join(goc, x)) == 'thu-muc')
+    return any(_co_muc(os.path.join(goc, x), ten) for x in MY_DRIVE + tuple(_ten_md(goc)) if _loai(os.path.join(goc, x)) == 'thu-muc')
 
 
 VUNG_DRIVE = MY_DRIVE + (LOI_TAT_ID, 'Shared drives', 'Bộ nhớ dùng chung', 'Other computers', 'Máy tính khác')
@@ -502,12 +532,13 @@ def _trong_drive(dt, goc_o):
     that = {os.path.normcase(os.path.abspath(dt)), os.path.normcase(os.path.realpath(dt, strict=True))}
     for g in goc_o:
         try:
-            la = any(_loai(os.path.join(g, x)) == 'thu-muc' for x in MY_DRIVE)
+            md = tuple(_ten_md(g))
+            la = any(_loai(os.path.join(g, x)) == 'thu-muc' for x in MY_DRIVE + md)
         except OSError:          # không đọc được gốc này: coi cả gốc là vùng Drive
             la = None
         if la is False:
             continue
-        vung = [g] if la is None or os.path.splitdrive(os.path.abspath(g))[1] in (os.sep, '') else [os.path.join(g, x) for x in VUNG_DRIVE]
+        vung = [g] if la is None or os.path.splitdrive(os.path.abspath(g))[1] in (os.sep, '') else [os.path.join(g, x) for x in VUNG_DRIVE + md]
         for v in vung:
             ds = {os.path.normcase(os.path.abspath(v))}
             try:
@@ -523,7 +554,7 @@ def _tim_trong_goc(goc, ma, ten):
     """Một gốc ứng viên: (có phải gốc Drive, thư mục bàn ứng viên hay None, 'ma'/'ten' khi thấy mà chưa đủ ngăn).
     Theo tên thì o_goc luôn True; theo mã thì _nhan_biet dò o_goc trong hạn riêng (treo ở gốc không làm mất ứng viên). Ứng viên giữ cả
     khi chưa có mục ở gốc (spec 021 data-model mục 1). Chỉ xem tên thư mục, không mở tệp nào. Mã và tên đã kiểm luật: ghép chỉ một mức dưới gốc."""
-    md = [os.path.join(goc, x) for x in MY_DRIVE if _la_thu_muc(os.path.join(goc, x))]
+    md = [os.path.join(goc, x) for x in _ten_md(goc)]
     if not md:
         return False, None, ''
     thieu = ''
@@ -541,12 +572,19 @@ def _tim_trong_goc(goc, ma, ten):
         if any(_loai(os.path.join(d, x)) == 'thu-muc' for x in con):
             thieu = 'ma'
     for m in md:
-        duong = os.path.join(m, ten)
+        duong = os.path.join(m, _ten_that(m, ten))
         if _loai(duong) == 'thu-muc':
             if all(_loai(os.path.join(duong, n)) == 'thu-muc' for n in NGAN):
                 return True, {'goc': goc, 'duong': duong, 'lam': os.path.join(duong, NGAN[0]), 'theo': 'ten', 'o_goc': True}, ''
             thieu = thieu or 'ten'
     return True, None, thieu
+
+
+def che_do(goc_drive):
+    """B63, cho chẩn đoán: 'o-ao' khi My Drive nằm ở gốc một ổ (chế độ stream), 'guong' khi ở một thư mục (chế độ gương), '' khi chưa thấy."""
+    if any(os.path.splitdrive(g)[1] in (os.sep, '/', '') for g in goc_drive):
+        return 'o-ao'
+    return 'guong' if goc_drive else ''
 
 
 def _tim_goc_drive(goc, ma, ten):
@@ -556,6 +594,93 @@ def _tim_goc_drive(goc, ma, ten):
         return _tim_trong_goc(goc, ma, ten)
     except OSError:
         return True, None, None
+
+
+def la_nhan_drive(nhan):
+    """Nhãn ổ là của Google Drive (B63: so không phân hoa thường, chấp nhận nhãn có thêm chữ như "Google Drive (G:)")."""
+    return 'google drive' in _chuan(nhan or '')
+
+
+def _duong_goc(v):
+    """Chuỗi cấu hình thành đường gốc: chữ cái ổ (G, G:, G:\\) thành G:\\; đường tuyệt đối giữ nguyên (bỏ tiền tố \\?\\); khác thì ''."""
+    v = bo_tien_to(str(v or '').strip().strip('"'))
+    if re.match(r'^[A-Za-z]:?\\?$', v):
+        return v[0].upper() + ':\\'
+    return v if v and os.path.isabs(v) and ':' in v[:3] else ''
+
+
+def _duong_json(o, ra, sau=0):
+    """Mọi chuỗi trong JSON o nằm dưới khoá có chữ path, mount, mirror, root hay folder (B63: không đoán đúng tên khoá của từng bản Drive)."""
+    if sau > 8:
+        return
+    if isinstance(o, dict):
+        for k, v in o.items():
+            if isinstance(v, str) and re.search(r'path|mount|mirror|root|folder', str(k), re.I):
+                ra.append(v)
+            else:
+                _duong_json(v, ra, sau + 1)
+    elif isinstance(o, list):
+        for v in o[:50]:
+            _duong_json(v, ra, sau + 1)
+
+
+def _doc_goc_guong(p):
+    """root_path, last_seen_absolute_path của bảng roots trong root_preference_sqlite.db (định dạng theo DriveFS Sleuth); chỉ đọc, bị khoá thì
+    bản chép tạm. Cột thiếu thì bỏ qua cột đó."""
+    import sqlite3
+    import shutil
+    import urllib.parse
+
+    def doc(q):
+        c = sqlite3.connect('file:%s?mode=ro' % urllib.parse.quote(q.replace('\\', '/'), safe='/:'), uri=True, timeout=1)
+        try:
+            cot = [r[1] for r in c.execute('PRAGMA table_info(roots)')]
+            chon = [x for x in ('root_path', 'last_seen_absolute_path') if x in cot]
+            if not chon:
+                return []
+            return [v for r in c.execute('SELECT %s FROM roots LIMIT 50' % ', '.join(chon)) for v in r if isinstance(v, str)]
+        finally:
+            c.close()
+    try:
+        return doc(p)
+    except sqlite3.Error:
+        pass
+    if os.path.getsize(p) > CSDL_TOI_DA:
+        return []
+    tam = tempfile.mkdtemp(prefix='drivefs-')
+    try:
+        q = os.path.join(tam, 'csdl')
+        shutil.copyfile(p, q)
+        if os.path.isfile(p + '-wal'):
+            shutil.copyfile(p + '-wal', q + '-wal')
+        return doc(q)
+    finally:
+        shutil.rmtree(tam, True)
+
+
+def goc_cau_hinh(tuy_chon, csdl):
+    """B63: gốc ứng viên đọc từ cấu hình thật của Google Drive for desktop: (1) tuy_chon, chuỗi JSON PerAccountPreferences ở
+    HKCU\\Software\\Google\\DriveFS (mount_point_path là chữ cái ổ ảo khi chọn ổ khác G:); (2) csdl, root_preference_sqlite.db, bảng roots
+    (các thư mục gương). Mỗi đường thêm cả chính nó lẫn thư mục cha (gốc gương có thể chính là thư mục My Drive). Lỗi thì bỏ qua nguồn đó."""
+    tho = []
+    try:
+        _duong_json(json.loads(tuy_chon), tho) if tuy_chon else None
+    except (ValueError, TypeError, RecursionError):
+        pass
+    try:
+        if os.path.isfile(csdl):
+            tho += _doc_goc_guong(csdl)
+    except Exception:
+        pass
+    ra = []
+    for v in tho:
+        d = _duong_goc(v)
+        if not d:
+            continue
+        for x in (d, os.path.dirname(d.rstrip('\\/')) if os.path.splitdrive(d)[1].strip('\\/') else ''):
+            if x and x not in ra:
+                ra.append(x)
+    return ra[:20]
 
 
 # ---------------------------------------------------------------- máy Windows thật (research R0–R5)
@@ -717,30 +842,48 @@ class MayWindows:
         return ra
 
     def goc_o(self):
-        """Gốc ứng viên: chữ cái ổ (bỏ ổ rời, CD; ổ mạng chỉ khi nhãn là Google Drive), DefaultMountPoint ở ba khoá registry, thư mục người dùng."""
+        """Gốc ứng viên (B63: kèm nguồn ở self.nguon_goc cho chẩn đoán): chữ cái ổ (bỏ CD; ổ rời, ổ mạng chỉ khi nhãn có chữ Google Drive),
+        DefaultMountPoint ở ba khoá registry, đường trong PerAccountPreferences, gốc gương trong root_preference_sqlite.db, thư mục người dùng."""
         import ctypes
         k = ctypes.WinDLL('kernel32')
-        ra = []
+        ra, ng = [], {}
+
+        def them(p, n):
+            if p and p not in ra:
+                ra.append(p)
+                ng[p] = n
         mat = k.GetLogicalDrives()
         for i in range(26):
             if not mat >> i & 1:
                 continue
             o = '%s:\\' % chr(65 + i)
             loai = k.GetDriveTypeW(o)
-            if loai in (2, 5):
+            if loai == 5:
                 continue
-            if loai == 4:
+            if loai in (2, 4):            # ổ rời, ổ mạng: chỉ khi nhãn là của Google Drive (ổ ảo của Drive có máy báo là ổ rời)
                 xong, nhan = _co_han(lambda o=o: self._nhan_o(o), HAN_GOC)
-                if not xong or nhan != 'Google Drive':
+                if not xong or not la_nhan_drive(nhan):
                     continue
-            ra.append(o)
+            them(o, 'o')
         for p in self._mount():
-            if p not in ra:
-                ra.append(p)
+            them(p, 'dang-ky')
+        df = os.path.join(os.environ.get('LOCALAPPDATA') or '', 'Google', 'DriveFS')
+        for p in goc_cau_hinh(self._tuy_chon(), os.path.join(df, 'root_preference_sqlite.db')):
+            them(p, 'cau-hinh')
         h = os.environ.get('USERPROFILE')
-        if h and h not in ra:
-            ra.append(h)
+        them(h, 'nguoi-dung')
+        self.nguon_goc = ng
         return ra
+
+    @staticmethod
+    def _tuy_chon():
+        """Giá trị PerAccountPreferences (chuỗi JSON) ở HKCU\\Software\\Google\\DriveFS, hay ''."""
+        import winreg
+        try:
+            with winreg.OpenKey(winreg.HKEY_CURRENT_USER, r'Software\Google\DriveFS') as h:
+                return str(winreg.QueryValueEx(h, 'PerAccountPreferences')[0] or '')
+        except OSError:
+            return ''
 
     @staticmethod
     def _nhan_o(o):
@@ -759,9 +902,8 @@ class MayWindows:
                     v = str(winreg.QueryValueEx(h, 'DefaultMountPoint')[0] or '').strip()
             except OSError:
                 continue
-            if re.match(r'^[A-Za-z]:?\\?$', v):
-                v = v[0].upper() + ':\\'
-            if v and os.path.isabs(v):
+            v = _duong_goc(v)
+            if v:
                 ra.append(v)
         return ra
 
@@ -1013,13 +1155,16 @@ class LoDrive:
                     self.tt['tk_ok'] = sorted(ok)
                     self._luu()
         ung = {'ma': [], 'ten': []}
-        goc_drive = []
+        goc_drive, thu = [], []
         for g in m.goc_o() or []:
             xong, kq = _co_han(lambda g=g: _tim_goc_drive(g, ma, ten), self.han_goc)
+            nguon = (getattr(m, 'nguon_goc', None) or {}).get(g, '')
             if not xong:                                 # gốc quá hạn hay lỗi: không thấy lặp thì lượt này chưa kiểm được (R-B20-2 mục 3)
                 nb['chua_xong'] = True
+                thu.append({'goc': g, 'nguon': nguon, 'kq': 'qua-han'})
                 continue
             la_goc, ban, thieu = kq
+            thu.append({'goc': g, 'nguon': nguon, 'kq': 'co-ban' if ban else 'loi-doc' if thieu is None else 'co-drive' if la_goc else 'khong-co-my-drive'})
             if la_goc:
                 goc_drive.append(g)
             nb['goc'] = nb['goc'] or la_goc
@@ -1046,10 +1191,10 @@ class LoDrive:
                 nb['ban'] = next((b for b in ds if b['o_goc']), ds[0])
                 nb['lap'] = None if chua_lap else False     # quá hạn hay lỗi đọc là chưa kiểm được (None), không đoán (research R2)
         if nb['cai'] and hasattr(m, 'email_drive'):
-            self._ghi_chan_doan(nb, getattr(m, 'chan_doan', None), goc_drive)
+            self._ghi_chan_doan(nb, getattr(m, 'chan_doan', None), goc_drive, thu)
         return nb
 
-    def _ghi_chan_doan(self, nb, cd, goc_drive):
+    def _ghi_chan_doan(self, nb, cd, goc_drive, thu=()):
         """Sửa gấp bản 90: _hop-thu/chan-doan-drive.json để máy chủ thấy Bàn Việc đã thử đọc tài khoản Drive ở đâu, thấy gì. Không mật khẩu,
         không mã; email chỉ ghi khi là tài khoản công ty (bls.*) để người điều hành gắn Gmail cho bàn, tài khoản khác chỉ ghi có hay không có
         email. Chỉ ghi khi nội dung đổi."""
@@ -1063,7 +1208,7 @@ class LoDrive:
         d = {'v': 1, 'drive_cai': bool(nb['cai']), 'drive_chay': bool(nb['chay']), 'goc_drivefs': bool(cd.get('goc_co')),
              'nhat_ky_tep': cd.get('nhat_ky_tep', 0), 'nhat_ky_da_doc': cd.get('nhat_ky_da_doc', 0), 'tai_khoan': tk,
              'gmail_dang_ky': self._gmail_dk(), 'o_drive': goc_drive[:10], 'thay_ban': bool(nb['ban']),
-             'thu_muc_ban': (nb['ban'] or {}).get('duong', '')}
+             'thu_muc_ban': (nb['ban'] or {}).get('duong', ''), 'che_do': che_do(goc_drive), 'goc_thu': list(thu)[:15]}
         if d == getattr(self, '_chan_doan_truoc', None):
             return
         try:

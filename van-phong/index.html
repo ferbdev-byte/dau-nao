@@ -3494,10 +3494,10 @@ function claudeDong(c){c=c||{tt:'khong-ro'};const cb=c.canh_bao||[];
     +' · '+(c.da_cap?'Đã cấp tài khoản Claude':'Chưa cấp tài khoản Claude')}
 function renderTk(){
   const el=$('tk-hop');if(!el)return;if(!live){el.hidden=true;return}
-  const dm=(LIVE.doi_may||{}).nguoi,ds=(LIVE.staff||[]).filter(u=>u.name!==dm),k=JSON.stringify([ds.map(u=>[u.name,u.tai_khoan,u.gmail,u.claude,(u.devices||[]).map(d=>d.name)]),Object.keys(tkTam),Math.floor((LIVE.now||0)/60)]);el.hidden=false;if(k===tkKey)return;tkKey=k;
+  const dm=(LIVE.doi_may||{}).nguoi,ds=(LIVE.staff||[]).filter(u=>u.name!==dm),k=JSON.stringify([ds.map(u=>[u.name,u.cung_nguoi,u.tai_khoan,u.gmail,u.claude,(u.devices||[]).map(d=>d.name)]),Object.keys(tkTam),Math.floor((LIVE.now||0)/60)]);el.hidden=false;if(k===tkKey)return;tkKey=k;
   const co=ds.filter(u=>(u.tai_khoan||{}).co).length;$('tk-dem').textContent=ds.length?'('+co+'/'+ds.length+' bàn đã có)':'';
   $('tk-ds').innerHTML=ds.map(u=>{const t=u.tai_khoan||{},g=u.gmail||{},kt=(t.quyen||[]).indexOf('ke-toan')>=0,n=esc(u.name),may=(u.devices||[]).map(d=>d.name).filter(Boolean).join(', ');
-    return'<li class="'+(t.co&&!t.khoa?'':'tat')+'"><b>Bàn '+n+(may?', máy '+esc(may):', chưa ghép máy nào')+'</b>'
+    return'<li class="'+(t.co&&!t.khoa?'':'tat')+'"><b>Bàn '+n+(may?', máy '+esc(may):', chưa ghép máy nào')+(u.cung_nguoi?' · máy thứ hai của bàn '+esc(u.cung_nguoi)+' (cùng một người: chung thư mục Drive, file và hàng chờ duyệt)':'')+'</b>'
       +(!t.co?'Chưa có tài khoản: Bàn Việc trên máy này chưa vào được.':t.khoa?'Tài khoản đang khoá.'+(t.ten?' Người dùng: '+esc(t.ten)+'.':''):t.tam?'Đã cấp mật khẩu tạm '+ago(t.luc)+'. Người dùng chưa đặt tên và mật khẩu mới.':'Người dùng: '+esc(t.ten||'chưa ghi tên')+'. Đã đặt mật khẩu riêng '+ago(t.doi_luc)+'.')+(t.co?(kt?' Tài khoản kế toán: Bàn Việc mở ra màn hình bỏ sổ sách.':' Tài khoản văn phòng.'):'')
       +'<br>'+(g.tt==='co'?'Họ và tên trên bảng: '+esc(g.ho_ten)+' · Gmail chuẩn: '+esc(g.gmail):g.tt==='khong-chuan'?'Họ và tên trên bảng không tạo được Gmail chuẩn.':g.tt==='thieu-ho-ten'?'Bảng nhân sự chưa có họ và tên cho bàn này.':'Máy chủ chưa đọc thư mục Drive của bàn này nên chưa tính được Gmail chuẩn.')
       +'<br>'+claudeDong(u.claude)

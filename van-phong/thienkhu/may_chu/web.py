@@ -296,11 +296,14 @@ def snapshot(since):
     except Exception:
         logerr()
     staff, tasks = s.pop('staff_base', []), []
+    cung = mc.ban.cung_nguoi()               # B63: bàn phụ của cùng một người: trang hiện một người hai máy, Gmail theo bàn chính
     for u in staff:
+        if u['name'] in cung:
+            u['cung_nguoi'] = cung[u['name']]
         u['devices'] = []          # B43: không còn Syncthing nên máy chủ không biết máy nào của bàn đang nối
         u['tai_khoan'] = mc.ban.tk_xem(u['name'])          # B36 F1: quyền theo máy chủ, không theo tệp máy ghi được
         try:
-            u['gmail'] = mc.ban.gmail_ban(u['name'])      # spec 018: Gmail chuẩn của bàn, chỉ trên trang điều hành
+            u['gmail'] = mc.ban.gmail_ban(cung.get(u['name'], u['name']))      # spec 018: Gmail chuẩn của bàn, chỉ trên trang điều hành
         except Exception:
             logerr()
             u['gmail'] = {'tt': 'chua-co-thu-muc', 'ho_ten': '', 'gmail': ''}
