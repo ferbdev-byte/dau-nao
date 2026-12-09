@@ -556,6 +556,28 @@ def gdk_can_de_y():
             for b, r in sorted(so.items()) if not r.get('xn')]
 
 
+def cg_can_de_y(now=None):
+    """B63: bàn nào bấm Gọi người điều hành ở màn Chuẩn bị máy (_hop-thu/can-giup.json, đọc qua hop_thu.can_giup) thì lên Cần để ý, kèm câu
+    máy đang hiện và câu Bàn Việc đang thấy. Chữ từ máy nhân viên là dữ liệu: đã lọc, cắt ngắn."""
+    now = time.time() if now is None else now
+    nv = os.path.join(KHO, 'Nhan-vien')
+    try:
+        ds = sorted(n for n in os.listdir(nv) if mien.TEN_BAN.fullmatch(n))
+    except OSError:
+        return []
+    ra = []
+    for b in ds:
+        j = hop_thu.can_giup(os.path.join(nv, b, hop_thu.TEN), now)
+        if not j:
+            continue
+        thieu = {'drive': 'Google Drive', 'claude': 'trợ lý', 'thu-bo': 'bỏ thử một file', 'phien': 'đăng nhập'}
+        ra.append({'muc': 'vua', 'ma': 'can-giup-' + b, 'ai': '',
+                   'text': 'Bàn %s cần giúp ở màn Chuẩn bị máy (%s).%s%s' % (b, ', '.join(thieu[x] for x in j['thieu']) or 'chưa rõ bước',
+                                                                         (' Máy báo: ' + j['cau']) if j['cau'] else '', (' ' + j['thay']) if j['thay'] else ''),
+                   'goi_y': 'Xem chẩn đoán đầy đủ trong Nhan-vien\\%s\\_hop-thu\\chan-doan-drive.json (gốc Drive đã thử, lý do loại).' % b})
+    return ra
+
+
 def gdk_act(b):
     """Lenh gdk_ok tren trang: chi nhan ten mot ban da co trong so Gmail Drive."""
     ban = b.get('ban')
