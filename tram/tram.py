@@ -31,12 +31,13 @@ from xml.sax.saxutils import escape
 
 import ghi_an_toan as gat
 
-PHIEN_BAN = 106
+PHIEN_BAN = 107
 # Mỗi bản có gì mới, viết cho người dùng Bàn Việc đọc: màn hình cập nhật bày những dòng này trước khi họ bấm, và nhắc lại một lần sau khi lên bản mới.
 # Thêm bản mới thì thêm một mục ở đây; dong_goi.py chép các mục gần nhất vào phiếu phien-ban.json đi cùng file cài.
 THAY_DOI = {
-    106: ['Bàn Việc tìm thư mục Google Drive của bạn kỹ hơn (ổ chữ cái bất kỳ, thư mục gương, tên Drive của tôi viết kiểu khác), nên bỏ file được trên nhiều máy hơn.',
+    107: ['Bàn Việc tìm thư mục Google Drive của bạn kỹ hơn (ổ chữ cái bất kỳ, thư mục gương, tên Drive của tôi viết kiểu khác), nên bỏ file được trên nhiều máy hơn.',
           'Ô Bỏ file báo ngay khi chưa bỏ được kèm nút sửa; file đã chọn lúc đó được giữ lại và tự bỏ tiếp khi sửa xong.'],
+    106: ['Màn hình chính vừa hơn với laptop nhỏ và khi phóng to trang: tên các vòng tròn không còn đè lên đường nối, cửa sổ hẹp thì các thẻ tự xếp xuống dưới bản đồ, không phải cuộn ngang.'],
     105: ['Sửa lỗi phía máy chủ: bước kiểm trước khi phát hành bản mới không còn bị kẹt, nên bản mới đến máy bạn đều đặn hơn.'],
     104: ['Mục Bảo mật & dữ liệu của Hướng dẫn có thêm dòng Kỹ thuật nói rõ cơ chế từng ý, và một bảng thuật ngữ ở cuối.'],
     103: ['Hướng dẫn có mục mới: hệ thống làm việc thế nào, ai thấy file của bạn, trợ lý gửi gì đi, mật khẩu và nhật ký. Mở từ nút Thêm, mục Bảo mật & dữ liệu.'],
