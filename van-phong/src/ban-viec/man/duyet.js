@@ -79,7 +79,7 @@ HM.dangKy({ten:'duyet',nhan:'Duyệt tài liệu',them:true,duoc:t=>!!t.duyet,
     const ve=s=>{const d=((s&&s.tram)||{}).duyet||null,tat=d?d.ds||[]:[];D=d&&{tat,ds:tat.filter(x=>!x.kq),xet:tat.filter(x=>x.kq),so_lay:d.so_lay||[]};
       if(D){const th=HM.bv.dvThay();D.ds.forEach(x=>th.add(x.tep+':'+x.sha));HM.nho.ghi('bv-dv-thay',JSON.stringify([...th].slice(-300)))}      /* đã xem: thẻ ở trang chính thôi nhấp */
       $('d-co').hidden=!d;
-      $('d-dan').textContent=d?'Đây là tài liệu mọi người để trong thư mục Chờ duyệt trên Drive. Bạn bấm Duyệt hay Trả lại thì hệ thống ghi vào sổ; file trên Drive vẫn ở chỗ cũ.':'Bạn chưa được giao duyệt tài liệu.';
+      $('d-dan').textContent=d?'Đây là file mọi người gửi chờ bạn duyệt. Bạn bấm Duyệt hay Trả lại thì công ty ghi lại. File trên Drive vẫn nằm ở chỗ cũ.':'Bạn chưa được giao duyệt tài liệu.';
       if(!d)return;
       const tra=d.tra||[];GUI.forEach(g=>{if(!g.kq)g.kq=tra.find(x=>x.ma===g.ma)||null});
       $('d-cho-t').textContent='Chờ bạn duyệt ('+D.ds.length+')';$('d-xet-t').textContent='Đã xét, file vẫn ở Chờ duyệt ('+D.xet.length+')';

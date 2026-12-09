@@ -17,11 +17,15 @@ SRC = os.path.join(HERE, 'src', 'ban-viec')
 CU = ('canh.js', 'hop.js', 'kieu.css', 'than.html', 'man/hom-nay.js', 'man/gui.js', 'man/ho-so.js', 'man/van-phong.js', 'man/ban-do.js', 'man/de-file.js',
       'man/kho.js', 'man/tim.js', 'man/tro-ly.js', 'man/claude.js', 'man/chuan-bi.js', 'man/nguoi-dung.js', 'man/viec-giao.js', 'man/_man-con.js')
 # chữ không được có trên trang của người ít dùng máy tính: chỗ gửi file lên, phím tắt, tên kỹ thuật, tên model, đường dẫn ổ đĩa
-KY_THUAT = ('Syncthing', 'Claude', 'máy chủ', 'Máy chủ')      # B61: tên công cụ chỉ được nói ở lớp Kỹ thuật của mục bảo mật
+KY_THUAT = ('Syncthing', 'Claude', 'máy chủ', 'Máy chủ')      # B61, B66: tên công cụ chỉ ở dòng Kỹ thuật (thu gọn sẵn) và bảng từ ngữ; "máy chủ công ty" chỉ ở mục bảo mật và từ ngữ
 CAM = ('Gửi giấy tờ lên', 'Chờ gửi', 'Thả file vào đây', 'Ctrl', 'Syncthing', 'Claude', 'Opus', 'Sonnet', 'C:\\', 'máy chủ', 'Máy chủ', 'đồng bộ')
-CAM_HD = tuple(x for x in CAM if x not in KY_THUAT)      # màn Hướng dẫn: mục bảo mật có tên công cụ; mục khác vẫn xét đủ CAM riêng
+CAM_HD = tuple(x for x in CAM if x not in KY_THUAT)      # màn Hướng dẫn: mục bảo mật và từ ngữ có tên công cụ; mục khác vẫn xét đủ CAM riêng
 THEM = ['Máy này', 'Kỹ năng của trợ lý', 'Phiên bản', 'Hướng dẫn']       # mục ai cũng thấy trong nút Thêm, đúng thứ tự
-HD_MUC = ['la-gi', 'lan-dau', 'bo-file', 'tim', 'hoi-tro-ly', 'viec', 'ky-nang', 'mat-mang', 'hoi-dap', 'ten-chuan', 'gui-duyet', 'bao-mat']    # B56; B59 thêm gửi duyệt, B61 bảo mật: các mục của màn Hướng dẫn, đúng thứ tự
+# B66: các mục của màn Hướng dẫn xếp theo việc, đúng thứ tự: việc của người duyệt, việc hằng ngày, khi trục trặc, tìm hiểu thêm (hệ thống và bảo mật ở cuối)
+HD_MUC = ['duyet', 'sep-gui', 'giao-viec', 'bo-file', 'tim', 'gui-duyet', 'viec', 'hoi-tro-ly', 'ky-nang', 'ten-chuan', 'bao-loi', 'mat-mang', 'hoi-dap',
+          'la-gi', 'lan-dau', 'bao-mat', 'tu-ngu']
+HD_SEP = ['duyet', 'sep-gui', 'giao-viec']                    # chỉ bàn người duyệt thấy; 'gui-duyet' thì chỉ bàn nhân viên thấy
+HD_SAU = ('bao-mat', 'tu-ngu')                                # hai mục giải thích hệ thống: được gọi "máy chủ công ty"
 
 
 def doc(*p):
@@ -120,7 +124,8 @@ console.log(JSON.stringify([chay(16,200),chay(70,40),chay(i=>i%10?16:900,200),ch
 
     def test_huong_dan_mot_nguon(self):
         """B56: chữ và ảnh của màn Hướng dẫn chỉ nằm ở docs/huong-dan-ban-viec; build.py dựng thành HM.hdMuc trong trang. Mỗi danh sách
-        không quá sáu bước, ảnh nào cũng có tệp, không chữ cấm, không tên công ty."""
+        không quá sáu bước, ảnh nào cũng có tệp, không chữ cấm, không tên công ty. B66: mục nào cũng là một việc ("Tôi muốn..."), có nhóm; mục
+        của người duyệt đứng đầu; tên công cụ chỉ nằm ở dòng Kỹ thuật (dựng thành khối thu gọn sẵn) hay bảng từ ngữ; câu ngoài lớp đó không quá 20 từ."""
         import importlib.util
         sp = importlib.util.spec_from_file_location('dung_trang', os.path.join(HERE, 'src', 'build.py'))
         b = importlib.util.module_from_spec(sp)
@@ -129,7 +134,24 @@ console.log(JSON.stringify([chay(16,200),chay(70,40),chay(i=>i%10?16:900,200),ch
         self.assertEqual([t[3:-3] for t in tep], HD_MUC)
         with open(os.path.join(HERE, 'ban-viec.html'), encoding='utf-8') as f:
             trang = f.read()
-        self.assertEqual(re.findall(r'"ma": "([a-z-]+)", "ten"', trang[trang.index('HM.hdMuc='):]), HD_MUC)
+        hd = json.loads(trang[trang.index('HM.hdMuc=') + 9:].split(';\n', 1)[0])
+        self.assertEqual([m['ma'] for m in hd], HD_MUC)
+        self.assertEqual([m['ma'] for m in hd if m['vai'] == 'sep'], HD_SEP)        # đứng đầu thư mục nên lên đầu danh sách của người duyệt
+        self.assertEqual([m['ma'] for m in hd if m['vai'] == 'nhan-vien'], ['gui-duyet'])
+        nhom = [m['nhom'] for m in hd]
+        self.assertEqual(len(set(nhom)), 4, nhom)
+        self.assertEqual(nhom, sorted(nhom, key=nhom.index))                        # mục cùng nhóm nằm liền nhau
+        self.assertEqual(nhom[0], 'Dành cho người duyệt và giao việc')
+        self.assertEqual([m['nhom'] for m in hd if m['ma'] in HD_SAU], [nhom[-1]] * 2)      # hệ thống và bảo mật nằm ở nhóm cuối
+        for m in hd:
+            if m['nhom'] in nhom[:4]:                                              # việc của người duyệt và việc hằng ngày: tên mục là điều người dùng muốn làm
+                self.assertTrue(m['ten'].startswith('Tôi muốn '), m['ten'])
+            self.assertNotIn('<details open', m['html'], m['ma'])                   # lớp Kỹ thuật thu gọn sẵn
+            ngoai = re.sub(r'<details class="m-hd-kt">.*?</details>', '', m['html'], flags=re.S)
+            for x in KY_THUAT[:2] if m['ma'] != 'tu-ngu' else ():
+                self.assertNotIn(x, ngoai, m['ma'])
+            self.assertNotIn('Kỹ thuật:', ngoai, m['ma'])
+        self.assertGreaterEqual(next(m for m in hd if m['ma'] == 'bao-mat')['html'].count('<details class="m-hd-kt">'), 8)
         anh = set()
         with open(os.path.join(GOC, 'docs', 'HUONG-DAN-NHAN-VIEN.md'), encoding='utf-8') as f:
             nv = f.read()
@@ -140,9 +162,21 @@ console.log(JSON.stringify([chay(16,200),chay(70,40),chay(i=>i%10?16:900,200),ch
             ten, h = b.md_html(md)
             self.assertTrue(ten, t)
             self.assertIn('"ten": %s' % json.dumps(ten, ensure_ascii=False), trang, t)
+            self.assertRegex(md, r'(?m)^nhom: .+$', t)
+            dong = md.split('\n')
+            ngoai = '\n'.join(d for d in dong if not d.startswith(b.KT_MD))        # lớp thường: phần ai cũng đọc
             for x in CAM + ('Bảo Long', 'Thiên Khu', 'hồ sơ', 'Hồ sơ'):
-                if not (t == '12-bao-mat.md' and x in KY_THUAT):              # B61: mục bảo mật có lớp Kỹ thuật, gọi đúng tên công cụ
+                if x not in KY_THUAT:
                     self.assertNotIn(x, md, t)
+                elif t[3:-3] not in HD_SAU:                                     # ngoài hai mục giải thích hệ thống: lớp thường không nói "máy chủ"
+                    self.assertNotIn(x, ngoai, t)
+            for x in ('Host', 'Syncthing', 'Claude'):
+                if t[3:-3] != 'tu-ngu':                                         # bảng từ ngữ là chỗ duy nhất giải nghĩa các tên này ngoài lớp Kỹ thuật
+                    self.assertNotIn(x, ngoai, t)
+            for d in dong:                                                      # câu ngắn: ngoài lớp Kỹ thuật và bảng, không câu nào quá 20 từ
+                if d and not d.startswith((b.KT_MD, '|', '![', 'nhom: ', 'vai: ')):
+                    for cau in re.split(r'(?<=[.?!:;]) ', re.sub(r'^(?:- |\d+\. |#+ )|\[([^\]]+)\]\([^)]+\)', r'\1', d).replace('**', '')):
+                        self.assertLessEqual(len(cau.split()), 20, '%s: %s' % (t, cau))
             for ds in re.findall(r'<ol class="m-hd-buoc">(.*?)</ol>', h, re.S):
                 self.assertLessEqual(ds.count('<li>'), 6, t)
             for a in re.findall(r'!\[[^\]]*\]\(([^)]+)\)', md):
@@ -151,7 +185,7 @@ console.log(JSON.stringify([chay(16,200),chay(70,40),chay(i=>i%10?16:900,200),ch
             for x in ('![', '](', '**'):                                        # không sót cú pháp nào chưa đổi thành thẻ
                 self.assertNotIn(x, h, t)
         self.assertEqual(anh, set('anh/' + x for x in os.listdir(os.path.join(str(b.HD), 'anh'))))      # không ảnh thừa trong kho
-        with open(os.path.join(str(b.HD), '09-hoi-dap.md'), encoding='utf-8') as f:
+        with open(os.path.join(str(b.HD), '13-hoi-dap.md'), encoding='utf-8') as f:
             self.assertTrue(10 <= len(re.findall(r'^## ', f.read(), re.M)) <= 15)
         # bộ chuyển chữ: bước, chữ đậm, gạch đầu dòng, bảng, nút của màn, liên kết trong trang; chữ lạ là chữ thường, không thành thẻ
         ten, h = b.md_html('# Tên mục\n\nMở đầu <b>.\n\n1. Bấm **A**.\n2. Xong.\n\n## Hỏi?\n\n- một\n\n| a | b |\n|---|---|\n| 1 | 2 |\n\n'
@@ -161,6 +195,11 @@ console.log(JSON.stringify([chay(16,200),chay(70,40),chay(i=>i%10?16:900,200),ch
                             '<ul class="m-tg-ds"><li>một</li></ul><table class="m-hd-bang"><thead><tr><th scope="col">a</th><th scope="col">b</th></tr></thead><tbody>'
                             '<tr><td>1</td><td>2</td></tr></tbody></table><p><button type="button" class="dna-nut" data-lam="thung-rac">Mở thùng rác</button> '
                             '<a class="bv-lien" href="#/man/huong-dan/tim">Tới mục</a> [lạ](https://vi-du.invalid)</p></div>')
+        # B66: dòng nhom, vai không ra chữ; dòng Kỹ thuật thành khối thu gọn sẵn, ngay sau một bước hay một gạch đầu dòng thì nằm trong dòng đó
+        ten, h = b.md_html('# T\nnhom: N\nvai: sep\n\nÝ thường.\n\nKỹ thuật: tên **công cụ**.\n\n- một\nKỹ thuật: của một.\n\n1. Bấm.\nKỹ thuật: của bước.\n')
+        kt = '<details class="m-hd-kt"><summary>Kỹ thuật</summary><p>%s</p></details>'
+        self.assertEqual(h, '<p>Ý thường.</p>' + kt % 'tên <b>công cụ</b>.' + '<ul class="m-tg-ds"><li>một' + kt % 'của một.' + '</li></ul>'
+                            '<ol class="m-hd-buoc"><li>Bấm.' + kt % 'của bước.' + '</li></ol>')
         m = doc('man', '_chung.js')
         kq = node(self, 'const HM={bv:{}};Object.assign(HM.bv,{' + m[m.index('  kd:s=>'):m.rindex('};')] + '});' + r"""
 const tc={loai:[{ma:'HD',ten:'Hợp đồng',vi_du:'HD_A_2026-11-05'}]};
@@ -541,6 +580,9 @@ class BanViecMoiTrinhDuyet(unittest.TestCase):
         for x in ('Sổ sách', 'An Giang', 'Hồ sơ', 'Gửi lên', 'File đã xoá', 'chia sẻ'):                       # bàn không có quyền thì không thấy mục theo quyền; mục đã bỏ thì không còn
             self.assertFalse([m for m in muc if x in m], muc)
         self.do('#bv-them-bang', 'bảng Thêm')
+        ML = "[].map.call(document.querySelectorAll('#hd-ml li:not([hidden])'),function(s){return s.dataset.ma})"       # các việc trong danh sách của màn Hướng dẫn
+        MUC = "[].map.call(document.querySelectorAll('.m-hd-muc:not([hidden])'),function(s){return s.dataset.ma})"      # các mục đang mở
+        CHI = "!document.getElementById('hm-man').hidden&&" + MUC + ".join()==='%s'"                                      # đang mở đúng một mục
         for ten, nhan in zip(('may-nay', 'ky-nang', 'phien-ban', 'huong-dan'), THEM):
             T("location.hash='#/man/%s'" % ten)
             self.cho("!document.getElementById('hm-man').hidden&&document.getElementById('hm-man-t').textContent===%s" % json.dumps(nhan))
@@ -551,48 +593,81 @@ class BanViecMoiTrinhDuyet(unittest.TestCase):
                 self.assertIn('Phiên bản %d' % (tram.PHIEN_BAN - mien.GOC_HIEN_THI), chu)     # B58: số hiển thị, không số nội bộ
                 self.assertNotIn(str(tram.PHIEN_BAN), chu)
             if ten == 'huong-dan':
-                # B56: đủ mục theo thứ tự, mục lục khớp; mục đặt tên file ẩn khi chưa có bảng tên chuẩn; mỗi danh sách không quá sáu bước; ảnh nào cũng vẽ được
+                # B66: trang đầu là danh sách các việc xếp theo nhóm, chưa mục nào mở. Bàn nhân viên không thấy phần của người duyệt; mục đặt tên file
+                # ẩn khi chưa có bảng tên chuẩn; mỗi danh sách không quá sáu bước; ảnh nào cũng vẽ được; lớp Kỹ thuật thu gọn sẵn
+                self.dat({'duyet': None})
+                nv = [m for m in HD_MUC if m not in HD_SEP + ['ten-chuan']] + ['gop-y']
+                self.cho(ML + ".join()===%s" % json.dumps(','.join(nv)))
                 self.cho("[].every.call(document.querySelectorAll('#hm-man img'),function(i){return i.complete})")
-                kq = json.loads(T("JSON.stringify({muc:[].map.call(document.querySelectorAll('.m-hd-muc:not([hidden])'),function(s){return s.dataset.ma}),"
-                                  "ml:[].map.call(document.querySelectorAll('#hd-ml li:not([hidden])'),function(s){return s.dataset.ma}),"
+                kq = json.loads(T("JSON.stringify({muc:%s,nhom:[].map.call(document.querySelectorAll('.m-hd-nhom:not([hidden]) h3'),function(h){return h.textContent}),"
+                                  "ve:document.getElementById('hd-ve').hidden,kt:document.querySelectorAll('details.m-hd-kt').length,ktMo:document.querySelectorAll('details.m-hd-kt[open]').length,"
                                   "buoc:Math.max.apply(0,[].map.call(document.querySelectorAll('.m-hd-buoc'),function(o){return o.children.length})),"
-                                  "anh:[].map.call(document.querySelectorAll('#hm-man img'),function(i){return i.naturalWidth>0&&!!i.alt})})"))
-                self.assertEqual(kq['muc'], [m for m in HD_MUC if m != 'ten-chuan'] + ['gop-y'], kq)
-                self.assertEqual(kq['ml'], kq['muc'], kq)
+                                  "anh:[].map.call(document.querySelectorAll('#hm-man img'),function(i){return i.naturalWidth>0&&!!i.alt})})" % MUC))
+                self.assertEqual((kq['muc'], kq['ve'], kq['ktMo']), ([], True, 0), kq)
+                self.assertEqual(kq['nhom'], ['Việc hằng ngày', 'Khi gặp trục trặc', 'Mới dùng và tìm hiểu thêm', 'Chưa thấy điều bạn cần'], kq)
+                self.assertGreaterEqual(kq['kt'], 8, kq)
                 self.assertLessEqual(kq['buoc'], 6, kq)
-                ngoai = T("[].filter.call(document.querySelectorAll('#hm-man .m-hd-muc'),function(s){return s.id!=='hd-bao-mat'}).map(function(s){return s.textContent}).join(' ')")
-                for x in CAM:                                                       # B61: chỉ mục bảo mật được gọi tên công cụ (lớp Kỹ thuật)
-                    self.assertNotIn(x, ngoai)
-                bm = T("document.getElementById('hd-bao-mat').textContent")
-                for x in set(CAM) - set(KY_THUAT):
-                    self.assertNotIn(x, bm)
-                self.assertTrue(len(kq['anh']) >= 15 and all(kq['anh']), kq)
+                self.assertTrue(len(kq['anh']) >= 20 and all(kq['anh']), kq)
+                for ma, chu in json.loads(T("JSON.stringify([].map.call(document.querySelectorAll('#hm-man .m-hd-muc'),function(s){var c=s.cloneNode(true);"
+                                            "[].forEach.call(c.querySelectorAll('details'),function(d){d.remove()});return[s.dataset.ma,c.textContent]}))")):
+                    for x in CAM:                                                   # ngoài lớp Kỹ thuật: tên công cụ chỉ ở bảng từ ngữ, "máy chủ công ty" chỉ ở hai mục cuối
+                        if not (x in KY_THUAT and ma == 'tu-ngu' or x in KY_THUAT[2:] and ma == 'bao-mat'):
+                            self.assertNotIn(x, chu, ma)
                 self.assertGreaterEqual(T("document.querySelectorAll('#hd-loai option').length"), 2)
-                T("document.querySelector('#hd-hoi-dap [data-lam=thung-rac]').click()")      # B53: việc 8, lấy lại file lỡ xoá từ Thùng rác Drive của chính người dùng
+                T("location.hash='#/man/huong-dan/duyet'")                         # nhân viên gõ thẳng địa chỉ mục của người duyệt: về danh sách
+                self.cho("!document.getElementById('hm-man').hidden&&!document.getElementById('hd-ml').hidden&&%s.length===0" % MUC)
+                # bấm một việc: chỉ mục đó mở, danh sách nhường chỗ, có nút quay về; chữ đủ lớn, chỗ bấm (kể cả dòng Kỹ thuật) đủ cao
+                T("document.querySelector('#hd-ml [data-ma=bao-mat] a').click()")
+                self.cho(CHI % 'bao-mat' + "&&document.getElementById('hd-ml').hidden&&!document.getElementById('hd-ve').hidden")
+                chu = self.do('#hm-man', 'một mục hướng dẫn', CAM_HD)
+                self.assertIn('Máy chủ công ty', chu)
+                self.assertNotIn('rclone', chu)                                     # lớp Kỹ thuật đang đóng: chữ trong đó chưa bày ra
+                T("document.querySelector('#hd-bao-mat details.m-hd-kt summary').click()")
+                self.assertEqual(T("document.querySelectorAll('#hd-bao-mat details.m-hd-kt[open]').length"), 1)
+                self.do('#hm-man', 'lớp Kỹ thuật đang mở', ())
+                T("document.querySelector('#hm-man [data-lam=ve]').click()")
+                self.cho("!document.getElementById('hd-ml').hidden&&document.getElementById('hd-ve').hidden&&%s.length===0" % MUC)
+                # máy người duyệt: phần "Dành cho người duyệt và giao việc" lên đầu, không còn mục gửi sếp duyệt; địa chỉ cũ của mục đó tới mục duyệt
+                self.dat({'duyet': {'ds': [], 'so_lay': []}})
+                self.cho(ML + ".join()===%s" % json.dumps(','.join([m for m in HD_MUC if m not in ('gui-duyet', 'ten-chuan')] + ['gop-y'])))
+                self.assertEqual(T("document.querySelector('.m-hd-nhom:not([hidden]) h3').textContent"), 'Dành cho người duyệt và giao việc')
+                self.do('#hm-man', 'Hướng dẫn của người duyệt', CAM_HD)
+                T("location.hash='#/man/huong-dan/gui-duyet'")
+                self.cho(CHI % 'duyet')
+                self.dat({'duyet': None})
+                self.cho(CHI % 'gui-duyet')
+                T("location.hash='#/man/huong-dan/xoa'")                           # B53: việc 8, lấy lại file lỡ xoá từ Thùng rác Drive của chính người dùng
+                self.cho(CHI % 'hoi-dap')
+                T("document.querySelector('#hd-hoi-dap [data-lam=thung-rac]').click()")
                 self.cho("window.__goi.some(function(x){return x[0]==='mo-thung-rac'})&&document.getElementById('bv-bao').textContent.indexOf('Đã mở Thùng rác')===0")
-        # B56: ô tìm của hướng dẫn bỏ dấu, lọc tới từng câu hỏi; không có thì nói thật
+        # B56: ô tìm của hướng dẫn bỏ dấu, lọc tới từng câu hỏi; không có thì nói thật. B66: tìm theo vai; chữ nằm trong lớp Kỹ thuật thì lớp đó tự mở
         GO = "var o=document.getElementById('hd-o');o.value=%s;o.dispatchEvent(new Event('input',{bubbles:true}))"
         T(GO % "'quen mat khau'")
-        kq = json.loads(T("JSON.stringify([[].map.call(document.querySelectorAll('.m-hd-muc:not([hidden])'),function(s){return s.dataset.ma}),"
-                          "[].map.call(document.querySelectorAll('.m-hd-doan:not([hidden]) h3'),function(h){return h.offsetParent?h.textContent:''}).filter(Boolean)])"))
+        kq = json.loads(T("JSON.stringify([%s,[].map.call(document.querySelectorAll('.m-hd-doan:not([hidden]) h3'),function(h){return h.offsetParent?h.textContent:''}).filter(Boolean)])" % MUC))
         self.assertEqual(kq[0], ['hoi-dap'], kq)
         self.assertTrue(len(kq[1]) == 2 and all('Quên mật khẩu' in x for x in kq[1]), kq)
+        T(GO % "'duyet'")
+        kq = T(MUC)
+        self.assertTrue('gui-duyet' in kq and not set(kq) & set(HD_SEP), kq)
+        T(GO % "'syncthing'")
+        self.assertEqual(T(MUC), ['bao-mat', 'tu-ngu'])
+        self.assertGreaterEqual(T("document.querySelectorAll('#hd-bao-mat details.m-hd-kt[open]').length"), 1)
         T(GO % "'zzzz'")
         self.assertFalse(T("document.getElementById('hd-rong').hidden"))
         T(GO % "''")
         self.assertTrue(T("document.getElementById('hd-rong').hidden"))
-        # dấu ? nhỏ của một khối mở thẳng tới mục của khối đó; mục đặt tên file đang ẩn thì tới mục Bỏ file vào Drive
-        DEN = "(function(){var r=document.getElementById('hd-%s').getBoundingClientRect();return r.height>0&&r.top>0&&r.top<300})()"
+        self.assertEqual((T(MUC), T("document.querySelectorAll('details.m-hd-kt[open]').length")), (['hoi-dap'], 0))      # xoá chữ tìm: về mục đang mở, lớp Kỹ thuật đóng lại
+        # dấu ? nhỏ của một khối mở thẳng mục của khối đó; mục đặt tên file đang ẩn thì tới mục gửi file cho công ty
         T("location.hash='#/man/huong-dan/tim'")
-        self.cho(DEN % 'tim')
+        self.cho(CHI % 'tim')
         self.assertTrue(T("document.getElementById('hd-ten-chuan').hidden"))
         T("location.hash='#/man/huong-dan/ten-chuan'")
-        self.cho(DEN % 'bo-file')
+        self.cho(CHI % 'bo-file')
         # B52: bảng hướng dẫn tên chuẩn về rồi thì mục hiện: mã | nghĩa | ví dụ | Chép mẫu, ba ví dụ sai kèm cách viết đúng
         self.dat({'ten_chuan': TEN_CHUAN})
         self.cho("!document.getElementById('hd-ten-chuan').hidden&&document.querySelectorAll('#hd-tc tbody tr').length===3")
         T("location.hash='#/man/huong-dan/ten-file'")                              # đường dẫn của màn Trợ giúp cũ vẫn tới đúng mục
-        self.cho("!document.getElementById('hd-ten-chuan').hidden&&document.querySelectorAll('#hd-tc tbody tr').length===3&&" + DEN % 'ten-chuan')
+        self.cho("document.querySelectorAll('#hd-tc tbody tr').length===3&&" + CHI % 'ten-chuan')
         self.assertEqual(json.loads(T("JSON.stringify([].map.call(document.querySelectorAll('#hd-tc tbody tr'),function(r){return[].map.call(r.cells,function(c){return c.textContent})}))")),
                          [[x['ma'], x['ten'], x['vi_du'], 'Chép mẫu'] for x in TEN_CHUAN['loai']])
         chu = self.do('#hm-man', 'màn Hướng dẫn có bảng tên chuẩn', CAM_HD)
@@ -602,7 +677,7 @@ class BanViecMoiTrinhDuyet(unittest.TestCase):
         T("navigator.clipboard.writeText=function(c){window.__chep=c;return Promise.resolve()};document.querySelectorAll('#hd-tc [data-lam=chep]')[1].click()")
         self.cho("window.__chep==='BG_KhachB_2026-12-01'&&document.getElementById('bv-bao').textContent.indexOf('Đã chép mẫu BG_KhachB_2026-12-01')===0")
         self.dat({'ten_chuan': TEN_CHUAN, 'ten_chuan_hien': False})                 # B56: công ty tắt tên chuẩn thì mục này thôi hiện, dù bảng còn trên máy
-        self.cho("document.getElementById('hd-ten-chuan').hidden&&document.querySelector('#hd-ml [data-ma=ten-chuan]').hidden")
+        self.cho("document.querySelector('#hd-ml [data-ma=ten-chuan]').hidden&&" + CHI % 'bo-file')
 
         # --- màn Kỹ năng: của công ty và theo việc thì luôn bật (không nút); của tôi thì bật, tắt, xoá, đề xuất; thư viện có nút Cài ---
         self.dat({'ky_nang': KY_NANG})
@@ -664,10 +739,10 @@ class BanViecMoiTrinhDuyet(unittest.TestCase):
         self.assertTrue(T("new Promise(function(r){setTimeout(function(){r(document.getElementById('hm-man').hidden)},150)})"))
         # B56: riêng màn Hướng dẫn mở được cả khi đang chặn (chữ "Xem hướng dẫn"), tới thẳng mục Lần đầu; nút về ghi "Quay lại" và về đúng màn Chuẩn bị máy
         self.assertEqual(T("document.querySelector('#hm-chinh .m-cai a.bv-lien').getAttribute('href')"), '#/man/huong-dan/lan-dau')
-        self.assertEqual(T("document.querySelectorAll('#hm-chinh .m-cai a.bv-lien')[1].textContent"), 'Hệ thống làm gì với dữ liệu của bạn')    # B61
+        self.assertEqual(T("document.querySelectorAll('#hm-chinh .m-cai a.bv-lien')[1].textContent"), 'Công ty thấy gì ở máy tôi?')    # B61; B66 đổi chữ theo tên mục
         self.assertEqual(T("document.querySelectorAll('#hm-chinh .m-cai a.bv-lien')[1].getAttribute('href')"), '#/man/huong-dan/bao-mat')
         T("document.querySelector('#hm-chinh .m-cai a.bv-lien').click()")
-        self.cho("!document.getElementById('hm-man').hidden&&document.getElementById('hm-ve-chu').textContent==='Quay lại'&&" + DEN % 'lan-dau')
+        self.cho("document.getElementById('hm-ve-chu').textContent==='Quay lại'&&" + CHI % 'lan-dau')
         self.do('#hm-man', 'màn Hướng dẫn mở từ Chuẩn bị máy', CAM_HD)
         T("document.querySelector('#hm-man [data-hm-ve]').click()")
         self.cho("document.getElementById('hm-man').hidden&&document.querySelector('#hm-chinh .m-cai')")

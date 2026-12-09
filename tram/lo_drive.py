@@ -111,8 +111,8 @@ def doc_ban_nay(thu_muc):
 
 TIEN_TO_GMAIL = 'bls.'     # ngoại lệ có chủ ý của luật "không viết cứng tên công ty vào mã": tiền tố Gmail công ty chốt ở spec 018 QĐ-14
 URL_TAO_GMAIL = 'https://accounts.google.com/signup'     # viết cứng: chỉ mở trang tạo Gmail của Google, không đăng nhập, không nhận địa chỉ từ trang
-CHO_CHIA_SE = (' Nếu Google Drive trên máy đã dùng đúng %s thì thư mục có thể chưa được chia sẻ, đang chờ quản trị (thường dưới một giờ, '
-               'lâu hơn thì báo người điều hành). Bàn Việc tự kiểm lại.')
+CHO_CHIA_SE = (' Đã dùng đúng %s mà vẫn chưa thấy thì có thể công ty chưa chia sẻ thư mục cho bạn. Việc này thường xong trong một giờ. '
+               'Lâu hơn thì báo người điều hành. Bàn Việc tự kiểm lại.')
 
 
 def gmail_chuan(h):
@@ -977,40 +977,40 @@ CAU = {
     'kiem': 'Đang kiểm máy này.',
     'dang-tai': 'Đang tải bộ cài Google Drive của Google.',
     'dang-kiem-ky': 'Đang kiểm bộ cài đúng của Google.',
-    'cho-uac': 'Windows hỏi quyền cài Google Drive: xem dòng Nhà phát hành đã xác minh là Google LLC rồi bấm Có.',
+    'cho-uac': 'Windows hiện hộp hỏi có cho cài Google Drive không. Thấy dòng Nhà phát hành đã xác minh ghi Google LLC thì bấm Có.',
     'dang-cai': 'Đang cài Google Drive. Việc này mất vài phút.',
-    'can-quan-tri': 'Chưa cài được Google Drive: máy cần người có quyền quản trị bấm Có ở hộp của Windows.',
+    'can-quan-tri': 'Chưa cài được Google Drive. Hộp của Windows cần người giữ mật khẩu quản lý máy bấm Có. Nhờ người đó, hay báo người điều hành.',
     'tai-hong': 'Chưa tải được bộ cài Google Drive. Kiểm mạng rồi bấm Thử lại.',
-    'bo-cai-hong': 'Bộ cài tải về không đúng của Google hay cài bị lỗi, Bàn Việc đã bỏ nó. Bấm Thử lại; vẫn vậy thì báo người điều hành.',
+    'bo-cai-hong': 'Tệp cài vừa tải không phải của Google, hoặc cài bị lỗi. Bàn Việc đã bỏ tệp đó. Bấm Thử lại; vẫn vậy thì báo người điều hành.',
     'het-gio': 'Cài Google Drive quá lâu chưa xong. Bấm Thử lại.',
     'thieu-cai': 'Chưa cài xong Google Drive trên máy này. Bấm Thử lại để Bàn Việc cài tiếp.',
     'chua-chay': 'Google Drive trên máy chưa chạy. Bấm Mở Google Drive.',
     'cho-dang-nhap': 'Đăng nhập Google Drive: bấm Đăng nhập bằng trình duyệt rồi đăng nhập Gmail công ty cấp cho bạn.',
     'da-dang-nhap': 'Google Drive đã đăng nhập.',
     # bước thêm lối tắt ghi kèm nhãn tiếng Anh của Google Drive (B24, plan P11)
-    'cho-loi-tat': ('Bấm Mở trang thư mục bàn, đăng nhập Gmail công ty cấp nếu được hỏi, rồi bấm tên thư mục ở đầu trang → '
+    'cho-loi-tat': ('Bấm Mở trang thư mục bàn. Được hỏi thì đăng nhập Gmail công ty cấp. Trên trang đó, bấm tên thư mục ở đầu trang → '
                     'Sắp xếp (Organize) → Thêm lối tắt (Add shortcut) → Tất cả vị trí (All locations) → Drive của tôi (My Drive) '
-                    '(đừng chọn thư mục bàn hay ngăn đang mở) → Thêm (Add). Báo không có quyền thì đổi sang Gmail công ty cấp.'),
+                    '(đừng chọn thư mục bàn hay thư mục con đang mở) → Thêm (Add). Google báo không có quyền thì đổi sang Gmail công ty cấp.'),
     'cho-hien': 'Chờ thư mục hiện trên máy.',
-    'chua-thay': ('Chưa thấy thư mục bàn %s trên ổ Google Drive. Kiểm hai việc: đã thêm lối tắt vào Drive của tôi chưa; '
-                  'Google Drive trên máy có đang dùng Gmail công ty cấp không (đang dùng Gmail khác thì thêm Gmail công ty cấp làm tài khoản thứ hai, '
-                  'không cần đăng xuất).'),
+    'chua-thay': ('Chưa thấy thư mục bàn %s trên ổ Google Drive. Kiểm hai việc. Một: đã thêm lối tắt vào Drive của tôi chưa. '
+                  'Hai: Google Drive trên máy có đang dùng Gmail công ty cấp không. Đang dùng Gmail khác thì thêm Gmail công ty cấp làm tài khoản thứ hai, '
+                  'không cần đăng xuất.'),
     'chua-thay-3': 'Chưa thấy.',
-    'ngan-ma': 'Thấy thư mục bàn nhưng chưa có ngăn 1_DangLam. Chờ ít phút; lâu vẫn vậy thì báo người điều hành.',
-    'ngan-ten': 'Thấy thư mục %s nhưng chưa đủ ba ngăn 1_DangLam, 2_ChoDuyet, 3_DaXong. Chờ ít phút; lâu vẫn vậy thì báo người điều hành.',
+    'ngan-ma': 'Đã thấy thư mục bàn nhưng bên trong chưa có thư mục 1_DangLam. Chờ ít phút; lâu vẫn vậy thì báo người điều hành.',
+    'ngan-ten': 'Đã thấy thư mục %s nhưng bên trong chưa đủ ba thư mục 1_DangLam, 2_ChoDuyet, 3_DaXong. Chờ ít phút; lâu vẫn vậy thì báo người điều hành.',
     'san-sang': 'Sẵn sàng làm việc.',
     'kiem-tai-khoan': 'Đang kiểm tài khoản đăng nhập Google Drive.',
     'sai-tai-khoan': 'Máy này đang đăng nhập Drive bằng %s. Hãy đăng nhập bằng tài khoản ' + TIEN_TO_GMAIL + '… công ty đã cấp cho bạn%s.',
     'chua-tai-khoan': 'Google Drive trên máy chưa đăng nhập. Hãy đăng nhập bằng tài khoản ' + TIEN_TO_GMAIL + '… công ty đã cấp cho bạn%s.',
-    'chua-doc-tai-khoan': ('Không đọc được tên tài khoản Drive. Bấm ảnh đại diện trong Google Drive xem có phải %s không, rồi bấm '
-                           'Kiểm tra lại; vẫn vậy thì báo người điều hành.'),
+    'chua-doc-tai-khoan': ('Bàn Việc chưa xem được máy đang dùng tài khoản Drive nào. Bấm ảnh đại diện trong Google Drive, xem có phải %s không. '
+                           'Rồi bấm Kiểm tra lại; vẫn vậy thì báo người điều hành.'),
     'theo-ten': ' Nếu đây không phải thư mục công ty chia sẻ cho bạn, báo người điều hành.',
-    'loi-tat-lap': ('Trong thư mục bàn có một lối tắt mang tên thư mục bàn, làm thư mục lặp vòng. Đừng xoá nó trên máy (Google Drive '
-                    'sẽ trả lại); báo người điều hành gỡ. Nếu đó là tệp hay thư mục chính bạn chép vào thì đổi tên nó, đừng xoá. Bàn Việc '
-                    'tạm gỡ lối tắt Thư mục của tôi trên Desktop và tạo lại khi xong; trong lúc chờ vẫn làm việc được trong thư mục bàn '
+    'loi-tat-lap': ('Trong thư mục bàn có một lối tắt trùng tên với chính thư mục bàn, nên mở thư mục ra thì bị lặp vòng. Đừng xoá nó trên máy, '
+                    'vì Google Drive sẽ trả lại. Hãy báo người điều hành gỡ. Nếu đó là tệp hay thư mục chính bạn chép vào thì đổi tên nó, đừng xoá. '
+                    'Bàn Việc tạm gỡ lối tắt Thư mục của tôi trên Desktop, xong thì tạo lại. Trong lúc chờ, bạn vẫn làm việc được trong thư mục bàn '
                     'trên ổ Google Drive. Gỡ xong mà Drive của tôi chưa có thư mục bàn thì thêm lối tắt ở đó: '
                     'Thêm lối tắt (Add shortcut) → Tất cả vị trí (All locations) → Drive của tôi (My Drive) → Thêm (Add).'),
-    'ngoai-goc': 'Chưa thấy lối tắt thư mục bàn ở ngay Drive của tôi (có thể đang nằm trong thư mục khác, hay đã bị đổi tên). ',
+    'ngoai-goc': 'Chưa thấy lối tắt thư mục bàn nằm ngay trong Drive của tôi. Có thể nó đang nằm trong thư mục khác, hay đã bị đổi tên. ',
 }
 
 

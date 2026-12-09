@@ -71,7 +71,7 @@ def chang(ds, drive, now, con=None):
         elif now - x['luc'] < TRE_PHUT * 60:
             c, cau = 'drive', 'Bỏ lúc %s, đang chờ công ty nhận (thường dưới %d phút).' % (_gio(x['luc']), CHO_PHUT)
         else:
-            c, cau = 'drive', ('Bỏ lúc %s mà công ty chưa nhận. Bấm "Mở Drive của tôi" xem file đã lên Drive chưa: Google Drive trên máy phải đang chạy, '
-                               'không tạm dừng, đúng tài khoản công ty và còn dung lượng. Xem Hướng dẫn, mục Bỏ file vào Drive.') % _gio(x['luc'])
+            c, cau = 'drive', ('Bỏ lúc %s mà công ty chưa nhận. Bấm "Mở Drive của tôi" xem file đã lên Drive chưa. Google Drive trên máy phải đang chạy, '
+                               'không tạm dừng, đúng tài khoản công ty và còn dung lượng. Cách xử lý: xem Hướng dẫn, mục Máy báo lỗi.') % _gio(x['luc'])
         ra.append(dict(x, chang=c, cau=cau, **({'tep': t['ma']} if t and t.get('ma') else {})))     # B59: mã Drive để trang có nút Gửi sếp duyệt
     return ra

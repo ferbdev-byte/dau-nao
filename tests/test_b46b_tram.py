@@ -206,7 +206,7 @@ class DriveSaiTaiKhoan(tld._NenLoDrive):
         self.ld.co_the_bat_dau(tld.TK)
         t = self.tt()
         self.assertEqual((t['tt'], t['thu_lai']), ('sai-tai-khoan', True))
-        self.assertTrue(t['dong'][0]['cau'].startswith('Không đọc được tên tài khoản Drive. Bấm ảnh đại diện trong Google Drive xem có phải bls.'))
+        self.assertTrue(t['dong'][0]['cau'].startswith('Bàn Việc chưa xem được máy đang dùng tài khoản Drive nào. Bấm ảnh đại diện trong Google Drive, xem có phải bls.'))
         self.assertNotIn('chưa đăng nhập', t['dong'][0]['cau'])                              # Drive có tài khoản: không nói chưa đăng nhập
         cd = self.chan_doan()
         self.assertEqual((cd['thay_ban'], cd['tai_khoan'][0]['co_email'], cd['drive_chay']), (True, False, True))

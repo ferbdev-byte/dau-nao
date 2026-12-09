@@ -1,15 +1,17 @@
-/* ================= man/huong-dan.css: màn Hướng dẫn (B56) =================
-   Hai cột: mục lục và ô tìm đứng yên bên trái, các mục xếp dọc bên phải; màn hẹp thì một cột. Mỗi bước là một câu có số trong vòng tròn,
-   ảnh chụp chỗ bấm nằm ngay dưới câu đó. Chữ từ 16 px, chỗ bấm từ 44 px như mọi màn. */
-.m-hd{display:grid;grid-template-columns:280px minmax(0,1fr);gap:20px;align-items:start}
-/* hướng dẫn dài, lại hay mở thẳng tới một mục ở giữa: nút quay lại đứng yên ở đầu màn */
+/* ================= man/huong-dan.css: màn Hướng dẫn (B56; B66 sắp lại theo việc) =================
+   Một cột: ô tìm ở trên, rồi danh sách việc theo nhóm (mỗi việc một nút lớn, hai cột khi màn đủ rộng) hay đúng một mục đang mở. Mỗi bước là
+   một câu có số trong vòng tròn, ảnh chụp chỗ bấm nằm ngay dưới câu đó. Lớp Kỹ thuật là một dòng thu gọn, bấm mới mở. Chữ từ 16 px, chỗ bấm
+   từ 44 px như mọi màn. */
+.m-hd{max-width:880px;margin:0 auto}
+/* hướng dẫn dài: nút quay lại đứng yên ở đầu màn */
 .bv .hm-man:has(.m-hd) .hm-man-dau{position:sticky;top:0;z-index:2;padding:8px 0;margin-bottom:12px;background:var(--dna-nen);box-shadow:0 -20px 0 var(--dna-nen)}      /* bóng che khe đệm phía trên: chữ cuộn qua không lộ ra */
-.m-hd-ml{position:sticky;top:68px;display:grid;gap:14px;max-height:calc(var(--bv-vh) - 172px);overflow:auto;padding:2px}
-.m-hd-ml ul{display:grid;gap:6px}
-.m-hd-ml .dna-nut{width:100%;justify-content:flex-start;white-space:normal;text-align:left;padding:8px 14px;line-height:1.35}
-.m-hd-muc{display:grid;gap:12px;scroll-margin-top:68px}
+.m-hd-nhom{display:grid;gap:10px}
+.m-hd-nhom .dna-nhan{font-size:13px;color:var(--mau)}
+.m-hd-nhom ul{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.m-hd-nhom .dna-nut{box-sizing:border-box;width:100%;height:100%;min-height:56px;justify-content:flex-start;white-space:normal;text-align:left;padding:10px 16px;line-height:1.35;border-left:3px solid var(--mau)}
+.m-hd-muc{display:grid;gap:12px}
 .m-hd-muc .bv-t{font-size:22px}
-.m-hd-doan{display:grid;gap:10px;padding-top:14px;border-top:1px solid var(--dna-vien);scroll-margin-top:68px}
+.m-hd-doan{display:grid;gap:10px;padding-top:14px;border-top:1px solid var(--dna-vien)}
 .m-hd-muc h3{font-size:18px;font-weight:650}
 .m-hd-buoc{display:grid;gap:16px;counter-reset:b}
 .m-hd-buoc>li{counter-increment:b;position:relative;padding-left:46px;min-height:32px}
@@ -21,4 +23,12 @@
 .m-hd-bang{width:100%;border-collapse:collapse}
 .m-hd-bang th{text-align:left;font-weight:600;color:var(--dna-chu2);padding:6px 12px 6px 0}
 .m-hd-bang td{padding:10px 12px 10px 0;border-top:1px solid var(--dna-vien);vertical-align:top}
-@media (max-width:900px){.m-hd{grid-template-columns:minmax(0,1fr)}.m-hd-ml{position:static;max-height:none}}
+/* lớp Kỹ thuật: thu gọn sẵn, người cần mới bấm mở */
+.m-hd-kt{color:var(--dna-chu2)}
+.m-hd-kt summary{display:inline-flex;align-items:center;gap:8px;min-height:44px;cursor:pointer;border-radius:6px;list-style:none}
+.m-hd-kt summary::-webkit-details-marker{display:none}
+.m-hd-kt summary::before{content:"+";display:grid;place-items:center;width:22px;height:22px;border:1px solid var(--dna-vien2);border-radius:50%;line-height:1}
+.m-hd-kt[open] summary::before{content:"−"}
+.m-hd-kt summary:hover{color:var(--dna-chu)}
+.m-hd-kt p{padding:10px 14px;border-left:2px solid var(--dna-vien2);overflow-wrap:anywhere}
+@media (max-width:700px){.m-hd-nhom ul{grid-template-columns:minmax(0,1fr)}}
