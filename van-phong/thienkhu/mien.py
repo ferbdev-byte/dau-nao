@@ -1457,3 +1457,9 @@ def cung_nguoi(gt):
             continue
         ra[p] = c
     return {p: c for p, c in ra.items() if c not in ra}
+
+
+def nhom_nguoi(ban, cn):
+    """Các bàn của cùng một người với `ban` (gồm chính nó) theo bảng {phụ: chính} của cung_nguoi."""
+    chinh = cn.get(ban, ban)
+    return {chinh, ban} | {p for p, c in cn.items() if c == chinh}
