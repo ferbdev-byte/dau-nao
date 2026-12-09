@@ -281,6 +281,7 @@ def snapshot(since):
         s['watch'] += mc.dang_nhap.can_de_y()
         s['watch'] += mc.ban.tdk_can_de_y()
         s['watch'] += mc.ban.gdk_can_de_y()
+        s['watch'] += mc.ban.cg_can_de_y(s['now'])
         s['watch'] += mc.quan_ly.ql_can_de_y()
         s['watch'] += mc.quan_ly.bt_can_de_y()
         if mc.tro_ly.AI_TRAN and s['goi_ai']['so'] >= mc.tro_ly.AI_TRAN:

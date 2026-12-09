@@ -645,7 +645,7 @@ class LoDriveLuong(_NenLoDrive):
         self.ld.co_the_bat_dau(TK)
         with open(os.path.join(self.banviec, 'lo-drive.json'), encoding='utf-8') as f:
             j = json.load(f)
-        self.assertEqual(set(j), {'v', 'ma', 'buoc', 'loi', 'luc_cai', 'luc_san_sang', 'luc_co_o', 'loi_tat', 'luc', 'tk_ok'})   # B46 phần B: tk_ok chỉ số tài khoản
+        self.assertEqual(set(j), {'v', 'ma', 'buoc', 'loi', 'luc_cai', 'luc_san_sang', 'luc_co_o', 'loi_tat', 'luc', 'tk_ok', 'thu_bo'})   # B46 phần B: tk_ok chỉ số tài khoản; B63: thu_bo là mã thư mục
         self.assertEqual(j['tk_ok'], [])
         self.assertEqual((j['v'], j['ma'], j['buoc']), (1, MA, 'san-sang'))
         self.assertNotIn('Gmail', json.dumps(j))
@@ -781,10 +781,10 @@ class LoDriveTrang(_NenLoDrive):
         t0 = self.dong.t
         ld._kiem_toi = t0 + D.DINH_KY
         self.goi('/api/state')
-        self.assertEqual(ld._kiem_toi, t0 + D.NHIP)
-        self.dong.t += 4
+        self.assertEqual(ld._kiem_toi, t0 + D.NHIP_TRANG)                       # B63: 3 giây một lần
+        self.dong.t += 2
         self.goi('/api/state')
-        self.assertEqual(ld._kiem_toi, t0 + D.NHIP)                             # hỏi dày không đẩy lùi
+        self.assertEqual(ld._kiem_toi, t0 + D.NHIP_TRANG)                       # hỏi dày không đẩy lùi
         so = []
         cu = ld.kiem
         ld.kiem = lambda *a, **k: (so.append(self.dong.t), cu(*a, **k))[1]
@@ -801,7 +801,7 @@ class LoDriveTrang(_NenLoDrive):
         self.dong.t += 3 * D.CHO_TRANG_THUA                                     # trang đóng một lúc rồi mở lại: đợt chờ mới, lại nhanh
         ld._kiem_toi = self.dong.t + D.DINH_KY
         self.goi('/api/state')
-        self.assertEqual(ld._kiem_toi, self.dong.t + D.NHIP)
+        self.assertEqual(ld._kiem_toi, self.dong.t + D.NHIP_TRANG)
         ld.xong = lambda tk: True                                               # bước Drive đã xong: thôi kéo gần
         ld._kiem_toi = self.dong.t + D.DINH_KY
         self.goi('/api/state')
@@ -827,7 +827,7 @@ class LoDriveTrang(_NenLoDrive):
         self.assertEqual(len(self.so), 1)
         lo = self.goi('/api/state')[1]['tram']['lo_drive']
         self.assertEqual(set(lo), {'tt', 'buoc', 'dang_chay', 'dong', 'nut', 'nut_phu', 'thu_lai', 'ten_ban', 'noi_lam', 'theo',
-                                   'ho_ten', 'gmail', 'gmail_loi', 'thieu_ho_ten'})
+                                   'ho_ten', 'gmail', 'gmail_loi', 'thieu_ho_ten', 'thay'})
         self.assertEqual((lo['buoc'], lo['ten_ban']), ('cho-dang-nhap', 'Cuong'))
         self.ban_nay({'ma': MA2, 'ten': 'Cuong'})
         self.goi('/api/state')
