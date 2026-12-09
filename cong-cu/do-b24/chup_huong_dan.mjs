@@ -27,6 +27,12 @@ const DRIVE_CHUA = { tt: 'chua', buoc: 2, dang_chay: false, thu_lai: true, nut: 
   dong: [{ ten: 'Cài Google Drive', tt: 'xong', cau: 'Google Drive đã cài.' },
     { ten: 'Đăng nhập', tt: 'cho', cau: 'Google Drive trên máy chưa đăng nhập. Hãy đăng nhập bằng tài khoản bls.… công ty đã cấp cho bạn.' }] };
 const TL_CHUA = { buoc: 'chua-dang-nhap', cau: 'Trợ lý đã cài nhưng chưa đăng nhập.', nhac: '', loi: '', nut: ['dang-nhap'] };
+// B66: bàn thường (không duyệt) và bàn người duyệt có file chờ duyệt, có file đã gửi cho nhân viên
+const NV = { duyet: null, sep_day: null };
+const SEP = { duyet: { ds: [{ tep: 'd1', sha: 's1', ten: 'HD_ThepTuanPhat_2026-12-01.docx', ban: 'Binh', n: 1, tu: 1796000000, xem: ['Hợp đồng mua bán phế liệu số 12'] },
+  { tep: 'd2', sha: 's2', ten: 'BG_KhachB_2026-12-01.xlsx', ban: 'Chi', n: 1, tu: 1796000000, xem: ['Báo giá tháng 12'] }], so_lay: [] },
+sep_day: { sep: true, ban: ['Binh', 'Chi', 'Dung'], nhan: [], kho: [], tra: {}, gui: [{ ma: 'sd-1', ten: 'HD_ThepTuanPhat_2026-12-01.docx', den: ['Binh', 'Chi'], luc: 1796000000,
+  han: '2026-12-10', viec: 'Xem và ký nháy', tt: [{ ban: 'Binh', xem: true, lam: true }, { ban: 'Chi' }] }] } };
 const q = (s) => `document.querySelector(${JSON.stringify(s)})`;
 const tha = (ten) => `var d=new DataTransfer();d.items.add(new File(['x'],${JSON.stringify(ten)}));document.getElementById('bd').dispatchEvent(new DragEvent('drop',{bubbles:true,cancelable:true,dataTransfer:d}))`;
 const keo = (kieu) => `var d=new DataTransfer();d.items.add(new File(['x'],'a.pdf'));document.dispatchEvent(new DragEvent('${kieu}',{bubbles:true,cancelable:true,dataTransfer:d}))`;
@@ -59,6 +65,13 @@ const CANH = [
   { ten: 'chuan-bi', them: CB, cho: q('#cd-the1 .hm-nut-chinh'), khung: ['#hm-chinh .m-cai'], ty: 0.5 },
   { ten: 'chuan-bi-drive', them: CB, cho: q('#cd-the0 .hm-nut-chinh'), khung: ['#cd-the0 .bd-pb'], dich: q('#cd-the0 .hm-nut-chinh') },
   { ten: 'chuan-bi-tro-ly', them: CB, cho: q('#cd-the1 .hm-nut-chinh'), khung: ['#cd-the1 .bd-pb'], dich: q('#cd-the1 .hm-nut-chinh') },
+  // B66: gửi duyệt (bàn thường) và các mục chỉ bàn người duyệt thấy
+  { ten: 'gui-duyet-nut', them: NV, lam: "var o=document.getElementById('c-tim-o');o.value='phieu can';o.form.requestSubmit()", cho: q('#c-tra [data-lam=dv-gui]'), khung: ['#c-tra'], dich: q('#c-tra [data-lam=dv-gui]') },
+  { ten: 'gui-duyet-luon', them: NV, cho: '!' + q('#c-luon-o') + '.hidden', khung: ['.bd-cot.trai li[data-i="0"] .bd-pb'], dich: q('#c-luon-o') },
+  { ten: 'duyet-the', them: SEP, cho: '!' + q('#c-dv') + '.hidden', khung: ['#c-dv .bd-pb'], dich: q('#c-dv a.hm-nut-chinh') },
+  { ten: 'duyet-man', rong: 820, them: SEP, den: 'duyet', cho: q('#d-ds [data-lam=duyet]'), khung: ['#d-ds li'], dich: q('#d-ds [data-lam=duyet]') },
+  { ten: 'sep-sau-khi-bo', them: SEP, cho: '!' + q('#c-sd-o') + '.hidden', lam: q('input[name=c-sd][value=gui]') + '.click()', khung: ['.bd-cot.trai li[data-i="0"] .bd-pb'], dich: q('#c-sd-o') },
+  { ten: 'sep-da-gui', rong: 820, them: SEP, den: 'duyet', cho: '!' + q('#d-sd-o') + '.hidden', khung: ['#d-sd-o'], dich: q('#d-sd [data-lam=sd-thu]') },
 ];
 
 // trước khi trang chạy: đã xem ba bước lần đầu; mọi /api/state được chèn thêm window.__them
@@ -66,13 +79,13 @@ const BOC = "try{localStorage.setItem('bv-hd','1')}catch(e){}window.__them={};(f
   + "if(String(u).indexOf('/api/state')<0||!r.ok)return r;return r.json().then(function(j){Object.assign(j.tram,window.__them);"
   + "return new Response(JSON.stringify(j),{status:200,headers:{'Content-Type':'application/json'}})})})}})()";
 // khung cần chụp (gộp các khối) và vòng vàng quanh chỗ bấm
-const DO = (khung, dich) => `(function(){var d=${dich || 'null'};document.querySelector(${JSON.stringify(khung[0])}).scrollIntoView({block:'center'});if(d)d.scrollIntoView({block:'nearest'});
+const DO = (khung, dich) => `(function(){var d=${dich || 'null'};document.querySelector(${JSON.stringify(khung[0])}).scrollIntoView({block:'center',behavior:'instant'});if(d)d.scrollIntoView({block:'nearest',behavior:'instant'});
   var r=${JSON.stringify(khung)}.map(function(s){return document.querySelector(s).getBoundingClientRect()}),x=Math.min.apply(0,r.map(function(a){return a.left})),
   y=Math.min.apply(0,r.map(function(a){return a.top})),X=Math.max.apply(0,r.map(function(a){return a.right})),Y=Math.max.apply(0,r.map(function(a){return a.bottom}));
   if(d){var c=d.getBoundingClientRect(),v=document.createElement('div');
     v.style.cssText='position:fixed;z-index:99999;pointer-events:none;box-sizing:border-box;border:3px solid #ffb020;border-radius:14px;box-shadow:0 0 0 4px rgba(255,176,32,.28),0 0 22px 2px rgba(255,176,32,.55);left:'+(c.left-7)+'px;top:'+(c.top-7)+'px;width:'+(c.width+14)+'px;height:'+(c.height+14)+'px';
     document.body.appendChild(v)}
-  return JSON.stringify([x,y,X,Y,innerWidth,innerHeight])})()`;
+  var sx=scrollX,sy=scrollY;return JSON.stringify([x+sx,y+sy,X+sx,Y+sy,innerWidth+sx,innerHeight+sy])})()`;      // khung cắt của ảnh tính theo trang, không theo cửa sổ: trang đã cuộn thì cộng phần cuộn
 
 const tam = path.resolve(A.tam || 'C:\\Orca\\_tam\\b24-do', `chup-hd-${Date.now()}`);
 const ban = await dungBan(tam, false, false);
@@ -88,7 +101,7 @@ try {
     await b.coManHinh({ rong: c.rong || 1366, cao: 768 });
     await b.den(ban.url);                                     // mỗi cảnh một lần tải: cảnh trước không để lại gì
     await cho("window.HM&&HM.api&&HM.api.trang()&&document.querySelector('#bd-sao .bd-nut')");
-    await b.tinh(`document.getElementById('bv').classList.add('tinh');window.__them=${JSON.stringify(Object.assign({ ho_so: TEP }, c.them || {}))};HM.api.hoiNgay().then(function(){return 1})`);
+    await b.tinh(`document.getElementById('bv').classList.add('tinh');window.__them=${JSON.stringify(Object.assign({ ho_so: TEP, bo_file: { san: true } }, c.them || {}))};HM.api.hoiNgay().then(function(){return 1})`);
     if (c.den) await b.tinh(`location.hash='#/man/${c.den}'`, false);
     await ngu(300);
     if (c.lam) await b.tinh(c.lam + ';1', false);

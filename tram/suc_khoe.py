@@ -23,10 +23,10 @@ LOI = {   # mã -> (lời cho người dùng, việc cần làm)
     'bo-thang': ('Có file mới xuất hiện thẳng trong thư mục làm việc (bạn bỏ vào, hay trợ lý tạo ra): những file này lên máy chủ ngay, không kịp rút lại.',
                  'Lần sau bỏ vào Gửi lên máy chủ (lối tắt trên Desktop) để còn xem lại trước khi gửi. Gửi nhầm thì báo người điều hành.'),
     # bản 63: Bàn Việc tự lo Google Drive (lo_drive.py); về máy chủ chỉ đi mã và số đếm
-    'drive-can-quan-tri': ('Chưa cài được Google Drive: máy cần người có quyền quản trị bấm Có.',
-                           'Nhờ người quản trị máy ngồi cạnh, bấm Thử lại ở thẻ Chuẩn bị máy làm việc.'),
+    'drive-can-quan-tri': ('Chưa cài được Google Drive: Windows cần người giữ mật khẩu quản lý máy bấm Có.',
+                           'Nhờ người đó ngồi cạnh, rồi bấm Thử lại ở màn Chuẩn bị máy.'),
     'drive-tai-hong': ('Chưa tải được bộ cài Google Drive.', 'Kiểm mạng của máy rồi bấm Thử lại.'),
-    'drive-bo-cai-hong': ('Bộ cài Google Drive tải về không đúng của Google hay cài bị lỗi.', 'Bấm Thử lại. Vẫn vậy thì báo người điều hành.'),
+    'drive-bo-cai-hong': ('Tệp cài Google Drive vừa tải không phải của Google, hoặc cài bị lỗi.', 'Bấm Thử lại. Vẫn vậy thì báo người điều hành.'),
     'drive-chua-thay-ban': ('Google Drive trên máy chưa có thư mục bàn của bạn.',
                             'Bấm Mở trang thư mục bàn và thêm lối tắt; kiểm Google Drive trên máy đang dùng Gmail công ty cấp.'),
     'drive-loi-tat-lap': ('Thư mục bàn có một lối tắt đặt nhầm bên trong, làm thư mục lặp vòng.',

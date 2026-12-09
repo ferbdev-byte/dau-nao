@@ -88,10 +88,15 @@ def _md_chu(s):
     return re.sub(r"\[([^\]]+)\]\((#/man/[a-z0-9/-]+)\)", r'<a class="bv-lien" href="\2">\1</a>', s)
 
 
+TT_MD = re.compile(r"^(nhom|vai): (.+)$", re.M)      # B66: dòng phụ của một mục: nhóm trên trang đầu của màn Hướng dẫn, và mục chỉ dành cho một vai
+KT_MD = "Kỹ thuật: "
+
+
 def md_html(md):
     """Markdown gọn của hướng dẫn -> (tiêu đề, HTML). Chỉ nhận: dòng # (tên mục), dòng ## (mục con, bọc trong m-hd-doan để ô tìm lọc tới
     từng câu hỏi), đoạn văn, danh sách số (các bước), gạch đầu dòng, bảng, ảnh riêng một dòng (ảnh ngay sau một bước thì nằm trong bước đó;
-    ảnh thiếu thì dừng dựng). Dòng trống đóng danh sách và bảng."""
+    ảnh thiếu thì dừng dựng). Dòng trống đóng danh sách và bảng. B66: dòng "Kỹ thuật: ..." thành khối thu gọn (bấm mới mở), ngay sau một
+    bước hay một gạch đầu dòng thì nằm trong dòng đó; dòng "nhom: ..." và "vai: ..." là của huong_dan(), ở đây bỏ qua."""
     ten, ra, mo, doan = "", [], "", False
     MO = {"ol": '<ol class="m-hd-buoc">', "ul": '<ul class="m-tg-ds">', "table": '<table class="m-hd-bang">'}
     DONG = {"ol": "</ol>", "ul": "</ul>", "table": "</tbody></table>"}
@@ -105,15 +110,21 @@ def md_html(md):
 
     for d in (x.strip() for x in md.splitlines()):
         a = ANH_MD.match(d)
-        if a:
-            p = HD / a.group(2)
-            h = '<figure class="m-hd-anh"><img alt="%s" src="data:%s;base64,%s"></figure>' % (
-                html.escape(a.group(1)), KIEU_ANH[p.suffix], base64.b64encode(p.read_bytes()).decode())
-            if mo == "ol":
+        kt = d.startswith(KT_MD)
+        if a or kt:
+            if kt:
+                h = '<details class="m-hd-kt"><summary>Kỹ thuật</summary><p>%s</p></details>' % _md_chu(d[len(KT_MD):])
+            else:
+                p = HD / a.group(2)
+                h = '<figure class="m-hd-anh"><img alt="%s" src="data:%s;base64,%s"></figure>' % (
+                    html.escape(a.group(1)), KIEU_ANH[p.suffix], base64.b64encode(p.read_bytes()).decode())
+            if mo == "ol" or kt and mo == "ul":
                 ra[-1] = ra[-1][:-5] + h + "</li>"
             else:
                 sang("")
                 ra.append(h)
+        elif TT_MD.match(d):
+            pass
         elif d.startswith("# "):
             ten = d[2:]
         elif d.startswith("## "):
@@ -143,11 +154,15 @@ def md_html(md):
 
 def huong_dan():
     """B56: các mục của màn Hướng dẫn (ban-viec/man/huong-dan.js) dựng từ docs/huong-dan-ban-viec/NN-<mã>.md, xếp theo số đầu tên tệp;
-    ảnh nhúng thẳng vào trang. Sửa hướng dẫn là sửa tệp .md rồi dựng lại, không viết chữ hướng dẫn trong mã trang."""
+    ảnh nhúng thẳng vào trang. Sửa hướng dẫn là sửa tệp .md rồi dựng lại, không viết chữ hướng dẫn trong mã trang.
+    B66: mỗi mục là một việc người dùng muốn làm; dòng "nhom: <tên nhóm>" xếp mục vào một nhóm trên trang đầu (bắt buộc), dòng
+    "vai: sep" hay "vai: nhan-vien" là mục chỉ bàn người duyệt hay chỉ bàn thường mới thấy."""
     ds = []
     for p in sorted(HD.glob("[0-9]*.md")):
-        ten, h = md_html(p.read_text(encoding="utf-8"))
-        ds.append({"ma": p.stem.split("-", 1)[1], "ten": ten, "html": h})
+        md = p.read_text(encoding="utf-8")
+        tt = dict(TT_MD.findall(md))
+        ten, h = md_html(md)
+        ds.append({"ma": p.stem.split("-", 1)[1], "ten": ten, "nhom": tt["nhom"], "vai": tt.get("vai", ""), "html": h})
     return "HM.hdMuc=" + json.dumps(ds, ensure_ascii=False).replace("</", "<\\/") + ";\n"
 
 

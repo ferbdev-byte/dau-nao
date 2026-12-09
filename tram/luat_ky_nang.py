@@ -88,7 +88,7 @@ def quet(tep):
 
 _DOAN = re.compile(r': (.+?) \((.*)\)$')
 _O = re.compile(r'^([A-Za-z]):[\\/]')
-_Y = (('đường dẫn ngoài', 'đọc/ghi chỗ ngoài thư mục làm việc', 'bỏ đường dẫn tới ổ khác hay thư mục hệ thống, chỉ dùng thư mục làm việc'),
+_Y = (('đường dẫn ngoài', 'đọc hay ghi vào chỗ ngoài thư mục làm việc', 'bỏ đường dẫn tới ổ khác hay thư mục hệ thống, chỉ dùng thư mục làm việc'),
       ('xoá file', 'xoá file', 'bỏ lệnh xoá file, để người dùng tự xoá'),
       ('mạng ra ngoài', 'gửi hay lấy dữ liệu qua mạng', 'bỏ phần gửi, lấy dữ liệu qua mạng'),
       ('lệnh shell', 'chạy lệnh hệ thống', 'bỏ lệnh hệ thống'))
@@ -110,17 +110,17 @@ def giai_thich(q):
         o = sorted({m.group(1).upper() + ':' for m in map(_O.match, ds) if m})
         khac = sorted({d for d in ds if not _O.match(d)})[:3]
         if khoa == 'đường dẫn ngoài' and o:
-            cau = 'đọc/ghi ổ %s (ngoài Drive)' % ', '.join(o) + (' và chỗ khác ngoài thư mục làm việc (%s)' % ', '.join(khac) if khac else '')
+            cau = 'đọc hay ghi vào ổ %s (ngoài Drive)' % ', '.join(o) + (' và chỗ khác ngoài thư mục làm việc (%s)' % ', '.join(khac) if khac else '')
         else:
             cau += ' (%s)' % ', '.join(sorted(set(ds))[:3])
         muon.append(cau)
         sua.append(cach)
     if not muon:
         return {'vi_sao': 'Kỹ năng này có chỗ cần người điều hành xem trước.' if q else '',
-                'sua': 'Mở SKILL.md, bỏ những dòng được nêu ở trên, rồi thêm lại kỹ năng.' if q else ''}
+                'sua': 'Mở tệp SKILL.md bằng Notepad, bỏ những dòng được nêu ở trên. Lưu lại, rồi thêm lại kỹ năng.' if q else ''}
     noi = lambda ds: ds[0] if len(ds) == 1 else ', '.join(ds[:-1]) + ' và ' + ds[-1]
     return {'vi_sao': 'Kỹ năng này muốn %s.' % noi(muon),
-            'sua': 'Mở SKILL.md, %s, rồi thêm lại kỹ năng (bấm Thêm bản đã sửa). Cần đúng những việc đó thì sang bước 3.' % noi(sua)}
+            'sua': 'Mở tệp SKILL.md bằng Notepad, %s. Lưu lại, rồi bấm Thêm bản đã sửa. Kỹ năng vẫn cần đúng những việc đó thì sang bước 3.' % noi(sua)}
 
 
 def bam(tep):
