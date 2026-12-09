@@ -1,0 +1,231 @@
+{
+ "v": 1,
+ "hoc_tu_nhan": 0,
+ "loai_viec": [
+  {
+   "ma": "hop-dong",
+   "ten": "Hợp đồng",
+   "tu": [
+    "hợp đồng",
+    "phụ lục hợp đồng",
+    "thanh lý hợp đồng"
+   ],
+   "nguoi": [
+    "Nhân viên B",
+    "NhanvienD"
+   ],
+   "buoc": [
+    {
+     "ma": "soan",
+     "ten": "Soạn",
+     "tu": [
+      "soạn hợp đồng",
+      "làm hợp đồng",
+      "lên hợp đồng",
+      "viết hợp đồng",
+      "thảo hợp đồng"
+     ]
+    },
+    {
+     "ma": "ky",
+     "ten": "Ký",
+     "tu": [
+      "ok ký",
+      "chốt hợp đồng",
+      "chốt",
+      "ký hợp đồng",
+      "ký kết"
+     ]
+    }
+   ]
+  },
+  {
+   "ma": "giay-to",
+   "ten": "Giấy tờ",
+   "tu": [
+    "giấy tờ",
+    "hồ sơ",
+    "công văn",
+    "chứng từ",
+    "biên bản",
+    "giấy phép"
+   ],
+   "nguoi": [
+    "NhanvienD",
+    "Nhân viên B"
+   ],
+   "buoc": []
+  },
+  {
+   "ma": "cong-no",
+   "ten": "Công nợ",
+   "tu": [
+    "công nợ",
+    "thu tiền",
+    "đòi nợ",
+    "đối chiếu công nợ"
+   ],
+   "nguoi": [
+    "NhanvienD",
+    "Nhân viên E"
+   ],
+   "buoc": []
+  },
+  {
+   "ma": "hoa-don",
+   "ten": "Hoá đơn",
+   "tu": [
+    "hoá đơn",
+    "hóa đơn",
+    "xuất hoá đơn",
+    "xuất hóa đơn",
+    "vat"
+   ],
+   "nguoi": [
+    "NhanvienD",
+    "Nhân viên E"
+   ],
+   "buoc": []
+  },
+  {
+   "ma": "bao-cao",
+   "ten": "Báo cáo",
+   "tu": [
+    "báo cáo",
+    "tổng hợp số liệu"
+   ],
+   "nguoi": [
+    "NhanvienD",
+    "Nhân viên E"
+   ],
+   "buoc": []
+  },
+  {
+   "ma": "ke-toan",
+   "ten": "Kế toán",
+   "tu": [
+    "kế toán",
+    "thuế",
+    "lương"
+   ],
+   "nguoi": [
+    "Nhân viên E"
+   ],
+   "buoc": []
+  },
+  {
+   "ma": "so-sach",
+   "ten": "Sổ sách",
+   "tu": [
+    "sổ sách",
+    "sổ quỹ",
+    "thu chi"
+   ],
+   "nguoi": [
+    "Nhân viên E"
+   ],
+   "buoc": []
+  },
+  {
+   "ma": "he-thong",
+   "ten": "Hệ thống, máy móc",
+   "tu": [
+    "hệ thống",
+    "máy móc",
+    "phần mềm",
+    "máy tính",
+    "máy in",
+    "bàn việc"
+   ],
+   "nguoi": [
+    "Cường"
+   ],
+   "buoc": []
+  }
+ ],
+ "nguoi": [
+  {
+   "ten": "Nhân viên A",
+   "ban": [
+    "NhanvienA",
+    "Admin"
+   ],
+   "vai_tro": "Sếp",
+   "cap_tren": [],
+   "quyen": "cao-nhat",
+   "phu_trach": {
+    "khach": [],
+    "giay_to": [],
+    "khu_vuc": []
+   }
+  },
+  {
+   "ten": "Nhân viên B",
+   "ban": [],
+   "vai_tro": "Quản lý, xử lý giấy tờ",
+   "cap_tren": [],
+   "quyen": "cao-nhat",
+   "phu_trach": {
+    "khach": [],
+    "giay_to": [],
+    "khu_vuc": []
+   }
+  },
+  {
+   "ten": "Nhân viên C",
+   "ban": [],
+   "vai_tro": "Quản lý",
+   "cap_tren": [],
+   "quyen": "cao-nhat",
+   "phu_trach": {
+    "khach": [],
+    "giay_to": [],
+    "khu_vuc": []
+   }
+  },
+  {
+   "ten": "NhanvienD",
+   "ban": [],
+   "vai_tro": "Văn phòng, xử lý giấy tờ",
+   "cap_tren": [
+    "Nhân viên A",
+    "Nhân viên B",
+    "Nhân viên C"
+   ],
+   "quyen": "thuong",
+   "phu_trach": {
+    "khach": [],
+    "giay_to": [],
+    "khu_vuc": []
+   }
+  },
+  {
+   "ten": "Nhân viên E",
+   "ban": [],
+   "vai_tro": "Kế toán",
+   "cap_tren": [
+    "Nhân viên A",
+    "Nhân viên B",
+    "Nhân viên C"
+   ],
+   "quyen": "thuong",
+   "phu_trach": {
+    "khach": [],
+    "giay_to": [],
+    "khu_vuc": []
+   }
+  },
+  {
+   "ten": "Cường",
+   "ban": [],
+   "vai_tro": "Phát triển hệ thống, điều hành",
+   "cap_tren": [],
+   "quyen": "thuong",
+   "phu_trach": {
+    "khach": [],
+    "giay_to": [],
+    "khu_vuc": []
+   }
+  }
+ ]
+}
