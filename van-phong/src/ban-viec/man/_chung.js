@@ -16,6 +16,8 @@ HM.bv={
   canLam(t,n){const ra=[],B=HM.bv,tep=B.tep(t),v=B.viec(t);
     (t.van_de||[]).forEach(x=>{if(x&&x.text)ra.push({cau:String(x.text),nut:'Xem cách làm',den:'may-nay'})});
     (((t.ho_so||{}).nhac)||[]).forEach(x=>{const f=tep.find(y=>y.ma===x.ma);if(B.NHAC[x.loai])ra.push({cau:(f&&f.ten?f.ten:'Một file trên Drive')+': '+B.NHAC[x.loai],nut:'Mở file',tep:x.ma})});
+    (((t.giao||{}).ds||{}).cua_toi||[]).filter(v=>v.tt==='cho'&&!(v.kieu==='ai_truoc'&&v.den)||v.phai_xem).slice(0,2)      /* B65 */
+      .forEach(v=>ra.push({cau:(v.phai_xem?v.tu+' vừa sửa việc: ':v.tu+' giao việc cho bạn: ')+(v.tieu_de||String(v.noi_dung||'').slice(0,80)),nut:'Xem việc',den:'viec'}));
     (((t.sep_day||{}).nhan)||[]).filter(x=>!x.da_xem).slice(0,2).forEach(x=>ra.push({cau:x.tu+' gửi cho bạn: '+x.ten+(x.viec?'. Việc: '+x.viec:''),nut:'Xem file được gửi',den:'viec'}));      /* B59 phần 2 */
     tep.filter(f=>f.kq&&f.kq.q==='tra'&&f.o==='cho').slice(0,2).forEach(f=>ra.push({cau:f.ten+': sếp trả lại. Lý do: '+(f.kq.ly||'không ghi'),nut:'Sửa và gửi lại',dv:f.ma}));      /* B59 */
     const moi=v.dsXong.find(x=>x.ket_qua&&x.luc&&Date.now()/1000-x.luc<86400);

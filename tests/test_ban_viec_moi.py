@@ -22,9 +22,11 @@ CAM = ('Gửi giấy tờ lên', 'Chờ gửi', 'Thả file vào đây', 'Ctrl',
 CAM_HD = tuple(x for x in CAM if x not in KY_THUAT)      # màn Hướng dẫn: mục bảo mật và từ ngữ có tên công cụ; mục khác vẫn xét đủ CAM riêng
 THEM = ['Máy này', 'Kỹ năng của trợ lý', 'Phiên bản', 'Hướng dẫn']       # mục ai cũng thấy trong nút Thêm, đúng thứ tự
 # B66: các mục của màn Hướng dẫn xếp theo việc, đúng thứ tự: việc của người duyệt, việc hằng ngày, khi trục trặc, tìm hiểu thêm (hệ thống và bảo mật ở cuối)
-HD_MUC = ['duyet', 'sep-gui', 'giao-viec', 'bo-file', 'tim', 'gui-duyet', 'viec', 'hoi-tro-ly', 'ky-nang', 'ten-chuan', 'bao-loi', 'mat-mang', 'hoi-dap',
-          'la-gi', 'lan-dau', 'bao-mat', 'tu-ngu']
-HD_SEP = ['duyet', 'sep-gui', 'giao-viec']                    # chỉ bàn người duyệt thấy; 'gui-duyet' thì chỉ bàn nhân viên thấy
+HD_MUC = ['duyet', 'sep-gui', 'giao-viec', 'bo-file', 'tim', 'gui-duyet', 'viec', 'nhan-viec', 'hoi-tro-ly', 'ky-nang', 'ten-chuan', 'bao-loi', 'mat-mang',
+          'hoi-dap', 'la-gi', 'lan-dau', 'bao-mat', 'tu-ngu']
+HD_SEP = ['duyet', 'sep-gui']                                 # chỉ bàn người duyệt thấy; 'gui-duyet' thì chỉ bàn nhân viên thấy
+HD_QL = ['giao-viec']                                         # chỉ bàn có màn Giao việc (B65: giao.ds.cao_nhat) thấy
+QUAN_LY = {'ds': {'bat': True, 'ten': 'An', 'cao_nhat': True}}
 HD_SAU = ('bao-mat', 'tu-ngu')                                # hai mục giải thích hệ thống: được gọi "máy chủ công ty"
 
 
@@ -138,6 +140,8 @@ console.log(JSON.stringify([chay(16,200),chay(70,40),chay(i=>i%10?16:900,200),ch
         self.assertEqual([m['ma'] for m in hd], HD_MUC)
         self.assertEqual([m['ma'] for m in hd if m['vai'] == 'sep'], HD_SEP)        # đứng đầu thư mục nên lên đầu danh sách của người duyệt
         self.assertEqual([m['ma'] for m in hd if m['vai'] == 'nhan-vien'], ['gui-duyet'])
+        self.assertEqual([m['ma'] for m in hd if m['vai'] == 'quan-ly'], HD_QL)
+        self.assertEqual(set(m['vai'] for m in hd), {'', 'sep', 'nhan-vien', 'quan-ly'})      # vai lạ thì màn không biết ẩn hiện theo ai
         nhom = [m['nhom'] for m in hd]
         self.assertEqual(len(set(nhom)), 4, nhom)
         self.assertEqual(nhom, sorted(nhom, key=nhom.index))                        # mục cùng nhóm nằm liền nhau
@@ -185,7 +189,7 @@ console.log(JSON.stringify([chay(16,200),chay(70,40),chay(i=>i%10?16:900,200),ch
             for x in ('![', '](', '**'):                                        # không sót cú pháp nào chưa đổi thành thẻ
                 self.assertNotIn(x, h, t)
         self.assertEqual(anh, set('anh/' + x for x in os.listdir(os.path.join(str(b.HD), 'anh'))))      # không ảnh thừa trong kho
-        with open(os.path.join(str(b.HD), '13-hoi-dap.md'), encoding='utf-8') as f:
+        with open(os.path.join(str(b.HD), '14-hoi-dap.md'), encoding='utf-8') as f:
             self.assertTrue(10 <= len(re.findall(r'^## ', f.read(), re.M)) <= 15)
         # bộ chuyển chữ: bước, chữ đậm, gạch đầu dòng, bảng, nút của màn, liên kết trong trang; chữ lạ là chữ thường, không thành thẻ
         ten, h = b.md_html('# Tên mục\n\nMở đầu <b>.\n\n1. Bấm **A**.\n2. Xong.\n\n## Hỏi?\n\n- một\n\n| a | b |\n|---|---|\n| 1 | 2 |\n\n'
@@ -596,7 +600,7 @@ class BanViecMoiTrinhDuyet(unittest.TestCase):
                 # B66: trang đầu là danh sách các việc xếp theo nhóm, chưa mục nào mở. Bàn nhân viên không thấy phần của người duyệt; mục đặt tên file
                 # ẩn khi chưa có bảng tên chuẩn; mỗi danh sách không quá sáu bước; ảnh nào cũng vẽ được; lớp Kỹ thuật thu gọn sẵn
                 self.dat({'duyet': None})
-                nv = [m for m in HD_MUC if m not in HD_SEP + ['ten-chuan']] + ['gop-y']
+                nv = [m for m in HD_MUC if m not in HD_SEP + HD_QL + ['ten-chuan']] + ['gop-y']
                 self.cho(ML + ".join()===%s" % json.dumps(','.join(nv)))
                 self.cho("[].every.call(document.querySelectorAll('#hm-man img'),function(i){return i.complete})")
                 kq = json.loads(T("JSON.stringify({muc:%s,nhom:[].map.call(document.querySelectorAll('.m-hd-nhom:not([hidden]) h3'),function(h){return h.textContent}),"
@@ -629,9 +633,17 @@ class BanViecMoiTrinhDuyet(unittest.TestCase):
                 self.cho("!document.getElementById('hd-ml').hidden&&document.getElementById('hd-ve').hidden&&%s.length===0" % MUC)
                 # máy người duyệt: phần "Dành cho người duyệt và giao việc" lên đầu, không còn mục gửi sếp duyệt; địa chỉ cũ của mục đó tới mục duyệt
                 self.dat({'duyet': {'ds': [], 'so_lay': []}})
-                self.cho(ML + ".join()===%s" % json.dumps(','.join([m for m in HD_MUC if m not in ('gui-duyet', 'ten-chuan')] + ['gop-y'])))
+                self.cho(ML + ".join()===%s" % json.dumps(','.join([m for m in HD_MUC if m not in ['gui-duyet', 'ten-chuan'] + HD_QL] + ['gop-y'])))
                 self.assertEqual(T("document.querySelector('.m-hd-nhom:not([hidden]) h3').textContent"), 'Dành cho người duyệt và giao việc')
                 self.do('#hm-man', 'Hướng dẫn của người duyệt', CAM_HD)
+                # máy được giao việc (có màn Giao việc) mà không duyệt: thêm đúng mục giao việc, không thấy hai mục của người duyệt
+                self.dat({'duyet': None, 'giao': QUAN_LY})
+                self.cho(ML + ".join()===%s" % json.dumps(','.join([m for m in HD_MUC if m not in HD_SEP + ['ten-chuan']] + ['gop-y'])))
+                T("location.hash='#/man/huong-dan/giao-viec'")
+                self.cho(CHI % 'giao-viec')
+                self.do('#hm-man', 'Hướng dẫn giao việc', CAM_HD)
+                self.dat({'duyet': {'ds': [], 'so_lay': []}})                      # thôi được giao việc: mục đang mở ẩn đi, về danh sách
+                self.cho("!document.getElementById('hd-ml').hidden&&%s.length===0" % MUC)
                 T("location.hash='#/man/huong-dan/gui-duyet'")
                 self.cho(CHI % 'duyet')
                 self.dat({'duyet': None})

@@ -215,6 +215,7 @@ DOC_MO = (
     ('tram/giao_dien.py', 'mo_drive', 'webbrowser.open(URL_DRIVE)', 1, 'đọc: mở trang Drive trong trình duyệt, không mở tệp'),   # B43: nút Mở Drive
     ('tram/giao_dien.py', 'H.do_POST', 'webbrowser.open(URL_THUNG_RAC)', 1, 'đọc: mở trang Thùng rác của Drive trong trình duyệt, không mở tệp'),   # B53: lỡ xoá file
     ('tram/giao_dien.py', 'H.do_POST', "webbrowser.open('https://drive.google.com/file/d/%s/view' % x['tep'])", 1, 'đọc: mở file sếp gửi trên Drive trong trình duyệt bằng quyền Drive của người dùng, không mở tệp'),   # B59 phần 2
+    ('tram/giao_dien.py', 'H.do_POST', "webbrowser.open('https://drive.google.com/file/d/%s/view' % b['tep'])", 1, 'đọc: mở file của việc được giao trên Drive trong trình duyệt bằng quyền Drive của người dùng, không mở tệp'),   # B65
     ('tram/lo_claude.py', 'MayClaudeWindows.tai', "mo.open(urllib.request.Request(url, headers={'User-Agent': 'BanViec'}), timeout=min(60, het_gio))", 1,
      'đọc: urllib OpenerDirector.open, yêu cầu GET, không mở tệp'),
     ('tram/lo_drive.py', 'MayWindows.mo_web', 'webbrowser.open(url)', 1, 'đọc: mở trang trong trình duyệt, không mở tệp'),

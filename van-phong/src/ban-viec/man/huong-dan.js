@@ -5,7 +5,7 @@
    (#/man/huong-dan/<mã>), các mục khác ẩn; nút "Tất cả hướng dẫn" quay về danh sách. Gõ vào ô tìm (bỏ dấu) thì danh sách nhường chỗ cho các
    mục khớp, lọc tới từng mục con (m-hd-doan); lớp Kỹ thuật (details.m-hd-kt, mặc định thu gọn) tự mở khi chữ tìm nằm trong đó.
    Theo vai: mục vai "sep" chỉ bàn người duyệt (tram.duyet) thấy, và vì đứng đầu thư mục nên lên đầu danh sách của họ; mục vai "nhan-vien"
-   thì bàn người duyệt không thấy. Mục ten-chuan (kèm bảng mã loại công ty phát: mã | nghĩa | ví dụ | Chép mẫu, ba ví dụ sai kèm cách viết
+   thì bàn người duyệt không thấy; mục vai "quan-ly" chỉ bàn có màn Giao việc (B65: giao.ds.cao_nhat) thấy. Mục ten-chuan (kèm bảng mã loại công ty phát: mã | nghĩa | ví dụ | Chép mẫu, ba ví dụ sai kèm cách viết
    đúng) chỉ hiện khi có bảng tên chuẩn (HM.bv.tc). Địa chỉ tới một mục đang ẩn thì về mục gần nhất còn hiện, không có thì về danh sách.
    Cuối danh sách là Góp ý (gửi qua /api/gop-y; câu trả lời của người điều hành hiện ngay dưới). luon:true: mở được cả khi một màn chặn đang
    đứng (vo.js). Khung dựng một lần mỗi lần mở: chữ đang gõ không mất khi trạng thái về. */
@@ -48,7 +48,7 @@ HM.dangKy({ten:'huong-dan',nhan:'Hướng dẫn',them:true,thu:45,luon:true,
     $('hd-f').addEventListener('submit',async ev=>{ev.preventDefault();const nd=$('hd-nd'),chu=nd.value.trim();if(chu.length<3)return nd.focus();
       if(await HM.lam($('hd-f').querySelector('[type=submit]'),'gop-y',{loai:$('hd-loai').value,noi_dung:chu},'Đã gửi góp ý. Người điều hành trả lời thì hiện ở ngay đây.'))nd.value=''});
     const ve=s=>{const t=(s&&s.tram)||{},G=t.gop_y||{},now=t.now||Date.now()/1000,dm=B.tc(t);
-      M.forEach(m=>{tat[m.ma]=!!m.vai&&(m.vai==='sep')!==!!t.duyet});tat['ten-chuan']=!dm;chon=mo();
+      M.forEach(m=>{tat[m.ma]=!!m.vai&&(m.vai==='quan-ly'?!((HM.gv&&HM.gv.ds(t))||{}).cao_nhat:(m.vai==='sep')!==!!t.duyet)});tat['ten-chuan']=!dm;chon=mo();
       if(dm&&$('hd-tc'))HM.dat($('hd-tc'),BANG(dm));
       HM.dat($('hd-loai'),(G.loai||[]).filter(x=>typeof x==='string').map(x=>'<option>'+e(x)+'</option>').join(''));
       if(G.dai>0)$('hd-nd').maxLength=G.dai;
