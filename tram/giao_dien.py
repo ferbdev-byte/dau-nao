@@ -29,6 +29,7 @@ import webbrowser
 import an_giang
 import bo_file
 import ghi_an_toan as gat
+import giao_viec
 import ke_toan
 import gop_y
 import gui_duyet
@@ -595,7 +596,7 @@ def trang_thai():
             'tac_nhan': [dict(t, viec=VIEC.get(t['ten'], 'Đang chờ việc'), vai_ten=ten_vai(S['chung'], t.get('vai')))
                          for t in S['tac_nhan']],
             'ho_so': ho_so.xem(S['thu_muc'], drive_cua_ban(bn), time.time()), 'giao_dien': 'moi' if giao_dien_moi(bn) else '',
-            'duyet': _duyet_xem(), 'sep_day': ho_so.doc_sep_day(S['thu_muc']),
+            'duyet': _duyet_xem(), 'sep_day': ho_so.doc_sep_day(S['thu_muc']), 'giao': S['giao_viec'].xem() if S.get('giao_viec') else None,
             'may_chu_luc': int((bn or {}).get('luc') or 0),
             'viec': viec, 'nhan': nhan[:12], 'so_nhan': len(nhan), 'gui': gui[:5], 'so_gui': len(gui),
             'nhat_ky': [{'luc': a, 'ai': b, 'loi': c} for a, b, c in list(NHAT)[-40:]][::-1]}
@@ -856,11 +857,11 @@ class H(http.server.BaseHTTPRequestHandler):
                 self._bo_than()
                 return self._json(403, KHONG_KT)
             return self._gui(os.path.join(ke_toan.THU_MUC, time.strftime('%Y-%m-%d')), 'Bỏ vào sổ sách kế toán: ')
-        tran = 1200000 if self.path == '/api/ky-nang-them' else 4000     # kỹ năng của tôi: chữ tới 400 KB, JSON thoát chữ có dấu thì dài hơn
+        tran = {'/api/ky-nang-them': 1200000, '/api/giao-viec': 60000}.get(self.path, 4000)    # kỹ năng: chữ tới 400 KB; giao việc: đoạn chữ tới 2000 ký tự, JSON thoát chữ có dấu
         try:
             if int(self.headers.get('Content-Length') or 0) > tran > 4000:
                 self._bo_than()
-                return self._json(413, {'loi': 'Kỹ năng quá lớn.'})
+                return self._json(413, {'loi': 'Kỹ năng quá lớn.' if self.path == '/api/ky-nang-them' else 'Đoạn chữ quá dài.'})
             b = json.loads(self.rfile.read(min(int(self.headers.get('Content-Length') or 0), tran)).decode('utf-8') or '{}')
         except ValueError:
             return self._json(400, {'loi': 'Yêu cầu không đọc được.'})
@@ -998,6 +999,21 @@ class H(http.server.BaseHTTPRequestHandler):
             ghi('tram', 'Gửi phiếu %s một tài liệu' % ('duyệt' if b.get('lenh') == 'duyet' else 'trả lại'))
             day_ngay(tram.HOP_THU)
             return self._json(200, {'ok': True, 'ma': ma})
+        if self.path == '/api/giao-viec':        # B65: tin giao_* chở nguyên tới máy chủ qua kênh bàn; 'mo' mở một file có trong việc bàn này thấy
+            gv = S.get('giao_viec')
+            if not gv:
+                return self._json(200, {'loi': 'Phần giao việc chưa chạy trên máy này. Mở lại Bàn Việc giúp em.'})
+            if b.get('loai') == 'mo':
+                if not gv.tep_duoc_mo(b.get('tep')):
+                    return self._json(200, {'loi': 'File này không có trong việc của bạn.'})
+                webbrowser.open('https://drive.google.com/file/d/%s/view' % b['tep'])
+                return self._json(200, {'ok': True})
+            r = gv.hoi(b.get('loai'), b.get('d'))
+            if r.get('error'):
+                return self._json(200, dict(r, loi=str(r['error'])[:300]))
+            if b.get('loai') in giao_viec.GHI and not r.get('cho_gui'):
+                ghi('tram', {'giao_gui': 'Giao một việc', 'giao_bam': 'Bấm trên một thẻ việc được giao'}[b['loai']])
+            return self._json(200, dict(r, ok=True))
         if self.path == '/api/sep-day':          # B59 phần 2: sếp đưa file vào kho công ty, gửi cho bàn khác, thu hồi; bàn nhận báo đã xem, đã làm, nhờ chia sẻ
             lenh = b.get('lenh')
             try:
