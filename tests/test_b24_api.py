@@ -70,6 +70,7 @@ POST = (('/api/dang-nhap', {'mat_khau': 'sai mật khẩu'}), ('/api/doi-mat-kha
         ('/api/chon-chung', {'duong': 'khong-co'}), ('/api/ke-toan/giai-trinh', {'id': 'khong-co', 'loai': 'Thu', 'ghi_chu': 'mẫu'}),
         ('/api/ke-toan/so', {'ma': 'khong-co'}), ('/api/an-giang/sua', {'ma': 'xa-an-phu', 'thay': {'gui': True}, 'ten': 'An Phú'}),
         ('/api/mo', {'ten': 'cai-dat.exe'}), ('/api/act', {}), ('/api/ask', {}), ('/api/cap-nhat', {}), ('/api/da-hieu', {}),
+        ('/api/cam-tay', {'buoc': 1}),
         ('/api/khong-co', {}))
 
 

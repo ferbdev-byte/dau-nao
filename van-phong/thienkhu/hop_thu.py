@@ -213,7 +213,21 @@ def can_giup(base, now):
         return re.sub(r'[\x00-\x1f\x7f]+', ' ', x).strip()[:n] if isinstance(x, str) else ''
     th = j.get('thieu') if isinstance(j.get('thieu'), list) else []
     return {'luc': int(j['luc']), 'thieu': [x for x in th[:4] if x in _THIEU_GIUP], 'drive': chu(j.get('drive'), 30) if re.fullmatch(r'[a-z0-9-]{0,30}', str(j.get('drive') or '')) else '',
-            'cau': chu(j.get('cau'), 400), 'thay': chu(j.get('thay'), 300)}
+            'cau': chu(j.get('cau'), 400), 'thay': chu(j.get('thay'), 300),
+            'huong_dan': j['huong_dan'] if type(j.get('huong_dan')) is int and 1 <= j['huong_dan'] <= CAM_TAY_BUOC else 0}      # B64: bước đang kẹt của chuyến đi cầm tay
+
+
+CAM_TAY_BUOC = 8     # B64: số bước của chuyến đi cầm tay ở Bàn Việc
+
+
+def loc_cam_tay(j):
+    """B64: khoá cam_tay của may-nay.json (chuyến đi cầm tay lần đầu của máy đó): {'buoc': số bước đã xong, 'xong': lúc xong hay 0}.
+    Dữ liệu từ máy nhân viên: chỉ nhận hai số trong khoảng; thiếu hay sai dạng (bản Bàn Việc cũ) thì None."""
+    c = j.get('cam_tay') if isinstance(j, dict) else None
+    b, x = (c.get('buoc'), c.get('xong')) if isinstance(c, dict) else (None, None)
+    if type(b) is not int or not 0 <= b <= CAM_TAY_BUOC:
+        return None
+    return {'buoc': b, 'xong': x if b == CAM_TAY_BUOC and type(x) is int and 0 < x < 10 ** 11 else 0}
 
 
 QUAY_VE_TOI_DA = 7 * 86400    # dòng Cần để ý đọc quay_ve tới 7 ngày: máy bàn tắt qua đêm thì dòng không mất rồi bị báo lại mỗi sáng
@@ -359,7 +373,7 @@ def doc(kho, nguoi, now):
         mn_luc = 0
     j7, mt7 = _doc_may_nay(base, now, toi_da=QUAY_VE_TOI_DA)                    # một lần mở cho cả ba: quay_ve đọc tới 7 ngày, phần còn lại chỉ khi còn mới
     j, mt = (j7, mt7) if mien.loi_ke_con_moi(mt7, now) else (None, 0)       # may_nay và claude_loc lọc từ cùng một lần đọc, claude_luc là mốc của lần mở đó
-    return {'agents': _claude(base, now), 'may_nay': _loc_may_nay(j, mt), 'claude_loc': mien.loc_claude(j), 'claude_luc': mt, 'may_nay_luc': mn_luc,
+    return {'agents': _claude(base, now), 'may_nay': _loc_may_nay(j, mt), 'cam_tay': loc_cam_tay(j7), 'claude_loc': mien.loc_claude(j), 'claude_luc': mt, 'may_nay_luc': mn_luc,
             'quay_ve': mien.loc_quay_ve(j7), 'tasks': sorted(cho + lam, key=lambda t: t['created']) + xong[:GIU_XONG],
             'inbox': len(cho), 'doing': len(lam), 'done': len(xong),
             'inbox_old': min((t['updated'] for t in cho), default=None),

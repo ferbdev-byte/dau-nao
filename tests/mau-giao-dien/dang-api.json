@@ -1,5 +1,5 @@
 {
- "goc": "8b8b7c0c8227909cd72f38d0260012370dd29fcd",
+ "goc": "b02f9709ccd3cb58279b51e97e749cb4209ffee8",
  "duong": {
   "GET": [
    "/api/ke-toan",
@@ -15,6 +15,7 @@
    "/api/act",
    "/api/an-giang/sua",
    "/api/ask",
+   "/api/cam-tay",
    "/api/cap-nhat",
    "/api/chon-chung",
    "/api/claude",
@@ -1320,6 +1321,7 @@
       "san": "bool",
       "thu_lai": "bool"
      },
+     "cam_tay": "null",
      "chuan_bi": {
       "du": "bool",
       "thieu": []
@@ -2659,6 +2661,7 @@
     "ban_moi_gi": [],
     "ban_moi_so": "int",
     "bat_dau": "float",
+    "cam_tay": "null",
     "chung": {
      "so_muc": "int",
      "so_tep": "int"
@@ -2861,6 +2864,12 @@
    "dang": {
     "answer": "str",
     "error": "str"
+   },
+   "ma": 200
+  },
+  "POST /api/cam-tay {\"buoc\": 1}": {
+   "dang": {
+    "loi": "str"
    },
    "ma": 200
   },

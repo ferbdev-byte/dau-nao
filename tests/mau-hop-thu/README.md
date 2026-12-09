@@ -15,6 +15,7 @@ Máy chủ (`van-phong/thienkhu`) và Bàn Việc (`tram`) không dùng chung m�
 | `may-nay.json` | Bàn Việc (`khoi_dong.ghi_may_nay`) | Máy chủ |
 | `may-nay-quay-ve.json` | Bàn Việc vừa quay về bản cũ: `may-nay.json` có thêm khoá `quay_ve` (`docs/GIAO-THUC.md` mục 14). Trong hộp thư thật tên vẫn là `may-nay.json` | Máy chủ (`hop_thu.may_nay_quay_ve`) |
 | `may-nay-xac-minh.json` | Bàn Việc của bàn tự đăng ký đọc được mã xác minh Gmail trong thư mục bàn trên ổ Drive: `may-nay.json` có thêm khoá `xac_minh` (`docs/GIAO-THUC.md` mục 17g). Trong hộp thư thật tên vẫn là `may-nay.json` | Máy chủ (`hop_thu.may_nay_xac_minh`) |
+| `may-nay-cam-tay.json` | Bàn Việc đang đi chuyến hướng dẫn cầm tay lần đầu: `may-nay.json` có thêm khoá `cam_tay` (`{"buoc": số bước đã xong 0..8, "xong": lúc xong hay 0}`, B64, `docs/GIAO-THUC.md`). Trong hộp thư thật tên vẫn là `may-nay.json`. |
 | `gop-y/*.json`, `gop-y-tra/*.json` | Bàn Việc gửi, trung tâm đáp | Bên kia |
 | `tai-khoan/*.json`, `mat-khau/*.json` | Trung tâm cấp, Bàn Việc ghi mật khẩu riêng | Bên kia |
 | `ngan-hang/<tháng>/*.json`, `giai-trinh/<tháng>/*.json` | Trung tâm đặt khoản, Bàn Việc ghi lời giải trình | Bên kia |

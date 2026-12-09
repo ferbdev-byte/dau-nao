@@ -151,7 +151,6 @@ textarea.bv-o{padding:12px 14px;min-height:120px;resize:vertical}
 .bv-hop::backdrop{background:rgba(0,0,0,.6)}
 .bv-hop p{margin:0 0 20px}
 .bv-hop h2{margin:0 0 8px;font-size:22px;font-weight:650}
-.bv-hop .bv-buoc{color:var(--dna-p2);margin:0 0 6px;font-size:13px;font-weight:600;letter-spacing:.18em;text-transform:uppercase}
 .bv-hop .bv-hang{justify-content:flex-end}
 .bv.nho .bv-ds li{flex-wrap:wrap}
 /* tắt hiệu ứng trong nút Thêm: mọi thứ đứng yên. Windows bớt chuyển động thì vẫn chạy (người điều hành chọn, như app Host) */

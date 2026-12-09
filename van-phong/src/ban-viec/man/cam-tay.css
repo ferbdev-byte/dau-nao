@@ -1,0 +1,42 @@
+/* ================= man/cam-tay.css: chuyến đi cầm tay lần đầu (B64, man/cam-tay.js) =================
+   .ct-roi: khung rọi sáng quanh chỗ cần bấm; bóng đen rất rộng của nó làm mờ phần còn lại của trang. Không nhận chuột: người dùng bấm xuyên qua.
+   .ct-mui: mũi tên chỉ vào chỗ đó. .ct-thanh: thanh "Bước n/8" luôn thấy, một câu ngắn, nút Tạm dừng. Màu chỉ lấy từ DNA. */
+.ct[hidden],.ct [hidden]{display:none!important}
+.ct-roi{position:fixed;z-index:70;box-sizing:border-box;border-radius:14px;pointer-events:none;border:2px solid var(--dna-p2);box-shadow:0 0 0 200vmax rgba(0,0,0,.6);
+  transition:left .3s var(--dna-em),top .3s var(--dna-em),width .3s var(--dna-em),height .3s var(--dna-em)}
+.ct-roi::after{content:"";position:absolute;inset:-9px;border-radius:20px;border:2px solid var(--dna-p2);opacity:0;animation:ct-nhay 1.6s ease-out infinite}
+@keyframes ct-nhay{from{opacity:.9;transform:scale(.97)}to{opacity:0;transform:scale(1.04)}}
+.ct-mui{position:fixed;z-index:71;width:0;height:0;border:12px solid transparent;border-bottom-width:0;border-top:16px solid var(--dna-p2);pointer-events:none;animation:ct-chi .7s ease-in-out infinite alternate}
+.ct-mui.len{border-top-width:0;border-bottom:16px solid var(--dna-p2);animation-name:ct-chi-len}
+@keyframes ct-chi{to{transform:translateY(-8px)}}
+@keyframes ct-chi-len{to{transform:translateY(8px)}}
+.ct-thanh{position:fixed;left:50%;z-index:71;transform:translateX(-50%);width:min(720px,calc(100vw - 32px));box-sizing:border-box;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 18px;align-items:center;
+  padding:14px 18px;border-radius:var(--dna-r);background:var(--dna-the2);border:1px solid var(--dna-p2);box-shadow:0 18px 60px rgba(0,0,0,.65);font-size:16px;line-height:1.45;color:var(--dna-chu)}
+.bv.chu-to .ct-thanh{width:min(720px,calc(100vw / 1.15 - 32px))}
+.ct-thanh.duoi{bottom:88px}
+.ct-thanh.tren{top:calc(var(--bv-dau,64px) + 10px)}
+.ct-dau{grid-column:1;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.ct-dau b{color:var(--dna-p2);font-weight:650}
+.ct-cham{display:flex;gap:5px;margin:0;padding:0;list-style:none}
+.ct-cham li{width:18px;height:6px;border-radius:3px;background:var(--dna-vien2);transition:background-color .3s}
+.ct-cham li.nay{background:var(--dna-p2)}
+.ct-cham li.xong{background:var(--dna-ok)}
+.ct-cau{grid-column:1;margin:0}
+.ct-thanh.vua{border-color:var(--dna-ok)}
+.ct-thanh.vua .ct-cau{color:var(--dna-ok);font-weight:600}
+.ct-nut{grid-column:2;grid-row:1/3;display:grid;gap:8px;justify-items:stretch}
+.ct-nut .dna-nut{justify-content:center}
+.bv.nho .ct-thanh{grid-template-columns:minmax(0,1fr)}
+.bv.nho .ct-nut{grid-column:1;grid-row:auto;grid-auto-flow:column;justify-content:start}
+/* một loạt hạt toả ra khi vừa xong một bước */
+.ct-no{position:absolute;left:28px;top:26px;width:0;height:0;pointer-events:none}
+.ct-no i{position:absolute;left:-3px;top:-3px;width:6px;height:6px;border-radius:50%;background:var(--dna-ok);opacity:0}
+.ct-no i:nth-child(odd){background:var(--dna-p2)}
+.ct-no.chay i{animation:ct-hat .9s var(--dna-em) both}
+@keyframes ct-hat{from{opacity:1;transform:rotate(var(--g)) translateX(4px)}to{opacity:0;transform:rotate(var(--g)) translateX(86px)}}
+/* lời kết */
+.bv-hop.ct-ket{text-align:center}
+.ct-ket .ct-tich{position:relative;display:inline-grid;place-items:center;width:64px;height:64px;margin:0 0 12px;border-radius:50%;border:2px solid var(--dna-ok);color:var(--dna-ok);font-size:34px;line-height:1}
+.ct-ket .ct-no{left:50%;top:50%}
+.ct-ket .ct-no.chay i{animation-duration:1.3s;animation-iteration-count:2}
+.bv-hop.ct-ket .bv-hang{justify-content:center}
