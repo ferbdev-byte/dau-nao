@@ -183,7 +183,8 @@ def gui(ban, d, now):
 
 
 SU_KIEN_TIN = {'phan_hoi': ('tram-gui', 'phan-hoi', 'Bàn báo một câu trả lời chưa đúng'), 'ky_nang_lay': ('host-gui', 'ky-nang', 'Máy chủ gửi một kỹ năng'),
-               'ky_nang_de_xuat': ('tram-gui', 'ky-nang', 'Bàn đề xuất một kỹ năng')}
+               'ky_nang_de_xuat': ('tram-gui', 'ky-nang', 'Bàn đề xuất một kỹ năng'),
+               'ky_nang_xin_xem': ('tram-gui', 'ky-nang', 'Bàn xin xem một kỹ năng bị chặn')}
 
 
 def tin(ban, d):

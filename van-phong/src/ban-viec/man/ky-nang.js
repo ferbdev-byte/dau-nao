@@ -3,7 +3,9 @@
      dang: [{ma, ten, mo_ta, nguon: cong-ty | vai | toi, bat}]   kỹ năng đang có trên máy này
      kho:  [{ma, ten, mo_ta, ly_do, da_cai}]                     thư viện của công ty, đã lọc theo việc của bàn
    Hai thẻ chọn: "Đang dùng" (của công ty và theo việc của bạn thì luôn bật, không tắt hay xoá được; của tôi thì bật, tắt, xoá, đề xuất cho công ty)
-   và "Lấy từ công ty" (nút Cài). Lệnh: POST /api/ky-nang {lenh: cai | bat | tat | xoa | de-xuat, ma}.
+   và "Lấy từ công ty" (nút Cài). Lệnh: POST /api/ky-nang {lenh: cai | bat | tat | xoa | de-xuat | xin-xem, ma}.
+   B63: kỹ năng của tôi bị chặn (quet, chưa duyet) dẫn từng bước: 1 vì sao (giai_thich.vi_sao), 2 sửa thế nào (giai_thich.sua, nút Thêm bản
+   đã sửa), 3 gửi người điều hành xem (nút xin-xem; xem.tt: cho → đang chờ, tu-choi → lý do). Không có nút Bật khi còn chặn.
    "Thêm kỹ năng của tôi": chọn hay kéo thả một thư mục (hay tệp .zip) có tệp SKILL.md. Trang chỉ đọc tệp chữ (.md .txt .csv), tự bung zip bằng
    DecompressionStream của trình duyệt (không thư viện), gửi POST /api/ky-nang-them {ten, tep: {đường dẫn: chữ}}. Bàn Việc trên máy rà trước;
    có chỗ đáng ngờ (quet) thì không bật và màn kể lại từng chỗ. Đây là chỗ duy nhất của trang nhận tệp: giấy tờ thì vẫn chỉ bỏ vào Drive. */
@@ -66,7 +68,15 @@ HM.dangKy({ten:'ky-nang',nhan:'Kỹ năng của trợ lý',them:true,thu:30,
       const nay=n.map(ds=>ds.filter(x=>x.bat!==false).length);if(truoc)nay.forEach((x,i)=>{if(x>truoc[i])HM.cd.ban(B,i,-1,null,12)});truoc=nay;
       HM.bv.datNhan(canh,KB,vt);C.chay()};
     this.khiDoi=()=>{HM.bv.datNhan(canh,KB,vt);C.chay()};addEventListener('resize',this.khiDoi);
-    const dong=(x,phai)=>'<li><span>'+e(x.ten||x.ma)+(x.mo_ta?'<small>'+e(x.mo_ta)+'</small>':'')+(x.ly_do?'<small>Hợp với bạn vì: '+e(x.ly_do)+'</small>':'')+'</span>'+phai+'</li>';
+    const dong=(x,phai,sau)=>'<li><span>'+e(x.ten||x.ma)+(x.mo_ta?'<small>'+e(x.mo_ta)+'</small>':'')+(x.ly_do?'<small>Hợp với bạn vì: '+e(x.ly_do)+'</small>':'')+(sau||'')+'</span>'+phai+'</li>';
+    const chan=x=>Array.isArray(x.quet)&&x.quet.length>0&&!x.duyet;
+    const buoc=x=>{const g=x.giai_thich||{},v=x.xem||{},q=(x.quet||[]).filter(y=>typeof y==='string');
+      return'<ol class="m-kn-buoc"><li><b>Vì sao chưa bật</b>'+e(g.vi_sao||'Kỹ năng này có chỗ cần người điều hành xem trước.')
+          +(q.length?'<details><summary>Các dòng bị chặn ('+q.length+')</summary><ul class="m-tg-ds">'+q.map(y=>'<li>'+e(y)+'</li>').join('')+'</ul></details>':'')+'</li>'
+        +'<li><b>Sửa thế nào</b>'+e(g.sua||'')+' <button type="button" class="dna-nut" data-lam="chon" data-o="kn-o-muc">Thêm bản đã sửa</button></li>'
+        +'<li><b>Gửi người điều hành xem</b>'+(v.tt==='cho'?'<em class="bv-canh">Đang chờ người điều hành xem.</em>'
+          :v.tt==='tu-choi'?'<em class="bv-loi">Người điều hành không cho bật: '+e(v.ly_do||'')+'</em> Sửa theo bước 2 rồi thêm lại.'
+          :'Cần đúng những việc trên thì gửi để người điều hành đọc các dòng này và cho bật. '+N('xin-xem',x.ma,'Gửi người điều hành xem',true))+'</li></ol>'};
     const N=(lenh,ma,chu,chinh)=>'<button type="button" class="dna-nut'+(chinh?' hm-nut-chinh':'')+'" data-lam="lenh" data-lenh="'+lenh+'" data-ma="'+e(ma)+'">'+chu+'</button>';
     const ve=s=>{const K=((s&&s.tram)||{}).ky_nang,co=!!K&&typeof K==='object',D=co?(K.dang||[]).filter(x=>x&&x.ma):[],kho=co?(K.kho||[]).filter(x=>x&&x.ma):[];
       $('kn-t-dang').textContent='Đang dùng ('+D.length+')';$('kn-t-kho').textContent='Lấy từ công ty ('+kho.filter(x=>!x.da_cai).length+')';
@@ -78,14 +88,16 @@ HM.dangKy({ten:'ky-nang',nhan:'Kỹ năng của trợ lý',them:true,thu:30,
         :Object.keys(NGUON).map(k=>{const ds=D.filter(x=>x.nguon===k);if(!ds.length&&k!=='toi')return'';
           return'<section class="dna-the bd-pb" style="--mau:var(--dna-'+NGUON[k][1]+')"><span class="bd-pb-dau"><i class="dna-cham" aria-hidden="true"></i><h2 class="dna-nhan">'+NGUON[k][0]+'</h2><em>'+ds.length+'</em></span>'
             +(ds.length?'<ul class="bv-ds">'+ds.map(x=>k!=='toi'?dong(x,'<em class="bv-phu">Luôn bật</em>')
-              :dong(x,N(x.bat?'tat':'bat',x.ma,x.bat?'Tắt':'Bật',!x.bat)+N('de-xuat',x.ma,'Đề xuất cho công ty')+N('xoa',x.ma,'Xoá'))).join('')+'</ul>'
+              :chan(x)?dong(x,N('xoa',x.ma,'Xoá'),buoc(x))
+              :dong(x,N(x.bat?'tat':'bat',x.ma,x.bat?'Tắt':'Bật',!x.bat)+(x.duyet?'':N('de-xuat',x.ma,'Đề xuất cho công ty'))+N('xoa',x.ma,'Xoá'),
+                    x.duyet?'<small class="bv-tot">Người điều hành đã cho bật kỹ năng này.</small>':'')).join('')+'</ul>'
               :'<p class="bv-phu">Bạn chưa thêm kỹ năng nào của riêng mình.</p>')+'</section>'}).join(''))};
-    const XONG={cai:'Đã cài. Trợ lý dùng được từ việc kế tiếp.',bat:'Đã bật.',tat:'Đã tắt.',xoa:'Đã xoá.','de-xuat':'Đã gửi đề xuất về công ty.'};
+    const XONG={cai:'Đã cài. Trợ lý dùng được từ việc kế tiếp.',bat:'Đã bật.',tat:'Đã tắt.',xoa:'Đã xoá.','de-xuat':'Đã gửi đề xuất về công ty.','xin-xem':'Đã gửi. Đang chờ người điều hành xem.'};
     const gui=async ds=>{const kq=$('kn-kq');kq.innerHTML='<p class="bv-phu">Đang đọc…</p>';let k;
       try{k=await gom(ds)}catch(err){kq.innerHTML='<p class="bv-loi">'+e(err.message)+'</p>';return}
       const j=await api.lam('ky-nang-them',k),q=(j&&Array.isArray(j.quet)?j.quet:[]).filter(x=>typeof x==='string');
       kq.innerHTML=!j||j.loi?'<p class="bv-loi">'+e(HM.loiDoc(j&&j.loi))+'</p>'
-        :q.length?'<p class="bv-canh">Chưa bật kỹ năng này vì có chỗ cần người điều hành xem trước:</p><ul class="m-tg-ds">'+q.map(x=>'<li>'+e(x)+'</li>').join('')+'</ul>'
+        :q.length?'<p class="bv-canh">Đã lưu kỹ năng "'+e(k.ten)+'" nhưng chưa bật. Làm theo ba bước:</p>'+buoc({ma:j.ma,quet:q,giai_thich:j.giai_thich})
         :'<p class="bv-tot">Đã thêm và bật kỹ năng "'+e(k.ten)+'" cho riêng bạn.</p>'};
     HM.bam(goc,{
       the:b=>{the=b.dataset.the;ve(api.trang())},

@@ -20,7 +20,7 @@ from . import ghi_an_toan as gat, kho_ky_nang as kkn, mien
 
 HANG, PHAN_HOI, HO_SO, LUOT = 'de-xuat.json', 'phan-hoi-ban.json', 'ho-so-tram.json', 'claude-host-luot.jsonl'
 LOAI = {'phan-loai': 'Phân loại, tên chuẩn', 'hop-dong': 'Kiểm hợp đồng', 'tom-tat': 'Tóm tắt cuối ngày', 'sua-ky-nang': 'Sửa quy tắc, kỹ năng',
-        'ky-nang-moi': 'Kỹ năng bàn đề xuất', 'dat-tay': 'Mục đặt tay vào kho kỹ năng'}
+        'ky-nang-moi': 'Kỹ năng bàn đề xuất', 'dat-tay': 'Mục đặt tay vào kho kỹ năng', 'xem-ky-nang': 'Kỹ năng bị chặn, bàn xin xem'}
 PHAT = ('sua-ky-nang', 'ky-nang-moi', 'dat-tay')           # duyệt là phát phiên bản mới trong kho kỹ năng
 CHO, DUYET, BO = 'cho', 'duyet', 'bo'
 TOI_DA_CHO, GIU_XONG = 200, 200
@@ -164,6 +164,49 @@ def nhan_ky_nang(h, ban, d, vai_hop_le, now):
     x = them(h, 'ky-nang-moi', 'Bàn %s đề xuất kỹ năng %s' % (ban, khoa_kn), _chu(d.get('ly_do'), 600), now, dau='kn:%s:%s' % (khoa_kn, sha),
              khoa=khoa_kn, tep=tep, sha=sha, quet=q, nguon=ban, danh_gia='' if not q else 'Không gửi Claude đánh giá: quét tĩnh đã thấy nguy cơ.')
     return (x, '') if x else (None, 'Kỹ năng này đã được gửi rồi, hoặc hàng chờ duyệt đã đầy.')
+
+
+# ---------- kỹ năng của riêng một bàn bị quét chặn, bàn xin người điều hành xem (B63) ----------
+_DONG = re.compile(r'^(.+?) dòng (\d+): ')
+
+
+def dong_canh(tep, q):
+    """Mỗi cảnh báo của quét tĩnh kèm nội dung đúng dòng đó (máy chủ tự đọc từ tep, không tin chữ bàn gửi), mỗi dòng tối đa 200 ký tự."""
+    ra = []
+    for x in q:
+        m = _DONG.match(x)
+        chu = (tep.get(m.group(1)) or '').split('\n') if m else []
+        n = int(m.group(2)) if m else 0
+        ra.append(x + ('\n    ' + _chu(chu[n - 1], 200) if 0 < n <= len(chu) else ''))
+    return ra
+
+
+def nhan_xin_xem(h, ban, d, now):
+    """{'ten', 'tep'}: kỹ năng của riêng bàn bị quét chặn, xin người điều hành xem. Máy chủ quét lại; sạch thì không nhận (bàn tự bật được).
+    Duyệt chỉ bật kỹ năng đó, đúng bản đó (mã băm), cho bàn đó và các bàn cùng người (cung_nguoi); không phát cho công ty. (đề xuất, '') hay (None, lý do)."""
+    if not isinstance(d, dict) or not kkn.TEN.match(str(d.get('ten') or '')):
+        return None, 'Tên kỹ năng không hợp lệ.'
+    ten, tep = d['ten'], d.get('tep')
+    loi = kkn.kiem_tep(tep)
+    if loi:
+        return None, loi
+    q = kkn.quet(tep)
+    if not q:
+        return None, 'Máy chủ không thấy chỗ nào cần xem: bấm Bật trên Bàn Việc.'
+    if sum(1 for x in cho_duyet(h) if x['loai'] == 'xem-ky-nang' and x.get('nguon') == ban) >= KN_MOI_BAN:
+        return None, 'Bàn này đã có %d kỹ năng chờ xem.' % KN_MOI_BAN
+    sha = kkn.bam(tep)
+    x = them(h, 'xem-ky-nang', 'Bàn %s xin bật kỹ năng riêng %s' % (ban, ten), '\n'.join(dong_canh(tep, q)), now, dau='xem:%s:%s:%s' % (ban, ten, sha),
+             ten=ten, sha=sha, quet=q, nguon=ban)
+    return (x, '') if x else (None, 'Kỹ năng này đã được gửi xem rồi, hoặc hàng chờ duyệt đã đầy.')
+
+
+def ket_qua_xem(h, nhom):
+    """Kết quả xem kỹ năng cho các bàn trong `nhom` (một người): [{'ten', 'sha', 'kq': 'cho'|'duyet'|'tu-choi', 'ly_do'}], mới nhất sau cùng."""
+    kq = {CHO: 'cho', DUYET: 'duyet', BO: 'tu-choi'}
+    return [{'ten': x['ten'], 'sha': x['sha'], 'kq': kq[x['trang']], 'ly_do': x.get('ly_do_tu_choi', '') if x['trang'] == BO else ''}
+            for x in sorted(h['ds'], key=lambda x: x.get('xong_luc') or x.get('luc', 0))
+            if x['loai'] == 'xem-ky-nang' and x.get('nguon') in nhom and x.get('trang') in kq and isinstance(x.get('sha'), str)][-60:]
 
 
 # ---------- hồ sơ trạm (B47) và kỹ năng trạm đang dùng ----------
