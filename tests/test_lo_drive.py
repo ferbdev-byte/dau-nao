@@ -330,7 +330,7 @@ class LoDriveLuong(_NenLoDrive):
         g = [x for x in self.may.goi if x[0] in ('tai', 'khoa_tep', 'bam', 'ky', 'chay_quyen', 'dong')]
         self.assertEqual(g, [('tai', lo_drive.URL_CAI), ('khoa_tep',), ('bam',), ('ky',), ('chay_quyen', ('--silent',)), ('bam',), ('dong',)])
         self.assertEqual(self.may.luc_uac['buoc'], 'cho-uac')                                                    # đúng lúc hộp UAC hiện, thẻ nói cách bấm
-        self.assertEqual(self.may.luc_uac['dong'][0]['cau'], 'Windows hỏi quyền cài Google Drive: xem dòng Nhà phát hành đã xác minh là Google LLC rồi bấm Có.')
+        self.assertEqual(self.may.luc_uac['dong'][0]['cau'], 'Windows hiện hộp hỏi có cho cài Google Drive không. Thấy dòng Nhà phát hành đã xác minh ghi Google LLC thì bấm Có.')
         self.assertEqual(os.listdir(os.path.join(self.banviec, 'tam')), [])                                       # bộ cài tạm đã xoá
         t = self.tt()
         self.assertEqual((t['buoc'], t['tt'], t['nut']['lenh'], t['thu_lai'], t['dang_chay']), ('cho-dang-nhap', 'dang', 'mo-google-drive', True, False))
@@ -396,7 +396,7 @@ class LoDriveLuong(_NenLoDrive):
         self.assertEqual(os.listdir(os.path.join(self.banviec, 'tam')), [])
         t = self.tt()
         self.assertEqual((t['buoc'], t['thu_lai'], self.ld.tt['loi']), ('loi-cai', True, 'bo-cai-hong'))
-        self.assertIn('Bộ cài tải về không đúng của Google', t['dong'][0]['cau'])
+        self.assertIn('Tệp cài vừa tải không phải của Google', t['dong'][0]['cau'])
         self.assertEqual([v['ma'] for v in self.ld.van_de()], ['drive-bo-cai-hong'])
 
     def test_tai_hong_va_chuyen_huong_khong_an_toan(self):
@@ -419,7 +419,7 @@ class LoDriveLuong(_NenLoDrive):
         self.assertEqual(t['dong'][0]['cau'], 'Cài Google Drive quá lâu chưa xong. Bấm Thử lại.')
         self.may.ma_cai = 1223
         self.ld.lenh('thu-lai', TK)
-        self.assertEqual(self.tt()['dong'][0]['cau'], 'Chưa cài được Google Drive: máy cần người có quyền quản trị bấm Có ở hộp của Windows.')
+        self.assertEqual(self.tt()['dong'][0]['cau'], 'Chưa cài được Google Drive. Hộp của Windows cần người giữ mật khẩu quản lý máy bấm Có. Nhờ người đó, hay báo người điều hành.')
 
     def test_loi_cai_giu_nguyen_qua_luot_dinh_ky(self):
         self.may.ma_cai = 1223
@@ -468,10 +468,10 @@ class LoDriveLuong(_NenLoDrive):
         self.ld.kiem()
         t = self.tt()
         self.assertEqual((t['buoc'], t['tt'], t['nut'], t['thu_lai']), ('chua-du-ngan', 'chua-thay', None, True))
-        self.assertEqual(t['dong'][2]['cau'], 'Thấy thư mục Cuong nhưng chưa đủ ba ngăn 1_DangLam, 2_ChoDuyet, 3_DaXong. Chờ ít phút; lâu vẫn vậy thì báo người điều hành.')
+        self.assertEqual(t['dong'][2]['cau'], 'Đã thấy thư mục Cuong nhưng bên trong chưa đủ ba thư mục 1_DangLam, 2_ChoDuyet, 3_DaXong. Chờ ít phút; lâu vẫn vậy thì báo người điều hành.')
         self.ban_theo_ma(ngan=())
         self.ld.kiem()
-        self.assertEqual(self.tt()['dong'][2]['cau'], 'Thấy thư mục bàn nhưng chưa có ngăn 1_DangLam. Chờ ít phút; lâu vẫn vậy thì báo người điều hành.')
+        self.assertEqual(self.tt()['dong'][2]['cau'], 'Đã thấy thư mục bàn nhưng bên trong chưa có thư mục 1_DangLam. Chờ ít phút; lâu vẫn vậy thì báo người điều hành.')
         lam = self.ban_theo_ma()
         self.ban_theo_ten()
         self.ld.kiem()
@@ -715,10 +715,10 @@ class LoDriveSucKhoe(unittest.TestCase):
 
     def test_bon_ma_loi(self):
         sk = suc_khoe_bv()
-        self.assertEqual(sk.LOI['drive-can-quan-tri'], ('Chưa cài được Google Drive: máy cần người có quyền quản trị bấm Có.',
-                                                         'Nhờ người quản trị máy ngồi cạnh, bấm Thử lại ở thẻ Chuẩn bị máy làm việc.'))
+        self.assertEqual(sk.LOI['drive-can-quan-tri'], ('Chưa cài được Google Drive: Windows cần người giữ mật khẩu quản lý máy bấm Có.',
+                                                         'Nhờ người đó ngồi cạnh, rồi bấm Thử lại ở màn Chuẩn bị máy.'))
         self.assertEqual(sk.LOI['drive-tai-hong'], ('Chưa tải được bộ cài Google Drive.', 'Kiểm mạng của máy rồi bấm Thử lại.'))
-        self.assertEqual(sk.LOI['drive-bo-cai-hong'], ('Bộ cài Google Drive tải về không đúng của Google hay cài bị lỗi.', 'Bấm Thử lại. Vẫn vậy thì báo người điều hành.'))
+        self.assertEqual(sk.LOI['drive-bo-cai-hong'], ('Tệp cài Google Drive vừa tải không phải của Google, hoặc cài bị lỗi.', 'Bấm Thử lại. Vẫn vậy thì báo người điều hành.'))
         self.assertEqual(sk.LOI['drive-chua-thay-ban'], ('Google Drive trên máy chưa có thư mục bàn của bạn.',
                                                           'Bấm Mở trang thư mục bàn và thêm lối tắt; kiểm Google Drive trên máy đang dùng Gmail công ty cấp.'))
         self.assertFalse({'drive-can-quan-tri', 'drive-tai-hong', 'drive-bo-cai-hong', 'drive-chua-thay-ban'} & sk.CHI_MAY)
@@ -1233,8 +1233,8 @@ class LoDriveChuaThayGmailKhac(_NenLoDrive):
     """Converge T016 (spec Edge Cases "đang đăng nhập một Gmail khác", FR-015): hàng chua-thay nêu đủ hai việc cần kiểm, chỉ cách thêm
     Gmail công ty cấp làm tài khoản thứ hai, không khẳng định sai tài khoản, không đường dẫn hay mã (contracts/tram-api-lo-drive.md mục 2)."""
 
-    LOI = ('Chưa thấy thư mục bàn Cuong trên ổ Google Drive. Kiểm hai việc: đã thêm lối tắt vào Drive của tôi chưa; Google Drive trên máy '
-           'có đang dùng Gmail công ty cấp không (đang dùng Gmail khác thì thêm Gmail công ty cấp làm tài khoản thứ hai, không cần đăng xuất).')
+    LOI = ('Chưa thấy thư mục bàn Cuong trên ổ Google Drive. Kiểm hai việc. Một: đã thêm lối tắt vào Drive của tôi chưa. Hai: Google Drive trên máy '
+           'có đang dùng Gmail công ty cấp không. Đang dùng Gmail khác thì thêm Gmail công ty cấp làm tài khoản thứ hai, không cần đăng xuất.')
 
     def test_loi_chua_thay_chi_cach_them_tai_khoan_thu_hai(self):
         self.may.cai, self.may.chay, self.may.goc = 'x', True, [self.o]
@@ -1261,13 +1261,13 @@ class LoDriveGmailChuan(_NenLoDrive):
 
     CHO_DANG_NHAP = 'Đăng nhập Google Drive: bấm Đăng nhập bằng trình duyệt rồi đăng nhập ' + GMAIL + '.'
     # B24 T085 (plan P11): lời các bước kèm nhãn tiếng Anh của Google Drive trong ngoặc, cho máy cài Drive tiếng Anh; các bước giữ nguyên
-    CHO_LOI_TAT = ('Bấm Mở trang thư mục bàn, đăng nhập ' + GMAIL + ' nếu được hỏi, rồi bấm tên thư mục ở đầu trang → Sắp xếp (Organize) → '
-                   'Thêm lối tắt (Add shortcut) → Tất cả vị trí (All locations) → Drive của tôi (My Drive) (đừng chọn thư mục bàn hay ngăn đang mở) '
-                   '→ Thêm (Add). Báo không có quyền thì đổi sang ' + GMAIL + '.')
-    NOI = (' Nếu Google Drive trên máy đã dùng đúng ' + GMAIL + ' thì thư mục có thể chưa được chia sẻ, đang chờ quản trị (thường dưới một giờ, '
-           'lâu hơn thì báo người điều hành). Bàn Việc tự kiểm lại.')
-    CHUA_THAY = ('Chưa thấy thư mục bàn Cuong trên ổ Google Drive. Kiểm hai việc: đã thêm lối tắt vào Drive của tôi chưa; Google Drive trên máy '
-                 'có đang dùng ' + GMAIL + ' không (đang dùng Gmail khác thì thêm ' + GMAIL + ' làm tài khoản thứ hai, không cần đăng xuất).' + NOI)
+    CHO_LOI_TAT = ('Bấm Mở trang thư mục bàn. Được hỏi thì đăng nhập ' + GMAIL + '. Trên trang đó, bấm tên thư mục ở đầu trang → Sắp xếp (Organize) → '
+                   'Thêm lối tắt (Add shortcut) → Tất cả vị trí (All locations) → Drive của tôi (My Drive) (đừng chọn thư mục bàn hay thư mục con đang mở) '
+                   '→ Thêm (Add). Google báo không có quyền thì đổi sang ' + GMAIL + '.')
+    NOI = (' Đã dùng đúng ' + GMAIL + ' mà vẫn chưa thấy thì có thể công ty chưa chia sẻ thư mục cho bạn. Việc này thường xong trong một giờ. '
+           'Lâu hơn thì báo người điều hành. Bàn Việc tự kiểm lại.')
+    CHUA_THAY = ('Chưa thấy thư mục bàn Cuong trên ổ Google Drive. Kiểm hai việc. Một: đã thêm lối tắt vào Drive của tôi chưa. Hai: Google Drive trên máy '
+                 'có đang dùng ' + GMAIL + ' không. Đang dùng Gmail khác thì thêm ' + GMAIL + ' làm tài khoản thứ hai, không cần đăng xuất.' + NOI)
 
     def ban_gmail(self, tg='mac-dinh'):
         j = {'v': 1, 'ten': 'Cuong', 'giao_dien': 'moi', 'luc': 1, 'thu_muc_drive': {'ma': MA, 'ten': 'Cuong'}}
@@ -1439,15 +1439,15 @@ class LoDriveLoiTatLap(_NenLoDrive):
     lặp trong thư mục bàn; bước loi-tat-lap, ngoai-goc; mã drive-loi-tat-lap; gỡ lối tắt Desktop do Bàn Việc ghi. Mọi lượt kiểm đi qua
     self.kiem(): chụp cây ổ giả trước và sau, không được đổi một mục nào (ca 25, SC-005)."""
 
-    L1 = ('Trong thư mục bàn có một lối tắt mang tên thư mục bàn, làm thư mục lặp vòng. Đừng xoá nó trên máy (Google Drive sẽ trả lại); '
-          'báo người điều hành gỡ. Nếu đó là tệp hay thư mục chính bạn chép vào thì đổi tên nó, đừng xoá. Bàn Việc tạm gỡ lối tắt Thư mục của tôi '
-          'trên Desktop và tạo lại khi xong; trong lúc chờ vẫn làm việc được trong thư mục bàn trên ổ Google Drive. Gỡ xong mà Drive của tôi chưa '
+    L1 = ('Trong thư mục bàn có một lối tắt trùng tên với chính thư mục bàn, nên mở thư mục ra thì bị lặp vòng. Đừng xoá nó trên máy, vì Google Drive '
+          'sẽ trả lại. Hãy báo người điều hành gỡ. Nếu đó là tệp hay thư mục chính bạn chép vào thì đổi tên nó, đừng xoá. Bàn Việc tạm gỡ lối tắt Thư mục của tôi '
+          'trên Desktop, xong thì tạo lại. Trong lúc chờ, bạn vẫn làm việc được trong thư mục bàn trên ổ Google Drive. Gỡ xong mà Drive của tôi chưa '
           'có thư mục bàn thì thêm lối tắt ở đó: Thêm lối tắt (Add shortcut) → Tất cả vị trí (All locations) → Drive của tôi (My Drive) → Thêm (Add).')
-    L2 = 'Chưa thấy lối tắt thư mục bàn ở ngay Drive của tôi (có thể đang nằm trong thư mục khác, hay đã bị đổi tên). '
+    L2 = 'Chưa thấy lối tắt thư mục bàn nằm ngay trong Drive của tôi. Có thể nó đang nằm trong thư mục khác, hay đã bị đổi tên. '
     # B24 T085 (plan P11): nhãn tiếng Anh của Google Drive trong ngoặc cho máy cài Drive tiếng Anh; các bước của sự cố 24/11 giữ nguyên
-    L3 = ('Bấm Mở trang thư mục bàn, đăng nhập Gmail công ty cấp nếu được hỏi, rồi bấm tên thư mục ở đầu trang → Sắp xếp (Organize) → '
-          'Thêm lối tắt (Add shortcut) → Tất cả vị trí (All locations) → Drive của tôi (My Drive) (đừng chọn thư mục bàn hay ngăn đang mở) '
-          '→ Thêm (Add). Báo không có quyền thì đổi sang Gmail công ty cấp.')
+    L3 = ('Bấm Mở trang thư mục bàn. Được hỏi thì đăng nhập Gmail công ty cấp. Trên trang đó, bấm tên thư mục ở đầu trang → Sắp xếp (Organize) → '
+          'Thêm lối tắt (Add shortcut) → Tất cả vị trí (All locations) → Drive của tôi (My Drive) (đừng chọn thư mục bàn hay thư mục con đang mở) '
+          '→ Thêm (Add). Google báo không có quyền thì đổi sang Gmail công ty cấp.')
     LOI = ('Thư mục bàn có một lối tắt đặt nhầm bên trong, làm thư mục lặp vòng.',
            'Đừng xoá trên máy; báo người điều hành gỡ. Nếu là tệp hay thư mục bạn tự chép vào thì đổi tên nó.')
 
@@ -1824,10 +1824,10 @@ class LoDriveLoiTatLap(_NenLoDrive):
         self.assertEqual(lo_drive.CAU['loi-tat-lap'], self.L1)
         self.assertEqual(lo_drive.CAU['ngoai-goc'], self.L2)
         self.assertEqual(lo_drive.CAU['cho-loi-tat'], self.L3)
-        for y in ('Đừng xoá nó trên máy', 'báo người điều hành gỡ', 'đổi tên nó', 'tạm gỡ lối tắt Thư mục của tôi trên Desktop',
+        for y in ('Đừng xoá nó trên máy', 'Hãy báo người điều hành gỡ', 'đổi tên nó', 'tạm gỡ lối tắt Thư mục của tôi trên Desktop',
                   'vẫn làm việc được', 'Tất cả vị trí (All locations) → Drive của tôi (My Drive) → Thêm (Add).'):
             self.assertIn(y, self.L1)
-        for y in ('Tất cả vị trí', 'Drive của tôi (My Drive) (đừng chọn thư mục bàn hay ngăn đang mở) → Thêm (Add).', 'Gmail công ty cấp'):
+        for y in ('Tất cả vị trí', 'Drive của tôi (My Drive) (đừng chọn thư mục bàn hay thư mục con đang mở) → Thêm (Add).', 'Gmail công ty cấp'):
             self.assertIn(y, self.L3)                                    # lời dặn đứng trước "Thêm": đọc trước khi bấm
         self.ld.tt.update(buoc='cho-loi-tat', ma=MA)
         self.assertEqual(self.tt()['dong'][1]['cau'], self.L3)

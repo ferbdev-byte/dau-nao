@@ -27,6 +27,28 @@ const DRIVE_CHUA = { tt: 'chua', buoc: 2, dang_chay: false, thu_lai: true, nut: 
   dong: [{ ten: 'Cài Google Drive', tt: 'xong', cau: 'Google Drive đã cài.' },
     { ten: 'Đăng nhập', tt: 'cho', cau: 'Google Drive trên máy chưa đăng nhập. Hãy đăng nhập bằng tài khoản bls.… công ty đã cấp cho bạn.' }] };
 const TL_CHUA = { buoc: 'chua-dang-nhap', cau: 'Trợ lý đã cài nhưng chưa đăng nhập.', nhac: '', loi: '', nut: ['dang-nhap'] };
+// B66: bàn thường (không duyệt) và bàn người duyệt có file chờ duyệt, có file đã gửi cho nhân viên
+const NV = { duyet: null, sep_day: null };
+const SEP = { duyet: { ds: [{ tep: 'd1', sha: 's1', ten: 'HD_ThepTuanPhat_2026-12-01.docx', ban: 'Binh', n: 1, tu: 1796000000, xem: ['Hợp đồng mua bán phế liệu số 12'] },
+  { tep: 'd2', sha: 's2', ten: 'BG_KhachB_2026-12-01.xlsx', ban: 'Chi', n: 1, tu: 1796000000, xem: ['Báo giá tháng 12'] }], so_lay: [] },
+sep_day: { sep: true, ban: ['Binh', 'Chi', 'Dung'], nhan: [], kho: [], tra: {}, gui: [{ ma: 'sd-1', ten: 'HD_ThepTuanPhat_2026-12-01.docx', den: ['Binh', 'Chi'], luc: 1796000000,
+  han: '2026-12-10', viec: 'Xem và ký nháy', tt: [{ ban: 'Binh', xem: true, lam: true }, { ban: 'Chi' }] }] } };
+// B65, B66: giao việc. QL là bàn được giao việc (An) có hai việc đã giao; NHAN là bàn người làm (Binh) có một việc chờ nhận
+const NGUOI = [{ ten: 'An', co_ban: true }, { ten: 'Binh', co_ban: true, vai_tro: 'kinh doanh' }, { ten: 'Chi', co_ban: true, vai_tro: 'kế toán' }];
+const LOAI_VIEC = [{ ma: 'hop-dong', ten: 'Soạn hợp đồng', buoc: [], nguoi: ['Binh', 'Chi'] }, { ma: 'bao-gia', ten: 'Làm báo giá', buoc: [], nguoi: ['Chi'] }];
+const VIEC = (ma, tt, them) => Object.assign({ ma, tt, tu: 'An', den: 'Binh', kieu: 'mot', luc: 1796000000, nhan: {}, tieu_de: 'Soạn hợp đồng Thép Tuấn Phát',
+  noi_dung: 'Soạn hợp đồng Thép Tuấn Phát', khach: 'Thép Tuấn Phát', han: '2026-12-15', loai: 'Soạn hợp đồng' }, them);
+const DS_GV = (ten, them) => ({ giao: { ds: Object.assign({ bat: true, ten, nguoi: NGUOI, loai_viec: LOAI_VIEC }, them) } });
+const QL = DS_GV('An', { cao_nhat: true, da_giao: [VIEC('v1', 'nhan', { nhan: { Binh: 1796003600 } }),
+  VIEC('v2', 'xem', { den: 'Chi', tieu_de: 'Làm báo giá tháng 12 cho Khách B', noi_dung: 'Làm báo giá tháng 12 cho Khách B', khach: 'Khách B', loai: 'Làm báo giá',
+    nhan: { Chi: 1796003600 }, ket: { ten_tep: 'BG_KhachB_2026-12-01.xlsx' } })] });
+const NHAN = DS_GV('Binh', { cua_toi: [VIEC('v1', 'cho', { tep: 'd1', xem: ['Hợp đồng mua bán phế liệu số 12'] })] });
+const VIEC_GO = 'Soạn hợp đồng Thép Tuấn Phát, anh Tuấn 0909 123 456, hạn 15/12';
+// máy giả cho lệnh đọc việc (giao_doc): trả thẻ xác nhận mẫu để chụp, không gọi máy chủ nào (chỉ trong lượt chụp)
+const DOC_GV = { doc: { tieu_de: 'Soạn hợp đồng Thép Tuấn Phát', khach: 'Thép Tuấn Phát', khach_cu: true, sdt: '0909 123 456', loai: 'hop-dong', han: '2026-12-15', ghi_chu: 'anh Tuấn', ro: true },
+  de_xuat: { chon: 'Binh', ung_vien: [{ ten: 'Binh', ly_do: 'Đang giữ khách Thép Tuấn Phát · đang có 1 việc' }, { ten: 'Chi', ly_do: 'Làm được loại việc này · đang có 2 việc' }], khac: [] }, trung: [] };
+const GIA_GV = `var F=window.fetch;window.fetch=function(u,o){return String(u).indexOf('/api/giao-viec')>=0&&String((o||{}).body).indexOf('giao_doc')>=0`
+  + `?Promise.resolve(new Response(${JSON.stringify(JSON.stringify(DOC_GV))},{status:200,headers:{'Content-Type':'application/json'}})):F.apply(this,arguments)}`;
 const q = (s) => `document.querySelector(${JSON.stringify(s)})`;
 const tha = (ten) => `var d=new DataTransfer();d.items.add(new File(['x'],${JSON.stringify(ten)}));document.getElementById('bd').dispatchEvent(new DragEvent('drop',{bubbles:true,cancelable:true,dataTransfer:d}))`;
 const keo = (kieu) => `var d=new DataTransfer();d.items.add(new File(['x'],'a.pdf'));document.dispatchEvent(new DragEvent('${kieu}',{bubbles:true,cancelable:true,dataTransfer:d}))`;
@@ -59,6 +81,19 @@ const CANH = [
   { ten: 'chuan-bi', them: CB, cho: q('#cd-the1 .hm-nut-chinh'), khung: ['#hm-chinh .m-cai'], ty: 0.5 },
   { ten: 'chuan-bi-drive', them: CB, cho: q('#cd-the0 .hm-nut-chinh'), khung: ['#cd-the0 .bd-pb'], dich: q('#cd-the0 .hm-nut-chinh') },
   { ten: 'chuan-bi-tro-ly', them: CB, cho: q('#cd-the1 .hm-nut-chinh'), khung: ['#cd-the1 .bd-pb'], dich: q('#cd-the1 .hm-nut-chinh') },
+  // B66: gửi duyệt (bàn thường) và các mục chỉ bàn người duyệt thấy
+  { ten: 'gui-duyet-nut', them: NV, lam: "var o=document.getElementById('c-tim-o');o.value='phieu can';o.form.requestSubmit()", cho: q('#c-tra [data-lam=dv-gui]'), khung: ['#c-tra'], dich: q('#c-tra [data-lam=dv-gui]') },
+  { ten: 'gui-duyet-luon', them: NV, cho: '!' + q('#c-luon-o') + '.hidden', khung: ['.bd-cot.trai li[data-i="0"] .bd-pb'], dich: q('#c-luon-o') },
+  { ten: 'duyet-the', them: SEP, cho: '!' + q('#c-dv') + '.hidden', khung: ['#c-dv .bd-pb'], dich: q('#c-dv a.hm-nut-chinh') },
+  { ten: 'duyet-man', rong: 820, them: SEP, den: 'duyet', cho: q('#d-ds [data-lam=duyet]'), khung: ['#d-ds li'], dich: q('#d-ds [data-lam=duyet]') },
+  { ten: 'sep-sau-khi-bo', them: SEP, cho: '!' + q('#c-sd-o') + '.hidden', lam: q('input[name=c-sd][value=gui]') + '.click()', khung: ['.bd-cot.trai li[data-i="0"] .bd-pb'], dich: q('#c-sd-o') },
+  { ten: 'sep-da-gui', rong: 820, them: SEP, den: 'duyet', cho: '!' + q('#d-sd-o') + '.hidden', khung: ['#d-sd-o'], dich: q('#d-sd [data-lam=sd-thu]') },
+  // B65, B66: người giao gõ việc, xem thẻ xác nhận, xem việc đã giao; người làm nhận việc
+  { ten: 'giao-viec-go', rong: 820, them: QL, den: 'giao', lam: q('#g-chu') + '.value=' + JSON.stringify(VIEC_GO), khung: ['#hm-man .m-giao > section'], dich: q('#hm-man [data-lam=g-doc]') },
+  { ten: 'giao-viec-xac-nhan', rong: 820, them: QL, den: 'giao', lam: GIA_GV + ';' + q('#g-chu') + '.value=' + JSON.stringify(VIEC_GO) + ';' + q('#hm-man [data-lam=g-doc]') + '.click()',
+    cho: q('#g-the [data-lam=g-giao]'), khung: ['#g-the fieldset', '#g-the > .bv-hang'], dich: q('#g-the [data-lam=g-giao]') },
+  { ten: 'giao-viec-da-giao', rong: 820, them: QL, den: 'giao', cho: q('#g-ds [data-gv=duyet]'), khung: ['#g-ds section'], dich: q('#g-ds [data-gv=duyet]') },
+  { ten: 'nhan-viec', rong: 820, them: NHAN, den: 'viec', cho: q('#hm-man [data-gv=nhan]'), khung: ['#hm-man .m-viec section:has([data-gv=nhan])'], dich: q('#hm-man [data-gv=nhan]') },
 ];
 
 // trước khi trang chạy: đã xem ba bước lần đầu; mọi /api/state được chèn thêm window.__them
@@ -66,13 +101,13 @@ const BOC = "try{localStorage.setItem('bv-hd','1')}catch(e){}window.__them={};(f
   + "if(String(u).indexOf('/api/state')<0||!r.ok)return r;return r.json().then(function(j){Object.assign(j.tram,window.__them);"
   + "return new Response(JSON.stringify(j),{status:200,headers:{'Content-Type':'application/json'}})})})}})()";
 // khung cần chụp (gộp các khối) và vòng vàng quanh chỗ bấm
-const DO = (khung, dich) => `(function(){var d=${dich || 'null'};document.querySelector(${JSON.stringify(khung[0])}).scrollIntoView({block:'center'});if(d)d.scrollIntoView({block:'nearest'});
+const DO = (khung, dich) => `(function(){var d=${dich || 'null'};document.querySelector(${JSON.stringify(khung[0])}).scrollIntoView({block:'center',behavior:'instant'});if(d)d.scrollIntoView({block:'nearest',behavior:'instant'});
   var r=${JSON.stringify(khung)}.map(function(s){return document.querySelector(s).getBoundingClientRect()}),x=Math.min.apply(0,r.map(function(a){return a.left})),
   y=Math.min.apply(0,r.map(function(a){return a.top})),X=Math.max.apply(0,r.map(function(a){return a.right})),Y=Math.max.apply(0,r.map(function(a){return a.bottom}));
   if(d){var c=d.getBoundingClientRect(),v=document.createElement('div');
     v.style.cssText='position:fixed;z-index:99999;pointer-events:none;box-sizing:border-box;border:3px solid #ffb020;border-radius:14px;box-shadow:0 0 0 4px rgba(255,176,32,.28),0 0 22px 2px rgba(255,176,32,.55);left:'+(c.left-7)+'px;top:'+(c.top-7)+'px;width:'+(c.width+14)+'px;height:'+(c.height+14)+'px';
     document.body.appendChild(v)}
-  return JSON.stringify([x,y,X,Y,innerWidth,innerHeight])})()`;
+  var sx=scrollX,sy=scrollY;return JSON.stringify([x+sx,y+sy,X+sx,Y+sy,innerWidth+sx,innerHeight+sy])})()`;      // khung cắt của ảnh tính theo trang, không theo cửa sổ: trang đã cuộn thì cộng phần cuộn
 
 const tam = path.resolve(A.tam || 'C:\\Orca\\_tam\\b24-do', `chup-hd-${Date.now()}`);
 const ban = await dungBan(tam, false, false);
@@ -88,7 +123,7 @@ try {
     await b.coManHinh({ rong: c.rong || 1366, cao: 768 });
     await b.den(ban.url);                                     // mỗi cảnh một lần tải: cảnh trước không để lại gì
     await cho("window.HM&&HM.api&&HM.api.trang()&&document.querySelector('#bd-sao .bd-nut')");
-    await b.tinh(`document.getElementById('bv').classList.add('tinh');window.__them=${JSON.stringify(Object.assign({ ho_so: TEP }, c.them || {}))};HM.api.hoiNgay().then(function(){return 1})`);
+    await b.tinh(`document.getElementById('bv').classList.add('tinh');window.__them=${JSON.stringify(Object.assign({ ho_so: TEP, bo_file: { san: true } }, c.them || {}))};HM.api.hoiNgay().then(function(){return 1})`);
     if (c.den) await b.tinh(`location.hash='#/man/${c.den}'`, false);
     await ngu(300);
     if (c.lam) await b.tinh(c.lam + ';1', false);

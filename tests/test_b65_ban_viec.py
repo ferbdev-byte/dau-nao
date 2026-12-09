@@ -131,14 +131,14 @@ class GiaoQuaHaiBan(unittest.TestCase):
 
 
 class HuongDanGiaoViec(unittest.TestCase):
-    """Mục Giao việc của Hướng dẫn: đủ 18 tình huống chủ chốt, và mọi chữ in đậm (tên nút, tên khối) có thật trên màn hình."""
+    """Phần giao việc của Hướng dẫn (B66 chia theo người đọc: mục giao-viec cho người giao, mục nhan-viec cho người làm): hai bảng "Khi có chuyện
+    phát sinh" gộp lại đủ 18 tình huống chủ chốt, và mọi chữ in đậm (tên nút, tên khối) có thật trên màn hình."""
     def test_du_tinh_huong_va_ten_nut_co_that(self):
-        md = open(os.path.join(GOC, 'docs', 'huong-dan-ban-viec', '13-giao-viec.md'), encoding='utf-8').read()
-        bang = md[md.index('## Khi có chuyện phát sinh'):md.index('## Từ dùng trong mục này')]
-        self.assertEqual(len([d for d in bang.splitlines() if d.startswith('| ') and not d.startswith('| Tình huống')]), 18)
+        md = ''.join(open(os.path.join(GOC, 'docs', 'huong-dan-ban-viec', t), encoding='utf-8').read() for t in ('03-giao-viec.md', '08-nhan-viec.md'))
+        self.assertEqual(len(re.findall(r'^\| (?!Tình huống)[^|]+\|[^|]+\|[^|]+\|$', md, re.M)), 18)      # dòng bảng ba cột, trừ dòng tiêu đề
         man = ''.join(open(os.path.join(GOC, 'van-phong', 'src', 'ban-viec', *p), encoding='utf-8').read()
-                      for p in (('man', 'giao.js'), ('man', 'viec.js'), ('vo.js',)))
-        for ten in set(re.findall(r'\*\*([^*]+)\*\*', md)) - {'Kỹ thuật:', 'Một người làm', 'Cùng làm', 'Ai nhận trước làm'}:
+                      for p in (('man', 'giao.js'), ('man', 'viec.js'), ('man', 'chinh.js'), ('vo.js',)))
+        for ten in set(re.findall(r'\*\*([^*]+)\*\*', md)):
             self.assertIn(ten, man, ten)
 
 

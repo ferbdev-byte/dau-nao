@@ -8,19 +8,35 @@ Làm một lần, mất khoảng 10 phút.
 
 Cách làm từng việc (mỗi bước một câu, kèm hình chỉ chỗ bấm) nằm ngay trong Bàn Việc: bấm nút **Hướng dẫn** (có dấu ?) ở góc trên bên phải. Chữ và hình của mục đó lấy từ các trang dưới đây; chỉ viết ở một chỗ này, sửa ở đây rồi dựng lại là Bàn Việc bản sau có theo:
 
-1. [Bàn Việc là gì](huong-dan-ban-viec/01-la-gi.md)
-2. [Lần đầu dùng: chuẩn bị máy](huong-dan-ban-viec/02-lan-dau.md)
-3. [Bỏ file vào Drive](huong-dan-ban-viec/03-bo-file.md)
-4. [Tìm tài liệu](huong-dan-ban-viec/04-tim.md)
-5. [Hỏi trợ lý](huong-dan-ban-viec/05-hoi-tro-ly.md)
-6. [Việc của tôi và Cần bạn làm](huong-dan-ban-viec/06-viec.md)
-7. [Kỹ năng của trợ lý](huong-dan-ban-viec/07-ky-nang.md)
-8. [Mất mạng, làm ở nhà, máy chậm](huong-dan-ban-viec/08-mat-mang.md)
-9. [Câu hỏi thường gặp](huong-dan-ban-viec/09-hoi-dap.md)
-10. [Cách đặt tên file](huong-dan-ban-viec/10-ten-chuan.md)
-11. [Gửi duyệt và duyệt file](huong-dan-ban-viec/11-gui-duyet.md)
-12. [Hệ thống làm việc thế nào, bảo mật và dữ liệu](huong-dan-ban-viec/12-bao-mat.md)
-13. [Giao việc](huong-dan-ban-viec/13-giao-viec.md)
+Dành cho người duyệt và giao việc (hai mục đầu chỉ máy của người duyệt thấy, mục thứ ba chỉ máy của người quản lý được giao việc thấy):
+
+1. [Tôi muốn duyệt hoặc trả lại file nhân viên gửi](huong-dan-ban-viec/01-duyet.md)
+2. [Tôi muốn gửi file cho nhân viên, hoặc đưa file vào kho công ty](huong-dan-ban-viec/02-sep-gui.md)
+3. [Tôi muốn giao việc cho nhân viên](huong-dan-ban-viec/03-giao-viec.md)
+
+Việc hằng ngày:
+
+4. [Tôi muốn gửi file cho công ty](huong-dan-ban-viec/04-bo-file.md)
+5. [Tôi muốn tìm lại một file](huong-dan-ban-viec/05-tim.md)
+6. [Tôi muốn gửi file cho sếp duyệt](huong-dan-ban-viec/06-gui-duyet.md)
+7. [Tôi muốn xem việc trợ lý đang làm và kết quả](huong-dan-ban-viec/07-viec.md)
+8. [Tôi muốn nhận và làm việc sếp giao](huong-dan-ban-viec/08-nhan-viec.md)
+9. [Tôi muốn hỏi trợ lý](huong-dan-ban-viec/09-hoi-tro-ly.md)
+10. [Tôi muốn thêm kỹ năng cho trợ lý](huong-dan-ban-viec/10-ky-nang.md)
+11. [Tôi muốn đặt tên file cho đúng](huong-dan-ban-viec/11-ten-chuan.md)
+
+Khi gặp trục trặc:
+
+12. [Máy báo lỗi, tôi phải làm gì?](huong-dan-ban-viec/12-bao-loi.md)
+13. [Mất mạng, làm ở nhà, máy chậm thì sao?](huong-dan-ban-viec/13-mat-mang.md)
+14. [Câu hỏi hay gặp](huong-dan-ban-viec/14-hoi-dap.md)
+
+Mới dùng và tìm hiểu thêm:
+
+15. [Bàn Việc là gì?](huong-dan-ban-viec/15-la-gi.md)
+16. [Tôi muốn chuẩn bị máy lần đầu](huong-dan-ban-viec/16-lan-dau.md)
+17. [Công ty thấy gì ở máy tôi? Dữ liệu của tôi đi đâu?](huong-dan-ban-viec/17-bao-mat.md)
+18. [Các từ hay gặp nghĩa là gì?](huong-dan-ban-viec/18-tu-ngu.md)
 
 Phần còn lại của trang này chỉ nói việc cài và nối máy lần đầu.
 
