@@ -47,15 +47,22 @@ const buoc=t=>{const d=t.lo_drive,c=t.claude,xd=xongDrive(d),xc=xongTL(c),dong=d
     (b=>({co:!!b,xong:xongThu(b),ten:'Bước 3 · Thử bỏ 1 file',tia:b?[{lop:b.xong?'ok':b.chang==='drive'?'cho':'tat',r:3.2,ten:'Thử bỏ 1 file'}]:[],
       trong:b?'<p>'+HM.esc(HM.loiDoc(b.cau||''))+'</p><p class="m-chinh-buoc">'+['Đã lên Drive','Công ty đã nhận'].map((x,i)=>{const ok=b.xong||i===0&&b.chang==='drive';
           return'<span class="'+(ok?'bv-tot':'bv-phu')+'">'+(ok?'✓ ':'')+x+'</span>'}).join('<span aria-hidden="true"> → </span>')+'</p>'
-        +'<div class="bv-hang">'+nut('lo-drive',b.nut,true)+'</div>':CHUA}))(t.thu_bo)]};
+        /* B64: bước này là bỏ một file thật: nút Chọn file riêng, kéo thả cũng được (mount); tệp thử của Bàn Việc là lối phụ cho người chưa có file nào */
+        +(b.nut?'<div class="bv-hang"><button type="button" class="dna-nut hm-nut-chinh" data-lam="chon-thu">Chọn file</button>'+nut('lo-drive',b.nut)+'</div>'
+          +'<p class="bv-phu">Kéo một file thả vào trang này cũng được. Chưa có file nào thì bấm '+HM.esc(b.nut.nhan||'')+'.</p>':''):CHUA}))(t.thu_bo)]};
 HM.bv.cai={
   xong:t=>xongDrive(t.lo_drive)&&xongTL(t.claude)&&xongThu(t.thu_bo),
+  buocXong:t=>[xongDrive(t.lo_drive),xongTL(t.claude),xongThu(t.thu_bo)],      /* B64: từng bước, cho chuyến đi cầm tay */
+  /* B64: đưa một file người dùng tự chọn hay tự kéo thả vào Drive của họ làm file thử của bước 3; máy kể tiếp Đã lên Drive rồi Công ty đã nhận (thu_bo) */
+  async boThu(tep){HM.bao('Đang đưa “'+HM.ngan(tep.name,40)+'” vào Drive của bạn…','cho');const r=await HM.api.up(tep);
+    if(!r||!r.ok)return HM.bao(HM.loiDoc(r&&r.loi),true);HM.bao('Đã đưa file vào Drive của bạn. Chờ công ty nhận, thường mất vài phút.')},
   /* hai khối xếp dọc (màn Máy này): chỉ bước máy có báo */
   ve:t=>buoc(t).filter(b=>b.co).map(b=>'<section class="dna-the bd-pb" style="--mau:var(--dna-'+(b.xong?'ok':'cho')+')">'+dau(b.xong,b.ten)+b.trong+'</section>').join('')
     ||'<p class="hm-rong">Máy này chưa báo tình trạng Drive và trợ lý: chưa có gì phải làm.</p>',
   /* việc của các nút: lệnh là lệnh Bàn Việc trên máy tự kể ra; Kiểm tra lại thì nhờ máy dò lại Drive (khi máy cho phép) rồi hỏi lại trạng thái */
   lam:{cai:b=>HM.lam(b,b.dataset.cong==='claude'?'claude':'lo-drive',{lenh:b.dataset.lenh},'Bàn Việc đã nhận. Bước nào xong thì tự sáng xanh, bạn không phải bấm gì thêm.'),
     /* B63: kẹt quá 5 phút: gửi tình trạng máy cho người điều hành (chẩn đoán đầy đủ đã ở hộp thư) */
+    'chon-thu':()=>{const o=document.createElement('input');o.type='file';o.onchange=()=>{if(o.files[0])HM.bv.cai.boThu(o.files[0])};o.click()},      /* hộp chọn file của Windows: người dùng tự chọn */
     'goi-dh':b=>HM.lam(b,'lo-drive',{lenh:'goi-dieu-hanh'},'Đã gửi tình trạng máy cho người điều hành. Họ sẽ xem và giúp bạn.'),
     'kiem-lai':async b=>{const d=HM.api.ban().lo_drive;b.disabled=true;b.classList.add('dang-lam');if(d&&d.thu_lai)await HM.api.lam('lo-drive',{lenh:'thu-lai'});else await HM.api.hoiNgay();
       b.classList.remove('dang-lam');if(b.isConnected)b.disabled=false;HM.bao('Đã kiểm tra lại.')}}
@@ -99,8 +106,12 @@ HM.dangKy({ten:'cai-dat',nhan:'Chuẩn bị máy',uu:3,
         +THE([1,2],'phai')+'</div></div>';
     G.canh=HM.bv.canh(goc,G.D,K);HM.bam(goc,HM.bv.cai.lam);
     G.khiDoi=()=>{HM.bv.datNhan(goc,K,vt);G.canh.chay()};addEventListener('resize',G.khiDoi);document.addEventListener('visibilitychange',G.khiDoi);
+    /* B64: bước 3 đang chờ file thì kéo một file thả vào trang là bỏ thử (nghe ở document, trước lưới chặn thả file của vỏ) */
+    const choThu=e=>G.goc&&HM.$('hm-man').hidden&&!document.querySelector('dialog[open]')&&(api.ban().thu_bo||{}).nut&&[].indexOf.call((e.dataTransfer||{}).types||[],'Files')>=0;
+    G.keo={dragover:e=>{if(choThu(e))e.preventDefault()},drop:e=>{const f=((e.dataTransfer||{}).files||[])[0];if(!choThu(e)||!f)return;e.preventDefault();HM.bv.cai.boThu(f)}};
+    Object.keys(G.keo).forEach(k=>document.addEventListener(k,G.keo[k]));
     this.bo=api.nghe(veCai);
   },
-  unmount(){this.bo&&this.bo();if(HM.api.nhip)HM.api.nhip(5000);removeEventListener('resize',G.khiDoi);document.removeEventListener('visibilitychange',G.khiDoi);if(G.canh)G.canh.huy();G.canh=null;G.goc=null},
+  unmount(){this.bo&&this.bo();if(HM.api.nhip)HM.api.nhip(5000);removeEventListener('resize',G.khiDoi);document.removeEventListener('visibilitychange',G.khiDoi);Object.keys(G.keo||{}).forEach(k=>document.removeEventListener(k,G.keo[k]));if(G.canh)G.canh.huy();G.canh=null;G.goc=null},
   tiep(){if(G.canh)G.canh.chay()}
 });

@@ -312,6 +312,33 @@ def bo_tep_thu(tk):
     return {'ok': True, 'ten': ten}
 
 
+CAM_TAY_BUOC = 8     # B64: số bước của chuyến đi cầm tay (man/cam-tay.js của trang)
+
+
+def cam_tay_loc(j):
+    """{'buoc': 0..CAM_TAY_BUOC, 'xong': lúc xong} từ một dict đọc ở tệp; None khi không đúng dạng. xong chỉ có nghĩa khi đã đủ bước."""
+    b, x = (j.get('buoc'), j.get('xong')) if isinstance(j, dict) else (None, None)
+    if not isinstance(b, int) or isinstance(b, bool) or not 0 <= b <= CAM_TAY_BUOC:
+        return None
+    return {'buoc': b, 'xong': int(x) if b == CAM_TAY_BUOC and isinstance(x, (int, float)) and not isinstance(x, bool) and x > 0 else 0}
+
+
+def cam_tay_tien(buoc):
+    """B64: trang kể người dùng vừa làm xong tới bước `buoc` của chuyến đi cầm tay. Chỉ tiến, không lùi; đủ bước thì ghi lúc xong.
+    Ghi vào tệp cạnh BanViec.exe (S['ghi_cam_tay']); không ghi được thì báo lỗi, trang gửi lại sau."""
+    ct = S.get('cam_tay')
+    if not ct or not isinstance(buoc, int) or isinstance(buoc, bool) or not 0 <= buoc <= CAM_TAY_BUOC:
+        return {'loi': 'Bước hướng dẫn không hợp lệ.'}
+    if buoc > ct['buoc']:
+        moi = {'buoc': buoc, 'xong': int(time.time()) if buoc == CAM_TAY_BUOC else 0}
+        f = S.get('ghi_cam_tay')
+        if callable(f) and not f(moi):
+            return {'loi': 'Bàn Việc chưa ghi được bước hướng dẫn vào máy này.'}
+        S['cam_tay'] = moi
+        ghi('tram', 'Hướng dẫn cầm tay: xong %d/%d bước' % (buoc, CAM_TAY_BUOC))
+    return {'ok': True, 'buoc': S['cam_tay']['buoc']}
+
+
 TEP_CAN_GIUP = 'can-giup.json'
 
 
@@ -327,6 +354,9 @@ def goi_dieu_hanh(tk):
         t['drive'] = ld.get('buoc', '')
         t['cau'] = ' '.join(d.get('cau', '') for d in ld.get('dong') or [] if d.get('tt') in ('loi', 'cho', 'dang'))[:400]
         t['thay'] = str(ld.get('thay') or '')[:300]
+    ct = S.get('cam_tay')
+    if ct and not ct['xong']:      # B64: đang đi chuyến cầm tay thì kể luôn bước đang kẹt
+        t['huong_dan'] = ct['buoc'] + 1
     gat.ghi_json(os.path.join(S['thu_muc'], tram.HOP_THU, TEP_CAN_GIUP), t, ma_hoa='utf-8', ensure_ascii=False)
     ghi('tram', 'Gọi người điều hành giúp màn Chuẩn bị máy')
     return {'ok': True}
@@ -357,7 +387,7 @@ def _ten_chuan():
 
 # Lệnh POST vẫn qua khi đang ở màn chờ cài hay màn Đăng nhập Claude (Q3: thẻ Chuẩn bị máy làm việc và Google Drive)
 MIEN_CHAN = ('/api/claude', '/api/cap-nhat', '/api/dang-nhap', '/api/doi-mat-khau', '/api/dang-xuat', '/api/dung', '/api/da-hieu',
-             '/api/lo-drive', '/api/drive', '/api/mo-drive')
+             '/api/lo-drive', '/api/drive', '/api/mo-drive', '/api/cam-tay')
 
 
 def _dang_chan():
@@ -591,7 +621,7 @@ def trang_thai():
     bn = doc_ban_nay(S['thu_muc'])
     return {'thu_muc': S['thu_muc'], 'ten': S.get('ten') or os.path.basename(S['thu_muc'].rstrip('\\/')), 'phien_ban': tram.PHIEN_BAN, 'now': time.time(),
             'bat_dau': S['bat_dau'], 'song': song, 'gop_y': gop_y.xem(S['thu_muc']), 'an_giang': an_giang.xem(S['thu_muc']), 'lay_lai': ll, 'drive': S['drive'].xem() if S.get('drive') else None, 'hop_gui': S['hop_gui'].xem() if S.get('hop_gui') else None, 'van_de': S.get('van_de') or [], 'chung': thu_muc_chung.tom(S['thu_muc']), 'tro_ly': S.get('tro_ly') is not False, 'ban_moi': bool(S.get('ban_moi')),
-            'ban_moi_gi': list(S.get('ban_moi_gi') or []), 'ban_moi_so': S.get('ban_moi_so') or 0, 'thay_doi': tram.thay_doi_gan(), 'ban_da_xem': S.get('ban_da_xem') or tram.PHIEN_BAN,
+            'ban_moi_gi': list(S.get('ban_moi_gi') or []), 'ban_moi_so': S.get('ban_moi_so') or 0, 'thay_doi': tram.thay_doi_gan(), 'ban_da_xem': S.get('ban_da_xem') or tram.PHIEN_BAN, 'cam_tay': S.get('cam_tay'),
             'tac_nhan': [dict(t, viec=VIEC.get(t['ten'], 'Đang chờ việc'), vai_ten=ten_vai(S['chung'], t.get('vai')))
                          for t in S['tac_nhan']],
             'ho_so': ho_so.xem(S['thu_muc'], drive_cua_ban(bn), time.time()), 'giao_dien': 'moi' if giao_dien_moi(bn) else '',
@@ -1203,6 +1233,8 @@ class H(http.server.BaseHTTPRequestHandler):
                 return self._json(200, {'ok': True})
             S.update(ban_moi=False, ban_moi_tu=time.time() + 1800)   # không thay được (file bị giữ, thư mục không cho ghi): mở lại cho dùng tiếp, nửa giờ sau mời lại
             return self._json(200, {'loi': 'Chưa cập nhật được: bản mới chưa về trọn, hoặc Bàn Việc không ghi được vào thư mục của nó. Bạn dùng tiếp được; nửa giờ nữa Bàn Việc mời lại.'})
+        if self.path == '/api/cam-tay':          # B64: trang kể đã làm xong tới bước mấy của chuyến đi cầm tay; chỉ một số, trường khác bỏ qua
+            return self._json(200, cam_tay_tien(b.get('buoc')))
         if self.path == '/api/da-hieu':          # người dùng đã đọc bảng "bản mới có gì": từ giờ không nhắc lại bản này nữa
             if callable(S.get('da_hieu')):
                 S['da_hieu']()

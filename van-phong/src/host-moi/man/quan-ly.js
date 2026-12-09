@@ -37,6 +37,9 @@ function qlVe(s){
       +qlE(t.co?(kt?' Tài khoản kế toán: Bàn Việc mở ra màn hình bỏ sổ sách.':' Tài khoản văn phòng.'):'')+'</span>'
       +'<small>'+qlE(g.tt==='co'?'Họ và tên trên bảng: '+g.ho_ten+' · Gmail chuẩn: '+g.gmail:g.tt==='khong-chuan'?'Họ và tên trên bảng không tạo được Gmail chuẩn.':g.tt==='thieu-ho-ten'?'Bảng nhân sự chưa có họ và tên cho bàn này.':'Máy chủ chưa đọc thư mục Drive của bàn này nên chưa tính được Gmail chuẩn.')+'</small>'
       +'<small>'+qlClaude(u.claude)+'</small>'
+      /* B64: chuyến đi cầm tay lần đầu của Bàn Việc ở bàn đó (máy tự kể); bản Bàn Việc cũ không kể thì không có dòng này */
+      +(u.cam_tay?'<small>'+qlE(u.cam_tay.xong?'Hướng dẫn lần đầu: đã đi xong '+ag(u.cam_tay.xong)+' ('+new Date(u.cam_tay.xong*1000).toLocaleString('vi-VN',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})+').'
+        :u.cam_tay.buoc>=8?'Hướng dẫn lần đầu: đã đi xong.':'Hướng dẫn lần đầu: đang ở bước '+(u.cam_tay.buoc+1)+'/8.')+'</small>':'')
       +(QL_TAM[n]?'<div class="m-tam" role="status"><span>Mật khẩu tạm của bàn '+qlE(n)+'. Hiện tới khi bấm Đã đưa xong, tải lại trang là mất: đưa tận tay người dùng bàn này, lần đầu mở Bàn Việc họ phải đặt tên và mật khẩu mới.</span><code>'+qlE(QL_TAM[n])+'</code><div class="m-nut">'
         +HM.ui.nut('Chép',{khoa:'tk-chep-'+n,du:{'tk-chep':n}})+HM.ui.nut('Đã đưa xong',{khoa:'tk-an-'+n,du:{'tk-an':n}})+'</div></div>':'')
       +'<fieldset><legend>Loại tài khoản</legend><label><input type="radio" name="tk-loai-'+qlE(n)+'" value="vp" data-khoa="tk-vp-'+qlE(n)+'" data-tk-loai="'+qlE(n)+'"'+(kt?'':' checked')+'> Văn phòng</label>'

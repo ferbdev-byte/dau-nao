@@ -13,7 +13,7 @@
   const ban=(i,ten)=>({name:ten,files:20+i*7,bytes:(3+i)*4200000,today:i%3,last:T0-600*(i+1),inbox:0,doing:0,done:0,skills:[],quay_ve:null,inbox_old:null,doing_old:null,
     agents:[{name:'claude-1',viec:'Đang chờ việc',t:T0,active:true,tram:60+i,vai:'',nguon:'claude',ky_nang:[]}],devices:[{name:'May-mau-'+(i+1),connected:i!==2,lien_lac:T0}],
     tai_khoan:{co:true,khoa:false,quyen:i===1?['ke-toan']:[],luc:T0-86400,tam:false,ten:ten,doi_luc:T0-80000},gmail:{tt:'thieu-ho-ten',ho_ten:'',gmail:''},
-    claude:{tt:'da-dang-nhap',da_cap:true,co_email:false,gmail_khop:'khong-so',canh_bao:[]},may_nay:null});
+    claude:{tt:'da-dang-nhap',da_cap:true,co_email:false,gmail_khop:'khong-so',canh_bao:[]},may_nay:null,cam_tay:i===3?null:i?{buoc:2+i*2,xong:0}:{buoc:8,xong:T0-7200}});      /* B64: bước của hướng dẫn lần đầu */
   const M={org:'Công ty mẫu (mô phỏng)',mo_phong:true,started:T0,ver:1,conf:{bao_cao:'07:35',sao_luu:'22:00',nhac_viec:'17:00',tu_cap_nhat:false},
     staff:['Bàn mẫu An','Bàn mẫu Bình','Bàn mẫu Chi','Bàn mẫu Dũng'].map((t,i)=>ban(i,t)),tasks:[],watch:[],events:[],ke_hoach:[],so_lay:[],lich:[],phong:[],models:[],
     toa:[['backup','Sao Lưu','#3b82f6'],['report','Báo Cáo','#e3a008']].map(([ma,ten,mau])=>({ma,ten,vai_tro:'Phòng '+ten+' (mô phỏng)',mau,noi:'brain',st:'ready',off:false,pill:'',text:'Mô phỏng: đang chạy bình thường',detail:'Số liệu ví dụ.',lenh:[]})),

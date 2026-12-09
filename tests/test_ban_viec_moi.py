@@ -3,8 +3,7 @@
 
 BanViecMoiMa không cần trình duyệt: giao diện cũ đã gỡ hết, chỉ api.js gọi Bàn Việc trên máy, cổng màn nào gọi cũng nằm trong danh sách, bộ
 chuyển động là một bản dùng chung với app Host, màn Chuẩn bị máy chặn đúng lúc, bộ đọc thư mục kỹ năng bỏ tệp lạ, tìm không dấu.
-BanViecMoiTrinhDuyet mở trang thật một lần (bàn mẫu tạm của khung.ban_viec_thu) và đi như một người ít dùng máy tính: hướng dẫn ba bước lần
-đầu, năm việc hay làm mỗi việc không quá hai lần bấm, nút Thêm đủ mục, mọi màn chữ từ 16 px và chỗ bấm từ 44 px, tắt hiệu ứng, mất kết nối,
+BanViecMoiTrinhDuyet mở trang thật một lần (bàn mẫu tạm của khung.ban_viec_thu) và đi như một người ít dùng máy tính: năm việc hay làm mỗi việc không quá hai lần bấm, nút Thêm đủ mục, mọi màn chữ từ 16 px và chỗ bấm từ 44 px, tắt hiệu ứng, mất kết nối,
 màn Kỹ năng và màn Chuẩn bị máy (trạng thái chèn thêm ngay trong trình duyệt vì bàn mẫu chưa kể hai phần đó). Không có trình duyệt thì bỏ qua."""
 import base64
 import re
@@ -287,17 +286,9 @@ class BanViecMoiTrinhDuyet(unittest.TestCase):
         td.den(url)
         T = td.tinh
 
-        # --- lần đầu mở: hướng dẫn ba bước, có nút Bỏ qua; lần sau không hiện lại ---
-        self.cho("document.querySelector('dialog.bv-hd[open]')")
-        self.assertIn('Bước 1 trong 3', T("document.querySelector('dialog.bv-hd').textContent"))
-        T("document.querySelector('dialog.bv-hd [value=tiep]').click()")
-        self.assertIn('Bước 2 trong 3', T("document.querySelector('dialog.bv-hd').textContent"))
-        self.assertEqual(T("document.querySelector('dialog.bv-hd [value=bo]').textContent"), 'Bỏ qua')
-        T("document.querySelector('dialog.bv-hd [value=bo]').click()")
-        self.cho("!document.querySelector('dialog.bv-hd')")
-        td.tai_lai()
+        # --- B64: hộp hướng dẫn ba bước đã bỏ. Bàn mẫu không kể cam_tay (như Bàn Việc bản cũ) thì cũng không có chuyến đi cầm tay (bài riêng: test_b64_cam_tay) ---
         self.cho("document.querySelector('#bd-sao .bd-nut')")
-        self.assertFalse(T("!!document.querySelector('dialog.bv-hd')"))
+        self.assertFalse(T("!!document.querySelector('dialog.bv-hd')||!!document.getElementById('ct')"))
         T(BOC)
 
         # --- trang chính: bản đồ của bàn. Lõi, ba nút tròn lớn và nút Công ty, ba thẻ bên; không thanh bên, không băng đỏ ---

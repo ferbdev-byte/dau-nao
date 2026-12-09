@@ -15,9 +15,10 @@ const VO={dang:null,goc:null,diem:null,lucNoi:Date.now()};
 HM.dh={
   mo:(ten,tham)=>{location.hash=!ten||ten==='chinh'?'#/':'#/man/'+ten+(tham!=null&&tham!==''?'/'+encodeURIComponent(tham):'')},
   ve:()=>{location.hash='#/'},
-  hien:()=>VO.dang?VO.dang.ten:VO.goc?VO.goc.ten:''
+  hien:()=>VO.dang?VO.dang.ten:VO.goc?VO.goc.ten:'',
+  goc:()=>VO.goc?VO.goc.ten:''      /* B64: màn đang đứng dưới (trang chính hay một màn chặn) */
 };
-/* nhớ nhỏ trên máy này (đã xem hướng dẫn chưa); trình duyệt không cho thì thôi */
+/* nhớ nhỏ trong trình duyệt này (cỡ chữ, file mở gần đây); trình duyệt không cho thì thôi. Hướng dẫn lần đầu nhớ theo máy, không ở đây (B64) */
 HM.nho={doc:k=>{try{return localStorage.getItem(k)}catch(e){return null}},ghi:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
 /* dòng báo ngắn ở đáy trang: phản hồi cho một lần bấm. loi: true là hỏng thật (viền đỏ); 'cho' là đang làm hay chưa nối được, máy tự thử lại (viền vàng, không đỏ). lau: số mili giây giữ dòng báo (tin tự đến như "vừa có việc mới" giữ lâu hơn cho người đọc chậm) */
 let voHenBao=0;
@@ -112,7 +113,8 @@ function voThem(mo){
   if(mo){const t=HM.api.ban(),hien=HM.dh.hien();
     bang.innerHTML=Object.values(HM.man).filter(o=>o.them&&(!o.duoc||o.duoc(t))).sort((a,b)=>(a.thu||60)-(b.thu||60)).map(o=>'<a href="#/man/'+o.ten+'"'+(o.ten===hien?' aria-current="page"':'')+'>'+HM.esc(o.nhan)+'</a>').join('')
       +'<a href="#/man/huong-dan/bao-mat">Bảo mật &amp; dữ liệu</a>'      /* B61: thẳng tới mục Hệ thống làm việc thế nào, bảo mật và dữ liệu */
-      +'<hr><button type="button" data-lam="chu-to" aria-pressed="'+voChuTo()+'">'+(voChuTo()?'Chữ cỡ thường':'Chữ to hơn')+'</button>'
+      +'<hr>'+(HM.camTay&&HM.camTay.co()?'<button type="button" data-lam="cam-tay">Xem lại hướng dẫn</button>':'')      /* B64: đi lại chuyến cầm tay lần đầu */
+      +'<button type="button" data-lam="chu-to" aria-pressed="'+voChuTo()+'">'+(voChuTo()?'Chữ cỡ thường':'Chữ to hơn')+'</button>'
       +'<button type="button" data-lam="hieu-ung" aria-pressed="'+HM.cd.bat()+'">'+(HM.cd.bat()?'Tắt hiệu ứng chuyển động':'Bật hiệu ứng chuyển động')+'</button>'
       +'<button type="button" data-lam="dang-xuat">Đăng xuất</button><button type="button" data-lam="thoat">Thoát Bàn Việc</button>'}
   bang.hidden=!mo;b.setAttribute('aria-expanded',String(mo));
@@ -141,6 +143,7 @@ HM.chay=()=>{
   HM.bam(HM.$('bv-them-bang'),{
     'chu-to':()=>{const b=!voChuTo();HM.nho.ghi('bv-chu-to',b?'1':'0');HM.$('bv').classList.toggle('chu-to',b);voThem(false);dispatchEvent(new Event('resize'));HM.bao(b?'Đã phóng chữ to hơn trên máy này.':'Đã về cỡ chữ thường.')},
     'hieu-ung':()=>{HM.cd.dat(!HM.cd.bat());voHieuUng();voThem(false);HM.bao(HM.cd.bat()?'Đã bật hiệu ứng chuyển động.':'Đã tắt hiệu ứng chuyển động trên máy này.')},
+    'cam-tay':()=>{voThem(false);HM.camTay.lai()},
     'dang-xuat':async b=>{if(await HM.lam(b,'dang-xuat'))location.reload()},
     thoat:async b=>{voThem(false);if(await HM.hoi('Thoát Bàn Việc trên máy này? Trợ lý sẽ nghỉ cho tới khi bạn mở lại Bàn Việc.','Thoát')){await HM.api.lam('dung');HM.bao('Bàn Việc đã thoát. Bạn đóng cửa sổ này được rồi.')}}
   });

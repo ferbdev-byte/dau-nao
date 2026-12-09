@@ -1406,6 +1406,28 @@ def ghi_da_xem(ban=None):
         return False
 
 
+CAM_TAY = os.path.join(GOC, 'cam-tay.json')
+
+
+def doc_cam_tay():
+    """B64: chuyến đi cầm tay lần đầu của máy này tới đâu rồi: {'buoc': số bước đã làm xong, 'xong': lúc xong cả chuyến (0 là chưa)}.
+    Nhớ trong một tệp cạnh BanViec.exe như ban-da-xem.json, không nhớ trong trình duyệt: mỗi máy đi một lần, tạm dừng thì lần mở sau đi tiếp.
+    Chưa có tệp (máy mới cài hay vừa lên bản đầu tiên có chuyến đi) hay tệp hỏng: chưa đi bước nào."""
+    try:
+        with open(CAM_TAY, encoding='utf-8') as f:
+            return giao_dien.cam_tay_loc(json.load(f)) or {'buoc': 0, 'xong': 0}
+    except (OSError, ValueError):
+        return {'buoc': 0, 'xong': 0}
+
+
+def ghi_cam_tay(d):
+    try:
+        gat.ghi_json(CAM_TAY, {'v': 1, 'buoc': d['buoc'], 'xong': d['xong']}, ma_hoa='utf-8')
+        return True
+    except OSError:
+        return False
+
+
 def doc_cau_hinh():
     try:
         c = gat.doc_json(CAU_HINH)[0]
@@ -1668,6 +1690,7 @@ def chay_ca(c, nen=False, vua_cai=False, luot=None):
         if ghi_da_xem():
             giao_dien.S['ban_da_xem'] = tram.PHIEN_BAN
     giao_dien.S['da_hieu'] = da_hieu
+    giao_dien.S.update(cam_tay=doc_cam_tay(), ghi_cam_tay=ghi_cam_tay)      # B64: chuyến đi cầm tay, nhớ theo máy
     giao_dien.khoa.NHO['goc'] = GOC                 # B34: nhận lại phiên nhớ trước khi mở cửa sổ, để cửa sổ đầu tiên vào thẳng
     giao_dien.khoa.nap_nho(c['thu_muc'])
     giao_dien.S['co_khay'] = os.path.join(GOC, 'da-bao-khay')    # B34: đã nhắc "Bàn Việc vẫn chạy ở đây" một lần trên máy này
@@ -1806,6 +1829,8 @@ def chay_ca(c, nen=False, vua_cai=False, luot=None):
                         d['quay_ve'] = qv
                     if giao_dien.S.get('ban_moi_so') and time.time() - giao_dien.S.get('xem_luc', 0) <= 30:
                         d['cho_cap_nhat'] = True     # B60: có bản mới mà cửa sổ đang mở: kể để phòng phát hành thử nói "chờ cập nhật vì đang mở"
+                    if giao_dien.S.get('cam_tay'):
+                        d['cam_tay'] = dict(giao_dien.S['cam_tay'])     # B64: người điều hành thấy bàn đang ở bước mấy của chuyến đi cầm tay
                     d_cu = dict(d, **({} if d['thay'] else {'canh': chung_gan(c['thu_muc'])[:200], 'nha': [p[:200] for p in chung_trong_nha()]}))
                     may_nay = ghi_may_nay(c['thu_muc'], may_nay_gon(dict(d_cu, **({'claude': ke} if ke is not None else {}))), may_nay)
                 except Exception:
