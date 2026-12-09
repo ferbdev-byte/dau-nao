@@ -6,7 +6,8 @@
 {
   const C={dang:false,het:0,hen:0};
   const dai=()=>HM.$('bv-moi');
-  function ve(s){
+  function ve(s){ve1(s);HM.co()}      /* B62: dải hiện, ẩn hay đổi số dòng thì màn phủ dời theo */
+  function ve1(s){
     const t=(s&&s.tram)||{},d=dai();if(!d||C.dang)return;
     const so=t.ban_moi_so?' ('+HM.banHien(t.ban_moi_so)+')':'';
     if(t.ban_moi&&t.tu_sau>0){C.het=Date.now()+t.tu_sau*1000;
@@ -25,8 +26,8 @@
       'cap-nhat':async b=>{b.disabled=true;const j=await HM.api.lam('cap-nhat');
         if(!j||j.loi){b.disabled=false;HM.bao(HM.loiDoc(j&&j.loi),true);return}
         C.dang=true;clearTimeout(C.hen);
-        HM.dat(d,'<span role="status">Đang cập nhật Bàn Việc, chờ chừng 10 giây. Trang tự mở lại đúng chỗ bạn đang xem.</span>');
-        setTimeout(()=>{if(C.dang)HM.dat(d,'<span role="status">Chưa thấy Bàn Việc chạy lại. Bấm đúp biểu tượng Bàn Việc trên màn hình để mở lại; bản mới đã thay xong.</span>')},150000)},
+        HM.dat(d,'<span role="status">Đang cập nhật Bàn Việc, chờ chừng 10 giây. Trang tự mở lại đúng chỗ bạn đang xem.</span>');HM.co();
+        setTimeout(()=>{if(C.dang){HM.dat(d,'<span role="status">Chưa thấy Bàn Việc chạy lại. Bấm đúp biểu tượng Bàn Việc trên màn hình để mở lại; bản mới đã thay xong.</span>');HM.co()}},150000)},
       'de-sau':async b=>{b.disabled=true;const j=await HM.api.lam('cap-nhat',{lenh:'de-sau'});b.disabled=false;
         if(j&&j.ok)HM.bao(b.textContent==='Huỷ'?'Đã huỷ. Bàn Việc chưa cập nhật lúc này.':'Được, để sau. Bàn Việc tự cập nhật khi bạn rời máy hay hết giờ làm.');
         else HM.bao(HM.loiDoc(j&&j.loi),true)}});
