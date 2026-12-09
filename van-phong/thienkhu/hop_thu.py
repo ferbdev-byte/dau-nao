@@ -190,6 +190,32 @@ def gmail_drive(base):
             if isinstance(x, dict) and isinstance(x.get('email_bls'), str) and gmail_tu_dang_ky(x['email_bls'])}
 
 
+CAN_GIUP_TUOI = 2 * 86400     # B63: lời gọi người điều hành từ màn Chuẩn bị máy giữ trên Cần để ý tối đa 2 ngày
+_THIEU_GIUP = ('drive', 'claude', 'thu-bo', 'phien')
+
+
+def can_giup(base, now):
+    """B63: _hop-thu/can-giup.json Bàn Việc ghi khi người dùng kẹt ở màn Chuẩn bị máy và bấm Gọi người điều hành. Dữ liệu từ máy nhân viên:
+    tối đa 4000 byte; chỉ giữ luc (số, không ở tương lai, không quá CAN_GIUP_TUOI), thieu (trong danh sách cố định), drive (mã bước ngắn), cau và
+    thay (chữ, bỏ ký tự điều khiển, cắt ngắn). Thiếu, hỏng, quá cỡ hay quá cũ thì None."""
+    try:
+        with open(os.path.join(base, 'can-giup.json'), 'rb') as f:
+            b = f.read(4001)
+        j = json.loads(b.decode('utf-8-sig')) if len(b) <= 4000 else None
+    except (OSError, ValueError, RecursionError):
+        return None
+    if not isinstance(j, dict) or not isinstance(j.get('luc'), (int, float)) or isinstance(j.get('luc'), bool):
+        return None
+    if j['luc'] > now + 600 or now - j['luc'] > CAN_GIUP_TUOI:
+        return None
+
+    def chu(x, n):
+        return re.sub(r'[\x00-\x1f\x7f]+', ' ', x).strip()[:n] if isinstance(x, str) else ''
+    th = j.get('thieu') if isinstance(j.get('thieu'), list) else []
+    return {'luc': int(j['luc']), 'thieu': [x for x in th[:4] if x in _THIEU_GIUP], 'drive': chu(j.get('drive'), 30) if re.fullmatch(r'[a-z0-9-]{0,30}', str(j.get('drive') or '')) else '',
+            'cau': chu(j.get('cau'), 400), 'thay': chu(j.get('thay'), 300)}
+
+
 QUAY_VE_TOI_DA = 7 * 86400    # dòng Cần để ý đọc quay_ve tới 7 ngày: máy bàn tắt qua đêm thì dòng không mất rồi bị báo lại mỗi sáng
 
 
