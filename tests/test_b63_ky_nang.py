@@ -42,8 +42,8 @@ class DocDau(unittest.TestCase):
 class GiaiThich(unittest.TestCase):
     def test_noi_ro_o_va_lenh(self):
         g = lkn.giai_thich(lkn.quet(CHAN))
-        self.assertEqual(g['vi_sao'], 'Kỹ năng này muốn đọc/ghi ổ D:, E: (ngoài Drive) và xoá file (Remove-Item).')
-        self.assertIn('Mở SKILL.md', g['sua'])
+        self.assertEqual(g['vi_sao'], 'Kỹ năng này muốn đọc hay ghi vào ổ D:, E: (ngoài Drive) và xoá file (Remove-Item).')
+        self.assertIn('Mở tệp SKILL.md bằng Notepad', g['sua'])
         self.assertIn('chỉ dùng thư mục làm việc', g['sua'])
         self.assertIn('bỏ lệnh xoá file', g['sua'])
         self.assertEqual(lkn.giai_thich([]), {'vi_sao': '', 'sua': ''})
