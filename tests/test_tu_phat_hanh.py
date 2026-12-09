@@ -2191,7 +2191,7 @@ class LuotThuQuyTac(unittest.TestCase):
         return mien.luot_thu_trang_thai(l, a['nguon'], now, a['so'], a['canh_bao'], a['tu_mo_bat'], a['tep_cai_lech'])
 
     def test_trang_thai_chi_dung_khoa(self):
-        KHOA = {'ban', 'g', 'ban_thu', 'tt', 'ly_do', 'con_giay', 'qua_72', 'ma_loi', 'so', 'so_luot', 'canh_bao_ban_thu', 'tu_mo_bat', 'tep_cai_lech', 'cho_mo'}   # cho_mo: B60
+        KHOA = {'ban', 'g', 'ban_thu', 'tt', 'ly_do', 'con_giay', 'qua_72', 'ma_loi', 'so', 'so_luot', 'canh_bao_ban_thu', 'tu_mo_bat', 'tep_cai_lech', 'cho_mo', 'thu_truoc'}   # cho_mo: B60, thu_truoc: B67
         for l in (luot_thu('dang-thu', on=3600.0, dat_luc=1.0), {}, None):
             t = self.trang_thai(l)
             self.assertEqual(set(t), KHOA, l)
@@ -2372,6 +2372,7 @@ class _LuotThu(_Vong):
 
     def chon(self, ten, chi_ban=None):
         c = srv.load_conf(srv.CONF_KHO)
+        c['thu_truoc_khi_phat'] = '1'                  # B67: cơ chế bàn thử cũ chỉ chạy khi khoá này bật
         for k, v in (('ban_thu_phat_hanh', ten), ('drive_chi_ban', chi_ban)):
             c.pop(k, None)
             if v is not None:
@@ -2894,7 +2895,7 @@ class PhongBanThu(_PhongKhung, unittest.TestCase):
         self.assertEqual((p.ten, p.nhip, p.noi), ('Phát hành thử', 300, 'brain'))
         self.assertLessEqual(len(mc.phong.PHONG), phong.TOI_DA)
         self.assertEqual(sorted(p.dau()), sorted(['ban', 'g', 'ban_thu', 'tt', 'ly_do', 'con_giay', 'qua_72', 'ma_loi', 'so', 'so_luot',
-                                                  'canh_bao_ban_thu', 'tu_mo_bat', 'tep_cai_lech', 'cho_mo']))
+                                                  'canh_bao_ban_thu', 'tu_mo_bat', 'tep_cai_lech', 'cho_mo', 'thu_truoc']))
 
     def test_du_24_gio_on_thi_tu_mo_mot_thong_bao_roi_bu_cho_ban_khac(self):
         p = self.phong()
@@ -3243,3 +3244,57 @@ class PhongBanThuLenh(_PhongKhung, unittest.TestCase):
         self.assertIsNone(__import__('re').search(r'[0-9a-f]{64}', chu))
         self.assertTrue(tt['canh_bao_ban_thu'])
         self.assertNotIn(xau, tt['canh_bao_ban_thu'])
+
+
+class PhatThangB67(_LuotThu, unittest.TestCase):
+    """B67: khoá thu_truoc_khi_phat mặc định tắt: bản mới qua bộ thử tự động là vào thẳng Chung cho mọi bàn; lượt thử dở thì kết thúc."""
+
+    def tat(self, v=None):
+        c = srv.load_conf(srv.CONF_KHO)
+        c.pop('thu_truoc_khi_phat', None)
+        if v is not None:
+            c['thu_truoc_khi_phat'] = v
+        viet(srv.CONF_KHO, json.dumps(c, ensure_ascii=False))
+
+    def test_quy_tac(self):
+        for v in (None, '', '0', 0, False, 'khong', 'false'):
+            self.assertFalse(mien.thu_truoc_bat(v), v)
+        for v in ('1', 1, True, ' 1 ', 'true'):
+            self.assertTrue(mien.thu_truoc_bat(v), v)
+        L = luot_thu('dang-thu')
+        self.assertEqual(mien.xet_luot_thu(64, L, 'chinh'), 'bo-qua')          # khoá bật: như cũ
+        self.assertEqual(mien.xet_luot_thu(64, L, 'chinh', False), 'thay')     # khoá tắt: kết thúc lượt cùng bản, phát thẳng
+        self.assertEqual(mien.xet_luot_thu(64, luot_thu('dang-mo'), 'chinh', False), 'bo-qua')
+        self.assertEqual(mien.xet_luot_thu(64, luot_thu('thoi'), 'chinh', False), 'bo-qua')    # người điều hành đã thôi bản này
+        self.assertEqual(mien.xet_luot_thu(64, L, 'hong', False), 'so-hong')
+        the = mien.luot_thu_the(mien.luot_thu_trang_thai({}, 'mac_dinh', 0, '', '', True, False, False), 'Phát hành thử')
+        self.assertEqual(the['text'], 'Đang phát thẳng tới mọi bàn (không thử trước)')
+        the = mien.luot_thu_the(mien.luot_thu_trang_thai({}, 'mac_dinh', 0, '', '', True, False), 'Phát hành thử')
+        self.assertEqual(the['text'], 'Không có bản nào đang thử')
+
+    def test_mac_dinh_phat_thang_moi_ban(self):
+        self.tat()
+        self.assertEqual(self.ph.chon_ban_thu(), (None, ''))                   # không bàn thử, không mục Cần để ý "chưa có bàn thử"
+        self.luot()
+        self.assertNotIn('--giu-thu', self.goi[0][0])
+        self.assertEqual(self.tt()['luot']['kq'], 'da-phat-hanh')
+        self.assertEqual(hop_thu.ban_phat_hanh(self.d)['phien_ban'], 64)
+        self.assertEqual(self.luot_so(), {})
+        self.assertIsNone(hop_thu.phieu_cap_nhat(KHO, 'An'))
+
+    def test_chuyen_tiep_ket_thuc_luot_dang_thu_roi_phat_thang(self):
+        self.dang_thu()                                                        # khoá bật: bản 64 đang thử ở bàn An
+        self.assertEqual(hop_thu.ban_phat_hanh(self.d)['phien_ban'], 63)
+        self.tat('0')
+        n = len(self.goi)
+        self.luot()
+        self.assertNotIn('--giu-thu', self.goi[n][0])
+        l = self.luot_so()
+        self.assertEqual((l['ban'], l['tt'], l['ly_do']), (64, 'thay-bang-ban-moi', 'phat-thang'))
+        self.assertEqual(self.tt()['luot']['kq'], 'da-phat-hanh')
+        self.assertEqual(hop_thu.ban_phat_hanh(self.d)['phien_ban'], 64)
+        self.assertTrue(any('phát thẳng' in t for t in self.su()), self.su())
+        tt = srv.snapshot(0)['phong']
+        p = [x for x in tt if x['ma'] == 'ban-thu']
+        if p and isinstance(p[0].get('the'), dict):                            # thẻ phòng nếu vòng phòng đã chạy
+            self.assertNotIn('đang thử', p[0]['the'].get('text', ''))

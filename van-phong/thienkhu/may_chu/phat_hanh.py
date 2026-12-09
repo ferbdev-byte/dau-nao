@@ -321,23 +321,35 @@ def _danh_thuc():
             logerr()
 
 
+def thu_truoc_bat():
+    """B67: khoá thu_truoc_khi_phat (mặc định tắt: phát thẳng tới mọi bàn, không qua bàn thử)."""
+    return mien.thu_truoc_bat(dict(load_conf(CONF_KHO), **load_conf()).get('thu_truoc_khi_phat'))
+
+
 def chon_ban_thu():
-    """(tên bàn thử hay None, lời cảnh báo): khoá ban_thu_phat_hanh, không thì bàn thí điểm đầu tiên của drive_chi_ban (mien.chon_ban_thu)."""
+    """(tên bàn thử hay None, lời cảnh báo): khoá ban_thu_phat_hanh, không thì bàn thí điểm đầu tiên của drive_chi_ban (mien.chon_ban_thu).
+    Khoá thu_truoc_khi_phat tắt (mặc định, B67): không có bàn thử, không cảnh báo."""
     c = dict(load_conf(CONF_KHO), **load_conf())
+    if not mien.thu_truoc_bat(c.get('thu_truoc_khi_phat')):
+        return None, ''
     with lock:
         ds = [u.get('name') for u in snap.get('staff_base') or []]
     return mien.chon_ban_thu(c.get('ban_thu_phat_hanh'), c.get('drive_chi_ban'), ds, mc.doi_may.DOI_NGUOI)
 
 
-def _thay_luot(ma):
-    """Lượt thử của bản cũ hơn bản trong mã, chưa kết thúc (không đang mở): kết thúc thay-bang-ban-moi, một dòng nhật ký, đánh thức phòng."""
+def _thay_luot(ma, thu_truoc=True):
+    """Lượt thử của bản cũ hơn bản trong mã, chưa kết thúc (không đang mở): kết thúc thay-bang-ban-moi, một dòng nhật ký, đánh thức phòng.
+    thu_truoc False (B67): kết thúc mọi lượt chưa xong (ly_do phat-thang) để lượt này phát thẳng bản trong mã tới mọi bàn."""
     def sua(d):
-        if d.get('tt') in mien.LT_CHUA_XONG and d.get('tt') != 'dang-mo' and type(d.get('ban')) is int and d['ban'] < ma:
-            return dict(d, tt='thay-bang-ban-moi', ly_do='ban-moi-hon', xong_luc=time.time())
+        if (d.get('tt') in mien.LT_CHUA_XONG and d.get('tt') != 'dang-mo' and type(d.get('ban')) is int
+                and (d['ban'] < ma or not thu_truoc)):
+            return dict(d, tt='thay-bang-ban-moi', ly_do='ban-moi-hon' if thu_truoc else 'phat-thang', xong_luc=time.time())
         return None
     moi, _ = sph.sua_luot(KHO, sua)
-    if moi and moi.get('tt') == 'thay-bang-ban-moi' and moi.get('ly_do') == 'ban-moi-hon':
-        emit('update', 'Lượt thử Bàn Việc %s kết thúc: mã trên máy chủ đã có %s mới hơn.' % (mien.ban_chu(moi['ban']), mien.ban_chu(ma)))
+    if moi and moi.get('tt') == 'thay-bang-ban-moi' and moi.get('ly_do') in ('ban-moi-hon', 'phat-thang'):
+        emit('update', ('Lượt thử Bàn Việc %s kết thúc: mã trên máy chủ đã có %s mới hơn.' % (mien.ban_chu(moi['ban']), mien.ban_chu(ma)))
+             if moi['ly_do'] == 'ban-moi-hon' else
+             'Lượt thử Bàn Việc %s kết thúc: máy chủ thôi thử trước, phát thẳng %s tới mọi bàn.' % (mien.ban_chu(moi['ban']), mien.ban_chu(ma)))
         _danh_thuc()
 
 
@@ -515,11 +527,12 @@ def tu_phat_hanh(u):
     dang = (ph['phien_ban'] if ph else None) if co else 0
     # B26: lượt thử đang chạy quyết trước (sổ hỏng: không đặt gì vào Chung, không tạo lượt mới; đang thử hay đã thôi đúng bản này: bỏ lượt)
     luot, nguon_luot = sph.doc_luot_may_chu(KHO)
-    x = mien.xet_luot_thu(ma, luot, nguon_luot)
+    thu = thu_truoc_bat()
+    x = mien.xet_luot_thu(ma, luot, nguon_luot, thu)
     if x in ('bo-qua', 'so-hong'):
         return None
     if x == 'thay':
-        _thay_luot(ma)
+        _thay_luot(ma, thu)
     ban_thu = chon_ban_thu()[0]
     kq = mien.xet_tu_phat_hanh(ma, dang)
     # Bản đã phát hành mà tệp cài cho máy mới vắng hay lệch: lượt chỉ làm lại tệp cài, qua đúng các rào của lượt thường (R16, U4).
