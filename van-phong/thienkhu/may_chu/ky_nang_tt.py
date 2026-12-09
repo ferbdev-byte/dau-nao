@@ -38,10 +38,15 @@ def _p(ten):
     return os.path.join(LOG_DIR, ten)
 
 
+def nhom(ban):
+    """B63: các bàn của cùng một người (khoá cung_nguoi của cau-hinh.json, đọc lại mỗi lần): kỹ năng riêng duyệt cho một bàn thì bàn kia cũng bật."""
+    return mien.nhom_nguoi(ban, mien.cung_nguoi(dict(load_conf(CONF_KHO), **load_conf())))
+
+
 def kenh(ban, loai, d):
     """Một tin của bàn `ban` (đã xác thực ở kênh). Trả về dict JSON; lỗi thì {'error': câu cho người đọc}.
     loai: ky_nang_ds (danh sách theo vai, kèm 'dang_dung' bàn đang giữ), ky_nang_lay (một mục), phan_hoi ("Chưa đúng" + câu sửa),
-    ky_nang_de_xuat (kỹ năng bàn gửi cho công ty), ho_so (hồ sơ trạm, B47: trả gợi ý kỹ năng)."""
+    ky_nang_de_xuat (kỹ năng bàn gửi cho công ty), ho_so (hồ sơ trạm, B47: trả gợi ý kỹ năng), ky_nang_xin_xem (B63: kỹ năng riêng bị chặn xin xem)."""
     if ban not in ten_ban():
         return {'error': 'Bàn không có trong kho.'}
     d = d if isinstance(d, dict) else {}
@@ -53,7 +58,8 @@ def kenh(ban, loai, d):
         if loai == 'ky_nang_ds':
             if 'dang_dung' in d:
                 dx.sua(_p(dx.HO_SO), lambda h: dx.ghi_dang_dung(h.setdefault('ban', {}), ban, d['dang_dung'], now), {'v': 1, 'ban': {}})
-            return dict(chung, ds=bo['ds'], ten_chuan=kkn.doc_ten_chuan(KN_GOC))      # B52: bảng tên chuẩn đi cùng danh sách luật và kỹ năng
+            return dict(chung, ds=bo['ds'], ten_chuan=kkn.doc_ten_chuan(KN_GOC),      # B52: bảng tên chuẩn đi cùng danh sách luật và kỹ năng
+                        xem=dx.ket_qua_xem(dx.doc_hang(_p(dx.HANG)), nhom(ban)))    # B63: kết quả xem kỹ năng bị chặn của bàn và bàn cùng người
         if loai == 'ky_nang_lay':
             x = kkn.lay_cho_ban(KN_GOC, vai, str(d.get('khoa', '')))
             return dict(chung, **x) if x else dict(chung, error='Không có mục đó cho bàn này, hoặc mục đang chờ duyệt lại.')
@@ -68,6 +74,13 @@ def kenh(ban, loai, d):
             emit('phong', 'Bàn %s đề xuất kỹ năng %s cho công ty%s' % (ban, x['khoa'], ' (quét thấy nguy cơ)' if x['quet'] else ''), phong=KyNang.ma)
             mc.phong.hoi_ngay(KyNang.ma)
             return dict(chung, msg='Đã gửi đề xuất (mã %s). Người điều hành sẽ duyệt.' % x['ma'], ma=x['ma'], quet=x['quet'])
+        if loai == 'ky_nang_xin_xem':
+            x, loi = dx.sua_hang(_p(dx.HANG), lambda h: dx.nhan_xin_xem(h, ban, d, now))
+            if not x:
+                return dict(chung, error=loi)
+            emit('phong', 'Bàn %s xin bật kỹ năng riêng %s (quét chặn)' % (ban, x['ten']), phong=KyNang.ma)
+            mc.phong.hoi_ngay(KyNang.ma)
+            return dict(chung, msg='Đã gửi người điều hành xem (mã %s).' % x['ma'], ma=x['ma'])
         if loai == 'ho_so':
             loi = dx.sua(_p(dx.HO_SO), lambda h: dx.ghi_ho_so(h.setdefault('ban', {}), ban, d.get('ho_so'), now), {'v': 1, 'ban': {}})
             return dict(chung, error=loi) if loi else dict(chung, goi_y=kkn.goi_y(bo['ds'], d.get('ho_so')))

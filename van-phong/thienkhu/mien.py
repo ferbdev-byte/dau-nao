@@ -1440,3 +1440,20 @@ def kenh_gui_len(may_chu, ban):
     can = sorted(d for d, s in ban.items() if may_chu.get(d) != s)
     bo = sorted(d for d in may_chu if d not in ban and d.split('/')[0] in KENH_HOP_B)
     return can, bo
+
+
+def cung_nguoi(conf):
+    """B63: bàn phụ của cùng một người, từ khoá cung_nguoi của cấu hình = {"<bàn phụ>": "<bàn chính>"}. Trả {phụ: chính} đã lọc: tên là chữ
+    ngắn, phụ khác chính, bàn chính không là bàn phụ của bàn khác (một tầng). conf: dict cấu hình đã nạp. Dòng sai thì bỏ."""
+    d = conf.get('cung_nguoi') if isinstance(conf, dict) else None
+    if not isinstance(d, dict):
+        return {}
+    ra = {k.strip(): v.strip() for k, v in list(d.items())[:50]
+          if isinstance(k, str) and isinstance(v, str) and 0 < len(k.strip()) <= 80 and 0 < len(v.strip()) <= 80 and k.strip() != v.strip()}
+    return {k: v for k, v in ra.items() if v not in ra}
+
+
+def nhom_nguoi(ban, cn):
+    """Các bàn của cùng một người với `ban` (gồm chính nó) theo bảng {phụ: chính} của cung_nguoi."""
+    chinh = cn.get(ban, ban)
+    return {chinh, ban} | {p for p, c in cn.items() if c == chinh}

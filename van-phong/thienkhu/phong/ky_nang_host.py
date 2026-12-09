@@ -74,7 +74,8 @@ class KyNang(Phong):
     # ---------- thẻ, điều cần để ý, báo cáo ----------
     def the(self, tt, now):
         k = tt.get('kho') or {}
-        dong = ['%s [%s] %s' % (dx.LOAI[x['loai']], x['ma'], x['tieu_de']) for x in (tt.get('cho') or [])[:8]]
+        dong = ['%s [%s] %s' % (dx.LOAI[x['loai']], x['ma'], x['tieu_de']) + (
+            ('\n' + x['chi_tiet']) if x['loai'] == 'xem-ky-nang' else '') for x in (tt.get('cho') or [])[:8]]     # B63: dòng bị cảnh báo để người điều hành đọc
         detail = '\n'.join(dong + ['', 'Kho: %d quy tắc công ty, %d kỹ năng đang phát.%s' % (k.get('quy_tac', 0), k.get('ky_nang', 0),
                                     (' Thôi phát chờ duyệt lại: ' + ', '.join(k['thoi_phat'][:4])) if k.get('thoi_phat') else ''),
                                    'Trợ lý máy chủ hôm nay %d/%s lượt. %d phản hồi của các bàn chờ gom. %d trạm đã gửi hồ sơ.' % (
@@ -94,7 +95,9 @@ class KyNang(Phong):
         for x in (tt.get('cho') or [])[:5]:
             ra.append({'muc': VUA if x['loai'] in dx.PHAT else THAP, 'ma': 'de-xuat-' + x['ma'],
                        'text': '%s chờ duyệt [%s]: %s' % (dx.LOAI[x['loai']], x['ma'], x['tieu_de']),
-                       'goi_y': ('Quét thấy: ' + '; '.join(x['quet'][:2]) + '. Không duyệt được, chỉ Bỏ.') if x['quet'] else
+                       'goi_y': ('Đọc các dòng bị cảnh báo trên thẻ phòng Kỹ Năng. "Duyệt đề xuất" là bật kỹ năng này cho riêng bàn đó (và bàn '
+                                 'cùng người); "Từ chối kỹ năng" kèm lý do để người dùng biết sửa gì. Mã %s.' % x['ma']) if x['loai'] == 'xem-ky-nang' else
+                       ('Quét thấy: ' + '; '.join(x['quet'][:2]) + '. Không duyệt được, chỉ Bỏ.') if x['quet'] else
                        'Bấm "Duyệt đề xuất" hay "Bỏ đề xuất" trên thẻ phòng Kỹ Năng rồi gõ mã %s.' % x['ma']})
         return ra
 
@@ -104,6 +107,8 @@ class KyNang(Phong):
                '(HD: Hợp đồng: HD_ThepTuanPhat_2026-11-05). Để trống sau dấu hai chấm là bỏ mã đó. Các bàn nhận bảng mới trong 15 phút.')]
         if tt.get('so_cho'):
             ra = [('duyet', 'Duyệt đề xuất', 'Gõ mã đề xuất cần duyệt (6 ký tự, có trên thẻ).'), ('bo', 'Bỏ đề xuất', 'Gõ mã đề xuất cần bỏ.')] + ra
+        if any(x.get('loai') == 'xem-ky-nang' for x in tt.get('cho') or []):
+            ra.insert(2, ('tu_choi', 'Từ chối kỹ năng', 'Gõ mã, dấu hai chấm, rồi lý do ngắn cho người dùng (ví dụ: a1b2c3: Không cho xoá file trên máy).'))
         return ra
 
     def bao_cao(self, tt):
@@ -260,6 +265,9 @@ class KyNang(Phong):
             return {'msg': 'Trợ lý máy chủ sẽ chạy các việc còn chờ ngay bây giờ (trong trần lượt hôm nay).', 'hoi_ngay': True}
         if lenh in ('duyet', 'bo'):
             return self._quyet(lenh, gia_tri, now)
+        if lenh == 'tu_choi':
+            ma, _, ly_do = str(gia_tri).partition(':')
+            return self._quyet('bo', ma, now, ly_do=ly_do)
         if lenh == 'gan_vai':
             return self._gan_vai(gia_tri)
         if lenh == 'ten_chuan':
@@ -269,7 +277,7 @@ class KyNang(Phong):
             return {'msg': 'Xong việc %s (%d mục).' % (lenh, viec(now) or 0)}
         return Phong.lam(self, lenh, tt)
 
-    def _quyet(self, lenh, ma, now):
+    def _quyet(self, lenh, ma, now, ly_do=None):
         kq = {}
 
         def lam(h):
@@ -277,9 +285,18 @@ class KyNang(Phong):
             if not x or x.get('trang') != dx.CHO:
                 kq['error'] = 'Không có đề xuất chờ duyệt mang mã đó.'
                 return
+            if ly_do is not None and x['loai'] != 'xem-ky-nang':
+                kq['error'] = 'Từ chối kèm lý do chỉ dùng cho kỹ năng bàn xin xem; đề xuất khác thì bấm Bỏ đề xuất.'
+                return
             if lenh == 'bo':
+                if x['loai'] == 'xem-ky-nang':      # B63: lý do là dữ liệu cho người dùng đọc: một dòng chữ thường, cắt ngắn
+                    x['ly_do_tu_choi'] = dx._chu(ly_do, 200) or 'Người điều hành chưa cho bật kỹ năng này.'
                 dx.quyet(h, x, dx.BO, now)
-                kq['msg'] = 'Đã bỏ đề xuất %s.' % x['ma']
+                kq['msg'] = 'Đã %s %s.' % (('từ chối kỹ năng ' + x['ten'] + ' của bàn ' + x['nguon']) if x['loai'] == 'xem-ky-nang' else 'bỏ đề xuất', x['ma'])
+                return
+            if x['loai'] == 'xem-ky-nang':          # B63: chỉ bật đúng bản này ở bàn đó (và bàn cùng người); không phát gì cho công ty
+                dx.quyet(h, x, dx.DUYET, now)
+                kq['msg'] = 'Đã cho bàn %s bật kỹ năng %s. Bàn nhận trong lần hỏi kế tiếp (tối đa 15 phút).' % (x['nguon'], x['ten'])
                 return
             if x['loai'] in dx.PHAT:
                 tep = x.get('tep') or {}

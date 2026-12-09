@@ -68,15 +68,9 @@ def _to(p):
     """Một tờ hướng dẫn: (phần đầu dạng dict, tên việc, phần thân)."""
     with open(p, encoding='utf-8-sig', errors='replace') as f:
         chu = f.read(40000).replace('\r\n', '\n')
-    meta, than = {}, chu
-    if chu.startswith('---\n'):
-        cuoi = chu.find('\n---', 4)
-        if cuoi > 0:
-            for ln in chu[4:cuoi].split('\n'):
-                k, s, v = ln.partition(':')
-                if s and ln[:1] not in (' ', '\t'):
-                    meta[k.strip().lower()] = ' '.join(v.strip().strip('"\'').split())
-            than = chu[cuoi + 4:].lstrip('\n')
+    import luat_ky_nang                 # B63: bộ đọc phần đầu chung, đọc đúng `description: >` nhiều dòng
+    meta, than = luat_ky_nang.doc_dau(chu)
+    meta = {k: ' '.join(v.strip('"\'').split()) for k, v in meta.items()}
     m = re.search(r'^# (.+)$', than, re.M)
     return meta, (m.group(1).strip() if m else ''), than
 
