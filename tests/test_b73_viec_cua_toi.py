@@ -241,8 +241,9 @@ class ManViecCuaToi(unittest.TestCase):
         td2 = self.mo(kich='phong-200')
         r = json.loads(td2.tinh("var m=document.getElementById('hm-man');JSON.stringify({tran:m.scrollWidth-m.clientWidth,ngang:document.documentElement.scrollWidth-document.documentElement.clientWidth,"
                                 "thap:[].filter.call(document.querySelectorAll('#v-than button,#v-than a.dna-nut'),function(e){return e.offsetParent&&e.offsetHeight<44}).map(function(e){return e.textContent}),"
+                                "cat:[].filter.call(document.querySelectorAll('#v-than .m-v-ten'),function(e){return e.offsetParent&&e.scrollWidth>e.clientWidth+1}).map(function(e){return e.textContent}),"      # màn hẹp: tên việc xuống dòng, không cắt bằng dấu ba chấm (B62)
                                 "co:[].every.call(document.querySelectorAll('#v-than .m-v-ten,#v-than .m-v-phu,#v-than .m-v-chip'),function(e){return parseFloat(getComputedStyle(e).fontSize)>=16})})"))
-        self.assertEqual(r, {'tran': 0, 'ngang': 0, 'thap': [], 'co': True}, r)
+        self.assertEqual(r, {'tran': 0, 'ngang': 0, 'thap': [], 'cat': [], 'co': True}, r)
         self.assertEqual(td2.loi, [], td2.loi)
 
 
