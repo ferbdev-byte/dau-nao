@@ -24,7 +24,7 @@
     ao:{installed:false,ok:false,project:'',projects:[],loi:''},guard:true,tin_hieu_song:{tt:'tat',ly_do:'bản mô phỏng',lan_cuoi:null,lan_duoc:null},
     vai:[{name:'bao-gia',ten:'Báo giá',desc:'Soạn báo giá (mẫu)',skills:[]}],skills:[],kinh_nghiem:{bat:true,ds:[]},doi_may:{bat:false,vai:[],nguoi:'',thieu:[]},
     quan_ly:{bat:true,tu_quyet:false,claude:true,nhip:T0,lan_cuoi:0,qd:[],hom_nay:[0,0],cho_chu:0,tien_le:0},
-    muc_luc:{tong:96,co_ten:90,cho_ten:6,muc:{'Hợp đồng':30,'Báo giá':24,'Phiếu cân':22,'Chấm công':10,'Khác':4},loai:LOAI,mau:0,goi:[0,300]},
+    muc_luc:{tong:96,co_ten:90,cho_ten:6,muc:{'Hợp đồng':30,'Báo giá':24,'Phiếu cân':22,'Chấm công':10,'Khác':4},loai:LOAI,mau:0,goi:[0,300],so_mb:1.2,tre:62,vuot:[]},
     goi_ai:{so:0,tran:300},report:{last:'',last_t:null,today:false}};
   const ngau=a=>a[Math.floor(Math.random()*a.length)];
   function su(kind,text,them){const e=Object.assign({id:id++,t:now(),kind,text:'(mô phỏng) '+text},them||{});M.events.push(e);if(M.events.length>200)M.events.shift();M.last_event=e.id;return e}
