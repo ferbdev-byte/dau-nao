@@ -123,10 +123,31 @@ def day_cho(ld, tk):
     return n
 
 
+GOI_GUONG = 86400                         # B68 phần 3: tự báo người điều hành khi Drive gương chưa thấy thư mục bàn, một lần mỗi ngày
+
+
+def tu_goi_guong(ld, tk, now=None):
+    """B68 phần 3: Drive trên máy ở chế độ Gương, đang chạy, có gốc Drive mà chưa thấy thư mục bàn: tự ghi can-giup.json như khi người dùng
+    bấm Gọi người điều hành (Cần để ý trên trang điều hành), không chờ ai bấm. Đã báo trong GOI_GUONG giây thì thôi. Trả True khi vừa báo."""
+    x = getattr(ld, 'thay_cuoi', None) or {}
+    if not tk or not ld.du(tk) or x.get('ban') or x.get('che_do') != 'guong' or not (x.get('chay') and x.get('goc')):
+        return False
+    now = time.time() if now is None else now
+    try:
+        with open(os.path.join(S['thu_muc'], tram.HOP_THU, TEP_CAN_GIUP), encoding='utf-8') as f:
+            if now - float(json.load(f).get('luc') or 0) < GOI_GUONG:
+                return False
+    except (OSError, ValueError, AttributeError, TypeError):
+        pass
+    goi_dieu_hanh(tk)
+    return True
+
+
 def vong_cho(ld, phien, ngu=time.sleep, mot_lan=False):
     """Vòng nền: có file đang giữ thì 5 giây một lần thử bỏ vào Drive; hàng chờ trống thì không làm gì."""
     while True:
         try:
+            tu_goi_guong(ld, phien())
             if ds_cho(ld):
                 ld.cho_trang()          # lượt kiểm nhanh, tự bật Drive (B68) như khi trang đang chờ
                 day_cho(ld, phien())
@@ -407,7 +428,7 @@ def goi_dieu_hanh(tk):
         ld = None
     if ld:
         t['drive'] = ld.get('buoc', '')
-        t['cau'] = ' '.join(d.get('cau', '') for d in ld.get('dong') or [] if d.get('tt') in ('loi', 'cho', 'dang'))[:400]
+        t['cau'] = (ld.get('ly_do') or ' '.join(d.get('cau', '') for d in ld.get('dong') or [] if d.get('tt') in ('loi', 'cho', 'dang')))[:400]  # B68: lý do đúng trước
         t['thay'] = str(ld.get('thay') or '')[:300]
     gat.ghi_json(os.path.join(S['thu_muc'], tram.HOP_THU, TEP_CAN_GIUP), t, ma_hoa='utf-8', ensure_ascii=False)
     ghi('tram', 'Gọi người điều hành giúp màn Chuẩn bị máy')

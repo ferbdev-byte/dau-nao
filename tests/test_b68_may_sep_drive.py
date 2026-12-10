@@ -207,7 +207,10 @@ class LuongB68(tld._NenLoDrive):
         self.ld.kiem()
         self.assertEqual(self.ld.ly_do(ten), (lo_drive.CAU['ld-chua-o'], lo_drive.NUT_DRIVE, lo_drive.NUT_GOI))
         self.may.goc = [self.o]                                 # có My Drive, thư mục bàn mới nằm ở Được chia sẻ với tôi
-        self.ld.kiem()
+        self.ld.kiem()                                          # ổ giả là thư mục: chế độ Gương (B68 phần 3)
+        self.assertEqual(self.ld.ly_do(ten), (lo_drive.CAU['ld-guong'], None, lo_drive.NUT_CHON))
+        with mock.patch.object(lo_drive, 'che_do', lambda g: 'o-ao' if g else ''):     # ổ ảo (Stream): như máy anh Cường
+            self.ld.kiem()
         c, n1, n2 = self.ld.ly_do(ten)
         self.assertIn('Được chia sẻ với tôi', c)
         self.assertEqual((n1, n2), (lo_drive.NUT_BAN, lo_drive.NUT_CHON))
