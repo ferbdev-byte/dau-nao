@@ -7,6 +7,7 @@ Sơ đồ người (so-do-nguoi.json, cạnh cau-hinh.json): {"v": 1, "hoc_tu_nh
   "nguoi": [{"ten", "ban": [bàn], "vai_tro", "cap_tren": [tên], "quyen": "cao-nhat"|"thuong", "phu_trach": {"khach", "giay_to", "khu_vuc"}}]}
 Sổ (Nhat-ky\\giao-viec.json): {"v": 1, "viec": {"<mã>": việc}, "hoc": {"<khách đã chuẩn hoá>": {"ten", "nguoi": {tên: lần}, "bo", "luc"}}}
 Việc: {"tu", "tu_ban", "den", "phu": [tên], "noi_dung", "khach", "loai", "han", "tep", "ten_tep", "luc", "tt", "ly_do", "doi", "de_xuat", "lich"}
+  B70 thêm (việc cũ có thể thiếu): "uu_tien" ("gap" hay ""), "nhac_tay" ({"ai", "luc", "chu"}: lời nhắc gần nhất của người quản lý).
 tt: "cho" (chờ người nhận bấm Nhận), "nhan", "xong", "tra" (không phải việc của tôi: quay về người giao), "thu" (người giao thu hồi).
 """
 import datetime
@@ -513,6 +514,8 @@ def chon(sd, so, khach, loai, ai_giao, luc_ban, now):
 KIEU = ('mot', 'cung', 'ai_truoc')     # một người; cùng làm (một chính chịu trách nhiệm, người phụ); gửi nhiều người, ai nhận trước thì làm
 MO_HET = ('cho', 'nhan', 'nop', 'xem')  # việc còn mở: chờ nhận, đang làm, nộp rồi chờ file về máy chủ, chờ người giao xem
 DONG = ('xong', 'tra', 'huy')          # việc đã đóng: duyệt xong, trả về người giao, người giao huỷ
+QUAN_LY = ('sua', 'huy', 'giao_lai', 'uu_tien', 'nhac')   # B70: người quyền cao nhất làm được thay người giao (màn Quản lý)
+NHAC_TAY = 3600                        # B70: hai lần bấm Nhắc người làm cho một việc cách nhau ít nhất chừng này giây
 CHO_FILE = 86400                       # nộp file mà máy chủ chưa thấy file quá chừng này giây thì báo người làm nộp lại
 
 
@@ -629,7 +632,7 @@ def tra_loi(so, sd, ai_ban, cn, ma, lenh, d, now):
         return v, '', False
     ten, ly = p['ten'], dong(d.get('ly_do'), 300)
     k = _n(ten)
-    la_den, la_tu = bool(v['den']) and k == _n(v['den']), k == _n(v['tu'])
+    la_den, la_tu = bool(v['den']) and k == _n(v['den']), k == _n(v['tu']) or (lenh in QUAN_LY and cao_nhat(sd, ten))
     la_phu, la_ung = k in {_n(x) for x in v['phu']}, k in {_n(x) for x in v['ung']}
     ch = v['chuyen'] or {}
     la_dich = bool(ch) and k == _n(ch.get('cho'))
@@ -712,7 +715,7 @@ def tra_loi(so, sd, ai_ban, cn, ma, lenh, d, now):
             return v, '', False
         v['da_xem'][ten] = int(now)
         return xong()
-    if lenh in ('duyet', 'tra_lai', 'sua', 'huy', 'giao_lai'):
+    if lenh in ('duyet', 'tra_lai', 'sua', 'huy', 'giao_lai', 'uu_tien', 'nhac'):
         if not la_tu:
             return v, 'Chỉ người giao việc này mới làm được.', False
         if not mo:
@@ -727,6 +730,15 @@ def tra_loi(so, sd, ai_ban, cn, ma, lenh, d, now):
             return xong('nhan', ly_do=ly, lan=v['lan'] + 1, ghi='trả lại cho %s: %s' % (v['den'], ly))
         if lenh == 'huy':
             return xong('huy', ly_do=ly, chuyen=None)
+        if lenh == 'uu_tien':                       # B70: đánh dấu gấp (hay bỏ gấp); việc gấp đứng đầu danh sách của người làm
+            muc = 'gap' if d.get('muc') == 'gap' else ''
+            return (v, '', False) if muc == (v.get('uu_tien') or '') else xong(ghi='đặt gấp' if muc else 'bỏ gấp', uu_tien=muc)
+        if lenh == 'nhac':                          # B70: một lời nhắc người đang giữ việc; thẻ của họ hiện lời nhắc, tối đa một lần mỗi giờ
+            cu = (v.get('nhac_tay') or {}).get('luc') or 0
+            if now - cu < NHAC_TAY:
+                return v, 'Vừa nhắc lúc %s. Chờ một lát rồi nhắc lại.' % _gio(cu), False
+            chu = dong(d.get('chu'), 300) or 'Nhắc bạn làm việc này.'
+            return xong(ghi='nhắc %s: %s' % (chiu(v) if v['den'] else ', '.join(v['ung']), chu), nhac_tay={'ai': ten, 'luc': int(now), 'chu': chu})
         if lenh == 'giao_lai':
             moi = tim(sd, d.get('cho') if isinstance(d.get('cho'), str) else '')
             if not moi or _n(moi['ten']) == k:
@@ -825,26 +837,40 @@ def giay_gio_lam(a, b, gio=(7.5, 17.5)):
     return int(tong)
 
 
+def ngay_lam_toi(d):
+    """Ngày làm việc kế tiếp sau d (thứ hai tới thứ bảy, như giay_gio_lam)."""
+    d += datetime.timedelta(days=1)
+    return d + datetime.timedelta(days=1) if d.weekday() == 6 else d
+
+
+def trong_gio_lam(now, gio=(7.5, 17.5)):
+    t = datetime.datetime.fromtimestamp(now)
+    return t.weekday() < 6 and gio[0] <= t.hour + t.minute / 60 < gio[1]
+
+
 def nhac(so, sd, luc_ban, now, phut=30, vang_gio=4, chuyen_gio=4, gio=(7.5, 17.5)):
-    """Các lời nhắc đến giờ, mỗi loại một lần cho mỗi việc (dấu trong v['nhac'], Bàn Việc đọc dấu này trên thẻ):
-    'cho' chưa ai nhận sau `phut` phút giờ làm; 'sap_han' hạn là hôm nay hay mai mà chưa nộp; 'qua_han' quá hạn mà chưa nộp;
-    'vang' người đang giữ không mở Bàn Việc quá `vang_gio` giờ làm (kèm gợi ý người thay); 'chuyen' người được chuyển không trả lời
-    quá `chuyen_gio` giờ làm: việc ở lại người cũ. Trả [(mã, việc, loại, gợi ý)]."""
+    """Các lời nhắc đến giờ (dấu trong v['nhac'], Bàn Việc đọc dấu này trên thẻ của người làm và người giao):
+    'cho' chưa ai nhận sau `phut` phút giờ làm; 'sap_han' hạn là hôm nay hay ngày làm việc kế tiếp mà chưa nộp; 'qua_han' quá hạn mà
+    chưa nộp (nhắc lại mỗi ngày làm việc tới khi nộp). B70: ba lời nhắc này chỉ chạy trong giờ làm và mỗi việc nhiều nhất một lần mỗi
+    ngày (n['ngay']), ưu tiên quá hạn rồi sắp hạn rồi chờ nhận. 'vang' người đang giữ không mở Bàn Việc quá `vang_gio` giờ làm (kèm gợi ý
+    người thay); 'chuyen' người được chuyển không trả lời quá `chuyen_gio` giờ làm: việc ở lại người cũ. Trả [(mã, việc, loại, gợi ý)]."""
     ra, homnay = [], datetime.date.fromtimestamp(now)
+    hn, lam = homnay.isoformat(), trong_gio_lam(now, gio)
     k = {_n(b): t for b, t in luc_ban.items()}
     for ma, v in so['viec'].items():
         n = v['nhac']
-        if v['tt'] == 'cho' and not n.get('cho') and giay_gio_lam(v['luc'], now, gio) >= phut * 60:
-            n['cho'] = int(now)
-            ra.append((ma, v, 'cho', ''))
-        if v['tt'] in MO and v['han']:
-            con = (datetime.date.fromisoformat(v['han']) - homnay).days
-            if con < 0 and not n.get('qua_han'):
-                n['qua_han'] = int(now)
-                ra.append((ma, v, 'qua_han', ''))
-            elif 0 <= con <= 1 and not n.get('sap_han') and not n.get('qua_han'):
-                n['sap_han'] = int(now)
-                ra.append((ma, v, 'sap_han', ''))
+        han = datetime.date.fromisoformat(v['han']) if v['tt'] in MO and v['han'] else None
+        moi = ''
+        if lam and n.get('ngay') != hn:
+            if han and han < homnay:
+                moi = 'qua_han'
+            elif han and han <= ngay_lam_toi(homnay) and not n.get('sap_han') and not n.get('qua_han'):
+                moi = 'sap_han'
+            elif v['tt'] == 'cho' and not n.get('cho') and giay_gio_lam(v['luc'], now, gio) >= phut * 60:
+                moi = 'cho'
+        if moi:
+            n[moi], n['ngay'] = int(now), hn
+            ra.append((ma, v, moi, ''))
         p = tim(sd, v['den']) if v['den'] and v['tt'] in MO else None
         if p:
             cuoi = max([k.get(_n(b)) or 0 for b in p['ban']] + [0])
@@ -914,7 +940,8 @@ def _muc(v, ma, sd, xem, ten):
             'chuyen': v['chuyen'], 'so_chuyen': v['so_chuyen'], 'sua': v['sua'], 'phai_xem': phai_xem, 'bo_sung': v['bo_sung'],
             'phan': v['phan'], 'lich': [{'luc': x[0], 'ai': x[1], 'lam': x[2], 'ly': x[3]} for x in v['lich']],
             'xem': xem(v['tep']) if v['tep'] else [],
-            'chuyen_nhieu': ('Việc đã bị chuyển %d lần: nên chốt một người làm.' % v['so_chuyen']) if v['so_chuyen'] >= 2 else ''}
+            'chuyen_nhieu': ('Việc đã bị chuyển %d lần: nên chốt một người làm.' % v['so_chuyen']) if v['so_chuyen'] >= 2 else '',
+            'uu_tien': v.get('uu_tien') or '', 'nhac_tay': v.get('nhac_tay')}
 
 
 def cho_nguoi(so, sd, ten, xem=lambda tep: [], now=0, toi_da=50):
