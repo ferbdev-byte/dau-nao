@@ -91,7 +91,7 @@ HM.dangKy({ten:'cai-dat',nhan:'Chuẩn bị máy',uu:3,
   mount(goc,api){G.goc=goc;G.truoc=null;G.chao=0;G.mo=Date.now();if(api.nhip)api.nhip(2500);
     goc.innerHTML='<div class="bd m-chinh m-cai" id="bd"><header class="m-chinh-dau"><h1 tabindex="-1">Chuẩn bị máy trước khi làm việc</h1>'
       +'<p class="bv-phu">Làm lần lượt ba bước, theo hình ở từng bước. Bàn Việc tự kiểm lại sau mỗi vài giây. Bước nào xong thì vòng tròn sáng xanh. Xong cả ba thì trang chính tự mở. Bước cuối là bỏ thử một file tới công ty.</p>'
-      +'<div class="bv-hang"><button type="button" class="dna-nut" data-lam="kiem-lai">Kiểm tra lại</button><a class="bv-lien" href="#/man/huong-dan/lan-dau">Xem hướng dẫn</a><a class="bv-lien" href="#/man/huong-dan/bao-mat">Công ty thấy gì ở máy tôi?</a></div></header>'
+      +'<div class="bv-hang"><button type="button" class="dna-nut" data-lam="kiem-lai">Kiểm tra lại</button><a class="bv-lien" href="#/man/huong-dan/lan-dau">Xem hướng dẫn</a><a class="bv-lien" href="#/man/huong-dan/bao-mat">Công ty thấy gì ở máy tôi?</a><a class="bv-lien" href="#/man/ky-nang">Thêm kỹ năng của tôi</a></div></header>'
       +'<div class="bd-giua">'+THE([0],'trai')
         +'<div class="bd-sao-o"><div class="bd-zoom"><canvas id="bd-hat" aria-hidden="true"></canvas>'
           +'<svg id="bd-sao" viewBox="0 0 '+K.W+' '+K.H+'" role="img" aria-label="Ba bước chuẩn bị máy: Google Drive, trợ lý, bỏ thử một file. Vòng nào xanh là bước đó đã xong."></svg>'

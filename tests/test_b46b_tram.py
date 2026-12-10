@@ -481,7 +481,7 @@ class CongChuanBi(_NenLuat):
         self.lk.dong_bo()
         self.drive[0] = False
         t = giao_dien._ky_nang(giao_dien.chuan_bi(tk))
-        self.assertEqual((t['dang'], t['kho'], t['cau']), ([], [], giao_dien.CHUA_CHUAN_BI))
+        self.assertEqual((t['dang'], t['kho'], t['cau']), ([], [], giao_dien.CHUA_CHUAN_BI_KN))     # B68 phần 2: chỉ ẩn kỹ năng công ty
         self.drive[0] = True
         self.assertEqual(len(giao_dien._ky_nang(giao_dien.chuan_bi(tk))['dang']), 2)
 
@@ -502,7 +502,10 @@ class CongChuanBi(_NenLuat):
             except urllib.error.HTTPError as e:
                 return e.code, json.loads(e.read().decode('utf-8'))
         self.drive[0] = False
-        self.assertEqual(gui('/api/ky-nang-them', {'ten': 'a', 'tep': {'SKILL.md': 'a'}}), (200, {'loi': giao_dien.CHUA_CHUAN_BI}))
+        # B68 phần 2: kỹ năng của tôi không chờ bước Drive; cài kỹ năng công ty thì vẫn chờ
+        self.assertTrue(gui('/api/ky-nang-them', {'ten': 'a', 'tep': {'SKILL.md': 'a'}})[1]['ok'])
+        self.assertEqual(gui('/api/ky-nang', {'lenh': 'cai', 'ma': 'cong-ty/x'}), (200, {'loi': giao_dien.CHUA_CHUAN_BI}))
+        self.assertEqual(gui('/api/ky-nang', {'lenh': 'xoa', 'ma': 'toi/a'}), (200, {'ok': True}))
         self.assertEqual(self.lk.so['toi'], {})
         self.drive[0] = True
         c, r = gui('/api/ky-nang-them', {'ten': 'Mẫu lớn', 'tep': {'SKILL.md': 'Mẫu.', 'a.md': ('chữ có dấu ' * 6000)[:60000]}})   # JSON thoát: hơn 4000 byte

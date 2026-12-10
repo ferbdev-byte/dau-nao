@@ -45,7 +45,15 @@ class UpDriveCong(tld._NenLoDrive):
                       if not d.startswith((os.path.join(self.goc, 'LocalAppData'), os.path.join(self.nha, '_hop-thu'), self.dt)))
 
     def test_chua_co_drive(self):
-        self.assertEqual(self.up('a.pdf'), (200, {'loi': giao_dien.CHUA_DRIVE, 'cho': True}))      # chưa có lượt kiểm nào thấy thư mục bàn; B63: trang giữ file chờ
+        giu = (200, {'ok': True, 'ten': 'a.pdf', 'tt': 'cho-drive', 'cau': giao_dien.CHO_GIU})
+        cho = os.path.join(giao_dien.cho_drive(self.ld), 'lam')
+
+        def da_giu():          # B68 phần 2: bàn có bước Drive mà Drive chưa sẵn sàng: máy giữ file trong hàng chờ trên máy, không phải Drive
+            ds = [os.path.basename(p) for _l, p in giao_dien.ds_cho(self.ld)]
+            shutil.rmtree(cho)
+            return ds
+        self.assertEqual(self.up('a.pdf'), giu)            # chưa có lượt kiểm nào thấy thư mục bàn
+        self.assertEqual(da_giu(), ['a.pdf'])
         giao_dien.S['lo_drive'] = None
         self.assertEqual(self.up('a.pdf'), (200, {'loi': giao_dien.CHUA_DRIVE, 'cho': True}))
         giao_dien.S['lo_drive'] = self.ld
@@ -55,11 +63,13 @@ class UpDriveCong(tld._NenLoDrive):
         self.tk[0] = tld.TK
         self.may.email_drive = lambda: {'111111': 'la.nguoi@gmail.com'}               # Drive trên máy đang đăng nhập tài khoản khác bls.cuong
         self.ld.kiem()
-        self.assertEqual(self.up('a.pdf', b'x' * 3000000), (200, {'loi': giao_dien.CHUA_DRIVE, 'cho': True}))   # thân hơn 2 MB: vẫn nhận được câu lỗi
+        self.assertEqual(self.up('a.pdf', b'x' * 3000000), giu)                       # thân hơn 2 MB: giữ đủ trên máy
+        self.assertEqual(da_giu(), ['a.pdf'])
         del self.may.email_drive
         self.ld.kiem()
         shutil.rmtree(self.lam)                                                       # ngăn làm việc vừa mất: không tạo lại trên Drive
-        self.assertEqual(self.up('a.pdf'), (200, {'loi': giao_dien.CHUA_DRIVE, 'cho': True}))
+        self.assertEqual(self.up('a.pdf'), giu)
+        self.assertEqual(da_giu(), ['a.pdf'])
         self.assertEqual([x for x in self.cay() if x.endswith('a.pdf')], [])
 
     def test_chep_vao_drive_ten_trung_khong_de(self):

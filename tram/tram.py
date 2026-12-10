@@ -31,10 +31,12 @@ from xml.sax.saxutils import escape
 
 import ghi_an_toan as gat
 
-PHIEN_BAN = 113
+PHIEN_BAN = 114
 # Mỗi bản có gì mới, viết cho người dùng Bàn Việc đọc: màn hình cập nhật bày những dòng này trước khi họ bấm, và nhắc lại một lần sau khi lên bản mới.
 # Thêm bản mới thì thêm một mục ở đây; dong_goi.py chép các mục gần nhất vào phiếu phien-ban.json đi cùng file cài.
 THAY_DOI = {
+    114: ['Thêm kỹ năng của bạn được ngay, không phải chờ xong Google Drive. Kỹ năng bị giữ lại vẫn gửi người điều hành xem được.',
+          'Drive chưa sẵn sàng mà bạn thả file: Bàn Việc giữ file trên máy, Drive sẵn sàng là tự bỏ vào và báo bạn.'],
     113: ['Bàn Việc tự tìm Google Drive trên máy và tự bật Drive khi máy vừa mở mà Drive chưa chạy: bạn không phải làm gì, ổ hiện là bỏ file được.',
           'Chưa bỏ file được thì Bàn Việc nói rõ vì sao (chưa có Drive, Drive chưa chạy, sai tài khoản, chưa có thư mục) và chỉ đúng nút cần bấm.'],
     112: ['Hướng dẫn viết lại cho dễ hiểu: trang đầu là danh sách "Tôi muốn…", bấm một việc là ra vài bước ngắn kèm hình. Có ô tìm.',
