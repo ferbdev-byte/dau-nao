@@ -287,6 +287,13 @@ class TrangB76(unittest.TestCase):
 
 @unittest.skipIf(os.environ.get('KIEM_GIAO_DIEN') == '0', 'KIEM_GIAO_DIEN=0')
 class TrangHostB76(_NenB76):
+    def cho(self, T, js, han=40):
+        """Chờ tới khi biểu thức đúng rồi đi tiếp ngay; quá hạn thì nói rõ đang chờ gì."""
+        het = time.time() + han
+        while not T(js):
+            self.assertLess(time.time(), het, 'sau %d giây trang vẫn chưa: %s' % (han, js[:160]))
+            time.sleep(0.05)
+
     def test_nguoi_dieu_hanh_chon_thu_muc_roi_thay_bang_cho_duyet(self):
         """Đường bấm thật trên trang Host: nút của phòng mở ô chọn thư mục, trang gửi file chữ kèm đường dẫn qua /api/skill, bảng Chờ duyệt hiện dưới thẻ."""
         kn = mc.ky_nang_tt.KY_NANG
@@ -295,27 +302,22 @@ class TrangHostB76(_NenB76):
         td.den(BASE + '/host-moi#/man/phong-ban/' + kn.ma)
         T = td.tinh
         nut = "[].find.call(document.querySelectorAll('#hm-man button'),function(b){return b.textContent==='Nạp bộ kỹ năng'})"
-        het = time.time() + 8
-        while not T('!!' + nut) and time.time() < het:
-            time.sleep(0.05)
+        self.cho(T, '!!' + nut)
         T(nut + '.click()')
         self.assertIn('Chọn thư mục chứa bộ kỹ năng.', T("document.querySelector('#hm-man [data-bao]').textContent"))
         files = bo() + [{'path': 'bo/ky-nang/cong-ty/the-la/SKILL.md', 'text': muc('the-la', '<img src=x onerror=window.__xss=1> Thử thẻ lạ.')}, {'path': 'bo/anh.png', 'text': 'x'}]
         T("(function(ds){var dt=new DataTransfer();ds.forEach(function(x){var f=new File([x.text],x.path.split(/[\\/]/).pop());"
           "Object.defineProperty(f,'webkitRelativePath',{value:x.path});dt.items.add(f)});var o=document.querySelector('#hm-man [data-thu-muc]');o.files=dt.files;"
           "o.dispatchEvent(new Event('change',{bubbles:true}))})(%s)" % json.dumps(files, ensure_ascii=False))
-        het = time.time() + 8
-        while 'hàng chờ' not in T("document.querySelector('#hm-man [data-bao]').textContent") and time.time() < het:
-            time.sleep(0.05)
+        # câu nhắc lúc bấm nút cũng có chữ 'hàng chờ': chờ lời đáp thật (mở đầu 'Đã đưa') hay lời báo lỗi, không chờ theo chữ đó
+        self.cho(T, "(function(p){return p.textContent.indexOf('Đã đưa')===0||/loi/.test(p.className)})(document.querySelector('#hm-man [data-bao]'))")
         bao = T("document.querySelector('#hm-man [data-bao]').textContent")
         self.assertIn('Đã đưa 5 mục vào hàng chờ duyệt, mã bộ ', bao)
         self.assertIn('Bỏ qua 1 file không phải chữ hoặc quá lớn.', bao)
         self.assertEqual((len(dx.cho_duyet(self.hang())), kkn.tinh_trang(self.kn)), (5, {}))     # trang không tự duyệt được gì
         with mock.patch.dict(mc.phong.phong_tt, {kn.ma: kn.kiem({}, time.time())}):               # vòng lặp của phòng không chạy trong bài: đặt lượt kiểm mới
             T("HM.api.hoiNgay().then(function(){return 1})")
-            het = time.time() + 8
-            while not T("!!document.querySelector('#hm-man .pb-bang table')") and time.time() < het:
-                time.sleep(0.05)
+            self.cho(T, "!!document.querySelector('#hm-man .pb-bang table')")
             bang = json.loads(T("JSON.stringify([].map.call(document.querySelectorAll('#hm-man .pb-bang table tr'),function(r){return [].map.call(r.cells,function(c){return c.textContent})}))"))
             nut_ds = json.loads(T("JSON.stringify([].map.call(document.querySelectorAll('#hm-man button'),function(b){return b.textContent}))"))
         self.assertEqual(bang[0], ['Mã', 'Đề xuất', 'Sẽ phát vào', 'Ghi chú'])
