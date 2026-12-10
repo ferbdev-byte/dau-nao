@@ -35,8 +35,11 @@ HOP_THU = '_hop-thu'
 LOI_TAT = 'Thư mục của tôi.lnk'      # lối tắt Windows (.lnk) qua IShellLinkW: đường dẫn có dấu vẫn đúng (.url đọc theo bảng mã ANSI, sai chữ có dấu)
 NGAN = ('1_DangLam', '2_ChoDuyet', '3_DaXong')
 MY_DRIVE = ('My Drive', 'Drive của tôi')
+MY_DRIVE_KHAC = ('Mon Drive', 'Mi unidad', 'Meine Ablage', 'Il mio Drive', 'Meu Drive', 'Mijn Drive')   # B68: Drive đặt tên theo ngôn ngữ máy
 LOI_TAT_ID = '.shortcut-targets-by-id'
-LENH = ('thu-lai', 'mo-google-drive', 'mo-trang-ban', 'mo-thu-muc', 'tao-gmail')
+# B68: dấu của một gốc Drive khi chưa thấy My Drive (máy mới đăng nhập, ngôn ngữ lạ): thư mục ẩn của lối tắt, Bộ nhớ dùng chung, Được chia sẻ với tôi
+DAU_GOC = (LOI_TAT_ID, 'Shared drives', 'Bộ nhớ dùng chung', 'Shared with me', 'Được chia sẻ với tôi')
+LENH = ('thu-lai', 'mo-google-drive', 'mo-trang-ban', 'mo-thu-muc', 'tao-gmail', 'chon-thu-muc')
 
 TAI_HAN, TAI_TOI_DA = 600, 600 * 1024 * 1024     # tải bộ cài: 10 phút, 600 MB
 KY_HAN = 60                                      # kiểm chữ ký: 60 giây
@@ -52,13 +55,15 @@ MA_XAC_MINH = 'ma-xac-minh.txt'                   # B36: tệp Apps Script tài 
 TEP_CHAN_DOAN = 'chan-doan-drive.json'          # sửa gấp bản 90: Bàn Việc ghi chẩn đoán đọc tài khoản Drive vào hộp thư cho máy chủ
 HAN_GOC = 2                                      # mỗi gốc ổ dò tối đa 2 giây (ổ treo không làm treo lượt kiểm)
 CHO_UAC = 10                                     # giữ dòng dặn về hộp UAC tới khi trang đã lấy được nó (tối đa 10 giây) rồi mới hiện hộp UAC
+TU_BAT = 60                                      # B68: Drive đã cài mà chưa chạy: Bàn Việc tự bật, hai lần cách nhau ít nhất 60 giây
+TU_BAT_TOI_DA = 3                                # sau 3 lần bật mà Drive vẫn chưa chạy thì hiện nút Bật Google Drive và Gọi người điều hành
 
 _MA = re.compile(r'^[A-Za-z0-9_-]{10,100}$')
 _CAM = set('\\/:*?"<>|')
 _RIENG = {'CON', 'PRN', 'AUX', 'NUL'} | {'COM%d' % i for i in range(1, 10)} | {'LPT%d' % i for i in range(1, 10)}
 DANG = ('kiem', 'dang-tai', 'dang-kiem-ky', 'cho-uac', 'dang-cai')    # chỉ có thật khi một lượt đang chạy
 _LAM_GI = {'thu-lai': 'bấm Thử lại', 'mo-google-drive': 'mở Google Drive', 'mo-trang-ban': 'mở trang thư mục bàn', 'mo-thu-muc': 'mở thư mục của tôi',
-          'tao-gmail': 'mở trang tạo Gmail'}
+          'tao-gmail': 'mở trang tạo Gmail', 'chon-thu-muc': 'tự chọn thư mục Drive'}
 
 
 class LoiTai(Exception):
@@ -510,7 +515,7 @@ def _ten_md(goc):
         ds = os.listdir(goc)
     except OSError:
         return []
-    md = {_chuan(x) for x in MY_DRIVE}
+    md = {_chuan(x) for x in MY_DRIVE + MY_DRIVE_KHAC}
     return [x for x in ds if _chuan(x) in md and _la_thu_muc(os.path.join(goc, x))]
 
 
@@ -556,7 +561,7 @@ def _tim_trong_goc(goc, ma, ten):
     Theo tên thì o_goc luôn True; theo mã thì _nhan_biet dò o_goc trong hạn riêng (treo ở gốc không làm mất ứng viên). Ứng viên giữ cả
     khi chưa có mục ở gốc (spec 021 data-model mục 1). Chỉ xem tên thư mục, không mở tệp nào. Mã và tên đã kiểm luật: ghép chỉ một mức dưới gốc."""
     md = [os.path.join(goc, x) for x in _ten_md(goc)]
-    if not md:
+    if not md and not any(_la_thu_muc(os.path.join(goc, x)) for x in DAU_GOC):     # B68: chưa có My Drive mà có dấu Drive vẫn là gốc Drive
         return False, None, ''
     thieu = ''
     d = os.path.join(goc, LOI_TAT_ID, ma)
@@ -682,6 +687,157 @@ def goc_cau_hinh(tuy_chon, csdl):
             if x and x not in ra:
                 ra.append(x)
     return ra[:20]
+
+
+# ---------------------------------------------------------------- B68: tự tìm chương trình Google Drive bằng mọi đường (luật chủ 10/12)
+
+def _so_ban(x):
+    return tuple(int(p) if p.isdigit() else -1 for p in re.split(r'[.\-]', x))
+
+
+def ban_lon_nhat(goc):
+    """GoogleDriveFS.exe trong goc\\<bản lớn nhất>\\ (cách Drive for desktop cài cạnh launch.bat), hoặc ''."""
+    try:
+        ds = [x for x in os.listdir(goc) if os.path.isfile(os.path.join(goc, x, DRIVE_EXE))]
+    except OSError:
+        return ''
+    return os.path.join(goc, max(ds, key=_so_ban), DRIVE_EXE) if ds else ''
+
+
+def exe_tu(p):
+    """GoogleDriveFS.exe suy từ một dấu vết: chính tệp exe; tệp khác (launch.bat, uninstall.exe, biểu tượng, đích lối tắt) hay thư mục thì tìm
+    exe ngay trong thư mục đó hay thư mục bản lớn nhất bên dưới, rồi ở thư mục cha. Nhận cả dạng registry "C:\\...\\x.exe",0 và "x.exe" --cờ.
+    '' khi không thấy."""
+    p = str(p or '').strip()
+    p = p[1:].split('"', 1)[0] if p.startswith('"') else p.split(',')[0].strip()
+    if not p or not os.path.isabs(p):
+        return ''
+    if os.path.basename(p).lower() == DRIVE_EXE.lower() and os.path.isfile(p):
+        return p
+    d = p if os.path.isdir(p) else os.path.dirname(p)
+    for x in (d, os.path.dirname(d)):
+        if os.path.isfile(os.path.join(x, DRIVE_EXE)):
+            return os.path.join(x, DRIVE_EXE)
+        b = ban_lon_nhat(x)
+        if b:
+            return b
+    return ''
+
+
+def tim_drive(nguon):
+    """GoogleDriveFS.exe theo các nguồn [(tên, hàm trả các dấu vết)] lần lượt, dừng ở nguồn đầu tiên thấy: (đường hay '', [{'nguon', 'thay'}]).
+    Nguồn lỗi thì ghi 'loi:<loại>' rồi sang nguồn sau."""
+    thu = []
+    for ten, ham in nguon:
+        try:
+            ds = [x for x in (ham() or []) if x][:30]
+        except Exception as e:
+            thu.append({'nguon': ten, 'thay': 'loi:' + type(e).__name__})
+            continue
+        p = next((y for y in map(exe_tu, ds) if y), '')
+        thu.append({'nguon': ten, 'thay': p})
+        if p:
+            return p, thu
+    return '', thu
+
+
+def lnk_drive(cac_thu_muc, doc_lnk):
+    """Đích các lối tắt .lnk có chữ Google Drive trong tên, trong các thư mục Start Menu\\Programs (tới hai mức thư mục con)."""
+    ra = []
+    for goc in cac_thu_muc:
+        if not goc or not os.path.isdir(goc):
+            continue
+        for d, con, fs in os.walk(goc):
+            if os.path.relpath(d, goc).count(os.sep) >= 1:
+                con[:] = []
+            for f in fs:
+                if f.lower().endswith('.lnk') and 'google drive' in _chuan(f):
+                    try:
+                        ra.append(doc_lnk(os.path.join(d, f)) or '')
+                    except Exception:
+                        pass
+    return ra
+
+
+_GO_CAI = r'Software\Microsoft\Windows\CurrentVersion\Uninstall'
+_KHOA_DRIVE = ((r'Software\Microsoft\Windows\CurrentVersion\App Paths\GoogleDriveFS.exe', 'app'), (_GO_CAI, 'go'),
+               (r'Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall', 'go'), (r'Software\Google\DriveFS', 'drive'))
+
+
+def reg_drive(mo):
+    """Dấu vết Drive trong registry (HKLM rồi HKCU): App Paths của GoogleDriveFS.exe; mục gỡ cài đặt (Uninstall, cả WOW6432Node) tên có chữ
+    Google Drive (InstallLocation, DisplayIcon, UninstallString); chuỗi trong Software\\Google\\DriveFS có tên exe hay thư mục cài.
+    mo(hive, khoá): ({tên giá trị: giá trị}, [tên khoá con]) hay None. Chỉ đọc."""
+    ra = []
+    for h in ('HKLM', 'HKCU'):
+        for k, loai in _KHOA_DRIVE:
+            x = mo(h, k)
+            if not x:
+                continue
+            gt, con = x
+            if loai == 'app':
+                ra += [gt.get(''), gt.get('Path')]
+            elif loai == 'drive':
+                ra += [v for v in gt.values() if isinstance(v, str) and ('drive file stream' in v.lower() or DRIVE_EXE.lower() in v.lower())]
+            else:
+                for c in list(con)[:800]:
+                    y = mo(h, k + '\\' + c)
+                    if y and 'google drive' in _chuan(y[0].get('DisplayName') or ''):
+                        ra += [y[0].get(v) for v in ('InstallLocation', 'DisplayIcon', 'UninstallString')]
+    return [str(x) for x in ra if isinstance(x, str) and x]
+
+
+def pid_tasklist(chu, ten):
+    """Số tiến trình của ten trong kết quả tasklist /FO CSV /NH."""
+    import csv
+    import io
+    return [int(d[1]) for d in csv.reader(io.StringIO(chu)) if len(d) >= 2 and d[0].lower() == ten.lower() and d[1].isdigit()]
+
+
+def tu_chon_hop_le(p, ten, thu_muc=''):
+    """B68, lối thoát cuối "Tự chọn thư mục Drive": thư mục người dùng chọn là thư mục bàn khi tên trùng tên thư mục bàn (chọn nhầm một ngăn
+    thì lấy thư mục cha), có ngăn 1_DangLam, nằm dưới một thư mục của Google Drive (Drive của tôi, lối tắt, Bộ nhớ dùng chung, Được chia sẻ
+    với tôi) và không nằm trong thư mục làm việc của Bàn Việc: file vẫn chỉ đi qua Drive của chính người dùng. Đường thư mục hay ''."""
+    p = os.path.normpath(str(p or ''))
+    if not p or not os.path.isabs(p):
+        return ''
+    if os.path.basename(p) in NGAN:
+        p = os.path.dirname(p)
+    try:
+        if _chuan(os.path.basename(p)) != _chuan(ten) or _loai(os.path.join(p, NGAN[0])) != 'thu-muc':
+            return ''
+    except OSError:
+        return ''
+    if thu_muc:
+        a, b = os.path.normcase(os.path.abspath(p)), os.path.normcase(os.path.abspath(thu_muc)).rstrip(os.sep)
+        if a == b or a.startswith(b + os.sep) or b.startswith(a + os.sep):
+            return ''
+    dau = {_chuan(x) for x in MY_DRIVE + MY_DRIVE_KHAC + DAU_GOC}
+    d = p
+    while os.path.dirname(d) != d:
+        d = os.path.dirname(d)
+        if _chuan(os.path.basename(d)) in dau:
+            return p
+    return ''
+
+
+def duong_tien_trinh(pid):
+    """Đường exe của tiến trình pid (QueryFullProcessImageNameW, quyền hỏi tối thiểu), hay ''."""
+    import ctypes
+    from ctypes import wintypes
+    k = ctypes.WinDLL('kernel32', use_last_error=True)
+    k.OpenProcess.restype = wintypes.HANDLE
+    k.OpenProcess.argtypes = (wintypes.DWORD, wintypes.BOOL, wintypes.DWORD)
+    k.QueryFullProcessImageNameW.argtypes = (wintypes.HANDLE, wintypes.DWORD, wintypes.LPWSTR, ctypes.POINTER(wintypes.DWORD))
+    k.CloseHandle.argtypes = (wintypes.HANDLE,)
+    h = k.OpenProcess(0x1000, False, pid)            # PROCESS_QUERY_LIMITED_INFORMATION
+    if not h:
+        return ''
+    try:
+        b, n = ctypes.create_unicode_buffer(1024), wintypes.DWORD(1024)
+        return b.value if k.QueryFullProcessImageNameW(h, 0, b, ctypes.byref(n)) else ''
+    finally:
+        k.CloseHandle(h)
 
 
 # ---------------------------------------------------------------- máy Windows thật (research R0–R5)
@@ -825,16 +981,60 @@ class MayWindows:
         return ('"%s"' % ten.lower()) in r.stdout.decode('mbcs', 'replace').lower()
 
     def ban_cai(self):
-        """GoogleDriveFS.exe trong %ProgramFiles%\\Google\\Drive File Stream\\<bản lớn nhất>\\, hoặc ''."""
-        goc = os.path.join(os.environ.get('ProgramW6432') or os.environ.get('ProgramFiles') or r'C:\Program Files', 'Google', 'Drive File Stream')
-        try:
-            ds = [x for x in os.listdir(goc) if os.path.isfile(os.path.join(goc, x, DRIVE_EXE))]
-        except OSError:
-            return ''
+        """B68: GoogleDriveFS.exe tìm bằng mọi đường, theo thứ tự: tiến trình đang chạy; Program Files (cả x86) và LOCALAPPDATA; lối tắt
+        Google Drive trong Start Menu (của máy và của người dùng); registry (App Paths, Uninstall, Software\\Google\\DriveFS). Đường đã thấy
+        nhớ trong bộ nhớ, tệp còn thì khỏi dò lại. Nguồn đã thử và thấy gì để ở self.tim_cai cho chẩn đoán. '' khi máy thật sự không có."""
+        nho = getattr(self, '_exe', '')
+        if nho and os.path.isfile(nho):
+            self.tim_cai = [{'nguon': 'nho', 'thay': nho}]
+            return nho
+        e = os.environ.get
+        pf = [e('ProgramW6432'), e('ProgramFiles'), e('ProgramFiles(x86)'), r'C:\Program Files', r'C:\Program Files (x86)']
+        cho = [os.path.join(x, 'Google', 'Drive File Stream') for x in pf if x]
+        cho += [os.path.join(e('LOCALAPPDATA') or '', x, 'Google', 'Drive File Stream') for x in ('', 'Programs')]
+        sm = [os.path.join(e('ProgramData') or r'C:\ProgramData', 'Microsoft', 'Windows', 'Start Menu', 'Programs'),
+              os.path.join(e('APPDATA') or '', 'Microsoft', 'Windows', 'Start Menu', 'Programs')]
+        self._exe, self.tim_cai = tim_drive([('tien-trinh', self.exe_chay), ('cai-dat', lambda: list(dict.fromkeys(cho))),
+                                             ('start-menu', lambda: lnk_drive(sm, self.doc_loi_tat)), ('registry', lambda: reg_drive(self._mo_reg))])
+        return self._exe
 
-        def so(x):
-            return tuple(int(p) if p.isdigit() else -1 for p in re.split(r'[.\-]', x))
-        return os.path.join(goc, max(ds, key=so), DRIVE_EXE) if ds else ''
+    def exe_chay(self):
+        """Đường exe của các tiến trình GoogleDriveFS.exe đang chạy (tasklist lấy số tiến trình, QueryFullProcessImageNameW lấy đường)."""
+        r = subprocess.run([duong_he_thong('tasklist'), '/FI', 'IMAGENAME eq %s' % DRIVE_EXE, '/FO', 'CSV', '/NH'], capture_output=True, timeout=15,
+                           creationflags=self._AN)
+        return [duong_tien_trinh(p) for p in pid_tasklist(r.stdout.decode('mbcs', 'replace'), DRIVE_EXE)[:5]]
+
+    @staticmethod
+    def _mo_reg(h, k):
+        """({tên giá trị: giá trị}, [tên khoá con]) của một khoá registry, chỉ đọc; None khi không có."""
+        import winreg
+        try:
+            with winreg.OpenKey({'HKLM': winreg.HKEY_LOCAL_MACHINE, 'HKCU': winreg.HKEY_CURRENT_USER}[h], k) as x:
+                n_con, n_gt, _ = winreg.QueryInfoKey(x)
+                gt = {}
+                for i in range(min(n_gt, 200)):
+                    t, v, _ = winreg.EnumValue(x, i)
+                    gt[t] = v
+                return gt, [winreg.EnumKey(x, i) for i in range(min(n_con, 1000))]
+        except OSError:
+            return None
+
+    def chon_thu_muc(self, tieu_de):
+        """Hộp chọn thư mục chuẩn của Windows (dùng lại khoi_dong.chon_thu_muc); '' khi người dùng bỏ."""
+        import khoi_dong
+        return khoi_dong.chon_thu_muc(tieu_de)
+
+    def chan_doan_may(self):
+        """B68: những gì máy đang có cho chẩn đoán Drive: user Windows đang chạy Bàn Việc, chỗ đã tìm chương trình Drive, thư mục DriveFS và
+        số thư mục tài khoản, các ổ (loại, nhãn), điểm gắn trong registry và gốc đọc từ cấu hình Drive. Không email, không mã."""
+        df = os.path.join(os.environ.get('LOCALAPPDATA') or '', 'Google', 'DriveFS')
+        try:
+            so_tk = sum(1 for x in os.listdir(df) if x.isdigit())
+        except OSError:
+            so_tk = -1
+        return {'user_windows': (os.environ.get('USERNAME') or '')[:64], 'tim_cai': list(getattr(self, 'tim_cai', []))[:8],
+                'drivefs': os.path.isdir(df), 'so_thu_muc_tai_khoan': so_tk, 'o': list(getattr(self, 'ds_o', []))[:26],
+                'dang_ky': list(getattr(self, 'dang_ky', []))[:6], 'cau_hinh_goc': list(getattr(self, 'cau_hinh_goc', []))[:10]}
 
     def email_drive(self):
         cd = {}
@@ -854,22 +1054,26 @@ class MayWindows:
                 ra.append(p)
                 ng[p] = n
         mat = k.GetLogicalDrives()
+        ds_o = []                         # B68: mọi ổ, loại và nhãn, cho chẩn đoán
         for i in range(26):
             if not mat >> i & 1:
                 continue
             o = '%s:\\' % chr(65 + i)
             loai = k.GetDriveTypeW(o)
+            xong, nhan = (True, '') if loai == 5 else _co_han(lambda o=o: self._nhan_o(o), HAN_GOC)
+            ds_o.append({'o': o, 'loai': loai, 'nhan': (nhan or '')[:40] if xong else '?'})
             if loai == 5:
                 continue
-            if loai in (2, 4):            # ổ rời, ổ mạng: chỉ khi nhãn là của Google Drive (ổ ảo của Drive có máy báo là ổ rời)
-                xong, nhan = _co_han(lambda o=o: self._nhan_o(o), HAN_GOC)
-                if not xong or not la_nhan_drive(nhan):
-                    continue
-            them(o, 'o')
-        for p in self._mount():
+            if loai in (2, 4) and (not xong or not la_nhan_drive(nhan)):   # ổ rời, ổ mạng: chỉ khi nhãn là của Google Drive (ổ ảo của Drive có máy báo là ổ rời)
+                continue
+            them(o, 'o-drive' if xong and la_nhan_drive(nhan) else 'o')     # 'o-drive': nhãn Google Drive, là gốc Drive cả khi chưa thấy My Drive
+        self.ds_o = ds_o
+        self.dang_ky = self._mount()
+        for p in self.dang_ky:
             them(p, 'dang-ky')
         df = os.path.join(os.environ.get('LOCALAPPDATA') or '', 'Google', 'DriveFS')
-        for p in goc_cau_hinh(self._tuy_chon(), os.path.join(df, 'root_preference_sqlite.db')):
+        self.cau_hinh_goc = goc_cau_hinh(self._tuy_chon(), os.path.join(df, 'root_preference_sqlite.db'))
+        for p in self.cau_hinh_goc:
             them(p, 'cau-hinh')
         h = os.environ.get('USERPROFILE')
         them(h, 'nguoi-dung')
@@ -1011,6 +1215,19 @@ CAU = {
                     'trên ổ Google Drive. Gỡ xong mà Drive của tôi chưa có thư mục bàn thì thêm lối tắt ở đó: '
                     'Thêm lối tắt (Add shortcut) → Tất cả vị trí (All locations) → Drive của tôi (My Drive) → Thêm (Add).'),
     'ngoai-goc': 'Chưa thấy lối tắt thư mục bàn nằm ngay trong Drive của tôi. Có thể nó đang nằm trong thư mục khác, hay đã bị đổi tên. ',
+    # B68: câu nói đúng vì sao chưa thấy thư mục bàn trên máy, theo từng trường hợp (LoDrive.ly_do); không bắt người dùng đi tìm ổ hay thư mục
+    'ld-dang-kiem': 'Bàn Việc đang tìm Google Drive trên máy này, chờ vài giây.',
+    'ld-chua-cai': 'Máy này chưa có Google Drive. Bấm Thử lại để Bàn Việc cài Google Drive của Google.',
+    'ld-dang-bat': 'Google Drive đã cài trên máy nhưng chưa chạy. Bàn Việc đang tự bật Google Drive, chờ chừng một phút, xong tự kiểm lại.',
+    'ld-bat-hong': ('Google Drive đã cài trên máy nhưng chưa chạy, Bàn Việc bật %d lần chưa được. Bấm Bật Google Drive; vẫn vậy thì bấm '
+                    'Gọi người điều hành.'),
+    'ld-chua-o': ('Google Drive đang chạy nhưng ổ Google Drive chưa hiện trên máy. Bàn Việc tự kiểm lại; chờ một phút vẫn vậy thì bấm '
+                  'Gọi người điều hành.'),
+    'ld-chua-ban': ('Google Drive đang chạy nhưng chưa có thư mục %s trong Drive của tôi. Bấm Mở trang thư mục bàn, rồi Thêm lối tắt vào '
+                    'Drive của tôi (hay trên trang Drive: Được chia sẻ với tôi → thư mục %s → Thêm lối tắt vào Drive của tôi). '
+                    'Bàn Việc tự kiểm lại vài giây một lần.'),
+    'chon-sai': ('Thư mục vừa chọn không phải thư mục %s trong Google Drive (cần đúng tên %s, có thư mục 1_DangLam bên trong, nằm trong '
+                 'Google Drive của bạn). Chọn lại, hay bấm Gọi người điều hành.'),
 }
 
 
@@ -1021,14 +1238,18 @@ SAU_DANG_NHAP = ('cho-loi-tat', 'chua-thay', 'chua-du-ngan', 'loi-tat-lap', 'ngo
 NUT_DRIVE = {'lenh': 'mo-google-drive', 'nhan': 'Mở Google Drive'}
 NUT_BAN = {'lenh': 'mo-trang-ban', 'nhan': 'Mở trang thư mục bàn'}
 NUT_LAM = {'lenh': 'mo-thu-muc', 'nhan': 'Mở thư mục của tôi'}
+NUT_BAT = {'lenh': 'mo-google-drive', 'nhan': 'Bật Google Drive'}
+NUT_GOI = {'lenh': 'goi-dieu-hanh', 'nhan': 'Gọi người điều hành'}             # giao_dien xử lý lệnh này trước LoDrive.lenh (B63)
+NUT_CHON = {'lenh': 'chon-thu-muc', 'nhan': 'Vẫn không được? Tự chọn thư mục Drive'}     # B68: lối thoát cuối, không phải bước thường
 VAN_DE = {'can-quan-tri': 'drive-can-quan-tri', 'tai-hong': 'drive-tai-hong', 'bo-cai-hong': 'drive-bo-cai-hong'}
-TRUONG = ('v', 'ma', 'buoc', 'loi', 'luc_cai', 'luc_san_sang', 'luc_co_o', 'loi_tat', 'luc', 'tk_ok', 'thu_bo')
+TRUONG = ('v', 'ma', 'buoc', 'loi', 'luc_cai', 'luc_san_sang', 'luc_co_o', 'loi_tat', 'luc', 'tk_ok', 'thu_bo', 'tu_chon')
 
 
 def _trong():
     return {'v': 1, 'ma': '', 'buoc': '', 'loi': '', 'luc_cai': 0, 'luc_san_sang': 0, 'luc_co_o': 0, 'loi_tat': '', 'luc': 0,
             'tk_ok': [],     # B46 phần B: số tài khoản Drive đã thấy khớp bls.<tên> của bàn này (không có email)
-            'thu_bo': ''}    # B63: mã thư mục bàn mà công ty đã nhận được một file bỏ từ máy này (bước Thử bỏ 1 file của màn Chuẩn bị máy)
+            'thu_bo': '',    # B63: mã thư mục bàn mà công ty đã nhận được một file bỏ từ máy này (bước Thử bỏ 1 file của màn Chuẩn bị máy)
+            'tu_chon': ''}   # B68: thư mục bàn người dùng tự chọn (lối thoát cuối), đã kiểm tu_chon_hop_le; mất khi mã thư mục đổi
 
 
 class LoDrive:
@@ -1063,6 +1284,7 @@ class LoDrive:
         self._cho_tu = self._cho_luc = 0  # B53 cho_trang: đợt trang đang chờ ở màn Chuẩn bị máy bắt đầu lúc nào, lần hỏi gần nhất
         self._bat_toi = 0
         self.email = False                # {số tài khoản: email} đang đăng nhập Drive (doc_email_drive); False chưa kiểm; chỉ trong bộ nhớ
+        self.bat_lan, self.bat_luc = 0, float('-inf')     # B68: số lần đã tự bật Drive (về 0 khi thấy Drive chạy), lần bật gần nhất
         self.tt = self._doc()
 
     # ---- tiến độ trên máy
@@ -1145,8 +1367,8 @@ class LoDrive:
         m = self.may
         ma, ten = td['ma'], td['ten']
         nb = {'cai': m.ban_cai() or '', 'chay': False, 'goc': False, 'ban': None, 'thieu': '', 'lap': False, 'chua_xong': False}
-        nb['chay'] = bool(nb['cai']) and bool(m.dang_chay(DRIVE_EXE))
-        if nb['cai'] and hasattr(m, 'email_drive'):      # máy không kể email (máy giả cũ): không xét luật bls.
+        nb['chay'] = bool(m.dang_chay(DRIVE_EXE))       # B68: tiến trình Drive chạy là Drive có, cả khi không tìm ra chỗ cài
+        if hasattr(m, 'email_drive'):                    # máy không kể email (máy giả cũ): không xét luật bls. B68: đọc cả khi chưa thấy chỗ cài
             xong, e = _co_han(m.email_drive, max(self.han_goc, 15))     # bản 90: đọc mọi nhật ký và CSDL, lượt đầu có thể lâu
             if xong and isinstance(e, dict):
                 self.email = e
@@ -1166,6 +1388,7 @@ class LoDrive:
                 thu.append({'goc': g, 'nguon': nguon, 'kq': 'qua-han'})
                 continue
             la_goc, ban, thieu = kq
+            la_goc = la_goc or nguon == 'o-drive'      # B68: ổ mang nhãn Google Drive là gốc Drive cả khi My Drive chưa hiện
             thu.append({'goc': g, 'nguon': nguon, 'kq': 'co-ban' if ban else 'loi-doc' if thieu is None else 'co-drive' if la_goc else 'khong-co-my-drive'})
             if la_goc:
                 goc_drive.append(g)
@@ -1192,9 +1415,18 @@ class LoDrive:
             else:                            # cùng mã ở hai gốc: chọn ứng viên có mục ở gốc, không theo thứ tự gốc (review-gop-v1 NÊN SỬA 2 ý 3)
                 nb['ban'] = next((b for b in ds if b['o_goc']), ds[0])
                 nb['lap'] = None if chua_lap else False     # quá hạn hay lỗi đọc là chưa kiểm được (None), không đoán (research R2)
-        self.thay_cuoi = {'chay': nb['chay'], 'so_goc': len(thu), 'goc_drive': len(goc_drive), 'che_do': che_do(goc_drive), 'ban': bool(nb['ban'])}
-        if nb['cai'] and hasattr(m, 'email_drive'):
-            self._ghi_chan_doan(nb, getattr(m, 'chan_doan', None), goc_drive, thu)
+        tc = (getattr(self, 'tt', None) or {}).get('tu_chon')
+        if not ds and tc:                    # B68: không dò ra mà người dùng đã tự chọn thư mục bàn: dùng nó khi nó vẫn đúng luật
+            xong, p = _co_han(lambda: tu_chon_hop_le(tc, ten, self.thu_muc), self.han_goc)
+            thu.append({'goc': tc, 'nguon': 'tu-chon', 'kq': 'co-ban' if xong and p else 'qua-han' if not xong else 'sai'})
+            if xong and p:
+                nb.update(ban={'goc': os.path.dirname(p), 'duong': p, 'lam': os.path.join(p, NGAN[0]), 'theo': 'tu-chon', 'o_goc': True},
+                          goc=True, thieu='', lap=False)
+        self.thay_cuoi = {'chay': nb['chay'], 'so_goc': len(thu), 'goc_drive': len(goc_drive), 'che_do': che_do(goc_drive), 'ban': bool(nb['ban']),
+                          'cai': bool(nb['cai']), 'goc': bool(nb['goc'])}
+        self._cd_cuoi = (nb, getattr(m, 'chan_doan', None), goc_drive, thu)
+        if hasattr(m, 'email_drive'):        # B68: ghi cả khi chưa tìm ra chỗ cài Drive (máy giả cũ không có phần chẩn đoán)
+            self._ghi_chan_doan(*self._cd_cuoi)
         return nb
 
     def _ghi_chan_doan(self, nb, cd, goc_drive, thu=()):
@@ -1212,6 +1444,12 @@ class LoDrive:
              'nhat_ky_tep': cd.get('nhat_ky_tep', 0), 'nhat_ky_da_doc': cd.get('nhat_ky_da_doc', 0), 'tai_khoan': tk,
              'gmail_dang_ky': self._gmail_dk(), 'o_drive': goc_drive[:10], 'thay_ban': bool(nb['ban']),
              'thu_muc_ban': (nb['ban'] or {}).get('duong', ''), 'che_do': che_do(goc_drive), 'goc_thu': list(thu)[:15]}
+        try:                                 # B68: máy đang có gì, bước đang kẹt và câu đang hiện cho người dùng
+            d['may'] = self.may.chan_doan_may() if hasattr(self.may, 'chan_doan_may') else {}
+        except Exception as x:
+            d['may'] = {'loi': type(x).__name__}
+        d.update(drive_exe=str(nb['cai'] or '')[:300], buoc=self.tt.get('buoc', ''), tu_bat=getattr(self, 'bat_lan', 0),
+                 tu_chon=self.tt.get('tu_chon', ''), cau=self.ly_do((self.du_ban() or {}).get('ten', ''))[0] if hasattr(self, 'thu_muc') else '')
         if d == getattr(self, '_chan_doan_truoc', None):
             return
         try:
@@ -1239,7 +1477,7 @@ class LoDrive:
                 return 'cho-loi-tat'
             lau = self.tt['luc_co_o'] and self.gio() - self.tt['luc_co_o'] >= CHO
             return 'chua-thay' if self.tt['buoc'] == 'chua-thay' or lau else 'cho-loi-tat'
-        if not nb['cai']:
+        if not nb['cai'] and not nb['chay']:            # B68: tiến trình Drive đang chạy là đã có Drive, dù chưa tìm ra chỗ cài
             return 'loi-cai' if self.tt['loi'] and not trong_luot else 'thieu-cai'
         return 'chua-chay' if not nb['chay'] else 'cho-dang-nhap'
 
@@ -1297,27 +1535,81 @@ class LoDrive:
     def kiem(self):
         """Lượt kiểm chỉ đọc (mở Bàn Việc, định kỳ, kiểm nhanh): không cài, không mở cửa sổ nào; cập nhật trạng thái và mã vấn đề."""
         td = self.du_ban()
-        if not td or self.dang_chay:
+        if not td:
+            self._ghi_khong_chay()
+            return
+        if self.dang_chay:
             return
         with self._khoa:
             if self.dang_chay:
                 return
             self._doi_ma(td)
             nb = self._nhan_biet(td)
+            try:
+                self._kiem_tiep(nb)
+            finally:
+                if hasattr(self.may, 'email_drive') and getattr(self, '_cd_cuoi', None):
+                    self._ghi_chan_doan(*self._cd_cuoi)       # B68: bước và câu sau lượt kiểm này
+
+    def _ghi_khong_chay(self):
+        """B68: luồng Drive không chạy trên máy này (khoá giao_dien, thu_muc_drive, bàn kế toán): ghi lý do vào chẩn đoán để máy chủ thấy,
+        thay vì im lặng. Không dò ổ, không đọc gì của Drive. Chỉ ghi khi lý do đổi."""
+        if self.may is None or not hasattr(self.may, 'email_drive'):
+            return
+        bn = doc_ban_nay(self.thu_muc)
+        try:
+            tk = self.tai_khoan()
+        except Exception:
+            tk = None
+        ly = ('chua-ban-nay' if not bn else 'ke-toan' if isinstance(tk, dict) and 'ke-toan' in (tk.get('quyen') or [])
+              else 'chua-giao-dien-moi' if bn.get('giao_dien') != 'moi' else 'chua-thu-muc-drive')
+        d = {'v': 1, 'luong': 'khong-chay', 'ly_do': ly}
+        if d == getattr(self, '_chan_doan_truoc', None) or not os.path.isdir(os.path.join(self.thu_muc, HOP_THU)):
+            return
+        try:
+            gat.ghi_json(os.path.join(self.thu_muc, HOP_THU, TEP_CHAN_DOAN), dict(d, luc=int(self.gio())), ma_hoa='utf-8', ensure_ascii=False)
+            self._chan_doan_truoc = d
+        except (OSError, ValueError):
+            pass
+
+    def _tu_bat(self, nb, ep=False):
+        """B68 (luật chủ 10/12): Drive đã cài mà chưa chạy, chưa thấy thư mục bàn: Bàn Việc tự bật Drive, không hỏi, không cần bấm. Lần đầu
+        ngay lượt kiểm đầu sau khi Bàn Việc mở; sau đó cách TU_BAT giây, tối đa TU_BAT_TOI_DA lần tới khi thấy Drive chạy (ep: người dùng
+        bấm, bật ngay). Bật xong thì kiểm nhanh: ổ Drive hiện là nhận thư mục bàn. Không đổi cài đặt nào của Drive hay của Windows."""
+        if nb['chay']:
+            self.bat_lan = 0
+            return False
+        if not nb['cai'] or nb['ban']:
+            return False
+        now = self.gio()
+        if not ep and (self.bat_lan >= TU_BAT_TOI_DA or now - self.bat_luc < TU_BAT):
+            return False
+        self.bat_lan, self.bat_luc = self.bat_lan + 1, now
+        self.nhanh_den = max(self.nhanh_den, now + NHANH)
+        try:
+            self.may.mo_drive(nb['cai'])
+        except Exception:
+            return False
+        self.ghi('Google Drive chưa chạy: Bàn Việc đã tự bật Google Drive.')
+        return True
+
+    def _kiem_tiep(self, nb):
+        """Phần sau lúc nhận biết của kiem(): tự bật Drive khi cần (B68), rồi tính và áp bước."""
+        self._tu_bat(nb)
+        moi = self._tinh(nb, False)
+        if moi is None:                              # chưa dò lặp xong: giữ bước đang có; riêng Sẵn sàng tính là một lượt mất
+            if self.tt['buoc'] != 'san-sang':
+                return
+            nb = dict(nb, ban=None, lap=False, chua_xong=False, giu_dong_ho=True)
             moi = self._tinh(nb, False)
-            if moi is None:                              # chưa dò lặp xong: giữ bước đang có; riêng Sẵn sàng tính là một lượt mất
-                if self.tt['buoc'] != 'san-sang':
-                    return
-                nb = dict(nb, ban=None, lap=False, chua_xong=False, giu_dong_ho=True)
-                moi = self._tinh(nb, False)
-            if self.tt['buoc'] == 'san-sang' and moi not in ('san-sang', 'loi-tat-lap'):    # thấy lặp là thấy tận nơi: áp ngay (R4)
-                if self.gio() - self.mo_luc < KHOI_DONG:            # ổ chưa kịp gắn sau khi bật máy: chưa tính
-                    return
-                self.mat_lien += 1
-                if self.mat_lien < 2:
-                    return
-            self.mat_lien = 0
-            self._ap(nb, moi)
+        if self.tt['buoc'] == 'san-sang' and moi not in ('san-sang', 'loi-tat-lap'):    # thấy lặp là thấy tận nơi: áp ngay (R4)
+            if self.gio() - self.mo_luc < KHOI_DONG:            # ổ chưa kịp gắn sau khi bật máy: chưa tính
+                return
+            self.mat_lien += 1
+            if self.mat_lien < 2:
+                return
+        self.mat_lien = 0
+        self._ap(nb, moi)
 
     # ---- lượt chạy
 
@@ -1369,7 +1661,7 @@ class LoDrive:
         self.tt['loi'] = ''
         self._dat('kiem')
         nb = self._nhan_biet(td)
-        if not nb['cai'] and not nb['ban']:              # thư mục bàn đã có trên ổ thì không cài gì (User Story 2 kịch bản 2)
+        if not nb['cai'] and not nb['chay'] and not nb['ban']:     # thư mục bàn đã có trên ổ, hay Drive đang chạy, thì không cài gì
             if not self._con_phien() or not self._cai():
                 return
             nb = self._nhan_biet(td)
@@ -1538,9 +1830,17 @@ class LoDrive:
             if self.dang_chay:
                 return {'loi': 'Bàn Việc đang chuẩn bị máy, chờ một chút.'}
             return {'ok': True} if self.co_the_bat_dau(tk, luon=True) else {'loi': 'Bàn Việc đang chuẩn bị máy, chờ một chút.'}
+        if ten == 'chon-thu-muc':
+            return self._chon_thu_muc(td)
         if ten == 'mo-thu-muc':
-            if self.tt['buoc'] != 'san-sang' or not self.ban:
-                return {'loi': 'Chưa thấy thư mục của bạn trên máy này.'}
+            if self.tt['buoc'] != 'san-sang' or not self.ban:      # B68: không im lặng: Drive đã cài mà chưa chạy thì bật ngay, nói rõ vì sao
+                now = self.gio()
+                cd = getattr(self, '_cd_cuoi', None)
+                if cd:
+                    self._tu_bat(cd[0], ep=now - self.bat_luc >= NHIP)
+                self.nhanh_den = max(self.nhanh_den, now + NHANH)
+                self._kiem_toi = min(self._kiem_toi, now + NHIP_TRANG)
+                return {'loi': self.ly_do(td['ten'])[0] or 'Chưa thấy thư mục của bạn trên máy này. Bàn Việc đang kiểm lại.'}
             try:
                 self.may.mo_thu_muc(self.ban['lam'])
             except Exception:
@@ -1629,13 +1929,19 @@ class LoDrive:
             d1, d2, d3, thu_lai = ('loi', CAU[loi] if loi in CAU else CAU['thieu-cai']), chua, chua, True
         elif buoc == 'thieu-cai':
             d1, d2, d3, thu_lai = ('loi', CAU['thieu-cai']), chua, chua, True
+        elif buoc == 'chua-chay' and not dang and self.bat_lan:      # B68: Bàn Việc đã tự bật Drive; bật mãi chưa được mới có nút
+            c, n1, n2 = self.ly_do(ten)
+            if n1 is None:
+                d1, d2, d3 = ('dang', CAU['ld-dang-bat']), chua, chua
+            else:
+                d1, d2, d3, nut, nut_phu, thu_lai = ('loi', c), chua, chua, n1, n2, True
         elif buoc in ('chua-chay', 'cho-dang-nhap'):
             d1, d2, d3, nut, thu_lai = ('cho', _co_gmail(CAU[buoc], gm, buoc)), chua, chua, dict(NUT_DRIVE), not dang
         elif buoc == 'cho-loi-tat':
             d1, d2, d3, nut = xong1, ('cho', _co_gmail(CAU['cho-loi-tat'], gm, buoc)), ('dang', CAU['cho-hien']), dict(NUT_BAN)
         elif buoc == 'chua-thay':
             d1, d2, d3 = xong1, ('loi', _co_gmail(CAU['chua-thay'], gm, buoc) % ten), ('loi', CAU['chua-thay-3'])
-            nut, nut_phu, thu_lai = dict(NUT_BAN), dict(NUT_DRIVE), True
+            nut, nut_phu, thu_lai = dict(NUT_BAN), dict(NUT_CHON), True     # B68: Drive đã chạy và có gốc: lối thoát cuối thay nút Mở Google Drive
         elif buoc == 'loi-tat-lap':                      # dòng 3 để trống: thư mục có thể đã ở gốc (spec 021 contracts mục 1, CHK008)
             d1, d2, d3, thu_lai = xong1, ('loi', CAU['loi-tat-lap']), chua, True
         elif buoc == 'ngoai-goc':
@@ -1653,7 +1959,8 @@ class LoDrive:
             if buoc == 'san-sang':                       # buoc giữ nguyên (bảng chung); tt mới 'sai-tai-khoan' là chưa xong
                 d3, tt = ('chua', ''), 'sai-tai-khoan'
         san = tt == 'san-sang'
-        return {'tt': tt, 'buoc': buoc, 'dang_chay': bool(dang),
+        ly, ly_nut, ly_nut_phu = ('', None, None) if san and self.ban else self.ly_do(ten)
+        return {'tt': tt, 'buoc': buoc, 'dang_chay': bool(dang), 'ly_do': ly, 'ly_nut': ly_nut, 'ly_nut_phu': ly_nut_phu,
                 'dong': [{'ten': D[i], 'tt': d[0], 'cau': d[1]} for i, d in enumerate((d1, d2, d3))],
                 'nut': nut, 'nut_phu': nut_phu, 'thu_lai': bool(thu_lai), 'ten_ban': ten,
                 'noi_lam': (self.ban or {}).get('lam', '') if san else '', 'theo': (self.ban or {}).get('theo', '') if san else '',
@@ -1672,6 +1979,52 @@ class LoDrive:
         cau += ('%d chỗ có Drive của tôi (%s)' % (x['goc_drive'], {'o-ao': 'ổ Google Drive', 'guong': 'thư mục trên máy'}.get(x['che_do'], ''))
                 if x['goc_drive'] else 'chưa chỗ nào có Drive của tôi')
         return cau + ('; đã thấy thư mục %s.' if x['ban'] else '; chưa thấy thư mục %s.') % ten
+
+    def ly_do(self, ten):
+        """B68: (câu, nút, nút phụ) nói đúng vì sao chưa thấy thư mục bàn trên máy, theo lượt kiểm gần nhất: chưa có Drive / đã cài chưa
+        chạy (đang tự bật, hay bật mãi chưa được) / chưa đăng nhập hay sai tài khoản / ổ Drive chưa hiện / chưa có thư mục bàn trong Drive
+        của tôi. ('', None, None) khi đã thấy thư mục bàn (bước khác của bảng chung nói tiếp). Không bắt người dùng đi tìm ổ hay thư mục."""
+        x = getattr(self, 'thay_cuoi', None)
+        if not x:
+            return CAU['ld-dang-kiem'], None, None
+        if x['ban']:
+            return '', None, None
+        if not x['cai'] and not x['chay']:
+            return CAU['ld-chua-cai'], None, None
+        if not x['chay']:
+            if self.bat_lan < TU_BAT_TOI_DA:
+                return CAU['ld-dang-bat'], None, None
+            return CAU['ld-bat-hong'] % self.bat_lan, dict(NUT_BAT), dict(NUT_GOI)
+        ok, cau = self.tai_khoan_drive()
+        if ok is None:
+            return cau, dict(NUT_DRIVE), dict(NUT_GOI)
+        if ok is False:
+            return cau, None, None
+        if not x['goc']:
+            return CAU['ld-chua-o'], dict(NUT_DRIVE), dict(NUT_GOI)
+        return CAU['ld-chua-ban'] % (ten, ten), dict(NUT_BAN), dict(NUT_CHON)
+
+    def _chon_thu_muc(self, td):
+        """B68, lối thoát cuối: người dùng tự chọn thư mục bàn trong Google Drive. Đúng luật (tu_chon_hop_le) thì nhớ; bước Thử bỏ 1 file
+        phải làm lại để công ty xác nhận nhận được file từ đúng thư mục này (B63 bước 3). Sai thì nói rõ cần thư mục nào."""
+        ten = td['ten']
+        try:
+            p = self.may.chon_thu_muc('Chọn thư mục %s trong Google Drive' % ten)
+        except Exception:
+            return {'loi': 'Không mở được hộp chọn thư mục. Bấm lại sau ít phút.'}
+        if not p:
+            return {'loi': 'Chưa chọn thư mục nào.'}
+        xong, ok = _co_han(lambda: tu_chon_hop_le(p, ten, self.thu_muc), self.han_goc)
+        if not (xong and ok):
+            return {'loi': CAU['chon-sai'] % (ten, ten)}
+        with self._khoa:
+            self._doi_ma(td)                 # tiến độ theo đúng mã này trước, không thì lượt kiểm sau xoá mất thư mục vừa chọn
+            self.tt['tu_chon'], self.tt['thu_bo'] = ok, ''
+            self._luu()
+        self.ghi('Người dùng tự chọn thư mục Drive của bàn.')
+        self.nhanh_den = max(self.nhanh_den, self.gio() + NHANH)
+        self._kiem_toi = 0
+        return {'ok': True}
 
     def thu_bo_xong(self):
         """B63: công ty đã nhận được một file bỏ từ máy này vào đúng thư mục bàn hiện tại."""
