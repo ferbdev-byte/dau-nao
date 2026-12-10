@@ -353,3 +353,80 @@ class HocMayChu(unittest.TestCase):
         self.assertEqual(mc.tai_lieu.hoc_dong_bao_cao(time.time()), '')
         self.lam(do='doc_tim', q='zz giấy phép không có b72')
         self.assertIn('1 câu tìm tài liệu không ra', mc.tai_lieu.hoc_dong_bao_cao(time.time()))
+
+
+import html as _html  # noqa: E402
+import re  # noqa: E402
+import test_b38_3a_cong_viec as cv  # noqa: E402  (trang app Host với máy chủ giả)
+import test_giao_dien as gd  # noqa: E402
+
+KIEM_HOC = r"""<script>(function(){var loi=[];addEventListener('error',function(e){if(e instanceof ErrorEvent)loi.push('JS: '+e.message)},true);
+addEventListener('unhandledrejection',function(e){loi.push('HUA: '+(e.reason&&e.reason.message||e.reason))});
+var ngu=function(ms){return new Promise(function(r){setTimeout(r,ms)})},$=function(s){return document.querySelector(s)},$$=function(s){return [].slice.call(document.querySelectorAll(s))},
+ dong=function(s){return $$(s+' tr').map(function(e){return [].map.call(e.cells,function(c){return c.textContent})})};
+addEventListener('load',async function(){var kq={};try{await ngu(800);
+ window.__S.hoc_tim={nguong:3,tu:[{a:'hdmb',b:'hop dong mua ban',tt:'cho',lan:2,nguon:'hoc'},{a:'bg',b:'bao gia',tt:'dung',lan:0,nguon:'tay'}],
+  khong_ra:{'7':[{cau:'giay phep <b>xay</b> dung',lan:3,ban:2}],'30':[{cau:'giay phep <b>xay</b> dung',lan:3,ban:2},{cau:'so hong',lan:1,ban:1}]}};
+ location.hash='#/man/tai-lieu/hoc-tim';await ngu(3200);
+ kq.mo=$('#hoc-tim').open;kq.kr7=dong('#hoc-kr');kq.xss=!!$('#hoc-kr b');
+ $('[data-kr="30"]').click();await ngu(150);kq.kr30=dong('#hoc-kr').length;
+ kq.dn=dong('#hoc-dn');
+ $('[data-ghep]').click();kq.ghep=[$('#dn-a').value,document.activeElement.id];
+ $('#dn-b').value='giấy phép XD';$('#hoc-them').requestSubmit();await ngu(300);kq.sauThem=[$('#dn-a').value,$('#dn-b').value];
+ $('[data-dn="dn_duyet"]').click();await ngu(300);$$('[data-dn="dn_xoa"]')[1].click();await ngu(300);
+ window.__S.hoc_tim={};await ngu(3200);kq.rong=[$('#hoc-kr-rong').textContent,$('#hoc-dn-rong').textContent];
+ location.hash='#/';await ngu(400);$('#hm-tim').click();await ngu(100);kq.pal=$('#hm-lenh-ds').textContent;$('#hm-lenh').close();
+}catch(e){loi.push('KIEM: '+e.message+' '+(e.stack||'').split('\n')[1])}
+kq.lenh=window.__lenh;kq.loi=loi;
+var p=document.createElement('pre');p.id='__ket-qua';p.textContent=JSON.stringify(kq);document.body.appendChild(p)})})();</script>"""
+
+
+@unittest.skipIf(os.environ.get('KIEM_GIAO_DIEN') == '0', 'KIEM_GIAO_DIEN=0')
+@unittest.skipUnless(gd.TRINH_DUYET, 'không có Chrome, Chromium hay Edge trên máy này')
+class HocTrangHost(unittest.TestCase):
+    """Thẻ "Tìm không ra và từ cùng nghĩa" ở màn Tài liệu của trang điều hành, với máy chủ giả."""
+    chay = gd.GiaoDien.chay
+
+    @classmethod
+    def setUpClass(cls):
+        cls.tam = tempfile.mkdtemp(dir=TMP)
+        cu = srv.STATIC['/host-moi']
+        srv.STATIC['/host-moi'] = (cv.trang_kiem(cls.tam, KIEM_HOC), 'text/html; charset=utf-8')
+        try:
+            ra, loi_tr = cls.chay(cls, BASE + '/host-moi', ['--disable-3d-apis', '--window-size=1280,900', '--dump-dom'], 20000)
+        finally:
+            srv.STATIC['/host-moi'] = cu
+        m = re.search(rb'<pre id="__ket-qua">(.*?)</pre>', ra, re.S)
+        cls.kq = json.loads(_html.unescape(m.group(1).decode('utf-8'))) if m else None
+        cls.loi_tr = loi_tr
+
+    def setUp(self):
+        if self.kq is None:
+            self.skipTest('trình duyệt không chạy tới cuối đoạn kiểm tra: ' + self.loi_tr.strip()[-300:])
+
+    def lenh(self, do):
+        return [x for x in self.kq['lenh'] if x.get('do') == do]
+
+    def test_khong_loi_va_chu_may_chu_chi_la_chu(self):
+        self.assertEqual(self.kq['loi'], [], self.kq)
+        self.assertFalse(self.kq['xss'])
+
+    def test_cau_tim_khong_ra(self):
+        self.assertTrue(self.kq['mo'])                                  # #/man/tai-lieu/hoc-tim mở sẵn thẻ
+        self.assertEqual([d[:3] for d in self.kq['kr7']], [['giay phep <b>xay</b> dung', '3', '2']])
+        self.assertEqual(self.kq['kr30'], 2)                           # bấm "30 ngày qua"
+        self.assertEqual(self.kq['ghep'], ['giay phep <b>xay</b> dung', 'dn-b'])   # nút ghép điền sẵn ô thứ nhất, con trỏ sang ô thứ hai
+
+    def test_bang_tu_cung_nghia(self):
+        self.assertEqual([d[:3] for d in self.kq['dn']], [['hdmb', 'hop dong mua ban', 'Chờ bạn duyệt. Máy đã thấy 2 lần.'], ['bg', 'bao gia', 'Đang dùng. Bạn tự thêm.']])
+        self.assertEqual(self.lenh('dn_them'), [{'do': 'dn_them', 'a': 'giay phep <b>xay</b> dung', 'b': 'giấy phép XD'}])
+        self.assertEqual(self.kq['sauThem'], ['', ''])
+        self.assertEqual(self.lenh('dn_duyet'), [{'do': 'dn_duyet', 'a': 'hdmb', 'b': 'hop dong mua ban'}])
+        self.assertEqual(self.lenh('dn_xoa'), [{'do': 'dn_xoa', 'a': 'bg', 'b': 'bao gia'}])
+
+    def test_chua_dang_nhap_hay_chua_co_gi(self):
+        self.assertIn('chưa đăng nhập', self.kq['rong'][0])
+        self.assertTrue(self.kq['rong'][1])
+
+    def test_co_trong_bang_lenh(self):
+        self.assertIn('Xem câu tìm không ra', self.kq['pal'])
