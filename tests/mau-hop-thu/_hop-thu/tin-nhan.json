@@ -1,0 +1,41 @@
+{
+ "v": 1,
+ "luc": 1765400005,
+ "ds": {
+  "bat": true,
+  "ten": "Lan",
+  "cao_nhat": false,
+  "chu_dai": 1000,
+  "nguoi": [
+   {
+    "ten": "Cường",
+    "vai_tro": "Phát triển hệ thống, điều hành",
+    "co_ban": true,
+    "mo": false
+   }
+  ],
+  "hoi": [
+   {
+    "ma": "n:Cường",
+    "loai": "n",
+    "voi": "Cường",
+    "tin": [
+     {
+      "so": 1,
+      "tu": "Lan",
+      "chu": "em đang ở kho Bình Dương",
+      "luc": 1765400005,
+      "id": "tin-000001"
+     }
+    ],
+    "doc": 1,
+    "xem": 0
+   }
+  ]
+ },
+ "tra": {
+  "1765400000000-tin-000001": {
+   "so": 1
+  }
+ }
+}
