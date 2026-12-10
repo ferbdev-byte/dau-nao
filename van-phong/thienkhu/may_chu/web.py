@@ -89,13 +89,18 @@ def act(b):
         q, loai = ' '.join(str(b.get('q', '')).split())[:200], str(b.get('loai', ''))[:40]
         if loai and loai != 'chua' and loai not in tai_lieu.LOAI:
             return {'error': 'Không có mục đó.'}
-        ds = tai_lieu.tim(mc.tai_lieu.TL_DB, q, 30)[0] if q else tai_lieu.theo_loai(mc.tai_lieu.TL_DB, loai, 40)
+        ket = {}
+        ds, chac = tai_lieu.tim(mc.tai_lieu.TL_DB, q, 30, ket=ket) if q else (tai_lieu.theo_loai(mc.tai_lieu.TL_DB, loai, 40), False)
+        if q:
+            ds = mc.tai_lieu.hoc_tim_trang(q, ket['bac'], ds, chac)      # B72: nhật ký tìm, xếp theo mức dùng
         if q and loai:
             ds = [d for d in ds if d['loai'] == loai]
         if q:
             mc.tai_lieu.tl_uu(ds)      # tài liệu vừa được tìm mà chưa có tên: vòng đặt tên làm trước
         return {'ds': [{'id': d['id'], 'ten': d['nhan'] or d['ten'], 'co_ten': bool(d['nhan']), 'file': d['ten'], 'loai': d['loai'], 'o': tai_lieu.noi_o(d), 'thu_muc': d['thu_muc'], 'ngay': d['ngay'], 'kb': d['kb'],
                         'ban_sao': d.get('ban_sao', 0)} for d in ds]}
+    if do in ('dn_them', 'dn_duyet', 'dn_xoa'):      # B72: bảng từ cùng nghĩa của ô tìm
+        return mc.tai_lieu.hoc_act(do, b)
     if do == 'gy_xem':
         try:
             co = gop_y.da_xem(KHO, str(b.get('ban', '')), str(b.get('ma', '')), str(b.get('ten', ''))[:gop_y.DAI_TRA + 10], time.time())
@@ -137,6 +142,8 @@ def act(b):
         p = os.path.join(KHO, d['duong']) if d else ''
         if not d or not os.path.isfile(p):
             return {'error': 'Tài liệu này không còn trong kho.'}
+        if tai_lieu.HOC:
+            tai_lieu.HOC.lay('', d['id'])      # B72: người điều hành mở tài liệu vừa tìm ra
         return mo_tren_host(os.path.dirname(p) if b.get('thu_muc') else p, ('thư mục chứa ' if b.get('thu_muc') else '') + d['ten'])
     if do == 'ql_undo':
         return mc.quan_ly.ql_hoan_tac(b)
@@ -265,7 +272,7 @@ def snapshot(since):
         except Exception:
             logerr()
     s['muc_luc'] = dict(mc.tai_lieu.TL, loai=list(tai_lieu.LOAI), chot=dict(mc.tai_lieu.TL_CHOT), goi=[mc.tro_ly.ai_xem()['ten'], mc.tro_ly.TL_TRAN],
-                        dat_ten=mc.tai_lieu.tl_tien_do())
+                        dat_ten=mc.tai_lieu.tl_tien_do(), vuot=[c['text'] for c in mc.tai_lieu.tl_canh_suc()])
     s['lich'] = mc.lich.lich_xem()
     try:
         s['so_lay'] = mc.duyet.sl_xem()        # B35: ai lấy tài liệu nào, tên giống bí mật đã che
@@ -277,6 +284,11 @@ def snapshot(since):
     except Exception:
         logerr()
         s['nk_duyet'] = []
+    try:
+        s['hoc_tim'] = mc.tai_lieu.hoc_xem()   # B72: từ cùng nghĩa và câu tìm không ra
+    except Exception:
+        logerr()
+        s['hoc_tim'] = {}
     s['an_giang'] = mc.an_giang.ag_xem()
     s['doi_may'] = mc.doi_may.doi_may_xem()
     s['kinh_nghiem'] = mc.tro_ly.kn_xem()
@@ -401,6 +413,7 @@ class H(http.server.BaseHTTPRequestHandler):
                     st['claude'].pop('email', None)
                 s['so_lay'] = []                                              # B35: sổ ai lấy tài liệu nào cũng vậy
                 s['nk_duyet'] = []                                            # B59: nhật ký duyệt cũng vậy
+                s['hoc_tim'] = {}                                             # B72: câu các bàn đã tìm là dữ liệu nội bộ
             return self._json(200, s)
         if u.path in STATIC:
             name, ctype = STATIC[u.path]
