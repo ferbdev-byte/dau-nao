@@ -60,6 +60,7 @@ const KHUNG=()=>'<div class="bd m-chinh" id="bd">'
     +'<ul class="bd-cot trai">'
       +THE(0,'<p>File đi thẳng vào Drive của bạn. Hệ thống không tự lấy file.</p><div class="m-chinh-chua" id="c-bo-chua" role="status" hidden></div>'
         +'<div class="bv-hang"><button type="button" class="dna-nut hm-nut-chinh" data-lam="chon-file">Chọn file</button><button type="button" class="dna-nut" data-lam="mo-drive">Mở Drive của tôi</button></div>'
+        +'<a class="dna-nut m-chinh-video" href="#/man/xem-video">Xem video hướng dẫn</a>'      /* B74: xem lại video bất cứ lúc nào (man/video.js) */
         +'<label class="m-chinh-luon" id="c-luon-o"><input type="checkbox" id="c-luon"><span>Bỏ vào và gửi sếp duyệt luôn</span></label>'      /* B59: file vào thẳng Chờ duyệt */
         /* B59 phần 2: người duyệt bỏ file thì chọn: chỉ mình tôi (mặc định), đã duyệt đưa vào kho công ty, hay gửi cho người khác kèm việc và hạn */
         +'<fieldset class="m-chinh-sd" id="c-sd-o" hidden><legend>Sau khi bỏ file</legend>'
@@ -271,10 +272,15 @@ function veTra(moi){const r=C.tra,el=$('c-tra'),e=HM.esc,now=(C.api.ban().now)||
   el.hidden=false;if(moi){el.classList.remove('vao');void el.offsetWidth;el.classList.add('vao')}}
 /* B43: hệ thống không lấy file hộ ai, nên không còn đường xin tài liệu ở công ty về máy. Tìm chỉ dò trong danh sách file của chính bạn mà máy đã biết;
    ba câu gợi ý trả lời ngay từ trạng thái của máy. Câu gõ tự do chưa có ai trả lời: nói thật, không giả vờ đang hỏi. */
+/* B72: báo công ty câu vừa gõ ở ô Tìm và file mở từ kết quả đó, để ô tìm của công ty học cách mọi người gọi tên giấy tờ. Chỉ câu đã gõ và tên file
+   của chính bạn, không có nội dung file. Gửi im lặng: hỏng thì thôi, việc tìm không chờ nó. */
+function baoTim(t){try{Promise.resolve(HM.api.lam('ho-so',Object.assign({lenh:'bao-tim'},t))).catch(()=>{})}catch(e){}}
+function baoLay(ma){const f=C.tra&&C.tra.cau&&C.tra.tai.find(x=>x.ma===ma);if(f)baoTim({lay:f.ten})}
 function hoi(q,ma,kieu,bo,tep){const t=C.api.ban(),B=HM.bv,r=C.tra={q,kieu:kieu||'hoi',tl:'',tai:[],dm:B.tc(t),nguon:'',goi:null};
   if(kieu==='gan'){const ds=B.tep(t);r.tai=ganDay().map(m=>ds.find(f=>f.ma===m)).filter(Boolean).map(f=>Object.assign({chuan:B.tach(f.ten)},f))}
   else if(ma&&TRA[ma]){r.tl=TRA[ma](t,tep);r.nguon=NGUON[ma];const f=tep&&B.tep(t).find(x=>x.ma===tep);if(f)r.tai=[Object.assign({chuan:B.tach(f.ten)},f)]}      /* hỏi về một file: kèm chính dòng file đó để bấm Mở */
   else{r.tai=B.tim(B.tep(t),bo||{q},r.dm).slice(0,bo?8:5);HM.cd.ban(C.D,1,-1);
+    r.cau=kieu==='tim'&&bo?bo.q:'';if(r.cau&&r.cau!==C.cauBao){C.cauBao=r.cau;baoTim({cau:r.cau,ten:r.tai.map(f=>f.ten)})}
     if(r.tai.length){if(r.kieu==='hoi'){r.tl='Em tìm theo tên file và thấy '+r.tai.length+' file dưới đây.';r.nguon='tên file trên Drive của bạn'}}
     else{r.tl=(kieu==='tim'?'Không thấy file nào của bạn có tên như vậy.':'Em chưa trả lời được câu này. Thử một câu gợi ý trong ô Hỏi trợ lý.')+' Tài liệu của người khác thì hỏi người điều hành.';
       /* B53: không ra kết quả thì chỉ cách gõ khác, kèm lối sang ô Hỏi trợ lý */
@@ -297,8 +303,8 @@ HM.dangKy({ten:'chinh',nhan:'Trang chính',goc:true,
       'mo-drive':moDrive,
       'chon-file':chon,
       ld:b=>HM.lam(b,'lo-drive',{lenh:b.dataset.lenh},'Bàn Việc đã nhận. Thấy thư mục Drive của bạn là ô Bỏ file tự mở lại.'),      /* B63: nút sửa của bước Drive */
-      'mo-tep':async b=>{if(await HM.lam(b,'ho-so',{lenh:'mo-drive',tep:b.dataset.tep},'Đã mở file trong trình duyệt.')){daMo(b.dataset.tep);if(C.goc&&C.s)ve(C.s)}},
-      'hoi-tep':b=>{const f=HM.bv.tep(C.api.ban()).find(x=>x.ma===b.dataset.tep);hoi('Hỏi về file '+(f?f.ten:'này'),'tep','hoi',null,b.dataset.tep)},
+      'mo-tep':async b=>{if(await HM.lam(b,'ho-so',{lenh:'mo-drive',tep:b.dataset.tep},'Đã mở file trong trình duyệt.')){baoLay(b.dataset.tep);daMo(b.dataset.tep);if(C.goc&&C.s)ve(C.s)}},
+      'hoi-tep':b=>{baoLay(b.dataset.tep);const f=HM.bv.tep(C.api.ban()).find(x=>x.ma===b.dataset.tep);hoi('Hỏi về file '+(f?f.ten:'này'),'tep','hoi',null,b.dataset.tep)},
       'gan-day':()=>hoi('Các file bạn mở gần đây trên máy này','','gan'),
       'hoi-o':()=>HM.$('bv-hoi-o').focus(),
       'chua-dung':()=>HM.chuaDung('Hỏi trợ lý: '+C.tra.q+(C.tra.tl?' | Trả lời: '+C.tra.tl:'')),

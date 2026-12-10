@@ -40,7 +40,7 @@ function tTin(r,x){const ds=x.ds,h=r.h,tin=h?h.tin:[],da=new Set(tin.map(t=>t.id
   const cho=(x.cho||[]).concat(TN.tam.filter(c=>!(x.cho||[]).some(y=>y.id===c.id)&&!(x.hong||[]).some(y=>y.id===c.id))).filter(c=>c.hoi===r.ma&&!da.has(c.id));
   cho.forEach(c=>ra.push(tBong({tu:ds.ten,chu:c.chu,luc:c.luc,id:c.id},{toi:true,lop:'cho',tt:Date.now()/1000-c.luc>60?'Chưa gửi được. Máy đang chờ nối với công ty, nối được là tự gửi.':'Đang gửi…'})));
   (x.hong||[]).filter(c=>c.hoi===r.ma).forEach(c=>ra.push(tBong({tu:ds.ten,chu:c.chu,luc:c.luc,id:c.id},{toi:true,lop:'hong',tt:'Chưa gửi được: '+c.loi})));
-  return ra.join('')||'<li class="m-tn-chon">Chưa có tin nào. Gõ ở ô bên dưới để bắt đầu.</li>'}
+  return ra.join('')||'<li class="m-tn-chon">Chưa có tin nào.'+(r.loai==='n'&&!r.p.co_ban||r.loai==='c'&&!ds.cao_nhat?'':' Gõ ở ô bên dưới để bắt đầu.')+'</li>'}
 function tDau(r){const p=r.p;
   const phu=r.loai==='n'?(!p.co_ban?'Chưa có Bàn Việc':(p.mo?'Đang mở Bàn Việc.':'Bàn Việc đang tắt, tin tới khi họ mở lại.')+' Chỉ bạn và '+p.ten+' đọc được.')
     :r.loai==='v'?'Nhắn theo việc. Người giao, người làm và người quyền cao nhất đọc được.':'Cả công ty đọc được. Chỉ người quyền cao nhất gửi.';
@@ -60,8 +60,9 @@ function tVe(){const goc=TN.goc,x=TN.x;if(!goc||!goc.isConnected)return;const ds
   HM.dat(goc.querySelector('#tn-ds'),K('Người',d.ng)+K('Theo việc',d.viec)+K('Cả công ty',d.chung));
   HM.dat(goc.querySelector('#tn-dau'),r?tDau(r):'');
   const o0=goc.querySelector('#tn-tin'),day=TN.day||o0.scrollHeight-o0.scrollTop-o0.clientHeight<80;TN.day=false;
-  if(HM.dat(o0,r?tTin(r,x):'<li class="m-tn-chon">Chọn một người ở danh sách để nhắn tin.</li>')!==false&&day)o0.scrollTop=o0.scrollHeight;
+  const doi=HM.dat(o0,r?tTin(r,x):'<li class="m-tn-chon">Chọn một người ở danh sách để nhắn tin.</li>')!==false;
   if(HM.dat(goc.querySelector('#tn-chan'),r?tChan(r,ds):'')!==false){const o=goc.querySelector('#tn-o');if(o){o.value=TN.nhap[TN.mo]||'';tCao(o)}}
+  if(doi&&day)o0.scrollTop=o0.scrollHeight;      /* cuộn sau khi ô gõ đã vào chỗ: ô gõ làm khung tin thấp lại */
   /* đang nhìn cuộc trò chuyện này thì báo đã xem tới tin mới nhất của người khác (một lần cho mỗi tin) */
   if(r&&r.h&&document.visibilityState==='visible'){const so=Math.max(0,...r.h.tin.filter(y=>y.tu!==ds.ten).map(y=>y.so));
     if(so>r.h.doc&&TN.doc[r.ma]!==so){TN.doc[r.ma]=so;HM.api.tin('tin_doc',{hoi:r.ma,so}).then(tNhan)}}}

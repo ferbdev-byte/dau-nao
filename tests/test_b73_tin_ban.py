@@ -326,6 +326,15 @@ class ManTinNhan(unittest.TestCase):
         td = self.mo('n:Giang')
         self.assertIn('chưa cài Bàn Việc', td.tinh("document.getElementById('tn-khong').textContent"))
         self.assertTrue(td.tinh("!document.getElementById('tn-o')"))
+        self.assertNotIn('ô bên dưới', td.tinh("document.getElementById('tn-tin').textContent"))           # không có ô gõ thì không bảo gõ
+
+    def test_mo_ra_thay_tin_cuoi(self):
+        """Mở một cuộc trò chuyện dài hơn khung: tin mới nhất nằm trong khung, không phải cuộn mới thấy (ô gõ chèn vào sau không đẩy nó xuống)."""
+        td = self.mo('n:Chi', kich='phong-200')
+        self.cho("document.getElementById('tn-o')")
+        r = json.loads(td.tinh("(function(){var l=document.querySelector('#tn-tin .m-tn-b:last-child').getBoundingClientRect(),o=document.getElementById('tn-tin'),c=o.getBoundingClientRect();"
+                               "return JSON.stringify([o.scrollHeight>o.clientHeight+1,l.bottom<=c.bottom+1&&l.top>=c.top-1])})()"))
+        self.assertEqual(r, [True, True])
 
     def test_bi_tu_choi_hien_ly_do_gui_lai_hay_bo(self):
         td = self.mo('v:viec-la')

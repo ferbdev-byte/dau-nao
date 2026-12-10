@@ -4,6 +4,7 @@
 .m-tn{display:grid;grid-template-columns:minmax(260px,340px) minmax(0,1fr);height:max(400px,calc(var(--bv-vh) - var(--bv-dau) - 152px));
   border:1px solid var(--dna-vien);border-radius:var(--dna-r);background:var(--dna-the);overflow:hidden}
 .m-tn[hidden]{display:none}
+.m-tn-ds,.m-tn-tin{scrollbar-width:thin;scrollbar-color:var(--dna-vien2) transparent}
 .m-tn .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .m-tn small{font-size:16px}
 /* ---- danh sách ---- */
