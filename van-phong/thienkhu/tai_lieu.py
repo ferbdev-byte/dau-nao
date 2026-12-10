@@ -805,6 +805,9 @@ def _doc_vao(c, kho, rel, khu, chu, st, o, now, giu=False):
 
 _CU = "SELECT id, duong, mtime, size, loai || ' ' || nhan || ' ' || tom, gan_luc, sua FROM tl"
 LUAT_TIM = 1        # đổi cách ghi cột tên của sổ tìm (ten_tim) thì tăng số này: lượt quét sau ghi lại cột tên mọi dòng, không đọc lại file
+# B72: chỉ mục cho các truy vấn nền, kho 100.000 file không còn quét cả bảng (tìm bản giống hệt theo mã băm, đếm cho trang, file Drive mới,
+# bản chép của một file nguồn). Tạo trong lượt quét chứ không trong mo(): người chỉ đọc sổ không phải chờ dựng chỉ mục.
+CHI_MUC = (('tl_bam', 'tl(bam)'), ('tl_gan', 'tl(gan, loai)'), ('tl_khu_them', 'tl(khu, them)'), ('nguon_nguon', 'nguon(nguon)'))
 
 
 def _ghi_lai_ten_tim(c):
@@ -825,6 +828,12 @@ def quet(kho, db, han=None, bo=()):
     đi hết đã ~20 giây, tính cả thì file nằm cuối kho không bao giờ tới lượt đọc (B33d)."""
     c = mo(db)
     _ghi_lai_ten_tim(c)
+    for ten, cot in CHI_MUC:
+        c.execute('CREATE INDEX IF NOT EXISTS %s ON %s' % (ten, cot))
+    if han is not None:
+        # B72: lượt ghi nhiều làm đầy bộ đệm, SQLite đẩy trang ra đĩa giữa chừng và khoá cả người đọc tới lúc xong. Giữ trang trong bộ nhớ tới commit
+        # thì người tìm vẫn đọc được. shortcut: chỉ khi lượt có hạn giờ (lượng ghi có trần); lượt không hạn mà nghẽn thì chuyển sổ sang WAL.
+        c.execute('PRAGMA cache_spill = 0')
     cu = {r[1]: (r[0], r[2], r[3], r[4], r[5], r[6]) for r in c.execute(_CU)}
     chu_cu = dict(c.execute("SELECT duong, chu FROM tl WHERE khu='drive'"))      # chủ của file Drive đổi theo drive_ban mà file không đổi: sửa chủ thôi
     now = datetime.datetime.now().timestamp()
@@ -1815,13 +1824,14 @@ def bo_mau_mo_coi(db, bams):
 
 
 def thong_ke(db):
-    """Số tài liệu theo mục, để trang hiện cho chủ: {'tong', 'co_ten', 'cho_ten', 'muc': {tên mục: số}}."""
+    """Số tài liệu theo mục, để trang hiện cho chủ: {'tong', 'co_ten', 'cho_ten', 'muc': {tên mục: số}, 'mau', 'so_mb'}."""
     c = mo(db)
     try:
         tong, co = c.execute('SELECT COUNT(*), SUM(gan = 1) FROM tl').fetchone()
         cho = c.execute('SELECT COUNT(*) FROM tl WHERE gan = 0').fetchone()[0]
         muc = dict(c.execute("SELECT loai, COUNT(*) FROM tl WHERE gan = 1 GROUP BY loai ORDER BY COUNT(*) DESC").fetchall())
-        return {'tong': tong or 0, 'co_ten': co or 0, 'cho_ten': cho, 'muc': muc, 'mau': c.execute('SELECT COUNT(*) FROM mau').fetchone()[0]}
+        return {'tong': tong or 0, 'co_ten': co or 0, 'cho_ten': cho, 'muc': muc, 'mau': c.execute('SELECT COUNT(*) FROM mau').fetchone()[0],
+                'so_mb': round(os.path.getsize(db) / 1048576, 1)}      # B72: cỡ tệp sổ, để trang báo khi vượt mức đã đo
     finally:
         c.close()
 

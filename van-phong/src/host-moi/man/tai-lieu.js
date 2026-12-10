@@ -14,7 +14,7 @@ let G=null;
 function mount(goc,apiVo,dh,ts){   /* ts 'so-lay': mở sẵn sổ ai lấy tài liệu nào */
   const A=CV.api(apiVo,goc);
   G={goc,A,dh,loai:'',lan:0,khoa:'',slKhoa:'',daTim:false,huy:null,kr:'7'};const o=G.o={};
-  o.dem=h('h3.cv-tl-dem',{id:'tl-dem'});o.chot=h('p.cv-giai',{hidden:true});
+  o.dem=h('h3.cv-tl-dem',{id:'tl-dem'});o.chot=h('p.cv-giai',{hidden:true});o.suc=h('p.cv-giai',{id:'tl-suc',hidden:true});o.canh=h('div',{role:'status'});
   o.q=h('input',{id:'tl-q',type:'search',maxlength:200,placeholder:'Tên khách, số hợp đồng, địa chỉ'});
   const tim=h('form.cv-hang.cv-tim',{role:'search',onsubmit:ev=>{ev.preventDefault();timTl()}},h('label.vh',{for:'tl-q'},'Tìm tài liệu'),o.q,h('button.dna-nut.cv-chinh',{type:'submit'},'Tìm'));
   o.muc=h('div.cv-chips',{role:'group','aria-label':'Xem theo loại',onclick:ev=>{const b=ev.target.closest('[data-loai]');if(!b)return;G.loai=G.loai===b.dataset.loai?'':b.dataset.loai;G.khoa='';ve();timTl()}});
@@ -42,7 +42,7 @@ function mount(goc,apiVo,dh,ts){   /* ts 'so-lay': mở sẵn sổ ai lấy tài
     h('div.cv-cuon',h('table.dna-bang.cv-sl-bang',cot(['Cách gọi thứ nhất','Cách gọi thứ hai','Tình trạng']),o.dnDs)),o.dnRong,
     h('form.cv-hang',{id:'hoc-them',onsubmit:ev=>{ev.preventDefault();themDn()}},h('label.vh',{for:'dn-a'},'Cách gọi thứ nhất'),o.dnA,h('label.vh',{for:'dn-b'},'Cách gọi thứ hai'),o.dnB,
       h('button.dna-nut.cv-chinh',{type:'submit'},'Thêm cặp')));
-  goc.replaceChildren(h('div.cv-man.cv-tai-lieu',CV.dau('Kho tri thức mọi trợ lý cùng đọc: mục lục máy chủ đọc từ kho và sổ ai lấy tài liệu nào.'),o.dem,o.chot,tim,o.muc,o.ds,o.sl,o.nk,o.hoc));
+  goc.replaceChildren(h('div.cv-man.cv-tai-lieu',CV.dau('Kho tri thức mọi trợ lý cùng đọc: mục lục máy chủ đọc từ kho và sổ ai lấy tài liệu nào.'),o.dem,o.chot,o.suc,o.canh,tim,o.muc,o.ds,o.sl,o.nk,o.hoc));
   G.huy=A.nghe(()=>{ve();veSl();veNk();veHoc()});ve();veSl();veNk();veHoc();
   if(ts==='hoc-tim'){o.hoc.open=true;o.hoc.scrollIntoView({block:'start'})}
   if(ts==='so-lay'){o.sl.open=true;o.slBan.focus({preventScroll:true});o.sl.scrollIntoView({block:'start'})}
@@ -63,6 +63,9 @@ function ve(){
       :'. Đang đặt tên và xếp mục '+da+(p?', còn khoảng '+(p>=90?Math.round(p/60)+' giờ':p+' phút'):''))}
   {const c=m.chot||{},gq=m.goi||[],t=(c.ngay&&c.tong?'Chốt ngày '+c.ngay.split('-').reverse().slice(0,2).join('/')+': nhận '+c.tong+' file từ '+c.so_ban+' bàn, đã xếp '+c.co_ten+(c.khong_doc?', '+c.khong_doc+' file không đọc được':'')+(c.cho?', '+c.cho+' file còn chờ':'')+'. ':'')
     +(m.mau?'Máy đang giữ '+m.mau+' mẫu bạn đã tự tay xếp. ':'')+(gq[0]?'Hôm nay đã gọi đầu não '+gq[0]+' lần để đặt tên'+(gq[1]?' (trần '+gq[1]+')':'')+'.':'');o.chot.textContent=t;o.chot.hidden=!t}
+  /* B72: cỡ sổ và độ trễ là số máy chủ đo được; câu cảnh báo do máy chủ soạn khi vượt mức đã đo thử */
+  {const p=m.tre,t=(m.so_mb?'Sổ mục lục nặng '+String(m.so_mb).replace('.',',')+' MB. ':'')+(p!=null?'File mới vào kho tìm được sau khoảng '+(p>=5400?Math.round(p/3600)+' giờ':Math.max(1,Math.round(p/60))+' phút')+'.':'');
+    o.suc.textContent=t.trim();o.suc.hidden=!t;o.canh.replaceChildren(...(m.vuot||[]).map(x=>h('p.cv-cb',x)))}
   const muc=Object.keys(m.muc||{}).filter(x=>x).map(x=>[x,x,m.muc[x]]);if(m.cho_ten)muc.push(['chua','Chưa đặt tên',m.cho_ten]);
   const km=JSON.stringify([muc,g.loai]);if(km!==g.khoaMuc){g.khoaMuc=km;o.muc.replaceChildren(...muc.map(x=>h('button.dna-chip',{type:'button','aria-pressed':String(g.loai===x[0]),dataset:{loai:x[0]}},x[1],h('b.dna-so',String(x[2])))))}   /* chip chỉ dựng lại khi loại hay số đổi, không theo tiến độ đặt tên */
   if(!g.daTim){g.daTim=true;timTl()}
