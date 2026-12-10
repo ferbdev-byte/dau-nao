@@ -35,6 +35,8 @@
 .m-c .canh{color:var(--dna-cho)}
 .m-c .m-ds code{font:600 15px var(--dna-mono);letter-spacing:.06em;color:var(--dna-chu);background:var(--dna-nen2);border:1px solid var(--dna-vien2);border-radius:var(--dna-r2);padding:4px 10px;align-self:flex-start;user-select:all}
 .m-c .m-tam{display:flex;flex-direction:column;gap:6px;padding:10px 12px;border:1px solid color-mix(in srgb,var(--dna-cho) 50%,transparent);border-radius:var(--dna-r2);background:color-mix(in srgb,var(--dna-cho) 8%,transparent)}
+/* bảng một phòng gửi kèm thẻ (phong-ban.js, pbBang): cuộn ngang trên màn hẹp, cột tầng không gãy dòng */
+.m-c .pb-bang{overflow-x:auto}.m-c .pb-bang .dna-bang{min-width:640px}.m-c .pb-bang td:nth-child(3){white-space:nowrap;color:var(--dna-chu)}.m-c .pb-bang td:nth-child(2){color:var(--dna-chu)}
 /* dòng báo kết quả lệnh */
 .m-c .m-bao{margin:0;min-height:1.45em;font-size:12.5px;color:var(--dna-chu2)}
 .m-c .m-bao.loi{color:var(--dna-loi)}

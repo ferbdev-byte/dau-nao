@@ -388,6 +388,8 @@ Mã có ba vòng. Trong cùng là **lõi thuần**. Bao quanh là các **phòng 
 | `lenh(tt)` | Lúc này trang được gửi những lệnh nào? | Không |
 | `lam(lenh, tt)` | Làm một lệnh. | Có, qua thứ được đưa vào lúc tạo (ví dụ hàm mở trang). |
 
+Một lệnh trong `lenh(tt)` là `(mã, chữ trên nút[, câu hỏi[, kiểu]])`. Kiểu `phong.THU_MUC` (B76) nghĩa là trang mở ô chọn thư mục và gửi các file chữ trong đó qua cổng `/api/skill`; `lam` nhận danh sách `[{'path', 'text'}]` và tự kiểm từng file. Lệnh kiểu này không đi được qua `/api/act`, và lệnh thường không nhận được thư mục. `the` có thể trả thêm khoá `bang` (`{'ten', 'cot', 'dong'}`, tối đa 5 cột, 60 dòng, mỗi ô 400 ký tự) khi chữ trên thẻ không đủ chỗ; trang bày thành bảng dưới thẻ.
+
 Còn `bao_cao(tt)` cho một dòng vào báo cáo sáng. Mọi hàm trừ `kiem` và `lam` là hàm thuần, nên kiểm thử một phòng ban không cần dựng máy chủ.
 
 **Thêm một phòng ban là thêm một file.** Viết lớp trong `phong/`, ghi tên nó vào `server.PHONG`. Không sửa vòng lặp, không sửa `/api/state`, không sửa trang: phòng kính trên sàn, dây cáp, thẻ, nút bấm, dòng trong ô “Cần để ý”, mục trong bảng lệnh Ctrl K và dòng trong báo cáo sáng đều tự có. Trước ngày 13/11/2026 nối một hệ thống mới phải sửa bảy file ở cả hai đầu; kiểm thử `test_them_mot_phong_ban_la_them_mot_lop` giữ cho điều đó không quay lại. Trang có tám ô trống cho phòng ban mới; mã phòng không được trùng mã một phòng có sẵn.

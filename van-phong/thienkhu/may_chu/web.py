@@ -19,6 +19,32 @@ STATIC = {'/': ('host-moi.html', 'text/html; charset=utf-8'), '/index.html': ('h
           '/host-moi': ('host-moi.html', 'text/html; charset=utf-8')}           # app Host mới (B38-3), giữ cho liên kết cũ; chỉ đọc /api/state và gửi /api/act          # đặt mật khẩu, đăng nhập, đổi mật khẩu, đăng xuất (may_chu/dang_nhap.py)
 
 
+def lenh_phong(b, tep=None):
+    """Một lệnh trang gửi cho một phòng ban: trang chỉ gửi được lệnh phòng tự khai lúc này. Lệnh có câu hỏi thì nhận thêm một giá trị người điều hành
+    gõ; phòng tự kiểm giá trị đó. `tep` là danh sách file chữ trang đọc từ thư mục người điều hành chọn (cổng /api/skill, B76): chỉ tới được lệnh
+    phòng khai kiểu THU_MUC, và lệnh kiểu đó chỉ đi đường này."""
+    ph = next((x for x in mc.phong.PHONG if x.ma == str(b.get('ma', ''))), None)
+    lenh = str(b.get('lenh', ''))[:24]
+    if not ph:
+        return {'error': 'Không có phòng ban đó.'}
+    tt = mc.phong.phong_xem().get(ph.ma) or ph.dau()
+    try:
+        khai = {x[0]: x for x in ph.lenh(tt)}
+        if lenh not in khai:
+            return {'error': 'Phòng này không nhận lệnh đó lúc này.'}
+        x = khai[lenh]
+        if (len(x) > 3 and x[3] == phong.THU_MUC) != (tep is not None):
+            return {'error': 'Lệnh này cần chọn một thư mục trên trang.' if tep is None else 'Lệnh đó không nhận thư mục.'}
+        gt = tep if tep is not None else str(b.get('gia_tri', ''))[:900] if len(x) > 2 and x[2] else None
+        r = dict((ph.lam(lenh, tt) if gt is None else ph.lam(lenh, tt, gt)) or {})
+    except Exception:
+        logerr()
+        return {'error': 'Phòng %s gặp lỗi khi làm lệnh đó.' % ph.ten}
+    if r.pop('hoi_ngay', None):
+        mc.phong.phong_goi[ph.ma].set()
+    return r if ('msg' in r or 'error' in r) else {'error': 'Phòng ban không trả lời.'}
+
+
 def act(b):
     do = str(b.get('do', ''))
     if do == 'open':
@@ -192,22 +218,7 @@ def act(b):
         return {'msg': 'Đã đưa kỹ năng “%s” của %s thành kỹ năng chung (%d file chữ%s). Máy nhân viên nhận khi thư mục Chung\\Claude được chia sẻ qua đồng bộ.'
                        % (ten, name, n, (', %d file khác không được chép' % bo) if bo else '')}
     if do == 'phong':
-        ph = next((x for x in mc.phong.PHONG if x.ma == str(b.get('ma', ''))), None)
-        lenh = str(b.get('lenh', ''))[:24]
-        if not ph:
-            return {'error': 'Không có phòng ban đó.'}
-        tt = mc.phong.phong_xem().get(ph.ma) or ph.dau()
-        try:
-            khai = {x[0]: (x[2] if len(x) > 2 else '') for x in ph.lenh(tt)}      # lenh co cau hoi thi nhan them mot gia tri nguoi dieu hanh go; phong tu kiem gia tri do
-            if lenh not in khai:
-                return {'error': 'Phòng này không nhận lệnh đó lúc này.'}
-            r = dict((ph.lam(lenh, tt, str(b.get('gia_tri', ''))[:900]) if khai[lenh] else ph.lam(lenh, tt)) or {})
-        except Exception:
-            logerr()
-            return {'error': 'Phòng %s gặp lỗi khi làm lệnh đó.' % ph.ten}
-        if r.pop('hoi_ngay', None):
-            mc.phong.phong_goi[ph.ma].set()
-        return r if ('msg' in r or 'error' in r) else {'error': 'Phòng ban không trả lời.'}
+        return lenh_phong(b)
     if do == 'notify_test':
         if not notify_cfg():
             return {'error': 'Chưa nối Telegram. Xem docs\\SO-TAY-SU-CO.md, mục Thông báo.'}
@@ -484,8 +495,9 @@ class H(http.server.BaseHTTPRequestHandler):
                 res = {'error': 'Máy host gặp lỗi khi khai thác tài liệu.'}
             return self._json(200, res)
         if self.path == '/api/skill':
-            try:
-                res = mc.tro_ly.tai_ky_nang(body)
+            try:    # B76: thân có 'phong' là thư mục người điều hành chọn cho một lệnh phòng khai kiểu thư mục; không thì là kỹ năng chung như cũ
+                res = lenh_phong({'ma': body.get('phong'), 'lenh': body.get('lenh')}, body['files'] if isinstance(body.get('files'), list) else []) \
+                    if 'phong' in body else mc.tro_ly.tai_ky_nang(body)
             except Exception:
                 logerr()
                 res = {'error': 'Máy host gặp lỗi khi nhận kỹ năng.'}

@@ -802,6 +802,33 @@ class BanViecMoiTrinhDuyet(unittest.TestCase):
         self.assertEqual(json.loads(T("JSON.stringify([].map.call(document.querySelectorAll('#kn-noi button'),function(b){return b.textContent+':'+b.dataset.ma}))")), ['Cài:ra-hop-dong'])
         self.do('#hm-man', 'Kỹ năng có dữ liệu')
 
+        # --- B76: quy tắc công ty đứng đầu; mỗi mục ghi tác dụng, tầng, bản, ai duyệt; kỹ năng của tôi có ba bước kèm trạng thái; thư viện rỗng thì nói rõ ---
+        self.dat({'ky_nang': {'tong': 3, 'kho': [], 'luat': [
+            {'ma': 'q', 'ten': 'Trung thực số liệu', 'mo_ta': 'Không bịa số. Dùng cho mọi việc.', 'nguon': 'quy-tac', 'bat': True, 'tang': 'Quy tắc công ty', 'phien_ban': 1,
+             'nguoi_duyet': 'người điều hành', 'luc': 1765000000, 'cap_nhat': 0}], 'dang': [
+            {'ma': 'v', 'ten': 'Kiểm phiếu', 'mo_ta': 'Kiểm phiếu thu chi.', 'nguon': 'vai', 'bat': True, 'tang': 'Theo việc: vai ke-toan', 'phien_ban': 2,
+             'nguoi_duyet': 'người điều hành', 'luc': 1765000000, 'cap_nhat': int(time.time())},
+            {'ma': 'toi/a', 'ten': 'Nhắc nợ', 'mo_ta': '', 'nguon': 'toi', 'bat': True, 'ban': 2, 'dx': {'tt': 'cho', 'tang': '', 'phien_ban': 0}},
+            {'ma': 'toi/b', 'ten': 'Báo giá <b>', 'mo_ta': '', 'nguon': 'toi', 'bat': False, 'ban': 1, 'dx': {'tt': 'duyet', 'tang': 'Công ty', 'phien_ban': 3}},
+            {'ma': 'toi/c', 'ten': 'Ghi chú', 'mo_ta': '', 'nguon': 'toi', 'bat': True, 'ban': 1, 'dx': None}]}})
+        T("document.getElementById('kn-t-dang').click()")
+        self.cho("document.querySelectorAll('#kn-noi .bd-pb').length===3&&document.querySelectorAll('#kn-noi .m-kn-tb').length===3")
+        chu = T("document.getElementById('kn-noi').innerText")
+        for x in ('Quy tắc công ty', 'Luôn theo', 'Không bịa số.', 'Tầng: Theo việc: vai ke-toan. Bản 2, người điều hành duyệt ngày 06/12/2025.', 'Vừa cập nhật lên bản 2.',
+                  'Bản 2 của bạn.', 'Đang chờ người điều hành duyệt và chọn tầng.', 'Công ty đã phát bản 3, tầng Công ty. Các bàn tự nhận.', 'Chưa gửi. Muốn cả công ty dùng'):
+            self.assertIn(x, chu)
+        self.assertNotIn('Dùng cho mọi việc.', chu)                                 # tác dụng chỉ một dòng: câu đầu của mô tả
+        self.assertEqual(json.loads(T("JSON.stringify([].map.call(document.querySelectorAll('#kn-noi button'),function(b){return b.textContent+':'+b.dataset.ma}))")),
+                         ['Tắt:toi/a', 'Xoá:toi/a', 'Bật:toi/b', 'Xoá:toi/b', 'Tắt:toi/c', 'Đề xuất cho công ty:toi/c', 'Xoá:toi/c'])       # đã gửi rồi thì thôi nút đề xuất
+        self.assertEqual(json.loads(T("JSON.stringify([].map.call(document.querySelectorAll('#kn-noi .m-kn-tb li:last-child'),function(x){return x.className}))")), ['cho', 'xong', ''])
+        self.assertEqual(T("document.querySelectorAll('#kn-noi b').length"), 0)
+        self.do('#hm-man', 'Kỹ năng B76')
+        self.dat({'ky_nang': {'dang': [], 'kho': [], 'luat': [], 'tong': 0}})
+        self.cho("document.querySelector('#kn-noi p').textContent==='Công ty chưa đưa kỹ năng nào lên.'&&!document.getElementById('kn-them').hidden")
+        T("document.getElementById('kn-t-kho').click()")
+        self.assertIn('Công ty chưa đưa kỹ năng nào lên.', T("document.getElementById('kn-noi').innerText"))
+        self.do('#hm-man', 'Kỹ năng B76, thư viện rỗng')
+
         # --- tắt hiệu ứng trong nút Thêm: trang đứng yên; bật lại thì chạy ---
         T("location.hash='#/'")
         self.cho("document.querySelector('#hm-chinh>div').dataset.chuyenDong==='chay'")

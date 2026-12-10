@@ -20,8 +20,11 @@ from . import ghi_an_toan as gat, kho_ky_nang as kkn, mien
 
 HANG, PHAN_HOI, HO_SO, LUOT = 'de-xuat.json', 'phan-hoi-ban.json', 'ho-so-tram.json', 'claude-host-luot.jsonl'
 LOAI = {'phan-loai': 'Phân loại, tên chuẩn', 'hop-dong': 'Kiểm hợp đồng', 'tom-tat': 'Tóm tắt cuối ngày', 'sua-ky-nang': 'Sửa quy tắc, kỹ năng',
-        'ky-nang-moi': 'Kỹ năng bàn đề xuất', 'dat-tay': 'Mục đặt tay vào kho kỹ năng', 'xem-ky-nang': 'Kỹ năng bị chặn, bàn xin xem'}
-PHAT = ('sua-ky-nang', 'ky-nang-moi', 'dat-tay')           # duyệt là phát phiên bản mới trong kho kỹ năng
+        'ky-nang-moi': 'Kỹ năng bàn đề xuất', 'dat-tay': 'Mục đặt tay vào kho kỹ năng', 'xem-ky-nang': 'Kỹ năng bị chặn, bàn xin xem',
+        'nap-bo': 'Bộ kỹ năng đã nạp'}
+PHAT = ('sua-ky-nang', 'ky-nang-moi', 'dat-tay', 'nap-bo')           # duyệt là phát phiên bản mới trong kho kỹ năng
+DOI_TANG = ('ky-nang-moi', 'nap-bo')                       # B76: lúc duyệt người điều hành chọn được tầng (mọi bàn, một vai, quy tắc)
+BO_TOI_DA = 60                                             # số mục một lần nạp bộ
 CHO, DUYET, BO = 'cho', 'duyet', 'bo'
 TOI_DA_CHO, GIU_XONG = 200, 200
 PH_TOI_DA, PH_MOI_NGAY, KN_MOI_BAN = 500, 30, 5            # phản hồi giữ lại, phản hồi mỗi bàn mỗi ngày, kỹ năng chờ duyệt mỗi bàn
@@ -144,9 +147,19 @@ def doc_phan_hoi(p):
 
 
 # ---------- kỹ năng một bàn đề xuất cho công ty ----------
-def nhan_ky_nang(h, ban, d, vai_hop_le, now):
+def _so_voi_kho(tt, khoa):
+    """B76: (phiên bản đang phát của `khoa` hay 0, câu lưu ý về mục cùng tên ở tầng khác hay '') theo tình trạng kho `tt`."""
+    cu = (tt or {}).get(khoa) or {}
+    trung = kkn.trung_ten(tt or {}, khoa)
+    return (cu.get('phien_ban', 0) if cu.get('tinh') == 'dung' else 0,
+            ('Trùng tên với %s đang phát. Muốn cập nhật mục đó thì khi duyệt gõ mã, dấu hai chấm, rồi "%s".' % (
+                ', '.join('%s (bản %d)' % kv for kv in trung[:3]), kkn.go_tang(trung[0][0]))) if trung else '')
+
+
+def nhan_ky_nang(h, ban, d, vai_hop_le, now, tt=None):
     """{'ten', 'tang': 'cong-ty'|'vai-tro', 'vai', 'tep': {đường dẫn: chữ}, 'ly_do'} -> đề xuất 'ky-nang-moi' kèm kết quả quét tĩnh.
-    Trả về (đề xuất, '') hay (None, lý do). Quét bẩn vẫn vào hàng để người điều hành thấy, nhưng không duyệt được."""
+    Trả về (đề xuất, '') hay (None, lý do). Quét bẩn vẫn vào hàng để người điều hành thấy, nhưng không duyệt được.
+    B76: `tt` là tình trạng kho; kỹ năng cùng khoá đang phát thì đề xuất là một bản cập nhật, cùng tên ở tầng khác thì kèm lưu ý."""
     if not isinstance(d, dict):
         return None, 'Đề xuất không hợp lệ.'
     ten, tang, vai = str(d.get('ten') or ''), d.get('tang'), str(d.get('vai') or '')
@@ -161,9 +174,70 @@ def nhan_ky_nang(h, ban, d, vai_hop_le, now):
     khoa_kn = '%s/%s' % (kkn.KN_CONG_TY, ten) if tang == 'cong-ty' else '%s/%s/%s' % (kkn.KN_VAI, vai, ten)
     q = kkn.quet(tep)
     sha = kkn.bam(tep)
-    x = them(h, 'ky-nang-moi', 'Bàn %s đề xuất kỹ năng %s' % (ban, khoa_kn), _chu(d.get('ly_do'), 600), now, dau='kn:%s:%s' % (khoa_kn, sha),
-             khoa=khoa_kn, tep=tep, sha=sha, quet=q, nguon=ban, danh_gia='' if not q else 'Không gửi Claude đánh giá: quét tĩnh đã thấy nguy cơ.')
+    pb, luu_y = _so_voi_kho(tt, khoa_kn)
+    x = them(h, 'ky-nang-moi', ('Bàn %s đề xuất cập nhật kỹ năng %s (đang là bản %d)' % (ban, khoa_kn, pb)) if pb else 'Bàn %s đề xuất kỹ năng %s' % (ban, khoa_kn),
+             '\n'.join(c for c in (_chu(d.get('ly_do'), 600), luu_y) if c), now, dau='kn:%s:%s' % (khoa_kn, sha),
+             khoa=khoa_kn, tep=tep, sha=sha, quet=q, nguon=ban, mo_ta=_mo_ta(tep),
+             danh_gia='' if not q else 'Không gửi Claude đánh giá: quét tĩnh đã thấy nguy cơ.')
     return (x, '') if x else (None, 'Kỹ năng này đã được gửi rồi, hoặc hàng chờ duyệt đã đầy.')
+
+
+def _mo_ta(tep):
+    return (kkn.ky_nang._dau(str(tep.get('SKILL.md', ''))[:4000]).get('description') or '')[:240]
+
+
+def ket_qua_de_xuat(h, nhom):
+    """B76: kết quả các kỹ năng bàn trong `nhom` (một người) đã đề xuất cho công ty: [{'ma', 'kq': 'cho'|'duyet'|'bo', 'khoa', 'phien_ban'}], mới nhất
+    sau cùng. 'khoa' là tầng người điều hành đã chọn lúc duyệt, 'phien_ban' là bản máy chủ phát (0 khi chưa duyệt)."""
+    kq = {CHO: 'cho', DUYET: 'duyet', BO: 'bo'}
+    return [{'ma': x['ma'], 'kq': kq[x['trang']], 'khoa': str(x.get('khoa') or ''), 'phien_ban': x.get('phien_ban') if type(x.get('phien_ban')) is int else 0}
+            for x in sorted(h['ds'], key=lambda x: x.get('xong_luc') or x.get('luc', 0))
+            if x['loai'] == 'ky-nang-moi' and x.get('nguon') in nhom and x.get('trang') in kq][-60:]
+
+
+# ---------- bộ kỹ năng người điều hành nạp từ một thư mục (B76) ----------
+def nhan_bo(h, files, tt, now):
+    """`files`: [{'path', 'text'}] trang gửi sau khi người điều hành chọn thư mục (dữ liệu từ ngoài). Mỗi mục thành một đề xuất 'nap-bo' mang chung
+    mã bộ `lo`; duyệt vẫn là việc của người điều hành (gõ mã mục hay mã bộ). Mục đúng bản đang phát hay đang chờ sẵn thì bỏ qua; mục sai dạng thì
+    kể lý do; mục quét bẩn vẫn vào hàng để người điều hành thấy, nhưng không duyệt được.
+    Trả {'lo', 'them': [đề xuất], 'da_co': số mục đúng bản đang phát, 'dang_cho': số mục đang chờ sẵn, 'hong': [(khoá, lý do)], 'ngoai': số file ngoài mọi mục}."""
+    tep = {}
+    for f in (files if isinstance(files, list) else [])[:kkn.TOI_DA_FILE * BO_TOI_DA]:
+        if isinstance(f, dict) and isinstance(f.get('path'), str) and isinstance(f.get('text'), str) and len(f['path']) <= 400:
+            tep[f['path']] = f['text'].replace('\r\n', '\n')
+    muc, ngoai = kkn.tach_bo(tep)
+    ra = {'lo': '', 'them': [], 'da_co': 0, 'dang_cho': 0, 'hong': [], 'ngoai': ngoai}
+    for k in sorted(muc, key=lambda k: (not kkn.la_quy_tac(k), k))[:BO_TOI_DA]:
+        t = muc[k]
+        if 'SKILL.md' not in t and len([r for r in t if r.lower() == 'skill.md']) == 1:
+            t['SKILL.md'] = t.pop(next(r for r in t if r.lower() == 'skill.md'))
+        loi = kkn.kiem_tep(t)
+        if loi:
+            ra['hong'].append((k, loi))
+            continue
+        sha = kkn.bam(t)
+        pb, luu_y = _so_voi_kho(tt, k)
+        if pb and tt[k].get('sha') == sha:
+            ra['da_co'] += 1
+            continue
+        if any(x.get('khoa') == k and x.get('sha') == sha for x in cho_duyet(h)):
+            ra['dang_cho'] += 1
+            continue
+        mo_ta = _mo_ta(t)
+        x = them(h, 'nap-bo', '%s: %s (%s)' % (kkn.ten_tang(k), k.split('/')[-1], ('cập nhật, đang là bản %d' % pb) if pb else 'mới'),
+                 '\n'.join(c for c in (mo_ta, luu_y) if c), now, khoa=k, tep=t, sha=sha, quet=kkn.quet(t), nguon='người điều hành', mo_ta=mo_ta)
+        if not x:
+            ra['hong'].append((k, 'Hàng chờ duyệt đã đầy.'))
+            continue
+        ra['them'].append(x)
+    if ra['them']:
+        co, i = {x['ma'] for x in h['ds']} | {x.get('lo') for x in h['ds']}, 0
+        while not ra['lo'] or ra['lo'] in co:
+            ra['lo'] = hashlib.sha1(('bo|%s|%s|%d' % (ra['them'][0]['ma'], now, i)).encode('utf-8')).hexdigest()[:6]
+            i += 1
+        for x in ra['them']:
+            x['lo'] = ra['lo']
+    return ra
 
 
 # ---------- kỹ năng của riêng một bàn bị quét chặn, bàn xin người điều hành xem (B63) ----------
@@ -324,8 +398,35 @@ def doc_hoc(out, muc_tep):
     return ra
 
 
-def loi_danh_gia(x):
+TANG_GOI_Y = ('moi-ban', 'vai', 'quy-tac')
+
+
+def loi_danh_gia(x, co_san=(), vai_ds=()):
+    """B76: Claude phải đề xuất tầng, vai, một câu tác dụng, và nêu mục đang có mà trùng hay gần trùng. co_san: [(khoá, mô tả)] các mục đang phát;
+    vai_ds: các vai đang có."""
     tep = '\n\n'.join('--- %s ---\n%s' % (r, c[:8000]) for r, c in sorted(x['tep'].items()))
-    return '\n'.join([LUAT, '', 'Việc: một bàn đề xuất kỹ năng dưới đây thành kỹ năng %s. Đánh giá ngắn (tối đa 8 dòng): kỹ năng làm gì, có ích cho công ty không, '
-                      'có chỗ nào rủi ro (làm việc ngoài thư mục được giao, gửi ra ngoài, thao tác tiền, xoá) hay trùng kỹ năng sẵn có không, nên duyệt hay bỏ.' % x['khoa'], '',
+    return '\n'.join([LUAT, '', 'Việc: một bàn đề xuất kỹ năng dưới đây cho công ty (bàn xin đặt ở %s). Đánh giá để người điều hành duyệt và chọn tầng.' % x['khoa'],
+                      'Tầng: "moi-ban" (bàn nào cũng dùng được), "vai" (chỉ bàn giữ một vai dùng; ghi mã vai, ưu tiên vai đang có: %s), '
+                      '"quy-tac" (quy định mọi bàn phải theo; chỉ chọn khi nội dung là quy định, còn cách làm một việc thì là kỹ năng).' % (', '.join(vai_ds) or 'chưa có vai nào'),
+                      'Xem có chỗ nào rủi ro (làm việc ngoài thư mục được giao, gửi ra ngoài, thao tác tiền, xoá) và có trùng hay gần trùng mục nào đang có không.',
+                      'Chỉ trả một đối tượng JSON {"tac_dung": "một câu: kỹ năng làm gì", "tang": "moi-ban" hay "vai" hay "quy-tac", "vai": "mã vai, hay rỗng", '
+                      '"trung": ["mã mục đang có mà trùng hay gần trùng"], "nen": "duyet" hay "bo", "ly_do": "một câu"}.', '',
+                      _du_lieu('MỤC ĐANG CÓ', '\n'.join('%s: %s' % (k, _chu(m, 240)) for k, m in co_san) or 'chưa có mục nào'), '',
                       _du_lieu('KỸ NĂNG ĐỀ XUẤT', tep)])
+
+
+def doc_danh_gia(out, x, co_san=()):
+    """Lời đánh giá cho người điều hành đọc, soạn từ câu trả lời JSON của Claude. Câu trả lời là dữ liệu: lọc từng trường, tầng chỉ là gợi ý
+    (đích của đề xuất chỉ đổi khi người điều hành gõ tầng lúc duyệt), mục trùng phải là mục có thật. Không đọc được JSON thì giữ chữ Claude viết."""
+    j = mien.khoi_json(out, '{', lambda d: isinstance(d, dict) and d.get('tang') in TANG_GOI_Y)
+    if not j:
+        return (out or '').strip()[:1500] or 'Claude không viết gì.'
+    ten = x['khoa'].split('/')[-1]
+    k = {'moi-ban': '%s/%s' % (kkn.KN_CONG_TY, ten), 'quy-tac': '%s/%s' % (kkn.QUY_TAC, ten)}.get(j['tang'], '%s/%s/%s' % (kkn.KN_VAI, _chu(j.get('vai'), 40), ten))
+    co = {c[0] for c in co_san}
+    trung = [t for t in (j.get('trung') if isinstance(j.get('trung'), list) else []) if isinstance(t, str) and t in co][:3]
+    return '\n'.join(r for r in (
+        'Tác dụng: ' + (_chu(j.get('tac_dung'), 200) or 'trợ lý không nêu.'),
+        ('Nên đặt ở %s.%s' % (kkn.ten_tang(k), '' if k == x['khoa'] else ' Khi duyệt gõ "%s: %s".' % (x['ma'], kkn.go_tang(k)))) if kkn.tach(k) else '',
+        ('Gần trùng mục đang có: %s.' % ', '.join(trung)) if trung else 'Không thấy trùng mục đang có.',
+        'Trợ lý cho là %s. %s' % ('nên duyệt' if j.get('nen') == 'duyet' else 'nên bỏ', _chu(j.get('ly_do'), 200))) if r)

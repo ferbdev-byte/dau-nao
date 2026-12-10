@@ -459,7 +459,7 @@ def _ky_nang(cb):
     except Exception:
         return None
     if not cb['du']:     # B68 phần 2: kỹ năng của tôi không chờ bước Drive; kỹ năng công ty về sau khi xong Chuẩn bị máy
-        t.update(dang=[d for d in t.get('dang') or [] if d.get('nguon') == 'toi'], kho=[], cau=CHUA_CHUAN_BI_KN)
+        t.update(dang=[d for d in t.get('dang') or [] if d.get('nguon') == 'toi'], kho=[], luat=[], cau=CHUA_CHUAN_BI_KN)
     return t
 
 

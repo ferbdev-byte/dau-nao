@@ -5,6 +5,9 @@ Chạy cùng mọi kiểm thử khác: python van-phong/test_server.py (hay ch�
 from khung import *  # noqa: F401,F403  (kho tạm, máy chủ tạm, các mô-đun và hàm dùng chung)
 import tram
 
+# B76: số bản của một kỹ năng (màn Kỹ năng) là số người dùng cần thấy, không phải số nội bộ của Bàn Việc
+KY_NANG = ('x.phien_ban', 'e(x.phien_ban', 'e(d.phien_ban', 'e(x.ban', 'e(j.ban')
+
 
 class PhienBanHienThi(unittest.TestCase):
     def doc(self, *p):
@@ -30,7 +33,7 @@ class PhienBanHienThi(unittest.TestCase):
         self.assertNotRegex(h, r"[Bb]ản '\s*\+\s*(e\()?(t|th|p)\.phien_ban")
         self.assertNotRegex(h, r"'Bản '\s*\+\s*n\b")
         for x in re.findall(r"[Bb]ản '\s*\+\s*([\w.(]+)", h):               # còn lại: số phiên bản tài liệu Drive (màn Duyệt) và hai hàm hiển thị
-            self.assertIn(x, ('x.n', '(HM.so(n', '(n'), x)
+            self.assertIn(x, ('x.n', '(HM.so(n', '(n') + KY_NANG, x)
         self.assertIn("'Bàn Việc '+HM.banHien(t.phien_ban)", h)            # Thêm, Máy này
         self.assertIn("' ('+HM.banHien(t.ban_moi_so)+')'", h)              # dải bản mới (B60)
 

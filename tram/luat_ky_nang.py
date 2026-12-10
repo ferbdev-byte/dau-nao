@@ -50,6 +50,7 @@ CAU = {
     'cho-xem': 'Đã gửi người điều hành xem. Có kết quả thì hiện ở kỹ năng này (Bàn Việc hỏi máy chủ mỗi 15 phút).',
 }
 XEM = ('cho', 'duyet', 'tu-choi')                        # B63: kết quả người điều hành xem một kỹ năng bị chặn
+DX = ('cho', 'duyet', 'bo')                              # B76: kết quả một kỹ năng đã đề xuất cho công ty
 
 # ---------- quét tĩnh: cùng luật với máy chủ (thienkhu/kho_ky_nang._QUET), chép riêng vì Bàn Việc không dùng chung mã ----------
 _QUET = (
@@ -194,6 +195,12 @@ def mo_ta(chu):
     return ' '.join(str(doc_dau(chu)[0].get('description') or '').strip('"\'').split())[:240]
 
 
+def ten_tang(khoa):
+    """B76: tên tầng của một mục công ty phát, cho người đọc: 'Quy tắc công ty', 'Công ty', 'Theo việc: vai ke-toan'. Khoá lạ thì ''."""
+    p = str(khoa).split('/')
+    return '' if not KHOA.match(str(khoa)) else 'Quy tắc công ty' if p[0] == 'quy-tac' else 'Công ty' if p[1] == 'cong-ty' else 'Theo việc: vai ' + p[2]
+
+
 def _bam_chu(chu):
     return hashlib.sha256(chu.encode('utf-8')).hexdigest()
 
@@ -221,7 +228,7 @@ def loc_ten_chuan(d):
 
 def _trong():
     return {'v': 1, 'phien_ban_luat': '', 'vai': [], 'muc': {}, 'toi': {}, 'ho_so': None, 'goi_y': [], 'luat_sha': '', 'bi_sua': 0, 'luc': 0,
-            'ten_chuan': {}}
+            'ten_chuan': {}, 'tong': -1}        # tong: số mục cả thư viện công ty đang phát; -1 là chưa hỏi được lần nào
 
 
 class LuatKyNang:
@@ -334,11 +341,16 @@ class LuatKyNang:
                             continue
                         self._ghi_thu(d, tep)
                     moi[k] = {'phien_ban': x['phien_ban'], 'sha': x['sha'], 'cung': k.startswith('quy-tac/'),
-                              'mo_ta': str(x.get('mo_ta') or '')[:240]}
+                              'mo_ta': str(x.get('mo_ta') or '')[:240],
+                              # B76: ai duyệt, lúc nào; cap_nhat là lúc máy này nhận một bản mới hơn bản đang giữ (trang ghi "đã cập nhật lên bản n")
+                              'duyet': ' '.join(str(x.get('duyet') or '').split())[:40], 'luc': x['luc'] if type(x.get('luc')) is int else 0,
+                              'cap_nhat': int(self.gio()) if cu and cu.get('phien_ban') != x['phien_ban'] else (cu or {}).get('cap_nhat', 0)}
                 for k in set(self.so['muc']) - set(moi):              # máy chủ thôi phát: bỏ bản đã kiểm trên máy (của Bàn Việc, không phải của người)
                     shutil.rmtree(self._thu('muc', k), ignore_errors=True)
                 self._nhan_xem(r.get('xem'))
+                self._nhan_de_xuat(r.get('de_xuat'))
                 self.so.update(muc=moi, phien_ban_luat=str(r.get('phien_ban_luat') or '')[:16],
+                               tong=r['tong'] if type(r.get('tong')) is int and r['tong'] >= 0 else self.so['tong'],      # máy chủ bản cũ không gửi: giữ số đang có
                                vai=[v for v in r.get('vai') or [] if isinstance(v, str) and TEN.match(v)][:10],
                                ten_chuan=loc_ten_chuan(r.get('ten_chuan')) or self.so['ten_chuan'])      # máy chủ bản cũ không gửi: giữ bảng đang có
                 self.loi = ''
@@ -368,6 +380,17 @@ class LuatKyNang:
             if y['kq'] == 'duyet':
                 m['bat'] = True
             self.ghi('Người điều hành %s kỹ năng %s.' % ('đã cho bật' if y['kq'] == 'duyet' else 'không cho bật', m.get('ten') or y['ten']))
+
+    def _nhan_de_xuat(self, ds):
+        """B76: kết quả các kỹ năng đã đề xuất cho công ty (máy chủ gửi kèm ky_nang_ds, là dữ liệu): đang chờ, đã phát vào tầng nào bản mấy, hay
+        không nhận. Chỉ khớp theo mã đề xuất máy này đã giữ lúc gửi."""
+        for y in (ds if isinstance(ds, list) else [])[:60]:
+            if not (isinstance(y, dict) and isinstance(y.get('ma'), str) and y['ma'] and y.get('kq') in DX):
+                continue
+            for m in self.so['toi'].values():
+                if m.get('de_xuat') == y['ma']:
+                    m['dx'] = {'tt': y['kq'], 'khoa': y['khoa'] if isinstance(y.get('khoa'), str) and KHOA.match(y['khoa']) else '',
+                               'phien_ban': y['phien_ban'] if type(y.get('phien_ban')) is int else 0}
 
     def _duyet(self, t, m):
         """Kỹ năng của tôi bị chặn mà người điều hành đã cho bật, và nội dung trên máy vẫn đúng bản đã gửi xem (sửa sau đó là phải xin lại)."""
@@ -444,16 +467,21 @@ class LuatKyNang:
         """Khoá tram.ky_nang (hợp đồng B45): {dang: [{ma, ten, mo_ta, nguon, bat}], kho: [{ma, ten, mo_ta, ly_do, da_cai}]} cộng
         cau (vì sao còn trống), quy_tac (phiên bản, số luật, bị sửa) và hoc_hoi (câu hỏi hồ sơ trạm, đã gửi chưa)."""
         with self._khoa:
-            dang = [{'ma': k, 'ten': k.split('/')[-1], 'mo_ta': m.get('mo_ta', ''), 'nguon': 'vai' if '/vai-tro/' in k else 'cong-ty', 'bat': True}
-                    for k, m in sorted(self.so['muc'].items()) if not m.get('cung')]
+            # B76: mỗi mục công ty phát kèm tầng, bản, ai duyệt, lúc nào, và lúc máy này nhận bản mới; luật cứng nằm riêng ở 'luat'
+            muc = lambda k, m, nguon: {'ma': k, 'ten': k.split('/')[-1], 'mo_ta': m.get('mo_ta', ''), 'nguon': nguon, 'bat': True, 'tang': ten_tang(k),   # noqa: E731
+                                       'phien_ban': m.get('phien_ban', 0), 'nguoi_duyet': m.get('duyet', ''), 'luc': m.get('luc', 0), 'cap_nhat': m.get('cap_nhat', 0)}
+            dang = [muc(k, m, 'vai' if '/vai-tro/' in k else 'cong-ty') for k, m in sorted(self.so['muc'].items()) if not m.get('cung')]
+            luat = [muc(k, m, 'quy-tac') for k, m in sorted(self.so['muc'].items()) if m.get('cung')]
+            dx = lambda m: {'tt': m['dx'].get('tt', ''), 'tang': ten_tang(m['dx'].get('khoa')), 'phien_ban': m['dx'].get('phien_ban', 0)} if isinstance(m.get('dx'), dict) else None   # noqa: E731
             dang += [{'ma': 'toi/' + t, 'ten': m.get('ten') or t, 'mo_ta': m.get('mo_ta', ''), 'nguon': 'toi', 'bat': bool(m.get('bat')),
                       'quet': list(m.get('quet') or [])[:30], 'de_xuat': m.get('de_xuat', ''), 'duyet': bool(m.get('quet')) and self._duyet(t, m),
-                      'giai_thich': giai_thich(m.get('quet')), 'xem': {k: (m.get('xem') or {}).get(k, '') for k in ('tt', 'ly_do')} if m.get('xem') else None}
+                      'giai_thich': giai_thich(m.get('quet')), 'xem': {k: (m.get('xem') or {}).get(k, '') for k in ('tt', 'ly_do')} if m.get('xem') else None,
+                      'ban': m.get('ban', 1), 'dx': dx(m)}        # B76: bản thứ mấy của tôi (thả lại cùng tên là bản mới), kết quả đề xuất cho công ty
                      for t, m in sorted(self.so['toi'].items())]
             kho = [{'ma': g['khoa'], 'ten': g['khoa'].split('/')[-1], 'mo_ta': (self.so['muc'].get(g['khoa']) or {}).get('mo_ta', ''),
                     'ly_do': g.get('ly_do', ''), 'da_cai': g['khoa'] in self.so['muc']} for g in self.so['goi_y']]
             co_luat = sum(1 for m in self.so['muc'].values() if m.get('cung'))
-            return {'dang': dang, 'kho': kho, 'cau': self.loi or ('' if self.kenh else CAU['chua-kenh']),
+            return {'dang': dang, 'kho': kho, 'luat': luat, 'tong': self.so['tong'], 'cau': self.loi or ('' if self.kenh else CAU['chua-kenh']),
                     'quy_tac': {'phien_ban': self.so['phien_ban_luat'], 'so_luat': co_luat, 'bi_sua': self._bi_sua()},
                     'hoc_hoi': {'can': self.so['ho_so'] is None, 'cau_hoi': [{'ma': m, 'cau': c} for m, c in CAU_HOI]}}
 
@@ -512,6 +540,7 @@ class LuatKyNang:
                 except LookupError as e:
                     return {'loi': str(e)}
                 m['de_xuat'] = str(r.get('ma') or '')[:40]
+                m['dx'] = {'tt': 'cho', 'khoa': '', 'phien_ban': 0}        # B76: chờ người điều hành duyệt và chọn tầng; kết quả về ở lượt hỏi kỹ năng kế
                 self._luu()
                 return {'ok': True, 'msg': str(r.get('msg') or 'Đã gửi đề xuất.')[:300]}
             self._luu()
@@ -535,11 +564,13 @@ class LuatKyNang:
                 self._ghi_thu(self._thu('toi', t), tep)
             except OSError:
                 return {'loi': 'Chưa lưu được kỹ năng lên máy. Thử lại.'}
+            cu = self.so['toi'].get(t)
+            ban = (cu.get('ban', 1) + 1) if cu else 1          # B76: thả lại cùng tên là bản mới của tôi; bản mới chưa gửi công ty
             self.so['toi'][t] = {'ten': str(ten).strip()[:60], 'mo_ta': mo_ta(tep['SKILL.md']), 'bat': not q, 'quet': q, 'luc': int(self.gio()),
-                                 'de_xuat': ''}
+                                 'de_xuat': '', 'ban': ban}
             self._luu()
-            return {'ok': True, 'ma': 'toi/' + t, 'quet': q, 'bat': not q, 'giai_thich': giai_thich(q),
-                    'msg': 'Đã thêm và bật kỹ năng.' if not q else 'Đã lưu nhưng chưa bật: có chỗ đáng ngờ.'}
+            return {'ok': True, 'ma': 'toi/' + t, 'quet': q, 'bat': not q, 'giai_thich': giai_thich(q), 'ban': ban,
+                    'msg': 'Đã lưu nhưng chưa bật: có chỗ đáng ngờ.' if q else ('Đã cập nhật kỹ năng lên bản %d.' % ban) if cu else 'Đã thêm và bật kỹ năng.'}
 
     def phan_hoi(self, viec, cau_sua):
         """POST /api/phan-hoi (B53): người dùng bấm "Chưa đúng" ở một câu trả lời hay một việc trợ lý đã làm, kèm câu sửa. Gửi về máy chủ
