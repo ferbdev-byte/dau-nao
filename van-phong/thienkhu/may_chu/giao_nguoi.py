@@ -299,12 +299,15 @@ def _cho_duyet(now):
 
 
 def _may(sd, now):
-    """Mỗi bàn có thật của sơ đồ: lần cuối hoạt động, cửa sổ Bàn Việc đang mở (kênh bàn hỏi trong 90 giây), nấc Drive, lời kêu giúp."""
+    """Mỗi bàn có thật của sơ đồ: lần cuối hoạt động, cửa sổ Bàn Việc đang mở (kênh bàn hỏi trong 90 giây, hay may-nay.json kể mở trong
+    3 phút), nấc Drive, lời kêu giúp."""
     lb, kb, ra = luc_ban(), mc.kenh_ban.KB['ban'], {}
     for p in sd['nguoi']:
         for b in gn.co_ban(p, cac_ban()):
             hop = os.path.join(KHO, 'Nhan-vien', b, hop_thu.TEN)
-            ra[b] = {'luc': lb.get(b, 0), 'mo': now - (kb.get(b) or 0) < 90, 'drive': bql.drive_nac(hop_thu.chan_doan(hop)),
+            mn = hop_thu.may_nay(hop, now) or {}        # B71: không có kênh bàn thì Bàn Việc kể cửa sổ đang mở qua may-nay.json
+            mo = now - (kb.get(b) or 0) < 90 or bool((mn.get('giao') or {}).get('mo') and now - (mn.get('luc') or 0) < 180)
+            ra[b] = {'luc': lb.get(b, 0), 'mo': mo, 'drive': bql.drive_nac(hop_thu.chan_doan(hop)),
                      'giup': hop_thu.can_giup(hop, now)}
     return ra
 

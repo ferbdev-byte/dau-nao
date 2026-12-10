@@ -1,6 +1,8 @@
 /* ================= man/giao.js: Giao việc (B65) =================
    Máy chủ công ty quyết mọi thứ (đọc hiểu, đề xuất người nhận, ai nhận trước, ai được thấy); trang chỉ vẽ và gửi lệnh qua cổng giao-viec
-   ({loai: giao_doc|giao_gui|giao_bam, d}, GIAO-THUC mục 23). /api/state `tram.giao` = {ds (lần hỏi cuối), cho_gui (lệnh chờ gửi khi mất mạng), tra}.
+   ({loai: giao_doc|giao_gui|giao_bam, d}, GIAO-THUC mục 23). /api/state `tram.giao` = {ds (lần hỏi cuối), cho_gui (lệnh đang gửi qua hộp thư), tra, kenh, tu}.
+   B71: không nối được mạng nội bộ của công ty thì Bàn Việc gửi qua hộp thư đồng bộ: lệnh trả cho_gui (đang gửi), đọc hiểu trả cho_hop
+   (trang hỏi lại sau ít giây); có trả lời thì tra mang câu đã gửi hay câu lỗi, trang báo một lần. Bàn người quản lý luôn thấy mục.
    - Màn "Giao việc" (chỉ người quyền cao nhất): ô gõ việc như nhắn tin, kèm file trong Drive của mình nếu muốn; "Xem đề xuất" ra thẻ xác nhận:
      mọi ô sửa được, danh sách người làm được kèm lý do, chọn người chính, cùng làm hay ai nhận trước; "Giao" mới gửi (tu_giao bật thì đề xuất
      chắc chắn tự gửi). Dưới thẻ: việc bạn đã giao (Duyệt, Trả lại, Sửa, Huỷ, Thu hồi & giao lại) và việc bạn theo dõi.
@@ -9,12 +11,18 @@
 const GE=HM.esc,P2=n=>String(n).padStart(2,'0');
 const GV=HM.gv={
   ds:t=>((t&&t.giao)||{}).ds||null,
+  /* B71: bàn người quản lý luôn có mục Quản lý và Giao việc: quyền lấy từ giao-ds.json, duyet.json hay sep-day.json đã đồng bộ */
+  laQL:t=>{const d=GV.ds(t);return!!((d&&(d.cao_nhat||d.quan_ly))||(t&&t.duyet)||(t&&t.sep_day&&t.sep_day.sep))},
+  /* chưa có dữ liệu: không ẩn gì, ghi đang lấy; chờ quá 2 phút thì nói vì sao */
+  dangLay(t){const g=(t&&t.giao)||{},lau=g.tu&&Date.now()/1000-g.tu>120;
+    return'<p class="bv-canh">'+(!t||!t.giao?'Phần giao việc chưa chạy trên máy này. Mở lại Bàn Việc giúp em.':'Đang lấy dữ liệu từ công ty…'
+      +(lau?' Đã chờ hơn 2 phút. Máy này chưa nhận được gì từ công ty. Kiểm tra máy có Internet rồi chờ thêm. Lâu quá thì báo người điều hành.':''))+'</p>'},
   gio(s){if(!s)return'';const d=new Date(s*1000);return P2(d.getHours())+':'+P2(d.getMinutes())+' '+P2(d.getDate())+'/'+P2(d.getMonth()+1)},
   ngay:s=>s?s.slice(8,10)+'/'+s.slice(5,7):'',
   id:()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8),
   TT:{cho:'Chờ nhận',nhan:'Đang làm',nop:'Đã nộp, đang chờ file về công ty',xem:'Chờ người giao xem',xong:'Xong',tra:'Đã trả về người giao',huy:'Đã huỷ'},
   LAM:{giao:'giao',nhan:'nhận',tra:'trả về',chuyen:'chuyển',xong:'nộp',nop_phan:'nộp phần',da_xem:'đã xem',duyet:'duyệt',tra_lai:'trả lại',sua:'sửa',huy:'huỷ',giao_lai:'giao lại',gop:'gộp thêm',ve:'file về',tu_choi:'không nhận',uu_tien:'đổi ưu tiên',nhac:'nhắc'},
-  /* gửi một tin; mất mạng thì Bàn Việc giữ lại (cho_gui) và báo dịu */
+  /* gửi một tin; đi đường hộp thư thì Bàn Việc báo đang gửi (cho_gui) */
   async gui(nut,loai,d,ok){const r=await HM.lam(nut,'giao-viec',{loai,d},ok);if(r&&r.cho_gui)HM.bao(r.msg,'cho',8000);return r},
   /* hộp hỏi: o = {chon: {nhan, ds: [[giá trị, chữ]]}, ngay: {nhan, gt}, ly: {nhan, can, gt}, nut}. Trả {chon, han, ly} hay null */
   hop:(tieu,o)=>new Promise(xong=>{const d=document.createElement('dialog');d.className='bv-hop dna m-giao-hop';d.setAttribute('aria-label',tieu);
@@ -69,10 +77,14 @@ const GV=HM.gv={
       +((v.xem||[]).length?'<details data-ma="'+e(v.ma)+'"><summary>Xem trước file</summary><pre class="m-viec-xem">'+e(v.xem.join('\n'))+'</pre></details>':'')
       +((v.lich||[]).length>1?'<details data-ma="'+e(v.ma)+':lich"><summary>Lịch sử</summary><ul class="m-giao-lich">'+v.lich.map(x=>'<li>'+e(GV.gio(x.luc)+' · '+x.ai+' · '+(GV.LAM[x.lam]||x.lam)+(x.ly?': '+x.ly:''))+'</li>').join('')+'</ul></details>':'')
       +'</span><span class="bv-hang">'+tep.map((m,i)=>'<button type="button" class="dna-nut" data-lam="gv" data-gv="mo" data-tep="'+e(m)+'">'+(i||!v.tep?'Mở kết quả trên Drive':'Mở file trên Drive')+'</button>').join('')+nut.join('')+'</span></li>'},
-  /* dòng lệnh chờ gửi (mất mạng) và câu máy chủ trả cho lệnh gửi lại */
+  /* dòng lệnh đang gửi qua hộp thư và câu máy chủ trả cho lệnh đi chậm */
   cho(t){const g=(t&&t.giao)||{},e=GE;
-    return((g.cho_gui||[]).length?'<p class="bv-canh">Đang chờ gửi '+g.cho_gui.length+' lệnh: chưa nối được với công ty, em tự gửi khi nối được.</p>':'')
-      +(g.tra||[]).slice(-3).map(x=>'<p class="bv-loi">'+e(GV.gio(x.luc)+': '+x.loi)+'</p>').join('')},
+    return((g.cho_gui||[]).length?'<p class="bv-canh">Đang gửi '+g.cho_gui.length+' lệnh tới công ty. Có trả lời thì em báo ở đây.</p>':'')
+      +(g.tra||[]).slice(-3).map(x=>x.loi?'<p class="bv-loi">'+e(GV.gio(x.luc)+': '+x.loi)+'</p>':'<p class="bv-tot">'+e(GV.gio(x.luc)+': đã gửi. '+x.ok)+'</p>').join('')},
+  /* câu trả lời mới của lệnh đi chậm: báo một lần */
+  traK:null,
+  baoTra(t){const x=(((t&&t.giao)||{}).tra||[]).slice(-1)[0],k=x?x.luc+'|'+(x.loi||x.ok):'';
+    if(GV.traK!==null&&k&&k!==GV.traK)HM.bao(x.loi||'Đã gửi tới công ty. '+x.ok,!!x.loi,9000);GV.traK=k},
   khoi:(mau,tieu,so,dong,rong,them)=>'<section class="dna-the bd-pb" style="--mau:var(--dna-'+mau+')"><span class="bd-pb-dau"><i class="dna-cham" aria-hidden="true"></i><h2 class="dna-nhan">'+tieu+'</h2><em>'+so+' việc</em></span>'
     +(them||'')+(dong.length?'<ul class="bv-ds m-giao-ds">'+dong.join('')+'</ul>':'<p class="bv-phu">'+rong+'</p>')+'</section>',
   /* một bấm trên thẻ: hỏi thêm cái cần (lý do, người, file) rồi gửi giao_bam */
@@ -111,10 +123,10 @@ const GV=HM.gv={
       cau=v.tt==='nhan'&&!c.startsWith('nhan')?v.den+' đã nhận việc "'+(v.tieu_de||'')+'"':v.tt==='xem'?v.den+' đã nộp việc "'+(v.tieu_de||'')+'"':v.tt==='tra'?'Việc "'+(v.tieu_de||'')+'" quay về bạn: '+(v.ly_do||''):''});
     if(cau)HM.bao(cau,false,9000)}
 };
-HM.api.nghe(s=>{try{GV.baoDoi((s&&s.tram)||{})}catch(e){}});
+HM.api.nghe(s=>{try{GV.baoDoi((s&&s.tram)||{});GV.baoTra((s&&s.tram)||{})}catch(e){}});
 
 /* ---------- màn Giao việc ---------- */
-const GK={chu:'',tep:'',kq:null,sua:{},doi:0,id:'',hen:0,lan:0,den:'',them:[],kieu:'',khac:''};
+const GK={chu:'',tep:'',kq:null,sua:{},doi:0,id:'',hen:0,lan:0,hl:0,den:'',them:[],kieu:'',khac:''};
 const gOpt=(ds,gt)=>ds.map(x=>'<option value="'+GE(x[0])+'"'+(x[0]===gt?' selected':'')+'>'+GE(x[1])+'</option>').join('');
 function gThe(goc,t){const r=GK.kq,ds=GV.ds(t)||{},e=GE,box=goc.querySelector('#g-the');if(!r){box.hidden=true;box.innerHTML='';return}
   const d=Object.assign({},r.doc,GK.sua),dx=r.de_xuat||{},lv=(ds.loai_viec||[]).find(x=>x.ma===d.loai),uv=dx.ung_vien||[];
@@ -148,7 +160,9 @@ function gO(goc){const f=goc.querySelector('#g-the'),g=k=>{const o=f.querySelect
   return{tieu_de:g('tieu_de'),khach:g('khach'),sdt:g('sdt'),loai:g('loai'),buoc:g('buoc'),han:g('han'),ghi_chu:g('ghi_chu'),den:khac||den,them,kieu:(f.querySelector('[name=kieu]:checked')||{}).value||'mot'}}
 function gDoc(goc,api,nut){const ds=GV.ds(api.ban())||{};clearTimeout(GK.hen);
   const d={chu:GK.chu,tep:GK.tep||undefined};['khach','sdt','loai','buoc','han'].forEach(k=>{if(k in GK.sua)d[k]=GK.sua[k]});
-  return GV.gui(nut,'giao_doc',d).then(r=>{if(!r)return;GK.kq=r;if(!GK.id)GK.id=GV.id();gThe(goc,api.ban());
+  return GV.gui(nut,'giao_doc',d).then(r=>{if(!r)return;
+    if(r.cho_hop){if(!GK.hl)HM.bao(r.msg,'cho',8000);if(GK.hl++<40)GK.hen=setTimeout(()=>gDoc(goc,api),3000);else{GK.hl=0;HM.bao('Công ty chưa trả lời. Thử lại sau ít phút.',true)}return}
+    GK.hl=0;GK.kq=r;if(!GK.id)GK.id=GV.id();gThe(goc,api.ban());
     if(r.claude_doc==='dang'&&GK.lan++<16)GK.hen=setTimeout(()=>{if(GK.kq===r)gDoc(goc,api)},2500);
     const dx=r.de_xuat||{};if(ds.tu_giao&&dx.chon&&r.doc.ro&&!(r.trung||[]).length&&!r.doc.hoi_khach){GK.den=dx.chon;gGiao(goc,api,null,'Đã tự giao cho '+dx.chon+' (đề xuất chắc chắn).')}})}
 async function gGiao(goc,api,nut,ok){const r=GK.kq;if(!r)return;const x=gO(goc),loi=goc.querySelector('#g-loi'),dx=r.de_xuat||{};
@@ -158,8 +172,8 @@ async function gGiao(goc,api,nut,ok){const r=GK.kq;if(!r)return;const x=gO(goc),
   else{if(!x.den){if(loi)loi.textContent='Chọn người làm.';return}d.den=x.den;if(x.kieu==='cung'){d.phu=x.them.filter(n=>n!==x.den);if(!d.phu.length){if(loi)loi.textContent='Cùng làm: đánh dấu thêm người làm phụ.';return}}}
   const j=await GV.gui(nut,'giao_gui',d,ok||'Đã giao. Người nhận thấy ngay trên Bàn Việc của họ.');if(!j)return;
   const o=goc.querySelector('#g-chu');Object.assign(GK,{chu:'',tep:'',kq:null,sua:{},doi:0,id:'',den:'',them:[],kieu:'',khac:'',lan:0});o.value='';delete o.dataset.go;gThe(goc,api.ban());api.hoiNgay()}
-HM.dangKy({ten:'giao',nhan:'Giao việc',them:true,thu:15,duoc:t=>{const d=GV.ds(t);return!!(d&&d.cao_nhat)},
-  mount(goc,api){Object.assign(GK,{kq:null,sua:{},doi:0,id:'',den:'',them:[],kieu:'',khac:'',lan:0});
+HM.dangKy({ten:'giao',nhan:'Giao việc',them:true,thu:15,duoc:t=>GV.laQL(t),
+  mount(goc,api){Object.assign(GK,{kq:null,sua:{},doi:0,id:'',den:'',them:[],kieu:'',khac:'',lan:0,hl:0});
     goc.innerHTML='<div class="bv-cot m-giao"><section class="dna-the bd-pb" style="--mau:var(--dna-p4)"><span class="bd-pb-dau"><i class="dna-cham" aria-hidden="true"></i><h2 class="dna-nhan">Giao việc mới</h2></span>'
       +'<p class="bv-phu">Gõ như nhắn tin: việc gì, khách nào, số điện thoại, hạn. Công ty đọc rồi đề xuất người làm; bạn xem lại rồi mới giao.</p>'
       +'<label class="bv-nhan"><span>Việc cần giao</span><textarea class="bv-o" id="g-chu" maxlength="2000" placeholder="Ví dụ: soạn hợp đồng abc, Nguyễn Văn Bình 0909 123 456, hạn 15/12"></textarea></label>'
@@ -167,12 +181,12 @@ HM.dangKy({ten:'giao',nhan:'Giao việc',them:true,thu:15,duoc:t=>{const d=GV.ds
       +'<div class="bv-hang"><button type="button" class="dna-nut hm-nut-chinh" data-lam="g-doc">Xem đề xuất</button></div><div id="g-tat"></div></section>'
       +'<section class="dna-the bd-pb" id="g-the" style="--mau:var(--dna-p4)" hidden></section><div id="g-ds" class="bv-cot"></div></div>';
     const chu=goc.querySelector('#g-chu'),sel=goc.querySelector('#g-tep'),the=goc.querySelector('#g-the');
-    HM.bam(goc,{'g-doc':b=>{Object.assign(GK,{chu:chu.value.trim(),tep:sel.value,sua:{},lan:0,den:'',doi:0,id:'',them:[],kieu:'',khac:''});
+    HM.bam(goc,{'g-doc':b=>{Object.assign(GK,{chu:chu.value.trim(),tep:sel.value,sua:{},lan:0,hl:0,den:'',doi:0,id:'',them:[],kieu:'',khac:''});
         if(!GK.chu&&!GK.tep)return HM.bao('Gõ việc cần giao hay chọn một file.',true);return gDoc(goc,api,b)},
       'g-khach':b=>{GK.sua.khach=b.dataset.gt;gDoc(goc,api,b)},'g-loai':b=>{GK.sua.loai=b.dataset.gt;gDoc(goc,api,b)},
       'g-gop':async b=>{if(!await HM.hoi('Gộp chữ bạn vừa gõ vào việc đang có, không giao thêm việc mới?','Gộp vào'))return;
         const j=await GV.gui(b,'giao_gui',{gop:b.dataset.ma,noi_dung:GK.chu,id:GK.id||GV.id()},'Đã gộp vào việc đang có.');if(j){GK.kq=null;chu.value='';gThe(goc,api.ban());api.hoiNgay()}},
-      'g-thoi':()=>{GK.kq=null;gThe(goc,api.ban())},'g-giao':b=>gGiao(goc,api,b),
+      'g-thoi':()=>{clearTimeout(GK.hen);GK.hl=0;GK.kq=null;gThe(goc,api.ban())},'g-giao':b=>gGiao(goc,api,b),
       gv:b=>GV.bam(b,api)});
     /* ô của thẻ xác nhận: khách, số, loại, bước, hạn đổi thì máy chủ xếp lại người nhận; đổi người thì đếm số lần đổi */
     the.addEventListener('change',e=>{const o=e.target,n=o.name,x=gO(goc);GK.kieu=x.kieu;GK.them=x.them;
@@ -185,7 +199,7 @@ HM.dangKy({ten:'giao',nhan:'Giao việc',them:true,thu:15,duoc:t=>{const d=GV.ds
     this.bo=api.nghe(s=>{const t=(s&&s.tram)||{},ds=GV.ds(t),e=GE;
       const tep=HM.bv.tep(t).filter(f=>f.o!=='mat').slice(0,60),k=tep.map(f=>f.ma).join('|');
       if(k!==tepTruoc){tepTruoc=k;const gt=sel.value;sel.innerHTML='<option value="">Không kèm file</option>'+tep.map(f=>'<option value="'+e(f.ma)+'">'+e(f.ten)+'</option>').join('');sel.value=gt}
-      HM.dat(goc.querySelector('#g-tat'),!ds?'<p class="bv-canh">Chưa nối được với công ty. Em thử lại mỗi 15 giây.</p>':!ds.bat?'<p class="bv-canh">Giao việc chưa bật: công ty cần ít nhất hai người có Bàn Việc trong sơ đồ người.</p>':!ds.cao_nhat?'<p class="bv-canh">Chỉ người quản lý giao việc được.</p>':'');
+      HM.dat(goc.querySelector('#g-tat'),!ds?GV.dangLay(t):!ds.bat?'<p class="bv-canh">Giao việc chưa bật: công ty cần ít nhất hai người có Bàn Việc trong sơ đồ người.</p>':!ds.cao_nhat?'<p class="bv-canh">Chỉ người quyền cao nhất trong sơ đồ người giao việc được. Bạn vẫn theo dõi việc ở màn Quản lý.</p>':'');
       if(!ds)return;const dg=ds.da_giao||[],td=ds.theo_doi||[];
       HM.dat(goc.querySelector('#g-ds'),GV.khoi('p4','Việc bạn đã giao',dg.length,dg.map(v=>GV.the(v,ds.ten,'da_giao')),'Bạn chưa giao việc nào.',GV.cho(t))
         +(td.length?GV.khoi('p7','Việc bạn theo dõi',td.length,td.map(v=>GV.the(v,ds.ten,'theo_doi')),''):''));

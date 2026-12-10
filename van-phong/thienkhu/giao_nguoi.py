@@ -1124,3 +1124,31 @@ def tom_tat(sd, cac_ban):
                                        ' (không thấy bàn %s)' % ', '.join(thieu) if thieu else '', '; làm: ' + ', '.join(lv) if lv else '',
                                        '; cấp trên: ' + ', '.join(p['cap_tren']) if p['cap_tren'] else ''))
     return ra
+
+
+# ---------- B71: phiếu giao việc qua hộp thư đồng bộ (GIAO-THUC mục 23, đường hộp thư) ----------
+PHIEU_LOAI = ('giao_doc', 'giao_gui', 'giao_bam')     # giao_ds, giao_ql không đi phiếu: máy chủ đẩy sẵn giao-ds.json, giao-ql.json
+PHIEU_TUOI = 2 * 86400                                 # phiếu ghi quá chừng này giây thì không làm (bàn bấm lại nếu vẫn cần)
+PHIEU_CO = 64 * 1024                                   # byte tối đa một phiếu
+_TEN_PHIEU = re.compile(r'^\d{13}-[A-Za-z0-9_-]{1,40}\.json$')
+_GIU_TRA = ('doc', 'de_xuat', 'trung', 'claude_doc', 'tep', 'msg', 'error', 'ma')
+
+
+def ten_phieu(f):
+    """Tên tệp phiếu hợp lệ: <13 chữ số mili giây>-<mã>.json."""
+    return isinstance(f, str) and bool(_TEN_PHIEU.match(f))
+
+
+def doc_phieu(j, now):
+    """Phiếu bàn ghi (dữ liệu từ máy nhân viên): (loai, d) hay câu lỗi cho người đọc."""
+    if not isinstance(j, dict) or j.get('loai') not in PHIEU_LOAI or not isinstance(j.get('d'), dict):
+        return 'Phiếu không đúng dạng.'
+    luc = j.get('luc')
+    if not isinstance(luc, (int, float)) or isinstance(luc, bool) or now - luc > PHIEU_TUOI:
+        return 'Lệnh này ghi đã quá hai ngày nên công ty không làm. Bấm lại nếu vẫn cần.'
+    return j['loai'], j['d']
+
+
+def tra_phieu(r):
+    """Phần trả lời của một phiếu ghi vào giao-ds.json: bỏ danh sách việc và phần chung (đã có trong ds của tệp)."""
+    return {k: r[k] for k in _GIU_TRA if k in r} if isinstance(r, dict) else {'error': 'Máy chủ không trả lời được.'}
