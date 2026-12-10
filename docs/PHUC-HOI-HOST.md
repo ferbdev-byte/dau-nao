@@ -51,6 +51,7 @@ Sổ giữ cả chữ đọc được trong từng tài liệu (để tìm), k�
 | Thư mục `.claude` (trừ `settings.json`) ở gốc kho và trong các bàn | 690 | 3,6 MB | Đã so từng tệp: 458 tệp trùng mã băm với kỹ năng trong `_ky-nang`, `Chung` (có trong bản sao lưu), Bàn Việc tự chép lại; 206 tệp trùng tệp trong git; 26 tệp là sổ `.tram-da-chep.json` Bàn Việc tự ghi lại. Không còn tệp nào không có nguồn |
 | `muc-luc.db` đang mở | 1 | 80 KB | Tự dựng từ bản chụp `muc-luc-anh.db` |
 | Ngăn kín chữ nhớ OCR `_DAU-NAO\Nhat-ky\muc-luc.db-ocr` (và `muc-luc.db-ocr-hong-<lúc>`: tệp ngăn kín hỏng được đổi tên, không xoá): chữ OCR của tài liệu kho mật, tên giống bí mật, hay không gắn được với tài liệu nào | chưa đo | chưa đo | OCR lại: máy tự đọc lại khi sổ đọc tới tài liệu, chừng 15 giây một trang. Không nơi nào chép (cùng luật bỏ `muc-luc.db*`). Tệp chỉ có khi đã có chữ như vậy cần nhớ |
+| Sổ học của ô tìm `_DAU-NAO\Nhat-ky\muc-luc.db-hoc` (kèm `-wal`, `-shm`): nhật ký câu tìm và các cặp từ cùng nghĩa (B72) | chưa đo | chưa đo | Không dựng lại được: máy học lại từ đầu, việc tìm vẫn chạy; cặp tự thêm tay thì thêm lại theo `docs/HUONG-DAN-TIM-TU-HOC.md`. Không nơi nào chép vì tên khớp luật `muc-luc.db*` đang có; câu người dùng gõ không rời máy chủ |
 
 ### D. Tạm: không chép
 
