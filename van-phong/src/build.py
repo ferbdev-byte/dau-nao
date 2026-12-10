@@ -88,7 +88,7 @@ def _md_chu(s):
     return re.sub(r"\[([^\]]+)\]\((#/man/[a-z0-9/-]+)\)", r'<a class="bv-lien" href="\2">\1</a>', s)
 
 
-TT_MD = re.compile(r"^(nhom|vai): (.+)$", re.M)      # B66: dòng phụ của một mục: nhóm trên trang đầu của màn Hướng dẫn, và mục chỉ dành cho một vai
+TT_MD = re.compile(r"^(nhom|vai|moi|mo-ta): (.+)$", re.M)      # B66: dòng phụ của một mục: nhóm trên trang đầu của màn Hướng dẫn, và mục chỉ dành cho một vai. B75: moi (ngày thêm bài, yyyy-mm-dd: thẻ mang nhãn Mới 30 ngày), mo-ta (một câu trên thẻ khi đoạn mở đầu không hợp)
 KT_MD = "Kỹ thuật: "
 
 
@@ -156,13 +156,14 @@ def huong_dan():
     """B56: các mục của màn Hướng dẫn (ban-viec/man/huong-dan.js) dựng từ docs/huong-dan-ban-viec/NN-<mã>.md, xếp theo số đầu tên tệp;
     ảnh nhúng thẳng vào trang. Sửa hướng dẫn là sửa tệp .md rồi dựng lại, không viết chữ hướng dẫn trong mã trang.
     B66: mỗi mục là một việc người dùng muốn làm; dòng "nhom: <tên nhóm>" xếp mục vào một nhóm trên trang đầu (bắt buộc), dòng
-    "vai: sep" hay "vai: nhan-vien" là mục chỉ bàn người duyệt hay chỉ bàn thường mới thấy; "vai: quan-ly" là mục chỉ bàn được giao việc thấy."""
+    "vai: sep" hay "vai: nhan-vien" là mục chỉ bàn người duyệt hay chỉ bàn thường mới thấy; "vai: quan-ly" là mục chỉ bàn được giao việc thấy.
+    B75: "moi: yyyy-mm-dd" (ngày thêm bài) và "mo-ta: <một câu>" (câu trên thẻ của bài) là tuỳ chọn; không có mo-ta thì thẻ lấy câu đầu của bài."""
     ds = []
     for p in sorted(HD.glob("[0-9]*.md")):
         md = p.read_text(encoding="utf-8")
         tt = dict(TT_MD.findall(md))
         ten, h = md_html(md)
-        ds.append({"ma": p.stem.split("-", 1)[1], "ten": ten, "nhom": tt["nhom"], "vai": tt.get("vai", ""), "html": h})
+        ds.append({"ma": p.stem.split("-", 1)[1], "ten": ten, "nhom": tt["nhom"], "vai": tt.get("vai", ""), "moi": tt.get("moi", ""), "mo_ta": tt.get("mo-ta", ""), "html": h})
     return "HM.hdMuc=" + json.dumps(ds, ensure_ascii=False).replace("</", "<\\/") + ";\n"
 
 
