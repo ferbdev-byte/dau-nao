@@ -1,7 +1,9 @@
 /* ================= App Host mới (B38-3A): màn Tài liệu (kho tài liệu và sổ ai lấy tài liệu nào) =================
    Mục lục máy chủ đọc từ kho (/api/state muc_luc: số đếm, tiến độ đặt tên, dòng chốt ngày); tìm và xem theo loại bằng lệnh doc_tim,
    mở tệp hay thư mục (doc_mo), xếp lại loại và tên (doc_sua). Sổ lấy (so_lay) chỉ có khi đã vào trang điều hành; trang lọc theo bàn, ngày, tên tệp.
-   B59: nhật ký duyệt (nk_duyet: ai duyệt hay trả lại tệp nào của bàn nào, lúc nào, lý do), cũng chỉ khi đã vào trang điều hành; lọc theo chữ. */
+   B59: nhật ký duyệt (nk_duyet: ai duyệt hay trả lại tệp nào của bàn nào, lúc nào, lý do), cũng chỉ khi đã vào trang điều hành; lọc theo chữ.
+   B72: thẻ Tìm không ra và từ cùng nghĩa (hoc_tim: câu tìm không ra 7 và 30 ngày, các cặp từ cùng nghĩa), cũng chỉ khi đã vào trang điều hành;
+   duyệt, xoá, thêm cặp bằng lệnh dn_duyet, dn_xoa, dn_them. */
 (function(){
 'use strict';
 const CV=window.HM_CV,h=CV.h;
@@ -11,7 +13,7 @@ let G=null;
 
 function mount(goc,apiVo,dh,ts){   /* ts 'so-lay': mở sẵn sổ ai lấy tài liệu nào */
   const A=CV.api(apiVo,goc);
-  G={goc,A,dh,loai:'',lan:0,khoa:'',slKhoa:'',daTim:false,huy:null};const o=G.o={};
+  G={goc,A,dh,loai:'',lan:0,khoa:'',slKhoa:'',daTim:false,huy:null,kr:'7'};const o=G.o={};
   o.dem=h('h3.cv-tl-dem',{id:'tl-dem'});o.chot=h('p.cv-giai',{hidden:true});
   o.q=h('input',{id:'tl-q',type:'search',maxlength:200,placeholder:'Tên khách, số hợp đồng, địa chỉ'});
   const tim=h('form.cv-hang.cv-tim',{role:'search',onsubmit:ev=>{ev.preventDefault();timTl()}},h('label.vh',{for:'tl-q'},'Tìm tài liệu'),o.q,h('button.dna-nut.cv-chinh',{type:'submit'},'Tìm'));
@@ -28,8 +30,21 @@ function mount(goc,apiVo,dh,ts){   /* ts 'so-lay': mở sẵn sổ ai lấy tài
     h('p.cv-giai','Mỗi lần người duyệt duyệt hay trả lại một tệp ở ngăn Chờ duyệt, lấy từ sổ phiên bản trên máy chủ. Tên giống bí mật chỉ hiện dạng che.'),
     h('form.cv-hang',{role:'search',onsubmit:ev=>ev.preventDefault()},h('label.vh',{for:'nk-dv-ten'},'Lọc nhật ký duyệt'),o.nkTen),
     h('div.cv-cuon',h('table.dna-bang.cv-sl-bang',h('thead',h('tr',['Tên tệp','Của bàn','Người xét','Quyết định','Lý do','Lúc'].map(c=>h('th',{scope:'col'},c)))),o.nkDs)),o.nkRong);
-  goc.replaceChildren(h('div.cv-man.cv-tai-lieu',CV.dau('Kho tri thức mọi trợ lý cùng đọc: mục lục máy chủ đọc từ kho và sổ ai lấy tài liệu nào.'),o.dem,o.chot,tim,o.muc,o.ds,o.sl,o.nk));
-  G.huy=A.nghe(()=>{ve();veSl();veNk()});ve();veSl();veNk();
+  o.krNgay=h('div.cv-chips',{role:'group','aria-label':'Xem trong bao nhiêu ngày',onclick:ev=>{const b=ev.target.closest('[data-kr]');if(!b)return;G.kr=b.dataset.kr;G.hocKhoa='';veHoc()}});
+  o.krDs=h('tbody',{id:'hoc-kr',onclick:ev=>{const b=ev.target.closest('[data-ghep]');if(!b)return;o.dnA.value=b.dataset.ghep;o.dnB.focus()}});o.krRong=h('p.cv-mo',{id:'hoc-kr-rong'});
+  o.dnDs=h('tbody',{id:'hoc-dn',onclick:bamDn});o.dnRong=h('p.cv-mo',{id:'hoc-dn-rong'});
+  o.dnA=h('input',{id:'dn-a',maxlength:40,placeholder:'Ví dụ: hđmb'});o.dnB=h('input',{id:'dn-b',maxlength:40,placeholder:'Ví dụ: hợp đồng mua bán'});
+  const cot=ds=>h('thead',h('tr',ds.map(c=>h('th',{scope:'col'},c)),h('th',{scope:'col'},h('span.vh','Nút bấm'))));
+  o.hoc=h('details.dna-the.cv-sl',{id:'hoc-tim'},h('summary.dna-nhan','Tìm không ra và từ cùng nghĩa'),
+    h('p.cv-giai','Các câu mọi người gõ vào ô tìm mà máy không tìm ra tài liệu nào. Máy ghi chữ không dấu.'),o.krNgay,
+    h('div.cv-cuon',h('table.dna-bang.cv-sl-bang',cot(['Câu tìm không ra','Số lần','Số bàn']),o.krDs)),o.krRong,
+    h('p.cv-giai','Từ cùng nghĩa là hai cách gọi của cùng một thứ. Đã ghép thành cặp thì gõ cách nào máy cũng tìm cả hai. Máy tự gợi ý cặp mới khi nhiều người gõ một cách không ra, rồi gõ cách khác thì lấy được tài liệu.'),
+    h('div.cv-cuon',h('table.dna-bang.cv-sl-bang',cot(['Cách gọi thứ nhất','Cách gọi thứ hai','Tình trạng']),o.dnDs)),o.dnRong,
+    h('form.cv-hang',{id:'hoc-them',onsubmit:ev=>{ev.preventDefault();themDn()}},h('label.vh',{for:'dn-a'},'Cách gọi thứ nhất'),o.dnA,h('label.vh',{for:'dn-b'},'Cách gọi thứ hai'),o.dnB,
+      h('button.dna-nut.cv-chinh',{type:'submit'},'Thêm cặp')));
+  goc.replaceChildren(h('div.cv-man.cv-tai-lieu',CV.dau('Kho tri thức mọi trợ lý cùng đọc: mục lục máy chủ đọc từ kho và sổ ai lấy tài liệu nào.'),o.dem,o.chot,tim,o.muc,o.ds,o.sl,o.nk,o.hoc));
+  G.huy=A.nghe(()=>{ve();veSl();veNk();veHoc()});ve();veSl();veNk();veHoc();
+  if(ts==='hoc-tim'){o.hoc.open=true;o.hoc.scrollIntoView({block:'start'})}
   if(ts==='so-lay'){o.sl.open=true;o.slBan.focus({preventScroll:true});o.sl.scrollIntoView({block:'start'})}
   if(ts==='nk-duyet'){o.nk.open=true;o.nkTen.focus({preventScroll:true});o.nk.scrollIntoView({block:'start'})}
 }
@@ -96,7 +111,21 @@ function veNk(){
   o.nkDs.replaceChildren(...ra.map(x=>h('tr',h('td',x.ten),h('td',x.ban||'—'),h('td',x.ai),h('td',x.q==='duyet'?'Duyệt':x.q==='thu'?'Thu hồi':'Trả lại'),h('td',x.ly||''),h('td.dna-so',new Date(x.luc*1000).toLocaleString('vi-VN')))));
   o.nkRong.textContent=ra.length?'':ds.length?'Không có dòng nào khớp.':'Chưa có lần duyệt nào, hoặc bạn chưa đăng nhập trang điều hành.';o.nkRong.hidden=!!ra.length;
 }
-CV.dang({ten:'tai-lieu',nhan:'Tài liệu',nhom:'Kho tri thức',tu:'kho tai lieu tim muc luc loai so lay',mount,unmount,
+function veHoc(){
+  const g=G;if(!g)return;const o=g.o,m=g.A.trangThai().hoc_tim||{},kr=(m.khong_ra||{})[g.kr]||[],tu=m.tu||[],k=JSON.stringify([m,g.kr]);
+  if(!g.A.co()){o.krRong.textContent='Đang đọc từ máy chủ…';o.krRong.hidden=false;return}
+  if(k===g.hocKhoa)return;g.hocKhoa=k;
+  o.krNgay.replaceChildren(...[['7','7 ngày qua'],['30','30 ngày qua']].map(x=>h('button.dna-chip',{type:'button','aria-pressed':String(g.kr===x[0]),dataset:{kr:x[0]}},x[1])));
+  o.krDs.replaceChildren(...kr.map(x=>h('tr',h('td',x.cau),h('td.dna-so',String(x.lan)),h('td.dna-so',String(x.ban)),h('td',h('button.dna-nut',{type:'button',dataset:{ghep:x.cau}},'Ghép với cách gọi khác')))));
+  o.krRong.textContent=kr.length?'':m.tu?'Không có câu tìm nào không ra trong khoảng này.':'Chưa có gì để xem, hoặc bạn chưa đăng nhập trang điều hành.';o.krRong.hidden=!!kr.length;
+  o.dnDs.replaceChildren(...tu.map(x=>h('tr',h('td',x.a),h('td',x.b),h('td',x.tt==='cho'?'Chờ bạn duyệt. Máy đã thấy '+x.lan+' lần.':x.nguon==='tay'?'Đang dùng. Bạn tự thêm.':'Đang dùng. Máy tự học.'),
+    h('td',h('span.cv-nut2',x.tt==='cho'?h('button.dna-nut.cv-chinh',{type:'button',dataset:{dn:'dn_duyet',a:x.a,b:x.b}},'Duyệt'):null,h('button.dna-nut',{type:'button',dataset:{dn:'dn_xoa',a:x.a,b:x.b}},'Xoá'))))));
+  o.dnRong.textContent=tu.length?'':'Chưa có cặp nào.';o.dnRong.hidden=!!tu.length;
+}
+async function bamDn(ev){const g=G,b=ev.target.closest('[data-dn]');if(!b)return;b.disabled=true;await g.A.lam({do:b.dataset.dn,a:b.dataset.a,b:b.dataset.b});if(G===g)b.disabled=false}
+async function themDn(){const g=G,o=g.o,j=await g.A.lam({do:'dn_them',a:o.dnA.value,b:o.dnB.value});if(G===g&&!j.error){o.dnA.value='';o.dnB.value=''}}
+CV.dang({ten:'tai-lieu',nhan:'Tài liệu',nhom:'Kho tri thức',tu:'kho tai lieu tim muc luc loai so lay tu cung nghia',mount,unmount,
   lenh:()=>[{nhan:'Xem ai lấy tài liệu nào',phu:'Sổ lấy tài liệu: lọc theo bàn, ngày, tên tệp',tu:'so lay',chay:()=>CV.mo(HM.dh,'tai-lieu','so-lay')},
-    {nhan:'Xem nhật ký duyệt',phu:'Ai duyệt hay trả lại tệp nào, lúc nào',tu:'nhat ky duyet tra lai',chay:()=>CV.mo(HM.dh,'tai-lieu','nk-duyet')}]});
+    {nhan:'Xem nhật ký duyệt',phu:'Ai duyệt hay trả lại tệp nào, lúc nào',tu:'nhat ky duyet tra lai',chay:()=>CV.mo(HM.dh,'tai-lieu','nk-duyet')},
+    {nhan:'Xem câu tìm không ra',phu:'Câu mọi người tìm mà không ra, và các cặp từ cùng nghĩa',tu:'tim khong ra tu cung nghia dong nghia',chay:()=>CV.mo(HM.dh,'tai-lieu','hoc-tim')}]});
 })();
