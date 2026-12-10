@@ -14,7 +14,8 @@ Mỗi câu chạy qua đúng hai hàm máy chủ đang gọi khi người giao b
 Thanh Duy. Không gọi trợ lý AI: chỉ đo luật. Vì sổ trống, hai người cùng làm được một loại việc là ngang nhau nên máy hỏi lại thay vì
 tự chọn; số "không biết" ở đây là mức cao nhất, có lịch sử thì giảm.
 
-Phần giữ riêng: câu có id chia hết cho 3 (50 câu). Không xem câu sai của phần này và không dùng nó để sửa luật; nó chỉ để báo số sau khi sửa."""
+Phần giữ riêng: câu có id chia hết cho 3 và lớn hơn 14 (46 câu; 14 câu đầu người sửa luật đã nhìn thấy lúc xem thử tệp nên không tính là
+giữ riêng). Không xem câu sai của phần này và không dùng nó để sửa luật; nó chỉ để báo số sau khi sửa."""
 import argparse
 import json
 import os
@@ -31,7 +32,7 @@ NOW = 1765400000          # cố định (10/12/2026): "mai", "thứ 6" không l
 
 
 def giu_rieng(x):
-    return x['id'] % 3 == 0
+    return x['id'] % 3 == 0 and x['id'] > 14
 
 
 def so_do(duong=SO_DO):

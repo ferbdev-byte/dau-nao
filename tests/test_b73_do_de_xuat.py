@@ -22,7 +22,7 @@ class DoDeXuat(unittest.TestCase):
             self.assertTrue(x['cau'].strip() and x['kieu'], x['id'])
             self.assertLessEqual(set(x['loai']), loai, x['id'])
             self.assertLessEqual(set(x['nguoi']), nguoi - {dx.NGUOI_GIAO}, x['id'])
-        self.assertEqual(sum(1 for x in self.bo if dx.giu_rieng(x)), 50)
+        self.assertEqual(sum(1 for x in self.bo if dx.giu_rieng(x)), 46)
 
     def test_cham(self):
         x = {'loai': ['cong-no', 'hoa-don'], 'nguoi': ['Lan', 'Ngọc Minh']}
