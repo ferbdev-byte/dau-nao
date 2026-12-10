@@ -227,6 +227,7 @@ def bat_lo_drive(thu_muc, vong=True, **k):
     giao_dien.S['lo_drive'] = ld
     if vong:
         threading.Thread(target=ld.vong, args=(giao_dien.phien_hop_le,), daemon=True).start()
+        threading.Thread(target=giao_dien.vong_cho, args=(ld, giao_dien.phien_hop_le), daemon=True).start()     # B68 phần 2: file giữ trên máy chờ Drive
     return ld
 
 
