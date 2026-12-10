@@ -12,7 +12,7 @@
 const QE=HM.esc,QV=HM.gv;
 const MO=['cho','nhan','nop','xem'];
 const NAC=[['cai','Cài Google Drive'],['chay','Mở Google Drive'],['tai-khoan','Đăng nhập đúng tài khoản'],['chia-se','Công ty chia sẻ thư mục'],['thu-muc','Thấy thư mục công ty'],['thu-bo','Bỏ thử một file']];
-const COT=[['cho','Chờ nhận','p3'],['nhan','Đang làm','p4'],['xem','Chờ duyệt','p6'],['tre','Trễ hạn','loi']];
+const COT=[['tre','Trễ hạn','loi'],['cho','Chờ nhận','p3'],['nhan','Đang làm','p4'],['xem','Chờ duyệt','p6']];      /* B73: việc trễ là thứ người quản lý cần thấy trước */
 const Q={nguoi:'',loai:'',khi:'',tre:false,xong:false,tim:'',them:false,ngay:0,ngan:null,cu:{},so:{},vao:false,bao:{}};
 const K={W:660,H:500,CX:330,CY:250};
 const ql=t=>((t&&t.giao)||{}).ql||null;
@@ -92,16 +92,20 @@ function chipDrive(p){const d=p.drive;if(!p.co_ban)return'';
   if(!d)return'<span class="m-ql-dr" title="Máy này chưa kể tình trạng Google Drive.">Drive chưa rõ</span>';
   const n=nac(d);if(n>=NAC.length)return'<span class="m-ql-dr ok">Drive sẵn sàng</span>';
   const k=NAC[n]||['',''];return'<span class="m-ql-dr ket" title="Kẹt ở bước '+(n+1)+' trên '+NAC.length+': '+QE(k[1])+'">'+(k[0]==='chia-se'?'Drive chưa được chia sẻ':'Drive kẹt bước '+(n+1)+'/'+NAC.length)+'</span>'}
-function veNguoi(goc,r){const e=QE;
+/* B73: người có máy cần giúp hay việc trễ đứng đầu; người chưa cài Bàn Việc không có gì để bày nên gom thành một hàng nút gọn ở cuối */
+function veNguoi(goc,r){const e=QE,giup=((r.can||{}).giup||[]).map(x=>x.nguoi),canY=p=>giup.indexOf(p.ten)>=0||giu(r,p.ten).some(v=>v.han_tt==='tre');
+  const co=r.nguoi.filter(p=>p.co_ban),chua=r.nguoi.filter(p=>!p.co_ban),xep=co.filter(canY).concat(co.filter(p=>!canY(p)));
   HM.dat(goc.querySelector('#ql-ng'),!r.nguoi.length?'<p class="m-ql-rong"><b>Sơ đồ người chưa có ai.</b> Người điều hành thêm người ở phòng Giao Việc trên trang điều hành.</p>'
-    :'<ul class="m-ql-ngs">'+r.nguoi.map(p=>{const g=giu(r,p.ten),tre=g.filter(v=>v.han_tt==='tre').length,sap=g.filter(v=>v.han_tt==='sap').length;
-      return'<li><button type="button" class="m-ql-ng'+(p.co_ban?'':' chua')+(tre?' tre':'')+'" data-lam="ql-mo" data-ng="'+e(p.ten)+'" style="--mau:'+mauNg(p.ten)+'">'
+    :(xep.length?'<ul class="m-ql-ngs">'+xep.map(p=>{const g=giu(r,p.ten),tre=g.filter(v=>v.han_tt==='tre').length,sap=g.filter(v=>v.han_tt==='sap').length;
+      return'<li><button type="button" class="m-ql-ng'+(tre?' tre':'')+'" data-lam="ql-mo" data-ng="'+e(p.ten)+'" style="--mau:'+mauNg(p.ten)+'">'
         +'<span class="m-ql-av" aria-hidden="true">'+e(chu1(p.ten))+'<i class="'+(p.mo?'mo':'')+'"></i></span>'
-        +'<span class="m-ql-ng-ten"><b>'+e(p.ten)+'</b><small>'+e(p.vai_tro||'Chưa ghi vai trò')+(p.co_ban?' · '+(p.mo?'máy đang mở':'máy đang tắt'):'')+'</small></span>'
-        +(p.co_ban?oTai(g)+'<span class="m-ql-ng-so">'+(g.length?g.length+' việc'+(tre?', <em class="tre">'+tre+' trễ hạn</em>':'')+(sap?', <em class="sap">'+sap+' sắp hạn</em>':''):'Không giữ việc nào')+'</span>'
-          :'<span class="m-ql-tai" aria-hidden="true"></span><span class="m-ql-ng-so">Chưa có Bàn Việc</span>')
+        +'<span class="m-ql-ng-ten"><b>'+e(p.ten)+'</b><small>'+e(p.vai_tro||'Chưa ghi vai trò')+' · '+(p.mo?'máy đang mở':'máy đang tắt')+'</small></span>'
+        +oTai(g)+'<span class="m-ql-ng-so">'+(g.length?g.length+' việc'+(tre?', <em class="tre">'+tre+' trễ hạn</em>':'')+(sap?', <em class="sap">'+sap+' sắp hạn</em>':''):'Không giữ việc nào')+'</span>'
         +'<span class="m-ql-ng-gap">'+(p.gap?(p.gap.uu_tien==='gap'?'<em class="dna-nhan m-ql-gap">Gấp</em>':'')+e(HM.ngan(p.gap.ten,46))+(p.gap.han?', hạn '+ngayN(p.gap.han):''):'')+'</span>'
-        +'<span class="m-ql-ng-chan">'+chipDrive(p)+'</span></button></li>'}).join('')+'</ul>')}
+        +'<span class="m-ql-ng-chan">'+chipDrive(p)+'</span></button></li>'}).join('')+'</ul>':'')
+     +(chua.length?'<div class="m-ql-chua"><p class="bv-phu">Chưa cài Bàn Việc ('+chua.length+' người). Họ chưa nhận việc và tin nhắn trên máy được.</p><ul>'
+        +chua.map(p=>'<li><button type="button" class="m-ql-ngc chua" data-lam="ql-mo" data-ng="'+e(p.ten)+'"><span class="m-ql-av nho" aria-hidden="true">'+e(chu1(p.ten))+'</span>'
+          +'<span><b>'+e(p.ten)+'</b>'+(p.vai_tro?'<small>'+e(p.vai_tro)+'</small>':'')+'</span></button></li>').join('')+'</ul></div>':''))}
 /* ---------- bảng cột việc ---------- */
 function theViec(v){const e=QE,n=v.den||(v.ung||[])[0]||v.tu;
   return'<li><button type="button" class="m-ql-v'+(v.han_tt?' '+v.han_tt:'')+'" data-lam="ql-mo" data-ma="'+e(v.ma)+'">'
@@ -142,22 +146,39 @@ function nganViec(v,ds){const e=QE,mo=MO.indexOf(v.tt)>=0,quyen=!!ds.cao_nhat,N=
     +'<dl class="m-ql-dl">'+hang.map(h=>'<dt>'+h[0]+'</dt><dd>'+h[1]+'</dd>').join('')+'</dl>'
     +(nut.length?'<div class="m-ql-ngan-nut">'+nut.join('')+'</div>':quyen?'':'<p class="bv-phu">Chỉ người quyền cao nhất đổi được việc này.</p>')
     +'<a class="bv-lien" href="#/man/giao">Mở ở màn Giao việc</a>'}
-function nganNguoi(p,r){const e=QE,g=giu(r,p.ten),d=p.drive,gp=((r.can||{}).giup||[]).find(x=>x.nguoi===p.ten);
-  const buoc=!p.co_ban?'':'<h3>Google Drive trên máy</h3>'+(!d?'<p class="bv-phu">Máy này chưa kể tình trạng Google Drive.</p>'
-    :'<ol class="m-ql-nac">'+NAC.map((n,i)=>'<li class="'+(i<nac(d)?'ok':i===nac(d)?'ket':'')+'">'+n[1]+(i<nac(d)?'<span class="vh">: xong</span>':i===nac(d)?'<span class="vh">: đang kẹt ở đây</span>':'')+'</li>').join('')+'</ol>'+(d.luc?'<p class="bv-phu">Máy báo lần cuối '+e(truoc(d.luc))+'.</p>':''));
-  return'<p class="m-ql-ngan-dau">Người</p><div class="m-ql-ngan-ng" style="--mau:'+mauNg(p.ten)+'"><span class="m-ql-av lon" aria-hidden="true">'+e(chu1(p.ten))+'<i class="'+(p.mo?'mo':'')+'"></i></span>'
-    +'<span><h2 id="ql-ngan-t" tabindex="-1">'+e(p.ten)+'</h2><small>'+e(p.vai_tro||'Chưa ghi vai trò')+'</small></span></div>'
-    +'<dl class="m-ql-dl"><dt>Bàn Việc</dt><dd>'+(!p.co_ban?'Chưa có Bàn Việc':p.mo?'<span class="bv-tot">Đang mở</span>':'Đang tắt')+'</dd>'
-    +(p.co_ban?'<dt>Hoạt động lần cuối</dt><dd>'+luc(p.cuoi)+'</dd>':'')+'<dt>Đang giữ</dt><dd>'+(g.length?g.length+' việc':'Không giữ việc nào')+'</dd></dl>'
-    +(gp?'<div class="m-ql-giup"><b>Máy đang cần giúp</b><p>'+e(gp.cau||'Kẹt ở màn Chuẩn bị máy.')+'</p><small>Gửi lúc '+luc(gp.luc)+'</small></div>':'')+buoc
-    +(g.length?'<h3>Việc đang giữ</h3><ul class="m-ql-ngan-ds">'+g.map(theViec).join('')+'</ul>':'')}
+/* B73: ngăn người trả lời ngay hai câu: người này đang thế nào, và tôi làm gì được với họ */
+const DRV={cai:'Máy chưa cài Google Drive.',chay:'Google Drive trên máy chưa mở.','tai-khoan':'Google Drive chưa đăng nhập đúng tài khoản công ty.',
+  'chia-se':'Công ty chưa chia sẻ thư mục cho người này.','thu-muc':'Máy chưa thấy thư mục công ty.','thu-bo':'Chưa thử bỏ file lần nào.'};
+const nhom=(ten,ds)=>ds.length?'<h3>'+ten+'</h3><ul class="m-ql-ngan-ds">'+ds.map(theViec).join('')+'</ul>':'';
+function nganNguoi(p,r,ds){const e=QE,d=p.drive,gp=((r.can||{}).giup||[]).find(x=>x.nguoi===p.ten),pt=p.phu_trach||{},L=x=>(x||[]).map(e).join(', ');
+  const dau='<p class="m-ql-ngan-dau">Người</p><div class="m-ql-ngan-ng'+(p.co_ban?'':' chua')+'" style="--mau:'+mauNg(p.ten)+'"><span class="m-ql-av lon" aria-hidden="true">'+e(chu1(p.ten))+(p.co_ban?'<i class="'+(p.mo?'mo':'')+'"></i>':'')+'</span>'
+    +'<span><h2 id="ql-ngan-t" tabindex="-1">'+e(p.ten)+'</h2><small>'+e(p.vai_tro||'Chưa ghi vai trò')+'</small></span></div>';
+  const phu=[['Làm được',L(p.lam_duoc)],['Khách phụ trách',L(pt.khach)],['Giấy tờ phụ trách',L(pt.giay_to)],['Khu vực',L(pt.khu_vuc)]].filter(h=>h[1]);
+  const dl=hang=>'<dl class="m-ql-dl">'+hang.map(h=>'<dt>'+h[0]+'</dt><dd>'+h[1]+'</dd>').join('')+'</dl>';
+  if(!p.co_ban)return dau+'<div class="m-ql-rong"><p><b>Người này chưa cài Bàn Việc.</b> Vì vậy họ chưa nhận tin nhắn và chưa nhận việc trên máy được.</p>'
+    +'<p>Bước tiếp: nhờ người điều hành cài Bàn Việc cho máy của họ. Cài xong, tên họ tự sáng lên ở đây.</p></div>'+(phu.length?dl(phu):'');
+  const g=giu(r,p.ten),tre=g.filter(v=>v.han_tt==='tre'),cho=r.viec.filter(v=>v.tt==='cho'&&v.han_tt!=='tre'&&(v.den===p.ten||(v.ung||[]).indexOf(p.ten)>=0)),
+    lam=g.filter(v=>v.tt!=='cho'&&v.han_tt!=='tre'),xong=r.viec.filter(v=>v.tt==='xong'&&v.den===p.ten).sort((a,b)=>b.cuoi-a.cuoi).slice(0,3),n=d?nac(d):0;
+  const toi=p.ten===ds.ten,nut=(HM.man['tin-nhan']&&!toi?'<a class="dna-nut hm-nut-chinh" href="#/man/tin-nhan/'+encodeURIComponent('n:'+p.ten)+'">Nhắn tin</a>':'')
+    +(ds.cao_nhat&&!toi?'<a class="dna-nut'+(HM.man['tin-nhan']?'':' hm-nut-chinh')+'" href="#/man/giao/'+encodeURIComponent(p.ten)+'">Giao việc cho người này</a>':'')
+    +'<button type="button" class="dna-nut" data-lam="ql-xem-viec" data-ng="'+e(p.ten)+'">Xem việc của người này</button>';
+  return dau+dl([['Bàn Việc',p.mo?'<span class="bv-tot">Đang mở</span>':'Đang tắt'],['Thấy lần cuối',luc(p.cuoi)],['Phiên bản',p.ban>HM.GOC_HIEN_THI?HM.banHien(p.ban).replace('Phiên bản ',''):'chưa rõ'],
+      ['Google Drive',!d?'Máy chưa kể tình trạng.':n>=NAC.length?'<span class="bv-tot">Sẵn sàng</span>':'<span class="bv-canh">'+DRV[NAC[n][0]]+'</span>']].concat(phu))
+    +'<div class="m-ql-ngan-nut cot">'+nut+'</div>'
+    +(gp?'<div class="m-ql-giup"><b>Máy đang cần giúp</b><p>'+e(gp.cau||'Kẹt ở màn Chuẩn bị máy.')+'</p><small>Gửi lúc '+luc(gp.luc)+'</small></div>':'')
+    +'<p class="m-ql-cuoi-so"><span><b>'+g.length+'</b> đang giữ</span><span><b>'+cho.length+'</b> chờ nhận</span><span class="'+(tre.length?'tre':'')+'"><b>'+tre.length+'</b> trễ hạn</span></p>'
+    +(g.length||cho.length||xong.length?nhom('Trễ hạn',tre)+nhom('Chờ nhận',cho)+nhom('Đang làm',lam)+nhom('Vừa xong',xong):'<p class="bv-phu">Chưa có việc nào ở chỗ người này.</p>')
+    +(d&&n<NAC.length?'<h3>Google Drive đang kẹt ở bước '+(n+1)+'</h3><ol class="m-ql-nac">'+NAC.map((x,i)=>'<li class="'+(i<n?'ok':i===n?'ket':'')+'">'+x[1]+(i<n?'<span class="vh">: xong</span>':i===n?'<span class="vh">: đang kẹt ở đây</span>':'')+'</li>').join('')+'</ol>'
+      +(d.luc?'<p class="bv-phu">Máy báo lần cuối '+e(truoc(d.luc))+'.</p>':''):'')}
 function veNgan(goc,r,ds){const o=goc.querySelector('#ql-ngan'),x=Q.ngan;
   if(!x){if(!o.hidden){o.hidden=true;goc.querySelector('#ql-mo-nen').hidden=true;const t=Q.ve;Q.ve=null;if(t&&t.isConnected)t.focus({preventScroll:true})}return}
   const v=x.ma&&r.viec.find(y=>y.ma===x.ma),p=x.ng&&r.nguoi.find(y=>y.ten===x.ng);
   if(!v&&!p){Q.ngan=null;return veNgan(goc,r,ds)}
-  const moi=o.hidden||Q.doi;Q.doi=false;HM.dat(o.querySelector('#ql-ngan-than'),v?nganViec(v,ds):nganNguoi(p,r));
+  const moi=o.hidden||Q.doi;Q.doi=false;HM.dat(o.querySelector('#ql-ngan-than'),v?nganViec(v,ds):nganNguoi(p,r,ds));
   o.setAttribute('aria-label',v?'Chi tiết việc':'Chi tiết người');
-  if(moi){o.hidden=false;goc.querySelector('#ql-mo-nen').hidden=false;o.scrollTop=0;o.querySelector('#ql-ngan-t').focus({preventScroll:true})}}
+  /* B73: gỡ hẳn lớp hoạt cảnh vào màn (vo.js gắn 'vao', fill both để lại transform làm ngăn position:fixed trôi theo trang).
+     Trước đây tắt bằng CSS :has lúc ngăn mở, nên lúc đóng cả màn chạy lại hoạt cảnh từ mờ 0: trang chính lộ ra như một lớp bóng. */
+  if(moi){HM.$('hm-man').classList.remove('vao');o.hidden=false;goc.querySelector('#ql-mo-nen').hidden=false;o.scrollTop=0;o.querySelector('#ql-ngan-t').focus({preventScroll:true})}}
 /* ---------- vẽ cả màn ---------- */
 function ve(goc,t){const r=ql(t),ds=QV.ds(t)||{};
   HM.dat(goc.querySelector('#ql-tat'),QV.ds(t)&&!ds.quan_ly&&!QV.laQL(t)?'<p class="bv-canh">Chỉ người quản lý xem được màn này.</p>':!r?QV.dangLay(t):'');
@@ -185,10 +206,10 @@ HM.dangKy({ten:'quan-ly',nhan:'Quản lý',them:true,thu:14,duoc:t=>QV.laQL(t),
     Q.D={pos:[],nut:[],tia:[],lech:[],loe:{},tieu:-1,muc:(navigator.hardwareConcurrency||4)<=2?1:3,chu:[],ban:[]};
     goc.innerHTML='<div class="bd m-chinh m-ql" id="bd"><div id="ql-tat"></div>'
       +'<div id="ql-than" hidden><ul class="m-ql-sos" id="ql-so" aria-label="Tình hình hôm nay"></ul>'
-      +'<div class="m-ql-giua"><div class="bd-sao-o m-ql-sao"><div class="bd-zoom"><canvas id="bd-hat" aria-hidden="true"></canvas>'
+      +'<div class="m-ql-giua"><section class="m-ql-khoi" id="ql-k-can" aria-labelledby="ql-can-t" style="--mau:var(--dna-p3)"><h2 class="dna-nhan" id="ql-can-t">Cần bạn quyết</h2><div id="ql-can"></div></section>'
+        +'<div class="bd-sao-o m-ql-sao"><div class="bd-zoom"><canvas id="bd-hat" aria-hidden="true"></canvas>'
         +'<svg id="bd-sao" viewBox="0 0 '+K.W+' '+K.H+'" role="img" aria-label="Bản đồ người: công ty ở giữa, mỗi người một vòng tròn. Vòng to là giữ nhiều việc, vòng đỏ là có việc trễ hạn, vòng sáng là máy đang mở."></svg>'
-        +'<div id="ql-nhan"></div></div></div>'
-        +'<section class="m-ql-khoi" id="ql-k-can" aria-labelledby="ql-can-t" style="--mau:var(--dna-p3)"><h2 class="dna-nhan" id="ql-can-t">Cần bạn quyết</h2><div id="ql-can"></div></section></div>'
+        +'<div id="ql-nhan"></div></div></div></div>'
       +'<section class="m-ql-khoi" id="ql-k-ng" aria-labelledby="ql-ng-t" style="--mau:var(--dna-p7)"><h2 class="dna-nhan" id="ql-ng-t">Từng người</h2><div id="ql-ng"></div></section>'
       +'<section class="m-ql-khoi" id="ql-k-viec" aria-labelledby="ql-viec-t" style="--mau:var(--dna-p4)"><div class="m-ql-khoi-dau"><h2 class="dna-nhan" id="ql-viec-t">Việc</h2><span class="bv-phu" id="ql-dem" aria-live="polite"></span></div>'
         +'<div class="m-ql-loc"><label class="m-ql-tim"><span class="vh">Tìm việc theo tên việc, khách hay người</span><input class="bv-o" type="search" id="ql-tim" maxlength="80" placeholder="Tìm tên việc, khách, người" autocomplete="off"></label><div class="m-ql-chips" id="ql-chip"></div></div>'
@@ -201,18 +222,18 @@ HM.dangKy({ten:'quan-ly',nhan:'Quản lý',them:true,thu:14,duoc:t=>QV.laQL(t),
     const cuon=id=>{const o=goc.querySelector(id);if(o)o.scrollIntoView({behavior:HM.$('bv').classList.contains('tinh')?'auto':'smooth',block:'start'})};
     const mo=b=>{if(!Q.ngan)Q.ve=b;Q.doi=true;Q.ngan=b.dataset.ma?{ma:b.dataset.ma}:{ng:b.dataset.ng};v()};
     HM.bam(goc,{'ql-so':b=>{const k=b.dataset.k;if(k==='can')return cuon('#ql-k-can');Object.assign(Q,{tre:k==='tre',khi:'',nguoi:'',loai:'',xong:false});v();cuon('#ql-k-viec')},
-      'ql-them':()=>{Q.them=!Q.them;v()},'ql-mo':mo,'ql-dong':()=>{Q.ngan=null;v()},'ql-ngay':b=>{Q.ngay=+b.dataset.i;v()},
+      'ql-them':()=>{Q.them=!Q.them;v()},'ql-mo':mo,'ql-xem-viec':b=>{Object.assign(Q,{nguoi:b.dataset.ng,tre:false,khi:'',loai:'',tim:'',ngan:null});goc.querySelector('#ql-tim').value='';v();cuon('#ql-k-viec')},'ql-dong':()=>{Q.ngan=null;v()},'ql-ngay':b=>{Q.ngay=+b.dataset.i;v()},
       'ql-chip':b=>{const k=b.dataset.k,g=b.dataset.v;if(k==='tre'||k==='xong')Q[k]=!Q[k];else if(k==='khi')Q.khi=Q.khi===g?'':g;else Q[k]=g;v()},
       ql:b=>bam(b,api)});
     goc.querySelector('#ql-tim').addEventListener('input',e=>{Q.tim=e.target.value.trim();v()});
     /* bấm vòng người trên bản đồ là mở ngăn của người đó (bàn phím: thẻ người ngay dưới làm cùng việc) */
     goc.querySelector('.m-ql-sao').addEventListener('click',e=>{const n=e.target.closest('.bd-nut,.m-ql-nhan'),r=ql(api.ban());if(!n||!r)return;const p=r.nguoi[+n.dataset.i];
-      if(p){if(!Q.ngan)Q.ve=goc.querySelector('.m-ql-ng[data-ng="'+CSS.escape(p.ten)+'"]');Q.doi=true;Q.ngan={ng:p.ten};v()}});
+      if(p){if(!Q.ngan)Q.ve=goc.querySelector('[data-lam="ql-mo"][data-ng="'+CSS.escape(p.ten)+'"]');Q.doi=true;Q.ngan={ng:p.ten};v()}});
     this.esc=e=>{if(e.key==='Escape'&&Q.ngan&&!document.querySelector('dialog[open]')){e.preventDefault();Q.ngan=null;v()}};
-    document.addEventListener('keydown',this.esc);
+    document.addEventListener('keydown',this.esc,true);      /* pha bắt: chạy trước Esc của vỏ (về trang chính), nếu không Esc đóng luôn cả màn */
     this.co=()=>{const r=ql(api.ban());if(r)HM.bv.datNhan(goc,K,i=>nhanVt(r,i))};
     addEventListener('resize',this.co);
     HM.api.lam('giao-viec',{loai:'giao_ql',d:{}}).then(()=>api.hoiNgay());      /* mở màn là lấy số mới, không chờ lượt 15 giây */
     this.bo=api.nghe(s=>ve(goc,(s&&s.tram)||{}))},
-  unmount(){document.body.classList.remove('bao-goc');this.bo&&this.bo();document.removeEventListener('keydown',this.esc);removeEventListener('resize',this.co);Q.canh&&Q.canh.huy()}
+  unmount(){document.body.classList.remove('bao-goc');this.bo&&this.bo();document.removeEventListener('keydown',this.esc,true);removeEventListener('resize',this.co);Q.canh&&Q.canh.huy()}
 });
