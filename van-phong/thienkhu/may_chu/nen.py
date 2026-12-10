@@ -214,7 +214,8 @@ AI_MODEL = str(conf('model', 'DAUNAO_MODEL', AI_MODEL_MAC_DINH)).strip()
 if not re.fullmatch(r'[a-z0-9][a-z0-9.\-]{2,63}', AI_MODEL):
     AI_MODEL = AI_MODEL_MAC_DINH
 ASK_MODEL = ('--model', AI_MODEL)
-ASK_DENY = ','.join(['Read(%s/**/%s)' % (KHO_RULE, g) for g in SENS_GLOBS] + ['Read(%s/_DAU-NAO/.dang-ghi/**)' % KHO_RULE])   # .dang-ghi: tệp tạm của mọi lần ghi (phiếu, tài khoản, bản chụp chưa lọc)
+ASK_DENY = ','.join(['Read(%s/**/%s)' % (KHO_RULE, g) for g in SENS_GLOBS] + ['Read(%s/_DAU-NAO/.dang-ghi/**)' % KHO_RULE] +   # .dang-ghi: tệp tạm của mọi lần ghi (phiếu, tài khoản, bản chụp chưa lọc)
+                    ['Read(%s/%s)' % (KHO_RULE, x) for x in ('**/_hop-thu/tin-nhan.json', '**/_hop-thu/tin-gui/**', '_DAU-NAO/Nhat-ky/nhan-tin*')])   # B73: tin nhắn giữa các bàn là chuyện riêng, trợ lý không đọc
 # Hỏi hệ thống (/api/ask, che_do 'he-thong'): Claude chỉ đọc được vùng hệ thống của Host (_DAU-NAO: nhật ký, báo cáo, tài liệu và mã hệ thống);
 # KHÔNG đọc được tài liệu công việc: thư mục nhân sự, Chung, Luu-tru (cả bản kéo từ Drive và sổ phiên bản), mọi mục khác ở gốc kho, file chờ xoá,
 # sổ mục lục (giữ chữ của mọi tài liệu). Tài liệu chỉ hỏi qua kho tri thức (che_do 'tai-lieu'), có kiểm quyền và dẫn nguồn.
@@ -222,7 +223,7 @@ ASK_DENY = ','.join(['Read(%s/**/%s)' % (KHO_RULE, g) for g in SENS_GLOBS] + ['R
 # đọc chỉ dùng được bên trong thư mục làm việc. (2) Luật cấm của Claude CLI cho mọi mục khác ở gốc kho, file chờ xoá, sổ mục lục, tệp tên giống bí mật.
 HT_THU_MUC = '_DAU-NAO'
 HT_TEP_GOC = ()                                                # --restricted không cho Claude đọc ngoài thư mục làm việc: không cấp thêm tệp nào ở gốc kho
-HT_CAM = ('Cho-xoa', 'Cho-xoa/**', '**/Cho-xoa', '**/Cho-xoa/**', 'Nhat-ky/muc-luc*',        # trong _DAU-NAO; Cho-xoa ở mọi tầng
+HT_CAM = ('Cho-xoa', 'Cho-xoa/**', '**/Cho-xoa', '**/Cho-xoa/**', 'Nhat-ky/muc-luc*', 'Nhat-ky/nhan-tin*',        # trong _DAU-NAO; Cho-xoa ở mọi tầng; nhan-tin*: kho tin nhắn (B73)
           '.dang-ghi', '.dang-ghi/**')                                                       # tệp tạm của ghi an toàn: có thể là chữ chưa lọc
 # Hỏi hệ thống chỉ có công cụ Read, không có Glob: Glob liệt kê cả tên tệp trong thư mục bị cấm đọc (luật cấm của Claude CLI không lọc kết quả
 # liệt kê trong thư mục làm việc). Tệp nào đọc được thì máy chủ tự liệt kê (danh_muc_he_thong), không bao giờ có Cho-xoa hay sổ mục lục.
@@ -320,7 +321,7 @@ def danh_muc_he_thong(kho=None):
         tep = []
         for x in ten:
             p = os.path.join(d, x)
-            if (not os.path.isfile(p) or os.path.islink(p) or x.lower().startswith('muc-luc') or 'cho-xoa' in x.lower() or '.dang-ghi' in x.lower() or sensitive(x)
+            if (not os.path.isfile(p) or os.path.islink(p) or x.lower().startswith(('muc-luc', 'nhan-tin')) or 'cho-xoa' in x.lower() or '.dang-ghi' in x.lower() or sensitive(x)
                     or (not thu and not x.lower().endswith('.md'))):
                 continue
             try:
