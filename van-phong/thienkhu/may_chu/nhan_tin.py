@@ -109,7 +109,7 @@ def _gui(sd, p, ban, d, now):
     so = kho.so_cua(p['ten'], d['id'])              # bàn gửi lại tin máy chủ đã nhận (rớt mạng): trả số cũ, không tính vào giới hạn tốc độ
     if not so:
         if kho.dem_gan(p['ten'], now - nt.TOC[1]) >= nt.TOC[0]:
-            return {'error': 'Bạn gửi nhanh quá. Chờ một phút rồi gửi tiếp.'}
+            return {'error': 'Bạn gửi nhanh quá. Chờ một phút rồi gửi tiếp.', 'tam': True}
         so, moi = kho.them(hoi, p['ten'], chu, now, d['id'], den)
         if moi:
             kho.xem(hoi, gn._n(p['ten']), so, now)   # người gửi đã xem tới tin của mình
@@ -204,11 +204,13 @@ def kenh(ban, loai, d, now=None):
             sd = mc.giao_nguoi.so_do()
             p = gn.nguoi_cua_ban(sd, ban, mc.ban.cung_nguoi())
             if not p:                               # bàn ngoài sơ đồ: không thấy tên người, không thấy tin nào
-                return {'bat': False, 'ten': '', 'cao_nhat': False} if loai == 'tin_ds' else {'error': 'Bàn này chưa có trong sơ đồ người: nhờ người điều hành thêm.'}
+                return {'bat': False, 'ten': '', 'cao_nhat': False} if loai == 'tin_ds' else {'error': 'Bàn này chưa có trong sơ đồ người: nhờ người điều hành thêm.', 'tu_choi': True}
             if loai not in nt.LOAI:
-                return {'error': 'Loại tin không hợp lệ.'}
+                return {'error': 'Loại tin không hợp lệ.', 'tu_choi': True}
             them = _gui(sd, p, ban, d, now) if loai == 'tin_gui' else _da_doc(sd, p, d, now) if loai == 'tin_doc' else {}
-            return them if 'error' in them else dict(_ds(sd, p, now), **them)
+            if 'error' in them:                     # tu_choi: máy chủ từ chối hẳn, bàn bỏ tin và báo người gõ. Lỗi không có tu_choi là lỗi tạm: bàn giữ tin, gửi lại
+                return them if them.pop('tam', False) else dict(them, tu_choi=True)
+            return dict(_ds(sd, p, now), **them)
     except (OSError, sqlite3.Error):
         logerr()
         return {'error': 'Công ty chưa ghi được lúc này. Thử lại sau ít phút.'}
@@ -244,6 +246,8 @@ def _xu_ly(so, cac, now):
                 tra = {'error': p}
             else:
                 r = kenh(ban, p[0], p[1], now)
+                if 'error' in r and not r.get('tu_choi'):
+                    break                           # lỗi tạm (kho chưa ghi được, gửi quá nhanh): để phiếu lại cho lượt sau; dừng bàn này để giữ thứ tự
                 tra = {k: r[k] for k in ('error', 'so') if k in r} if 'error' in r or p[0] == 'tin_gui' else {}
                 if 'so' in tra:
                     NT['tre'].append(max(0, int(now - j['luc'])))
