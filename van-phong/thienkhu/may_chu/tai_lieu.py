@@ -242,6 +242,27 @@ def tl_bo_file(n, now):
     x['ke'] = max(now + 60, x['luc'] + BF_LUI[min(x['lan'], len(BF_LUI) - 1)])
 
 
+BT = {}         # B72: bàn -> mã tin báo tìm mới nhất máy chủ đã xét (GIAO-THUC mục 25)
+
+
+def tl_bao_tim(n, now):
+    """B72: ô Tìm trên Bàn Việc dò tên file ngay trên máy bàn. Bàn Việc báo câu đã gõ và file đã mở qua _hop-thu\\tim, máy chủ ghi vào sổ học
+    như mọi lần tìm khác. Lượt đầu sau khi máy chủ chạy chỉ đặt mốc: tin có sẵn có thể đã ghi trước lúc khởi động lại."""
+    if not tai_lieu.HOC:
+        return
+    moc = BT.get(n)
+    ds = hop_thu.bao_tim(KHO, n, now, sau=moc or '')
+    BT[n] = max([x['ma'] for x in ds] + [moc or ''])
+    if moc is None:
+        return
+    for x in ds:
+        ma = tai_lieu.ma_theo_ten(TL_DB, n, x['ten'] + [x['lay']])
+        if x['cau'] and (not x['ten'] or any(t in ma for t in x['ten'])):      # bàn thấy file mà sổ chưa biết file nào: không ghi thành "không ra"
+            tai_lieu.HOC.ghi(n, 'ban-viec', x['cau'], 'ten', [ma[t] for t in x['ten'] if t in ma])
+        if x['lay'] in ma:
+            tai_lieu.HOC.lay(n, ma[x['lay']])
+
+
 def tl_tick():
     with lock:
         names = [u['name'] for u in snap['staff_base']]
@@ -258,6 +279,7 @@ def tl_tick():
     for n in [x for x in names if x not in chan]:
         try:
             tl_bo_file(n, now)
+            tl_bao_tim(n, now)
         except Exception:
             logerr()
     for n in [x for x in names if x not in chan]:
