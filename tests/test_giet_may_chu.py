@@ -183,7 +183,9 @@ class GietMayChuThat(unittest.TestCase):
                 if x.startswith(ten + '.hong-') and not MAU_TAM.match(x):
                     self.assertEqual(_bam(_doc(os.path.join(m.nk, x))), self.bam_hong[ten], 'lần %s: %s không đúng bản hỏng' % (n, x))
         co = set(os.listdir(m.nk))
-        self.assertEqual(sorted(self.da_co - co), [], 'lần %s: tệp trong Nhat-ky biến mất' % n)
+        # tệp phụ của SQLite (-journal, -wal, -shm) không tính: bị giết giữa một lượt ghi sổ mục lục thì -journal nằm lại, lần mở sau SQLite
+        # hoàn tác lượt ghi dở rồi tự xoá nó. Mất tệp đó là phục hồi đúng, không phải mất dữ liệu (CI của B72 gặp ở lượt mở đầy đủ)
+        self.assertEqual(sorted(x for x in self.da_co - co if not x.endswith(('-journal', '-wal', '-shm'))), [], 'lần %s: tệp trong Nhat-ky biến mất' % n)
         self.da_co = co
         for t in sorted(co):
             p = os.path.join(m.nk, t)

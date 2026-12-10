@@ -120,7 +120,7 @@ const CANH = [
   // B73: nhắn tin giữa các Bàn Việc
   { ten: 'tn-them', them: TNT, lam: BANG, khung: ['#bv-them', '#bv-them-bang'], dich: q('#bv-them-bang a[href="#/man/tin-nhan"]') },
   { ten: 'tn-ds', rong: 1000, them: TNT, lam: TN_MO(''), cho: q('#tn-ds .m-tn-dong'), khung: ['#tn-ds'] },
-  { ten: 'tn-hoi', rong: 1000, them: TNT, lam: TN_MO('n:Chi', 400), cho: q('#tn-tin .m-tn-tt'), khung: ['#tn-hoi'], dich: q('#tn-gui') },
+  { ten: 'tn-hoi', rong: 1000, them: TNT, lam: TN_MO('n:Chi', 480), cho: q('#tn-tin .m-tn-tt'), khung: ['#tn-hoi'], dich: q('#tn-gui') },
   { ten: 'tn-chua', rong: 1000, them: TNT, lam: TN_MO('n:Giang', 320), cho: q('#tn-khong'), khung: ['#tn-hoi'] },
 ];
 
