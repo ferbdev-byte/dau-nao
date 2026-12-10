@@ -197,7 +197,7 @@ def _doc_hieu(sd, p, ban, cn, d, now):
     for f in ('khach', 'sdt', 'loai', 'buoc', 'han'):              # ô người giao vừa sửa trên thẻ xác nhận
         if isinstance(d.get(f), str):
             doc = gn.sua_o(sd, so, doc, f, d[f], now)
-    return {'doc': doc, 'de_xuat': gn.chon(sd, so, doc['khach'], doc['loai'], p['ten'], luc_ban(), now),
+    return {'doc': doc, 'de_xuat': gn.chon(sd, so, doc['khach'], doc['loai'], p['ten'], luc_ban(), now, goi_ten=doc.get('goi_ten', ''), chac=doc['ro']),
             'trung': gn.trung(so, doc['khach'], doc['loai']), 'claude_doc': claude,
             'tep': {'ma': tep['ma'], 'ten': tep.get('ten') or ''} if tep else None}
 
@@ -305,9 +305,9 @@ def _may(sd, now):
     for p in sd['nguoi']:
         for b in gn.co_ban(p, cac_ban()):
             hop = os.path.join(KHO, 'Nhan-vien', b, hop_thu.TEN)
-            mn = hop_thu.may_nay(hop, now) or {}        # B71: không có kênh bàn thì Bàn Việc kể cửa sổ đang mở qua may-nay.json
+            mn = hop_thu.may_nay(hop, now, cho_cu=True) or {}   # B71: không có kênh bàn thì Bàn Việc kể cửa sổ đang mở qua may-nay.json (B73: nhận cả tệp cũ để máy đang tắt vẫn biết bản; "mở" vẫn xét tuổi ở dưới)
             mo = now - (kb.get(b) or 0) < 90 or bool((mn.get('giao') or {}).get('mo') and now - (mn.get('luc') or 0) < 180)
-            ra[b] = {'luc': lb.get(b, 0), 'mo': mo, 'drive': mc.ban.drive_ban(b),
+            ra[b] = {'luc': lb.get(b, 0), 'mo': mo, 'drive': mc.ban.drive_ban(b), 'ban': mn.get('ban') or 0,   # B73: bản Bàn Việc máy tự kể
                      'giup': hop_thu.can_giup(hop, now)}
     return ra
 
@@ -435,7 +435,7 @@ def tinh_trang(now=None):
     return {'bat': gn.bat(sd, cb), 'so_nguoi': len(sd['nguoi']), 'co_ban': sum(1 for p in sd['nguoi'] if gn.co_ban(p, cb)),
             'dong': gn.tom_tat(sd, cb), 'loai': ['%s (%s): %s' % (x['ten'], x['ma'], ', '.join(x['nguoi']) or 'chưa ai') for x in sd['loai_viec']],
             'mo': len(mo), 'cho_nhan': sum(1 for v in mo if v['tt'] == 'cho'), 'cho_xem': sum(1 for v in mo if v['tt'] == 'xem'),
-            'hoc': gn.hoc_de_xuat(so, sd)[:10], 'hoc_tu_nhan': sd['hoc_tu_nhan'], 'luc': int(now)}
+            'hoc': gn.hoc_de_xuat(so, sd)[:10], 'hoc_tu_nhan': sd['hoc_tu_nhan'], 'tin': mc.nhan_tin.thong_ke(now), 'luc': int(now)}
 
 
 def sua(lenh, gia_tri):

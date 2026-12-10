@@ -1,0 +1,498 @@
+# -*- coding: utf-8 -*-
+"""B73: nhắn tin giữa các Bàn Việc, phần máy chủ. Kho tin SQLite riêng (thienkhu/kho_tin.py), quy tắc thuần (thienkhu/nhan_tin.py), tin
+kênh tin_ds / tin_gui / tin_doc và đường hộp thư đồng bộ (may_chu/nhan_tin.py). Kiểm: nhắn 1-1 hai chiều, luồng theo việc, thông báo chung,
+quyền đọc, một người hai máy, người chưa cài Bàn Việc, giới hạn, gửi lặp không thành hai tin, kênh bàn tắt hẳn (chỉ hộp thư), rớt mạng
+giữa chừng, 500 tin, nhật ký sự kiện không có nội dung, hàng rào trợ lý, số liệu cho trang điều hành."""
+from khung import *  # noqa: F401,F403
+from unittest import mock
+import sqlite3
+
+import test_b65_giao_viec as t65
+from test_b65_giao_viec import T0
+
+from thienkhu import hop_thu, kho_tin, nhan_tin as nt  # noqa: E402
+
+
+def ma(i):
+    return 'tin-%06d' % i
+
+
+class KhoTinNhan(unittest.TestCase):
+    """Kho tin SQLite: thứ tự do kho quyết, gửi lặp cùng mã là một tin, mốc đã xem chỉ tiến, dọn theo ngày, bản chụp mở lại được."""
+
+    def setUp(self):
+        self.d = tempfile.mkdtemp(prefix='b73-kho-', dir=TMP)
+        self.kho = kho_tin.KhoTin(os.path.join(self.d, 'nhan-tin.db'))
+        self.addCleanup(self.kho.dong)
+
+    def test_cau_hinh_va_bang(self):
+        c = sqlite3.connect(os.path.join(self.d, 'nhan-tin.db'))
+        self.addCleanup(c.close)
+        self.assertEqual(c.execute('PRAGMA journal_mode').fetchone()[0], 'wal')
+        sql = dict(c.execute("SELECT name, sql FROM sqlite_master WHERE type='table'").fetchall())
+        self.assertIn('STRICT', sql['tin'])
+        self.assertIn('WITHOUT ROWID', sql['doc'])                       # khoá chính ghép hai cột chữ: một cây B duy nhất
+        ke = ' '.join(r[3] for r in c.execute("EXPLAIN QUERY PLAN SELECT so FROM tin WHERE hoi='x' ORDER BY so DESC LIMIT 5"))
+        self.assertIn('USING', ke)                                       # đọc một cuộc trò chuyện đi theo chỉ mục, không quét cả bảng
+        self.assertNotIn('SCAN tin', ke)
+        with self.assertRaises(sqlite3.Error):                           # bảng STRICT: chữ không vào được cột số
+            c.execute("INSERT INTO tin(hoi, tu, chu, luc, id) VALUES('x', 'a', 'b', 'không phải số', 'id-000001')")
+
+    def test_gui_lap_la_mot_tin_va_thu_tu(self):
+        a = self.kho.them('h', 'Lan', 'một', 100, ma(1))
+        b = self.kho.them('h', 'Cường', 'hai', 90, ma(2))                # lúc bàn ghi sớm hơn nhưng tới sau: thứ tự là của kho
+        self.assertEqual(self.kho.them('h', 'Lan', 'một (gửi lại)', 300, ma(1)), (a[0], False))
+        self.assertEqual((a[1], b[1], b[0] > a[0]), (True, True, True))
+        self.assertEqual([(x['tu'], x['chu']) for x in self.kho.tin('h', 10)], [('Lan', 'một'), ('Cường', 'hai')])
+        self.assertEqual(self.kho.cac_hoi(), {'h': b[0]})
+        self.assertEqual(self.kho.so_cua('Lan', ma(1)), a[0])
+        self.assertEqual(self.kho.so_cua('Lan', ma(9)), 0)
+
+    def test_moc_da_xem_chi_tien(self):
+        self.kho.xem('h', 'lan', 5, 100)
+        self.kho.xem('h', 'lan', 3, 200)                                 # máy thứ hai báo mốc cũ hơn: giữ mốc lớn
+        self.kho.xem('h', 'cường', 2, 100)
+        self.assertEqual(self.kho.da_xem('h'), {'lan': 5, 'cường': 2})
+
+    def test_don_theo_ngay_va_so_khong_dung_lai(self):
+        cu = self.kho.them('h', 'Lan', 'cũ', 100, ma(1))[0]
+        moi = self.kho.them('h', 'Lan', 'mới', 5000, ma(2))[0]
+        self.assertEqual(self.kho.don(1000), 1)
+        self.assertEqual([x['so'] for x in self.kho.tin('h', 10)], [moi])
+        self.kho.don(9999)                                               # xoá hết: số tin kế tiếp vẫn lớn hơn mọi số đã cấp (mốc đã xem còn đúng)
+        self.assertGreater(self.kho.them('h', 'Lan', 'sau', 10000, ma(3))[0], moi)
+        self.assertGreater(moi, cu)
+
+    def test_ban_chup_mo_lai_duoc(self):
+        self.kho.them('h', 'Lan', 'giữ lại', 100, ma(1))
+        dich = os.path.join(self.d, 'nhan-tin.sao.db')
+        self.kho.chup(dich)
+        c = sqlite3.connect(dich)
+        self.addCleanup(c.close)
+        self.assertEqual(c.execute('SELECT chu FROM tin').fetchall(), [('giữ lại',)])
+        self.assertEqual(c.execute('PRAGMA integrity_check').fetchone()[0], 'ok')
+
+    def test_500_tin(self):
+        t = time.time()
+        for i in range(500):
+            self.kho.them('h', 'Lan' if i % 2 else 'Cường', 'tin số %d' % i, 1000 + i, ma(i))
+        x = self.kho.tin('h', 100)
+        self.assertEqual((len(x), x[0]['chu'], x[-1]['chu']), (100, 'tin số 400', 'tin số 499'))
+        self.assertEqual([y['so'] for y in x], sorted(y['so'] for y in x))
+        self.assertEqual(self.kho.dem(0), (500, 500))
+        self.assertLess(time.time() - t, 20)
+
+
+class QuyTacTin(unittest.TestCase):
+    def test_chu_sach(self):
+        self.assertEqual(nt.chu('  chào\r\nbạn\x00\x07  \n\n\n\nhẹn mai  '), 'chào\nbạn\n\nhẹn mai')
+        self.assertEqual(nt.chu(None), '')
+        self.assertEqual(nt.chu({'a': 1}), '')
+
+    def test_ma_cuoc_tro_chuyen_khong_theo_thu_tu_ten(self):
+        self.assertEqual(nt.ma_doi('Lan', 'Cường'), nt.ma_doi('cường', 'LAN'))
+        self.assertNotEqual(nt.ma_doi('Lan', 'Cường'), nt.ma_doi('Lan', 'Ngọc Minh'))
+
+    def test_phieu(self):
+        ok = {'v': 1, 'loai': 'tin_gui', 'd': {'den': 'Lan', 'chu': 'a', 'id': ma(1)}, 'luc': T0}
+        self.assertEqual(nt.doc_phieu(ok, T0 + 5), ('tin_gui', ok['d']))
+        self.assertIsInstance(nt.doc_phieu(dict(ok, loai='giao_gui'), T0), str)          # phiếu nhắn tin không chở lệnh giao việc
+        self.assertIsInstance(nt.doc_phieu(dict(ok, loai='tin_ds'), T0), str)            # hỏi danh sách không cần phiếu: máy chủ tự đẩy
+        self.assertIsInstance(nt.doc_phieu(dict(ok, luc=T0 - 3 * 86400), T0), str)
+        self.assertIsInstance(nt.doc_phieu([1, 2], T0), str)
+
+
+class NenTin(unittest.TestCase):
+    """Sơ đồ mẫu của B65 (6 người, Thanh Duy quyền cao nhất và có hai bàn Thanhduy, Admin), kho tin tạm, sổ giao việc tạm."""
+
+    def setUp(self):
+        t65.QuaKenh.setUp(self)
+        t65.QuaKenh.dien_ban(self)
+        self.d = tempfile.mkdtemp(prefix='b73-tin-', dir=TMP)
+        g = mc.nhan_tin
+        self.sk = []
+        for x in (mock.patch.object(g, 'NT_DB', os.path.join(self.d, 'nhan-tin.db')), mock.patch.object(g, 'NT_SO', os.path.join(self.d, 'nhan-tin-hop.json')),
+                  mock.patch.object(g, 'NT', g.nt_moi()),
+                  mock.patch.object(mc.su_kien_tram, 'phat', side_effect=lambda *a, **k: self.sk.append(a))):
+            x.start()
+            self.addCleanup(x.stop)
+        self.addCleanup(lambda: g.NT['kho'] and g.NT['kho'].dong())
+        self.n, self.now = 0, T0
+
+    def k(self, ban, tin, /, **d):
+        self.now += 1
+        return mc.nhan_tin.kenh(ban, tin, d, self.now)
+
+    def gui(self, ban, chu='chào', **d):
+        self.n += 1
+        return self.k(ban, 'tin_gui', chu=chu, id=d.pop('id', ma(self.n)), **d)
+
+    def hoi(self, ban, m):
+        return next((h for h in self.k(ban, 'tin_ds')['hoi'] if h['ma'] == m), None)
+
+    def chu(self, ban, m):
+        h = self.hoi(ban, m)
+        return [x['chu'] for x in h['tin']] if h else None
+
+
+class TinQuaKenh(NenTin):
+    def test_mot_mot_hai_chieu_va_da_xem(self):
+        r = self.gui('Lan', 'anh Cường ơi, hợp đồng xong chưa?', den='Cường')
+        self.assertNotIn('error', r)
+        self.assertEqual((r['ten'], r['so'] > 0), ('Lan', True))
+        self.gui('Cuong', 'Xong rồi chị.', den='Lan')
+        self.assertEqual(self.chu('Lan', 'n:Cường'), ['anh Cường ơi, hợp đồng xong chưa?', 'Xong rồi chị.'])
+        self.assertEqual(self.chu('Cuong', 'n:Lan'), ['anh Cường ơi, hợp đồng xong chưa?', 'Xong rồi chị.'])
+        h = self.hoi('Lan', 'n:Cường')
+        self.assertEqual((h['loai'], h['voi'], [x['tu'] for x in h['tin']]), ('n', 'Cường', ['Lan', 'Cường']))
+        self.assertEqual(h['doc'], h['tin'][0]['so'])                                # gửi là đã xem tới tin của mình; tin Cường trả lời còn chưa xem
+        self.assertEqual(h['xem'], h['tin'][1]['so'])                                # Cường đã xem tới tin Cường gửi
+        self.k('Lan', 'tin_doc', hoi='n:Cường', so=h['tin'][1]['so'])
+        self.assertEqual(self.hoi('Cuong', 'n:Lan')['xem'], h['tin'][1]['so'])       # "đã xem" tới bên kia
+        self.k('Lan', 'tin_doc', hoi='n:Cường', so=10 ** 9)                          # mốc không vượt quá tin cuối
+        self.assertEqual(self.hoi('Lan', 'n:Cường')['doc'], h['tin'][1]['so'])
+
+    def test_mot_mot_chi_hai_nguoi_doc_duoc(self):
+        self.gui('Lan', 'chuyện riêng', den='Cường')
+        for ban in ('Minh', 'Admin', 'Thanhduy'):                                    # người khác, kể cả người quyền cao nhất, không thấy
+            self.assertEqual(self.k(ban, 'tin_ds')['hoi'], [])
+            self.assertNotIn('chuyện riêng', json.dumps(self.k(ban, 'tin_ds'), ensure_ascii=False))
+        self.assertIsNone(self.hoi('Minh', 'n:Lan'))
+        self.assertIn('error', self.k('Khach-la', 'tin_gui', den='Lan', chu='x', id=ma(900)))      # bàn ngoài sơ đồ
+        self.assertEqual(self.k('Khach-la', 'tin_ds'), {'bat': False, 'ten': '', 'cao_nhat': False})
+
+    def test_danh_sach_nguoi_kem_trang_thai(self):
+        with mock.patch.object(mc.giao_nguoi, 'cac_ban', return_value=[b for b in t65.CAC_BAN if b != 'Minh']), \
+                mock.patch.object(mc.nhan_tin, '_dang_mo', return_value={'Cuong'}):
+            r = self.k('Lan', 'tin_ds')
+            ng = {p['ten']: p for p in r['nguoi']}
+            self.assertNotIn('Lan', ng)                                              # không có chính mình
+            self.assertEqual((ng['Cường']['co_ban'], ng['Cường']['mo']), (True, True))
+            self.assertEqual((ng['Thanh Duy']['co_ban'], ng['Thanh Duy']['mo']), (True, False))
+            self.assertEqual((ng['Ngọc Minh']['co_ban'], ng['Ngọc Minh']['mo']), (False, False))
+            r = self.gui('Lan', den='Ngọc Minh')                                     # người chưa cài Bàn Việc: không gửi được, nói rõ vì sao
+            self.assertIn('chưa cài Bàn Việc', r['error'])
+        self.assertIn('error', self.gui('Lan', den='Không Có Ai'))
+        self.assertIn('chính mình', self.gui('Lan', den='Lan')['error'])
+
+    def test_mot_nguoi_hai_may(self):
+        """Theo NGƯỜI: Thanh Duy có hai bàn (Thanhduy, Admin); Lan thêm bàn phụ qua cung_nguoi. Đọc ở máy này là đã đọc ở máy kia."""
+        self.gui('Lan', 'báo cáo anh', den='Thanh Duy')
+        a, b = self.hoi('Admin', 'n:Lan'), self.hoi('Thanhduy', 'n:Lan')
+        self.assertEqual(a, b)
+        self.k('Admin', 'tin_doc', hoi='n:Lan', so=a['tin'][0]['so'])
+        self.assertEqual(self.hoi('Thanhduy', 'n:Lan')['doc'], a['tin'][0]['so'])
+        self.gui('Thanhduy', 'anh nhận rồi', den='Lan')
+        self.assertEqual(self.chu('Admin', 'n:Lan'), ['báo cáo anh', 'anh nhận rồi'])
+        with mock.patch.object(mc.ban, 'cung_nguoi', return_value={'Lan-Nha': 'Lan'}):
+            self.assertEqual(self.chu('Lan-Nha', 'n:Thanh Duy'), ['báo cáo anh', 'anh nhận rồi'])
+            self.assertEqual(self.gui('Lan-Nha', 'em gửi từ máy ở nhà', den='Thanh Duy')['ten'], 'Lan')
+        self.assertEqual(self.hoi('Admin', 'n:Lan')['tin'][-1]['tu'], 'Lan')
+
+    def test_luong_theo_viec(self):
+        g = mc.giao_nguoi.kenh('Admin', 'giao_gui', {'noi_dung': t65.CAU1, 'den': 'Lan', 'id': 'giao-b73-1'})
+        self.assertNotIn('error', g)
+        v = g['ma']
+        self.assertNotIn('error', self.gui('Lan', 'em cần số hợp đồng cũ', viec=v))
+        self.assertNotIn('error', self.gui('Admin', 'số 12/2026', viec=v))
+        h = self.hoi('Lan', 'v:' + v)
+        self.assertEqual((h['loai'], h['viec'], [x['chu'] for x in h['tin']]), ('v', v, ['em cần số hợp đồng cũ', 'số 12/2026']))
+        self.assertTrue(h['ten'])                                                    # tên việc để trang ghi đầu luồng
+        self.assertEqual(self.chu('Thanhduy', 'v:' + v), ['em cần số hợp đồng cũ', 'số 12/2026'])      # người giao, cũng là người quyền cao nhất
+        self.assertIsNone(self.hoi('Cuong', 'v:' + v))                               # người ngoài việc không thấy
+        self.assertIn('không ở trong việc', self.gui('Cuong', 'cho em hỏi', viec=v)['error'])
+        self.assertIn('error', self.k('Cuong', 'tin_doc', hoi='v:' + v, so=1))
+        self.assertIn('error', self.gui('Lan', viec='khong-co-viec'))
+
+    def test_thong_bao_chung_mot_chieu(self):
+        self.assertIn('quyền cao nhất', self.gui('Lan', 'nghỉ lễ', chung=True)['error'])
+        self.gui('Admin', 'Thứ bảy này công ty nghỉ.', chung=True)
+        self.gui('Admin', 'Kế toán nộp báo cáo trước 15 giờ.', chung=True, nhom=['Lan', 'Ngọc Minh'])
+        self.assertEqual(self.chu('Lan', 'c'), ['Thứ bảy này công ty nghỉ.', 'Kế toán nộp báo cáo trước 15 giờ.'])
+        self.assertEqual(self.chu('Cuong', 'c'), ['Thứ bảy này công ty nghỉ.'])       # ngoài nhóm: không thấy tin gửi riêng nhóm
+        self.assertNotIn('xem', self.hoi('Lan', 'c'))                                # người nhận không thấy ai đã xem
+        so = self.hoi('Lan', 'c')['tin'][-1]['so']
+        self.k('Lan', 'tin_doc', hoi='c', so=so)
+        h = self.hoi('Thanhduy', 'c')
+        self.assertEqual(h['xem'].get('Lan'), so)                                    # người gửi thấy ai đã xem tới đâu
+        self.assertEqual(h['tin'][-1]['den'], ['Lan', 'Ngọc Minh'])
+        self.assertIn('error', self.gui('Admin', 'x', chung=True, nhom=['Không Có Ai']))
+
+    def test_gioi_han_va_ma(self):
+        self.assertIn('trống', self.gui('Lan', '   \n ', den='Cường')['error'])
+        self.assertIn('dài quá', self.gui('Lan', 'a' * (nt.CHU_DAI + 1), den='Cường')['error'])
+        self.assertNotIn('error', self.gui('Lan', 'a' * nt.CHU_DAI, den='Cường'))
+        self.assertIn('error', self.k('Lan', 'tin_gui', den='Cường', chu='x', id='ngắn'))
+        self.assertIn('error', self.k('Lan', 'tin_gui', den='Cường', chu='x', id='../../tin-000001'))
+        self.assertIn('error', self.k('Lan', 'tin_gui', chu='x', id=ma(901)))                       # không nói gửi cho ai
+        self.assertIn('error', self.k('Lan', 'tin_gui', den='Cường', chung=True, chu='x', id=ma(902)))   # hai đích một lúc
+        self.assertIn('error', self.k('Lan', 'tin_gui', den='Cường', chu={'tep': 'a.pdf'}, id=ma(903)))  # chỉ chữ
+        self.assertEqual(self.k('Lan', 'tin_xoa', so=1), {'error': 'Loại tin không hợp lệ.', 'tu_choi': True})
+        self.assertTrue(self.gui('Lan', '', den='Cường')['tu_choi'])                               # máy chủ từ chối hẳn: bàn bỏ tin, báo người gõ
+        self.assertEqual(mc.nhan_tin.kenh('Lan', 'tin_gui', 'không phải dict')['error'], 'Tin nhắn còn trống.')
+
+    def test_gui_lap_cung_ma_la_mot_tin(self):
+        a = self.gui('Lan', 'một lần thôi', den='Cường', id=ma(77))
+        b = self.gui('Lan', 'một lần thôi', den='Cường', id=ma(77))
+        self.assertEqual(a['so'], b['so'])
+        self.assertEqual(self.chu('Cuong', 'n:Lan'), ['một lần thôi'])
+        self.assertNotIn('error', self.gui('Cuong', 'tôi cũng dùng mã này', den='Lan', id=ma(77)))   # mã là của từng người gửi
+        self.assertEqual(len(self.chu('Lan', 'n:Cường')), 2)
+
+    def test_gui_qua_nhanh_thi_cham_lai(self):
+        with mock.patch.object(nt, 'TOC', (3, 60)):
+            for i in range(3):
+                self.assertNotIn('error', self.gui('Lan', 'tin %d' % i, den='Cường'))
+            r = self.gui('Lan', 'tin thứ tư', den='Cường', id=ma(500))
+            self.assertIn('nhanh quá', r['error'])
+            self.assertNotIn('tu_choi', r)                                                 # lỗi tạm: bàn giữ tin, lát gửi lại
+            self.assertNotIn('error', self.gui('Lan', 'tin 0', den='Cường', id=ma(1)))     # gửi lại tin đã nhận (rớt mạng) không bị tính là tin mới
+            self.now += 61
+            self.assertNotIn('error', self.gui('Lan', 'tin thứ tư', den='Cường', id=ma(500)))
+
+    def test_500_tin_ban_gui_ve_co_tran(self):
+        with mock.patch.object(nt, 'TOC', (10 ** 6, 60)):
+            for i in range(500):
+                self.assertNotIn('error', self.gui('Lan' if i % 2 else 'Cuong', 'tin số %d' % i, den='Cường' if i % 2 else 'Lan'))
+        t = time.time()
+        r = self.k('Lan', 'tin_ds')
+        self.assertLess(time.time() - t, 2)
+        x = r['hoi'][0]['tin']
+        self.assertEqual((len(x), x[-1]['chu']), (nt.HOI_GIU[0], 'tin số 499'))
+        self.assertEqual([y['so'] for y in x], sorted(y['so'] for y in x))
+        self.assertLess(len(json.dumps(r, ensure_ascii=False).encode('utf-8')), nt.DS_CO)
+
+    def test_ban_gui_ve_qua_co_thi_rut_bot_tin_cu(self):
+        with mock.patch.object(nt, 'TOC', (10 ** 6, 60)), mock.patch.object(nt, 'DS_CO', 30000):
+            for i in range(60):
+                self.gui('Lan', 'x' * 900, den='Cường')
+            r = self.k('Cuong', 'tin_ds')
+            self.assertLess(len(json.dumps(r, ensure_ascii=False).encode('utf-8')), 30000)
+            self.assertIn(len(r['hoi'][0]['tin']), nt.HOI_GIU[1:])
+            self.assertEqual(r['hoi'][0]['tin'][-1]['so'], self.hoi('Lan', 'n:Cường')['tin'][-1]['so'])     # tin mới nhất luôn còn
+
+    def test_su_kien_chi_ghi_co_tin(self):
+        self.gui('Lan', 'lương tháng này bao nhiêu', den='Cường')
+        self.assertEqual(self.sk, [('tram-gui', 'Lan', 'tin-nhan', 'Bàn gửi một tin nhắn')])
+        self.gui('Lan', 'lương tháng này bao nhiêu', den='Cường', id=ma(1))          # gửi lặp: không thêm sự kiện
+        self.assertEqual(len(self.sk), 1)
+        self.assertIsNotNone(mien.su_kien_tram('tram-gui', 'Lan', 'tin-nhan', 'Bàn gửi một tin nhắn', T0))
+
+    def test_tin_kenh_ban_chuyen_toi_nhan_tin(self):
+        ma_http, r = mc.kenh_ban.tin('Lan', {'loai': 'tin_gui', 'd': {'den': 'Cường', 'chu': 'qua mạng nội bộ', 'id': ma(1)}})
+        self.assertEqual((ma_http, r['ten']), (200, 'Lan'))
+        self.assertEqual(mc.kenh_ban.tin('Cuong', {'loai': 'tin_ds'})[1]['hoi'][0]['tin'][0]['chu'], 'qua mạng nội bộ')
+
+    def test_so_lieu_cho_trang_dieu_hanh_chi_co_so(self):
+        self.gui('Lan', 'nội dung kín đáo', den='Cường')
+        tk = mc.nhan_tin.thong_ke(self.now)
+        self.assertEqual((tk['tong'], tk['hom_nay']), (1, 1))
+        self.assertTrue(all(isinstance(v, (int, float)) for v in tk.values()), tk)
+        tt = mc.giao_nguoi.tinh_trang(self.now)
+        self.assertEqual(tt['tin'], tk)
+        the = next(p for p in mc.phong.PHONG if p.ma == 'giao-viec').the(tt, self.now)
+        self.assertIn('Tin nhắn giữa các bàn: 1 tin', the['detail'])
+        self.assertNotIn('kín đáo', json.dumps([tt, the], ensure_ascii=False))
+
+    def test_don_tin_cu_theo_cau_hinh(self):
+        self.gui('Lan', 'tin cũ', den='Cường')
+        self.now += 40 * 86400
+        self.gui('Lan', 'tin mới', den='Cường')
+        with mock.patch.object(mc.nhan_tin, 'NT_GIU', 30):
+            mc.nhan_tin.nt_don(self.now)
+        self.assertEqual(self.chu('Cuong', 'n:Lan'), ['tin mới'])
+        self.assertTrue(os.path.exists(os.path.join(self.d, 'nhan-tin.sao.db')))     # bản chụp nguyên vẹn cho sao lưu
+
+
+    def test_kho_hong_thi_dung_lai_tu_ban_chup(self):
+        """Mất điện hay bản khôi phục lệch làm kho không mở được: giữ bản hỏng để xem, dựng lại từ bản chụp gần nhất, tin không mất."""
+        self.gui('Lan', 'tin trước khi hỏng', den='Cường')
+        g = mc.nhan_tin
+        g.nt_don(self.now)
+        g.NT['kho'].dong()
+        g.NT['kho'] = None
+        for duoi in ('-wal', '-shm'):
+            if os.path.exists(g.NT_DB + duoi):
+                os.remove(g.NT_DB + duoi)
+        with open(g.NT_DB, 'wb') as f:
+            f.write(b'day khong phai sqlite' * 300)
+        self.assertEqual(self.chu('Lan', 'n:Cường'), ['tin trước khi hỏng'])
+        self.assertTrue([f for f in os.listdir(self.d) if f.startswith('nhan-tin.db.hong-')])
+        self.assertNotIn('error', self.gui('Lan', 'tin sau khi dựng lại', den='Cường'))
+
+
+class TinQuaHopThu(NenTin):
+    """Kênh bàn (mạng nội bộ) tắt hẳn: bàn ghi phiếu vào _hop-thu\\tin-gui, máy chủ xử lý rồi đẩy _hop-thu\\tin-nhan.json cho từng bàn."""
+
+    def setUp(self):
+        super().setUp()
+        self.kho = tempfile.mkdtemp(prefix='b73-hop-', dir=TMP)
+        for b in t65.CAC_BAN:
+            os.makedirs(os.path.join(self.kho, 'Nhan-vien', b, hop_thu.TEN))
+        for x in (mock.patch.object(mc.giao_hop, 'KHO', self.kho), mock.patch.object(mc.giao_hop, 'GH_GHI', {}),
+                  mock.patch.object(mc.sep_day, '_cac_ban', return_value=list(t65.CAC_BAN))):
+            x.start()
+            self.addCleanup(x.stop)
+        self.ms = int(T0 * 1000)
+
+    def hop(self, ban, *ten):
+        return os.path.join(self.kho, 'Nhan-vien', ban, hop_thu.TEN, *ten)
+
+    def phieu(self, ban, loai, id_, nd=None, **d):
+        """Bàn ghi một phiếu (như tram sẽ ghi). Trả tên phiếu (không đuôi)."""
+        self.ms += 1
+        ten = '%013d-%s' % (self.ms, id_)
+        os.makedirs(self.hop(ban, 'tin-gui'), exist_ok=True)
+        with open(self.hop(ban, 'tin-gui', ten + '.json'), 'w', encoding='utf-8') as f:
+            f.write(nd if nd is not None else json.dumps({'v': 1, 'loai': loai, 'd': dict(d, id=id_) if loai == 'tin_gui' else d, 'luc': self.now}, ensure_ascii=False))
+        return ten
+
+    def tick(self, them=5):
+        self.now += them
+        mc.nhan_tin.nt_tick(self.now)
+
+    def nhan(self, ban):
+        with open(self.hop(ban, 'tin-nhan.json'), encoding='utf-8') as f:
+            return json.load(f)
+
+    def chu_ve(self, ban, m):
+        return [x['chu'] for h in self.nhan(ban)['ds']['hoi'] if h['ma'] == m for x in h['tin']]
+
+    def test_mau_hop_thu(self):
+        """tests/mau-hop-thu giữ một phiếu tin-gui và một tệp tin-nhan.json (GIAO-THUC mục 24): máy chủ đọc được phiếu mẫu và ghi ra đúng dạng mẫu."""
+        goc, ten = os.path.join(GOC, 'tests', 'mau-hop-thu', '_hop-thu'), '1765400000000-tin-000001'
+        with open(os.path.join(goc, 'tin-gui', ten + '.json'), encoding='utf-8') as f:
+            nd = f.read()
+        self.now = json.loads(nd)['luc']
+        os.makedirs(self.hop('Lan', 'tin-gui'))
+        with open(self.hop('Lan', 'tin-gui', ten + '.json'), 'w', encoding='utf-8') as f:
+            f.write(nd)
+        self.tick()
+        with open(os.path.join(goc, 'tin-nhan.json'), encoding='utf-8') as f:
+            mau = json.load(f)
+
+        def dang(x):
+            return {k: dang(v) for k, v in x.items()} if isinstance(x, dict) else [dang(x[0])] if isinstance(x, list) and x else type(x).__name__
+        j = self.nhan('Lan')
+        self.assertEqual(dang(j), dang(mau))
+        self.assertEqual((j['tra'], j['ds']['hoi'][0]['tin'][0]['chu']), (mau['tra'], mau['ds']['hoi'][0]['tin'][0]['chu']))
+
+    def test_loi_tam_thi_phieu_cho_luot_sau(self):
+        """Người gửi đang quá giới hạn tốc độ (hay kho chưa ghi được): phiếu không bị ghi là đã xử lý, lượt sau làm tiếp, giữ thứ tự."""
+        p1 = self.phieu('Lan', 'tin_gui', ma(1), den='Cường', chu='tin một')
+        p2 = self.phieu('Lan', 'tin_gui', ma(2), den='Cường', chu='tin hai')
+        with mock.patch.object(nt, 'TOC', (0, 60)):
+            self.tick()
+        self.assertEqual(self.nhan('Lan')['tra'], {})
+        self.tick()
+        self.assertEqual(self.chu_ve('Cuong', 'n:Lan'), ['tin một', 'tin hai'])
+        self.assertEqual(sorted(self.nhan('Lan')['tra']), [p1, p2])
+
+    def test_hai_ban_khac_mang_nhan_qua_lai(self):
+        p1 = self.phieu('Lan', 'tin_gui', ma(1), den='Cường', chu='em đang ở kho Bình Dương')
+        self.tick()
+        self.assertEqual(self.chu_ve('Cuong', 'n:Lan'), ['em đang ở kho Bình Dương'])
+        j = self.nhan('Lan')
+        self.assertEqual((j['v'], j['ds']['ten'], list(j['tra'])), (1, 'Lan', [p1]))
+        self.assertEqual(j['tra'][p1], {'so': j['ds']['hoi'][0]['tin'][0]['so']})     # trả lời phiếu chỉ có số của tin, không có chữ
+        self.phieu('Cuong', 'tin_gui', ma(1), den='Lan', chu='anh ghi nhận, chiều anh qua')
+        self.tick()
+        self.assertEqual(self.chu_ve('Lan', 'n:Cường'), ['em đang ở kho Bình Dương', 'anh ghi nhận, chiều anh qua'])
+        so = self.nhan('Lan')['ds']['hoi'][0]['tin'][-1]['so']
+        self.phieu('Lan', 'tin_doc', 'doc-000001', hoi='n:Cường', so=so)
+        self.tick()
+        self.assertEqual(self.nhan('Cuong')['ds']['hoi'][0]['xem'], so)              # "đã xem" cũng đi qua hộp thư
+        self.assertFalse(os.path.exists(self.hop('Minh', 'tin-gui')))                # máy chủ không tạo, không sửa, không xoá gì của bàn
+        self.assertTrue(os.path.exists(self.hop('Lan', 'tin-gui', p1 + '.json')))    # phiếu là của bàn: bàn tự bỏ khi thấy trả lời
+        with open(mc.nhan_tin.NT_SO, encoding='utf-8') as f:
+            self.assertNotIn('Bình Dương', f.read())    # sổ phiếu không giữ nội dung tin
+
+    def test_rot_mang_giua_chung_khong_mat_khong_lap(self):
+        """Phiếu còn nằm đó qua nhiều lượt (bàn mất mạng chưa kịp bỏ), bàn ghi lại phiếu mới cùng mã tin, rồi gửi lại lần nữa qua kênh bàn:
+        vẫn chỉ một tin. Máy chủ khởi động lại (mất sổ trong bộ nhớ) cũng không làm đôi."""
+        self.phieu('Lan', 'tin_gui', ma(1), den='Cường', chu='chỉ một lần')
+        self.tick()
+        self.tick()
+        self.phieu('Lan', 'tin_gui', ma(1), den='Cường', chu='chỉ một lần')          # bàn không thấy trả lời nên ghi lại
+        self.tick()
+        self.assertNotIn('error', self.k('Lan', 'tin_gui', den='Cường', chu='chỉ một lần', id=ma(1)))       # có mạng nội bộ lại: gửi thẳng
+        os.remove(mc.nhan_tin.NT_SO)                                                 # như máy chủ mất sổ phiếu
+        mc.nhan_tin.NT.update(mc.nhan_tin.nt_moi(), kho=mc.nhan_tin.NT['kho'])
+        self.tick()
+        self.assertEqual(self.chu_ve('Cuong', 'n:Lan'), ['chỉ một lần'])
+        self.phieu('Lan', 'tin_gui', ma(2), den='Cường', chu='tin thứ hai')          # ghi lúc mất mạng, tới sau: không mất
+        self.tick()
+        self.assertEqual(self.chu_ve('Cuong', 'n:Lan'), ['chỉ một lần', 'tin thứ hai'])
+
+    def test_phieu_xau_bi_tu_choi_co_ly_do(self):
+        to = self.phieu('Lan', 'tin_gui', ma(1), nd='{"v":1,"loai":"tin_gui","d":{"den":"Cường","id":"%s","chu":"%s"},"luc":%d}' % (ma(1), 'a' * nt.PHIEU_CO, self.now))
+        rac = self.phieu('Lan', 'tin_gui', ma(2), nd='không phải json')
+        self.now += 3 * 86400
+        cu = self.phieu('Lan', 'tin_gui', ma(3), nd=json.dumps({'v': 1, 'loai': 'tin_gui', 'd': {'den': 'Cường', 'chu': 'x', 'id': ma(3)}, 'luc': self.now - 3 * 86400}))
+        gia = self.phieu('Minh', 'tin_gui', ma(4), den='Cường', chu='tôi là Lan đây', tu='Lan')      # người gửi là chủ thư mục, không theo lời phiếu
+        with open(self.hop('Lan', 'tin-gui', 'ten-sai.json'), 'w') as f:
+            f.write('{}')
+        self.tick()
+        tra = self.nhan('Lan')['tra']
+        self.assertEqual(sorted(tra), sorted([to, rac, cu]))
+        self.assertTrue(all('error' in v for v in tra.values()), tra)
+        self.assertEqual([x['tu'] for h in self.nhan('Cuong')['ds']['hoi'] for x in h['tin']], ['Ngọc Minh'])
+        self.assertEqual(list(self.nhan('Minh')['tra']), [gia])
+
+    def test_moi_luot_co_tran_phieu(self):
+        with mock.patch.object(nt, 'TOC', (10 ** 6, 60)):
+            for i in range(25):
+                self.phieu('Lan', 'tin_gui', ma(i), den='Cường', chu='tin %d' % i)
+            self.tick()
+            self.assertEqual(len(self.chu_ve('Cuong', 'n:Lan')), nt.PHIEU_LUOT)
+            self.tick()
+            self.assertEqual(self.chu_ve('Cuong', 'n:Lan'), ['tin %d' % i for i in range(25)])       # đủ, đúng thứ tự bàn ghi
+
+    def test_ban_ngoai_so_do_khong_co_tep(self):
+        os.makedirs(os.path.join(self.kho, 'Nhan-vien', 'Khach-la', hop_thu.TEN))
+        with mock.patch.object(mc.sep_day, '_cac_ban', return_value=list(t65.CAC_BAN) + ['Khach-la']):
+            self.phieu('Lan', 'tin_gui', ma(1), den='Cường', chu='x')
+            self.tick()
+        self.assertFalse(os.path.exists(self.hop('Khach-la', 'tin-nhan.json')))
+        self.assertTrue(os.path.exists(self.hop('Minh', 'tin-nhan.json')))           # bàn trong sơ đồ có tệp (danh sách người), dù chưa có tin
+
+    def test_do_tre_va_khong_ghi_lai_khi_khong_doi(self):
+        self.phieu('Lan', 'tin_gui', ma(1), den='Cường', chu='x')
+        self.tick(them=40)
+        tk = mc.nhan_tin.thong_ke(self.now)
+        self.assertEqual((tk['tre_max'], tk['tre_tb']), (40, 40))
+        m = os.path.getmtime(self.hop('Cuong', 'tin-nhan.json'))
+        os.utime(self.hop('Cuong', 'tin-nhan.json'), (m - 100, m - 100))
+        self.tick(them=30)                                                           # không có gì mới: tệp không bị ghi lại (Syncthing không phải chở)
+        self.assertEqual(os.path.getmtime(self.hop('Cuong', 'tin-nhan.json')), m - 100)
+
+    def test_duong_hop_thu_va_bo_loc_dong_bo(self):
+        self.assertIn('tin-nhan.json', mien.KENH_HOP_H)
+        self.assertIn('tin-gui', mien.KENH_HOP_B)
+        self.assertEqual(mien.kenh_duong('hop', 'tin-gui/1796900000000-' + ma(1) + '.json', 'B'), ['tin-gui', '1796900000000-' + ma(1) + '.json'])
+        self.assertIsNone(mien.kenh_duong('hop', 'tin-nhan.json', 'B'))              # tệp của máy chủ: bàn không ghi đè được qua kênh
+        self.assertEqual(mien.kenh_duong('hop', 'tin-nhan.json', 'H'), ['tin-nhan.json'])
+        self.assertIn('!/_hop-thu/**.json', mien.STIGNORE_BAN)                       # Syncthing chở cả hai nhờ luật có sẵn
+
+
+class HangRaoTin(unittest.TestCase):
+    """Nội dung tin không tới trợ lý AI: tệp tin nhắn trong hộp thư và kho tin nằm trong danh sách cấm đọc của cả hai chế độ hỏi."""
+
+    def test_tro_ly_khong_doc_duoc_tin(self):
+        for x in ('_hop-thu/tin-nhan.json)', '_hop-thu/tin-gui/**)', '_DAU-NAO/Nhat-ky/nhan-tin*)'):
+            self.assertIn(x, srv.ASK_DENY)
+        self.assertIn('Nhat-ky/nhan-tin*', srv.HT_CAM)
+
+    def test_danh_muc_he_thong_khong_ke_kho_tin(self):
+        d = tempfile.mkdtemp(prefix='b73-ht-', dir=TMP)
+        os.makedirs(os.path.join(d, '_DAU-NAO', 'Nhat-ky'))
+        for t in ('nhan-tin.db', 'nhan-tin.db-wal', 'nhan-tin.sao.db', 'nhan-tin-hop.json', 'su-kien.log'):
+            with open(os.path.join(d, '_DAU-NAO', 'Nhat-ky', t), 'w') as f:
+                f.write('x')
+        ten = srv.danh_muc_he_thong(d)
+        self.assertTrue(any('su-kien.log' in str(x) for x in ten), ten)
+        self.assertFalse(any('nhan-tin' in str(x) for x in ten), ten)
+
+
+if __name__ == '__main__':
+    unittest.main()

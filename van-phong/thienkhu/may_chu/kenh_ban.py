@@ -192,6 +192,8 @@ def tin(ban, d):
     loai = str(d.get('loai') or '')
     if loai.startswith('giao_'):          # B65: giao việc thông minh (mục 23)
         return 200, mc.giao_nguoi.kenh(ban, loai, d.get('d'))
+    if loai.startswith('tin_'):           # B73: nhắn tin giữa các bàn (mục 24)
+        return 200, mc.nhan_tin.kenh(ban, loai, d.get('d'))
     ra = mc.ky_nang_tt.kenh(ban, loai, d.get('d'))
     if loai in SU_KIEN_TIN and not ra.get('error'):
         mc.su_kien_tram.phat(SU_KIEN_TIN[loai][0], ban, *SU_KIEN_TIN[loai][1:])
