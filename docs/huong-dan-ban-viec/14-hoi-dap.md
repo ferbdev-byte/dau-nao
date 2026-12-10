@@ -1,5 +1,6 @@
 # Câu hỏi hay gặp
 nhom: Khi gặp trục trặc
+mo-ta: Lỡ xoá file, quên mật khẩu, đổi máy và các câu hay hỏi khác.
 
 ## Lỡ xoá file thì lấy lại thế nào?
 
