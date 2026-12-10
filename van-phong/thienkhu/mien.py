@@ -1475,3 +1475,12 @@ def nhom_nguoi(ban, cn):
     """Các bàn của cùng một người với `ban` (gồm chính nó) theo bảng {phụ: chính} của cung_nguoi."""
     chinh = cn.get(ban, ban)
     return {chinh, ban} | {p for p, c in cn.items() if c == chinh}
+
+
+# B72: mức sổ mục lục đã đo thử bằng cong-cu/thu-tai-kho.py (số đo ở docs/SUC-CHIU-TAI-KHO.md). Vượt thì trang báo: quá mức này chưa ai đo.
+SO_NGUONG = {'tong': 100000, 'so_mb': 150, 'tre': 600}     # số tài liệu; cỡ tệp sổ (MB); giây một file mới chờ tới lúc tìm được
+
+
+def so_qua_nguong(tl):
+    """Những số của sổ mục lục đã vượt mức đã đo, theo thứ tự của SO_NGUONG. Số chưa đo được (thiếu, None) thì không tính."""
+    return [k for k, n in SO_NGUONG.items() if (tl.get(k) or 0) > n]
