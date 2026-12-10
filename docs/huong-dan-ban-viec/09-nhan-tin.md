@@ -1,5 +1,6 @@
 # Tôi muốn nhắn tin cho đồng nghiệp
 nhom: Việc hằng ngày
+moi: 2026-12-10
 
 Bạn nhắn cho từng người ngay trong Bàn Việc. Tin đi qua công ty, nên dùng mạng nào cũng nhắn được.
 

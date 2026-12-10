@@ -71,8 +71,11 @@ function voKhung(cha){const k=document.createElement('div');cha.replaceChildren(
 function voDong(){if(!VO.dang)return;const d=VO.dang;VO.dang=null;try{if(d.o.unmount)d.o.unmount()}catch(e){HM.baoLoi(e,d.o.nhan)}}
 function voDinhTuyen(){
   const m=/^#\/man\/([a-z0-9-]+)(?:\/(.*))?$/.exec(location.hash),p=HM.$('hm-man'),noi=HM.$('hm-man-noi'),chinh=HM.$('hm-chinh');
-  voDong();voThem(false);noi.replaceChildren();
   const o=m&&(!(VO.goc&&VO.goc.chan)||(HM.man[m[1]]||{}).luon)?HM.man[m[1]]:null;      /* đang ở màn chặn thì chỉ mở được màn khai luon (Hướng dẫn) */
+  /* B75: vẫn màn đang mở, chỉ đổi phần sau tên màn (mở một bài, về danh sách): màn khai doi(tham) thì tự đổi; vỏ không dựng lại, không chạy lại hiệu ứng mở, không cuộn về đầu */
+  if(o&&o.doi&&VO.dang&&VO.dang.o===o){voThem(false);HM.$('hm-ve-chu').textContent=VO.goc&&VO.goc.chan?'Quay lại':'Về trang chính';
+    let t='';try{t=m[2]?decodeURIComponent(m[2]):''}catch(e){}try{o.doi(t)}catch(e){HM.baoLoi(e,o.nhan)}return}
+  voDong();voThem(false);noi.replaceChildren();
   if(!o||o.goc||o.chan){p.hidden=true;document.documentElement.classList.remove('hm-co-man');chinh.inert=false;
     if(m)history.replaceState(null,'','#/');if(VO.goc&&VO.goc.tiep)VO.goc.tiep();return}
   if(VO.goc&&VO.goc.dung)VO.goc.dung();
