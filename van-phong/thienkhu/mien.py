@@ -1357,7 +1357,7 @@ def phuc_hoi_can_de_y(kq, now):
 
 # ---------- luồng sự kiện bàn ⇄ máy chủ (B44, cho hình động B45) ----------
 SKT_LOAI = ('tram-gui', 'host-gui')
-SKT_VIEC = ('hoi', 'tim', 'drive', 'phan-hoi', 'ky-nang', 'giao-viec', 'tra-loi')
+SKT_VIEC = ('hoi', 'tim', 'drive', 'phan-hoi', 'ky-nang', 'giao-viec', 'tra-loi', 'tin-nhan')
 SKT_NHAN = 80
 
 
@@ -1388,8 +1388,9 @@ KENH_TOC = (240, 60)             # mỗi địa chỉ: tối đa 240 yêu cầu 
 KENH_SAI = (5, 300)              # mỗi địa chỉ: tối đa 5 lần vào sai mỗi 300 giây
 KENH_GOC = ('hop', 'chung', 'nhan')      # hộp thư của bàn; Chung\Claude; Tai-lieu-nhan của bàn
 KENH_HOP_H = ('viec-moi', 'huy', 'ban-nay.json', 'tai-khoan', 'cap-nhat', 'gop-y-tra', 'ngan-hang', 'quy-trinh', 'duyet.json', 'duyet-tra',
-              'an-giang-tt.json', 'tra', 'sep-day.json', 'giao-ds.json', 'giao-ql.json')                                  # trong hộp thư: máy chủ ghi, bàn nhận
-KENH_HOP_B = ('dang-lam', 'viec-xong', 'trang-thai', 'may-nay.json', 'mat-khau', 'gop-y', 'giai-trinh', 'duyet-gui', 'an-giang', 'xin', 'bo-file', 'sep-day', 'giao-hoi')   # bàn ghi
+              'an-giang-tt.json', 'tra', 'sep-day.json', 'giao-ds.json', 'giao-ql.json', 'tin-nhan.json')                 # trong hộp thư: máy chủ ghi, bàn nhận
+KENH_HOP_B = ('dang-lam', 'viec-xong', 'trang-thai', 'may-nay.json', 'mat-khau', 'gop-y', 'giai-trinh', 'duyet-gui', 'an-giang', 'xin', 'bo-file', 'sep-day', 'giao-hoi',
+              'tin-gui')   # bàn ghi
 KENH_HOP_HAI = ('viec-moi',)     # của máy chủ, nhưng bàn được trả việc về đây (tram.tra_lai)
 KENH_HOP_BO = ('viec-moi', 'tra')   # bàn dùng xong (nhận việc, đọc câu trả lời) thì báo, máy chủ bỏ bản của mình
 KENH_TEP_B = 512 * 1024          # tệp bàn gửi lên tối đa (chỉ .json, .md)

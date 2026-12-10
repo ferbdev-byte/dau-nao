@@ -30,7 +30,7 @@ class SuKienTram(unittest.TestCase):
         self.assertNotIn('\n', e['nhan'])
         for sai in (('ra-ngoai', 'An', 'hoi'), ('host-gui', 'An', 'xoa'), ('host-gui', '', 'hoi'), ('host-gui', None, 'hoi')):
             self.assertIsNone(mien.su_kien_tram(*sai, nhan='x', luc=0), sai)
-        self.assertEqual(set(mien.SKT_VIEC), {'hoi', 'tim', 'drive', 'phan-hoi', 'ky-nang', 'giao-viec', 'tra-loi'})
+        self.assertEqual(set(mien.SKT_VIEC), {'hoi', 'tim', 'drive', 'phan-hoi', 'ky-nang', 'giao-viec', 'tra-loi', 'tin-nhan'})
 
     def test_phat_sai_thi_bo_noi_lai_thi_bat_kip(self):
         self.assertIsNone(skt.phat('host-gui', 'An', 'khong-co', 'x'))
