@@ -34,7 +34,7 @@ HM.bv={
     const g=(x,vai)=>{const nut=G.nut(x,toi,vai),ch=nut.find(n=>n[2]),mo=['cho','nhan','nop','xem'].indexOf(x.tt)>=0,cho=!!ch&&(ch[0]==='nhan'||ch[0]==='da-xem');
       const tre=!!(ch&&x.han&&new Date(x.han+'T23:59:59').getTime()/1000<now),khac=vai==='cua_toi'&&x.kieu==='ai_truoc'&&x.den&&x.den!==toi,roi=vai==='cung_lam'&&(x.phan||{})[toi];
       return{k:'g:'+x.ma,loai:'g',v:x,vai,ten:HM.ngan(G.tenViec(x),80),tre,han:x.han||'',lan:1,hang:!ch?9:tre?0:cho?1:2,chinh:ch?[ch[0],ch[1]]:null,menu:nut.filter(n=>n!==ch),
-        phu:[x.tu+' giao '+HM.truoc(x.luc,now),vai==='cung_lam'?'làm cùng '+x.den:'',x.khach?'khách '+x.khach:'',x.han?'hạn '+dm(x.han):''].filter(Boolean).join(' · '),
+        phu:[x.tu+' giao',x.han?'hạn '+dm(x.han):'',vai==='cung_lam'?'làm cùng '+x.den:'',x.khach?'khách '+x.khach:'',HM.truoc(x.luc,now)].filter(Boolean).join(' · '),      /* hạn đứng sớm: dòng bị cắt ở cột hẹp thì hạn vẫn còn */
         chip:tre?['loi','Trễ hạn']:khac?['',x.den+' đã nhận']:ch&&ch[0]==='da-xem'?['cho','Vừa sửa, đọc lại']:cho?['cho','Chờ nhận']:roi?['','Đã nộp phần của bạn']
           :ch&&mo?['ok','Đang làm']:['',x.tt==='nop'?'Đã nộp':(G.TT[x.tt]||x.tt)]}};
     const tl=(x,tt)=>{const day=B.tenViec(x),k='t:'+tt+(x.luc||0)+':'+bam(day),moi=tt==='x'&&!!x.ket_qua&&!!x.luc&&now-x.luc<TUAN&&xem.indexOf(k)<0;
