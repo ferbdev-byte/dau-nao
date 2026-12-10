@@ -173,15 +173,16 @@ async function gGiao(goc,api,nut,ok){const r=GK.kq;if(!r)return;const x=gO(goc),
   const j=await GV.gui(nut,'giao_gui',d,ok||'Đã giao. Người nhận thấy ngay trên Bàn Việc của họ.');if(!j)return;
   const o=goc.querySelector('#g-chu');Object.assign(GK,{chu:'',tep:'',kq:null,sua:{},doi:0,id:'',den:'',them:[],kieu:'',khac:'',lan:0});o.value='';delete o.dataset.go;gThe(goc,api.ban());api.hoiNgay()}
 HM.dangKy({ten:'giao',nhan:'Giao việc',them:true,thu:15,duoc:t=>GV.laQL(t),
-  mount(goc,api){Object.assign(GK,{kq:null,sua:{},doi:0,id:'',den:'',them:[],kieu:'',khac:'',lan:0,hl:0});
+  mount(goc,api,dh,tham){Object.assign(GK,{kq:null,sua:{},doi:0,id:'',den:'',them:[],kieu:'',khac:tham||'',lan:0,hl:0});      /* B73: mở từ ngăn người của màn Quản lý thì người đó được chọn sẵn ở ô Hay người khác */
     goc.innerHTML='<div class="bv-cot m-giao"><section class="dna-the bd-pb" style="--mau:var(--dna-p4)"><span class="bd-pb-dau"><i class="dna-cham" aria-hidden="true"></i><h2 class="dna-nhan">Giao việc mới</h2></span>'
+      +(tham?'<p class="bv-tot" id="g-cho">Giao cho '+GE(tham)+'. Bạn vẫn đổi người được ở bước xác nhận.</p>':'')
       +'<p class="bv-phu">Gõ như nhắn tin: việc gì, khách nào, số điện thoại, hạn. Công ty đọc rồi đề xuất người làm; bạn xem lại rồi mới giao.</p>'
       +'<label class="bv-nhan"><span>Việc cần giao</span><textarea class="bv-o" id="g-chu" maxlength="2000" placeholder="Ví dụ: soạn hợp đồng abc, Nguyễn Văn Bình 0909 123 456, hạn 15/12"></textarea></label>'
       +'<label class="bv-nhan"><span>Kèm file trong Drive của bạn (không bắt buộc)</span><select class="bv-o" id="g-tep"><option value="">Không kèm file</option></select></label>'
       +'<div class="bv-hang"><button type="button" class="dna-nut hm-nut-chinh" data-lam="g-doc">Xem đề xuất</button></div><div id="g-tat"></div></section>'
       +'<section class="dna-the bd-pb" id="g-the" style="--mau:var(--dna-p4)" hidden></section><div id="g-ds" class="bv-cot"></div></div>';
     const chu=goc.querySelector('#g-chu'),sel=goc.querySelector('#g-tep'),the=goc.querySelector('#g-the');
-    HM.bam(goc,{'g-doc':b=>{Object.assign(GK,{chu:chu.value.trim(),tep:sel.value,sua:{},lan:0,hl:0,den:'',doi:0,id:'',them:[],kieu:'',khac:''});
+    HM.bam(goc,{'g-doc':b=>{Object.assign(GK,{chu:chu.value.trim(),tep:sel.value,sua:{},lan:0,hl:0,den:tham||'',doi:0,id:'',them:[],kieu:'',khac:tham||''});      /* B73: người chọn sẵn từ ngăn người giữ qua lượt đọc (ô tròn nếu máy cũng đề xuất họ, không thì ô Hay người khác) */
         if(!GK.chu&&!GK.tep)return HM.bao('Gõ việc cần giao hay chọn một file.',true);return gDoc(goc,api,b)},
       'g-khach':b=>{GK.sua.khach=b.dataset.gt;gDoc(goc,api,b)},'g-loai':b=>{GK.sua.loai=b.dataset.gt;gDoc(goc,api,b)},
       'g-gop':async b=>{if(!await HM.hoi('Gộp chữ bạn vừa gõ vào việc đang có, không giao thêm việc mới?','Gộp vào'))return;
