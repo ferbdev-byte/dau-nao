@@ -1,5 +1,6 @@
 # Công ty thấy gì ở máy tôi? Dữ liệu của tôi đi đâu?
 nhom: Mới dùng và tìm hiểu thêm
+mo-ta: Công ty chỉ nhận file bạn tự bỏ vào Drive. Không ai xem được màn hình của bạn.
 
 Năm điều cần nhớ:
 

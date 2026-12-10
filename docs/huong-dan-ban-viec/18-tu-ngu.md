@@ -1,5 +1,6 @@
 # Các từ hay gặp nghĩa là gì?
 nhom: Mới dùng và tìm hiểu thêm
+mo-ta: Nghĩa của các từ bạn thấy trên Bàn Việc, như Drive, trợ lý, kỹ năng.
 
 ## Từ dùng hằng ngày
 
