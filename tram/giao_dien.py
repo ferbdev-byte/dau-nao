@@ -68,6 +68,9 @@ def bo_file_san(lam, ld):
         return {'san': True}
     if not isinstance(ld, dict):
         return {'san': False, 'cau': CHUA_GAN, 'nut': None, 'nut_phu': None, 'thu_lai': False}
+    if ld.get('ly_do'):           # B68: câu nói đúng vì sao (Drive chưa cài, chưa chạy và đang tự bật, sai tài khoản, ...), kèm đúng nút của trường hợp đó
+        return {'san': False, 'cau': 'Chưa bỏ file được. ' + ld['ly_do'], 'nut': ld.get('ly_nut'), 'nut_phu': ld.get('ly_nut_phu'),
+                'thu_lai': bool(ld.get('thu_lai'))}
     ly = next((d.get('cau') for d in ld.get('dong') or [] if isinstance(d, dict) and d.get('tt') in ('loi', 'cho', 'dang') and d.get('cau')), '')
     return {'san': False, 'cau': 'Chưa bỏ file được: chưa thấy thư mục Drive của bạn trên máy này.' + (' ' + ly if ly else ''),
             'nut': ld.get('nut'), 'nut_phu': ld.get('nut_phu'), 'thu_lai': bool(ld.get('thu_lai'))}
