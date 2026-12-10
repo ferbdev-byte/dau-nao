@@ -44,6 +44,12 @@ HM.api=(()=>{
       catch(e){if(!lai&&LAI.indexOf(cong)>=0){await new Promise(x=>setTimeout(x,2500));return A.lam(cong,than,true)}
         return{mang:true,loi:'Bàn Việc trên máy này chưa trả lời. '+(lai?'Em đã thử lại một lần; chờ':'Chờ')+' vài giây rồi bấm lại giúp em.'}}
       finally{gui--}},
+    /* B73: cổng tin nhắn của Bàn Việc trên máy này. Màn Tin nhắn hỏi 3 giây một lần nên không kéo theo lượt hỏi lại trạng thái như lam(). {ok, ds, cho, hong} hay {loi}, không ném lỗi. */
+    async tin(loai,d){
+      try{const r=await fetch('/api/tin-nhan',{method:'POST',headers:{'Content-Type':'application/json','X-Tram':'1'},body:JSON.stringify({loai,d:d||{}})});
+        const j=await r.json().catch(()=>null);if(j&&j.khoa){location.reload();return j}
+        return j&&(j.ok||j.loi)?j:{loi:'Bàn Việc trả lời không đọc được. Thử lại sau vài giây.'}}
+      catch(e){return{mang:true,loi:'Bàn Việc trên máy này chưa trả lời. Chờ vài giây rồi gửi lại giúp em.'}}},
     /* B50: đưa một file người dùng vừa tự chọn hay kéo thả vào thư mục Drive của họ trên máy này. Trang không biết đường dẫn trên máy nên thân
        là chính file đó, tên ở X-Ten. tien(p) nhận phần đã gửi 0..1 (XMLHttpRequest vì fetch không báo tiến trình gửi).
        Trả {ok, ten, tt: 'dang'|'xong'} hay {loi}, không ném lỗi. Máy chưa có cổng này (mã khác 200) thì là {loi}: không bao giờ giả vờ đã xong.

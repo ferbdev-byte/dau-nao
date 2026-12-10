@@ -20,7 +20,7 @@ Bấm vào vòng tròn, dòng chữ dưới vòng hay thẻ bên cạnh đều �
 - Ô **Hỏi trợ lý** ở trên cùng: bấm vào ô để chọn một trong bốn câu gợi ý. Gõ câu khác thì Bàn Việc tìm trong tên file của bạn; câu trợ lý chưa trả lời được thì hỏi người điều hành. Dưới câu trả lời có dòng **Nguồn** (trợ lý dựa vào đâu) và nút **Chưa đúng**: trợ lý trả lời sai thì bấm, viết đúng ra phải thế nào rồi bấm **Gửi cho công ty**; công ty đọc để dạy lại trợ lý.
 - Mục **Cần bạn làm** (nhiều nhất ba việc): mỗi việc một câu và một nút.
 - Góc trên bên phải ghi **Đã kết nối** (chấm xanh) là máy đang nối với công ty; ghi "Đang kết nối lại…" (chấm vàng) thì cứ làm việc tiếp, máy tự nối lại. Bấm vào dòng đó để mở **Máy này** xem kỹ hơn.
-- Nút **Thêm** ở góc trên bên phải: mọi thứ còn lại (Máy này, Kỹ năng của trợ lý, Phiên bản, Hướng dẫn; bàn được cấp quyền thì có thêm Sổ sách, Duyệt tài liệu, An Giang), nút **Chữ to hơn** (phóng cả trang, nhớ theo máy; bấm lần nữa để về cỡ thường), nút tắt hay bật chuyển động, cùng hai nút **Đăng xuất** và **Thoát Bàn Việc**.
+- Nút **Thêm** ở góc trên bên phải: mọi thứ còn lại (Tin nhắn để nhắn cho đồng nghiệp, có số tin chưa đọc bên cạnh; Máy này, Kỹ năng của trợ lý, Phiên bản, Hướng dẫn; bàn được cấp quyền thì có thêm Sổ sách, Duyệt tài liệu, An Giang), nút **Chữ to hơn** (phóng cả trang, nhớ theo máy; bấm lần nữa để về cỡ thường), nút tắt hay bật chuyển động, cùng hai nút **Đăng xuất** và **Thoát Bàn Việc**.
 - Bấm nút nào cũng có phản hồi: nút quay một vòng nhỏ trong lúc làm, đáy trang hiện một dòng báo đã xong hay chưa làm được. Có việc mới hay trợ lý vừa làm xong thì cũng báo bằng một dòng như vậy, không bật hộp nào chặn bạn.
 
 ## Bỏ file vào Drive

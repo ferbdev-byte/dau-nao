@@ -1,5 +1,5 @@
 {
- "goc": "184f325aab3b20df918bb4467ae042f13b5fc84c",
+ "goc": "79f391fe190ce92e9acbc9f68a79d2c13b4941c0",
  "duong": {
   "GET": [
    "/api/ke-toan",
@@ -47,6 +47,7 @@
    "/api/phan-hoi",
    "/api/sep-day",
    "/api/skill",
+   "/api/tin-nhan",
    "/api/up-drive",
    "/api/xin"
   ]
@@ -1482,6 +1483,7 @@
       "xong": "bool"
      },
      "thu_muc": "str",
+     "tin": "null",
      "trang": "str",
      "tro_ly": "bool",
      "tu_sau": "int",
@@ -2797,6 +2799,7 @@
      ]
     },
     "thu_muc": "str",
+    "tin": "null",
     "tro_ly": "bool",
     "van_de": [],
     "viec": {
