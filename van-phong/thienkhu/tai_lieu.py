@@ -827,13 +827,14 @@ def quet(kho, db, han=None, bo=()):
     hàng nghìn file, đọc một lượt sẽ giữ chân người đang chờ lấy tài liệu. Chỉ tính giờ đọc, không tính giờ đi kho: kho 100.000 file
     đi hết đã ~20 giây, tính cả thì file nằm cuối kho không bao giờ tới lượt đọc (B33d)."""
     c = mo(db)
-    _ghi_lai_ten_tim(c)
-    for ten, cot in CHI_MUC:
-        c.execute('CREATE INDEX IF NOT EXISTS %s ON %s' % (ten, cot))
     if han is not None:
         # B72: lượt ghi nhiều làm đầy bộ đệm, SQLite đẩy trang ra đĩa giữa chừng và khoá cả người đọc tới lúc xong. Giữ trang trong bộ nhớ tới commit
         # thì người tìm vẫn đọc được. shortcut: chỉ khi lượt có hạn giờ (lượng ghi có trần); lượt không hạn mà nghẽn thì chuyển sổ sang WAL.
+        # Đặt trước mọi lệnh ghi: SQLite chỉ nhận cài đặt này khi kết nối chưa ở trong giao dịch.
         c.execute('PRAGMA cache_spill = 0')
+    _ghi_lai_ten_tim(c)
+    for ten, cot in CHI_MUC:
+        c.execute('CREATE INDEX IF NOT EXISTS %s ON %s' % (ten, cot))
     cu = {r[1]: (r[0], r[2], r[3], r[4], r[5], r[6]) for r in c.execute(_CU)}
     chu_cu = dict(c.execute("SELECT duong, chu FROM tl WHERE khu='drive'"))      # chủ của file Drive đổi theo drive_ban mà file không đổi: sửa chủ thôi
     now = datetime.datetime.now().timestamp()
