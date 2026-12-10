@@ -42,3 +42,20 @@
 .m-cai-chao b{font-size:40px;line-height:1;color:var(--dna-ok)}
 .m-cai-chao h2{font-size:24px;font-weight:650}
 @keyframes m-cai-chao{from{opacity:0;transform:translate(-50%,-50%) scale(.9)}}
+/* B69: thẻ một lần bấm (bước thêm lối tắt): tự hiện giữa màn hình, phủ lên bản đồ; ba khung hình sáng lần lượt, tắt hiệu ứng thì đứng yên cả ba */
+.m-mot{position:fixed;inset:16px;z-index:30;margin:auto;max-width:620px;height:fit-content;overflow:auto;      /* inset + margin auto: giữa khung nhìn cả khi Chữ to hơn (zoom) */
+  display:grid;gap:12px;justify-items:start;padding:24px 28px;border-radius:var(--dna-r);background:var(--dna-the2);border:1px solid var(--dna-cho);
+  box-shadow:0 0 70px -14px var(--dna-cho),0 24px 70px rgba(0,0,0,.6);animation:m-mot-vao .5s var(--dna-em) both}
+@keyframes m-mot-vao{from{opacity:0;transform:scale(.95)}}
+.m-mot h2{font-size:22px;font-weight:650}
+.m-mot p{font-size:16px}
+.m-mot .hm-nut-chinh{font-size:18px;min-height:52px;padding:0 24px}
+.m-mot-hinh{width:100%}
+.m-mot-hinh svg{max-width:none}
+.m-mot-hinh text.so{font-weight:700;fill:var(--dna-cho)}
+.m-mot-hinh .f{animation:m-mot-f 6s linear infinite}
+.m-mot-hinh .f2{animation-delay:-4s}
+.m-mot-hinh .f3{animation-delay:-2s}
+@keyframes m-mot-f{0%,30%{opacity:1}36%,97%{opacity:.35}}
+.m-mot.xong{border-color:var(--dna-ok);box-shadow:0 0 70px -14px var(--dna-ok),0 24px 70px rgba(0,0,0,.6);justify-items:center;text-align:center}
+.m-mot-ok{font-size:40px;line-height:1;color:var(--dna-ok)}
