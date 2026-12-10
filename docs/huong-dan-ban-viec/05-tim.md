@@ -21,6 +21,10 @@ nhom: Việc hằng ngày
 - File còn nằm ở màn hình Desktop hay thư mục Tải về: file chưa có trong Drive. Hãy [gửi file cho công ty](#/man/huong-dan/bo-file) trước.
 - File của người khác: hỏi người điều hành. Người điều hành là người trông hệ thống của công ty.
 
+## Công ty biết gì khi bạn tìm
+
+Bàn Việc báo về công ty câu bạn gõ ở ô này và tên file bạn mở từ kết quả. Công ty dùng để ô tìm hiểu cách mọi người gọi tên giấy tờ. Nội dung file không được gửi.
+
 ## Muốn biết thêm về một file
 
 Tìm ra file rồi bấm **Hỏi trợ lý về file này**. Trợ lý cho biết đó là loại giấy tờ gì và đang nằm ở thư mục nào.
