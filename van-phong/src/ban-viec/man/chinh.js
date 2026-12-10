@@ -177,8 +177,8 @@ function veDv(t){const B=HM.bv,d=t.duyet,li=$('c-dv');
   if(C.dvNhan!=null&&nhan>C.dvNhan){if(C.dung)C.hatCty=true;else HM.cd.ban(C.D,3,1,null,12)}
   C.dvNhan=nhan}
 /* B70: thẻ Quản lý: cần quyết mấy mục, trễ hạn mấy việc; nhấp sáng khi có việc trễ hạn hay mục cần quyết */
-function veQl(t){const g=(t&&t.giao)||{},d=g.ds,q=g.ql,li=$('c-ql');li.hidden=!(d&&d.quan_ly);if(li.hidden)return;
-  if(!q){$('c-ql-phu').textContent='Đang lấy số liệu của công ty.';li.classList.remove('nhap');return}
+function veQl(t){const g=(t&&t.giao)||{},q=g.ql,li=$('c-ql');li.hidden=!HM.gv.laQL(t);if(li.hidden)return;
+  if(!q){$('c-ql-phu').textContent='Đang lấy dữ liệu từ công ty…';li.classList.remove('nhap');return}
   const c=q.can,can=(c.duyet||[]).length+c.cho_nhan.length+c.tra.length+c.chuyen_nhieu.length+(c.giup||[]).length,tre=q.chay.tre_han.length;
   li.classList.toggle('nhap',can+tre>0);
   $('c-ql-phu').textContent=(can?'Cần bạn quyết: '+can+' mục. ':'Không có gì cần bạn quyết. ')+q.chay.tong+' việc đang chạy'+(tre?', '+tre+' việc trễ hạn.':'.')}

@@ -175,4 +175,5 @@ Kỹ thuật: tóm tắt lập bằng luật từ sổ giao việc. Đoạn in n
 | Người giữ việc mấy giờ không mở Bàn Việc | Người giao thấy dòng báo trên thẻ việc | Gọi người đó, hay giao lại |
 | Bạn nhắc lại trong vòng một giờ | Báo vừa nhắc lúc mấy giờ | Chờ một lát rồi nhắc lại |
 | Không có việc nào đang chạy | Bảng việc trống, có nút **Giao việc** | Bấm **Giao việc** để giao việc mới |
-| Bàn Việc chưa lấy được số liệu | Ghi đang lấy số liệu, tự thử lại mỗi 15 giây | Chờ, hay xem chip kết nối ở góc trên |
+| Bàn Việc chưa lấy được số liệu | Ghi đang lấy dữ liệu từ công ty; quá 2 phút thì ghi lý do | Kiểm tra máy có Internet rồi chờ; lâu quá thì báo người điều hành |
+| Bạn ở ngoài công ty, dùng mạng khác | Gửi qua hộp thư, chậm vài giây tới vài chục giây | Chờ dòng báo đã gửi, không cần bấm lại |

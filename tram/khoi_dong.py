@@ -1808,6 +1808,9 @@ def chay_ca(c, nen=False, vua_cai=False, luot=None):
                     x = ld.ma_xac_minh() if ld else ''
                     if x:           # B36: mã xác minh Gmail đọc được trong thư mục bàn trên ổ Drive (bàn tự đăng ký, máy chủ so với mã băm)
                         d['xac_minh'] = x
+                    gv = giao_dien.S.get('giao_viec')
+                    if gv:          # B71: giao việc đang đi đường nào (lan / hop-thu / chua-noi), lần cuối nhận danh sách việc
+                        d['giao'] = dict(gv.chan_doan(), mo=time.time() - giao_dien.S.get('xem_luc', 0) <= 90)   # cửa sổ đang mở: màn Quản lý ghi máy đang mở
                     qv = quay_ve_hien()
                     if qv:          # B27: vừa quay về bản cũ, kể về máy chủ (FR-015, contracts/may-nay-quay-ve.md)
                         d['quay_ve'] = qv

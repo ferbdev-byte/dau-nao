@@ -252,8 +252,13 @@ def _loc_may_nay(j, mt):
     ban = j.get('phien_ban')
     vd = [{'ma': x['ma'], 'so': x['so'] if isinstance(x.get('so'), int) and not isinstance(x.get('so'), bool) else 1}
           for x in (j.get('van_de') if isinstance(j.get('van_de'), list) else [])[:10] if isinstance(x, dict) and x.get('ma') in VAN_DE]
-    return {'may': re.sub(r'[^A-Za-z0-9_\-]', '', str(j.get('may') or ''))[:40], 'ban': ban if isinstance(ban, int) and not isinstance(ban, bool) and 0 < ban < 100000 else 0,
-            'thay': j.get('thay') is True, 'luc': mt, 'van_de': vd}
+    ra = {'may': re.sub(r'[^A-Za-z0-9_\-]', '', str(j.get('may') or ''))[:40], 'ban': ban if isinstance(ban, int) and not isinstance(ban, bool) and 0 < ban < 100000 else 0,
+          'thay': j.get('thay') is True, 'luc': mt, 'van_de': vd}
+    g = j.get('giao')                    # B71: giao việc đang đi đường nào, lần cuối bàn nhận danh sách việc
+    if isinstance(g, dict) and g.get('kenh') in ('lan', 'hop-thu', 'chua-noi'):
+        so = lambda x: int(x) if isinstance(x, (int, float)) and not isinstance(x, bool) and 0 <= x < 1e11 else 0
+        ra['giao'] = {'kenh': g['kenh'], 'luc': so(g.get('luc')), 'cho': so(g.get('cho')), 'mo': g.get('mo') is True}
+    return ra
 
 
 CAP_NHAT, CHO_TU_CAP_NHAT = 'cap-nhat', 900      # thư mục trong hộp thư; và số giây cho bàn tự cập nhật qua thư mục Chung trước khi máy chủ đặt bản mới vào hộp thư

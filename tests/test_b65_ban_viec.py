@@ -4,6 +4,7 @@ gửi"); cổng /api/giao-viec của trang; chỉ mở được file có trong v
 from khung import *  # noqa: F401,F403
 from unittest import mock
 
+import ghi_an_toan as gat
 import giao_viec
 import test_b65_giao_viec as t65
 
@@ -36,19 +37,19 @@ class HangChoGiao(unittest.TestCase):
         self.assertNotIn('cho_gui', r)
         self.k.song = False
         r = self.gv.hoi('giao_bam', {'ma': 'gv-1', 'lenh': 'xong', 'ghi_chu': 'a'})
-        self.assertTrue(r['cho_gui'])
-        self.assertIn('Chưa nối được với công ty', r['msg'])
-        self.assertEqual(self.gv.hoi('giao_doc', {'chu': 'x'}), {'error': 'Chưa nối được với công ty. Thử lại sau ít phút.'})   # đọc thì không xếp hàng
+        self.assertTrue(r['cho_gui'])                                    # B71: thành phiếu trong hộp thư, đang gửi
+        self.assertEqual(r['msg'], giao_viec.DANG_GUI)
+        self.assertTrue(self.gv.hoi('giao_doc', {'chu': 'x'})['cho_hop'])  # đọc hiểu cũng đi phiếu, trang hỏi lại
         self.k.song = True
         r = self.gv.hoi('giao_gui', {'noi_dung': 'việc mới'})
         self.assertTrue(r['cho_gui'])                                    # còn lệnh chờ: lệnh mới xếp sau, giữ thứ tự
         x = self.gv.xem()
         self.assertEqual([(c['loai'], c['lenh']) for c in x['cho_gui']], [('giao_bam', 'xong'), ('giao_gui', '')])
-        self.assertEqual(self.gv.gui_lai(), 2)
+        self.assertEqual(self.gv.gui_lai(), 2)                           # kênh nối lại: gửi phiếu theo thứ tự qua kênh
         self.assertEqual([d.get('lenh', 'giao') for _, d in self.k.nhan], ['nhan', 'xong', 'giao'])
         self.assertEqual(self.gv.xem()['cho_gui'], [])
         id_xong = self.k.nhan[1][1]['id']
-        self.gv._luu([{'loai': 'giao_bam', 'd': self.k.nhan[1][1], 'luc': 1}])     # máy tắt giữa chừng: gửi lại lệnh đã tới máy chủ
+        self.gv._viet('giao_bam', self.k.nhan[1][1], id_xong)          # máy tắt giữa chừng: gửi lại lệnh đã tới máy chủ
         self.gv.gui_lai()
         self.assertEqual([d['id'] for _, d in self.k.nhan].count(id_xong), 2)
         self.assertEqual(len(self.k.da), 3)                                        # máy chủ chỉ làm một lần
@@ -70,11 +71,16 @@ class HangChoGiao(unittest.TestCase):
         self.assertFalse(self.gv.tep_duoc_mo('MaDriveKhac00001'))
         self.assertFalse(self.gv.tep_duoc_mo('../../x'))
 
-    def test_hang_cho_nam_o_goc_hop_thu_kenh_khong_cho(self):
+    def test_phieu_nam_trong_hop_thu_va_hang_cu_chuyen_thanh_phieu(self):
         self.k.song = False
         self.gv.hoi('giao_gui', {'noi_dung': 'x'})
-        self.assertTrue(os.path.isfile(os.path.join(self.nha, '_hop-thu', giao_viec.TEP)))
-        self.assertIsNone(mien.kenh_duong('hop', giao_viec.TEP, 'B'))
+        f = os.listdir(os.path.join(self.nha, '_hop-thu', giao_viec.HOI))
+        self.assertEqual(len(f), 1)
+        self.assertIsNotNone(mien.kenh_duong('hop', giao_viec.HOI + '/' + f[0], 'B'))      # B71: kênh bàn và Syncthing đều chở phiếu
+        gat.ghi_json(os.path.join(self.nha, '_hop-thu', giao_viec.TEP), [{'loai': 'giao_bam', 'd': {'ma': 'gv-1', 'lenh': 'nhan', 'id': 'cu1'}, 'luc': 1}], ma_hoa='utf-8')
+        self.gv.gui_lai()                                                          # hàng chờ của bản 118 thành phiếu, xếp sau
+        self.assertFalse(os.path.exists(os.path.join(self.nha, '_hop-thu', giao_viec.TEP)))
+        self.assertEqual([c['d'].get('id') for c in self.gv.cho()][1:], ['cu1'])
 
 
 class CongGiaoViec(unittest.TestCase):
