@@ -56,12 +56,14 @@ def mau_day(now):
     v('v14', 'Báo cáo tồn kho tháng 11', 'Em', 'xong', loai='Bàn cân', luc=int(now - 86400))
     mo = [x for x in V if x['tt'] in ('cho', 'nhan', 'nop', 'xem')]
 
-    def ng(ten, vai, mo_, cuoi, dr=5, ket='', co=True):
+    def ng(ten, vai, mo_, cuoi, dr=5, ket='', co=True, lam=(), khach=()):
         g = sorted((x for x in mo if x['den'] == ten), key=lambda x: (x['uu_tien'] != 'gap', x['han'] or '9999'))
         return {'ten': ten, 'vai_tro': vai, 'co_ban': co, 'giu': len(g), 'gap': {k: g[0][k] for k in ('ma', 'ten', 'han', 'uu_tien')} if g else None,
-                'cuoi': int(now - cuoi) if co else 0, 'mo': mo_, 'drive': {'nac': dr, 'ket': ket} if co else None}
-    nguoi = [ng('Thanh Duy', 'Giám đốc', True, 60), ng('Bình', 'Kinh doanh', True, 300), ng('Chi', 'Kế toán', False, 2 * H),
-             ng('Dung', 'Văn phòng', True, 40 * 60, 3, 'thu-muc'), ng('Em', 'Bàn cân', True, 600), ng('Giang', 'Lái xe', False, 0, co=False)]
+                'cuoi': int(now - cuoi) if co else 0, 'mo': mo_, 'drive': {'nac': dr, 'nac6': dr + (dr >= 3), 'ket': ket, 'luc': int(now - cuoi)} if co else None,
+                'ban': 120 if co else 0, 'phu_trach': {'khach': list(khach), 'giay_to': [], 'khu_vuc': []}, 'lam_duoc': list(lam)}
+    nguoi = [ng('Thanh Duy', 'Giám đốc', True, 60), ng('Bình', 'Kinh doanh', True, 300, lam=['Hợp đồng'], khach=['Thép Tuấn Phát', 'KCN Sóng Thần']),
+             ng('Chi', 'Kế toán', False, 2 * H, lam=['Báo giá', 'Công nợ'], khach=['Nhôm Tân Á']),
+             ng('Dung', 'Văn phòng', True, 40 * 60, 3, 'thu-muc', lam=['Hoá đơn', 'Công nợ']), ng('Em', 'Bàn cân', True, 600, lam=['Bàn cân']), ng('Giang', 'Lái xe', False, 0, co=False)]
     tom = [{'ngay': ngay(-i), 'luc': int(now - i * 86400), 'ngan': 'Hôm nay xong 2 việc, giao mới 3. Còn 11 việc mở, 3 việc trễ hạn; Bình giữ 2 việc trễ. Máy của Dung cần giúp với Google Drive.' if i == 1 else '',
             'so': {'xong': 2 - (i > 1), 'moi': 3, 'mo': 11, 'tre': 3, 'giup': 2, 'duyet': 2},
             'dong': ['Xong hôm nay: 2 việc (“Hợp đồng mua phế liệu Kim Phát”, “Báo cáo tồn kho tháng 11”).', 'Giao mới hôm nay: 3 việc.',
@@ -77,9 +79,11 @@ def mau_day(now):
 
 
 def mau_trong(now):
-    nguoi = [{'ten': 'Thanh Duy', 'vai_tro': 'Giám đốc', 'co_ban': True, 'giu': 0, 'gap': None, 'cuoi': int(now - 60), 'mo': True, 'drive': {'nac': 5, 'ket': ''}},
-             {'ten': 'Lan', 'vai_tro': 'Kế toán', 'co_ban': True, 'giu': 0, 'gap': None, 'cuoi': int(now - 3 * H), 'mo': False, 'drive': {'nac': 3, 'ket': 'thu-muc'}}]
-    nguoi += [{'ten': t, 'vai_tro': r, 'co_ban': False, 'giu': 0, 'gap': None, 'cuoi': 0, 'mo': False, 'drive': None}
+    rong = {'ban': 0, 'phu_trach': {'khach': [], 'giay_to': [], 'khu_vuc': []}, 'lam_duoc': []}
+    nguoi = [dict(rong, ten='Thanh Duy', vai_tro='Giám đốc', co_ban=True, giu=0, gap=None, cuoi=int(now - 60), mo=True, drive={'nac': 5, 'nac6': 6, 'ket': ''}, ban=120),
+             dict(rong, ten='Lan', vai_tro='Kế toán', co_ban=True, giu=0, gap=None, cuoi=int(now - 3 * H), mo=False, drive={'nac': 3, 'nac6': 3, 'ket': 'chia-se'}, ban=119,
+                  lam_duoc=['Hợp đồng', 'Công nợ'])]
+    nguoi += [dict(rong, ten=t, vai_tro=r, co_ban=False, giu=0, gap=None, cuoi=0, mo=False, drive=None)
               for t, r in (('Bùi Nhựt Thịnh', 'Kinh doanh'), ('Ngọc Minh', 'Văn phòng'), ('Hải', 'Bàn cân'), ('Cường', 'Kỹ thuật'))]
     return {'luc': int(now), 'viec': [], 'nguoi': nguoi, 'cuoi_ngay': [], 'nhac_duyet': [],
             'can': {'duyet': [], 'cho_nhan': [], 'tra': [], 'chuyen_nhieu': [], 'giup': []}, 'chay': {'tong': 0, 'sap_han': [], 'tre_han': []}}
