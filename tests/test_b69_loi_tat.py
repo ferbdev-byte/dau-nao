@@ -76,6 +76,38 @@ class MotBuoc(_NenB69):
         self.assertNotIn('không cần làm gì', lo_drive.CAU['ld-guong'])
 
 
+class ChuaChiaSe(_NenB69):
+    """B69 phần 3: máy chủ báo thư mục bàn chưa chia sẻ cho Gmail của bàn (thu_muc_drive.chia_se false): không bảo thêm lối tắt."""
+    def chia_se(self, co):
+        p = os.path.join(self.nha, '_hop-thu', 'ban-nay.json')
+        with open(p, encoding='utf-8') as f:
+            j = json.load(f)
+        j['thu_muc_drive']['chia_se'] = co
+        viet(p, json.dumps(j, ensure_ascii=False))
+
+    def test_chua_chia_se_khong_the_khong_loi_tat(self):
+        self.chia_se(False)
+        self.ld.kiem()
+        t = self.tt()
+        self.assertEqual(t['buoc'], 'cho-loi-tat')
+        self.assertIsNone(t['mot_buoc'])
+        self.assertEqual((t['dong'][1]['cau'], t['nut']), (lo_drive.CAU['chua-chia-se'], None))
+        self.assertEqual(t['ly_do'], lo_drive.CAU['ld-chua-chia-se'] % 'Cuong')
+        self.assertNotIn('lối tắt', json.dumps([t['dong'], t['ly_do']], ensure_ascii=False))
+        self.assertIn('không cần làm gì', t['ly_do'])
+
+    def test_da_chia_se_van_hien_the(self):
+        self.chia_se(True)
+        self.ld.kiem()
+        self.assertEqual(self.tt()['mot_buoc']['nut'], lo_drive.NUT_MOT)
+
+    def test_san_sang_khong_doi(self):
+        self.chia_se(False)                  # báo cũ của máy chủ mà máy đã thấy thư mục: không chặn
+        self.ban_theo_ten()
+        self.ld.kiem()
+        self.assertEqual(self.tt()['buoc'], 'san-sang')
+
+
 class LoiDoc(_NenB69):
     """Mục 4: đường theo mã (.shortcut-targets-by-id) trên ổ Drive nêu lỗi đọc (máy Admin: G:\\ 'loi-doc')."""
 

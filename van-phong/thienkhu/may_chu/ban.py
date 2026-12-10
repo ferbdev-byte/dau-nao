@@ -544,6 +544,61 @@ def gdk_gmail(ban, hop, now):
     return g
 
 
+# ---------- B69: thư mục bàn trên Drive đã chia sẻ cho Gmail đăng ký của bàn chưa ----------
+# Phòng Drive đọc quyền của các thư mục bàn cùng lượt đọc bảng nhân sự (chỉ đọc, chỉ trong bộ nhớ). Mỗi lượt ghi ban-nay.json máy chủ so Gmail
+# đăng ký của bàn (theo bảng, ngoại lệ B55, Gmail Drive ghi lần đầu; bàn phụ theo bàn chính) với quyền đó. Thiếu thì lên Cần để ý màu đỏ.
+CHIA_SE = {}     # {bàn chính: {'gmail', 'thu_muc', 'dong'}} các bàn đang thiếu quyền, của lượt ghi gần nhất
+
+
+def chia_se(nguon, thu_muc, gmail):
+    """True / False: Gmail có quyền sửa thư mục bàn không; None khi chưa biết (chưa có Gmail, thư mục hay lần đọc quyền)."""
+    from thienkhu import drive_nhac
+    ph = _phong_drive()
+    q = ph.quyen_ban(thu_muc) if ph and thu_muc and gmail else None
+    if q is None:
+        CHIA_SE.pop(nguon, None)
+        return None
+    co = drive_nhac.gmail_rut_gon(gmail) in q
+    if co:
+        CHIA_SE.pop(nguon, None)
+    else:
+        d = ph.bang_dong()
+        CHIA_SE[nguon] = {'gmail': gmail, 'thu_muc': thu_muc, 'dong': None if d is None else drive_nhac.gmail_rut_gon(gmail) in d['gmail']}
+    return co
+
+
+def drive_ban(ban):
+    """Sáu nấc Drive của một bàn (bang_quan_ly.drive_nac) kèm biết của máy chủ về việc chia sẻ thư mục; bàn phụ theo bàn chính."""
+    from thienkhu import bang_quan_ly
+    nguon = cung_nguoi().get(ban, ban)
+    return bang_quan_ly.drive_nac(hop_thu.chan_doan(os.path.join(KHO, 'Nhan-vien', ban, hop_thu.TEN)), False if nguon in CHIA_SE else None)
+
+
+def cs_can_de_y():
+    ra = []
+    for b, r in sorted(CHIA_SE.items()):
+        bang = 'Bảng nhân sự đã có Gmail này nhưng script chưa cấp quyền: xem cột Trạng thái của dòng %s.' % b if r['dong'] else (
+            'Mở bảng nhân sự, điền Gmail này vào dòng %s; script sẽ chia sẻ thư mục.' % b)
+        ra.append({'muc': 'cao', 'ma': 'chia-se-' + b, 'ai': '', 'do': {'do': 'mo_bang_ns'}, 'nut': 'Mở bảng nhân sự',
+                   'text': 'Thư mục bàn %s trên Drive chưa chia sẻ cho %s, nên máy của bàn không thấy thư mục.' % (r['thu_muc'], r['gmail']),
+                   'goi_y': bang + ' Bàn Việc đang báo người dùng chờ, không bảo họ thêm lối tắt.'})
+    return ra
+
+
+def mo_bang_ns():
+    """Lệnh mo_bang_ns: mở bảng nhân sự (mã trong drive_bang_nhan_su) trên trình duyệt máy chủ."""
+    ph = _phong_drive()
+    cf = ph.cau_hinh_bang() if ph else None
+    if not cf:
+        return {'error': 'Chưa có bảng nhân sự trong cau-hinh.json (drive_bang_nhan_su).'}
+    try:
+        mc.so_sach.mo_trang('https://docs.google.com/spreadsheets/d/%s/edit' % cf['bang'])
+    except Exception:
+        logerr()
+        return {'error': 'Không mở được trình duyệt trên máy chủ. Xem server.log.'}
+    return {'msg': 'Đã mở bảng nhân sự trên máy chủ.'}
+
+
 def gdk_can_de_y():
     try:
         so = gdk_so()
@@ -591,7 +646,12 @@ def gdk_act(b):
         r['xn'] = True
         _gdk_luu(so)
     emit('device', 'Người điều hành xác nhận Gmail Drive của bàn %s' % ban, owner=ban)
-    return {'msg': 'Đã xác nhận Gmail %s của bàn %s.' % (r['gmail'], ban)}
+    from thienkhu import drive_nhac
+    ph = _phong_drive()
+    d = ph.bang_dong() if ph else None
+    them = ' Bảng nhân sự chưa có Gmail này: điền vào dòng %s để công ty chia sẻ thư mục bàn.' % ban \
+        if d is not None and drive_nhac.gmail_rut_gon(r['gmail']) not in d['gmail'] else ''     # B69: không im lặng khi bảng chưa có Gmail
+    return {'msg': 'Đã xác nhận Gmail %s của bàn %s.%s' % (r['gmail'], ban, them)}
 
 
 def giao_dien_moi():
@@ -760,6 +820,12 @@ def tt_ghi():
                     r['tai_khoan_google'] = {'ho_ten': tg.get('ho_ten', ''), 'gmail': gm}
             except Exception:
                 logerr()
+        try:
+            cs = chia_se(nguon, (r.get('thu_muc_drive') or {}).get('ten'), (r.get('tai_khoan_google') or {}).get('gmail'))
+            if cs is not None:
+                r['thu_muc_drive']['chia_se'] = cs          # B69: False là Gmail đăng ký của bàn chưa có quyền sửa thư mục bàn trên Drive
+        except Exception:
+            logerr()
         k = re.sub(r'"(last|luc|lien_lac)": [0-9.e+]+', '', json.dumps(r, sort_keys=True, ensure_ascii=False))
         cu = TT_RIENG.get(u['name'])
         if cu and cu[0] == k and now - cu[1] < 120:
