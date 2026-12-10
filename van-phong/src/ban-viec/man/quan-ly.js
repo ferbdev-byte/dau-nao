@@ -26,9 +26,7 @@ const lauQua=(r,f)=>(r.nhac_duyet||[]).some(x=>x.ban===f.ban&&x.ten===f.ten);
 const truoc=s=>{const l=lau(s);return l==='chưa tới 1 giờ'?'vừa xong':l+' trước'};
 const lau=s=>{const g=Math.max(0,Date.now()/1000-s)/3600;return g<1?'chưa tới 1 giờ':g<24?Math.floor(g)+' giờ':Math.floor(g/24)+' ngày'};
 const iso=d=>d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate());
-const chu1=t=>{const w=String(t||'?').trim().split(/\s+/);return(w[w.length-1]||'?').charAt(0).toUpperCase()};
-const MAU=['p2','p3','p4','p5','p6','p7','p8'];
-const mauNg=t=>{let h=0;for(const c of String(t))h=(h*31+c.charCodeAt(0))>>>0;return'var(--dna-'+MAU[h%MAU.length]+')'};
+const chu1=HM.gv.chu1,mauNg=HM.gv.mauNg;      /* vòng chữ cái đầu tên và màu của một người: một bản ở man/giao.js */
 const cot=v=>v.han_tt==='tre'&&MO.indexOf(v.tt)>=0?'tre':v.tt==='cho'?'cho':v.tt==='nhan'?'nhan':v.tt==='nop'||v.tt==='xem'?'xem':'';
 const giu=(r,ten)=>r.viec.filter(v=>MO.indexOf(v.tt)>=0&&v.den===ten);
 const ai=v=>v.den||(v.ung||[]).join(', ')||v.tu;
@@ -176,7 +174,9 @@ function nganNguoi(p,r,ds){const e=QE,d=p.drive,gp=((r.can||{}).giup||[]).find(x
   const phu=[['Làm được',L(p.lam_duoc)],['Khách phụ trách',L(pt.khach)],['Giấy tờ phụ trách',L(pt.giay_to)],['Khu vực',L(pt.khu_vuc)]].filter(h=>h[1]);
   const dl=hang=>'<dl class="m-ql-dl">'+hang.map(h=>'<dt>'+h[0]+'</dt><dd>'+h[1]+'</dd>').join('')+'</dl>';
   if(!p.co_ban)return dau+'<div class="m-ql-rong"><p><b>Người này chưa cài Bàn Việc.</b> Vì vậy họ chưa nhận tin nhắn và chưa nhận việc trên máy được.</p>'
-    +'<p>Bước tiếp: nhờ người điều hành cài Bàn Việc cho máy của họ. Cài xong, tên họ tự sáng lên ở đây.</p></div>'+(phu.length?dl(phu):'');
+    +'<p>Bước tiếp: nhờ người điều hành cài Bàn Việc cho máy của họ. Cài xong, tên họ tự sáng lên ở đây.</p></div>'+(phu.length?dl(phu):'')
+    /* B73: vẫn giao được cho người chưa có Bàn Việc, nhưng nói rõ việc phải chờ */
+    +(ds.cao_nhat?'<div class="m-ql-ngan-nut cot"><a class="dna-nut" href="#/man/giao/'+encodeURIComponent(p.ten)+'">Giao việc cho người này</a></div><p class="bv-phu">Giao được, nhưng việc chờ tới khi họ có Bàn Việc.</p>':'');
   const g=giu(r,p.ten),tre=g.filter(v=>v.han_tt==='tre'),cho=r.viec.filter(v=>v.tt==='cho'&&v.han_tt!=='tre'&&(v.den===p.ten||(v.ung||[]).indexOf(p.ten)>=0)),
     lam=g.filter(v=>v.tt!=='cho'&&v.han_tt!=='tre'),xong=r.viec.filter(v=>v.tt==='xong'&&v.den===p.ten).sort((a,b)=>b.cuoi-a.cuoi).slice(0,3),n=d?nac(d):0;
   const toi=p.ten===ds.ten,nut=(HM.man['tin-nhan']&&!toi?'<a class="dna-nut hm-nut-chinh" href="#/man/tin-nhan/'+encodeURIComponent('n:'+p.ten)+'">Nhắn tin</a>':'')

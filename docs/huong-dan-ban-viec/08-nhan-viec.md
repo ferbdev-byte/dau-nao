@@ -10,7 +10,7 @@ Sếp giao việc thì việc hiện trên Bàn Việc của bạn. Bạn bấm 
 4. Làm xong, bỏ file kết quả vào Drive của bạn.
 5. Bấm **Xong**, chọn file đó hay ghi chú, rồi bấm **Nộp**.
 
-Người giao thấy ngay bạn đã nhận và đã nộp. Mở file mà Drive báo không có quyền thì nhờ người giao chia sẻ thư mục.
+Bạn mở xem việc thì người giao biết bạn đã xem. Bạn nhận hay nộp, người giao cũng thấy ngay. Mở file mà Drive báo không có quyền thì nhờ người giao chia sẻ thư mục.
 
 Kỹ thuật: bản xem trước lấy từ bản máy chủ công ty đã kéo về từ Drive. File không đi qua mạng nội bộ, quyền trên Drive không đổi.
 
