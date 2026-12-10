@@ -12,7 +12,7 @@ không có lớp chữ và file lạ (.dat, .dwg, .zip, .bak, không đuôi); ch
   tim_khi_ghi  tìm trong lúc một lượt quét đang ghi sổ (1% tệp vừa đổi): p50, p95, chậm nhất, số lần bị khoá
   tim_khi_doc_dau  tìm trong lúc sổ đang đọc lần đầu cả kho vào một sổ mới (vừa nối Drive, vừa khôi phục): mỗi lượt quét giữ một giao dịch ghi dài
   truy_van_nen các truy vấn máy chủ chạy theo nhịp hay theo từng tệp (thống kê cho trang, hàng chờ đặt tên, tìm bản giống hệt theo mã băm...), mili giây
-  state_cham   sáu hàm của máy chủ tốn giờ nhất trong một lần dựng /api/state trên kho này (mili giây)
+  state_cham   sáu hàm của máy chủ tốn giờ nhất trong một lần dựng /api/state khi máy chủ đã nhớ tạm (mili giây)
   do_tre       một file mới vào kho bao lâu thì tìm được theo chữ bên trong: giây máy chạy, số lượt quét, và lúc chậm nhất (cộng giây nghỉ của vòng)
   ocr          số tệp phải OCR (ảnh, PDF scan) và số giờ ước lượng. Có --ocr-python thì đo thật trên --ocr-mau ảnh tự vẽ (một trang A4 dày chữ);
                không thì lấy số đã đo trên máy host ghi ở ocr.GIO_TRANG (15 giây một trang)
@@ -247,9 +247,12 @@ def do_ocr(ocr, goc, py, so):
 
 
 def state_cham(mc):
-    """Phần nào của /api/state tốn giờ nhất trên kho này: 6 hàm của máy chủ có tổng mili giây lớn nhất trong một lần dựng (cProfile)."""
+    """Phần nào của /api/state tốn giờ nhất trên kho này: 6 hàm của máy chủ có tổng mili giây lớn nhất trong một lần dựng (cProfile).
+    Đo lần dựng thứ hai liền sau lần đầu: lần đầu sau một phút nghỉ phải nạp lại các phần máy chủ nhớ tạm (bước 5 của thu-tai.py đo lần đó),
+    còn trang hỏi vài giây một lần nên hầu hết các lần là lần đã nhớ."""
     import cProfile
     import pstats
+    mc.web.snapshot(0)
     p = cProfile.Profile()
     p.runcall(mc.web.snapshot, 0)
     ds = sorted(((v[3], '%s:%s' % (os.path.basename(k[0]), k[2])) for k, v in pstats.Stats(p).stats.items() if 'thienkhu' in k[0]), reverse=True)[:6]
