@@ -830,9 +830,9 @@ Người dùng Bàn Việc nhắn chữ cho nhau. Bàn không bao giờ nói th�
 - **Riêng tư**: chữ của tin chỉ nằm trong kho tin, bản chụp và `tin-nhan.json` của đúng người được đọc. Luồng sự kiện (`viec: "tin-nhan"`) chỉ ghi "Bàn gửi một tin nhắn": không chữ, không người nhận. Trang điều hành chỉ thấy số đếm và độ trễ của đường hộp thư trên thẻ phòng Giao Việc. Trợ lý AI của máy chủ bị cấm đọc `tin-nhan.json`, `tin-gui` và `Nhat-ky\nhan-tin*` (`nen.ASK_DENY`, `nen.HT_CAM`).
 - **Mẫu**: `tests/mau-hop-thu/_hop-thu/tin-gui/1765400000000-tin-000001.json`, `tests/mau-hop-thu/_hop-thu/tin-nhan.json`.
 
-## 25. Bàn Việc báo câu tìm ở ô Tìm tài liệu (B72, Bàn Việc 122)
+## 25. Bàn Việc báo câu tìm ở ô Tìm tài liệu (B72, Bàn Việc 123)
 
-Thêm vào mục 17h, không đổi gì đã có. Ô Tìm tài liệu trên trang chính của Bàn Việc dò tên file của chính bàn ngay trên máy bàn, nên máy chủ không biết người dùng đã gõ gì. Bàn Việc 122 trở đi báo lại để sổ học của máy chủ (`thienkhu/hoc_tim.py`) học cách mọi người gọi tên giấy tờ. Bàn Việc 121 trở về trước không ghi tin này.
+Thêm vào mục 17h, không đổi gì đã có. Ô Tìm tài liệu trên trang chính của Bàn Việc dò tên file của chính bàn ngay trên máy bàn, nên máy chủ không biết người dùng đã gõ gì. Bàn Việc 123 trở đi báo lại để sổ học của máy chủ (`thienkhu/hoc_tim.py`) học cách mọi người gọi tên giấy tờ. Bàn Việc 122 trở về trước không ghi tin này.
 
 - `_hop-thu\tim\<mã>.json` (Bàn Việc ghi): `{"v": 1, "ma", "cau", "ten", "lay", "luc"}`. `ma` dạng `YYYYMMDD-HHMMSS-xxxx` và trùng tên tệp; `luc` giờ Unix lúc ghi. Có hai kiểu tin:
   - **Một lần tìm**: `cau` là câu người dùng gõ ở ô Tìm tài liệu (tối đa 80 ký tự), `ten` là tên các file của bàn vừa hiện ra (tối đa 8 tên, mỗi tên 200 ký tự; rỗng khi không ra gì), `lay` rỗng. Chỉ ghi khi người dùng bấm Tìm và có gõ chữ; câu hỏi trợ lý không ghi.
