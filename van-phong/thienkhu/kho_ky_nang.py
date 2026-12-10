@@ -43,6 +43,45 @@ def la_quy_tac(khoa):
     return str(khoa).startswith(QUY_TAC + '/')
 
 
+def ten_tang(khoa):
+    """Tên tầng của một mục, cho người đọc: 'Quy tắc công ty', 'Công ty (mọi bàn)', 'Theo việc (vai ke-toan)'. Khoá sai dạng thì ''."""
+    t = tach(khoa)
+    return '' if not t else 'Quy tắc công ty' if t[0] == QUY_TAC else 'Công ty (mọi bàn)' if t[0] == KN_CONG_TY else 'Theo việc (vai %s)' % t[1]
+
+
+def go_tang(khoa):
+    """Chữ người điều hành gõ để chọn tầng của khoá đó khi duyệt: 'quy tac', 'moi ban', 'vai ke-toan'."""
+    t = tach(khoa)
+    return '' if not t else 'quy tac' if t[0] == QUY_TAC else 'moi ban' if t[0] == KN_CONG_TY else 'vai ' + t[1]
+
+
+def doi_tang(khoa, chu):
+    """B76: khoá của cùng mục ở tầng người điều hành gõ ('moi ban', 'quy tac', 'vai <mã vai>'; có dấu hay không đều được). Sai thì None."""
+    t, s = tach(khoa), ' '.join(khong_dau(chu).split())
+    m = re.fullmatch(r'vai[ :]+([a-z0-9][a-z0-9\-]{0,39})', s)
+    k = ('%s/%s' % (KN_CONG_TY, t[2]) if s in ('moi ban', 'moi-ban', 'cong ty', 'cong-ty') else '%s/%s' % (QUY_TAC, t[2]) if s in ('quy tac', 'quy-tac')
+         else '%s/%s/%s' % (KN_VAI, m.group(1), t[2]) if m else '') if t else ''
+    return k if tach(k) else None
+
+
+def tach_bo(tep):
+    """B76: thư mục bộ kỹ năng người điều hành chọn trên trang ({đường dẫn: chữ}, dữ liệu từ ngoài) -> ({khoá: {đường dẫn trong mục: chữ}}, số file
+    nằm ngoài mọi mục). Bỏ mọi phần đứng trước 'quy-tac/cong-ty/<tên>', 'ky-nang/cong-ty/<tên>' hay 'ky-nang/vai-tro/<vai>/<tên>'; từng mục còn
+    phải qua kiem_tep và quet như mọi đường vào kho."""
+    ra, ngoai = {}, 0
+    for duong, chu in tep.items():
+        p = [x for x in str(duong).replace('\\', '/').split('/') if x]
+        for i in range(len(p) - 2):
+            n = 4 if '/'.join(p[i:i + 2]) == KN_VAI else 3
+            k = '/'.join(p[i:i + n])
+            if tach(k) and len(p) > i + n:
+                ra.setdefault(k, {})['/'.join(p[i + n:])] = chu
+                break
+        else:
+            ngoai += 1
+    return ra, ngoai
+
+
 def bam(tep):
     """Mã băm của một mục: sha256 trên các cặp (đường dẫn, nội dung) xếp theo đường dẫn; không phụ thuộc thời gian hay thứ tự đọc đĩa."""
     h = hashlib.sha256()
@@ -145,6 +184,17 @@ def liet_ke(goc):
     for v in _con(_thu_muc(goc, KN_VAI)):
         ra += ['%s/%s/%s' % (KN_VAI, v, x) for x in _con(_thu_muc(goc, KN_VAI + '/' + v))]
     return ra
+
+
+def vai_co(goc):
+    """Các vai đang có: vai đã có kỹ năng trong kho, cộng vai đã gán cho một bàn."""
+    return set(_con(_thu_muc(goc, KN_VAI))) | {v for vs in doc_vai_ban(goc).values() for v in vs}
+
+
+def trung_ten(tt, khoa):
+    """B76: các mục đang phát ở tầng khác mà cùng tên với `khoa`: [(khoá, phiên bản)]. Một bàn có cả hai thì chỉ dùng được một."""
+    ten = khoa.split('/')[-1]
+    return [(k, v.get('phien_ban', 0)) for k, v in sorted(tt.items()) if k != khoa and v.get('tinh') == 'dung' and k.split('/')[-1] == ten]
 
 
 def doc_so(goc):

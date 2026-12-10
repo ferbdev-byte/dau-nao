@@ -52,14 +52,18 @@ def kenh(ban, loai, d):
     d = d if isinstance(d, dict) else {}
     now = time.time()
     vai = kkn.doc_vai_ban(KN_GOC).get(ban, [])
-    bo = kkn.cho_ban(KN_GOC, vai)
+    tt = kkn.tinh_trang(KN_GOC)
+    bo = kkn.cho_ban(KN_GOC, vai, tt)
     chung = {'vai': vai, 'phien_ban_luat': bo['phien_ban_luat']}
     try:
         if loai == 'ky_nang_ds':
             if 'dang_dung' in d:
                 dx.sua(_p(dx.HO_SO), lambda h: dx.ghi_dang_dung(h.setdefault('ban', {}), ban, d['dang_dung'], now), {'v': 1, 'ban': {}})
+            h = dx.doc_hang(_p(dx.HANG))
             return dict(chung, ds=bo['ds'], ten_chuan=kkn.doc_ten_chuan(KN_GOC),      # B52: bảng tên chuẩn đi cùng danh sách luật và kỹ năng
-                        xem=dx.ket_qua_xem(dx.doc_hang(_p(dx.HANG)), nhom(ban)))    # B63: kết quả xem kỹ năng bị chặn của bàn và bàn cùng người
+                        xem=dx.ket_qua_xem(h, nhom(ban)),                           # B63: kết quả xem kỹ năng bị chặn của bàn và bàn cùng người
+                        tong=sum(1 for v in tt.values() if v['tinh'] == 'dung'),    # B76: cả thư viện đang phát bao nhiêu mục (0: công ty chưa đưa gì lên)
+                        de_xuat=dx.ket_qua_de_xuat(h, nhom(ban)))                   # B76: kỹ năng bàn đã đề xuất: đang chờ, đã phát vào tầng nào bản mấy, hay bị bỏ
         if loai == 'ky_nang_lay':
             x = kkn.lay_cho_ban(KN_GOC, vai, str(d.get('khoa', '')))
             return dict(chung, **x) if x else dict(chung, error='Không có mục đó cho bàn này, hoặc mục đang chờ duyệt lại.')
@@ -67,8 +71,7 @@ def kenh(ban, loai, d):
             loi = dx.sua(_p(dx.PHAN_HOI), lambda h: dx.nhan_phan_hoi(h.setdefault('ds', []), ban, d, now), {'v': 1, 'ds': []})
             return dict(chung, error=loi) if loi else dict(chung, msg='Đã nhận phản hồi. Cuối tuần trợ lý máy chủ gom lại để người điều hành duyệt.')
         if loai == 'ky_nang_de_xuat':
-            vai_co = set(kkn._con(os.path.join(KN_GOC, *kkn.KN_VAI.split('/')))) | {v for vs in kkn.doc_vai_ban(KN_GOC).values() for v in vs}
-            x, loi = dx.sua_hang(_p(dx.HANG), lambda h: dx.nhan_ky_nang(h, ban, d, vai_co, now))
+            x, loi = dx.sua_hang(_p(dx.HANG), lambda h: dx.nhan_ky_nang(h, ban, d, kkn.vai_co(KN_GOC), now, tt))
             if not x:
                 return dict(chung, error=loi)
             emit('phong', 'Bàn %s đề xuất kỹ năng %s cho công ty%s' % (ban, x['khoa'], ' (quét thấy nguy cơ)' if x['quet'] else ''), phong=KyNang.ma)

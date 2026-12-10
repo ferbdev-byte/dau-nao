@@ -27,6 +27,7 @@ ICON_HOP_LE = re.compile(r'[a-z_]{1,16}$')
 # mã của những toà có sẵn trên trang: một phòng ban không được đội lốt chúng
 DANH_RIENG = frozenset(('me', 'brain', 'sync', 'backup', 'report', 'vault', 'cloud', 'kho', 'sys'))
 TOI_DA = 8          # trang chỉ có tám lô đất cho phòng ban
+THU_MUC = 'thu-muc'  # kiểu lệnh nhận một thư mục file chữ người điều hành chọn trên trang (phần tử thứ tư của một lệnh trong `lenh`)
 
 
 class Phong:
@@ -56,7 +57,8 @@ class Phong:
         return []
 
     def the(self, tt, now):
-        """Thẻ trên trang: st là 'ready', 'wait' hoặc 'off'; pill là chữ trên con dấu (rỗng thì dùng chữ mặc định của st)."""
+        """Thẻ trên trang: st là 'ready', 'wait' hoặc 'off'; pill là chữ trên con dấu (rỗng thì dùng chữ mặc định của st).
+        Có thể kèm 'bang': {'ten', 'cot', 'dong'} cho một danh sách dài (xem _bang)."""
         return {'st': 'off', 'off': True, 'pill': '', 'text': '', 'detail': ''}
 
     def can_de_y(self, tt, now):
@@ -65,12 +67,14 @@ class Phong:
 
     def lenh(self, tt):
         """Các lệnh trang được gửi cho phòng này lúc này: danh sách (mã lệnh, chữ trên nút), hoặc (mã lệnh, chữ trên nút, câu hỏi) khi lệnh cần
-        người điều hành gõ một giá trị (trang hỏi bằng câu đó rồi gửi kèm)."""
+        người điều hành gõ một giá trị (trang hỏi bằng câu đó rồi gửi kèm). Thêm phần tử thứ tư THU_MUC khi lệnh cần một thư mục file chữ
+        (B76): trang cho chọn thư mục, đọc file .md .txt .csv rồi gửi qua cổng /api/skill."""
         return []
 
     def lam(self, lenh, tt, gia_tri=''):
         """Làm một lệnh. Trả về {'msg': ...} hoặc {'error': ...}; kèm 'hoi_ngay': True nếu muốn được hỏi thăm lại ngay.
-        `gia_tri` chỉ được truyền cho lệnh đã khai câu hỏi trong `lenh`; nó là chữ người gõ, phòng tự kiểm."""
+        `gia_tri` chỉ được truyền cho lệnh đã khai câu hỏi trong `lenh`; nó là chữ người gõ, phòng tự kiểm. Lệnh kiểu THU_MUC thì `gia_tri`
+        là danh sách [{'path', 'text'}] trang gửi: dữ liệu từ ngoài, phòng tự kiểm từng đường dẫn và từng file."""
         return {'error': 'Phòng này không nhận lệnh đó.'}
 
     def bao_cao(self, tt):
@@ -102,16 +106,28 @@ def mo_ta(p, tt, now, bao_loi=None):
     Một phòng viết hỏng không được kéo sập cả trang: lỗi của nó thành một thẻ báo lỗi, các phòng khác vẫn hiện bình thường."""
     try:
         the = dict(Phong.the(p, tt, now), **(p.the(tt, now) or {}))
-        lenh = [dict({'ma': str(x[0])[:24], 'nut': str(x[1])[:40]}, **({'hoi': str(x[2])[:160]} if len(x) > 2 and x[2] else {})) for x in p.lenh(tt)][:6]
+        lenh = [dict({'ma': str(x[0])[:24], 'nut': str(x[1])[:40]}, **({'hoi': str(x[2])[:160]} if len(x) > 2 and x[2] else {}),
+                     **({'kieu': THU_MUC} if len(x) > 3 and x[3] == THU_MUC else {})) for x in p.lenh(tt)][:8]
+        bang = _bang(the.get('bang'))
     except Exception:
         if bao_loi:
             bao_loi()
-        the, lenh = {'st': 'off', 'off': False, 'pill': 'Lỗi', 'text': 'Phòng ban này đang gặp lỗi',
-                     'detail': 'Mã của phòng ban này gặp lỗi khi soạn thẻ. Các phòng khác không bị ảnh hưởng. Chi tiết nằm trong nhật ký lỗi của máy chủ.'}, []
-    return {'ma': p.ma, 'ten': str(p.ten)[:40], 'vai_tro': str(p.vai_tro)[:200], 'mau': p.mau if MAU_HOP_LE.match(str(p.mau)) else Phong.mau, 'icon': p.icon if ICON_HOP_LE.fullmatch(str(p.icon)) else '',
-            'noi': p.noi if MA_HOP_LE.match(str(p.noi)) else Phong.noi,
-            'st': the['st'] if the['st'] in ('ready', 'wait', 'off') else 'off', 'off': bool(the['off']),
-            'pill': str(the['pill'])[:24], 'text': str(the['text'])[:200], 'detail': str(the['detail'])[:900], 'lenh': lenh}
+        the, lenh, bang = {'st': 'off', 'off': False, 'pill': 'Lỗi', 'text': 'Phòng ban này đang gặp lỗi',
+                           'detail': 'Mã của phòng ban này gặp lỗi khi soạn thẻ. Các phòng khác không bị ảnh hưởng. Chi tiết nằm trong nhật ký lỗi của máy chủ.'}, [], None
+    return dict({'ma': p.ma, 'ten': str(p.ten)[:40], 'vai_tro': str(p.vai_tro)[:200], 'mau': p.mau if MAU_HOP_LE.match(str(p.mau)) else Phong.mau, 'icon': p.icon if ICON_HOP_LE.fullmatch(str(p.icon)) else '',
+                 'noi': p.noi if MA_HOP_LE.match(str(p.noi)) else Phong.noi,
+                 'st': the['st'] if the['st'] in ('ready', 'wait', 'off') else 'off', 'off': bool(the['off']),
+                 'pill': str(the['pill'])[:24], 'text': str(the['text'])[:200], 'detail': str(the['detail'])[:900], 'lenh': lenh}, **({'bang': bang} if bang else {}))
+
+
+def _bang(b):
+    """Bảng một phòng muốn bày dưới thẻ (B76, khoá 'bang' của `the`, không bắt buộc): {'ten', 'cot': [tên cột], 'dong': [[ô chữ]]}, đã cắt cỡ.
+    Dành cho danh sách dài hơn 900 ký tự của 'detail' (ví dụ các mục chờ duyệt). Sai dạng hay không có dòng nào thì None."""
+    if not isinstance(b, dict) or not isinstance(b.get('cot'), (list, tuple)) or not isinstance(b.get('dong'), (list, tuple)):
+        return None
+    cot = [str(c)[:24] for c in b['cot'][:5]]
+    dong = [[str(o)[:400] for o in list(r)[:len(cot)]] for r in b['dong'][:60] if isinstance(r, (list, tuple))]
+    return {'ten': str(b.get('ten', ''))[:40], 'cot': cot, 'dong': dong} if cot and dong else None
 
 
 def dieu_can_de_y(p, tt, now, bao_loi=None):
