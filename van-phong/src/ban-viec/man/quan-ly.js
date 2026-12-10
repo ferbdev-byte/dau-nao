@@ -1,5 +1,6 @@
 /* ================= man/quan-ly.js: màn Quản lý (B70) =================
-   Chỉ bàn người quản lý thấy (giao_ds.quan_ly: người quyền cao nhất trong sơ đồ, hay người duyệt). Bàn Việc trên máy hỏi bảng tổng quan
+   Chỉ bàn người quản lý thấy (giao_ds.quan_ly: người quyền cao nhất trong sơ đồ, hay người duyệt; B71: chưa có dữ liệu thì theo duyet,
+   sep_day đã đồng bộ, mục không bao giờ ẩn mà màn ghi đang lấy dữ liệu). Bàn Việc trên máy hỏi bảng tổng quan
    (tin giao_ql, GIAO-THUC mục 23) mỗi 15 giây và kể ở /api/state `tram.giao.ql`; trang chỉ vẽ và lọc, máy chủ xét quyền và luật.
    Bố cục, từ trên xuống (B70 làm lại theo lời chủ 10/12):
    - Hàng bốn số lớn: Cần bạn quyết, Đang chạy, Sắp hạn, Trễ hạn. Bấm số là tới phần đó (và lọc bảng việc).
@@ -159,7 +160,7 @@ function veNgan(goc,r,ds){const o=goc.querySelector('#ql-ngan'),x=Q.ngan;
   if(moi){o.hidden=false;goc.querySelector('#ql-mo-nen').hidden=false;o.scrollTop=0;o.querySelector('#ql-ngan-t').focus({preventScroll:true})}}
 /* ---------- vẽ cả màn ---------- */
 function ve(goc,t){const r=ql(t),ds=QV.ds(t)||{};
-  HM.dat(goc.querySelector('#ql-tat'),!ds.quan_ly?'<p class="bv-canh">Chỉ người quản lý xem được màn này.</p>':!r?'<p class="m-ql-rong"><b>Đang lấy số liệu của công ty.</b> Bàn Việc thử lại mỗi 15 giây.</p>':'');
+  HM.dat(goc.querySelector('#ql-tat'),QV.ds(t)&&!ds.quan_ly&&!QV.laQL(t)?'<p class="bv-canh">Chỉ người quản lý xem được màn này.</p>':!r?QV.dangLay(t):'');
   goc.querySelector('#ql-than').hidden=!r;if(!r)return;
   veSo(goc,r);veCan(goc,r,t,ds);veBanDo(goc,r);veNguoi(goc,r);veViec(goc,r);veCuoi(goc,r,ds);veNgan(goc,r,ds);
   Q.vao=true}
@@ -179,7 +180,7 @@ async function bam(nut,api){const ma=nut.dataset.ma,l=nut.dataset.ql,t=api.ban()
       k=await QV.hop('Giao lại việc “'+HM.ngan(v.ten,60)+'” cho ai? Người đang giữ thôi giữ việc này.',{chon:{nhan:'Giao cho',ds:ng.map(n=>[n,n])},nut:'Giao lại'});
       return k&&B('giao_lai',{cho:k.chon},'Đã giao lại cho '+k.chon+'.')}
   }}
-HM.dangKy({ten:'quan-ly',nhan:'Quản lý',them:true,thu:14,duoc:t=>{const d=QV.ds(t);return!!(d&&d.quan_ly)},
+HM.dangKy({ten:'quan-ly',nhan:'Quản lý',them:true,thu:14,duoc:t=>QV.laQL(t),
   mount(goc,api){Object.assign(Q,{nguoi:'',loai:'',khi:'',tre:false,xong:false,tim:'',them:false,ngay:0,ngan:null,ve:null,doi:false,cu:{},so:{},vao:false});document.body.classList.add('bao-goc');
     Q.D={pos:[],nut:[],tia:[],lech:[],loe:{},tieu:-1,muc:(navigator.hardwareConcurrency||4)<=2?1:3,chu:[],ban:[]};
     goc.innerHTML='<div class="bd m-chinh m-ql" id="bd"><div id="ql-tat"></div>'

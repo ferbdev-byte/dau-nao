@@ -38,11 +38,14 @@ function blMot(s,u){
     :HM.ui.rong('Chưa có kỹ năng nào. Người ở bàn này bỏ thư mục kỹ năng (có file SKILL.md) vào _ky-nang trong thư mục làm việc của mình thì kỹ năng tự hiện ở đây.');
   const dv=(u.devices||[]).map(d=>HM.ui.chip({ten:d.name,phu:d.connected?'đang kết nối':d.lien_lac?'liên lạc '+HM.truoc(d.lien_lac,now):'ngoại tuyến',tt:d.connected?'ready':'wait',icon:'may'})).join('');
   const tk=u.name===(s.doi_may||{}).nguoi?'Bàn của đội máy chủ: trợ lý chạy ngay trên máy chủ, không cần tài khoản Bàn Việc.':!t.co?'Chưa có tài khoản Bàn Việc.':t.khoa?'Tài khoản Bàn Việc đang khoá.':t.tam?'Đã cấp mật khẩu tạm, người dùng chưa đặt mật khẩu mới.':'Tài khoản Bàn Việc: '+(t.ten||'chưa ghi tên')+'.';
+  /* B71: Bàn Việc kể giao việc đang đi đường nào (may-nay.json): mạng nội bộ, hộp thư đồng bộ, hay chưa nối */
+  const gv=(u.may_nay||{}).giao,gvChu=!gv?'':(gv.kenh==='lan'?'Giao việc: nối qua mạng nội bộ':gv.kenh==='hop-thu'?'Giao việc: nối qua hộp thư đồng bộ':'Giao việc: chưa nối được với công ty')
+    +(gv.luc?', nhận danh sách việc '+HM.truoc(gv.luc,now):', chưa nhận danh sách việc lần nào')+(gv.cho?', còn '+gv.cho+' lệnh chờ trả lời':'')+'.';
   return{dau,so,
     trai:HM.ui.the({tieu:'Trợ lý Claude của bàn',phai:ag.length?String(ag.length):'',mau,lop:ag.some(a=>a.active)?'m-noi':'',noi:tro})
       +HM.ui.the({tieu:'Kỹ năng của bàn',phai:sk.length?String(sk.length):'',noi:kn}),
     phai:HM.ui.the({tieu:'Máy và tài khoản',noi:(dv?'<div class="m-chip">'+dv+'</div>':HM.ui.rong('Chưa có máy nhân viên nào ghép vào thư mục này.'))
-      +'<span class="hm-mo">'+blE(tk)+'</span><div class="m-nut">'+HM.ui.nut('Mở thư mục bàn trên máy host',{khoa:'bl-mo',du:{'mo-tm':u.name},icon:'tep'})
+      +'<span class="hm-mo">'+blE(tk)+'</span>'+(gvChu?'<span class="hm-mo">'+blE(gvChu)+'</span>':'')+'<div class="m-nut">'+HM.ui.nut('Mở thư mục bàn trên máy host',{khoa:'bl-mo',du:{'mo-tm':u.name},icon:'tep'})
       +(u.name===(s.doi_may||{}).nguoi?'':HM.ui.nut('Tài khoản ở màn Quản lý',{khoa:'bl-ql',du:{'mo-ql':'1'},icon:'mui'}))+'</div>'})};
 }
 HM.dangKy({ten:'ban-lam-viec',nhan:'Bàn làm việc',nhom:'Phòng ban',tu:'ban lam viec nhan vien agent tro ly claude giao viec ky nang may',
