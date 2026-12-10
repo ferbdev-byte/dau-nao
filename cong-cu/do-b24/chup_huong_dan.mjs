@@ -82,9 +82,11 @@ const CANH = [
   { ten: 'tim-ket-qua', lam: "var o=document.getElementById('c-tim-o');o.value='tuan phat';o.form.requestSubmit()", cho: q('#c-tra [data-lam=mo-tep]'), khung: ['#c-tra'], dich: q('#c-tra [data-lam=mo-tep]') },
   { ten: 'hoi-o', lam: "var o=document.getElementById('bv-hoi-o');o.focus();o.click()", cho: q('#bv-goi button'), khung: ['#bv-hoi', '#bv-goi'], dich: q('#bv-goi button') },
   { ten: 'hoi-tra-loi', lam: "HM.hoiTroLy('Hôm nay tôi nên làm gì trước?','truoc')", cho: q('#c-tra [data-lam=chua-dung]'), khung: ['#c-tra'], dich: q('#c-tra [data-lam=chua-dung]') },
-  { ten: 'viec-the', khung: ['.bd-cot.phai li[data-i="2"] .bd-pb', '#c-can-t', '#c-can li:last-child'], dich: q('.bd-cot.phai a.hm-nut-chinh') },
+  { ten: 'viec-the', khung: ['.bd-cot.phai li[data-i="2"] .bd-pb'], dich: q('.bd-cot.phai a[href="#/man/viec"]') },      // B73: chỉ thẻ Việc của tôi; cột phải nay còn thẻ Quản lý, Chờ duyệt chen giữa
   { ten: 'viec-can', khung: ['.m-chinh-can .bd-pb-dau', '#c-can li:last-child'], dich: q('.m-chinh-can .dna-nut') },
-  { ten: 'viec-man', rong: 820, den: 'viec', cho: q('#hm-man .m-viec summary'), lam: q('#hm-man .m-viec details') + '.open=true', khung: ['#hm-man .m-viec section:last-child'], dich: q('#hm-man .m-viec summary') },
+  // B73: màn Việc của tôi mới: khối Cần bạn làm, ba tab có số đếm, ngăn bên phải
+  { ten: 'viec-man', rong: 1000, them: NHAN, den: 'viec', cho: q('#v-can-ds [data-gv=nhan]'), khung: ['#v-than'] },
+  { ten: 'viec-ket-qua', rong: 1000, den: 'viec', cho: '!' + q('#v-ngan') + '.hidden', lam: q('#v-can-ds [data-lam=v-mo]') + '.click()', khung: ['#v-ngan'], dich: q('#v-ngan [data-lam=chua-dung]') },
   { ten: 'them-ky-nang', lam: BANG, khung: ['#bv-them', '#bv-them-bang'], dich: q('#bv-them-bang a[href="#/man/ky-nang"]') },
   { ten: 'them-chu-to', lam: BANG, khung: ['#bv-them', '#bv-them-bang'], dich: q('#bv-them-bang [data-lam=chu-to]') },
   { ten: 'ky-nang-man', rong: 820, them: KN, den: 'ky-nang', cho: "document.querySelectorAll('#kn-noi .bd-pb').length===3", khung: ['#kn-noi'] },
@@ -107,7 +109,9 @@ const CANH = [
   { ten: 'giao-viec-xac-nhan', rong: 820, them: QL, den: 'giao', lam: GIA_GV + ';' + q('#g-chu') + '.value=' + JSON.stringify(VIEC_GO) + ';' + q('#hm-man [data-lam=g-doc]') + '.click()',
     cho: q('#g-the [data-lam=g-giao]'), khung: ['#g-the fieldset', '#g-the > .bv-hang'], dich: q('#g-the [data-lam=g-giao]') },
   { ten: 'giao-viec-da-giao', rong: 820, them: QL, den: 'giao', cho: q('#g-ds [data-gv=duyet]'), khung: ['#g-ds section'], dich: q('#g-ds [data-gv=duyet]') },
-  { ten: 'nhan-viec', rong: 820, them: NHAN, den: 'viec', cho: q('#hm-man [data-gv=nhan]'), khung: ['#hm-man .m-viec section:has([data-gv=nhan])'], dich: q('#hm-man [data-gv=nhan]') },
+  { ten: 'nhan-viec', rong: 1000, them: NHAN, den: 'viec', cho: q('#v-can-ds [data-gv=nhan]'), khung: ['#v-can'], dich: q('#v-can-ds [data-gv=nhan]') },
+  { ten: 'nhan-viec-ngan', rong: 1000, them: NHAN, den: 'viec', cho: '!' + q('#v-ngan') + '.hidden', lam: q('#v-can-ds [data-lam=v-mo]') + '.click()', khung: ['#v-ngan'], dich: q('#v-ngan [data-gv=nhan]') },
+  { ten: 'nhan-viec-menu', rong: 1000, them: NHAN, den: 'viec', cho: '!' + q('#v-menu') + '.hidden', lam: q('#v-can-ds [data-lam=v-menu]') + '.click()', khung: ['#v-can-ds .m-v-the', '#v-menu'], dich: q('#v-menu [data-gv=tra]') },
   // B70: màn Quản lý (người quản lý)
   { ten: 'ql-the', them: QLM, cho: '!' + q('#c-ql') + ".hidden&&/quyết/.test(" + q('#c-ql-phu') + '.textContent)', khung: ['#c-ql .bd-pb'], dich: q('#c-ql a.hm-nut-chinh') },
   { ten: 'ql-so', them: QLM, den: 'quan-ly', cho: QLC, khung: ['#ql-so'], dich: q('.m-ql-so[data-k=tre]') },

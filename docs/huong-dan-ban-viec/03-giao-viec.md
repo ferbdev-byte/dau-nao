@@ -56,7 +56,7 @@ Cuối phần Giao cho có ba cách giao. Bạn chọn một.
 | Bạn chọn | Kết quả |
 |---|---|
 | **Một người làm** | Bạn chọn một người. Người đó làm rồi nộp. |
-| **Cùng làm** | Bạn chọn người chính, rồi đánh dấu ô bên phải cho người phụ. Người chính chịu trách nhiệm và bấm Xong. |
+| **Cùng làm** | Bạn chọn người chính, rồi đánh dấu ô bên phải cho người phụ. Người chính chịu trách nhiệm và bấm Đã làm xong. |
 | **Ai nhận trước làm** | Bạn đánh dấu từ hai người. Ai bấm Nhận trước thì làm. Người kia thấy việc đã có người nhận. |
 
 Kỹ thuật: máy chủ công ty xét theo thứ tự lệnh tới. Hai người bấm cùng lúc thì chỉ một người được việc.
