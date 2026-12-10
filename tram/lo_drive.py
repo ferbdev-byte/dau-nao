@@ -102,6 +102,12 @@ def doc_thu_muc_drive(ban_nay):
     return {'ma': ma, 'ten': ten}
 
 
+def chua_chia_se(ban_nay):
+    """B69: máy chủ báo thư mục bàn trên Drive chưa chia sẻ cho Gmail đăng ký của bàn (thu_muc_drive.chia_se là false)."""
+    td = ban_nay.get('thu_muc_drive') if isinstance(ban_nay, dict) else None
+    return isinstance(td, dict) and td.get('chia_se') is False
+
+
 def doc_ban_nay(thu_muc):
     """Phần riêng máy chủ ghi cho bàn này (_hop-thu\\ban-nay.json), hoặc None."""
     p = os.path.join(thu_muc, HOP_THU, 'ban-nay.json')
@@ -1365,6 +1371,9 @@ CAU = {
     'mot-buoc-phu': ('Bấm nút dưới đây. Trang thư mục %s mở ra trên Google Drive. Bấm Thêm lối tắt, chọn Drive của tôi, bấm Thêm. '
                      'Bàn Việc tự thấy thư mục sau đó.'),
     'mot-buoc-doc': 'Ổ Google Drive chưa đọc được. Bàn Việc đang thử lại.',
+    'chua-chia-se': 'Công ty chưa cấp thư mục cho bạn. Bàn Việc đã báo người điều hành. Bạn không cần làm gì.',
+    'ld-chua-chia-se': ('Công ty chưa cấp thư mục %s cho Gmail của bạn. Bàn Việc đã báo người điều hành. '
+                        'Bạn không cần làm gì: được cấp xong, máy tự thấy thư mục.'),
     'ld-loi-doc': ('Google Drive đang chạy nhưng Bàn Việc chưa đọc được ổ Google Drive trên máy này. Bàn Việc tự thử lại. '
                    'Vẫn vậy thì bấm Gọi người điều hành.'),
     'chon-sai': ('Thư mục vừa chọn không phải thư mục %s trong Google Drive (cần đúng tên %s, có thư mục 1_DangLam bên trong, nằm trong '
@@ -2088,7 +2097,9 @@ class LoDrive:
         if td['ma'] != self.tt['ma'] and not dang:      # mã vừa đổi, chưa kiểm lại: kết quả cũ không còn là của thư mục này
             buoc = 'thieu-cai'
         ten = td['ten']
-        tg = doc_tai_khoan_google(doc_ban_nay(self.thu_muc))      # chỉ trong bộ nhớ: không vào lo-drive.json, nhật ký hay hộp thư
+        bn = doc_ban_nay(self.thu_muc)
+        tg = doc_tai_khoan_google(bn)      # chỉ trong bộ nhớ: không vào lo-drive.json, nhật ký hay hộp thư
+        cs = chua_chia_se(bn) and buoc in ('cho-loi-tat', 'chua-thay', 'ngoai-goc')
         gm = tg['gmail'] if tg else ''
         xong1 = ('xong', CAU['da-dang-nhap'])
         chua = ('chua', '')
@@ -2108,6 +2119,8 @@ class LoDrive:
                 d1, d2, d3, nut, nut_phu, thu_lai = ('loi', c), chua, chua, n1, n2, True
         elif buoc in ('chua-chay', 'cho-dang-nhap'):
             d1, d2, d3, nut, thu_lai = ('cho', _co_gmail(CAU[buoc], gm, buoc)), chua, chua, dict(NUT_DRIVE), not dang
+        elif cs:                                         # B69: công ty chưa chia sẻ thư mục: người dùng không có gì để làm
+            d1, d2, d3 = xong1, ('cho', CAU['chua-chia-se']), ('dang', CAU['cho-hien'])
         elif buoc == 'cho-loi-tat' and (getattr(self, 'thay_cuoi', None) or {}).get('loi_doc'):     # B69: chưa đọc được ổ: không nói chắc là thiếu lối tắt
             d1, d2, d3, nut = xong1, ('dang', CAU['mot-buoc-doc']), ('dang', CAU['cho-hien']), dict(NUT_GOI)
         elif buoc == 'cho-loi-tat':
@@ -2136,7 +2149,7 @@ class LoDrive:
         mot = None
         x = getattr(self, 'thay_cuoi', None) or {}
         # B69: thẻ một lần bấm chỉ khi đã đọc được mọi gốc Drive mà thật sự chưa có thư mục bàn (còn gốc lỗi đọc thì chưa biết)
-        if buoc in BUOC_MOT and ok is True and _MA.fullmatch(td['ma']) and not x.get('loi_doc'):
+        if buoc in BUOC_MOT and ok is True and _MA.fullmatch(td['ma']) and not x.get('loi_doc') and not cs:
             mot = {'cau': CAU['mot-buoc'], 'phu': CAU['mot-buoc-phu'] % ten, 'nut': dict(NUT_MOT), 'gmail': self._gmail_dk(), 'doc': ''}
         return {'tt': tt, 'buoc': buoc, 'dang_chay': bool(dang), 'ly_do': ly, 'ly_nut': ly_nut, 'ly_nut_phu': ly_nut_phu, 'mot_buoc': mot,
                 'dong': [{'ten': D[i], 'tt': d[0], 'cau': d[1]} for i, d in enumerate((d1, d2, d3))],
@@ -2182,6 +2195,8 @@ class LoDrive:
             return cau, None, None
         if not x['goc']:
             return CAU['ld-chua-o'], dict(NUT_DRIVE), dict(NUT_GOI)
+        if chua_chia_se(doc_ban_nay(self.thu_muc)):     # B69: máy chủ thấy thư mục bàn chưa chia sẻ cho Gmail của bàn
+            return CAU['ld-chua-chia-se'] % ten, None, None
         if x.get('loi_doc'):                # B69: ổ Drive từ chối đọc: chưa biết có thư mục hay chưa, không bảo người dùng thêm lối tắt
             return CAU['ld-loi-doc'], None, dict(NUT_GOI)
         if x.get('che_do') == 'guong':      # B68 phần 3: nói đúng nguyên nhân; B69: kèm đúng một nút của thẻ một lần bấm
