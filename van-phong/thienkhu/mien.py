@@ -1477,7 +1477,7 @@ def nhom_nguoi(ban, cn):
 
 
 # B72: mức sổ mục lục đã đo thử bằng cong-cu/thu-tai-kho.py (số đo ở docs/SUC-CHIU-TAI-KHO.md). Vượt thì trang báo: quá mức này chưa ai đo.
-SO_NGUONG = {'tong': 100000, 'so_mb': 300, 'tre': 600}     # số tài liệu; cỡ tệp sổ (MB); giây một file mới chờ tới lúc tìm được
+SO_NGUONG = {'tong': 100000, 'so_mb': 150, 'tre': 600}     # số tài liệu; cỡ tệp sổ (MB); giây một file mới chờ tới lúc tìm được
 
 
 def so_qua_nguong(tl):
