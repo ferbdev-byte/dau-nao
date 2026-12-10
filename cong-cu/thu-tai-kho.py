@@ -1,12 +1,16 @@
 # -*- coding: utf-8 -*-
 """Đo sức chịu tải của sổ mục lục và ô tìm khi kho phình to (B72): chạy cong-cu/thu-tai.py trên một kho giả lộn xộn như kho thật, rồi đo thêm phần tìm.
 
-    python cong-cu/thu-tai-kho.py --so-tep 10000 [--ra kq.json] [--gia-claude] [--ocr-python <python có EasyOCR>] [mọi cờ khác của thu-tai.py]
+    python cong-cu/thu-tai-kho.py --so-tep 10000 [--ra kq.json] [--gia-claude] [--ocr-python <python có EasyOCR>] [--giu-so <tệp>] [mọi cờ khác của thu-tai.py]
+
+--giu-so: chép sổ mục lục của kho giả ra tệp này trước khi dọn (để thử chỉ mục, cấu hình SQLite trên đúng sổ đó mà không phải dựng lại kho).
 
 Khác thu-tai.py ở kho giả: tên file lộn xộn kiểu người dùng đặt (viết tắt, không dấu, Scan_..., IMG_..., "- Copy", "(1)", "final"), thêm txt, PDF scan
 không có lớp chữ và file lạ (.dat, .dwg, .zip, .bak, không đuôi); chữ bên trong là tiếng Việt theo từng loại giấy tờ. Đo thêm, ghi vào khoá 'kho_lon':
   tim          thời gian tìm p50, p95 (mili giây) cho câu 1 từ, câu 3 từ, câu không ra và câu khúc giữa tên (bậc LIKE), kèm bậc đã ra kết quả
   tim_khi_ghi  tìm trong lúc một lượt quét đang ghi sổ (1% tệp vừa đổi): p50, p95, chậm nhất, số lần bị khoá
+  tim_khi_doc_dau  tìm trong lúc sổ đang đọc lần đầu cả kho vào một sổ mới (vừa nối Drive, vừa khôi phục): mỗi lượt quét giữ một giao dịch ghi dài
+  truy_van_nen các truy vấn máy chủ chạy theo nhịp hay theo từng tệp (thống kê cho trang, hàng chờ đặt tên, tìm bản giống hệt theo mã băm...), mili giây
   do_tre       một file mới vào kho bao lâu thì tìm được theo chữ bên trong: giây máy chạy, số lượt quét, và lúc chậm nhất (cộng giây nghỉ của vòng)
   ocr          số tệp phải OCR (ảnh, PDF scan) và số giờ ước lượng. Có --ocr-python thì đo thật trên --ocr-mau ảnh tự vẽ (một trang A4 dày chữ);
                không thì lấy số đã đo trên máy host ghi ở ocr.GIO_TRANG (15 giây một trang)
@@ -33,7 +37,7 @@ KIEU = ['docx'] * 28 + ['xlsx'] * 22 + ['pdf'] * 20 + ['txt'] * 12 + ['jpg'] * 8
 LA = ('.dat', '.dwg', '.zip', '.bak', '.xyz', '')
 DUOI_THEM = ('', '', '', ' (1)', ' - Copy', ' final', ' FINAL sua lan 2', '_ky')
 TEP = []            # tệp ở kho (không tính Drive) của lượt sinh vừa rồi: phần đo thêm lấy tên và chỗ đặt file mới từ đây
-THEM = argparse.Namespace(ocr_python=None, ocr_mau=3)
+THEM = argparse.Namespace(ocr_python=None, ocr_mau=3, giu_so=None)
 OCR_GIAY_TRANG = 15     # giây một trang A4 dày chữ, EasyOCR chạy CPU, đo trên máy host 23/11/2026 (ghi ở ocr.GIO_TRANG)
 
 
@@ -138,6 +142,54 @@ def tim_khi_ghi(tai_lieu, db, kho, r, han):
     return dict(phan_vi(ls), bi_khoa=khoa, quet_giay=round(time.perf_counter() - t0, 2), doc_lai=ra.get('quet', (0,))[0])
 
 
+def tim_khi_doc_dau(tai_lieu, kho, goc, han):
+    """Một luồng đọc cả kho vào sổ mới theo đúng nhịp của máy chủ (mỗi lượt tối đa `han` giây đọc), luồng này tìm 5 lần mỗi giây trên sổ đó."""
+    db, ra = os.path.join(goc, 'muc-luc-doc-dau.db'), {'luot': 0, 'loi': ''}
+
+    def vong():
+        try:
+            cho = 1
+            while cho and ra['luot'] < 100000:
+                cho = tai_lieu.quet(kho, db, han)[3]
+                ra['luot'] += 1
+        except Exception as e:      # noqa: BLE001  (luồng đo: ghi lại lỗi để báo, không để im)
+            ra['loi'] = '%s: %s' % (type(e).__name__, e)
+    th = threading.Thread(target=vong)
+    ls, khoa, t0 = [], 0, time.perf_counter()
+    th.start()
+    while th.is_alive():
+        b = time.perf_counter()
+        try:
+            tai_lieu.tim(db, 'hợp đồng minh long')
+        except sqlite3.OperationalError:
+            khoa += 1
+        ls.append(time.perf_counter() - b)
+        time.sleep(0.2)
+    th.join()
+    return dict(phan_vi(ls), bi_khoa=khoa, luot=ra['luot'], loi_quet=ra['loi'], giay=round(time.perf_counter() - t0, 1))
+
+
+def truy_van_nen(tai_lieu, db, kho):
+    """Mili giây (giữa của 3 lần) cho từng truy vấn nền của máy chủ trên sổ này."""
+    now = time.time()
+    c = sqlite3.connect(db)
+    bam, duong = (c.execute("SELECT bam, duong FROM tl WHERE bam != '' ORDER BY id DESC LIMIT 1").fetchone() or ('', ''))
+    c.close()
+    viec = (('thong_ke', lambda: tai_lieu.thong_ke(db)), ('can_gan', lambda: tai_lieu.can_gan(db)), ('theo_loai', lambda: tai_lieu.theo_loai(db, 'Hợp đồng')),
+            ('luu_cung_bam', lambda: tai_lieu.luu_cung_bam(db, bam)), ('ban_chep', lambda: tai_lieu.ban_chep(db, duong)),
+            ('drive_moi', lambda: tai_lieu.drive_moi(kho, db, now - 86400)), ('chot_ngay', lambda: tai_lieu.chot_ngay(db, now - 86400, now)),
+            ('ke_thua', lambda: tai_lieu.ke_thua(db)))
+    ra = {}
+    for ten, f in viec:
+        ls = []
+        for _ in range(3):
+            t0 = time.perf_counter()
+            f()
+            ls.append(time.perf_counter() - t0)
+        ra[ten] = round(sorted(ls)[1] * 1000, 1)
+    return ra
+
+
 def do_tre(tai_lieu, db, kho, han, nghi):
     p = os.path.join(os.path.dirname(TEP[0]), 'Giấy mới vào kho.txt')
     with open(p, 'w', encoding='utf-8') as f:
@@ -183,6 +235,8 @@ def do_them(a, goc, r):
     ra = {'tim': {k: do_tim(tai_lieu, db, v) for k, v in cau_mau(r).items()}}
     ra['tim_khi_ghi'] = tim_khi_ghi(tai_lieu, db, kho, r, han)
     ra['do_tre'] = do_tre(tai_lieu, db, kho, han, nghi)
+    ra['truy_van_nen'] = truy_van_nen(tai_lieu, db, kho)
+    ra['tim_khi_doc_dau'] = tim_khi_doc_dau(tai_lieu, kho, goc, han)
     c = sqlite3.connect(db)
     dong = c.execute('SELECT COUNT(*) FROM tl').fetchone()[0]
     can = c.execute("SELECT COUNT(*) FROM tl JOIN tim ON tim.rowid = tl.id WHERE lower(tl.duong) LIKE '%.jpg' "
@@ -190,6 +244,13 @@ def do_them(a, goc, r):
     che_do = c.execute('PRAGMA journal_mode').fetchone()[0]
     c.close()
     ra['so'] = {'dong': dong, 'db_mb': round(sum(os.path.getsize(db + d) for d in ('', '-wal') if os.path.isfile(db + d)) / 2**20, 1), 'journal_mode': che_do}
+    if THEM.giu_so:
+        nguon, dich = sqlite3.connect(db), sqlite3.connect(THEM.giu_so)
+        try:
+            nguon.backup(dich)
+        finally:
+            nguon.close()
+            dich.close()
     that = do_ocr(ocr, goc, THEM.ocr_python, THEM.ocr_mau) if THEM.ocr_python else None
     gt = that['giay_trang'] if that else OCR_GIAY_TRANG
     ra['ocr'] = dict(that or {}, tep=can, do_that=bool(that), giay_trang=gt, gio_uoc=round(can * gt / 3600, 1))   # mỗi tệp giả một trang; PDF scan thật đọc tới ocr.TRANG_PDF trang
@@ -213,6 +274,7 @@ def main(argv=None):
     a = argparse.ArgumentParser(add_help=False)
     a.add_argument('--ocr-python')
     a.add_argument('--ocr-mau', type=int, default=3)
+    a.add_argument('--giu-so')
     them, con = a.parse_known_args(argv)
     THEM.__dict__.update(vars(them))
     tt.sinh, tt.viet, tt.chay = sinh, viet, chay
