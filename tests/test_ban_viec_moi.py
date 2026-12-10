@@ -22,10 +22,10 @@ CAM = ('Gửi giấy tờ lên', 'Chờ gửi', 'Thả file vào đây', 'Ctrl',
 CAM_HD = tuple(x for x in CAM if x not in KY_THUAT)      # màn Hướng dẫn: mục bảo mật và từ ngữ có tên công cụ; mục khác vẫn xét đủ CAM riêng
 THEM = ['Máy này', 'Kỹ năng của trợ lý', 'Phiên bản', 'Hướng dẫn']       # mục ai cũng thấy trong nút Thêm, đúng thứ tự
 # B66: các mục của màn Hướng dẫn xếp theo việc, đúng thứ tự: việc của người duyệt, việc hằng ngày, khi trục trặc, tìm hiểu thêm (hệ thống và bảo mật ở cuối)
-HD_MUC = ['duyet', 'sep-gui', 'giao-viec', 'bo-file', 'tim', 'gui-duyet', 'viec', 'nhan-viec', 'hoi-tro-ly', 'ky-nang', 'ten-chuan', 'bao-loi', 'mat-mang',
+HD_MUC = ['duyet', 'sep-gui', 'giao-viec', 'quan-ly', 'bo-file', 'tim', 'gui-duyet', 'viec', 'nhan-viec', 'hoi-tro-ly', 'ky-nang', 'ten-chuan', 'bao-loi', 'mat-mang',
           'hoi-dap', 'la-gi', 'lan-dau', 'bao-mat', 'tu-ngu']
 HD_SEP = ['duyet', 'sep-gui']                                 # chỉ bàn người duyệt thấy; 'gui-duyet' thì chỉ bàn nhân viên thấy
-HD_QL = ['giao-viec']                                         # chỉ bàn có màn Giao việc (B65: giao.ds.cao_nhat) thấy
+HD_QL = ['giao-viec', 'quan-ly']                                         # chỉ bàn có màn Giao việc (B65: giao.ds.cao_nhat) thấy
 QUAN_LY = {'ds': {'bat': True, 'ten': 'An', 'cao_nhat': True}}
 HD_SAU = ('bao-mat', 'tu-ngu')                                # hai mục giải thích hệ thống: được gọi "máy chủ công ty"
 
