@@ -12,10 +12,7 @@ GIU_NGAY = 30                                            # việc đã đóng c�
 TOI_DA = 300
 
 
-def ngay_lam_toi(d):
-    """Ngày làm việc kế tiếp sau d (thứ hai tới thứ bảy, như gn.giay_gio_lam)."""
-    d += datetime.timedelta(days=1)
-    return d + datetime.timedelta(days=1) if d.weekday() == 6 else d
+ngay_lam_toi = gn.ngay_lam_toi
 
 
 def han_tt(v, now):
@@ -78,3 +75,83 @@ def tong_quan(so, sd, may, cho_duyet, now):
                       'cuoi': max([x.get('luc') or 0 for x in m] + [0]), 'mo': any(x.get('mo') for x in m),
                       'drive': max(dr, key=lambda x: x['nac']) if dr else None})
     return {'can': can, 'chay': chay, 'nguoi': nguoi, 'viec': viec, 'luc': int(now)}
+
+
+# ---------- nhắc người duyệt ----------
+def nhac_duyet(cho_duyet, da, now, gio_n=4, gio=(7.5, 17.5)):
+    """File chờ duyệt quá gio_n giờ làm mà chưa ai xét: nhắc người duyệt, mỗi file nhiều nhất một lần mỗi ngày, chỉ trong giờ làm.
+    da: {'bàn/tên': 'YYYY-MM-DD' lần nhắc cuối} (sổ giao việc, khoá 'nhac_duyet'), sửa tại chỗ; dấu cũ hơn 7 ngày tự bỏ.
+    Trả [(bàn, tên, lúc vào Chờ duyệt)] mới nhắc lượt này."""
+    homnay = datetime.date.fromtimestamp(now)
+    for k in [k for k, d in da.items() if not isinstance(d, str) or d < (homnay - datetime.timedelta(days=7)).isoformat()]:
+        da.pop(k)
+    if not gn.trong_gio_lam(now, gio):
+        return []
+    ra = []
+    for b, ten, tu in cho_duyet:
+        k = '%s/%s' % (b, ten)
+        if da.get(k) != homnay.isoformat() and gn.giay_gio_lam(tu, now, gio) >= gio_n * 3600:
+            da[k] = homnay.isoformat()
+            ra.append((b, ten, tu))
+    return ra
+
+
+def duyet_hom_nay(cho_duyet, da, now):
+    """File đã nhắc người duyệt hôm nay mà vẫn còn chờ: [{'ban', 'ten', 'tu'}] cho Bàn Việc của người quản lý."""
+    hn = datetime.date.fromtimestamp(now).isoformat()
+    return [{'ban': b, 'ten': ten, 'tu': int(tu)} for b, ten, tu in cho_duyet if da.get('%s/%s' % (b, ten)) == hn]
+
+
+# ---------- tóm tắt cuối ngày ----------
+TOM_TAT_NGAY = 14            # Bàn Việc xem lại được chừng này ngày tóm tắt
+
+
+def _ngay(han):
+    return '%s/%s' % (han[8:10], han[5:7])
+
+
+def _ke(ds, n=3):
+    ten = ['“%s”' % x for x in ds[:n]]
+    return ', '.join(ten) + (' và %d việc khác' % (len(ds) - n) if len(ds) > n else '')
+
+
+def tom_tat_ngay(so, sd, may, cho_duyet, now):
+    """Tóm tắt cuối ngày theo quy tắc, chỉ từ sổ giao việc, sơ đồ người, lời kêu giúp và hàng chờ duyệt (không đọc nội dung file):
+    {'ngay', 'luc', 'so': {xong, moi, mo, tre, giup, duyet}, 'dong': [câu], 'ngan': ''}. 'ngan' để trống cho bản ngắn Claude viết sau."""
+    homnay = datetime.date.fromtimestamp(now)
+    dau = datetime.datetime.combine(homnay, datetime.time()).timestamp()
+    vs = list(so['viec'].values())
+    xong = [_ten(v) for v in vs if v['tt'] == 'xong' and any(l[0] >= dau and l[2] == 'duyet' for l in v['lich'])]
+    moi = [_ten(v) for v in vs if v['luc'] >= dau]
+    mo = [v for v in vs if v['tt'] in gn.MO_HET]
+    tre = sorted((v for v in mo if han_tt(v, now) == 'tre'), key=lambda v: v['han'])
+    ai_ban = {gn._n(b): p['ten'] for p in sd['nguoi'] for b in p['ban']}
+    giup = sorted({ai_ban.get(gn._n(b)) or b for b, m in may.items() if m.get('giup')})
+    tre_ai = {}
+    for v in tre:
+        tre_ai[gn.chiu(v)] = tre_ai.get(gn.chiu(v), 0) + 1
+    dong_ = ['Xong hôm nay: %s.' % ('%d việc (%s)' % (len(xong), _ke(xong)) if xong else 'chưa có việc nào'),
+             'Giao mới hôm nay: %s.' % ('%d việc' % len(moi) if moi else 'không có'),
+             'Còn mở: %d việc%s.' % (len(mo), ', trong đó %d việc trễ hạn' % len(tre) if tre else '')]
+    dong_ += ['Trễ hạn: “%s”, %s giữ, hạn %s.' % (_ten(v), gn.chiu(v), _ngay(v['han'])) for v in tre[:5]]
+    if len(tre) > 5:
+        dong_.append('Còn %d việc trễ hạn khác.' % (len(tre) - 5))
+    if cho_duyet:
+        dong_.append('File chờ duyệt: %d file.' % len(cho_duyet))
+    can = ['%s (máy cần giúp)' % t for t in giup] + ['%s (%d việc trễ)' % (t, n) for t, n in sorted(tre_ai.items()) if t not in giup]
+    dong_.append('Cần giúp: %s.' % (', '.join(can) if can else 'không ai'))
+    return {'ngay': homnay.isoformat(), 'luc': int(now), 'dong': dong_, 'ngan': '',
+            'so': {'xong': len(xong), 'moi': len(moi), 'mo': len(mo), 'tre': len(tre), 'giup': len(can), 'duyet': len(cho_duyet)}}
+
+
+def loi_tom_tat(tt):
+    """Lời giao Claude viết bản ngắn: chỉ đưa các câu quy tắc đã tính, không thêm dữ liệu nào khác."""
+    return ('Viết lại bản tóm tắt cuối ngày dưới đây thành 2 tới 3 câu ngắn bằng tiếng Việt, lời thường, cho giám đốc đọc trên điện thoại. '
+            'Chỉ dùng đúng các số và tên có trong bản này, không thêm gì, không chào hỏi, không định dạng.\n\n' + '\n'.join(tt['dong']))
+
+
+def giu_tom_tat(ds, moi, now):
+    """Sổ tóm tắt [{...}] mới nhất trước: thay bản cùng ngày, chỉ giữ TOM_TAT_NGAY ngày gần nhất."""
+    han = (datetime.date.fromtimestamp(now) - datetime.timedelta(days=TOM_TAT_NGAY - 1)).isoformat()
+    ds = [x for x in ds if isinstance(x, dict) and isinstance(x.get('ngay'), str) and x['ngay'] != moi['ngay'] and x['ngay'] >= han]
+    return sorted(ds + [moi], key=lambda x: x['ngay'], reverse=True)

@@ -837,26 +837,40 @@ def giay_gio_lam(a, b, gio=(7.5, 17.5)):
     return int(tong)
 
 
+def ngay_lam_toi(d):
+    """Ngày làm việc kế tiếp sau d (thứ hai tới thứ bảy, như giay_gio_lam)."""
+    d += datetime.timedelta(days=1)
+    return d + datetime.timedelta(days=1) if d.weekday() == 6 else d
+
+
+def trong_gio_lam(now, gio=(7.5, 17.5)):
+    t = datetime.datetime.fromtimestamp(now)
+    return t.weekday() < 6 and gio[0] <= t.hour + t.minute / 60 < gio[1]
+
+
 def nhac(so, sd, luc_ban, now, phut=30, vang_gio=4, chuyen_gio=4, gio=(7.5, 17.5)):
-    """Các lời nhắc đến giờ, mỗi loại một lần cho mỗi việc (dấu trong v['nhac'], Bàn Việc đọc dấu này trên thẻ):
-    'cho' chưa ai nhận sau `phut` phút giờ làm; 'sap_han' hạn là hôm nay hay mai mà chưa nộp; 'qua_han' quá hạn mà chưa nộp;
-    'vang' người đang giữ không mở Bàn Việc quá `vang_gio` giờ làm (kèm gợi ý người thay); 'chuyen' người được chuyển không trả lời
-    quá `chuyen_gio` giờ làm: việc ở lại người cũ. Trả [(mã, việc, loại, gợi ý)]."""
+    """Các lời nhắc đến giờ (dấu trong v['nhac'], Bàn Việc đọc dấu này trên thẻ của người làm và người giao):
+    'cho' chưa ai nhận sau `phut` phút giờ làm; 'sap_han' hạn là hôm nay hay ngày làm việc kế tiếp mà chưa nộp; 'qua_han' quá hạn mà
+    chưa nộp (nhắc lại mỗi ngày làm việc tới khi nộp). B70: ba lời nhắc này chỉ chạy trong giờ làm và mỗi việc nhiều nhất một lần mỗi
+    ngày (n['ngay']), ưu tiên quá hạn rồi sắp hạn rồi chờ nhận. 'vang' người đang giữ không mở Bàn Việc quá `vang_gio` giờ làm (kèm gợi ý
+    người thay); 'chuyen' người được chuyển không trả lời quá `chuyen_gio` giờ làm: việc ở lại người cũ. Trả [(mã, việc, loại, gợi ý)]."""
     ra, homnay = [], datetime.date.fromtimestamp(now)
+    hn, lam = homnay.isoformat(), trong_gio_lam(now, gio)
     k = {_n(b): t for b, t in luc_ban.items()}
     for ma, v in so['viec'].items():
         n = v['nhac']
-        if v['tt'] == 'cho' and not n.get('cho') and giay_gio_lam(v['luc'], now, gio) >= phut * 60:
-            n['cho'] = int(now)
-            ra.append((ma, v, 'cho', ''))
-        if v['tt'] in MO and v['han']:
-            con = (datetime.date.fromisoformat(v['han']) - homnay).days
-            if con < 0 and not n.get('qua_han'):
-                n['qua_han'] = int(now)
-                ra.append((ma, v, 'qua_han', ''))
-            elif 0 <= con <= 1 and not n.get('sap_han') and not n.get('qua_han'):
-                n['sap_han'] = int(now)
-                ra.append((ma, v, 'sap_han', ''))
+        han = datetime.date.fromisoformat(v['han']) if v['tt'] in MO and v['han'] else None
+        moi = ''
+        if lam and n.get('ngay') != hn:
+            if han and han < homnay:
+                moi = 'qua_han'
+            elif han and han <= ngay_lam_toi(homnay) and not n.get('sap_han') and not n.get('qua_han'):
+                moi = 'sap_han'
+            elif v['tt'] == 'cho' and not n.get('cho') and giay_gio_lam(v['luc'], now, gio) >= phut * 60:
+                moi = 'cho'
+        if moi:
+            n[moi], n['ngay'] = int(now), hn
+            ra.append((ma, v, moi, ''))
         p = tim(sd, v['den']) if v['den'] and v['tt'] in MO else None
         if p:
             cuoi = max([k.get(_n(b)) or 0 for b in p['ban']] + [0])
