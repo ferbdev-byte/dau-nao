@@ -1168,7 +1168,10 @@ class H(http.server.BaseHTTPRequestHandler):
             if not tn:
                 return self._json(200, {'loi': 'Phần nhắn tin chưa chạy trên máy này. Mở lại Bàn Việc giúp em.'})
             r = tn.hoi(b.get('loai'), b.get('d'))
-            return self._json(200, {'loi': str(r['error'])[:300]} if r.get('error') else dict(r, ok=True))
+            try:
+                return self._json(200, {'loi': str(r['error'])[:300]} if r.get('error') else dict(r, ok=True))
+            except ConnectionError:              # trang hỏi 3 giây một lần: người dùng rời màn giữa lượt thì trình duyệt bỏ ngang, không phải lỗi
+                return
         if self.path == '/api/sep-day':          # B59 phần 2: sếp đưa file vào kho công ty, gửi cho bàn khác, thu hồi; bàn nhận báo đã xem, đã làm, nhờ chia sẻ
             lenh = b.get('lenh')
             try:
