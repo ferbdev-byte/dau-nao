@@ -48,7 +48,7 @@ Bản đồ đặt công ty ở giữa, mỗi người một vòng tròn quanh �
 - Vòng xám nét đứt, ghi "chưa có bàn", là người chưa cài Bàn Việc.
 - Dưới mỗi vòng là tên và số việc người đó đang giữ.
 - Hạt sáng chạy từ một vòng về giữa là người đó vừa làm gì đó.
-- Bấm một vòng tròn để xem việc của người đó ở ngăn bên phải.
+- Bấm một vòng tròn để mở ngăn của người đó ở bên phải.
 
 ## Xử lý thẻ Cần bạn quyết
 
@@ -71,28 +71,51 @@ Bạn không có quyền duyệt thì thẻ file ghi người duyệt mở ở m
 
 ## Xem việc của một người
 
-1. Kéo xuống phần Từng người. Mỗi người một thẻ.
+1. Kéo xuống phần Từng người. Người có việc trễ hay máy cần giúp đứng đầu.
 2. Đọc thanh ô màu: mỗi ô là một việc, ô đỏ là trễ, ô vàng là sắp hạn.
-![Thẻ người: chấm xanh là máy đang mở, thanh việc, chip Drive kẹt bước 4 trên 5; người chưa có Bàn Việc](anh/ql-nguoi.webp)
+![Thẻ người: chấm xanh là máy đang mở, thanh việc, chip Drive đang kẹt; bên dưới là hàng người chưa cài Bàn Việc](anh/ql-nguoi.webp)
 3. Đọc chip Drive. Xanh là sẵn sàng. Vàng là kẹt, rê chuột lên để xem bước kẹt. Chip ghi "Drive chưa được chia sẻ" là công ty chưa cấp thư mục cho Gmail của người đó: mở bảng nhân sự, điền Gmail vào dòng của bàn.
-4. Bấm thẻ người. Ngăn bên phải hiện mọi việc người đó giữ, sáu bước Google Drive và lần cuối máy báo.
-![Ngăn người: máy đang cần giúp, năm bước Google Drive, việc đang giữ](anh/ql-ngan-nguoi.webp)
-5. Bấm **Đóng** hay phím Esc để đóng ngăn.
+4. Bấm thẻ người. Ngăn bên phải mở ra.
+![Ngăn người: Bàn Việc đang mở hay tắt, lần cuối thấy, phiên bản, Google Drive, hai nút và việc xếp theo nhóm](anh/ql-ngan-nguoi.webp)
+5. Đọc các dòng đầu ngăn theo bảng dưới đây.
+6. Bấm **Đóng** hay phím Esc để đóng ngăn. Bấm ra ngoài ngăn cũng đóng.
 
 Chấm nhỏ trên chữ cái đầu: xanh là máy đang mở, xám là máy đang tắt.
+
+| Dòng | Cho biết |
+|---|---|
+| Bàn Việc | Máy của họ đang mở hay đang tắt Bàn Việc |
+| Thấy lần cuối | Lần gần nhất máy của họ báo về công ty |
+| Phiên bản | Bản Bàn Việc máy đó đang chạy |
+| Google Drive | Sẵn sàng, hay đang kẹt ở chỗ nào |
+| Làm được | Những loại việc người này nhận |
+| Khách phụ trách | Những khách người này đang giữ |
+
+Dưới các dòng đó là ba số: đang giữ, chờ nhận, trễ hạn. Việc xếp thành nhóm Trễ hạn, Chờ nhận, Đang làm, Vừa xong. Google Drive đang kẹt thì cuối ngăn có sáu bước, bước kẹt tô vàng.
+
+| Nút | Bấm thì |
+|---|---|
+| **Giao việc cho người này** | Mở màn Giao việc, người này được chọn sẵn. Chỉ người quyền cao nhất thấy nút này |
+| **Xem việc của người này** | Ngăn đóng lại, bảng việc chỉ còn việc của họ |
+
+Người chưa cài Bàn Việc nằm ở một hàng riêng, cuối phần Từng người. Bấm tên họ, ngăn bên phải ghi họ chưa nhận tin nhắn và chưa nhận việc trên máy được.
+
+![Ngăn của người chưa cài Bàn Việc: lý do và bước tiếp](anh/ql-ngan-chua.webp)
+
+Nhờ người điều hành cài Bàn Việc cho máy của họ. Cài xong, họ có thẻ như mọi người.
 
 ## Đọc bảng việc
 
 Bảng Việc chia việc đang chạy thành bốn cột. Mỗi thẻ ghi tên việc, khách, người giữ và hạn.
 
-![Bảng việc bốn cột: Chờ nhận, Đang làm, Chờ duyệt, Trễ hạn](anh/ql-bang.webp)
+![Bảng việc bốn cột: Trễ hạn, Chờ nhận, Đang làm, Chờ duyệt](anh/ql-bang.webp)
 
 | Cột | Việc nằm ở đây khi |
 |---|---|
+| Trễ hạn | Quá hạn mà chưa xong, dù đang ở bước nào |
 | Chờ nhận | Đã giao nhưng chưa ai bấm Nhận |
 | Đang làm | Người làm đã nhận và đang làm |
 | Chờ duyệt | Người làm đã nộp, chờ người giao xem |
-| Trễ hạn | Quá hạn mà chưa xong, dù đang ở bước nào |
 
 - Hạn ghi ngày và tháng. Hạn đỏ là đã trễ, hạn vàng là sắp tới.
 - Dấu Gấp đỏ trước tên là việc đã được đặt gấp.
