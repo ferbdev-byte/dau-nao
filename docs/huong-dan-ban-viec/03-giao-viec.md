@@ -5,16 +5,38 @@ vai: quan-ly
 Bạn gõ việc như nhắn tin. Công ty đề xuất người làm, kèm lý do. Bạn chọn người rồi bấm Giao.
 
 1. Bấm nút **Thêm** ở góc phải, chọn **Giao việc**.
-2. Gõ việc vào ô **Việc cần giao**: việc gì, khách nào, số điện thoại, hạn.
-![Màn Giao việc: ô Việc cần giao đã gõ một việc, bên dưới là nút Xem đề xuất](anh/giao-viec-go.webp)
-3. Muốn kèm file thì chọn file trong Drive của bạn, ở ô ngay dưới.
-4. Bấm **Xem đề xuất**. Thẻ **Xác nhận trước khi giao** hiện ra, ô nào sai thì sửa.
-5. Chọn người làm ở phần Giao cho, rồi bấm **Giao**.
+2. Nhìn khối **Ai nhận được việc**: ai đang mở máy, ai đang tắt, ai chưa có Bàn Việc.
+![Khối Ai nhận được việc: mỗi người một dòng, có vai trò, mảng phụ trách và trạng thái máy](anh/giao-viec-ai.webp)
+3. Gõ việc vào ô **Việc cần giao**: việc gì, khách nào, số điện thoại, hạn.
+![Khối Giao việc mới: bốn bước của một lần giao, ô Việc cần giao đã gõ một việc, bên dưới là nút Xem đề xuất](anh/giao-viec-go.webp)
+4. Muốn kèm file thì chọn file trong Drive của bạn, ở ô ngay dưới.
+5. Bấm **Xem đề xuất**. Thẻ **Xác nhận trước khi giao** hiện ra, ô nào sai thì sửa.
+6. Chọn người làm ở phần Giao cho, rồi bấm **Giao**.
 ![Phần Giao cho của thẻ Xác nhận trước khi giao: mỗi người một dòng lý do, ba cách giao, nút Giao](anh/giao-viec-xac-nhan.webp)
 
-Người nhận thấy việc ngay trên Bàn Việc của họ. Chữ nào Bàn Việc chưa hiểu thì nằm ở ô Ghi chú, không mất.
+Người nhận thấy việc ở màn Việc của tôi trên Bàn Việc của họ, rồi bấm Nhận. Chữ nào Bàn Việc chưa hiểu thì nằm ở ô Ghi chú, không mất.
 
 Kỹ thuật: máy chủ công ty đọc chữ bằng luật từ khoá, không tự thêm chữ nào. Nó tìm khách theo số điện thoại trước, rồi theo tên không dấu. Mỗi lần giao mang một mã riêng, nên bấm hai lần cũng chỉ giao một việc.
+
+## Giao thẳng cho một người
+
+Bạn đã biết ai làm thì không cần chờ đề xuất.
+
+1. Gõ việc vào ô **Việc cần giao**.
+2. Bấm tên người đó ở khối **Ai nhận được việc**.
+3. Bấm nút Giao cho kèm tên người đó, nằm ngay dưới ô gõ việc.
+
+Bấm nhầm người thì bấm **Bỏ chọn**. Việc trùng một việc đang mở, hay chưa rõ khách, thì thẻ Xác nhận vẫn hiện để bạn xem lại.
+
+Ở thẻ Xác nhận bạn vẫn đổi người được: chọn dòng khác, hay chọn ở ô **Hay người khác**.
+
+## Người chưa có Bàn Việc
+
+Họ nằm cuối khối **Ai nhận được việc**, viền nét đứt, ghi Chưa có Bàn Việc. Họ chưa nhận được việc trên máy.
+
+- Bạn chọn họ thì Bàn Việc báo rõ trước khi giao.
+- Bấm **Vẫn giao** thì việc chờ tới khi họ có Bàn Việc.
+- Bấm **Chọn người khác** để giao cho người đang có Bàn Việc.
 
 ## Vì sao công ty đề xuất người này
 
@@ -42,10 +64,14 @@ Kỹ thuật: máy chủ công ty xét theo thứ tự lệnh tới. Hai ngườ
 ## Xem việc đã giao, duyệt hay trả lại
 
 1. Mở [màn Giao việc](#/man/giao), kéo xuống khối **Việc bạn đã giao**.
-2. Đọc dòng dưới tên việc: việc đang ở đâu, ai giữ, nhận lúc nào.
-![Khối Việc bạn đã giao: một việc đang làm, một việc đã nộp có nút Duyệt và Trả lại](anh/giao-viec-da-giao.webp)
+2. Đọc ba bước dưới tên việc: đã gửi tới ai, người đó đã xem chưa, đã nhận chưa.
+![Khối Việc bạn đã giao: mỗi việc ghi đã gửi tới ai, ai đã xem, ai đã nhận; việc đã nộp có nút Duyệt và Trả lại](anh/giao-viec-da-giao.webp)
 3. Việc ghi **Chờ người giao xem** là người làm đã nộp.
 4. Bấm **Duyệt** để đóng việc. Chưa đạt thì bấm **Trả lại** và ghi cần sửa gì.
+
+Bước đã xem đổi khi người nhận mở màn Việc của tôi trên máy họ.
+
+Kỹ thuật: Bàn Việc của người nhận báo đã xem một lần cho mỗi việc. Dấu này không ghi vào lịch sử việc.
 
 File kết quả cũng vào hàng chờ duyệt. Bạn duyệt hay trả lại ở màn Duyệt tài liệu cũng được.
 
