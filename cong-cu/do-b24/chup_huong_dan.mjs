@@ -35,14 +35,16 @@ const SEP = { duyet: { ds: [{ tep: 'd1', sha: 's1', ten: 'HD_ThepTuanPhat_2026-1
 sep_day: { sep: true, ban: ['Binh', 'Chi', 'Dung'], nhan: [], kho: [], tra: {}, gui: [{ ma: 'sd-1', ten: 'HD_ThepTuanPhat_2026-12-01.docx', den: ['Binh', 'Chi'], luc: 1796000000,
   han: '2026-12-10', viec: 'Xem và ký nháy', tt: [{ ban: 'Binh', xem: true, lam: true }, { ban: 'Chi' }] }] } };
 // B65, B66: giao việc. QL là bàn được giao việc (An) có hai việc đã giao; NHAN là bàn người làm (Binh) có một việc chờ nhận
-const NGUOI = [{ ten: 'An', co_ban: true }, { ten: 'Binh', co_ban: true, vai_tro: 'kinh doanh' }, { ten: 'Chi', co_ban: true, vai_tro: 'kế toán' }];
+// B73: người có máy đang mở, đang tắt, và một người chưa có Bàn Việc (khối Ai nhận được việc)
+const NGUOI = [{ ten: 'An', co_ban: true }, { ten: 'Binh', co_ban: true, mo: true, vai_tro: 'kinh doanh', lam_duoc: ['Soạn hợp đồng'], phu_trach: { khach: ['Thép Tuấn Phát'] } },
+  { ten: 'Chi', co_ban: true, mo: false, vai_tro: 'kế toán', lam_duoc: ['Soạn hợp đồng', 'Làm báo giá'] }, { ten: 'Dung', co_ban: false, vai_tro: 'kho' }];
 const LOAI_VIEC = [{ ma: 'hop-dong', ten: 'Soạn hợp đồng', buoc: [], nguoi: ['Binh', 'Chi'] }, { ma: 'bao-gia', ten: 'Làm báo giá', buoc: [], nguoi: ['Chi'] }];
 const VIEC = (ma, tt, them) => Object.assign({ ma, tt, tu: 'An', den: 'Binh', kieu: 'mot', luc: 1796000000, nhan: {}, tieu_de: 'Soạn hợp đồng Thép Tuấn Phát',
   noi_dung: 'Soạn hợp đồng Thép Tuấn Phát', khach: 'Thép Tuấn Phát', han: '2026-12-15', loai: 'Soạn hợp đồng' }, them);
 const DS_GV = (ten, them) => ({ giao: { ds: Object.assign({ bat: true, ten, nguoi: NGUOI, loai_viec: LOAI_VIEC }, them) } });
-const QL = DS_GV('An', { cao_nhat: true, da_giao: [VIEC('v1', 'nhan', { nhan: { Binh: 1796003600 } }),
+const QL = DS_GV('An', { cao_nhat: true, da_giao: [VIEC('v1', 'nhan', { nhan: { Binh: 1796003600 }, thay: { Binh: 1796002000 } }),
   VIEC('v2', 'xem', { den: 'Chi', tieu_de: 'Làm báo giá tháng 12 cho Khách B', noi_dung: 'Làm báo giá tháng 12 cho Khách B', khach: 'Khách B', loai: 'Làm báo giá',
-    nhan: { Chi: 1796003600 }, ket: { ten_tep: 'BG_KhachB_2026-12-01.xlsx' } })] });
+    nhan: { Chi: 1796003600 }, thay: { Chi: 1796002000 }, ket: { ten_tep: 'BG_KhachB_2026-12-01.xlsx' } })] });
 const NHAN = DS_GV('Binh', { cua_toi: [VIEC('v1', 'cho', { tep: 'd1', xem: ['Hợp đồng mua bán phế liệu số 12'] })] });
 const VIEC_GO = 'Soạn hợp đồng Thép Tuấn Phát, anh Tuấn 0909 123 456, hạn 15/12';
 // máy giả cho lệnh đọc việc (giao_doc): trả thẻ xác nhận mẫu để chụp, không gọi máy chủ nào (chỉ trong lượt chụp)
@@ -100,7 +102,8 @@ const CANH = [
   { ten: 'sep-sau-khi-bo', them: SEP, cho: '!' + q('#c-sd-o') + '.hidden', lam: q('input[name=c-sd][value=gui]') + '.click()', khung: ['.bd-cot.trai li[data-i="0"] .bd-pb'], dich: q('#c-sd-o') },
   { ten: 'sep-da-gui', rong: 820, them: SEP, den: 'duyet', cho: '!' + q('#d-sd-o') + '.hidden', khung: ['#d-sd-o'], dich: q('#d-sd [data-lam=sd-thu]') },
   // B65, B66: người giao gõ việc, xem thẻ xác nhận, xem việc đã giao; người làm nhận việc
-  { ten: 'giao-viec-go', rong: 820, them: QL, den: 'giao', lam: q('#g-chu') + '.value=' + JSON.stringify(VIEC_GO), khung: ['#hm-man .m-giao > section'], dich: q('#hm-man [data-lam=g-doc]') },
+  { ten: 'giao-viec-ai', rong: 820, them: QL, den: 'giao', cho: q('#g-ng [data-ng]'), khung: ['#g-ai'], dich: q('#g-ng [data-ng="Binh"]') },
+  { ten: 'giao-viec-go', rong: 820, them: QL, den: 'giao', lam: q('#g-chu') + '.value=' + JSON.stringify(VIEC_GO), khung: ['#g-moi'], dich: q('#hm-man [data-lam=g-doc]') },
   { ten: 'giao-viec-xac-nhan', rong: 820, them: QL, den: 'giao', lam: GIA_GV + ';' + q('#g-chu') + '.value=' + JSON.stringify(VIEC_GO) + ';' + q('#hm-man [data-lam=g-doc]') + '.click()',
     cho: q('#g-the [data-lam=g-giao]'), khung: ['#g-the fieldset', '#g-the > .bv-hang'], dich: q('#g-the [data-lam=g-giao]') },
   { ten: 'giao-viec-da-giao', rong: 820, them: QL, den: 'giao', cho: q('#g-ds [data-gv=duyet]'), khung: ['#g-ds section'], dich: q('#g-ds [data-gv=duyet]') },
