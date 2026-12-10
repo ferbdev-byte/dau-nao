@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 """Công cụ đo sức chịu tải khi kho phình to (cong-cu/thu-tai-kho.py, B72): chạy nó với kho giả 300 tệp, xem kho giả có đủ kiểu tệp lộn xộn,
 nó đo đủ các phần của ô tìm và dọn kho giả. Chạy riêng: python van-phong/test_server.py test_thu_tai_kho"""
+import sqlite3
 import subprocess
 
 from khung import *  # noqa: F401,F403  (kho tạm, máy chủ tạm, các mô-đun và hàm dùng chung)
@@ -11,9 +12,9 @@ CONG_CU_KHO = os.path.join(GOC, 'cong-cu', 'thu-tai-kho.py')
 class ThuTaiKho(unittest.TestCase):
     def test_do_phan_tim_tren_kho_lon_xon(self):
         tam = tempfile.mkdtemp(prefix='thu-tai-kho-bai-')
-        goc, ra = os.path.join(tam, 'kho'), os.path.join(tam, 'kq.json')
+        goc, ra, so = os.path.join(tam, 'kho'), os.path.join(tam, 'kq.json'), os.path.join(tam, 'so-giu.db')
         try:
-            p = subprocess.run([sys.executable, CONG_CU_KHO, '--so-tep', '300', '--ban', '5', '--khong-markitdown', '--goc', goc, '--ra', ra],
+            p = subprocess.run([sys.executable, CONG_CU_KHO, '--so-tep', '300', '--ban', '5', '--khong-markitdown', '--goc', goc, '--ra', ra, '--giu-so', so],
                                capture_output=True, timeout=240, env=dict(os.environ, PYTHONIOENCODING='utf-8'))
             self.assertEqual(p.returncode, 0, p.stderr.decode('utf-8', 'replace')[-2000:])
             with open(ra, encoding='utf-8') as f:
@@ -34,6 +35,14 @@ class ThuTaiKho(unittest.TestCase):
             self.assertGreater(k['do_tre']['giay_cham_nhat'], k['do_tre']['giay_may'])
             self.assertGreater(k['tim_khi_ghi']['doc_lai'], 0)
             self.assertIn('bi_khoa', k['tim_khi_ghi'])
+            self.assertEqual(sorted(k['truy_van_nen']), ['ban_chep', 'can_gan', 'chot_ngay', 'drive_moi', 'ke_thua', 'luu_cung_bam', 'theo_loai', 'thong_ke'])
+            self.assertEqual((k['tim_khi_doc_dau']['bi_khoa'], k['tim_khi_doc_dau']['loi_quet']), (0, ''))   # kho nhỏ: tìm không bao giờ bị lượt đọc đầu khoá
+            self.assertGreaterEqual(k['tim_khi_doc_dau']['luot'], 1)
+            c = sqlite3.connect(so)                                                 # --giu-so: sổ của kho giả được chép ra, mở được, đủ dòng
+            try:
+                self.assertEqual(c.execute('SELECT COUNT(*) FROM tl').fetchone()[0], k['so']['dong'])
+            finally:
+                c.close()
             self.assertGreater(k['ocr']['tep'], 0)                                  # ảnh và PDF scan của kho giả
             self.assertFalse(k['ocr']['do_that'])                                   # không nêu --ocr-python thì không chạy OCR
             self.assertGreater(k['so']['dong'], 270)
