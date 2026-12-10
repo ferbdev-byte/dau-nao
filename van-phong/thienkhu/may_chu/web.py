@@ -159,6 +159,8 @@ def act(b):
         return mc.ban.tdk_act(do, b)
     if do == 'gdk_ok':                  # người điều hành xác nhận Gmail Drive máy chủ ghi lần đầu cho một bàn
         return mc.ban.gdk_act(b)
+    if do == 'mo_bang_ns':              # B69: mở bảng nhân sự để điền Gmail cho bàn chưa được chia sẻ thư mục
+        return mc.ban.mo_bang_ns()
     if do == 'update':
         return mc.cap_nhat.update_apply()
     if do == 'skill_share':
@@ -257,6 +259,11 @@ def snapshot(since):
         logerr()
         s['watch'] = []
     s['ke_hoach'] = mc.ke_hoach.kh_ds()
+    for u in s.get('staff') or []:        # B69: sáu nấc Drive của từng bàn và lần cuối máy báo, cho thẻ bàn trên trang điều hành
+        try:
+            u['drive'] = mc.ban.drive_ban(u['name'])
+        except Exception:
+            logerr()
     s['muc_luc'] = dict(mc.tai_lieu.TL, loai=list(tai_lieu.LOAI), chot=dict(mc.tai_lieu.TL_CHOT), goi=[mc.tro_ly.ai_xem()['ten'], mc.tro_ly.TL_TRAN],
                         dat_ten=mc.tai_lieu.tl_tien_do())
     s['lich'] = mc.lich.lich_xem()
@@ -281,6 +288,7 @@ def snapshot(since):
         s['watch'] += mc.dang_nhap.can_de_y()
         s['watch'] += mc.ban.tdk_can_de_y()
         s['watch'] += mc.ban.gdk_can_de_y()
+        s['watch'] += mc.ban.cs_can_de_y()
         s['watch'] += mc.ban.cg_can_de_y(s['now'])
         s['watch'] += mc.quan_ly.ql_can_de_y()
         s['watch'] += mc.quan_ly.bt_can_de_y()
@@ -474,7 +482,7 @@ class H(http.server.BaseHTTPRequestHandler):
             try:
                 res = act(body)
                 do = str(body.get('do', ''))[:20]
-                if do in ('assign', 'task', 'task_lai', 'kn_xoa', 'tk_cap', 'tk_khoa', 'tk_quyen', 'backup', 'backup_thu', 'backup_tu_dong', 'cloud_noi', 'cloud_ngat', 'update', 'report', 'skill_share', 'phong', 'plan_ok', 'plan_drop', 'doc_ok', 'doc_no', 'tdk_khoa', 'tdk_mo', 'gdk_ok'):
+                if do in ('assign', 'task', 'task_lai', 'kn_xoa', 'tk_cap', 'tk_khoa', 'tk_quyen', 'backup', 'backup_thu', 'backup_tu_dong', 'cloud_noi', 'cloud_ngat', 'update', 'report', 'skill_share', 'phong', 'plan_ok', 'plan_drop', 'doc_ok', 'doc_no', 'tdk_khoa', 'tdk_mo', 'gdk_ok', 'mo_bang_ns'):
                     emit('act', 'Lệnh từ trang: %s → %s' % (do, str(res.get('msg') or res.get('error') or '')[:160]),
                          do=do, ok='msg' in res, staff=str(body.get('staff', ''))[:40], model=str(body.get('model', ''))[:30])
                 return self._json(200, res)

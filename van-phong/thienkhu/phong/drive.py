@@ -181,6 +181,22 @@ def tim_tep(goc, duong):
     return p if p != goc and os.path.isfile(p) else None
 
 
+SUA = ('owner', 'organizer', 'fileOrganizer', 'writer')     # vai trên Drive sửa được thư mục
+
+
+def quyen_sua(x):
+    """B69: một mục lsjson -M --drive-metadata-permissions read -> set Gmail rút gọn có quyền sửa; None khi không có phần quyền.
+    rclone ghi Metadata.permissions là chuỗi JSON [{emailAddress, role, ...}]."""
+    p = (x.get('Metadata') or {}).get('permissions') if isinstance(x.get('Metadata'), dict) else None
+    try:
+        ds = json.loads(p) if isinstance(p, str) else p
+    except ValueError:
+        return None
+    if not isinstance(ds, list):
+        return None
+    return {drive_nhac.gmail_rut_gon(q.get('emailAddress')) for q in ds if isinstance(q, dict) and q.get('role') in SUA and q.get('emailAddress')}
+
+
 def _nguon_hop_le(x):
     """Một nguồn đọc từ sổ, đã kiểm; None khi hỏng."""
     if not isinstance(x, dict) or x.get('noi') not in NOI_TEN:
@@ -228,6 +244,7 @@ class TaiLieuDrive(Phong):
         self._cap_khoa = threading.Lock()                   # giữ cặp (_bang_ho_ten, _bang_trung) của cùng một lần đọc bảng, cả lúc gán lẫn lúc đọc
         # B36: {'ban': tên gọn, 'gmail': Gmail rút gọn} của mọi dòng bảng (mọi trạng thái), như hai thuộc tính trên; None: chưa đọc được lần nào
         self._bang_dong, self._doc_dong = None, None
+        self._bang_quyen, self._doc_quyen = None, {}        # B69: {tên thư mục gọn: set Gmail rút gọn có quyền sửa hay None}, xem quyen_ban
         self._som = None                                    # luồng đọc bảng sớm sau khởi động (chỉ đọc bảng, không kéo tệp), xem kiem
         # sau_keo(): gọi sau mỗi lượt kéo hay mỗi lần lấy riêng một file, để sổ mục lục quét lại ngay (không chờ tới lượt quét mỗi phút)
         self.sau_keo = sau_keo
@@ -525,8 +542,8 @@ class TaiLieuDrive(Phong):
         return ([rc, 'lsjson', self.remote + ':', '--files-only', '--max-depth', '1', '--no-mimetype', '--drive-export-formats', 'csv', '--drive-skip-shortcuts']
                 + loc + self._nk(),
                 [rc, 'cat', '%s:%s' % (self.remote, ten), '--drive-export-formats', 'csv'] + self._nk(),
-                [rc, 'lsjson', self.remote + ':', '--dirs-only', '--no-mimetype', '--no-modtime', '--drive-skip-shortcuts', '--drive-root-folder-id', cf['thu_muc']]
-                + self._nk())
+                [rc, 'lsjson', self.remote + ':', '--dirs-only', '--no-mimetype', '--no-modtime', '--drive-skip-shortcuts', '--drive-root-folder-id', cf['thu_muc'],
+                 '-M', '--drive-metadata-permissions', 'read'] + self._nk())      # B69: kèm quyền của từng thư mục bàn (chỉ đọc)
 
     def _doc_bang(self, rc, cf):
         """Đọc bảng điều khiển nhân sự: ([(bàn, mã thư mục)], None), hay (None, lý do). Chỉ nhận dòng có trạng thái ĐỦ hay ĐÃ LÀM, tên bàn dùng
@@ -550,10 +567,13 @@ class TaiLieuDrive(Phong):
         j = self._json(ra) if ma == 0 else None
         if not isinstance(j, list):
             return None, 'không liệt kê được 01_LamViec_NhanSu theo mã (mã %s)' % ma
-        theo_ten = {}
+        theo_ten, quyen = {}, {}
         for x in j:
             if isinstance(x, dict) and x.get('IsDir') and _MA_DRIVE.match(str(x.get('ID') or '')):
-                theo_ten.setdefault(unicodedata.normalize('NFC', str(x.get('Name') or '')), []).append(x['ID'])
+                n = unicodedata.normalize('NFC', str(x.get('Name') or ''))
+                theo_ten.setdefault(n, []).append(x['ID'])
+                quyen[n] = quyen_sua(x)
+        self._doc_quyen = {_gon_ten(n): q for n, q in quyen.items() if len(theo_ten[n]) == 1}   # B69: hai thư mục cùng tên thì không biết
         chon, ho_ten, so_trung = {}, {}, []
         co_ban, co_gmail = set(), set()                                      # B36: mọi dòng, mọi trạng thái (data-model mục 4)
         for n, r in enumerate(dong[1:], 2):                                 # n: số dòng trên trang tính (tiêu đề là dòng 1)
@@ -603,6 +623,11 @@ class TaiLieuDrive(Phong):
         d = self._bang_dong
         return None if d is None else {'ban': set(d['ban']), 'gmail': set(d['gmail']), 'thu_muc': set(d.get('thu_muc') or ()), 'luc': self._bang_tt.get('luc') or 0}
 
+    def quyen_ban(self, ten):
+        """B69: set Gmail rút gọn có quyền sửa thư mục bàn `ten` ở lần đọc bảng thành công gần nhất; None khi chưa biết (chưa đọc được,
+        rclone không trả quyền, không có hay trùng tên thư mục). Chỉ trong bộ nhớ: không vào sổ, thẻ hay nhật ký."""
+        return (self._bang_quyen or {}).get(_gon_ten(ten))
+
     def ma_ban(self):
         """B36: {bàn: mã thư mục bàn} mọi dòng ĐỦ/ĐÃ LÀM đúng mã của lần đọc bảng thành công gần nhất (cả bàn bị chặn kéo), bản chép.
         Để máy chủ gửi riêng cho bàn tự đăng ký chưa xác minh mã thư mục của chính nó (Bàn Việc tìm thư mục trên ổ Drive theo mã)."""
@@ -649,6 +674,7 @@ class TaiLieuDrive(Phong):
                     self.bao_loi()
         self._bang_ds = [b for b, _ in ds]
         self._bang_ma = dict(ds)
+        self._bang_quyen = self._doc_quyen
         self._bang_dong = self._doc_dong
         with self._cap_khoa:                    # cặp họ tên, tập trùng đổi cùng lúc (xem ho_ten_va_trung)
             self._bang_trung = None if self._doc_trung is None else set(self._doc_trung)
@@ -1230,6 +1256,13 @@ class TaiLieuDrive(Phong):
 
     def can_de_y(self, tt, now):
         gm = self._dieu_gmail_trung()                                        # trước return sớm: vẫn hiện khi phòng chưa nối hay chưa chọn thư mục
+        if tt.get('noi') and self.oauth and self._oauth_tt()[0] != 'dung':
+            # B69: phòng chỉ đăng nhập bằng ứng dụng riêng; đã nối mà chưa có ứng dụng riêng là lần đăng nhập làm tay, thường bằng ứng dụng chung
+            # của rclone. Chỉ cảnh báo: máy chủ không đọc rclone.conf, không tự tạo hay đổi lần đăng nhập.
+            gm = gm + [{'muc': VUA, 'ma': 'drive-ung-dung-chung', 'text': 'Phần đọc tài liệu đang nối Google Drive mà chưa có ứng dụng Google riêng của công ty. '
+                        'Nhiều khả năng lần đăng nhập này dùng ứng dụng chung của rclone, Google có thể giới hạn hay ngừng nó.',
+                        'goi_y': 'Việc của chủ: tạo client_id riêng (loại Desktop app) theo docs\\HUONG-DAN-DRIVE-TAI-LIEU.md, đặt %s vào %%APPDATA%%\\TrungTam, '
+                                 'rồi bấm Ngắt phần đọc tài liệu và đăng nhập lại trên thẻ phòng.' % UNG_DUNG}]
         if not (tt.get('noi') and tt.get('chon')):
             return gm
         mat = gm + [{'muc': VUA, 'ma': 'drive-mat-%s-%s' % (d, t), 'text': 'Trên Google Drive, thư mục %s mất %d file trong 24 giờ qua (bị xoá hay chuyển ra ngoài).'

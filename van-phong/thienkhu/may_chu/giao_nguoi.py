@@ -307,7 +307,7 @@ def _may(sd, now):
             hop = os.path.join(KHO, 'Nhan-vien', b, hop_thu.TEN)
             mn = hop_thu.may_nay(hop, now) or {}        # B71: không có kênh bàn thì Bàn Việc kể cửa sổ đang mở qua may-nay.json
             mo = now - (kb.get(b) or 0) < 90 or bool((mn.get('giao') or {}).get('mo') and now - (mn.get('luc') or 0) < 180)
-            ra[b] = {'luc': lb.get(b, 0), 'mo': mo, 'drive': bql.drive_nac(hop_thu.chan_doan(hop)),
+            ra[b] = {'luc': lb.get(b, 0), 'mo': mo, 'drive': mc.ban.drive_ban(b),
                      'giup': hop_thu.can_giup(hop, now)}
     return ra
 
