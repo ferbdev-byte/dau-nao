@@ -118,6 +118,7 @@ class KhoTin:
         """Bản chụp nguyên vẹn sang tệp `dich` (API backup của SQLite): sao lưu chép tệp đang ghi dở cùng tệp -wal thì có thể lệch nhau."""
         d = sqlite3.connect(dich)
         try:
+            d.execute('PRAGMA journal_mode = MEMORY')    # không để tệp -journal cạnh tệp tạm khi sập giữa chừng
             with self._khoa:
                 self._c.backup(d)
         finally:

@@ -51,9 +51,9 @@ def _kho():
                 hong = '%s.hong-%s' % (NT_DB, time.strftime('%Y%m%d-%H%M%S'))
                 for duoi in ('', '-wal', '-shm'):
                     if os.path.exists(NT_DB + duoi):
-                        os.replace(NT_DB + duoi, hong + duoi)
+                        gat.doi_ten(NT_DB + duoi, hong + duoi)
                 if os.path.exists(NT_SAO()):
-                    shutil.copyfile(NT_SAO(), NT_DB)
+                    gat.chep(NT_SAO(), NT_DB)
                 NT['kho'] = kho_tin.KhoTin(NT_DB)
         return NT['kho']
 
@@ -278,8 +278,13 @@ def nt_don(now=None):
     try:
         kho = _kho()
         kho.don(now - NT_GIU * 86400)
-        kho.chup(sao + '.tam')
-        os.replace(sao + '.tam', sao)
+        tam = gat.ten_tam(sao)
+        try:
+            kho.chup(tam)
+        except BaseException:
+            gat.xoa_tam(tam)
+            raise
+        gat.thay_tam(tam, sao)
     except (OSError, sqlite3.Error):
         logerr()
 
