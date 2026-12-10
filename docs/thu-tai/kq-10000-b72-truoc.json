@@ -1,0 +1,281 @@
+{
+ "so_tep": 10000,
+ "kho": 8000,
+ "drive": 2000,
+ "ban": 20,
+ "ocr": "tắt khi đo",
+ "markitdown": true,
+ "pypdf": true,
+ "byte_kho_gia_mb": 14.6,
+ "so_phien_ban": {
+  "tep": 2000,
+  "json_kb": 1713.1
+ },
+ "quet": {
+  "tep": 8000,
+  "chu_ky_giay": 15.8,
+  "them": 80,
+  "sua": 80,
+  "thay_moi": 80,
+  "thay_doi": 80
+ },
+ "so_muc_luc": {
+  "thay": 9888,
+  "tong": 9888,
+  "db_mb": 11.3,
+  "tep_moi_giay": 84.3,
+  "luot_vong": 1,
+  "cho_doc_cuoi": 0,
+  "het_hang_giay": 19,
+  "luot_sau_thay": 195
+ },
+ "chi_muc": {
+  "luot": 2,
+  "con": 0,
+  "het_hang_giay_uoc": 179,
+  "json_kb": 2403.3,
+  "luot_sau": {
+   "moi": 40,
+   "con": 0
+  }
+ },
+ "tim": {
+  "hợp đồng Minh Long": {
+   "giay": 0.007,
+   "ket_qua": 40
+  },
+  "báo giá Nhựa Bình Minh tháng 11": {
+   "giay": 0.015,
+   "ket_qua": 40
+  },
+  "HĐ-5000": {
+   "giay": 0.003,
+   "ket_qua": 12
+  },
+  "biên bản giao nhận Đồng Tiến Phát": {
+   "giay": 0.01,
+   "ket_qua": 40
+  },
+  "thu gom kho số 17": {
+   "giay": 0.018,
+   "ket_qua": 40
+  },
+  "xyzqk gõ bừa không có": {
+   "giay": 0.036,
+   "ket_qua": 0
+  }
+ },
+ "state_kb": 44.1,
+ "drive_doi": 20,
+ "dat_ten": {
+  "can_claude": 6625,
+  "xep_khong_can": 1358,
+  "goi": 332,
+  "goi_ca_dem": 332,
+  "tran_goi_ngay": 0,
+  "ngay_het_hang": null,
+  "goi_gia": 332,
+  "con_cho": 0,
+  "cham_tran": false,
+  "het_hang_giay_uoc_30s_moi_goi": 14940,
+  "tim_theo_ten_moi_giay": 0.039,
+  "tim_theo_ten_moi_kq": 41
+ },
+ "gioi_han": {
+  "drive_nhac_TOI_DA": 300,
+  "hop_thu_TOI_DA_VIEC": 300,
+  "chi_muc_TOI_DA_GIAY": 8,
+  "tep_moi_ban": 500,
+  "drive_lap_giay": 900
+ },
+ "ram_dinh_mb": 206.1,
+ "do": {
+  "0 sinh kho giả": {
+   "giay": 10.838,
+   "cpu": 10.141,
+   "ram_mb": 23.8,
+   "dinh_mb": 23.8
+  },
+  "0 nạp máy chủ": {
+   "giay": 1.252,
+   "cpu": 0.656,
+   "ram_mb": 40.1,
+   "dinh_mb": 43.5
+  },
+  "7a kéo Drive lần đầu": {
+   "giay": 53.24,
+   "cpu": 28.438,
+   "ram_mb": 162.7,
+   "dinh_mb": 167.6
+  },
+  "2a quét kho lần đầu (walk)": {
+   "giay": 1.978,
+   "cpu": 1.891,
+   "ram_mb": 163.1,
+   "dinh_mb": 167.8
+  },
+  "2b thống kê theo bàn (stats)": {
+   "giay": 0.242,
+   "cpu": 0.25,
+   "ram_mb": 163.1,
+   "dinh_mb": 167.8
+  },
+  "3a sổ mục lục đọc hết": {
+   "giay": 117.344,
+   "cpu": 20.875,
+   "ram_mb": 164.8,
+   "dinh_mb": 170.2
+  },
+  "3b sổ mục lục lượt không đổi": {
+   "giay": 1.653,
+   "cpu": 1.641,
+   "ram_mb": 170.0,
+   "dinh_mb": 171.5
+  },
+  "3f sổ mục lục vòng thật hết hàng": {
+   "giay": 17.083,
+   "cpu": 17.0,
+   "ram_mb": 166.4,
+   "dinh_mb": 171.6
+  },
+  "3c chỉ mục tri thức hết hàng": {
+   "giay": 11.721,
+   "cpu": 11.609,
+   "ram_mb": 179.6,
+   "dinh_mb": 192.6
+  },
+  "4 xử lý một phiếu xin (xu_ly)": {
+   "giay": 0.021,
+   "cpu": 0.016,
+   "ram_mb": 179.7,
+   "dinh_mb": 192.6
+  },
+  "5 dựng /api/state": {
+   "giay": 0.135,
+   "cpu": 0.109,
+   "ram_mb": 179.7,
+   "dinh_mb": 192.6
+  },
+  "2c quét kho lần sau (walk)": {
+   "giay": 1.131,
+   "cpu": 1.141,
+   "ram_mb": 179.7,
+   "dinh_mb": 192.6
+  },
+  "2d so hai lần quét (diff)": {
+   "giay": 0.107,
+   "cpu": 0.016,
+   "ram_mb": 179.7,
+   "dinh_mb": 192.6
+  },
+  "7b kéo Drive lần sau (1% đổi)": {
+   "giay": 30.344,
+   "cpu": 8.703,
+   "ram_mb": 179.8,
+   "dinh_mb": 192.6
+  },
+  "3d sổ mục lục lượt sau 1% đổi": {
+   "giay": 4.393,
+   "cpu": 2.078,
+   "ram_mb": 180.5,
+   "dinh_mb": 192.6
+  },
+  "3e chỉ mục lượt sau 1% đổi": {
+   "giay": 0.43,
+   "cpu": 0.375,
+   "ram_mb": 182.7,
+   "dinh_mb": 206.1
+  },
+  "8 đặt tên (Claude giả lập) hết hàng": {
+   "giay": 37.744,
+   "cpu": 28.297,
+   "ram_mb": 180.3,
+   "dinh_mb": 206.1
+  }
+ },
+ "kho_lon": {
+  "tim": {
+   "1_tu": {
+    "so": 40,
+    "p50_ms": 6.0,
+    "p95_ms": 15.4,
+    "max_ms": 15.4,
+    "bac": {
+     "du-tu": 40
+    }
+   },
+   "3_tu": {
+    "so": 48,
+    "p50_ms": 9.4,
+    "p95_ms": 14.4,
+    "max_ms": 17.1,
+    "bac": {
+     "du-tu": 48
+    }
+   },
+   "khong_ra": {
+    "so": 40,
+    "p50_ms": 12.9,
+    "p95_ms": 14.2,
+    "max_ms": 14.5,
+    "bac": {
+     "khong-ra": 40
+    }
+   },
+   "khuc_ten": {
+    "so": 40,
+    "p50_ms": 13.1,
+    "p95_ms": 14.2,
+    "max_ms": 18.3,
+    "bac": {
+     "like": 40
+    }
+   }
+  },
+  "tim_khi_ghi": {
+   "so": 406,
+   "p50_ms": 11.7,
+   "p95_ms": 18.5,
+   "max_ms": 52.2,
+   "bi_khoa": 0,
+   "quet_giay": 5.12,
+   "doc_lai": 157
+  },
+  "do_tre": {
+   "luot": 1,
+   "giay_may": 2.01,
+   "giay_cham_nhat": 62.0
+  },
+  "truy_van_nen": {
+   "thong_ke": 15.9,
+   "can_gan": 38.2,
+   "theo_loai": 6.8,
+   "luu_cung_bam": 4.9,
+   "ban_chep": 0.7,
+   "drive_moi": 22.5,
+   "chot_ngay": 4.6,
+   "ke_thua": 18.3
+  },
+  "tim_khi_doc_dau": {
+   "so": 17,
+   "p50_ms": 7.0,
+   "p95_ms": 14518.7,
+   "max_ms": 14518.7,
+   "bi_khoa": 0,
+   "luot": 1,
+   "loi_quet": "",
+   "giay": 18.0
+  },
+  "so": {
+   "dong": 10065,
+   "db_mb": 15.3,
+   "journal_mode": "delete"
+  },
+  "ocr": {
+   "tep": 1211,
+   "do_that": false,
+   "giay_trang": 15,
+   "gio_uoc": 5.0
+  }
+ }
+}
