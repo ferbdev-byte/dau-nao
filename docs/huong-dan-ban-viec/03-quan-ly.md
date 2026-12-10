@@ -60,7 +60,7 @@ Mỗi thẻ là một chuyện đang chờ bạn, kèm một nút chính để l
 | Thẻ | Chuyện gì | Bạn làm gì |
 |---|---|---|
 | Máy cần giúp | Máy của một người kẹt ở màn Chuẩn bị máy | Bấm nút "Giúp máy của…", xem kẹt ở bước nào, rồi gọi người đó |
-| Bị trả về | Người làm bấm "Không phải việc của tôi" | Đọc lý do, bấm **Giao lại** cho người khác |
+| Bị trả về | Người làm bấm "Trả lại (không phải việc của tôi)" | Đọc lý do, bấm **Giao lại** cho người khác |
 | File chờ duyệt | Một file đang chờ người duyệt | Bấm **Duyệt file này**, rồi bấm **Duyệt** hay **Trả lại** ở màn Duyệt tài liệu |
 | File chờ duyệt quá lâu | File đã chờ quá số giờ công ty đặt | Duyệt ngay như thẻ trên |
 | Chuyển nhiều lần | Việc bị chuyển qua lại từ hai lần | Bấm **Chốt người làm**, chọn một người |

@@ -333,8 +333,8 @@ class ManTinNhan(unittest.TestCase):
         của việc (máy chủ từ chối), việc đã đóng không mời nhắn."""
         td = self.mo(False)
         the = lambda vai, tt='nhan': td.tinh("HM.gv.the({ma:'v 9',tu:'An',den:'Bình',tt:%s,nhan:{},luc:1,noi_dung:'Soạn báo giá'},'Bình',%s)" % (json.dumps(tt), json.dumps(vai)))
-        for vai in ('cua_toi', 'cung_lam', 'da_giao'):
-            self.assertIn('<a class="bv-lien" href="#/man/tin-nhan/v%3Av%209">Nhắn về việc này</a>', the(vai), vai)
+        for vai, chu in (('cua_toi', 'Hỏi lại người giao'), ('cung_lam', 'Hỏi lại người giao'), ('da_giao', 'Nhắn về việc này')):      # B73: người làm thì gọi là hỏi lại người giao
+            self.assertIn('<a class="bv-lien" href="#/man/tin-nhan/v%%3Av%%209">%s</a>' % chu, the(vai), vai)
         self.assertNotIn('tin-nhan', the('theo_doi'))
         self.assertNotIn('tin-nhan', the('cua_toi', 'xong'))
 

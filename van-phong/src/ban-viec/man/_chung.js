@@ -23,6 +23,35 @@ HM.bv={
     const moi=v.dsXong.find(x=>x.ket_qua&&x.luc&&Date.now()/1000-x.luc<86400);
     if(moi)ra.push({cau:'Trợ lý đã làm xong: '+B.tenViec(moi),nut:'Xem kết quả',den:'viec'});
     return ra.slice(0,n||3)},
+  /* ---- B73: màn Việc của tôi xếp theo "tôi cần làm gì bây giờ". Một nguồn cho màn đó và thẻ Việc của tôi ở trang chính, nên số đếm hai nơi không lệch.
+     Mỗi việc một mục: {k (khoá), loai: g (người giao) | t (trợ lý), ten (không quá 80 ký tự), phu (dòng phụ), chip: [lớp, chữ], chinh: [lệnh, chữ] hay null,
+     menu (việc phụ, chỉ loại g), hang}. can = việc trễ hạn (hạng 0), việc chờ bạn nhận hay đọc lại (1), việc bạn đang giữ (2), kết quả trợ lý mới chưa xem (3);
+     trong một hạng thì hạn gần đứng trước. Kết quả đã xem nhớ trên máy này (bv-v-xem), 80 khoá gần nhất. ---- */
+  vcXem(){try{const d=JSON.parse(HM.nho.doc('bv-v-xem')||'[]');return Array.isArray(d)?d.filter(x=>typeof x==='string'):[]}catch(e){return[]}},
+  vcDaXem(k){const cu=HM.bv.vcXem();if(cu.indexOf(k)<0)HM.nho.ghi('bv-v-xem',JSON.stringify(cu.concat(k).slice(-80)))},
+  vc(t,now){const B=HM.bv,G=HM.gv,v=B.viec(t),ds=(G&&G.ds(t))||{},toi=ds.ten,xem=B.vcXem(),TUAN=7*86400;now=now||t.now||Date.now()/1000;
+    const bam=s=>{let h=0;for(const c of s)h=(h*31+c.charCodeAt(0))>>>0;return h.toString(36)},dm=s=>s.slice(8,10)+'/'+s.slice(5,7);
+    const g=(x,vai)=>{const nut=G.nut(x,toi,vai),ch=nut.find(n=>n[2]),mo=['cho','nhan','nop','xem'].indexOf(x.tt)>=0,cho=!!ch&&(ch[0]==='nhan'||ch[0]==='da-xem');
+      const tre=!!(ch&&x.han&&new Date(x.han+'T23:59:59').getTime()/1000<now),khac=vai==='cua_toi'&&x.kieu==='ai_truoc'&&x.den&&x.den!==toi,roi=vai==='cung_lam'&&(x.phan||{})[toi];
+      return{k:'g:'+x.ma,loai:'g',v:x,vai,ten:HM.ngan(G.tenViec(x),80),tre,han:x.han||'',lan:1,hang:!ch?9:tre?0:cho?1:2,chinh:ch?[ch[0],ch[1]]:null,menu:nut.filter(n=>n!==ch),
+        phu:[x.tu+' giao',x.han?'hạn '+dm(x.han):'',vai==='cung_lam'?'làm cùng '+x.den:'',x.khach?'khách '+x.khach:'',HM.truoc(x.luc,now)].filter(Boolean).join(' · '),      /* hạn đứng sớm: dòng bị cắt ở cột hẹp thì hạn vẫn còn */
+        chip:tre?['loi','Trễ hạn']:khac?['',x.den+' đã nhận']:ch&&ch[0]==='da-xem'?['cho','Vừa sửa, đọc lại']:cho?['cho','Chờ nhận']:roi?['','Đã nộp phần của bạn']
+          :ch&&mo?['ok','Đang làm']:['',x.tt==='nop'?'Đã nộp':(G.TT[x.tt]||x.tt)]}};
+    const tl=(x,tt)=>{const day=B.tenViec(x),k='t:'+tt+(x.luc||0)+':'+bam(day),moi=tt==='x'&&!!x.ket_qua&&!!x.luc&&now-x.luc<TUAN&&xem.indexOf(k)<0;
+      return{k,loai:'t',x,tt,day,moi,luc:x.luc||0,lan:1,ten:HM.ngan(day.split('\n')[0],80),hang:moi?3:9,chinh:tt==='x'&&x.ket_qua?['v-mo','Xem kết quả']:null,
+        phu:'Trợ lý'+(x.luc?' · '+(tt==='l'?'bắt đầu ':tt==='c'?'giao ':'xong ')+HM.truoc(x.luc,now):''),
+        chip:tt==='l'?['ok','Trợ lý đang làm']:tt==='c'?['cho','Chờ tới lượt']:moi?['moi','Kết quả mới']:['','Đã xong']}};
+    const xep=(a,b)=>a.hang-b.hang||(a.han||'9').localeCompare(b.han||'9');
+    const giao=ds.bat&&toi?(ds.cua_toi||[]).map(x=>g(x,'cua_toi')).concat((ds.cung_lam||[]).map(x=>g(x,'cung_lam'))).sort(xep):[];
+    const troLy=v.dsLam.map(x=>tl(x,'l')).concat(v.dsCho.map(x=>tl(x,'c'))),xg=[];
+    v.dsXong.forEach(x=>{const i=tl(x,'x'),p=xg[xg.length-1];if(p&&p.day===i.day)p.lan++;else xg.push(i)});      /* cùng một việc làm liền nhau: một thẻ, ghi ×n */
+    const d0=new Date(now*1000),khoa=d=>d.getFullYear()+'-'+d.getMonth()+'-'+d.getDate(),nay=khoa(d0);d0.setDate(d0.getDate()-1);const qua=khoa(d0),P2=n=>String(n).padStart(2,'0');
+    const ngay=i=>{if(!i.luc)return'Gần đây';const d=new Date(i.luc*1000),k=khoa(d);return k===nay?'Hôm nay':k===qua?'Hôm qua':P2(d.getDate())+'/'+P2(d.getMonth()+1)};
+    const gan=xg.filter(i=>!i.luc||now-i.luc<TUAN),cu=xg.filter(i=>i.luc&&now-i.luc>=TUAN),dem=a=>a.reduce((s,i)=>s+i.lan,0),nhom=[];
+    gan.forEach(i=>{const n=ngay(i),p=nhom[nhom.length-1];if(p&&p.ngay===n)p.ds.push(i);else nhom.push({ngay:n,ds:[i]})});
+    const soCu=Math.max(0,v.xong-dem(gan));      /* /api/state chỉ kể vài việc xong mới nhất: phần còn lại tính là việc cũ, ghi rõ còn bao nhiêu chưa kể */
+    return{can:giao.concat(xg).filter(i=>i.hang<9).sort(xep),giao,troLy,nhom,cu,soCu,conCu:Math.max(0,soCu-dem(cu)),conTroLy:Math.max(0,v.lam+v.cho-troLy.length),
+      so:{giao:giao.length,'tro-ly':v.lam+v.cho,xong:v.xong},tim:k=>giao.concat(troLy,xg).find(i=>i.k===k)}},
   /* ---- B59: gửi duyệt. Người dùng tự bấm "Gửi sếp duyệt" trên một file của mình: máy chuyển file sang ngăn Chờ duyệt trên Drive của họ (cổng
      gui-duyet, chỉ theo mã file máy chủ đã kể). Người duyệt (t.duyet) không có nút này: file của họ không vào hàng chờ của ai.
      dvCho: file vừa bấm gửi mà danh sách công ty chưa thấy ở Chờ duyệt (nhớ trong trang 10 phút). ---- */

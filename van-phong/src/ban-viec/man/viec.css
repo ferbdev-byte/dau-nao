@@ -1,3 +1,54 @@
+/* B73: màn Việc của tôi theo "tôi cần làm gì bây giờ". Thẻ có viền, lưới đầy màn như màn Quản lý; khung .m-viec là mốc đặt menu ba chấm.
+   Viết div.m-viec: nhãn "VIỆC CỦA TÔI" trên bản đồ sao của trang chính là span cũng mang lớp m-viec, luật này mà dính vào là nhãn lệch chỗ */
+div.m-viec{--mau:var(--dna-p4);position:relative;display:flex;flex-direction:column;gap:20px}
+.m-v-ds{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,520px),1fr));gap:12px}
+.m-v-the{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;min-width:0;box-sizing:border-box;padding:6px 12px 6px 6px;border:1px solid var(--dna-vien);border-radius:var(--dna-r2);background:var(--dna-the);transition:border-color .15s ease-out,background-color .15s ease-out}
+.m-v-the.tre{border-color:color-mix(in srgb,var(--dna-loi) 65%,transparent)}
+.m-v-mo{flex:1 1 300px;min-width:0;min-height:60px;display:flex;align-items:center;gap:12px;padding:4px 8px;border:0;border-radius:8px;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.m-v-mo:focus-visible{outline:2px solid var(--dna-chu);outline-offset:2px}
+.m-v-chu{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.m-v-dong{display:flex;align-items:center;gap:8px;min-width:0;margin:0}
+.m-v-ten{min-width:0;font-size:17px;line-height:1.4;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.m-v-lan{flex:none;font-size:16px;font-weight:700;color:var(--dna-chu2);font-variant-numeric:tabular-nums}
+.m-v-phu{min-width:0;font-size:16px;line-height:1.4;color:var(--dna-chu2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.m-v-chip{--mau:var(--dna-chu2);flex:none;font-style:normal;font-size:16px;line-height:1.3;font-weight:500;padding:1px 10px;border-radius:999px;border:1px solid color-mix(in srgb,var(--mau) 55%,transparent);color:var(--mau);white-space:nowrap}
+.m-v-chip.loi{--mau:var(--dna-loi)}.m-v-chip.cho{--mau:var(--dna-cho)}.m-v-chip.ok{--mau:var(--dna-ok)}.m-v-chip.moi{--mau:var(--dna-p4)}
+.m-v-tl{--mau:var(--dna-p8);color:var(--dna-p8)}
+.m-v-tl .dna-ic{width:16px;height:16px}
+.m-v-nut{display:flex;align-items:center;gap:8px;margin-left:auto}
+.bv .m-v-nut .hm-nut-chinh{min-height:44px;padding:0 16px}
+.bv .m-v-ba{min-width:44px;min-height:44px;padding:0;justify-content:center;font-size:22px;line-height:1}
+@media (hover:hover){.m-v-the:hover{border-color:var(--dna-vien2);background:var(--dna-the2)}.m-v-the.tre:hover{border-color:var(--dna-loi)}.m-v-menu>:hover{background:var(--dna-the2)}}
+/* ba tab có số đếm */
+.m-v-tab{display:flex;flex-wrap:wrap;gap:4px;border-bottom:1px solid var(--dna-vien)}
+.m-v-tab [role=tab]{min-height:48px;padding:0 18px;margin-bottom:-1px;border:0;border-bottom:3px solid transparent;border-radius:8px 8px 0 0;background:none;color:var(--dna-chu2);font:inherit;font-size:17px;font-weight:600;font-variant-numeric:tabular-nums;cursor:pointer;transition:color .15s ease-out,border-color .15s ease-out}
+.m-v-tab [role=tab][aria-selected=true]{color:var(--dna-chu);border-bottom-color:var(--dna-p4)}
+.m-v-tab [role=tab]:focus-visible{outline:2px solid var(--dna-chu);outline-offset:-2px}
+.m-v-p{display:flex;flex-direction:column;gap:12px}
+.m-v-p[hidden]{display:none}
+.m-v-p>p,#v-can>p{margin:0}
+.m-v-ngay{margin:8px 0 0;font-size:16px;font-weight:600;color:var(--dna-chu2)}
+.m-v-cu>summary{min-height:44px;display:inline-flex;align-items:center;cursor:pointer;color:var(--dna-chu2)}
+.m-v-cu[open]>summary{margin-bottom:8px}
+.m-v-cu>p{margin:12px 0 0}
+/* menu ba chấm: nằm trong khung màn, ngay dưới nút */
+.m-v-menu{position:absolute;z-index:30;box-sizing:border-box;min-width:260px;max-width:calc(100% - 16px);padding:6px;display:flex;flex-direction:column;border:1px solid var(--dna-vien2);border-radius:var(--dna-r2);background:var(--dna-the);box-shadow:0 16px 40px rgba(0,0,0,.45)}
+.m-v-menu[hidden]{display:none}
+.m-v-menu>*{display:flex;align-items:center;min-height:44px;padding:0 12px;border:0;border-radius:8px;background:none;color:var(--dna-chu);font:inherit;font-size:16px;text-align:left;text-decoration:none;cursor:pointer}
+.m-v-menu>:focus-visible{outline:2px solid var(--dna-chu);outline-offset:-2px}
+/* ngăn bên phải: rộng hơn ngăn Quản lý một chút vì có lời dặn và kết quả dài; thẻ đầy đủ của việc bỏ tên (đã là tiêu đề ngăn) và vạch ngăn */
+.m-v-ngan{width:min(520px,100vw)}
+#v-ngan-than{display:flex;flex-direction:column;gap:14px}
+.m-v-ngan .m-v-ct>li{padding:0;border:0;flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:16px}      /* ngăn hẹp: chữ ở trên, hàng nút ở dưới, không dồn nút thành cột tràn ra ngoài */
+.m-v-ngan .m-v-ct>li>span:first-child{flex:none}
+.m-v-ngan .m-v-ct>li>span:first-child>b{display:none}
+.m-v-ngan p.m-giao-nd{margin:0;font-size:16px;line-height:1.6}
+.bv.tinh .m-v-the,.bv.tinh .m-v-tab [role=tab]{transition:none}
+/* hẹp: tên việc và dòng phụ được xuống dòng (không cắt bằng dấu ba chấm, B62), nút nằm dưới chữ */
+.bv.nho .m-v-ten,.bv.nho .m-v-phu{white-space:normal}
+.bv.nho .m-v-dong{flex-wrap:wrap}
+.bv.nho .m-v-tab [role=tab]{padding:0 12px}
+@media (forced-colors:active){.m-v-tab [role=tab][aria-selected=true]{border-bottom-color:Highlight}}
 /* B59 phần 2: file sếp gửi cho bàn này (màn Việc của tôi) */
 .m-viec-nhan li{flex-wrap:wrap}
 .m-viec-nhan .m-viec-lam{display:block;margin-top:4px;font-weight:600}
