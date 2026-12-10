@@ -1,9 +1,10 @@
 # -*- coding: utf-8 -*-
 """Đo sức chịu tải của sổ mục lục và ô tìm khi kho phình to (B72): chạy cong-cu/thu-tai.py trên một kho giả lộn xộn như kho thật, rồi đo thêm phần tìm.
 
-    python cong-cu/thu-tai-kho.py --so-tep 10000 [--ra kq.json] [--gia-claude] [--ocr-python <python có EasyOCR>] [--giu-so <tệp>] [mọi cờ khác của thu-tai.py]
+    python cong-cu/thu-tai-kho.py --so-tep 10000 [--ra kq.json] [--gia-claude] [--ocr-python <python có EasyOCR>] [--giu-so <tệp>] [--chu-kb 20] [mọi cờ khác của thu-tai.py]
 
 --giu-so: chép sổ mục lục của kho giả ra tệp này trước khi dọn (để thử chỉ mục, cấu hình SQLite trên đúng sổ đó mà không phải dựng lại kho).
+--chu-kb N: mỗi tệp có chữ dài thêm chừng N nghìn ký tự (mặc định tệp giả chỉ vài dòng): đo khi sổ nặng như sổ của tài liệu thật.
 
 Khác thu-tai.py ở kho giả: tên file lộn xộn kiểu người dùng đặt (viết tắt, không dấu, Scan_..., IMG_..., "- Copy", "(1)", "final"), thêm txt, PDF scan
 không có lớp chữ và file lạ (.dat, .dwg, .zip, .bak, không đuôi); chữ bên trong là tiếng Việt theo từng loại giấy tờ. Đo thêm, ghi vào khoá 'kho_lon':
@@ -11,6 +12,7 @@ không có lớp chữ và file lạ (.dat, .dwg, .zip, .bak, không đuôi); ch
   tim_khi_ghi  tìm trong lúc một lượt quét đang ghi sổ (1% tệp vừa đổi): p50, p95, chậm nhất, số lần bị khoá
   tim_khi_doc_dau  tìm trong lúc sổ đang đọc lần đầu cả kho vào một sổ mới (vừa nối Drive, vừa khôi phục): mỗi lượt quét giữ một giao dịch ghi dài
   truy_van_nen các truy vấn máy chủ chạy theo nhịp hay theo từng tệp (thống kê cho trang, hàng chờ đặt tên, tìm bản giống hệt theo mã băm...), mili giây
+  state_cham   sáu hàm của máy chủ tốn giờ nhất trong một lần dựng /api/state trên kho này (mili giây)
   do_tre       một file mới vào kho bao lâu thì tìm được theo chữ bên trong: giây máy chạy, số lượt quét, và lúc chậm nhất (cộng giây nghỉ của vòng)
   ocr          số tệp phải OCR (ảnh, PDF scan) và số giờ ước lượng. Có --ocr-python thì đo thật trên --ocr-mau ảnh tự vẽ (một trang A4 dày chữ);
                không thì lấy số đã đo trên máy host ghi ở ocr.GIO_TRANG (15 giây một trang)
@@ -37,7 +39,7 @@ KIEU = ['docx'] * 28 + ['xlsx'] * 22 + ['pdf'] * 20 + ['txt'] * 12 + ['jpg'] * 8
 LA = ('.dat', '.dwg', '.zip', '.bak', '.xyz', '')
 DUOI_THEM = ('', '', '', ' (1)', ' - Copy', ' final', ' FINAL sua lan 2', '_ky')
 TEP = []            # tệp ở kho (không tính Drive) của lượt sinh vừa rồi: phần đo thêm lấy tên và chỗ đặt file mới từ đây
-THEM = argparse.Namespace(ocr_python=None, ocr_mau=3, giu_so=None)
+THEM = argparse.Namespace(ocr_python=None, ocr_mau=3, giu_so=None, chu_kb=0)
 OCR_GIAY_TRANG = 15     # giây một trang A4 dày chữ, EasyOCR chạy CPU, đo trên máy host 23/11/2026 (ghi ở ocr.GIO_TRANG)
 
 
@@ -60,7 +62,23 @@ def ten(r, i, g, khach, kieu):
 _viet = tt.viet
 
 
+AM = 'b c ch d đ g gi h kh l m n ng nh ph qu s t th tr v x'.split()
+VAN = 'a an anh ao ay ăn âu e em ên i iêu inh o oa ôi ông ơ u ua uy ưa ương ươi yên'.split()
+
+
+def don(r, kb):
+    """Chừng `kb` nghìn ký tự chữ giống tiếng Việt, thỉnh thoảng có số hiệu: tệp giả dài cỡ một tài liệu thật, sổ tìm có nhiều từ khác nhau."""
+    ra, n = [], 0
+    while n < kb * 1000:
+        d = ' '.join(r.choice(AM) + r.choice(VAN) if r.random() > 0.03 else 'so%d' % r.randint(1, 10 ** 7) for _ in range(14))
+        ra.append(d)
+        n += len(d) + 1
+    return ra
+
+
 def viet(p, kieu, dong, r, kich=0):
+    if THEM.chu_kb and kieu in ('docx', 'xlsx', 'pdf', 'txt'):
+        dong = list(dong) + don(r, THEM.chu_kb)
     if kieu in ('docx', 'xlsx', 'pdf', 'jpg'):
         return _viet(p, kieu, dong, r, kich)
     os.makedirs(os.path.dirname(p), exist_ok=True)
@@ -228,6 +246,16 @@ def do_ocr(ocr, goc, py, so):
     return {'nap_va_trang_dau_giay': round(ls[0][0], 1), 'giay_trang': round(sau[len(sau) // 2], 1), 'ky_tu_doc_duoc': [n for _, n in ls]}
 
 
+def state_cham(mc):
+    """Phần nào của /api/state tốn giờ nhất trên kho này: 6 hàm của máy chủ có tổng mili giây lớn nhất trong một lần dựng (cProfile)."""
+    import cProfile
+    import pstats
+    p = cProfile.Profile()
+    p.runcall(mc.web.snapshot, 0)
+    ds = sorted(((v[3], '%s:%s' % (os.path.basename(k[0]), k[2])) for k, v in pstats.Stats(p).stats.items() if 'thienkhu' in k[0]), reverse=True)[:6]
+    return [[ten, round(g * 1000, 1)] for g, ten in ds]
+
+
 def do_them(a, goc, r):
     from thienkhu import may_chu as mc, ocr, tai_lieu
     db, kho = mc.tai_lieu.TL_DB, os.environ['DAUNAO_KHO']
@@ -236,6 +264,7 @@ def do_them(a, goc, r):
     ra['tim_khi_ghi'] = tim_khi_ghi(tai_lieu, db, kho, r, han)
     ra['do_tre'] = do_tre(tai_lieu, db, kho, han, nghi)
     ra['truy_van_nen'] = truy_van_nen(tai_lieu, db, kho)
+    ra['state_cham'] = state_cham(mc)
     ra['tim_khi_doc_dau'] = tim_khi_doc_dau(tai_lieu, kho, goc, han)
     c = sqlite3.connect(db)
     dong = c.execute('SELECT COUNT(*) FROM tl').fetchone()[0]
@@ -275,6 +304,7 @@ def main(argv=None):
     a.add_argument('--ocr-python')
     a.add_argument('--ocr-mau', type=int, default=3)
     a.add_argument('--giu-so')
+    a.add_argument('--chu-kb', type=int, default=0)
     them, con = a.parse_known_args(argv)
     THEM.__dict__.update(vars(them))
     tt.sinh, tt.viet, tt.chay = sinh, viet, chay
