@@ -1,0 +1,20 @@
+/* ================= man/video.css: màn Video hướng dẫn và thẻ mời xem lần đầu (B74) =================
+   Video là phần chính của màn: rộng hết cột, giữ tỉ lệ 16:9. Dưới nó là các đoạn, đánh số theo thứ tự trong video, mỗi đoạn một nút từ 44 px.
+   Thẻ mời nổi ở cuối trang chính, không phủ nền, không giữ con trỏ: trang phía sau vẫn bấm được. */
+.m-video{max-width:960px;margin:0 auto}
+/* khung video cao hơn hình 72 px, hình nằm sát trên: thanh phát, dừng, tua của trình duyệt nằm ở dải trống bên dưới, không đè lên phụ đề lúc dừng để đọc */
+.m-video-khung{container-type:inline-size}
+.m-video video{display:block;width:100%;aspect-ratio:16/10.3;height:calc(56.25cqw + 72px);object-fit:contain;object-position:top;border:1px solid var(--dna-vien2);border-radius:var(--dna-r2);background:var(--dna-nen)}
+.m-video video:focus-visible{outline:2px solid var(--dna-p2);outline-offset:3px}
+.m-video-ch{display:flex;flex-wrap:wrap;gap:10px;margin:0;padding:0;list-style:none;counter-reset:ch}
+.m-video-ch li{counter-increment:ch}
+.m-video-ch .dna-nut::before{content:counter(ch);display:grid;place-items:center;width:24px;height:24px;border-radius:50%;border:1px solid var(--mau);font-size:14px;font-weight:650}
+/* trái, phải và lề tự động chứ không dùng vw: Chữ to hơn phóng cả trang, vw không co theo nên thẻ thò ra ngoài (tests/test_b62_responsive.py) */
+.bv-video-moi{position:fixed;left:16px;right:16px;bottom:20px;z-index:28;box-sizing:border-box;max-width:520px;margin:0 auto;padding:18px 20px;
+  border:1px solid color-mix(in srgb,var(--dna-p2) 70%,transparent);border-radius:var(--dna-r);background:var(--dna-the);color:var(--dna-chu);font-size:16px;line-height:1.5;box-shadow:0 18px 60px rgba(0,0,0,.6)}
+.bv-video-moi h2{margin:0 0 4px;font-size:20px;font-weight:650}
+.bv-video-moi p{margin:0 0 14px;color:var(--dna-chu2)}
+.bv-video-moi .bv-hang{justify-content:flex-end}
+/* nút xem lại trên thẻ Bỏ file vào Drive: hình tam giác phát vẽ bằng CSS, chữ của nút giữ nguyên là tên nút */
+.m-chinh-video{align-self:flex-start;text-decoration:none}
+.m-chinh-video::before{content:"";border-style:solid;border-width:6px 0 6px 10px;border-color:transparent transparent transparent var(--mau)}
