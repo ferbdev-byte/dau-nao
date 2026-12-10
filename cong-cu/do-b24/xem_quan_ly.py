@@ -134,7 +134,16 @@ def bam(ql, d):
     return {'msg': 'Đã ghi.'}
 
 
-def cua(cong, goc_url, ql):
+def tin_cua(ql, day):
+    """B73: phần nhắn tin của bản xem thử: lõi tin nhắn thật của Bàn Việc (tram/tin_nhan.py) nói với máy chủ mẫu trong bộ nhớ (tin_mau.py)."""
+    sys.path[:0] = [HERE, os.path.join(HERE, '..', '..', 'tram')]
+    import tin_mau
+    import tin_nhan
+    m = tin_mau.mau() if day else tin_mau.MayChuMau(nguoi=[(p['ten'], p['vai_tro'], p['co_ban'], p['mo']) for p in ql['nguoi'][1:]])
+    return tin_nhan.TinNhan(tempfile.mkdtemp(prefix='xem-tn-'), gui=m.kenh)
+
+
+def cua(cong, goc_url, ql, tn=None):
     khoa = threading.Lock()
 
     class Cua(http.server.BaseHTTPRequestHandler):
@@ -170,6 +179,8 @@ def cua(cong, goc_url, ql):
                     t['noi'] = {'tt': 'noi'}           # bản thử không có kênh mạng thật: chip trên cùng giữ "Đã kết nối"
                     t.pop('vang', None)                # bàn mẫu không ai ngồi nên tự sang "tạm vắng"; bản thử bỏ cho chip không báo mất nối
                     t['duyet'] = t.get('duyet') or {'ds': [], 'so_lay': []}
+                    if tn:
+                        t['tin'] = tn.tom()
                 b = json.dumps(j, ensure_ascii=False).encode('utf-8')
             self._tra(code, b, hd.get('Content-Type', 'application/octet-stream'))
 
@@ -181,6 +192,10 @@ def cua(cong, goc_url, ql):
                 with khoa:
                     r = bam(ql, j.get('d') or {}) if j.get('loai') == 'giao_bam' else {'ok': True}
                 return self._tra(200, json.dumps(r, ensure_ascii=False).encode('utf-8'))
+            if tn and self.path.startswith('/api/tin-nhan'):       # như cổng thật trong tram/giao_dien.py
+                j = json.loads(than or b'{}')
+                r = tn.hoi(j.get('loai'), j.get('d'))
+                return self._tra(200, json.dumps({'loi': r['error']} if r.get('error') else dict(r, ok=True), ensure_ascii=False).encode('utf-8'))
             code, hd, b = self._qua(than)
             self._tra(code, b, hd.get('Content-Type', 'application/json'))
 
@@ -199,8 +214,9 @@ def main():
     p = subprocess.Popen([sys.executable, os.path.join(HERE, 'ban_viec_tam.py'), '--goc', os.path.join(goc, 'ban')], stdin=subprocess.PIPE, stdout=subprocess.PIPE)
     dau = json.loads(p.stdout.readline())
     now = time.time()
-    cua(a.cong, dau['url'], mau_day(now))
-    cua(a.cong + 1, dau['url'], mau_trong(now))
+    day, trong = mau_day(now), mau_trong(now)
+    cua(a.cong, dau['url'], day, tin_cua(day, True))
+    cua(a.cong + 1, dau['url'], trong, tin_cua(trong, False))
     print('day:   http://127.0.0.1:%d/#/man/quan-ly' % a.cong)              # chữ ASCII: cửa sổ cmd tiếng Anh in được
     print('trong: http://127.0.0.1:%d/#/man/quan-ly' % (a.cong + 1), flush=True)
     try:
