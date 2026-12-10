@@ -16,7 +16,7 @@ import time
 import ghi_an_toan as gat
 
 TEP = 'giao-cho-gui.json'
-LOAI = ('giao_ds', 'giao_doc', 'giao_gui', 'giao_bam')
+LOAI = ('giao_ds', 'giao_doc', 'giao_gui', 'giao_bam', 'giao_ql')   # giao_ql: B70, bảng tổng quan của màn Quản lý
 GHI = ('giao_gui', 'giao_bam')                  # lệnh có tác dụng: mất mạng thì xếp hàng
 NHIP = 15                                        # giây giữa hai lần hỏi danh sách
 _MA = re.compile(r'^[A-Za-z0-9_-]{1,40}$')
@@ -38,6 +38,7 @@ class GiaoViec:
         self.gui = kenh_mac_dinh() if gui == 'mac-dinh' else gui
         self.gio = gio
         self.ds, self.luc, self.tra = None, 0, []
+        self.ql = None                             # B70: bảng tổng quan máy chủ trả lần cuối (chỉ bàn người quản lý)
         self._lk, self._gui_lk = threading.Lock(), threading.Lock()
 
     # ---- hàng chờ gửi
@@ -61,6 +62,8 @@ class GiaoViec:
             raise OSError(CHUA_NOI)
         if loai in ('giao_ds', 'giao_bam') and 'cua_toi' in r:
             self.ds, self.luc = {k: v for k, v in r.items() if k not in ('msg', 'error')}, self.gio()
+        if loai == 'giao_ql':
+            self.ql = r if 'can' in r else None
         return r
 
     # ---- trang gọi
@@ -111,6 +114,10 @@ class GiaoViec:
         try:
             with self._gui_lk:
                 self._goi('giao_ds', {})
+                if (self.ds or {}).get('quan_ly'):
+                    self._goi('giao_ql', {})
+                else:
+                    self.ql = None
         except Exception:
             pass
 
@@ -130,7 +137,7 @@ class GiaoViec:
         return {'ds': self.ds, 'luc': self.luc, 'cho_gui': [{'loai': x['loai'], 'ma': x['d'].get('ma', ''), 'lenh': x['d'].get('lenh', ''),
                                                               'tieu_de': str(x['d'].get('tieu_de') or x['d'].get('noi_dung') or '')[:80],
                                                               'luc': x.get('luc', 0)} for x in cho],
-                'tra': list(self.tra)}
+                'tra': list(self.tra), 'ql': self.ql}
 
 
 def vong(gv, ngu=time.sleep):

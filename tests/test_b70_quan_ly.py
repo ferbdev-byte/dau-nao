@@ -260,5 +260,67 @@ class TickQL(b65.QuaKenh):
         self.assertEqual(len(g.tt_doc()), 1)
 
 
+class BanViecChoQL(unittest.TestCase):
+    """Bàn Việc trên máy chở giao_ql: chỉ hỏi khi máy chủ báo bàn này là người quản lý, giữ bảng cho /api/state."""
+    def test_lam_moi(self):
+        sys.path.insert(0, os.path.join(GOC, 'tram'))
+        import giao_viec
+        goi, co = [], [False]
+
+        def gui(loai, d):
+            goi.append(loai)
+            return {'cua_toi': [], 'quan_ly': co[0]} if loai == 'giao_ds' else {'can': {}, 'chay': {}, 'nguoi': [], 'viec': [], 'luc': 1}
+        gv = giao_viec.GiaoViec(tempfile.mkdtemp(prefix='b70-', dir=TMP), gui=gui)
+        gv.lam_moi()
+        self.assertEqual((goi, gv.xem()['ql']), (['giao_ds'], None))
+        co[0] = True
+        gv.lam_moi()
+        self.assertEqual(goi[1:], ['giao_ds', 'giao_ql'])
+        self.assertEqual(gv.xem()['ql']['luc'], 1)
+        self.assertIn('giao_ql', giao_viec.LOAI)
+        self.assertNotIn('giao_ql', giao_viec.GHI)                              # chỉ đọc: mất mạng thì không xếp hàng
+
+
+
+class HuongDanQL(unittest.TestCase):
+    """Mục Hướng dẫn "Tôi muốn quản lý công việc của mọi người": đủ các phần chủ yêu cầu, tên nút in đậm có thật trên màn,
+    câu thường không quá 20 từ, có ảnh màn thật."""
+    PHAN = ('Ai thấy màn này', 'Đọc bốn ô số', 'Đọc bản đồ người', 'Xử lý thẻ Cần bạn quyết', 'Xem việc của một người', 'Đọc bảng việc',
+            'Đổi một việc', 'Lọc và tìm việc', 'Công ty tự nhắc', 'Tóm tắt cuối ngày', 'Khi có chuyện phát sinh')
+
+    def setUp(self):
+        import re
+        self.re = re
+        with open(os.path.join(GOC, 'docs', 'huong-dan-ban-viec', '03-quan-ly.md'), encoding='utf-8') as f:
+            self.md = f.read()
+
+    def test_du_phan(self):
+        self.assertTrue(self.md.startswith('# Tôi muốn quản lý công việc của mọi người\n'))
+        self.assertIn('\nvai: quan-ly\n', self.md)
+        self.assertEqual(self.re.findall(r'(?m)^## (.+)$', self.md), list(self.PHAN))
+        self.assertIn('| Tình huống | Bàn Việc làm gì | Bạn cần làm gì |', self.md)
+        for x in ('Nhắc người làm', 'Đổi hạn', 'Giao lại', 'Đặt gấp', 'Bỏ gấp', 'Huỷ việc', 'Bị trả về', 'Chuyển nhiều lần', 'Chưa ai nhận',
+                  'Máy cần giúp', 'File chờ duyệt', 'chưa có bàn', '17:00', '14 ngày'):
+            self.assertIn(x, self.md)
+        self.assertGreaterEqual(len(self.re.findall(r'!\[[^\]]+\]\(anh/ql-[a-z-]+\.webp\)', self.md)), 8)
+
+    def test_nut_in_dam_co_that(self):
+        nguon = ''
+        for t in ('man/quan-ly.js', 'man/chinh.js', 'man/duyet.js', 'vo.js'):
+            with open(os.path.join(HERE, 'src', 'ban-viec', *t.split('/')), encoding='utf-8') as f:
+                nguon += f.read()
+        dam = set(self.re.findall(r'\*\*([^*]+)\*\*', self.md))
+        self.assertGreaterEqual(len(dam), 15)
+        for x in dam:
+            self.assertIn(x, nguon, 'nút in đậm không có trên màn: ' + x)
+
+    def test_cau_ngan(self):
+        for d in self.md.split('\n'):
+            if d and not d.startswith(('Kỹ thuật:', '|', '![', 'nhom: ', 'vai: ')):
+                d = self.re.sub(r'^(?:- |\d+\. |#+ )', '', d).replace('**', '')
+                for cau in self.re.split(r'(?<=[.?!:;]) ', d):
+                    self.assertLessEqual(len(cau.split()), 20, cau)
+
+
 if __name__ == '__main__':
     unittest.main()

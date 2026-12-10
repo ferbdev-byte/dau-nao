@@ -102,6 +102,11 @@ DUYET = {'ds': [{'tep': 'd%d' % i, 'sha': 's%d' % i, 'ten': 'HD_ThepTuanPhat_202
 SEP = {'sep': True, 'ban': ['Binh', 'Chi', 'Dung'], 'nhan': [], 'gui': [{'ma': 'sd-1', 'ten': 'HD_ThepTuanPhat_2026-12-01.docx', 'den': ['Binh', 'Chi'], 'luc': 1796000000, 'han': '2026-12-10',
                                                                        'viec': 'Xem và ký nháy', 'tt': [{'ban': 'Binh', 'xem': True}, {'ban': 'Chi'}]}], 'kho': [], 'tra': {}}
 DAY = {'ten_chuan': TEN_CHUAN, 'ho_so': TEP_CHUAN, 'viec': VIEC, 'duyet': DUYET, 'sep_day': SEP, 'ban_moi': True, 'ban_moi_so': 107}
+# B70: màn Quản lý dùng đúng bộ mẫu đầy của bản xem thử (cong-cu/do-b24/xem_quan_ly.py)
+sys.path.insert(0, os.path.join(GOC, 'cong-cu', 'do-b24'))
+import xem_quan_ly  # noqa: E402
+_QL = xem_quan_ly.mau_day(time.time())
+GIAO_QL = {'ds': xem_quan_ly.ds_cua(_QL, 'Nhân viên A'), 'ql': _QL, 'cho_gui': [], 'tra': []}
 # Màn của Bàn Việc: (tên, trạng thái thêm vào /api/state .tram, địa chỉ, mã chạy sau mỗi lần đổi khung, điều kiện đã vẽ xong, tuỳ chọn đo)
 CHINH = {'thay': ['#bv-hoi', '#c-can']}
 MAN_BV = (
@@ -117,6 +122,7 @@ MAN_BV = (
     ('ky-nang', {'ky_nang': KY_NANG}, '#/man/ky-nang', '', "document.querySelector('#hm-man .m-kn')", {}),
     ('duyet', DAY, '#/man/duyet', '', "document.querySelector('#hm-man [data-lam]')", {}),
     ('viec', DAY, '#/man/viec', '', "!document.getElementById('hm-man').hidden", {}),
+    ('quan-ly', {'giao': GIAO_QL, 'duyet': DUYET}, '#/man/quan-ly', '', "document.querySelector('#ql-so .m-ql-so')", {}),
     ('may-nay', {}, '#/man/may-nay', '', "!document.getElementById('hm-man').hidden", {}),
     ('phien-ban', {}, '#/man/phien-ban', '', "!document.getElementById('hm-man').hidden", {}),
     ('so-sach', {}, '#/man/so-sach', '', "!document.getElementById('hm-man').hidden", {}),
