@@ -59,18 +59,18 @@ class TongQuan(b65.Nen):
                         'giup': {'luc': int(T0 - 600), 'cau': 'Chưa thấy thư mục công ty.', 'thay': ''}}}
         r = self.tq(may)
         p = {x['ten']: x for x in r['nguoi']}
-        self.assertEqual((p['NhanvienD']['mo'], p['NhanvienD']['drive']), (True, {'nac': 5, 'ket': ''}))
-        self.assertEqual((p['Nhân viên E']['mo'], p['Nhân viên E']['drive']), (False, {'nac': 1, 'ket': 'chay'}))
+        self.assertEqual((p['NhanvienD']['mo'], p['NhanvienD']['drive']), (True, {'nac': 5, 'nac6': 6, 'ket': '', 'luc': 0}))
+        self.assertEqual((p['Nhân viên E']['mo'], p['Nhân viên E']['drive']), (False, {'nac': 1, 'nac6': 1, 'ket': 'chay', 'luc': 0}))
         self.assertFalse(p['Cường']['co_ban'])                                  # không có trong may: "chưa có Bàn Việc"
         self.assertEqual(r['can']['giup'], [{'nguoi': 'Nhân viên E', 'ban': 'NhanvienE', 'luc': int(T0 - 600), 'cau': 'Chưa thấy thư mục công ty.'}])
 
     def test_drive_nac(self):
         self.assertIsNone(bql.drive_nac(None))
         self.assertIsNone(bql.drive_nac({'v': 1, 'luong': 'khong-chay', 'ly_do': 'ke-toan'}))
-        self.assertEqual(bql.drive_nac({'drive_cai': False}), {'nac': 0, 'ket': 'cai'})
-        self.assertEqual(bql.drive_nac({'drive_cai': True, 'drive_chay': True, 'tai_khoan': [{'khop': False}]}), {'nac': 2, 'ket': 'tai-khoan'})
+        self.assertEqual(bql.drive_nac({'drive_cai': False}), {'nac': 0, 'nac6': 0, 'ket': 'cai', 'luc': 0})
+        self.assertEqual(bql.drive_nac({'drive_cai': True, 'drive_chay': True, 'tai_khoan': [{'khop': False}]}), {'nac': 2, 'nac6': 2, 'ket': 'tai-khoan', 'luc': 0})
         self.assertEqual(bql.drive_nac({'drive_cai': True, 'drive_chay': True, 'tai_khoan': [{'khop': True}], 'thay_ban': True, 'buoc': 'thu-bo'}),
-                         {'nac': 4, 'ket': 'thu-bo'})
+                         {'nac': 4, 'nac6': 5, 'ket': 'thu-bo', 'luc': 0})
         self.assertEqual(bql.drive_nac({'drive_cai': 'co', 'tai_khoan': 'x'})['nac'], 0)          # dữ liệu từ máy nhân viên: sai kiểu là chưa qua
 
 
