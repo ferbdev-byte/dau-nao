@@ -227,7 +227,8 @@ class TinQuaKenh(NenTin):
         self.assertIn('error', self.k('Lan', 'tin_gui', chu='x', id=ma(901)))                       # không nói gửi cho ai
         self.assertIn('error', self.k('Lan', 'tin_gui', den='Cường', chung=True, chu='x', id=ma(902)))   # hai đích một lúc
         self.assertIn('error', self.k('Lan', 'tin_gui', den='Cường', chu={'tep': 'a.pdf'}, id=ma(903)))  # chỉ chữ
-        self.assertEqual(self.k('Lan', 'tin_xoa', so=1), {'error': 'Loại tin không hợp lệ.'})
+        self.assertEqual(self.k('Lan', 'tin_xoa', so=1), {'error': 'Loại tin không hợp lệ.', 'tu_choi': True})
+        self.assertTrue(self.gui('Lan', '', den='Cường')['tu_choi'])                               # máy chủ từ chối hẳn: bàn bỏ tin, báo người gõ
         self.assertEqual(mc.nhan_tin.kenh('Lan', 'tin_gui', 'không phải dict')['error'], 'Tin nhắn còn trống.')
 
     def test_gui_lap_cung_ma_la_mot_tin(self):
@@ -244,6 +245,7 @@ class TinQuaKenh(NenTin):
                 self.assertNotIn('error', self.gui('Lan', 'tin %d' % i, den='Cường'))
             r = self.gui('Lan', 'tin thứ tư', den='Cường', id=ma(500))
             self.assertIn('nhanh quá', r['error'])
+            self.assertNotIn('tu_choi', r)                                                 # lỗi tạm: bàn giữ tin, lát gửi lại
             self.assertNotIn('error', self.gui('Lan', 'tin 0', den='Cường', id=ma(1)))     # gửi lại tin đã nhận (rớt mạng) không bị tính là tin mới
             self.now += 61
             self.assertNotIn('error', self.gui('Lan', 'tin thứ tư', den='Cường', id=ma(500)))
@@ -374,6 +376,17 @@ class TinQuaHopThu(NenTin):
         j = self.nhan('Lan')
         self.assertEqual(dang(j), dang(mau))
         self.assertEqual((j['tra'], j['ds']['hoi'][0]['tin'][0]['chu']), (mau['tra'], mau['ds']['hoi'][0]['tin'][0]['chu']))
+
+    def test_loi_tam_thi_phieu_cho_luot_sau(self):
+        """Người gửi đang quá giới hạn tốc độ (hay kho chưa ghi được): phiếu không bị ghi là đã xử lý, lượt sau làm tiếp, giữ thứ tự."""
+        p1 = self.phieu('Lan', 'tin_gui', ma(1), den='Cường', chu='tin một')
+        p2 = self.phieu('Lan', 'tin_gui', ma(2), den='Cường', chu='tin hai')
+        with mock.patch.object(nt, 'TOC', (0, 60)):
+            self.tick()
+        self.assertEqual(self.nhan('Lan')['tra'], {})
+        self.tick()
+        self.assertEqual(self.chu_ve('Cuong', 'n:Lan'), ['tin một', 'tin hai'])
+        self.assertEqual(sorted(self.nhan('Lan')['tra']), [p1, p2])
 
     def test_hai_ban_khac_mang_nhan_qua_lai(self):
         p1 = self.phieu('Lan', 'tin_gui', ma(1), den='Cường', chu='em đang ở kho Bình Dương')
