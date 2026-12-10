@@ -328,6 +328,16 @@ class ManTinNhan(unittest.TestCase):
         self.assertTrue(td.tinh("!document.getElementById('tn-o')"))
         self.assertNotIn('ô bên dưới', td.tinh("document.getElementById('tn-tin').textContent"))           # không có ô gõ thì không bảo gõ
 
+    def test_the_viec_co_duong_nhan_ve_viec(self):
+        """Người làm và người giao hỏi lại ngay từ thẻ việc (màn Việc của tôi, màn Giao việc). Người chỉ theo dõi không ở trong luồng
+        của việc (máy chủ từ chối), việc đã đóng không mời nhắn."""
+        td = self.mo(False)
+        the = lambda vai, tt='nhan': td.tinh("HM.gv.the({ma:'v 9',tu:'An',den:'Bình',tt:%s,nhan:{},luc:1,noi_dung:'Soạn báo giá'},'Bình',%s)" % (json.dumps(tt), json.dumps(vai)))
+        for vai in ('cua_toi', 'cung_lam', 'da_giao'):
+            self.assertIn('<a class="bv-lien" href="#/man/tin-nhan/v%3Av%209">Nhắn về việc này</a>', the(vai), vai)
+        self.assertNotIn('tin-nhan', the('theo_doi'))
+        self.assertNotIn('tin-nhan', the('cua_toi', 'xong'))
+
     def test_mo_ra_thay_tin_cuoi(self):
         """Mở một cuộc trò chuyện dài hơn khung: tin mới nhất nằm trong khung, không phải cuộn mới thấy (ô gõ chèn vào sau không đẩy nó xuống)."""
         td = self.mo('n:Chi', kich='phong-200')

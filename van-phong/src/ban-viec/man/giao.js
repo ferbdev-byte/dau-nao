@@ -76,7 +76,8 @@ const GV=HM.gv={
       +cau.map(c=>'<small class="'+c[0]+'">'+e(c[1])+'</small>').join('')+ket+phan
       +((v.xem||[]).length?'<details data-ma="'+e(v.ma)+'"><summary>Xem trước file</summary><pre class="m-viec-xem">'+e(v.xem.join('\n'))+'</pre></details>':'')
       +((v.lich||[]).length>1?'<details data-ma="'+e(v.ma)+':lich"><summary>Lịch sử</summary><ul class="m-giao-lich">'+v.lich.map(x=>'<li>'+e(GV.gio(x.luc)+' · '+x.ai+' · '+(GV.LAM[x.lam]||x.lam)+(x.ly?': '+x.ly:''))+'</li>').join('')+'</ul></details>':'')
-      +'</span><span class="bv-hang">'+tep.map((m,i)=>'<button type="button" class="dna-nut" data-lam="gv" data-gv="mo" data-tep="'+e(m)+'">'+(i||!v.tep?'Mở kết quả trên Drive':'Mở file trên Drive')+'</button>').join('')+nut.join('')+'</span></li>'},
+      +'</span><span class="bv-hang">'+tep.map((m,i)=>'<button type="button" class="dna-nut" data-lam="gv" data-gv="mo" data-tep="'+e(m)+'">'+(i||!v.tep?'Mở kết quả trên Drive':'Mở file trên Drive')+'</button>').join('')+nut.join('')
+      +(mo&&vai!=='theo_doi'&&HM.man['tin-nhan']?'<a class="bv-lien" href="#/man/tin-nhan/'+encodeURIComponent('v:'+v.ma)+'">Nhắn về việc này</a>':'')+'</span></li>'},      /* B73: người chỉ theo dõi không ở trong luồng tin của việc */
   /* dòng lệnh đang gửi qua hộp thư và câu máy chủ trả cho lệnh đi chậm */
   cho(t){const g=(t&&t.giao)||{},e=GE;
     return((g.cho_gui||[]).length?'<p class="bv-canh">Đang gửi '+g.cho_gui.length+' lệnh tới công ty. Có trả lời thì em báo ở đây.</p>':'')

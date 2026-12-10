@@ -48,7 +48,8 @@ Người chưa có Bàn Việc thì bạn chưa nhắn được. Nhờ người 
 
 ## Nhắn theo việc và thông báo chung
 
-- Người quản lý mở một việc ở màn Quản lý, rồi bấm **Nhắn về việc này**.
+- Việc còn mở có đường **Nhắn về việc này** ngay trên thẻ việc. Thẻ nằm ở màn Việc của tôi và màn Giao việc.
+- Người quản lý cũng bấm được **Nhắn về việc này** khi mở một việc ở màn Quản lý.
 - Tin theo việc nằm ở phần Theo việc của danh sách, cùng tên việc đó.
 - Thông báo chung thì cả công ty đọc được. Chỉ người quyền cao nhất gửi được.
 
