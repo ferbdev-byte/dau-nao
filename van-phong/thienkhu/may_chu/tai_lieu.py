@@ -165,10 +165,12 @@ def tl_luot(now=None):
     lien = bool(TL_VONG['cho_doc'])
     if not lien and now - TL['quet'] <= TL_NGHI:
         return False
+    moc = TL_VONG['sach'] or TL_VONG.setdefault('dau', now)     # B72: lượt gần nhất đọc hết hàng; máy chủ vừa chạy thì tính từ lượt đầu
     tl_quet(TL_HAN)
     if not TL_VONG['cho_doc']:
         TL_VONG['sach'] = now            # B57: file có trên đĩa trước lúc lượt này bắt đầu đã vào mục lục (Bàn Việc báo chặng "Tìm được")
     TL.update(tai_lieu.thong_ke(TL_DB))
+    TL['tre'] = round(now - moc)         # B72: file vào kho ngay sau mốc đó đã chờ từng này giây mới tìm được (số đo thật, lên trang)
     if mc.tro_ly.tri_thuc_bat() and (not lien or now - TL_VONG['tri'] > TL_NGHI):     # chi muc tri thuc: phien ban Drive moi hay doi cua luot keo vua roi, moi luot toi da vai giay
         TL_VONG['tri'] = now
         mc.tro_ly.chi_muc.cap_nhat(KHO)
@@ -485,6 +487,18 @@ def tl_act(do, b):
     return {'msg': 'Đã giao “%s” cho %s.' % (d['ten'], x['nguoi'])}
 
 
+def tl_canh_suc():
+    """B72: sổ mục lục vượt mức đã đo thử (mien.SO_NGUONG) thì báo ở màn Tài liệu và mục Cần để ý. Chỉ dùng số đo thật trong TL."""
+    n, cham = mien.SO_NGUONG, lambda x: format(int(round(x)), ',').replace(',', '.')
+    lon = 'Tìm vẫn chạy nhưng có thể chậm dần. Cách đo lại và hướng xử lý ghi trong docs/SUC-CHIU-TAI-KHO.md.'
+    cau = {'tong': lambda: ('Sổ mục lục có %s tài liệu, nhiều hơn mức đã đo thử là %s.' % (cham(TL['tong']), cham(n['tong'])), lon),
+           'so_mb': lambda: ('Sổ mục lục nặng %s MB, hơn mức đã đo thử là %s MB.' % (cham(TL['so_mb']), cham(n['so_mb'])), lon),
+           'tre': lambda: ('File mới vào kho đang phải chờ khoảng %d phút mới tìm được.' % round(TL['tre'] / 60)
+                           + (' Máy chủ còn %d file chờ đọc.' % TL_VONG['cho_doc'] if TL_VONG['cho_doc'] else ''),
+                           'Thường gặp khi nhiều file về cùng lúc, máy chủ tự đọc dần. Qua một ngày chưa hết thì xem docs/SUC-CHIU-TAI-KHO.md.')}
+    return [dict(zip(('text', 'goi_y'), cau[k]()), muc='thap', ma='tl-suc-' + k, ai='') for k in mien.so_qua_nguong(TL)]
+
+
 def tl_can_de_y():
     with tl_lock:
         ds = sorted(TL_CHO.items(), key=lambda kv: kv[1].get('luc', 0))
@@ -495,6 +509,7 @@ def tl_can_de_y():
     if TL_CHOT.get('khong_doc') and now - TL_CHOT.get('luc', 0) < 86400:
         qua.append({'muc': 'thap', 'ma': 'chot-khong-doc-' + str(TL_CHOT.get('ngay')), 'text': 'Chốt ngày %s: %d file các bàn đẩy lên không đọc được nên chưa có tên và mục.' % (TL_CHOT.get('ngay'), TL_CHOT['khong_doc']),
                     'goi_y': 'Mở thẻ Tài liệu, chọn "Chưa đặt tên", rồi bấm Xếp lại ở từng file để tự đặt mục và tên. Tên file có trong báo cáo sáng.', 'ai': ''})
+    qua += tl_canh_suc()
     return qua + [{'muc': 'vua', 'ma': 'tl-' + ma, 'text': '%s xin tài liệu “%s” trong %s.' % (x['nguoi'], x['ten'], x['chu'] if str(x['chu']).startswith(('kho', 'thư mục', 'Drive')) else 'thư mục của %s' % x['chu']),
              'goi_y': 'Duyệt thì tài liệu tự về thư mục Tai-lieu-nhan của %s.' % x['nguoi'], 'do': {'do': 'doc_ok', 'ma': ma}, 'nut': 'Duyệt và giao', 'ai': ''}
             for ma, x in ds[:10]]

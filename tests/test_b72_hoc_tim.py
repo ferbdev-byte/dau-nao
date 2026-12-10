@@ -391,14 +391,17 @@ var ngu=function(ms){return new Promise(function(r){setTimeout(r,ms)})},$=functi
 addEventListener('load',async function(){var kq={};try{await ngu(800);
  window.__S.hoc_tim={nguong:3,tu:[{a:'hdmb',b:'hop dong mua ban',tt:'cho',lan:2,nguon:'hoc'},{a:'bg',b:'bao gia',tt:'dung',lan:0,nguon:'tay'}],
   khong_ra:{'7':[{cau:'giay phep <b>xay</b> dung',lan:3,ban:2}],'30':[{cau:'giay phep <b>xay</b> dung',lan:3,ban:2},{cau:'so hong',lan:1,ban:1}]}};
+ window.__S.muc_luc=Object.assign(window.__S.muc_luc||{},{so_mb:15.3,tre:62,vuot:['Sổ <b>lớn</b> quá mức đã đo.']});
  location.hash='#/man/tai-lieu/hoc-tim';await ngu(3200);
+ kq.suc=$('#tl-suc').textContent;kq.canh=$$('.cv-tai-lieu .cv-cb').map(function(e){return e.textContent});kq.xssCanh=!!$('.cv-cb b');
  kq.mo=$('#hoc-tim').open;kq.kr7=dong('#hoc-kr');kq.xss=!!$('#hoc-kr b');
  $('[data-kr="30"]').click();await ngu(150);kq.kr30=dong('#hoc-kr').length;
  kq.dn=dong('#hoc-dn');
  $('[data-ghep]').click();kq.ghep=[$('#dn-a').value,document.activeElement.id];
  $('#dn-b').value='giấy phép XD';$('#hoc-them').requestSubmit();await ngu(300);kq.sauThem=[$('#dn-a').value,$('#dn-b').value];
  $('[data-dn="dn_duyet"]').click();await ngu(300);$$('[data-dn="dn_xoa"]')[1].click();await ngu(300);
- window.__S.hoc_tim={};await ngu(3200);kq.rong=[$('#hoc-kr-rong').textContent,$('#hoc-dn-rong').textContent];
+ window.__S.hoc_tim={};window.__S.muc_luc=Object.assign(window.__S.muc_luc,{so_mb:null,tre:5400,vuot:[]});await ngu(3200);
+ kq.suc2=[$('#tl-suc').textContent,$$('.cv-tai-lieu .cv-cb').length];kq.rong=[$('#hoc-kr-rong').textContent,$('#hoc-dn-rong').textContent];
  location.hash='#/';await ngu(400);$('#hm-tim').click();await ngu(100);kq.pal=$('#hm-lenh-ds').textContent;$('#hm-lenh').close();
 }catch(e){loi.push('KIEM: '+e.message+' '+(e.stack||'').split('\n')[1])}
 kq.lenh=window.__lenh;kq.loi=loi;
@@ -451,6 +454,11 @@ class HocTrangHost(unittest.TestCase):
     def test_chua_dang_nhap_hay_chua_co_gi(self):
         self.assertIn('chưa đăng nhập', self.kq['rong'][0])
         self.assertTrue(self.kq['rong'][1])
+
+    def test_co_so_do_tre_va_canh_bao(self):
+        self.assertEqual(self.kq['suc'], 'Sổ mục lục nặng 15,3 MB. File mới vào kho tìm được sau khoảng 1 phút.')
+        self.assertEqual((self.kq['canh'], self.kq['xssCanh']), (['Sổ <b>lớn</b> quá mức đã đo.'], False))
+        self.assertEqual(self.kq['suc2'], ['File mới vào kho tìm được sau khoảng 2 giờ.', 0])      # chưa đo được cỡ sổ thì không nêu
 
     def test_co_trong_bang_lenh(self):
         self.assertIn('Xem câu tìm không ra', self.kq['pal'])

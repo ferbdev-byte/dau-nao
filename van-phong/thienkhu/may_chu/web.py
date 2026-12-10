@@ -272,7 +272,7 @@ def snapshot(since):
         except Exception:
             logerr()
     s['muc_luc'] = dict(mc.tai_lieu.TL, loai=list(tai_lieu.LOAI), chot=dict(mc.tai_lieu.TL_CHOT), goi=[mc.tro_ly.ai_xem()['ten'], mc.tro_ly.TL_TRAN],
-                        dat_ten=mc.tai_lieu.tl_tien_do())
+                        dat_ten=mc.tai_lieu.tl_tien_do(), vuot=[c['text'] for c in mc.tai_lieu.tl_canh_suc()])
     s['lich'] = mc.lich.lich_xem()
     try:
         s['so_lay'] = mc.duyet.sl_xem()        # B35: ai lấy tài liệu nào, tên giống bí mật đã che
