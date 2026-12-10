@@ -827,7 +827,7 @@ class LoDriveTrang(_NenLoDrive):
         self.assertEqual(len(self.so), 1)
         lo = self.goi('/api/state')[1]['tram']['lo_drive']
         self.assertEqual(set(lo), {'tt', 'buoc', 'dang_chay', 'dong', 'nut', 'nut_phu', 'thu_lai', 'ten_ban', 'noi_lam', 'theo',
-                                   'ho_ten', 'gmail', 'gmail_loi', 'thieu_ho_ten', 'thay', 'ly_do', 'ly_nut', 'ly_nut_phu'})     # B68: câu lý do
+                                   'ho_ten', 'gmail', 'gmail_loi', 'thieu_ho_ten', 'thay', 'ly_do', 'ly_nut', 'ly_nut_phu', 'mot_buoc'})     # B68: câu lý do; B69: thẻ một lần bấm
         self.assertEqual((lo['buoc'], lo['ten_ban']), ('cho-dang-nhap', 'Cuong'))
         self.ban_nay({'ma': MA2, 'ten': 'Cuong'})
         self.goi('/api/state')
@@ -2354,7 +2354,8 @@ class LoDriveLoiTatLap(_NenLoDrive):
 
     def test_ban_moi_loi_doc_trong_goc_drive_van_la_goc_drive(self):
         """review-gop-v2 NÊN SỬA 1: bàn chưa từng thấy thư mục bàn, Drive đã đăng nhập, lỗi đọc bên trong gốc Drive (sau khi đã thấy My
-        Drive): gốc đó vẫn là gốc Drive, bước như main (cho-loi-tat rồi chua-thay, "Google Drive đã đăng nhập."), không cho-dang-nhap."""
+        Drive): gốc đó vẫn là gốc Drive (cho-loi-tat, "Google Drive đã đăng nhập."), không cho-dang-nhap. B69: còn gốc lỗi đọc thì không
+        kết luận chua-thay, vẫn cho-loi-tat; chẩn đoán ghi lý do lỗi cụ thể."""
         an = os.path.join(self.o, '.shortcut-targets-by-id', MA)
         ten = os.path.join(self.o, 'My Drive', 'Cuong')
         for ca, chon in (('thu-muc-an-cua-ma', lambda p: p == an), ('my-drive-ten', lambda p: p == ten),
@@ -2368,5 +2369,5 @@ class LoDriveLoiTatLap(_NenLoDrive):
                     t = self.kiem(ld)
                     self.assertTrue(ld.lenh('thu-lai', TK)['ok'])
                     sau = ld.trang_thai(TK)['buoc']
-                self.assertEqual((t['buoc'], sau), ('cho-loi-tat', 'chua-thay'))
+                self.assertEqual((t['buoc'], sau), ('cho-loi-tat', 'cho-loi-tat'))
                 self.assertIn('Google Drive đã đăng nhập.', [d['cau'] for d in t['dong']])
