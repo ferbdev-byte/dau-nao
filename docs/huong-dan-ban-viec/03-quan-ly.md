@@ -77,7 +77,7 @@ Bạn không có quyền duyệt thì thẻ file ghi người duyệt mở ở m
 ![Thẻ người: chấm xanh là máy đang mở, thanh việc, chip Drive đang kẹt; bên dưới là hàng người chưa cài Bàn Việc](anh/ql-nguoi.webp)
 3. Đọc chip Drive. Xanh là sẵn sàng. Vàng là kẹt, rê chuột lên để xem bước kẹt. Chip ghi "Drive chưa được chia sẻ" là công ty chưa cấp thư mục cho Gmail của người đó: mở bảng nhân sự, điền Gmail vào dòng của bàn.
 4. Bấm thẻ người. Ngăn bên phải mở ra.
-![Ngăn người: Bàn Việc đang mở hay tắt, lần cuối thấy, phiên bản, Google Drive, hai nút và việc xếp theo nhóm](anh/ql-ngan-nguoi.webp)
+![Ngăn người: Bàn Việc đang mở hay tắt, lần cuối thấy, phiên bản, Google Drive, các nút và việc xếp theo nhóm](anh/ql-ngan-nguoi.webp)
 5. Đọc các dòng đầu ngăn theo bảng dưới đây.
 6. Bấm **Đóng** hay phím Esc để đóng ngăn. Bấm ra ngoài ngăn cũng đóng.
 
@@ -96,6 +96,7 @@ Dưới các dòng đó là ba số: đang giữ, chờ nhận, trễ hạn. Vi�
 
 | Nút | Bấm thì |
 |---|---|
+| **Nhắn tin** | Mở màn Tin nhắn, đúng cuộc trò chuyện với người này |
 | **Giao việc cho người này** | Mở màn Giao việc, người này được chọn sẵn. Chỉ người quyền cao nhất thấy nút này |
 | **Xem việc của người này** | Ngăn đóng lại, bảng việc chỉ còn việc của họ |
 
@@ -141,6 +142,7 @@ Bảng Việc chia việc đang chạy thành bốn cột. Mỗi thẻ ghi tên 
 - Mỗi việc nhắc tay được một lần mỗi giờ. Nhắc sớm hơn thì Bàn Việc báo vừa nhắc lúc mấy giờ.
 - Giao lại cũng là thu hồi: người đang giữ thôi giữ, việc về tay người bạn chọn.
 - Việc bị trả về chỉ còn hai nút: **Giao lại** và **Huỷ việc**.
+- Cần hỏi người làm thì bấm **Nhắn về việc này** ở cuối ngăn. Màn Tin nhắn mở đúng việc đó.
 
 ## Lọc và tìm việc
 

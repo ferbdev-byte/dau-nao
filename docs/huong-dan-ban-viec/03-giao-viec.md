@@ -57,6 +57,8 @@ Việc còn mở có thêm ba nút.
 | **Thu hồi & giao lại** | Bạn muốn đổi người làm. Người đang giữ thôi giữ việc này. |
 | **Huỷ** | Việc không cần nữa. File đã nộp vẫn giữ. |
 
+Cần hỏi người làm thì bấm **Nhắn về việc này** trên thẻ việc. Người làm cũng hỏi lại bạn bằng chính đường đó.
+
 ## Khi có chuyện phát sinh
 
 | Tình huống | Công ty xử lý thế nào | Bạn cần làm gì |

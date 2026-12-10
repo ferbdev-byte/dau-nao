@@ -31,6 +31,7 @@ import giao_dien
 import giao_viec
 import giu_tam
 import gop_y
+import tin_nhan
 import hop as htv
 import khay
 import hop_gui
@@ -366,9 +367,13 @@ _KHAY = {}          # sổ của vòng thông báo khay trong tiến trình này
 KHAY_GOM = 60       # giây: các sự việc trong một phút gộp thành một thông báo
 
 
-def su_viec_khay(gy, xong):
-    """Ảnh chụp sự việc khay biết được: {khoá: (loại, tên việc ≤ 60 ký tự, màn)}. Chỉ loại và tên việc, không nội dung giấy tờ hay lời đáp."""
+def su_viec_khay(gy, xong, tin=None):
+    """Ảnh chụp sự việc khay biết được: {khoá: (loại, tên việc ≤ 60 ký tự, màn)}. Chỉ loại và tên việc, không nội dung giấy tờ hay lời đáp.
+    tin: tin_nhan.tom() (B73): tin nhắn mới nhất chưa đọc thành một sự việc mang tên người gửi, không có chữ của tin."""
     d = {}
+    moi = (tin or {}).get('moi')
+    if moi:
+        d['tn:%s' % moi['so']] = ('tin_nhan', str(moi['tu'])[:60], 'tin-nhan')
     for g in (gy or {}).get('ds') or []:
         if isinstance(g, dict) and g.get('tra'):
             d['gy:%s' % g.get('ma')] = ('gop_y_dap', '', 'may-nay')
@@ -385,8 +390,12 @@ def chu_khay(ds):
         loai, ten, man = ds[0]
         if loai == 'gop_y_dap':
             return ('Người điều hành đã trả lời góp ý', 'Mở mục Góp ý ở Máy này để đọc lời đáp.', man)
+        if loai == 'tin_nhan':
+            return ('%s vừa nhắn tin cho bạn' % ten, 'Mở Bàn Việc để đọc tin nhắn.', man)
         return ('Việc bị trả lại' if loai == 'viec_tra_lai' else 'Việc được giao đã xong', ten, man)
-    ten = next((t for _, t, _ in ds if t), '')
+    if all(l == 'tin_nhan' for l, _, _ in ds):
+        return ('Bạn có %d tin nhắn mới' % len(ds), 'Từ %s. Mở Bàn Việc để đọc tin nhắn.' % ', '.join(dict.fromkeys(t for _, t, _ in ds)), 'tin-nhan')
+    ten = next((t for l, t, _ in ds if t and l != 'tin_nhan'), '')
     man = 'may-nay' if all(l == 'gop_y_dap' for l, _, _ in ds) else 'viec-giao'
     return ('Bàn Việc có %d tin mới' % len(ds),
             '%s và %d việc khác' % (ten, len(ds) - 1) if ten else 'Mở mục Góp ý ở Máy này để đọc lời đáp.', man)
@@ -1660,6 +1669,11 @@ def chay_ca(c, nen=False, vua_cai=False, luot=None):
         threading.Thread(target=giao_viec.vong, args=(gv,), daemon=True).start()
     except Exception as e:
         print('Không bật được phần giao việc: %s' % e, flush=True)
+    try:                       # B73: nhắn tin giữa các bàn, luôn qua máy chủ
+        giao_dien.S['tin_nhan'] = tn = tin_nhan.TinNhan(c['thu_muc'])
+        threading.Thread(target=tin_nhan.vong, args=(tn,), daemon=True).start()
+    except Exception as e:
+        print('Không bật được phần nhắn tin: %s' % e, flush=True)
     try:   # đặt ngay khi đăng nhập, trước cả khi tác nhân vào ca: mọi trợ lý mở trên máy đều đọc quy tắc công ty trước
         if tram.dat_khoi_dau(c['thu_muc'], chung, vai_ds, nha):
             print('Đã đặt quy tắc công ty cho mọi trợ lý trên máy này (Claude, Codex, Gemini).', flush=True)
@@ -1782,7 +1796,8 @@ def chay_ca(c, nen=False, vua_cai=False, luot=None):
             if cong and dem % 5 == 4:    # B24 FR-030: thông báo khay khi góp ý được trả lời, việc xong, việc bị trả lại
                 try:
                     xong = giao_dien._viec(os.path.join(c['thu_muc'], tram.HOP_THU, 'viec-xong'), 'xong')[1]
-                    tb = vong_khay(_KHAY, su_viec_khay(gop_y.xem(c['thu_muc']), xong), time.time(), _tien_canh())
+                    tn = giao_dien.S.get('tin_nhan')
+                    tb = vong_khay(_KHAY, su_viec_khay(gop_y.xem(c['thu_muc']), xong, tn.tom() if tn else None), time.time(), _tien_canh())
                     if tb:
                         khay.bao(*tb)
                 except Exception:
