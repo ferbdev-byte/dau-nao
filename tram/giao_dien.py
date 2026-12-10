@@ -1160,7 +1160,7 @@ class H(http.server.BaseHTTPRequestHandler):
             r = gv.hoi(b.get('loai'), b.get('d'))
             if r.get('error'):
                 return self._json(200, dict(r, loi=str(r['error'])[:300]))
-            if b.get('loai') in giao_viec.GHI and not r.get('cho_gui'):
+            if b.get('loai') in giao_viec.GHI and not r.get('cho_gui') and not giao_viec.im(b['loai'], b.get('d')):
                 ghi('tram', {'giao_gui': 'Giao một việc', 'giao_bam': 'Bấm trên một thẻ việc được giao'}[b['loai']])
             return self._json(200, dict(r, ok=True))
         if self.path == '/api/tin-nhan':         # B73: nhắn tin giữa các bàn; bàn chỉ chở, máy chủ quyết ai đọc được gì

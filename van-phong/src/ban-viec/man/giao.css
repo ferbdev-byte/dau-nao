@@ -19,3 +19,57 @@
 .m-giao-kieu{display:flex;flex-direction:column;gap:4px;margin-top:8px}
 .m-giao-kieu label{min-height:44px;display:flex;align-items:center;gap:8px;cursor:pointer}
 .m-giao-hop select,.m-giao-hop input,.m-giao-hop textarea{width:100%}
+/* B73: màn Giao việc theo lưới của màn Quản lý (thẻ .m-ql-khoi có viền, 12 cột): Giao việc mới 7 + Ai nhận được việc 5, cao bằng nhau;
+   thẻ xác nhận và việc đã giao dài hết hàng. Hẹp (.hep, dưới 1100 px) thì xếp dọc. */
+.m-giao-than{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:16px;align-items:start}
+.m-giao-than>*{grid-column:span 12;min-width:0}
+.m-giao-than>#g-moi{grid-column:span 7;align-self:stretch}
+.m-giao-than>#g-ai{grid-column:span 5;align-self:stretch}
+.m-giao #g-ds{display:flex;flex-direction:column;gap:16px}
+.m-giao #g-ds:empty{display:none}
+.m-giao #g-tat:empty{display:none}
+.m-giao #g-chu{min-height:132px}
+.m-giao .m-ql-khoi>.bv-hang{margin-top:auto}      /* thẻ cao theo thẻ bên: hàng nút nằm ở đáy thẻ */
+.m-giao .m-ql-khoi p{margin:0}
+/* bốn bước của một lần giao: đây là một trình tự thật nên đánh số */
+.m-giao-cach{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;counter-reset:cach}
+.m-giao-cach li{counter-increment:cach;display:flex;flex-direction:column;gap:6px;padding:10px 12px;border:1px solid var(--dna-vien);border-radius:var(--dna-r2);background:var(--dna-nen);font-size:16px;line-height:1.4;color:var(--dna-chu2)}
+.m-giao-cach li::before{content:counter(cach);display:grid;place-items:center;width:26px;height:26px;border-radius:50%;border:1px solid var(--dna-p4);color:var(--dna-p4);font-weight:700;font-variant-numeric:tabular-nums}
+.m-giao-cho{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;min-height:44px;font-size:16px;line-height:1.5}
+.m-giao-cho b{color:var(--dna-chu);font-weight:650}
+/* danh sách người nhận được việc: mỗi người một nút, bấm là chọn */
+#g-ng{display:flex;flex-direction:column;gap:10px}
+.m-giao-ps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.m-giao-p{all:unset;box-sizing:border-box;width:100%;display:grid;grid-template-columns:48px minmax(0,1fr) auto;align-items:center;column-gap:14px;min-height:68px;padding:10px 14px;
+  border:1px solid var(--dna-vien);border-radius:var(--dna-r2);background:var(--dna-the);cursor:pointer;-webkit-tap-highlight-color:transparent;transition:border-color .15s ease-out,background-color .15s ease-out}
+@media (hover:hover){.m-giao-p:hover{border-color:var(--dna-vien2);background:var(--dna-the2)}}
+.m-giao-p:focus-visible{outline:2px solid var(--dna-chu);outline-offset:2px}
+.m-giao-p[aria-pressed="true"]{border-color:var(--dna-p4);background:color-mix(in srgb,var(--dna-p4) 14%,var(--dna-the));box-shadow:inset 3px 0 0 var(--dna-p4)}
+.m-giao-p.chua{border-style:dashed}
+.m-giao-p-ten{display:flex;flex-direction:column;min-width:0}
+.m-giao-p-ten b{font-size:17px;font-weight:650;overflow-wrap:anywhere}
+.m-giao-p-ten small{font-size:16px;line-height:1.35;color:var(--dna-chu2);overflow-wrap:anywhere}
+.m-giao-tt{font-style:normal;font-size:16px;display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;border:1px solid var(--dna-vien2);color:var(--dna-chu2);white-space:nowrap}
+.m-giao-tt::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--dna-tat)}
+.m-giao-tt.mo{color:var(--dna-ok);border-color:color-mix(in srgb,var(--dna-ok) 40%,transparent)}.m-giao-tt.mo::before{background:var(--dna-ok)}
+.m-giao-tt.chua{color:var(--dna-cho);border-color:color-mix(in srgb,var(--dna-cho) 45%,transparent)}.m-giao-tt.chua::before{background:var(--dna-cho)}
+.m-giao .m-giao-chua-dau{margin-top:6px;padding-top:12px;border-top:1px solid var(--dna-vien);font-size:16px;color:var(--dna-chu2)}
+/* ba bước của một việc đã giao: đã gửi, đã xem, đã nhận. Bước xong có chấm đặc; chữ luôn nói rõ đã hay chưa */
+.m-giao-buoc{list-style:none;margin:8px 0 4px;padding:0;display:flex;flex-wrap:wrap;gap:6px 0}
+.m-giao-ds .m-giao-buoc li{display:flex;align-items:center;gap:8px;padding:0;border:0;font-size:16px;line-height:1.4;color:var(--dna-chu2)}      /* nằm trong .bv-ds: bỏ lề và vạch ngăn của dòng danh sách */
+.m-giao-buoc li::before{content:"";flex:none;box-sizing:border-box;width:12px;height:12px;border-radius:50%;border:2px solid var(--dna-vien2)}
+.m-giao-buoc li:not(:last-child)::after{content:"";flex:none;width:28px;height:2px;margin:0 10px 0 2px;background:var(--dna-vien2)}
+.m-giao-ds .m-giao-buoc li.xong{color:var(--dna-chu)}
+.m-giao-buoc li.xong::before{border-color:var(--dna-ok);background:var(--dna-ok)}
+.m-giao-ds .m-giao-buoc li.canh{color:var(--dna-cho)}
+.m-giao-buoc li.canh::before{border-color:var(--dna-cho)}
+.bv.vua .m-giao-cach{grid-template-columns:repeat(2,minmax(0,1fr))}
+.bv.hep .m-giao-than>#g-moi,.bv.hep .m-giao-than>#g-ai{grid-column:span 12}
+.bv.hep .m-giao-cach{grid-template-columns:repeat(4,minmax(0,1fr))}
+.bv.nho .m-giao-cach{grid-template-columns:repeat(2,minmax(0,1fr))}
+.bv.nho .m-giao-p{grid-template-columns:48px minmax(0,1fr)}
+.bv.nho .m-giao-tt{grid-column:2;justify-self:start;margin-top:6px}
+.bv.nho .m-giao-buoc{flex-direction:column}
+.bv.nho .m-giao-buoc li:not(:last-child)::after{display:none}
+.bv.tinh .m-giao-p{transition:none}
+.bv.nho .m-giao-ds>li>.bv-hang{flex:1 1 100%}      /* hẹp: hàng nút xuống dưới chữ, không dồn thành cột bên phải */
