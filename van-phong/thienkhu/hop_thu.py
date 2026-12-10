@@ -71,6 +71,37 @@ def bo_file(kho, nguoi, now):
     return sorted(ds, key=lambda x: -x['luc'])
 
 
+BAO_TIM, _MA_TIN = 'tim', re.compile(r'^\d{8}-\d{6}-[0-9a-f]{4}\.json$')      # B72: Bàn Việc báo câu tìm ở ô Tìm (GIAO-THUC mục 25)
+
+
+def bao_tim(kho, nguoi, now, sau=''):
+    """Tin báo tìm còn mới của một bàn có mã lớn hơn `sau`, cũ trước: [{'ma', 'cau', 'ten', 'lay'}], 30 tin mới nhất (một người không tìm quá
+    30 lần giữa hai lượt hỏi). Chỉ chữ người dùng gõ và tên file của chính bàn."""
+    d = os.path.join(kho, 'Nhan-vien', nguoi, TEN, BAO_TIM)
+    try:
+        ten = sorted(f for f in os.listdir(d) if _MA_TIN.match(f) and f[:-5] > sau)[-30:]
+    except OSError:
+        return []
+    ds = []
+    for f in ten:
+        try:
+            if os.path.getsize(os.path.join(d, f)) > 8000:
+                continue
+            with open(os.path.join(d, f), encoding='utf-8-sig') as fh:
+                j = json.load(fh)
+        except (OSError, ValueError):
+            continue
+        luc = j.get('luc') if isinstance(j, dict) else None
+        if not isinstance(luc, (int, float)) or isinstance(luc, bool) or not -600 <= now - luc < BO_FILE_GIU:
+            continue
+        cau = ' '.join(j['cau'].split())[:80] if isinstance(j.get('cau'), str) else ''
+        lay = j['lay'][:200] if isinstance(j.get('lay'), str) else ''
+        if cau or lay:
+            ds.append({'ma': f[:-5], 'cau': cau, 'lay': lay,
+                       'ten': [t[:200] for t in (j['ten'] if isinstance(j.get('ten'), list) else ()) if isinstance(t, str) and t][:8]})
+    return ds
+
+
 def da_huy(kho, nguoi):
     """Mã các việc trung tâm đã rút lại (mỗi việc một tờ phiếu trong _hop-thu\\huy)."""
     try:
