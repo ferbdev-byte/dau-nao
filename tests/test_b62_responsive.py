@@ -13,7 +13,7 @@ import base64
 
 from khung import *  # noqa: F401,F403
 import test_giao_dien as gd
-from test_ban_viec_moi import BOC, DRIVE_SAI, KY_NANG, TEN_CHUAN, TEP_CHUAN, TL_CHUA
+from test_ban_viec_moi import BOC, DRIVE_MOT, DRIVE_SAI, KY_NANG, TEN_CHUAN, TEP_CHUAN, TL_CHUA
 
 # khung nhìn (CSS px, đã trừ thanh tác vụ và viền cửa sổ): laptop 1280 và 1366, 1440, 1920×1080 ở Windows 125% và 150%, 1600, 1920, 2560, siêu rộng, hai cửa sổ thu nhỏ
 KHUNG_NHIN = ((1280, 649), (1366, 657), (1440, 789), (1536, 735), (1280, 632), (1600, 789), (1920, 969), (2560, 1329), (3440, 1329), (1024, 640), (820, 600))
@@ -111,6 +111,7 @@ MAN_BV = (
     ('tra-loi', {'viec': VIEC, 'ten_chuan': TEN_CHUAN, 'ho_so': TEP_CHUAN},
      '#/', "if(document.getElementById('c-tra').hidden){var o=document.getElementById('c-tim-o');o.value='hop dong';o.form.requestSubmit()}", "!document.getElementById('c-tra').hidden", {}),
     ('chuan-bi-may', {'lo_drive': DRIVE_SAI, 'claude': TL_CHUA}, '#/', '', "document.querySelector('#hm-chinh .m-cai')", {}),
+    ('mot-buoc', {'lo_drive': DRIVE_MOT, 'claude': TL_CHUA}, '#/', '', "document.querySelector('#cd-mot .hm-nut-chinh')", {}),     # B69: thẻ một lần bấm
     ('huong-dan', {'ten_chuan': TEN_CHUAN}, '#/man/huong-dan', '', "document.querySelector('#hm-man .m-hd-muc')", {}),
     ('huong-dan-bao-mat', {'ten_chuan': TEN_CHUAN}, '#/man/huong-dan/bao-mat', '', "document.querySelector('#hm-man .m-hd-muc')", {}),
     ('ky-nang', {'ky_nang': KY_NANG}, '#/man/ky-nang', '', "document.querySelector('#hm-man .m-kn')", {}),
