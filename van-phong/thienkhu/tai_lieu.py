@@ -1824,6 +1824,19 @@ def bo_mau_mo_coi(db, bams):
         c.close()
 
 
+def ma_theo_ten(db, chu, tens):
+    """B72: {tên file: mã trong sổ} cho các file Drive của bàn `chu` có tên trong `tens` (Bàn Việc báo tên file vừa hiện ở ô Tìm của nó).
+    Chỉ file Drive của chính bàn đó; hai file trùng tên thì lấy dòng vào sổ sau."""
+    tens = [t for t in tens if isinstance(t, str) and t][:50]
+    if not tens:
+        return {}
+    c = mo(db)
+    try:
+        return dict(c.execute("SELECT ten, MAX(id) FROM tl WHERE khu = 'drive' AND chu = ? AND ten IN (%s) GROUP BY ten" % ','.join('?' * len(tens)), [chu] + tens))
+    finally:
+        c.close()
+
+
 def thong_ke(db):
     """Số tài liệu theo mục, để trang hiện cho chủ: {'tong', 'co_ten', 'cho_ten', 'muc': {tên mục: số}, 'mau', 'so_mb'}."""
     c = mo(db)
