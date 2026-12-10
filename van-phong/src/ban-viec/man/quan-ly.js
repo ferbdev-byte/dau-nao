@@ -11,7 +11,7 @@
    - Tóm tắt cuối ngày (chỉ người quyền cao nhất): 14 ngày, chọn ngày bằng chip. */
 const QE=HM.esc,QV=HM.gv;
 const MO=['cho','nhan','nop','xem'];
-const NAC=[['cai','Cài Google Drive'],['chay','Mở Google Drive'],['tai-khoan','Đăng nhập đúng tài khoản'],['thu-muc','Thấy thư mục công ty'],['thu-bo','Bỏ thử một file']];
+const NAC=[['cai','Cài Google Drive'],['chay','Mở Google Drive'],['tai-khoan','Đăng nhập đúng tài khoản'],['chia-se','Công ty chia sẻ thư mục'],['thu-muc','Thấy thư mục công ty'],['thu-bo','Bỏ thử một file']];
 const COT=[['cho','Chờ nhận','p3'],['nhan','Đang làm','p4'],['xem','Chờ duyệt','p6'],['tre','Trễ hạn','loi']];
 const Q={nguoi:'',loai:'',khi:'',tre:false,xong:false,tim:'',them:false,ngay:0,ngan:null,cu:{},so:{},vao:false,bao:{}};
 const K={W:660,H:500,CX:330,CY:250};
@@ -87,10 +87,11 @@ function veBanDo(goc,r){const ng=r.nguoi.slice(0,10),pos=viTri(ng.length),D=Q.D;
 /* ---------- lưới người ---------- */
 function oTai(g){const n=Math.min(g.length,10);return'<span class="m-ql-tai" aria-hidden="true">'+g.slice(0,n).map(v=>'<i class="'+(v.han_tt||'')+'"></i>').join('')
   +(g.length>n?'<em>+'+(g.length-n)+'</em>':'')+'</span>'}
+const nac=d=>d.nac6!=null?d.nac6:d.nac;      /* B69: sáu nấc; máy chủ cũ chỉ có năm */
 function chipDrive(p){const d=p.drive;if(!p.co_ban)return'';
   if(!d)return'<span class="m-ql-dr" title="Máy này chưa kể tình trạng Google Drive.">Drive chưa rõ</span>';
-  if(d.nac>=5)return'<span class="m-ql-dr ok">Drive sẵn sàng</span>';
-  const k=NAC[d.nac]||['',''];return'<span class="m-ql-dr ket" title="Kẹt ở bước '+(d.nac+1)+' trên 5: '+QE(k[1])+'">Drive kẹt bước '+(d.nac+1)+'/5</span>'}
+  const n=nac(d);if(n>=NAC.length)return'<span class="m-ql-dr ok">Drive sẵn sàng</span>';
+  const k=NAC[n]||['',''];return'<span class="m-ql-dr ket" title="Kẹt ở bước '+(n+1)+' trên '+NAC.length+': '+QE(k[1])+'">'+(k[0]==='chia-se'?'Drive chưa được chia sẻ':'Drive kẹt bước '+(n+1)+'/'+NAC.length)+'</span>'}
 function veNguoi(goc,r){const e=QE;
   HM.dat(goc.querySelector('#ql-ng'),!r.nguoi.length?'<p class="m-ql-rong"><b>Sơ đồ người chưa có ai.</b> Người điều hành thêm người ở phòng Giao Việc trên trang điều hành.</p>'
     :'<ul class="m-ql-ngs">'+r.nguoi.map(p=>{const g=giu(r,p.ten),tre=g.filter(v=>v.han_tt==='tre').length,sap=g.filter(v=>v.han_tt==='sap').length;
@@ -143,7 +144,7 @@ function nganViec(v,ds){const e=QE,mo=MO.indexOf(v.tt)>=0,quyen=!!ds.cao_nhat,N=
     +'<a class="bv-lien" href="#/man/giao">Mở ở màn Giao việc</a>'}
 function nganNguoi(p,r){const e=QE,g=giu(r,p.ten),d=p.drive,gp=((r.can||{}).giup||[]).find(x=>x.nguoi===p.ten);
   const buoc=!p.co_ban?'':'<h3>Google Drive trên máy</h3>'+(!d?'<p class="bv-phu">Máy này chưa kể tình trạng Google Drive.</p>'
-    :'<ol class="m-ql-nac">'+NAC.map((n,i)=>'<li class="'+(i<d.nac?'ok':i===d.nac?'ket':'')+'">'+n[1]+(i<d.nac?'<span class="vh">: xong</span>':i===d.nac?'<span class="vh">: đang kẹt ở đây</span>':'')+'</li>').join('')+'</ol>');
+    :'<ol class="m-ql-nac">'+NAC.map((n,i)=>'<li class="'+(i<nac(d)?'ok':i===nac(d)?'ket':'')+'">'+n[1]+(i<nac(d)?'<span class="vh">: xong</span>':i===nac(d)?'<span class="vh">: đang kẹt ở đây</span>':'')+'</li>').join('')+'</ol>'+(d.luc?'<p class="bv-phu">Máy báo lần cuối '+e(truoc(d.luc))+'.</p>':''));
   return'<p class="m-ql-ngan-dau">Người</p><div class="m-ql-ngan-ng" style="--mau:'+mauNg(p.ten)+'"><span class="m-ql-av lon" aria-hidden="true">'+e(chu1(p.ten))+'<i class="'+(p.mo?'mo':'')+'"></i></span>'
     +'<span><h2 id="ql-ngan-t" tabindex="-1">'+e(p.ten)+'</h2><small>'+e(p.vai_tro||'Chưa ghi vai trò')+'</small></span></div>'
     +'<dl class="m-ql-dl"><dt>Bàn Việc</dt><dd>'+(!p.co_ban?'Chưa có Bàn Việc':p.mo?'<span class="bv-tot">Đang mở</span>':'Đang tắt')+'</dd>'

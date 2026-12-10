@@ -74,8 +74,8 @@ Bạn không có quyền duyệt thì thẻ file ghi người duyệt mở ở m
 1. Kéo xuống phần Từng người. Mỗi người một thẻ.
 2. Đọc thanh ô màu: mỗi ô là một việc, ô đỏ là trễ, ô vàng là sắp hạn.
 ![Thẻ người: chấm xanh là máy đang mở, thanh việc, chip Drive kẹt bước 4 trên 5; người chưa có Bàn Việc](anh/ql-nguoi.webp)
-3. Đọc chip Drive. Xanh là sẵn sàng. Vàng là kẹt, rê chuột lên để xem bước kẹt.
-4. Bấm thẻ người. Ngăn bên phải hiện mọi việc người đó giữ và năm bước Google Drive.
+3. Đọc chip Drive. Xanh là sẵn sàng. Vàng là kẹt, rê chuột lên để xem bước kẹt. Chip ghi "Drive chưa được chia sẻ" là công ty chưa cấp thư mục cho Gmail của người đó: mở bảng nhân sự, điền Gmail vào dòng của bàn.
+4. Bấm thẻ người. Ngăn bên phải hiện mọi việc người đó giữ, sáu bước Google Drive và lần cuối máy báo.
 ![Ngăn người: máy đang cần giúp, năm bước Google Drive, việc đang giữ](anh/ql-ngan-nguoi.webp)
 5. Bấm **Đóng** hay phím Esc để đóng ngăn.
 

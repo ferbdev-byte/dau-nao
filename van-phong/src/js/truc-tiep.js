@@ -2,6 +2,9 @@
 /* ================= trực tiếp: dữ liệu thật từ máy host ================= */
 let lastEv=0,pollFail=0,VER=0,connLost=false,updBusy=false;
 const dur=s=>s<3600?Math.max(1,Math.round(s/60))+' phút':s<172800?(s/3600).toFixed(1).replace('.',',')+' giờ':Math.round(s/86400)+' ngày';
+const DRIVE_NAC=['chưa cài','chưa chạy','sai tài khoản','chưa chia sẻ thư mục','chờ lối tắt','chưa bỏ thử file'];
+/* B69: sáu nấc Drive của bàn (máy chủ đọc chẩn đoán của máy và quyền thư mục bàn) kèm lần cuối máy báo */
+const driveChu=d=>!d||d.nac6==null?'':' Google Drive: '+(d.nac6>=DRIVE_NAC.length?'sẵn sàng':DRIVE_NAC[d.nac6])+' ('+Math.min(d.nac6,DRIVE_NAC.length)+'/'+DRIVE_NAC.length+' nấc)'+(d.luc?', máy báo lần cuối '+ago(d.luc):'')+'.';
 function calcLS(s){
   if(s.cong_khai){calcLSChung(s);return}
   /* Đồng Bộ, Sao Lưu, Báo Cáo: máy chủ soạn sẵn thẻ như mọi phòng ban (khoá toa), trang chỉ bày ra; toà vẫn đứng đúng lô cũ */
@@ -64,7 +67,7 @@ function calcLS(s){
   LS.kho={st:'ready',text:s.kho.files+' file giấy tờ, '+fmtB(s.kho.bytes),detail:'Kho có '+s.kho.files+' file giấy tờ, hôm nay thêm hoặc sửa '+s.kho.today+'. Ổ còn trống '+fmtB(s.kho.free)+'.'};
   s.staff.forEach(u=>{const rm=ownerOf[u.name];if(!rm)return;const d=u.devices||[],on=d.filter(x=>x.connected);rm.today=u.today||0;
     LS[rm.id]={st:on.length?'ready':'wait',online:!!on.length,text:(on.length?'Máy '+on[0].name+' đang kết nối':d.length?'Máy '+d[0].name+' ngoại tuyến':'Chưa ghép máy')+', '+u.files+' file',
-      detail:'Thư mục Nhan-vien\\'+u.name+' có '+u.files+' file'+(u.last?', file mới nhất '+ago(u.last):'')+'. '+(d.length?'Máy đã ghép: '+d.map(x=>x.name+(x.connected?' (đang kết nối)':' (ngoại tuyến)')).join(', ')+'.':'Chưa có máy nhân viên nào ghép vào thư mục này.')}});
+      detail:'Thư mục Nhan-vien\\'+u.name+' có '+u.files+' file'+(u.last?', file mới nhất '+ago(u.last):'')+'. '+(d.length?'Máy đã ghép: '+d.map(x=>x.name+(x.connected?' (đang kết nối)':' (ngoại tuyến)')).join(', ')+'.':'Chưa có máy nhân viên nào ghép vào thư mục này.')+driveChu(u.drive)}});
 }
 /* bàn nhân viên, bản 59: bản chung chỉ cho biết ai đang kết nối, bàn nào đang hoạt động, bao nhiêu trợ lý đang làm việc. Thứ máy chủ không chia sẻ
    thì ghi là không chia sẻ, không đoán. Bản chung cũ quá năm phút thì kết nối của bàn khác là Không rõ, không phải Mất kết nối;

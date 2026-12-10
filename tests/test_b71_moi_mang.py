@@ -140,7 +140,7 @@ class GiaoKenhVaChanDoan(unittest.TestCase):
     def test_may_nay_ke_kenh_giao(self):
         d = tempfile.mkdtemp(prefix='b71mn-', dir=TMP)
         with open(os.path.join(d, 'may-nay.json'), 'w', encoding='utf-8') as f:
-            json.dump({'v': 1, 'may': 'PC', 'phien_ban': 119, 'giao': {'kenh': 'hop-thu', 'luc': 1765400000, 'cho': 2, 'mo': True, 'la': 'x'}}, f)
+            json.dump({'v': 1, 'may': 'PC', 'phien_ban': 120, 'giao': {'kenh': 'hop-thu', 'luc': 1765400000, 'cho': 2, 'mo': True, 'la': 'x'}}, f)
         self.assertEqual(hop_thu.may_nay(d, time.time())['giao'], {'kenh': 'hop-thu', 'luc': 1765400000, 'cho': 2, 'mo': True})
         with open(os.path.join(d, 'may-nay.json'), 'w', encoding='utf-8') as f:
             json.dump({'v': 1, 'giao': {'kenh': 'mang-la'}}, f)
