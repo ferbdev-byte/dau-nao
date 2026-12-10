@@ -110,7 +110,7 @@ const CANH = [
   { ten: 'ql-bang', them: QLM, den: 'quan-ly', cho: QLC, khung: ['#ql-bang'], ty: 0.6 },
   { ten: 'ql-ngan-viec', them: QLM, den: 'quan-ly', cho: QLC, lam: q('.m-ql-v[data-ma="v01"]') + '.click()', khung: ['#ql-ngan .m-ql-ngan-dau', '#ql-ngan .m-ql-ngan-nut'], dich: q('#ql-ngan [data-ql=nhac]') },
   { ten: 'ql-loc', them: QLM, den: 'quan-ly', cho: QLC, khung: ['.m-ql-loc'], dich: q('[data-lam=ql-chip][data-k=tre]') },
-  { ten: 'ql-cuoi', them: QLM, den: 'quan-ly', cho: QLC + '&&!' + q('#ql-cuoi') + '.hidden', khung: ['#ql-cuoi'] },
+  { ten: 'ql-cuoi', them: QLM, den: 'quan-ly', cho: QLC + '&&!' + q('#ql-cuoi') + '.hidden', khung: ['#ql-cuoi .m-ql-khoi-dau', '#ql-cuoi .m-ql-tom'] },      // B73: chỉ đầu thẻ và bốn ô số; cả thẻ cao hơn khung nhìn nên bị cắt
 ];
 
 // trước khi trang chạy: đã xem ba bước lần đầu; mọi /api/state được chèn thêm window.__them
