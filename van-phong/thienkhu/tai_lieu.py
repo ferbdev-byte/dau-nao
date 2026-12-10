@@ -805,6 +805,9 @@ def _doc_vao(c, kho, rel, khu, chu, st, o, now, giu=False):
 
 _CU = "SELECT id, duong, mtime, size, loai || ' ' || nhan || ' ' || tom, gan_luc, sua FROM tl"
 LUAT_TIM = 1        # đổi cách ghi cột tên của sổ tìm (ten_tim) thì tăng số này: lượt quét sau ghi lại cột tên mọi dòng, không đọc lại file
+# B72: chỉ mục cho các truy vấn nền, kho 100.000 file không còn quét cả bảng (tìm bản giống hệt theo mã băm, đếm cho trang, file Drive mới,
+# bản chép của một file nguồn). Tạo trong lượt quét chứ không trong mo(): người chỉ đọc sổ không phải chờ dựng chỉ mục.
+CHI_MUC = (('tl_bam', 'tl(bam)'), ('tl_gan', 'tl(gan, loai)'), ('tl_khu_them', 'tl(khu, them)'), ('nguon_nguon', 'nguon(nguon)'))
 
 
 def _ghi_lai_ten_tim(c):
@@ -824,7 +827,14 @@ def quet(kho, db, han=None, bo=()):
     hàng nghìn file, đọc một lượt sẽ giữ chân người đang chờ lấy tài liệu. Chỉ tính giờ đọc, không tính giờ đi kho: kho 100.000 file
     đi hết đã ~20 giây, tính cả thì file nằm cuối kho không bao giờ tới lượt đọc (B33d)."""
     c = mo(db)
+    if han is not None:
+        # B72: lượt ghi nhiều làm đầy bộ đệm, SQLite đẩy trang ra đĩa giữa chừng và khoá cả người đọc tới lúc xong. Giữ trang trong bộ nhớ tới commit
+        # thì người tìm vẫn đọc được. shortcut: chỉ khi lượt có hạn giờ (lượng ghi có trần); lượt không hạn mà nghẽn thì chuyển sổ sang WAL.
+        # Đặt trước mọi lệnh ghi: SQLite chỉ nhận cài đặt này khi kết nối chưa ở trong giao dịch.
+        c.execute('PRAGMA cache_spill = 0')
     _ghi_lai_ten_tim(c)
+    for ten, cot in CHI_MUC:
+        c.execute('CREATE INDEX IF NOT EXISTS %s ON %s' % (ten, cot))
     cu = {r[1]: (r[0], r[2], r[3], r[4], r[5], r[6]) for r in c.execute(_CU)}
     chu_cu = dict(c.execute("SELECT duong, chu FROM tl WHERE khu='drive'"))      # chủ của file Drive đổi theo drive_ban mà file không đổi: sửa chủ thôi
     now = datetime.datetime.now().timestamp()
@@ -1024,11 +1034,18 @@ def _tu_hiem(c, tk):
     return [q.strip('"*') if ' ' not in q else q for q in ra]
 
 
-def tim(db, hoi, n=SO_KET_QUA, khu=None):
+HOC = None     # sổ học của phần tìm (thienkhu/hoc_tim.So), máy chủ đặt khi khoá hoc_tim bật; None: tìm như chưa có phần học (B72)
+
+
+def tim(db, hoi, n=SO_KET_QUA, khu=None, ket=None):
     """Tài liệu khớp nhất với câu hỏi. Mọi từ đều phải có; không ra gì thì nới thành có từ nào hay từ đó.
     khu: chỉ tìm trong một khu (kho tri thức chỉ tìm tài liệu kéo từ Google Drive: 'drive').
+    ket (dict, tuỳ chọn): máy ghi 'bac' = bậc đã ra kết quả: 'du-tu' (đủ mọi từ), 'noi' (bỏ từ đệm, giữ từ hiếm), 'dong-nghia' (B72: thay từ
+    bằng từ cùng nghĩa người dùng đã dạy, chỉ khi các bậc đủ từ không ra gì), 'or' (có từ nào hay từ đó), 'like' (khúc tên), 'khong-ra'.
 
     Trả về (danh sách, chắc): chắc là True khi mọi từ đều khớp và chỉ ra đúng một tài liệu."""
+    ket = {} if ket is None else ket
+    ket['bac'] = 'khong-ra'
     du = tu_khoa(hoi)
     if not du:
         return [], False
@@ -1037,12 +1054,19 @@ def tim(db, hoi, n=SO_KET_QUA, khu=None):
     c = mo(db)
     try:
         hiem = _tu_hiem(c, gon)
-        for tk, noi, chat in ((du, ' AND ', True), (gon, ' AND ', True), (hiem, ' AND ', True), (gon, ' OR ', False)):
+        for tk, noi, chat, bac in ((du, ' AND ', True, 'du-tu'), (gon, ' AND ', True, 'noi'), (None, ' AND ', False, 'dong-nghia'), (hiem, ' AND ', True, 'noi'),
+                                   (gon, ' OR ', False, 'or')):
+            if tk is None:      # B72: chỉ tới đây khi đủ từ không ra gì, nên từ cùng nghĩa không bao giờ đổi kết quả của bậc đủ từ; đứng trước bậc bỏ chữ lạ
+                                # (hiem) để "hdmb tuấn phát" ra hợp đồng mua bán của Tuấn Phát chứ không phải mọi giấy tờ của Tuấn Phát
+                tk = HOC.mo_rong(gon) if HOC else []
             if not tk or (tk is hiem and tk == gon):
                 continue
-            q = noi.join(t if t.startswith('"') else '"%s"*' % t for t in tk)
+            q = noi.join(t if t.startswith(('"', '(')) else '"%s"*' % t for t in tk)
             rs = c.execute('SELECT ' + COT + ' FROM tim JOIN tl ON tl.id = tim.rowid '
                            'WHERE tim MATCH ?' + loc + ' ORDER BY bm25(tim, 8.0, 3.0, 1.0, 10.0), tl.mtime DESC LIMIT ?', (q,) + them + (n,)).fetchall()
+            if rs and bac == 'dong-nghia':
+                ket['bac'] = bac
+                return bo_trung([_dong(r) for r in rs]), False      # ra nhờ từ cùng nghĩa: người tìm chọn, máy không tự giao
             if rs and not chat and len(tk) >= 3:
                 # nới thành "có từ nào hay từ đó" thì dễ vơ cả tài liệu chỉ dính một chữ thường gặp: giữ những tài liệu có từ một nửa số từ trở lên
                 can = (len(tk) + 1) // 2
@@ -1054,6 +1078,7 @@ def tim(db, hoi, n=SO_KET_QUA, khu=None):
                         giu.append(r)
                 rs = giu
             if rs:
+                ket['bac'] = bac
                 ds = bo_trung([_dong(r) for r in rs])
                 if chat and len(ds) > 1:
                     # nhiều tài liệu có đủ các từ ở đâu đó trong nội dung, nhưng chỉ một tài liệu có đủ các từ ngay trong TÊN: đưa lên đầu
@@ -1068,6 +1093,7 @@ def tim(db, hoi, n=SO_KET_QUA, khu=None):
             rs = c.execute('SELECT ' + COT + " FROM tl WHERE (lower(ten) LIKE ? ESCAPE '\\' OR lower(nhan) LIKE ? ESCAPE '\\')" + loc + ' ORDER BY mtime DESC LIMIT ?',
                            (mau, mau) + them + (n,)).fetchall()
             if rs:
+                ket['bac'] = 'like'
                 return _chac(c, hoi, bo_trung([_dong(r) for r in rs]), loc, them)
         return [], False
     finally:
@@ -1352,13 +1378,19 @@ def xu_ly(kho, db, nguoi, phieu):
         hoi = ' '.join(str(phieu.get('hoi') or '').split())[:TOI_DA_HOI]
         if len(tu_khoa(hoi)) < 1:
             return {'tt': 'khong-thay', 'loi': 'Viết rõ hơn tài liệu cần lấy: tên khách, số hợp đồng, phường, thành phố.'}, None, None
-        ds, chac = tim(db, hoi, SO_KET_QUA * 5)
+        ket = {}
+        ds, chac = tim(db, hoi, SO_KET_QUA * 5, ket=ket)
         q = [(x, quyen(nguoi, x)) for x in ds]
         chac = chac and bool(q) and q[0][1] != 'an'
         # giấy tờ mảng khác: không kể ra, kể cả tên; chỉ báo một câu chung. Giấy tờ nhạy cảm phải chờ duyệt (cách cũ, chưa đặt phan_quyen) vẫn
-        # có dòng để bấm xin duyệt, nhưng không có tên, thư mục (_gon)
-        an = [x for x, k in q if k == 'an']
-        ds = [x for x, k in q if k != 'an'][:SO_KET_QUA]
+        # có dòng để bấm xin duyệt, nhưng không có tên, thư mục (_gon). B72: giấy tờ mảng khác chỉ khớp nhờ từ cùng nghĩa thì coi như không có,
+        # để từ người khác dạy máy không làm lộ là có giấy tờ đó
+        an = [x for x, k in q if k == 'an' and ket['bac'] != 'dong-nghia']
+        ds = [x for x, k in q if k != 'an']
+        if HOC:         # B72: chỉ xếp lại và ghi sổ những tài liệu người này được thấy; kết quả chắc giữ nguyên
+            ds = ds if chac else HOC.xep(hoi, ds)
+            HOC.ghi(nguoi, 'ban', hoi, ket['bac'], [x['id'] for x in ds])
+        ds = ds[:SO_KET_QUA]
         if not ds:
             loi = ('Có tài liệu khớp với "%s" nhưng thuộc phần bạn chưa được giao, nên máy không kể tên. Cần lấy thì hỏi người điều hành.' % hoi if an else
                    'Không thấy tài liệu nào khớp với "%s" trong phần bạn được xem. File vừa gửi lên cần vài phút mới tìm được. Thử tả khác (tên khách, số hợp đồng, địa chỉ); chắc chắn có mà vẫn không thấy thì hỏi người điều hành, có thể file thuộc mảng bạn chưa được giao.' % hoi)
@@ -1371,7 +1403,10 @@ def xu_ly(kho, db, nguoi, phieu):
                if d['khu'] == 'drive' else 'Tài liệu này nằm trong %s nên cần người điều hành duyệt. Duyệt xong nó tự về thư mục %s.' % (noi_o(d), NHAN))
         return {'tt': 'cho-duyet', 'ds': [_gon(d, nguoi)], 'loi': loi}, d, None
     try:
-        return {'tt': 'da-giao', 'ds': [_gon(d, nguoi)], 'file': giao(kho, nguoi, d)}, None, d
+        tra = {'tt': 'da-giao', 'ds': [_gon(d, nguoi)], 'file': giao(kho, nguoi, d)}
+        if HOC:
+            HOC.lay(nguoi, d['id'])
+        return tra, None, d
     except OSError:
         return {'tt': 'khong-thay', 'loi': 'Máy chủ không chép được tài liệu này. Báo người điều hành giúp.'}, None, None
 
@@ -1790,13 +1825,14 @@ def bo_mau_mo_coi(db, bams):
 
 
 def thong_ke(db):
-    """Số tài liệu theo mục, để trang hiện cho chủ: {'tong', 'co_ten', 'cho_ten', 'muc': {tên mục: số}}."""
+    """Số tài liệu theo mục, để trang hiện cho chủ: {'tong', 'co_ten', 'cho_ten', 'muc': {tên mục: số}, 'mau', 'so_mb'}."""
     c = mo(db)
     try:
         tong, co = c.execute('SELECT COUNT(*), SUM(gan = 1) FROM tl').fetchone()
         cho = c.execute('SELECT COUNT(*) FROM tl WHERE gan = 0').fetchone()[0]
         muc = dict(c.execute("SELECT loai, COUNT(*) FROM tl WHERE gan = 1 GROUP BY loai ORDER BY COUNT(*) DESC").fetchall())
-        return {'tong': tong or 0, 'co_ten': co or 0, 'cho_ten': cho, 'muc': muc, 'mau': c.execute('SELECT COUNT(*) FROM mau').fetchone()[0]}
+        return {'tong': tong or 0, 'co_ten': co or 0, 'cho_ten': cho, 'muc': muc, 'mau': c.execute('SELECT COUNT(*) FROM mau').fetchone()[0],
+                'so_mb': round(os.path.getsize(db) / 1048576, 1)}      # B72: cỡ tệp sổ, để trang báo khi vượt mức đã đo
     finally:
         c.close()
 
