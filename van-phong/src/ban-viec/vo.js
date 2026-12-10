@@ -43,11 +43,15 @@ HM.hoi=(cau,dongY,thoi)=>new Promise(xong=>{const d=document.createElement('dial
   d.addEventListener('close',()=>{d.remove();xong(d.returnValue==='co')});HM.$('bv').appendChild(d);d.showModal()});
 /* B53: "Chưa đúng": hộp nhỏ để người dùng viết câu sửa khi trợ lý trả lời hay làm chưa đúng; câu đi về công ty theo vòng học (cổng phan-hoi).
    viec: câu hỏi hay việc đang nói tới. Lỗi hiện ngay trong hộp (dòng báo ở đáy trang nằm dưới nền mờ của hộp); gửi được mới đóng, chữ đang gõ không mất. */
-HM.chuaDung=viec=>{const d=document.createElement('dialog');d.className='bv-hop bv-cd dna';d.setAttribute('aria-label','Báo trợ lý làm chưa đúng');
-  d.innerHTML='<form><label class="bv-nhan"><span>Đúng ra phải thế nào? Công ty đọc để dạy lại trợ lý.</span><textarea class="bv-o" name="cau" maxlength="800"></textarea></label><p class="bv-canh" role="alert"></p>'
-    +'<div class="bv-hang"><button type="button" class="dna-nut" value="thoi">Thôi</button><button type="submit" class="dna-nut hm-nut-chinh">Gửi cho công ty</button></div></form>';
-  const o=d.querySelector('textarea'),loi=d.querySelector('p'),gui=d.querySelector('[type=submit]');
-  d.addEventListener('click',e=>{if(e.target.closest('[value=thoi]'))d.close()});
+HM.chuaDung=(viec,tl)=>{const d=document.createElement('dialog');d.className='bv-hop bv-cd dna';d.setAttribute('aria-label','Báo trợ lý làm chưa đúng');
+  /* B73, tl: báo về một việc trợ lý đã làm (màn Việc của tôi). Một câu hỏi, vài lựa chọn nhanh điền sẵn vào ô, và nói rõ điều sẽ xảy ra: lời báo vào
+     vòng học của công ty (người điều hành đọc), trợ lý không làm lại việc. */
+  d.innerHTML='<form><label class="bv-nhan"><span>'+(tl?'Sai chỗ nào?':'Đúng ra phải thế nào? Công ty đọc để dạy lại trợ lý.')+'</span><textarea class="bv-o" name="cau" maxlength="800"></textarea></label>'
+    +(tl?'<div class="bv-hang" role="group" aria-label="Chọn nhanh">'+['Làm sai việc được giao','Làm thiếu, chưa xong','Số liệu sai','Viết khó hiểu'].map(x=>'<button type="button" class="dna-chip" data-nhanh>'+x+'</button>').join('')+'</div>'
+      +'<p class="bv-phu">Lời báo này gửi về công ty. Người điều hành đọc rồi sửa cách làm của trợ lý cho lần sau. Trợ lý không tự làm lại việc này. Cần làm lại ngay thì báo người giao việc.</p>':'')
+    +'<p class="bv-canh" role="alert"></p><div class="bv-hang"><button type="button" class="dna-nut" value="thoi">Thôi</button><button type="submit" class="dna-nut hm-nut-chinh">Gửi cho công ty</button></div></form>';
+  const o=d.querySelector('textarea'),loi=d.querySelector('[role=alert]'),gui=d.querySelector('[type=submit]');
+  d.addEventListener('click',e=>{const n=e.target.closest('[data-nhanh]');if(n){o.value=n.textContent;o.focus()}if(e.target.closest('[value=thoi]'))d.close()});
   d.addEventListener('submit',async e=>{e.preventDefault();const chu=o.value.trim();if(chu.length<8){loi.textContent='Viết rõ hơn một chút để công ty biết phải sửa thế nào.';return o.focus()}
     gui.disabled=true;gui.classList.add('dang-lam');loi.textContent='';const j=await HM.api.lam('phan-hoi',{viec:String(viec).slice(0,200),cau_sua:chu});gui.disabled=false;gui.classList.remove('dang-lam');
     if(j&&j.ok){d.close();HM.bao('Đã gửi cho công ty. Cảm ơn bạn, công ty sẽ xem và dạy lại trợ lý.')}else loi.textContent=HM.loiDoc(j&&j.loi)});

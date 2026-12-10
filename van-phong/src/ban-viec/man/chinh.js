@@ -88,7 +88,7 @@ const KHUNG=()=>'<div class="bd m-chinh" id="bd">'
       +'<li class="m-chinh-dv" id="c-ql" style="--mau:var(--dna-p4)" hidden><section class="dna-the bd-pb" aria-labelledby="c-ql-t"><span class="bd-pb-dau"><i class="dna-cham" aria-hidden="true"></i>'
         +'<h2 class="dna-nhan" id="c-ql-t">Quản lý</h2></span><p class="bd-pb-mo" id="c-ql-phu" aria-live="polite"></p>'
         +'<a class="dna-nut hm-nut-chinh" href="#/man/quan-ly">Mở màn Quản lý</a></section></li>'
-      +THE(2,'<span class="bd-pb-ds" id="c-viec"></span><span class="bd-pb-mo" id="c-viec-phu"></span><a class="dna-nut hm-nut-chinh" href="#/man/viec">Xem việc của tôi</a>','<em id="c-dem"></em>')
+      +THE(2,'<span class="bd-pb-ds" id="c-viec"></span><span class="bd-pb-mo" id="c-viec-phu"></span><a class="dna-nut hm-nut-chinh" href="#/man/viec">Xem việc của tôi<b class="bv-dem" id="c-viec-dem" hidden></b></a>','<em id="c-dem"></em>')
       /* B59: chỉ bàn người duyệt có thẻ này; nhấp sáng khi có file mới chưa xem */
       +'<li class="m-chinh-dv" id="c-dv" style="--mau:var(--dna-p3)" hidden><section class="dna-the bd-pb" aria-labelledby="c-dv-t"><span class="bd-pb-dau"><i class="dna-cham" aria-hidden="true"></i>'
         +'<h2 class="dna-nhan" id="c-dv-t">Chờ duyệt (<span id="c-dv-so">0</span>)</h2>'+HOI('gui-duyet','Duyệt file')+'</span><p class="bd-pb-mo" id="c-dv-phu" aria-live="polite"></p>'
@@ -136,8 +136,10 @@ function ve(s){C.s=s;const t=(s&&s.tram)||{},B=HM.bv,v=B.viec(t),ten=HM.tenGoi(t
   if(C.D.tieu>=0)soi(C.D.tieu);
   C.D.chu=v.dsLam.concat(v.dsCho).map(B.tenViec).concat(B.tep(t).map(x=>x.ten)).filter(Boolean).slice(0,14).map(x=>HM.ngan(x,30));
   /* thẻ Việc của tôi: việc trợ lý đang làm (chấm nhấp nháy) rồi việc chờ tới lượt, tối đa ba dòng */
-  const dong=v.dsLam.map(x=>[x,'ok chay']).concat(v.dsCho.map(x=>[x,'cho'])).slice(0,3);
-  HM.dat($('c-viec'),dong.length?dong.map(d=>'<span><i class="dna-cham '+d[1]+'" aria-hidden="true"></i>'+HM.esc(B.tenViec(d[0]))+'</span>').join(''):'<span class="hm-mo">Chưa có việc nào được giao.</span>');
+  /* B73: có việc cần bạn làm thì thẻ kể hai việc gấp nhất kèm nhãn, nút mang chấm số; cùng nguồn với khối Cần bạn làm của màn Việc của tôi */
+  const dong=v.dsLam.map(x=>[x,'ok chay']).concat(v.dsCho.map(x=>[x,'cho'])).slice(0,3),gap=B.vc(t).can,cd=$('c-viec-dem');
+  cd.hidden=!gap.length;cd.textContent=gap.length||'';cd.parentNode.setAttribute('aria-label','Xem việc của tôi'+(gap.length?', '+gap.length+' việc cần bạn làm':''));
+  HM.dat($('c-viec'),gap.length?gap.slice(0,2).map(i=>'<span><i class="dna-cham '+(i.chip[0]==='moi'?'ok':i.chip[0])+'" aria-hidden="true"></i><span>'+HM.esc(i.ten)+' <em class="m-v-chip '+i.chip[0]+'">'+HM.esc(i.chip[1])+'</em></span></span>').join(''):dong.length?dong.map(d=>'<span><i class="dna-cham '+d[1]+'" aria-hidden="true"></i>'+HM.esc(B.tenViec(d[0]))+'</span>').join(''):'<span class="hm-mo">Chưa có việc nào được giao.</span>');
   $('c-viec-phu').textContent=v.mo?(v.lam?'Trợ lý đang làm '+v.lam+' việc':'Trợ lý chưa bắt đầu')+(v.cho?', '+v.cho+' việc chờ tới lượt.':'.'):v.xong?'Đã xong '+v.xong+' việc.':'';
   $('c-dem').textContent=v.mo+' việc';HM.cd.demSo($('c-so'),v.mo);
   /* cần bạn làm: dòng mới so với lần vẽ trước thì trượt vào */
