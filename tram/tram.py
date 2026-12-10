@@ -31,10 +31,12 @@ from xml.sax.saxutils import escape
 
 import ghi_an_toan as gat
 
-PHIEN_BAN = 128
+PHIEN_BAN = 129
 # Mỗi bản có gì mới, viết cho người dùng Bàn Việc đọc: màn hình cập nhật bày những dòng này trước khi họ bấm, và nhắc lại một lần sau khi lên bản mới.
 # Thêm bản mới thì thêm một mục ở đây; dong_goi.py chép các mục gần nhất vào phiếu phien-ban.json đi cùng file cài.
 THAY_DOI = {
+    129: ['Màn Việc của tôi xếp việc cần bạn làm lên trên cùng: việc trễ hạn đứng đầu, mỗi việc một nút chính.',
+          'Bấm vào một việc để đọc lời dặn và kết quả ở ngăn bên phải. Trả lại, hỏi lại người giao nằm trong nút ba chấm.'],
     128: ['Màn Giao việc cho thấy ai nhận được việc: ai đang mở máy, ai chưa có Bàn Việc. Bấm một người là giao thẳng cho họ.',
           'Việc đã giao ghi rõ đã gửi tới ai, ai đã xem, ai đã nhận. Bạn mở màn Việc của tôi thì người giao biết bạn đã xem.'],
     127: ['Màn Kỹ năng ghi rõ mỗi kỹ năng làm gì, thuộc tầng nào, bản mấy, ai duyệt và duyệt ngày nào.',

@@ -322,7 +322,7 @@ class ManGiaoViec(unittest.TestCase):
               'cua_toi': [viec_mau('gv-moi'), viec_mau('gv-roi', thay={'Lan': 5}), cu,
                           viec_mau('gv-khac', kieu='ai_truoc', den='Ngọc Minh', ung=['Lan', 'Ngọc Minh'], nhan={'Ngọc Minh': 9}, tt='nhan')],
               'cung_lam': [viec_mau('gv-phu', den='Ngọc Minh', phu=['Lan'], kieu='cung')], 'da_giao': [], 'theo_doi': []}
-        td = self.mo('viec', {'ds': ds, 'cho_gui': [], 'tra': []}, thay="document.querySelector('.m-viec .m-giao-the')")
+        td = self.mo('viec', {'ds': ds, 'cho_gui': [], 'tra': []}, thay="document.querySelector('.m-viec .m-v-the')")
         self.cho("window.__gui.length>=2")
         td.tinh("HM.api.hoiNgay().then(function(){return HM.api.hoiNgay()}).then(function(){return 1})")
         td.tinh(HAI_KHUNG)

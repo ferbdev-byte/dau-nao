@@ -82,6 +82,9 @@
 /* B73: số tin nhắn chưa đọc: chấm trên nút Thêm (thuộc tính data-dem) và cạnh mục Tin nhắn trong bảng */
 .bv-dem,.bv-them[data-dem]::after{box-sizing:border-box;min-width:24px;height:24px;padding:0 6px;border-radius:12px;display:inline-flex;align-items:center;justify-content:center;font-size:16px;line-height:1;font-weight:700;font-variant-numeric:tabular-nums;color:var(--dna-nen);background:var(--dna-p4)}
 .bv-them-bang .bv-dem{margin-left:auto}
+.bv-dem[hidden]{display:none}
+.bv-cd .bv-hang[role=group]{justify-content:flex-start}      /* B73: các lựa chọn nhanh của hộp Chưa đúng nằm sát ô gõ, không dạt phải như hàng nút */
+.hm-nut-chinh>.bv-dem{margin-left:10px}
 .bv-them[data-dem]{position:relative}
 .bv-them[data-dem]::after{content:attr(data-dem);position:absolute;top:-8px;right:-8px}
 .bv-vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
