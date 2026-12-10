@@ -182,8 +182,22 @@ DA_KE = set()                             # file máy chủ vừa lấy lại đ
 S = {'thu_muc': '', 'chung': '', 'tac_nhan': [], 'luong': [], 'bat_dau': time.time(), 'cong': CONG}
 TRANG = 'ban-viec.html'                   # trang duy nhất của Bàn Việc (B24-7): giao diện mới cho mọi ca, không đường về trang cũ
 TEP = {'/': (TRANG, 'text/html; charset=utf-8'), '/index.html': (TRANG, 'text/html; charset=utf-8'),
-       '/an-giang.json': ('vendor/an-giang.json', 'application/json; charset=utf-8')}   # danh sách xã nằm trong thư mục vendor cạnh trang; trang không còn cảnh 3D (B45)
+       '/an-giang.json': ('vendor/an-giang.json', 'application/json; charset=utf-8'),   # danh sách xã nằm trong thư mục vendor cạnh trang; trang không còn cảnh 3D (B45)
+       '/huong-dan-bo-file.mp4': ('vendor/huong-dan-bo-file.mp4', 'video/mp4')}        # B74: video hướng dẫn bỏ file, màn xem-video phát; nhạc và tiếng bấm tự tổng hợp, không dữ liệu thật
 DAU_TRANG = b'name="ban-viec-giao-dien"'   # dấu build_b24 đặt trong <head> của trang mới (P4)
+
+
+def khoang_tep(dau_de, dai):
+    """B74: đầu đề Range dạng 'bytes=a-b' (thẻ video tua trong tệp) thành (đầu, cuối) trong tệp dài `dai` byte. Không có, sai dạng, nhiều khoảng
+    hay ngoài tệp thì None: gửi cả tệp."""
+    m = re.fullmatch(r'bytes=(\d{0,12})-(\d{0,12})', (dau_de or '').strip())
+    if not m or not (m.group(1) or m.group(2)):
+        return None
+    if m.group(1):
+        a, b = int(m.group(1)), (min(int(m.group(2)), dai - 1) if m.group(2) else dai - 1)
+    else:
+        a, b = max(0, dai - int(m.group(2))), dai - 1
+    return (a, b) if 0 <= a <= b < dai else None
 
 
 def thu_muc_web():
@@ -817,12 +831,21 @@ class H(http.server.BaseHTTPRequestHandler):
                     b = f.read()
             except OSError:
                 return self._thieu(web, ten)
-            self.send_response(200)
+            kh = khoang_tep(self.headers.get('Range'), len(b)) if kieu == 'video/mp4' else None
+            self.send_response(206 if kh else 200)
             self.send_header('Content-Type', kieu)
+            if kieu == 'video/mp4':                 # B74: không nhận Range thì trình duyệt không tua được video
+                self.send_header('Accept-Ranges', 'bytes')
+            if kh:
+                self.send_header('Content-Range', 'bytes %d-%d/%d' % (kh[0], kh[1], len(b)))
+                b = b[kh[0]:kh[1] + 1]
             self.send_header('Content-Length', str(len(b)))
             self.send_header('Cache-Control', 'no-store')
             self.end_headers()
-            self.wfile.write(b)
+            try:
+                self.wfile.write(b)
+            except ConnectionError:                 # thẻ video bỏ ngang một lượt tải khi người xem tua: không phải lỗi
+                pass
         elif not duong.startswith(API):             # /cu, /moi và mọi đường trang khác: màn "không có trang này" kiểu mới (M24)
             self._man_loi(404, 'khong-co')
         elif duong == '/api/state':
