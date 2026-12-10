@@ -487,7 +487,7 @@ textarea.bv-o{padding:12px 14px;min-height:120px;resize:vertical}
 .m-chinh .bd-pb-ds{font-size:16px;gap:4px}
 .m-chinh .bd-pb-ds>span{gap:10px;padding:3px 6px}
 .m-chinh .bd-pb-ds>span .dna-cham{width:10px;height:10px}
-.m-chinh .bd-pb-ds em.m-v-chip{font-size:16px;color:var(--c,var(--dna-chu2));margin-left:4px}      /* B73: nhãn việc gấp trên thẻ; luật em của bản đồ (11 px, đẩy sang phải) không áp cho nhãn này */
+.m-chinh .bd-pb-ds em.m-v-chip{font-size:16px;color:var(--mau);margin-left:4px}      /* B73: nhãn việc gấp trên thẻ; luật em của bản đồ (11 px, đẩy sang phải) không áp cho nhãn này */
 .m-chinh .bd-pb-mo{font-size:16px;color:var(--dna-chu2)}
 .m-chinh .bd-pb .dna-nut{align-self:flex-start}
 .m-chinh-f,.m-chinh-tc{display:flex;flex-direction:column;gap:10px}
@@ -1236,8 +1236,8 @@ div.m-viec{--mau:var(--dna-p4);position:relative;display:flex;flex-direction:col
 .m-v-ten{min-width:0;font-size:17px;line-height:1.4;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .m-v-lan{flex:none;font-size:16px;font-weight:700;color:var(--dna-chu2);font-variant-numeric:tabular-nums}
 .m-v-phu{min-width:0;font-size:16px;line-height:1.4;color:var(--dna-chu2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.m-v-chip{flex:none;font-style:normal;font-size:16px;line-height:1.3;font-weight:500;padding:1px 10px;border-radius:999px;border:1px solid color-mix(in srgb,var(--c,var(--dna-chu2)) 55%,transparent);color:var(--c,var(--dna-chu2));white-space:nowrap}
-.m-v-chip.loi{--c:var(--dna-loi)}.m-v-chip.cho{--c:var(--dna-cho)}.m-v-chip.ok{--c:var(--dna-ok)}.m-v-chip.moi{--c:var(--dna-p4)}
+.m-v-chip{--mau:var(--dna-chu2);flex:none;font-style:normal;font-size:16px;line-height:1.3;font-weight:500;padding:1px 10px;border-radius:999px;border:1px solid color-mix(in srgb,var(--mau) 55%,transparent);color:var(--mau);white-space:nowrap}
+.m-v-chip.loi{--mau:var(--dna-loi)}.m-v-chip.cho{--mau:var(--dna-cho)}.m-v-chip.ok{--mau:var(--dna-ok)}.m-v-chip.moi{--mau:var(--dna-p4)}
 .m-v-tl{--mau:var(--dna-p8);color:var(--dna-p8)}
 .m-v-tl .dna-ic{width:16px;height:16px}
 .m-v-nut{display:flex;align-items:center;gap:8px;margin-left:auto}
