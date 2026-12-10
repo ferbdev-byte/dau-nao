@@ -14,7 +14,7 @@ class ThuTaiKho(unittest.TestCase):
         tam = tempfile.mkdtemp(prefix='thu-tai-kho-bai-')
         goc, ra, so = os.path.join(tam, 'kho'), os.path.join(tam, 'kq.json'), os.path.join(tam, 'so-giu.db')
         try:
-            p = subprocess.run([sys.executable, CONG_CU_KHO, '--so-tep', '300', '--ban', '5', '--khong-markitdown', '--goc', goc, '--ra', ra, '--giu-so', so],
+            p = subprocess.run([sys.executable, CONG_CU_KHO, '--so-tep', '300', '--ban', '5', '--khong-markitdown', '--goc', goc, '--ra', ra, '--giu-so', so, '--chu-kb', '4'],
                                capture_output=True, timeout=240, env=dict(os.environ, PYTHONIOENCODING='utf-8'))
             self.assertEqual(p.returncode, 0, p.stderr.decode('utf-8', 'replace')[-2000:])
             with open(ra, encoding='utf-8') as f:
@@ -38,9 +38,14 @@ class ThuTaiKho(unittest.TestCase):
             self.assertEqual(sorted(k['truy_van_nen']), ['ban_chep', 'can_gan', 'chot_ngay', 'drive_moi', 'ke_thua', 'luu_cung_bam', 'theo_loai', 'thong_ke'])
             self.assertEqual((k['tim_khi_doc_dau']['bi_khoa'], k['tim_khi_doc_dau']['loi_quet']), (0, ''))   # kho nhỏ: tìm không bao giờ bị lượt đọc đầu khoá
             self.assertGreaterEqual(k['tim_khi_doc_dau']['luot'], 1)
+            self.assertTrue(k['state_cham'] and all(len(x) == 2 and x[1] >= 0 for x in k['state_cham']))     # hàm nào của máy chủ tốn giờ nhất khi dựng /api/state
+            self.assertIn('web.py:snapshot', [x[0] for x in k['state_cham']])
             c = sqlite3.connect(so)                                                 # --giu-so: sổ của kho giả được chép ra, mở được, đủ dòng
             try:
                 self.assertEqual(c.execute('SELECT COUNT(*) FROM tl').fetchone()[0], k['so']['dong'])
+                dai, tat = c.execute("SELECT SUM(length(tim.chu) >= 3500), COUNT(*) FROM tl JOIN tim ON tim.rowid = tl.id WHERE lower(tl.duong) LIKE '%.txt'").fetchone()
+                self.assertGreater(tat, 10)
+                self.assertGreaterEqual(dai, tat - 2)                                 # --chu-kb 4: mỗi tệp có chữ dài cỡ một tài liệu thật, không chỉ vài dòng
             finally:
                 c.close()
             self.assertGreater(k['ocr']['tep'], 0)                                  # ảnh và PDF scan của kho giả
