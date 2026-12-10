@@ -1,5 +1,5 @@
 /* B73: màn Việc của tôi theo "tôi cần làm gì bây giờ". Thẻ có viền, lưới đầy màn như màn Quản lý; khung .m-viec là mốc đặt menu ba chấm */
-.m-viec{position:relative;display:flex;flex-direction:column;gap:20px}
+.m-viec{--mau:var(--dna-p4);position:relative;display:flex;flex-direction:column;gap:20px}
 .m-v-ds{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,520px),1fr));gap:12px}
 .m-v-the{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;min-width:0;box-sizing:border-box;padding:6px 12px 6px 6px;border:1px solid var(--dna-vien);border-radius:var(--dna-r2);background:var(--dna-the);transition:border-color .15s ease-out,background-color .15s ease-out}
 .m-v-the.tre{border-color:color-mix(in srgb,var(--dna-loi) 65%,transparent)}
@@ -37,7 +37,9 @@
 .m-v-menu>:focus-visible{outline:2px solid var(--dna-chu);outline-offset:-2px}
 /* ngăn bên phải: rộng hơn ngăn Quản lý một chút vì có lời dặn và kết quả dài; thẻ đầy đủ của việc bỏ tên (đã là tiêu đề ngăn) và vạch ngăn */
 .m-v-ngan{width:min(520px,100vw)}
-.m-v-ngan .m-v-ct>li{padding:0;border:0}
+#v-ngan-than{display:flex;flex-direction:column;gap:14px}
+.m-v-ngan .m-v-ct>li{padding:0;border:0;flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:16px}      /* ngăn hẹp: chữ ở trên, hàng nút ở dưới, không dồn nút thành cột tràn ra ngoài */
+.m-v-ngan .m-v-ct>li>span:first-child{flex:none}
 .m-v-ngan .m-v-ct>li>span:first-child>b{display:none}
 .m-v-ngan p.m-giao-nd{margin:0;font-size:16px;line-height:1.6}
 .bv.tinh .m-v-the,.bv.tinh .m-v-tab [role=tab]{transition:none}

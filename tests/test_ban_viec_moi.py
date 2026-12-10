@@ -595,6 +595,8 @@ class BanViecMoiTrinhDuyet(unittest.TestCase):
             self.cho("!document.getElementById('hm-man').hidden&&document.getElementById('hm-man-t').textContent==='Việc của tôi'")
             self.cho("document.querySelector('#hm-chinh>div').dataset.chuyenDong==='dung'")                # màn phủ mở: vòng vẽ nghỉ
             if sel.startswith('#bd-sao'):                                           # B53: việc đã xong có nút "Chưa đúng" mở cùng hộp báo công ty
+                self.cho("document.querySelector('#v-p-xong [data-lam=v-menu]')")     # B73: nút nằm trong menu ba chấm của thẻ việc, ở tab Đã xong
+                T("document.querySelector('#hm-man [data-lam=v-tab][data-k=xong]').click();document.querySelector('#v-p-xong [data-lam=v-menu]').click()")
                 self.cho("document.querySelector('#hm-man [data-lam=chua-dung]')")
                 T("document.querySelector('#hm-man [data-lam=chua-dung]').click()")
                 self.cho(cd)

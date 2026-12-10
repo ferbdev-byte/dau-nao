@@ -329,6 +329,7 @@ button.hm-the:focus-visible{outline:2px solid var(--mau,var(--dna-chu));outline-
 .bv-dem,.bv-them[data-dem]::after{box-sizing:border-box;min-width:24px;height:24px;padding:0 6px;border-radius:12px;display:inline-flex;align-items:center;justify-content:center;font-size:16px;line-height:1;font-weight:700;font-variant-numeric:tabular-nums;color:var(--dna-nen);background:var(--dna-p4)}
 .bv-them-bang .bv-dem{margin-left:auto}
 .bv-dem[hidden]{display:none}
+.bv-cd .bv-hang[role=group]{justify-content:flex-start}      /* B73: các lựa chọn nhanh của hộp Chưa đúng nằm sát ô gõ, không dạt phải như hàng nút */
 .hm-nut-chinh>.bv-dem{margin-left:10px}
 .bv-them[data-dem]{position:relative}
 .bv-them[data-dem]::after{content:attr(data-dem);position:absolute;top:-8px;right:-8px}
@@ -1222,7 +1223,7 @@ div.m-ql-hd-mo{cursor:default}
 .m-chinh-video{align-self:flex-start;text-decoration:none}
 .m-chinh-video::before{content:"";border-style:solid;border-width:6px 0 6px 10px;border-color:transparent transparent transparent var(--mau)}
 /* B73: màn Việc của tôi theo "tôi cần làm gì bây giờ". Thẻ có viền, lưới đầy màn như màn Quản lý; khung .m-viec là mốc đặt menu ba chấm */
-.m-viec{position:relative;display:flex;flex-direction:column;gap:20px}
+.m-viec{--mau:var(--dna-p4);position:relative;display:flex;flex-direction:column;gap:20px}
 .m-v-ds{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,520px),1fr));gap:12px}
 .m-v-the{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;min-width:0;box-sizing:border-box;padding:6px 12px 6px 6px;border:1px solid var(--dna-vien);border-radius:var(--dna-r2);background:var(--dna-the);transition:border-color .15s ease-out,background-color .15s ease-out}
 .m-v-the.tre{border-color:color-mix(in srgb,var(--dna-loi) 65%,transparent)}
@@ -1260,7 +1261,9 @@ div.m-ql-hd-mo{cursor:default}
 .m-v-menu>:focus-visible{outline:2px solid var(--dna-chu);outline-offset:-2px}
 /* ngăn bên phải: rộng hơn ngăn Quản lý một chút vì có lời dặn và kết quả dài; thẻ đầy đủ của việc bỏ tên (đã là tiêu đề ngăn) và vạch ngăn */
 .m-v-ngan{width:min(520px,100vw)}
-.m-v-ngan .m-v-ct>li{padding:0;border:0}
+#v-ngan-than{display:flex;flex-direction:column;gap:14px}
+.m-v-ngan .m-v-ct>li{padding:0;border:0;flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:16px}      /* ngăn hẹp: chữ ở trên, hàng nút ở dưới, không dồn nút thành cột tràn ra ngoài */
+.m-v-ngan .m-v-ct>li>span:first-child{flex:none}
 .m-v-ngan .m-v-ct>li>span:first-child>b{display:none}
 .m-v-ngan p.m-giao-nd{margin:0;font-size:16px;line-height:1.6}
 .bv.tinh .m-v-the,.bv.tinh .m-v-tab [role=tab]{transition:none}
@@ -1755,7 +1758,7 @@ HM.bv={
     const g=(x,vai)=>{const nut=G.nut(x,toi,vai),ch=nut.find(n=>n[2]),mo=['cho','nhan','nop','xem'].indexOf(x.tt)>=0,cho=!!ch&&(ch[0]==='nhan'||ch[0]==='da-xem');
       const tre=!!(ch&&x.han&&new Date(x.han+'T23:59:59').getTime()/1000<now),khac=vai==='cua_toi'&&x.kieu==='ai_truoc'&&x.den&&x.den!==toi,roi=vai==='cung_lam'&&(x.phan||{})[toi];
       return{k:'g:'+x.ma,loai:'g',v:x,vai,ten:HM.ngan(G.tenViec(x),80),tre,han:x.han||'',lan:1,hang:!ch?9:tre?0:cho?1:2,chinh:ch?[ch[0],ch[1]]:null,menu:nut.filter(n=>n!==ch),
-        phu:[x.tu+' giao '+HM.truoc(x.luc,now),vai==='cung_lam'?'làm cùng '+x.den:'',x.khach?'khách '+x.khach:'',x.han?'hạn '+dm(x.han):''].filter(Boolean).join(' · '),
+        phu:[x.tu+' giao',x.han?'hạn '+dm(x.han):'',vai==='cung_lam'?'làm cùng '+x.den:'',x.khach?'khách '+x.khach:'',HM.truoc(x.luc,now)].filter(Boolean).join(' · '),      /* hạn đứng sớm: dòng bị cắt ở cột hẹp thì hạn vẫn còn */
         chip:tre?['loi','Trễ hạn']:khac?['',x.den+' đã nhận']:ch&&ch[0]==='da-xem'?['cho','Vừa sửa, đọc lại']:cho?['cho','Chờ nhận']:roi?['','Đã nộp phần của bạn']
           :ch&&mo?['ok','Đang làm']:['',x.tt==='nop'?'Đã nộp':(G.TT[x.tt]||x.tt)]}};
     const tl=(x,tt)=>{const day=B.tenViec(x),k='t:'+tt+(x.luc||0)+':'+bam(day),moi=tt==='x'&&!!x.ket_qua&&!!x.luc&&now-x.luc<TUAN&&xem.indexOf(k)<0;
