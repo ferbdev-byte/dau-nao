@@ -297,6 +297,15 @@ KY_NANG = {'dang': [{'ma': 'soan-bao-gia', 'ten': 'Soạn báo giá', 'mo_ta': '
 CAU_BLS = 'Máy này đang đăng nhập Drive bằng lan@gmail.com. Hãy đăng nhập bằng tài khoản bls.lan của công ty.'
 DRIVE_SAI = {'tt': 'chua', 'buoc': 2, 'dang_chay': False, 'thu_lai': True, 'nut': {'lenh': 'mo-google-drive', 'nhan': 'Mở Google Drive để đăng nhập'}, 'nut_phu': None,
              'dong': [{'ten': 'Cài Google Drive', 'tt': 'xong', 'cau': 'Google Drive đã cài.'}, {'ten': 'Đăng nhập', 'tt': 'loi', 'cau': CAU_BLS}]}
+# B69: bước chờ lối tắt, Drive đúng tài khoản: máy kèm thẻ một lần bấm (lo_drive.trang_thai mot_buoc)
+DRIVE_MOT = {'tt': 'dang', 'buoc': 'cho-loi-tat', 'dang_chay': False, 'thu_lai': False, 'ten_ban': 'Thanhduy',
+             'nut': {'lenh': 'mo-trang-ban', 'nhan': 'Mở trang thư mục bàn'}, 'nut_phu': None,
+             'dong': [{'ten': 'Google Drive trên máy', 'tt': 'xong', 'cau': 'Google Drive đã đăng nhập.'},
+                      {'ten': 'Thư mục bàn trong Drive của tôi', 'tt': 'cho', 'cau': 'Bấm Mở trang thư mục bàn.'}],
+             'mot_buoc': {'cau': 'Còn đúng 1 bước: cho thư mục công ty hiện trên máy này.',
+                          'phu': 'Bấm nút dưới đây. Trang thư mục Thanhduy mở ra trên Google Drive. Bấm Thêm lối tắt, chọn Drive của tôi, bấm Thêm. '
+                                 'Bàn Việc tự thấy thư mục sau đó.',
+                          'nut': {'lenh': 'mo-trang-ban', 'nhan': 'Mở trang, bấm Thêm lối tắt'}, 'gmail': 'bls.thanhduy@gmail.com', 'doc': ''}}
 TL_CHUA = {'buoc': 'chua-dang-nhap', 'cau': 'Trợ lý đã cài nhưng chưa đăng nhập.', 'nhac': '', 'loi': '', 'nut': ['dang-nhap']}
 
 

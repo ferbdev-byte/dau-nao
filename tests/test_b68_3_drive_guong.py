@@ -93,9 +93,9 @@ class Guong(tld._NenLoDrive):
 
     def test_chua_co_thu_muc_noi_dung_nguyen_nhan_tu_bao_dieu_hanh(self):
         self.ld.kiem()
-        self.assertEqual(self.ld.ly_do('Cuong'), (lo_drive.CAU['ld-guong'], None, lo_drive.NUT_CHON))
+        self.assertEqual(self.ld.ly_do('Cuong'), (lo_drive.CAU['ld-guong'], lo_drive.NUT_BAN, lo_drive.NUT_CHON))
         self.assertIn('đang ở chế độ Gương nên chưa thấy thư mục công ty', lo_drive.CAU['ld-guong'])
-        self.assertIn('không cần làm gì', lo_drive.CAU['ld-guong'])
+        self.assertIn('Còn đúng 1 bước', lo_drive.CAU['ld-guong'])     # B69: một lần bấm thay cho không cần làm gì
         t = self.ld.trang_thai(tld.TK)
         self.assertEqual(t['ly_do'], lo_drive.CAU['ld-guong'])
         self.assertEqual((self.chan_doan()['che_do'], self.chan_doan()['cau']), ('guong', lo_drive.CAU['ld-guong']))
