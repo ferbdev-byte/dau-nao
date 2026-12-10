@@ -1176,6 +1176,13 @@ class HoSoBanSauMuoi(unittest.TestCase):
         with open(os.path.join(nha, tram.HOP_THU, tram.XIN, j['ma'] + '.json'), encoding='utf-8') as f:
             self.assertEqual(json.load(f), {'hoi': 'https://drive.google.com/file/d/%s/view' % ('E' * 14)})              # xin bản đã duyệt qua đường xin tài liệu sẵn có
         self.assertIn('không hợp lệ', gui({'lenh': 'xoa-het'})['loi'])
+        d_tim = os.path.join(nha, tram.HOP_THU, 'tim')                                                                   # B72: ô Tìm báo câu vừa gõ (GIAO-THUC mục 25)
+        self.assertEqual(gui({'lenh': 'bao-tim', 'cau': 'hđmb tuấn phát', 'ten': ['HD_KhachA_PL01_2026-11-16.docx', 7], 'lay': ''}), {'ok': True})
+        self.assertEqual(gui({'lenh': 'bao-tim', 'cau': 7, 'ten': 'x', 'lay': ['y']}), {'ok': True})                     # sai kiểu: nhận lệnh mà không ghi gì
+        (tin,) = os.listdir(d_tim)
+        with open(os.path.join(d_tim, tin), encoding='utf-8') as f:
+            j = json.load(f)
+        self.assertEqual((j['cau'], j['ten'], j['lay']), ('hđmb tuấn phát', ['HD_KhachA_PL01_2026-11-16.docx'], ''))
         h = json.loads(lay('/api/state'))['tram']['ho_so']['ho'][0]
         self.assertEqual((h['ma'], [x['ten'] for x in h['tep']]), (ma, ['HD_KhachA_PL01_2026-11-16.docx']))
 
