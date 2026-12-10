@@ -83,6 +83,10 @@ const KHUNG=()=>'<div class="bd m-chinh" id="bd">'
       +'<svg id="bd-sao" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Bản đồ bàn của bạn: bạn ở giữa, ba vòng tròn là ba việc hay làm, phía trên là công ty"></svg>'
       +NHAN(0)+NHAN(1)+NHAN(2,' (<span id="c-so">0</span>)')+NHAN(3)+'<span class="m-chinh-nhan tam" data-i="-1" id="c-ten" aria-hidden="true"></span></div></div>'
     +'<ul class="bd-cot phai">'
+      /* B70: chỉ bàn người quản lý có thẻ này; số lấy từ bảng tổng quan máy chủ trả (tram.giao.ql) */
+      +'<li class="m-chinh-dv" id="c-ql" style="--mau:var(--dna-p4)" hidden><section class="dna-the bd-pb" aria-labelledby="c-ql-t"><span class="bd-pb-dau"><i class="dna-cham" aria-hidden="true"></i>'
+        +'<h2 class="dna-nhan" id="c-ql-t">Quản lý</h2></span><p class="bd-pb-mo" id="c-ql-phu" aria-live="polite"></p>'
+        +'<a class="dna-nut hm-nut-chinh" href="#/man/quan-ly">Mở màn Quản lý</a></section></li>'
       +THE(2,'<span class="bd-pb-ds" id="c-viec"></span><span class="bd-pb-mo" id="c-viec-phu"></span><a class="dna-nut hm-nut-chinh" href="#/man/viec">Xem việc của tôi</a>','<em id="c-dem"></em>')
       /* B59: chỉ bàn người duyệt có thẻ này; nhấp sáng khi có file mới chưa xem */
       +'<li class="m-chinh-dv" id="c-dv" style="--mau:var(--dna-p3)" hidden><section class="dna-the bd-pb" aria-labelledby="c-dv-t"><span class="bd-pb-dau"><i class="dna-cham" aria-hidden="true"></i>'
@@ -145,7 +149,7 @@ function ve(s){C.s=s;const t=(s&&s.tram)||{},B=HM.bv,v=B.viec(t),ten=HM.tenGoi(t
   if(tr&&(dem.mo>tr.mo||dem.xong>tr.xong)){HM.cd.ban(C.D,3,-1,()=>loe(2));      /* B53: kèm một dòng báo nhẹ ở đáy trang, không bật hộp chặn */
     HM.bao(dem.xong>tr.xong?'Trợ lý vừa làm xong một việc. Bấm Việc của tôi để xem kết quả.':'Công ty vừa giao việc mới. Trợ lý tự làm, bạn không phải bấm gì.','',9000)}
   if(tr&&dem.nhan>tr.nhan)HM.cd.ban(C.D,3,-1,()=>loe(1));
-  veDv(t);
+  veDv(t);veQl(t);
   const gan=ganDay().filter(ma=>B.tep(t).some(f=>f.ma===ma)).length;$('c-gan').hidden=!gan;$('c-gan').textContent='Gần đây đã mở ('+gan+')';
   HM.$('bv-hoi').classList.toggle('dang',v.lam>0);      /* trợ lý đang làm việc: biểu tượng ở ô hỏi thở */
   /* B52: chip loại theo bảng tên chuẩn; gợi ý khách và tháng lấy từ chính các file đúng chuẩn của bàn (chỉ thứ có thật) */
@@ -172,6 +176,12 @@ function veDv(t){const B=HM.bv,d=t.duyet,li=$('c-dv');
   $('c-dv-phu').textContent=moi?moi+' file mới chưa xem. Bấm Mở màn Duyệt để xem trước và duyệt.':cho.length?'Còn '+cho.length+' file chờ bạn quyết định.':'Không có file nào chờ bạn duyệt.';
   if(C.dvNhan!=null&&nhan>C.dvNhan){if(C.dung)C.hatCty=true;else HM.cd.ban(C.D,3,1,null,12)}
   C.dvNhan=nhan}
+/* B70: thẻ Quản lý: cần quyết mấy mục, trễ hạn mấy việc; nhấp sáng khi có việc trễ hạn hay mục cần quyết */
+function veQl(t){const g=(t&&t.giao)||{},d=g.ds,q=g.ql,li=$('c-ql');li.hidden=!(d&&d.quan_ly);if(li.hidden)return;
+  if(!q){$('c-ql-phu').textContent='Đang lấy số liệu của công ty.';li.classList.remove('nhap');return}
+  const c=q.can,can=(c.duyet||[]).length+c.cho_nhan.length+c.tra.length+c.chuyen_nhieu.length+(c.giup||[]).length,tre=q.chay.tre_han.length;
+  li.classList.toggle('nhap',can+tre>0);
+  $('c-ql-phu').textContent=(can?'Cần bạn quyết: '+can+' mục. ':'Không có gì cần bạn quyết. ')+q.chay.tong+' việc đang chạy'+(tre?', '+tre+' việc trễ hạn.':'.')}
 /* B59 phần 2: khối chọn của người duyệt (máy chủ ghi sep_day.sep và danh sách bàn gửi được). Chỉ vẽ lại ô chọn bàn khi danh sách đổi, giữ ô đã đánh dấu. */
 function veSd(t){const sd=t.sep_day,o=$('c-sd-o'),la=!!(sd&&sd.sep),nhan=((sd||{}).nhan||[]).map(x=>x.ma);
   /* file sếp vừa gửi cho bàn này: hạt từ Công ty xuống lõi, vòng Việc của tôi lóe, một dòng báo */

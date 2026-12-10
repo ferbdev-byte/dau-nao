@@ -7,6 +7,7 @@ Sơ đồ người (so-do-nguoi.json, cạnh cau-hinh.json): {"v": 1, "hoc_tu_nh
   "nguoi": [{"ten", "ban": [bàn], "vai_tro", "cap_tren": [tên], "quyen": "cao-nhat"|"thuong", "phu_trach": {"khach", "giay_to", "khu_vuc"}}]}
 Sổ (Nhat-ky\\giao-viec.json): {"v": 1, "viec": {"<mã>": việc}, "hoc": {"<khách đã chuẩn hoá>": {"ten", "nguoi": {tên: lần}, "bo", "luc"}}}
 Việc: {"tu", "tu_ban", "den", "phu": [tên], "noi_dung", "khach", "loai", "han", "tep", "ten_tep", "luc", "tt", "ly_do", "doi", "de_xuat", "lich"}
+  B70 thêm (việc cũ có thể thiếu): "uu_tien" ("gap" hay ""), "nhac_tay" ({"ai", "luc", "chu"}: lời nhắc gần nhất của người quản lý).
 tt: "cho" (chờ người nhận bấm Nhận), "nhan", "xong", "tra" (không phải việc của tôi: quay về người giao), "thu" (người giao thu hồi).
 """
 import datetime
@@ -513,6 +514,8 @@ def chon(sd, so, khach, loai, ai_giao, luc_ban, now):
 KIEU = ('mot', 'cung', 'ai_truoc')     # một người; cùng làm (một chính chịu trách nhiệm, người phụ); gửi nhiều người, ai nhận trước thì làm
 MO_HET = ('cho', 'nhan', 'nop', 'xem')  # việc còn mở: chờ nhận, đang làm, nộp rồi chờ file về máy chủ, chờ người giao xem
 DONG = ('xong', 'tra', 'huy')          # việc đã đóng: duyệt xong, trả về người giao, người giao huỷ
+QUAN_LY = ('sua', 'huy', 'giao_lai', 'uu_tien', 'nhac')   # B70: người quyền cao nhất làm được thay người giao (màn Quản lý)
+NHAC_TAY = 3600                        # B70: hai lần bấm Nhắc người làm cho một việc cách nhau ít nhất chừng này giây
 CHO_FILE = 86400                       # nộp file mà máy chủ chưa thấy file quá chừng này giây thì báo người làm nộp lại
 
 
@@ -629,7 +632,7 @@ def tra_loi(so, sd, ai_ban, cn, ma, lenh, d, now):
         return v, '', False
     ten, ly = p['ten'], dong(d.get('ly_do'), 300)
     k = _n(ten)
-    la_den, la_tu = bool(v['den']) and k == _n(v['den']), k == _n(v['tu'])
+    la_den, la_tu = bool(v['den']) and k == _n(v['den']), k == _n(v['tu']) or (lenh in QUAN_LY and cao_nhat(sd, ten))
     la_phu, la_ung = k in {_n(x) for x in v['phu']}, k in {_n(x) for x in v['ung']}
     ch = v['chuyen'] or {}
     la_dich = bool(ch) and k == _n(ch.get('cho'))
@@ -712,7 +715,7 @@ def tra_loi(so, sd, ai_ban, cn, ma, lenh, d, now):
             return v, '', False
         v['da_xem'][ten] = int(now)
         return xong()
-    if lenh in ('duyet', 'tra_lai', 'sua', 'huy', 'giao_lai'):
+    if lenh in ('duyet', 'tra_lai', 'sua', 'huy', 'giao_lai', 'uu_tien', 'nhac'):
         if not la_tu:
             return v, 'Chỉ người giao việc này mới làm được.', False
         if not mo:
@@ -727,6 +730,15 @@ def tra_loi(so, sd, ai_ban, cn, ma, lenh, d, now):
             return xong('nhan', ly_do=ly, lan=v['lan'] + 1, ghi='trả lại cho %s: %s' % (v['den'], ly))
         if lenh == 'huy':
             return xong('huy', ly_do=ly, chuyen=None)
+        if lenh == 'uu_tien':                       # B70: đánh dấu gấp (hay bỏ gấp); việc gấp đứng đầu danh sách của người làm
+            muc = 'gap' if d.get('muc') == 'gap' else ''
+            return (v, '', False) if muc == (v.get('uu_tien') or '') else xong(ghi='đặt gấp' if muc else 'bỏ gấp', uu_tien=muc)
+        if lenh == 'nhac':                          # B70: một lời nhắc người đang giữ việc; thẻ của họ hiện lời nhắc, tối đa một lần mỗi giờ
+            cu = (v.get('nhac_tay') or {}).get('luc') or 0
+            if now - cu < NHAC_TAY:
+                return v, 'Vừa nhắc lúc %s. Chờ một lát rồi nhắc lại.' % _gio(cu), False
+            chu = dong(d.get('chu'), 300) or 'Nhắc bạn làm việc này.'
+            return xong(ghi='nhắc %s: %s' % (chiu(v) if v['den'] else ', '.join(v['ung']), chu), nhac_tay={'ai': ten, 'luc': int(now), 'chu': chu})
         if lenh == 'giao_lai':
             moi = tim(sd, d.get('cho') if isinstance(d.get('cho'), str) else '')
             if not moi or _n(moi['ten']) == k:
@@ -914,7 +926,8 @@ def _muc(v, ma, sd, xem, ten):
             'chuyen': v['chuyen'], 'so_chuyen': v['so_chuyen'], 'sua': v['sua'], 'phai_xem': phai_xem, 'bo_sung': v['bo_sung'],
             'phan': v['phan'], 'lich': [{'luc': x[0], 'ai': x[1], 'lam': x[2], 'ly': x[3]} for x in v['lich']],
             'xem': xem(v['tep']) if v['tep'] else [],
-            'chuyen_nhieu': ('Việc đã bị chuyển %d lần: nên chốt một người làm.' % v['so_chuyen']) if v['so_chuyen'] >= 2 else ''}
+            'chuyen_nhieu': ('Việc đã bị chuyển %d lần: nên chốt một người làm.' % v['so_chuyen']) if v['so_chuyen'] >= 2 else '',
+            'uu_tien': v.get('uu_tien') or '', 'nhac_tay': v.get('nhac_tay')}
 
 
 def cho_nguoi(so, sd, ten, xem=lambda tep: [], now=0, toi_da=50):

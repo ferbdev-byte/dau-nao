@@ -13,7 +13,7 @@ const GV=HM.gv={
   ngay:s=>s?s.slice(8,10)+'/'+s.slice(5,7):'',
   id:()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8),
   TT:{cho:'Chờ nhận',nhan:'Đang làm',nop:'Đã nộp, đang chờ file về công ty',xem:'Chờ người giao xem',xong:'Xong',tra:'Đã trả về người giao',huy:'Đã huỷ'},
-  LAM:{giao:'giao',nhan:'nhận',tra:'trả về',chuyen:'chuyển',xong:'nộp',nop_phan:'nộp phần',da_xem:'đã xem',duyet:'duyệt',tra_lai:'trả lại',sua:'sửa',huy:'huỷ',giao_lai:'giao lại',gop:'gộp thêm',ve:'file về',tu_choi:'không nhận'},
+  LAM:{giao:'giao',nhan:'nhận',tra:'trả về',chuyen:'chuyển',xong:'nộp',nop_phan:'nộp phần',da_xem:'đã xem',duyet:'duyệt',tra_lai:'trả lại',sua:'sửa',huy:'huỷ',giao_lai:'giao lại',gop:'gộp thêm',ve:'file về',tu_choi:'không nhận',uu_tien:'đổi ưu tiên',nhac:'nhắc'},
   /* gửi một tin; mất mạng thì Bàn Việc giữ lại (cho_gui) và báo dịu */
   async gui(nut,loai,d,ok){const r=await HM.lam(nut,'giao-viec',{loai,d},ok);if(r&&r.cho_gui)HM.bao(r.msg,'cho',8000);return r},
   /* hộp hỏi: o = {chon: {nhan, ds: [[giá trị, chữ]]}, ngay: {nhan, gt}, ly: {nhan, can, gt}, nut}. Trả {chon, han, ly} hay null */
@@ -43,7 +43,8 @@ const GV=HM.gv={
       else{if(v.phai_xem){cau.push(['bv-canh','Người giao vừa sửa việc này. Đọc lại rồi bấm Đã xem.']);nut.push(N('da-xem','Đã xem',1))}
         if(v.tt==='nhan'){if(v.ly_do&&v.lan)cau.push(['bv-loi','Bị trả lại: '+v.ly_do]);nut.push(N('xong','Xong',!v.phai_xem),N('chuyen','Chuyển'),N('tra','Không phải việc của tôi'))}
         else{cau.push(['bv-canh',GV.TT[v.tt]||v.tt]);nut.push(N('xong','Nộp lại'))}}
-      if(v.chuyen&&!chuyenToi&&v.den===ten)cau.push(['bv-canh','Đang chờ '+v.chuyen.cho+' nhận việc bạn chuyển. Việc vẫn ở chỗ bạn tới lúc đó.'])}
+      if(v.chuyen&&!chuyenToi&&v.den===ten)cau.push(['bv-canh','Đang chờ '+v.chuyen.cho+' nhận việc bạn chuyển. Việc vẫn ở chỗ bạn tới lúc đó.']);
+      if(v.nhac_tay&&mo)cau.push(['bv-canh',v.nhac_tay.ai+' nhắc lúc '+GV.gio(v.nhac_tay.luc)+': '+v.nhac_tay.chu])}
     else if(vai==='cung_lam'){cau.push(['','Bạn làm cùng, '+v.den+' làm chính.']);if(!v.nhan[ten]&&mo)nut.push(N('nhan','Nhận',1));if(mo)nut.push(N('nop-phan','Nộp phần của tôi'))}
     else if(vai==='da_giao'){const ai=v.den||(v.ung||[]).join(' hay ');
       cau.push([v.tt==='xem'?'bv-canh':v.tt==='xong'?'bv-tot':v.tt==='tra'?'bv-loi':'',(GV.TT[v.tt]||v.tt)+(ai?' · '+ai:'')+(v.den&&v.nhan[v.den]?' (nhận lúc '+GV.gio(v.nhan[v.den])+')':'')]);
@@ -60,7 +61,7 @@ const GV=HM.gv={
     const ket=v.ket&&(v.ket.ten_tep||v.ket.ghi_chu)?'<small>Kết quả: '+e([v.ket.ten_tep,v.ket.ghi_chu].filter(Boolean).join(' · '))+'</small>':'';
     const phan=Object.keys(v.phan||{}).map(k=>'<small>Phần của '+e(k)+': '+e([v.phan[k].ten_tep,v.phan[k].ghi_chu].filter(Boolean).join(' · '))+'</small>').join('');
     const tep=[v.tep,(v.ket||{}).tep].filter(Boolean);
-    return'<li class="m-giao-the" data-ma="'+e(v.ma)+'"><span><b>'+e(tenV)+'</b>'
+    return'<li class="m-giao-the" data-ma="'+e(v.ma)+'"><span><b>'+(v.uu_tien==='gap'&&mo?'<em class="m-ql-gap">Gấp</em> ':'')+e(tenV)+'</b>'
       +'<small>'+e([vai==='da_giao'?'':'Từ '+v.tu,'giao '+GV.gio(v.luc),v.han?'hạn '+GV.ngay(v.han):'',v.khach?'khách '+v.khach+(v.sdt?' ('+v.sdt+')':''):''].filter(Boolean).join(' · '))+'</small>'
       +(v.noi_dung&&v.noi_dung!==tenV?'<small class="m-giao-nd">'+e(v.noi_dung)+'</small>':'')+(v.ghi_chu?'<small>Ghi chú: '+e(v.ghi_chu)+'</small>':'')
       +(v.bo_sung||[]).map(x=>'<small>'+e(x.ai+' thêm: '+x.chu)+'</small>').join('')
@@ -102,8 +103,9 @@ const GV=HM.gv={
     }},
   /* báo khi có đổi so với lần trước (lần đầu chỉ ghi nhớ) */
   truoc:null,
-  baoDoi(t){const ds=GV.ds(t);if(!ds)return;const moi={};['cua_toi','da_giao','cung_lam'].forEach(k=>(ds[k]||[]).forEach(v=>{moi[k+':'+v.ma]=v.tt+'|'+(v.den||'')+'|'+(v.sua||0)}));
+  baoDoi(t){const ds=GV.ds(t);if(!ds)return;const moi={};['cua_toi','da_giao','cung_lam'].forEach(k=>(ds[k]||[]).forEach(v=>{moi[k+':'+v.ma]=v.tt+'|'+(v.den||'')+'|'+(v.sua||0)+'|'+((v.nhac_tay||{}).luc||0)}));
     const cu=GV.truoc;GV.truoc=moi;if(!cu)return;let cau='';
+    (ds.cua_toi||[]).forEach(v=>{const c=cu['cua_toi:'+v.ma];if(c&&!cau&&v.nhac_tay&&c!==moi['cua_toi:'+v.ma]&&!c.endsWith('|'+v.nhac_tay.luc))cau=v.nhac_tay.ai+' nhắc bạn: '+v.nhac_tay.chu+' ('+(v.tieu_de||'việc được giao')+')'});
     (ds.cua_toi||[]).forEach(v=>{if(!cu['cua_toi:'+v.ma]&&!cau)cau=(v.chuyen&&v.chuyen.cho===ds.ten?v.den+' muốn chuyển cho bạn: ':v.tu+' vừa giao việc cho bạn: ')+(v.tieu_de||v.noi_dung||'')});
     (ds.da_giao||[]).forEach(v=>{const c=cu['da_giao:'+v.ma];if(!c||cau||c===moi['da_giao:'+v.ma])return;
       cau=v.tt==='nhan'&&!c.startsWith('nhan')?v.den+' đã nhận việc "'+(v.tieu_de||'')+'"':v.tt==='xem'?v.den+' đã nộp việc "'+(v.tieu_de||'')+'"':v.tt==='tra'?'Việc "'+(v.tieu_de||'')+'" quay về bạn: '+(v.ly_do||''):''});
