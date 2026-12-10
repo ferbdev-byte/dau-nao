@@ -304,7 +304,7 @@ def _may(sd, now):
     for p in sd['nguoi']:
         for b in gn.co_ban(p, cac_ban()):
             hop = os.path.join(KHO, 'Nhan-vien', b, hop_thu.TEN)
-            ra[b] = {'luc': lb.get(b, 0), 'mo': now - (kb.get(b) or 0) < 90, 'drive': bql.drive_nac(hop_thu.chan_doan(hop)),
+            ra[b] = {'luc': lb.get(b, 0), 'mo': now - (kb.get(b) or 0) < 90, 'drive': mc.ban.drive_ban(b),
                      'giup': hop_thu.can_giup(hop, now)}
     return ra
 

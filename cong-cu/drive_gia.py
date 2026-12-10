@@ -54,9 +54,9 @@ def qua_loc(lenh, rel):
 
 # Cờ cửa nhận: đúng những cờ phòng Tài Liệu Drive (thienkhu/phong/drive.py) gửi kèm copy, lsjson; công cụ diễn tập đi qua phòng đó.
 # Cờ khác (--dry-run, --checksum, --max-depth...) là lệnh ngoài hợp đồng: cửa không làm được đúng nên từ chối, không giả là đã làm.
-CO_GIA_TRI = {'--drive-export-formats', '--exclude', '--filter', '--log-file', '--log-level', '--drive-root-folder-id', '--drive-team-drive'}
+CO_GIA_TRI = {'--drive-export-formats', '--exclude', '--filter', '--log-file', '--log-level', '--drive-root-folder-id', '--drive-team-drive', '--drive-metadata-permissions'}
 CO_COPY = (CO_GIA_TRI | {'--backup-dir', '--files-from-raw', '--transfers'}, {'--drive-skip-shortcuts', '--ignore-case', '--no-traverse', '--drive-shared-with-me'})
-CO_LSJSON = (CO_GIA_TRI, {'-R', '--files-only', '--dirs-only', '--no-mimetype', '--no-modtime', '--drive-skip-shortcuts', '--ignore-case', '--drive-shared-with-me'})
+CO_LSJSON = (CO_GIA_TRI, {'-M', '-R', '--files-only', '--dirs-only', '--no-mimetype', '--no-modtime', '--drive-skip-shortcuts', '--ignore-case', '--drive-shared-with-me'})
 
 
 def dung_co(lenh, vi_tri, co):

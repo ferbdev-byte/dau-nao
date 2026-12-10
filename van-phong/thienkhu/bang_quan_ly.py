@@ -7,7 +7,8 @@ import datetime
 
 from thienkhu import giao_nguoi as gn
 
-NAC = ('cai', 'chay', 'tai-khoan', 'thu-muc', 'thu-bo')   # năm nấc Drive của một máy, theo thứ tự của màn Chuẩn bị máy
+NAC6 = ('cai', 'chay', 'tai-khoan', 'chia-se', 'thu-muc', 'thu-bo')  # sáu nấc Drive của một máy (B69 thêm chia-se: công ty đã chia sẻ thư mục bàn)
+NAC = tuple(x for x in NAC6 if x != 'chia-se')                       # năm nấc của B70: nghĩa của khoá nac giữ nguyên cho Bàn Việc cũ
 GIU_NGAY = 30                                            # việc đã đóng còn hiện trong danh sách lọc chừng này ngày
 TOI_DA = 300
 
@@ -23,16 +24,21 @@ def han_tt(v, now):
     return 'tre' if h < homnay else 'sap' if h <= ngay_lam_toi(homnay) else ''
 
 
-def drive_nac(cd):
-    """Năm nấc Drive từ chan-doan-drive.json đã đọc (dict hay None): {'nac': số nấc đã qua 0-5, 'ket': mã nấc đang kẹt hay ''}.
+def drive_nac(cd, chia_se=None):
+    """Nấc Drive từ chan-doan-drive.json đã đọc (dict hay None): {'nac': số nấc đã qua 0-5 (B70, năm nấc), 'nac6': số nấc đã qua 0-6 (B69, sáu nấc),
+    'ket': mã nấc đang kẹt trong NAC6 hay '', 'luc': lúc máy ghi tệp (0 khi không có)}. chia_se: B69, máy chủ biết thư mục bàn đã chia sẻ cho
+    Gmail của bàn chưa (False: chưa; None: chưa biết, không chặn).
     Máy không chạy luồng Drive (kế toán, chưa giao diện mới) hay chưa có tệp thì None (trang ghi "chưa rõ")."""
     if not isinstance(cd, dict) or cd.get('luong') == 'khong-chay' or 'drive_cai' not in cd:
         return None
     tk = cd.get('tai_khoan') if isinstance(cd.get('tai_khoan'), list) else []
     qua = (cd.get('drive_cai') is True, cd.get('drive_chay') is True, any(isinstance(x, dict) and x.get('khop') is True for x in tk),
-           cd.get('thay_ban') is True, cd.get('buoc') == 'san-sang')
-    n = next((i for i, x in enumerate(qua) if not x), len(NAC))
-    return {'nac': n, 'ket': NAC[n] if n < len(NAC) else ''}
+           chia_se is not False and cd.get('buoc') != 'chua-chia-se', cd.get('thay_ban') is True, cd.get('buoc') == 'san-sang')
+    n6 = next((i for i, x in enumerate(qua) if not x), len(NAC6))
+    n = next((i for i, x in enumerate(qua[:3] + qua[4:]) if not x), len(NAC))
+    luc = cd.get('luc')
+    return {'nac': n, 'nac6': n6, 'ket': NAC6[n6] if n6 < len(NAC6) else '',
+            'luc': int(luc) if isinstance(luc, (int, float)) and not isinstance(luc, bool) else 0}
 
 
 def _ten(v):
