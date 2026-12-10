@@ -38,3 +38,67 @@ class DoDeXuat(unittest.TestCase):
         r = dx.mot(self.sd, 'soạn hợp đồng cho Thép Tuấn Phát')
         self.assertEqual(r['loai'], 'hop-dong')
         self.assertIn('Nhân viên B', r['ds'])
+
+
+class LuatDeXuat(unittest.TestCase):
+    """Luật đọc hiểu và chọn người sửa sau lần đo đầu (B73). Câu ở đây lấy từ phần dùng để sửa luật hay tự nghĩ, không lấy từ phần giữ riêng."""
+
+    def setUp(self):
+        self.sd, self.so = dx.so_do(), dx.gn.so_moi()
+        self.lb = {b: dx.NOW for p in self.sd['nguoi'] for b in p['ban']}
+
+    def doc(self, cau):
+        return dx.gn.doc_hieu(self.sd, self.so, cau, dx.NOW)
+
+    def chon(self, cau, lb=None):
+        d = self.doc(cau)
+        return dx.gn.chon(self.sd, self.so, d['khach'], d['loai'], dx.NGUOI_GIAO, self.lb if lb is None else lb, dx.NOW, goi_ten=d['goi_ten'])
+
+    def test_viet_tat_va_cach_noi_thuong_gap(self):
+        for cau, loai in (('bc tồn kho cuối tuần gửi a nhé', 'bao-cao'), ('thống kê vựa nào giao hàng nhiều nhất năm nay', 'bao-cao'),
+                          ('camera bãi mất hình 2 cái', 'he-thong'), ('wifi văn phòng chập chờn quá', 'he-thong'),
+                          ('phiếu chi tiền mua bao tay làm chưa', 'so-sach'), ('kiem quy tien mat cuoi ngay', 'so-sach'),
+                          ('bhxh tháng này đóng chưa', 'ke-toan'), ('hạch toán khoản mua máy ép vào tài sản cố định', 'ke-toan'),
+                          ('làm giấy giới thiệu cho tài xế đi lấy hàng', 'giay-to'), ('bb nghiem thu thanh ly may ep cu lam chua', 'giay-to'),
+                          ('nhắc bên Tuấn Phát thanh toán nốt 85tr', 'cong-no'), ('xuất hđơn cho Kim Thành Lợi trong hôm nay', 'hoa-don')):
+            self.assertEqual(self.doc(cau)['loai'], loai, cau)
+
+    def test_viet_tat_nhieu_nghia_thi_goi_y_nhung_hoi_lai(self):
+        for cau, loai in (('làm cái hđ mua sắt vụn với cty Đại Hưng Phát nha', 'hop-dong'), ('hd Tuan Phat xong chua', 'hop-dong'),
+                          ('cn minh long toi dau roi', 'cong-no')):
+            d = self.doc(cau)
+            self.assertEqual((d['loai'], d['ro']), (loai, False), cau)
+        self.assertEqual(self.doc('xuất hđ cho Đại Hưng Phát')['loai'], 'hoa-don')            # "xuất hđ" là xuất hoá đơn
+
+    def test_tu_mot_chu_go_co_dau_thi_phai_dung_dau(self):
+        self.assertEqual(self.doc('thuê thêm 2 người bốc xếp thời vụ')['loai'], '')            # thuê, không phải thuế
+        self.assertEqual(self.doc('nộp thuế tháng này chưa')['loai'], 'ke-toan')
+        self.assertEqual(self.doc('nop thue thang nay chua')['loai'], 'ke-toan')               # gõ không dấu thì vẫn nhận
+
+    def test_viec_chinh_dung_truoc_va_chu_ke_toan_chi_nguoi(self):
+        d = self.doc('mua thêm 1 cái máy in mới cho phòng kế toán, loại in 2 mặt')
+        self.assertEqual((d['loai'], d['ro']), ('he-thong', True))                              # "phòng kế toán" là nơi đặt máy
+        self.assertEqual(self.doc('gọi cty Tân Hoà Lợi nhắc chuyển khoản tiền lô nhôm, kế toán bên đó nghe máy')['loai'], 'cong-no')
+        d = self.doc('xuất hoá đơn cho Đại Hưng Phát, xong làm tờ khai thuế tháng luôn')
+        self.assertEqual((d['loai'], d['ro']), ('hoa-don', False))                              # hai loại việc: lấy việc đứng trước, hỏi lại
+        self.assertEqual(self.chon('xuất hoá đơn cho Đại Hưng Phát, xong làm tờ khai thuế tháng luôn')['chon'], '')
+
+    def test_goi_ten_nguoi_nhan_o_dau_cau(self):
+        for cau, ten in (('c NhanvienD tính lương tháng này giúp, NhanvienE nghỉ ốm', 'NhanvienD'), ('Nhân viên C lo cái hđ vận chuyển với nhà xe Phương Nam nhé', 'Nhân viên C'),
+                         ('a Nhân viên B qua bên Thép Nam Sơn thu tiền mặt lô sắt', 'Nhân viên B'), ('NhanvienE làm bc chi phí vận chuyển 3 tháng gần đây', 'Nhân viên E'),
+                         ('Nhân viên B ơi bên Giấy Bình Minh đòi sửa điều khoản thanh toán trong hđ', 'Nhân viên B'), ('giao cho Cường cài lại máy in', 'Cường'),
+                         ('cuong oi may in het muc roi', 'Cường')):
+            self.assertEqual(self.doc(cau)['goi_ten'], ten, cau)
+            r = self.chon(cau)
+            self.assertEqual((r['chon'], r['ung_vien'][0]['ten']), (ten, ten), cau)
+            self.assertIn('gọi tên', r['ung_vien'][0]['ly_do'])
+        for cau in ('cn minh long toi dau roi', 'Hai cái máy in hư rồi', 'làm giấy uỷ quyền cho a Nhân viên C đi ký thay a', 'mình làm hợp đồng này nhé',
+                    'Nhân viên A ký hợp đồng Tuấn Phát rồi'):
+            self.assertIn(self.doc(cau)['goi_ten'], ('', dx.NGUOI_GIAO), cau)
+        self.assertEqual(self.chon('Nhân viên A ký hợp đồng Tuấn Phát rồi')['ung_vien'][0]['ten'], 'Nhân viên B')     # gọi tên chính người giao thì bỏ qua
+
+    def test_goi_ten_nguoi_dang_vang_thi_hoi_lai(self):
+        lb = {b: (0 if p['ten'] == 'NhanvienD' else dx.NOW) for p in self.sd['nguoi'] for b in p['ban']}
+        r = self.chon('c NhanvienD tính lương tháng này giúp', lb)
+        self.assertEqual(r['chon'], '')
+        self.assertIn('NhanvienD', r['hoi'])

@@ -197,7 +197,7 @@ def _doc_hieu(sd, p, ban, cn, d, now):
     for f in ('khach', 'sdt', 'loai', 'buoc', 'han'):              # ô người giao vừa sửa trên thẻ xác nhận
         if isinstance(d.get(f), str):
             doc = gn.sua_o(sd, so, doc, f, d[f], now)
-    return {'doc': doc, 'de_xuat': gn.chon(sd, so, doc['khach'], doc['loai'], p['ten'], luc_ban(), now),
+    return {'doc': doc, 'de_xuat': gn.chon(sd, so, doc['khach'], doc['loai'], p['ten'], luc_ban(), now, goi_ten=doc.get('goi_ten', ''), chac=doc['ro']),
             'trung': gn.trung(so, doc['khach'], doc['loai']), 'claude_doc': claude,
             'tep': {'ma': tep['ma'], 'ten': tep.get('ten') or ''} if tep else None}
 

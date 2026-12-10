@@ -151,8 +151,25 @@ def chuan_sdt(s):
     return d if re.fullmatch(r'0\d{9}', d) else ''
 
 
-def _khop(k, tu):
-    return [m.span() for m in re.finditer(r'(?<!\w)' + re.escape(_kd(tu)) + r'(?!\w)', k)] if _kd(tu) else []
+def _co_dau(s):
+    s = _n(s)
+    return khong_dau(s) != s
+
+
+def _dau(s):
+    """Chữ để so cả dấu: "hoá" và "hóa" là một (dấu thanh đặt ở nguyên âm nào cũng được), "thuê" và "thuế" thì khác."""
+    la_dau = lambda c: unicodedata.category(c) == 'Mn'
+    return [(''.join(c for c in w if not la_dau(c)), sorted(c for c in w if la_dau(c))) for w in unicodedata.normalize('NFD', _n(s)).split()]
+
+
+def _khop(k, tu, t=None):
+    """Các chỗ từ khoá tu (so không dấu) nằm trong k. Có t (chữ gốc, dài bằng k): từ khoá một chữ có dấu mà người gõ cũng gõ dấu thì phải
+    đúng dấu ("thuê" không phải "thuế", "lượng" không phải "lương"); cụm nhiều chữ và chữ gõ không dấu khớp như cũ."""
+    kd = _kd(tu)
+    ra = [m.span() for m in re.finditer(r'(?<!\w)' + re.escape(kd) + r'(?!\w)', k)] if kd else []
+    if t is None or ' ' in kd or not _co_dau(tu):
+        return ra
+    return [(a, e) for a, e in ra if not _co_dau(t[a:e]) or _dau(t[a:e]) == _dau(tu)]
 
 
 def cac_khach(sd, so):
@@ -209,13 +226,68 @@ def _hoa(w):
     return w[:1].isupper() and (len(w) == 1 or w[1:].islower()) and w.isalpha()
 
 
+# Từ có sẵn cho các mã loại việc quen thuộc (B73, sau lần đo cong-cu/do-de-xuat.py): cách nói và viết tắt hay gặp mà bảng năng lực của công ty
+# chưa kể. Chỉ dùng cho loại có trong sơ đồ với đúng mã đó; từ của công ty trong sơ đồ vẫn tính như cũ. Viết có dấu: gõ không dấu vẫn khớp.
+TU_SAN = {
+    'hop-dong': ('hđ', 'phụ lục', 'điều khoản', 'soạn hđ', 'ký hđ', 'thanh lý hđ'),
+    'hoa-don': ('hđơn', 'xuất hđ', 'hđ đỏ', 'hoá đơn đỏ'),
+    'bao-cao': ('bc', 'tổng hợp', 'thống kê', 'số liệu', 'so sánh', 'biểu đồ', 'tổng kết'),
+    'cong-no': ('cn', 'đối chiếu', 'thu nợ', 'khoản nợ', 'nợ cũ', 'còn nợ', 'thanh toán', 'chuyển khoản', 'ck'),
+    'giay-to': ('bb', 'cv', 'uỷ quyền', 'giấy giới thiệu', 'giấy xác nhận', 'giấy đề nghị'),
+    'ke-toan': ('bhxh', 'bảo hiểm xã hội', 'hạch toán', 'khấu hao', 'quyết toán', 'tờ khai', 'tncn', 'bảng lương', 'tính lương'),
+    'so-sach': ('phiếu thu', 'phiếu chi', 'quỹ tiền mặt', 'kiểm quỹ', 'tồn quỹ', 'ghi sổ', 'sổ chi', 'sổ thu'),
+    'he-thong': ('camera', 'wifi', 'internet', 'mất mạng', 'cài đặt', 'cài lại', 'máy cân', 'cân điện tử', 'máy photo', 'laptop', 'sao lưu', 'ổ cứng'),
+}
+# Từ nhiều nghĩa ("hđ" là hợp đồng hay hoá đơn, "kế toán" thường chỉ người hay phòng, "thanh toán" là thu hay chi): chỉ gợi ý loại rồi hỏi
+# lại ('ro' False), và không bao giờ thắng một từ chắc trong cùng câu. Tính cả khi từ đó nằm trong bảng năng lực của công ty.
+TU_YEU = {'hd', 'cn', 'cv', 'ck', 'ke toan', 'thanh toan', 'chuyen khoan'}
+
+_GOI = re.compile(r'\s*(giao\s+(?:viec\s+)?cho\s+)?((?:a|anh|c|chi|e|em)\s+)?')
+_CHU = re.compile(r'\w+')
+_SO_DEM = {'mot', 'hai', 'ba', 'bon', 'nam', 'sau', 'bay', 'tam', 'chin', 'muoi'}
+
+
+def _ten_dung(go, ten, cau_co_dau):
+    """Chữ người gõ có phải tên này không: gõ có dấu thì phải đúng dấu ("mình" không phải NhanvienE); gõ không dấu một tên có dấu chỉ nhận khi
+    cả câu gõ không dấu ("Hai cái máy in hư rồi" không gọi anh Nhân viên C)."""
+    if _kd(go) != _kd(ten):
+        return False
+    return _dau(go) == _dau(ten) if _co_dau(go) else not (_co_dau(ten) and cau_co_dau)
+
+
+def _goi_ten(sd, t, k):
+    """Người được gọi tên ngay đầu lời giao ("c NhanvienD tính lương...", "giao cho Cường...", "Nhân viên B ơi..."): (tên trong sơ đồ, (đầu, cuối)) hay
+    ('', None). Nhận tên đầy đủ hay tên gọi (chữ cuối của tên) khi chỉ một người mang tên đó. Phải có dấu hiệu gọi người: "anh/chị/em" đứng
+    trước, "ơi" đứng sau, "giao cho", hay viết hoa; chữ trùng số đếm gõ không dấu ("Hai cai may...") thì viết hoa và "giao cho" chưa đủ.
+    Sau tên là một chữ viết hoa nữa thì đó là tên dài hơn (khách "Minh Long"), không phải gọi người."""
+    m = _GOI.match(k)
+    tu = [x.span() for x in _CHU.finditer(t, m.end())][:4]
+    if not tu or tu[0][0] != m.end():
+        return '', None
+    co_dau = _co_dau(t)
+    for n in range(len(tu), 0, -1):
+        a, e = tu[0][0], tu[n - 1][1]
+        cum = t[a:e]
+        ai = [p for p in sd['nguoi'] if any(_ten_dung(cum, x, co_dau) for x in (p['ten'], p['ten'].split()[-1]))]
+        if len(ai) != 1:
+            continue
+        oi = re.match(r'\s+oi(?!\w)', k[e:])
+        sau = re.match(r'\s+(\w)', t[e:])
+        so_dem = n == 1 and k[a:e] in _SO_DEM and not _co_dau(cum)
+        if (sau and sau.group(1).isupper()) or not (m.group(2) or oi or ((m.group(1) or cum[:1].isupper()) and not so_dem)):
+            break
+        return ai[0]['ten'], (m.start(2) if m.group(2) else a, e + (oi.end() if oi else 0))
+    return '', None
+
+
 def doc_hieu(sd, so, chu, now):
     """Đọc hiểu đoạn chữ tự do bằng quy tắc (không cần Claude, không bịa): tách số điện thoại, loại việc và bước (từ khoá không dấu của bảng
-    năng lực, cộng cụm đã học), tên việc (chữ ngay sau từ khoá), tên khách (cụm 2-5 từ viết hoa đầu từ), hạn; phần còn lại giữ nguyên làm
-    ghi chú, không bỏ chữ nào. Tìm khách theo số điện thoại trước rồi theo tên; trùng tên khác số hay cùng số khác tên thì hỏi
-    ('hoi_khach'), không tự gộp. Trả {'tieu_de', 'loai', 'buoc', 'ten_viec', 'khach', 'sdt',
-    'sdt_khac', 'khach_cu', 'giu', 'han', 'ghi_chu', 'ro', 'goi_y_loai'}; 'ro' False (không rõ loại, nhiều loại ngang nhau, hay chỉ khớp cụm
-    mới học một lần) thì không tự đẩy: hỏi người giao 2-3 loại trong 'goi_y_loai'."""
+    năng lực và TU_SAN, cộng cụm đã học), tên việc (chữ ngay sau từ khoá), tên khách (cụm 2-5 từ viết hoa đầu từ), hạn, người được gọi tên
+    ở đầu câu ('goi_ten'); phần còn lại giữ nguyên làm ghi chú. Tìm khách theo số điện thoại trước rồi theo tên; trùng tên khác số hay cùng
+    số khác tên thì hỏi ('hoi_khach'), không tự gộp. Trả {'tieu_de', 'loai', 'buoc', 'ten_viec', 'khach', 'sdt',
+    'sdt_khac', 'khach_cu', 'giu', 'han', 'ghi_chu', 'ro', 'goi_y_loai', 'goi_ten'}. Câu có nhiều loại việc thì lấy loại đứng trước. 'ro'
+    False (không rõ loại, câu còn một loại việc chắc khác, chỉ khớp từ nhiều nghĩa TU_YEU hay cụm mới học một lần) thì không tự đẩy: hỏi
+    người giao 2-3 loại trong 'goi_y_loai'."""
     t = unicodedata.normalize('NFC', chu if isinstance(chu, str) else '')[:TOI_DA_CHU]
     k, dung = khong_dau(t), [False] * len(t)
 
@@ -228,21 +300,25 @@ def doc_hieu(sd, so, chu, now):
         if s:
             sdt.append(s)
             danh(*m.span())
-    ung = []                       # (độ dài, đầu, cuối, loại, bước, mới học một lần)
+    goi_ten, sp = _goi_ten(sd, t, k)
+    if sp:
+        danh(*sp)
+    ung = []                       # (độ dài, đầu, cuối, loại, bước, chưa chắc: từ nhiều nghĩa hay cụm mới học một lần)
     for lv in sd['loai_viec']:
         for b in lv.get('buoc') or []:
-            ung += [(e - a, a, e, lv['ma'], b['ma'], False) for tu in b['tu'] for a, e in _khop(k, tu)]
-        ung += [(e - a, a, e, lv['ma'], '', False) for tu in lv['tu'] for a, e in _khop(k, tu)]
+            ung += [(e - a, a, e, lv['ma'], b['ma'], _kd(tu) in TU_YEU) for tu in b['tu'] for a, e in _khop(k, tu, t)]
+        ung += [(e - a, a, e, lv['ma'], '', _kd(tu) in TU_YEU) for tu in tuple(lv['tu']) + TU_SAN.get(lv['ma'], ()) for a, e in _khop(k, tu, t)]
     for cum, dem in (so.get('hoc_tu') or {}).items():
         ma, n = max(dem.items(), key=lambda kv: (kv[1], kv[0]))
         if loai_cua(sd, ma):
             ung += [(e - a, a, e, ma, '', n < 2) for a, e in _khop(k, cum)]
     ung = [u for u in ung if not any(dung[u[1]:u[2]])]
-    tot = max(ung, key=lambda u: (u[0], not u[5], -u[1]), default=None)
+    chac = [u for u in ung if not u[5]]
+    tot = min(chac or ung, key=lambda u: (u[1], -u[0]), default=None)      # việc nói trước là việc chính; cùng chỗ thì cụm dài hơn
     loai, buoc, ro, het = '', '', False, 0
     if tot:
         loai = tot[3]
-        ro = not tot[5] and not any(u[3] != loai and u[0] >= tot[0] for u in ung)
+        ro = not tot[5] and not any(u[3] != loai and not (tot[1] <= u[1] and u[2] <= tot[2]) for u in chac)
         cung = sorted((u for u in ung if u[3] == loai), key=lambda u: u[1])
         a, het = tot[1], tot[2]
         for u in cung:            # gộp các từ khoá cùng loại dính nhau: "ok ký" + "ký hợp đồng" = "ok ký hợp đồng"
@@ -304,14 +380,14 @@ def doc_hieu(sd, so, chu, now):
     con = ''.join('\x00' if dung[i] else c for i, c in enumerate(t))
     phan = [' '.join(x.split()).strip(' -.:|') for x in re.split(r'[\x00,;\n]+', con)]
     ghi_chu = ', '.join(x for x in phan if x and _kd(x) not in _NOI)
-    goi = list(dict.fromkeys([u[3] for u in sorted(ung, key=lambda u: -u[0])] +
+    goi = list(dict.fromkeys([loai] + [u[3] for u in sorted(ung, key=lambda u: -u[0])] +
                              [v['loai'] for v in sorted(so['viec'].values(), key=lambda v: -v['luc']) if v.get('loai')] +
                              [x['ma'] for x in sd['loai_viec']]))
     return {'tieu_de': _tieu(sd, loai, buoc, ten_viec), 'loai': loai, 'buoc': buoc, 'ten_viec': ten_viec,
             'khach': kh['ten'] if kh else ten, 'sdt': sdt[0] if sdt else (sorted(kh['sdt'])[0] if kh and kh['sdt'] else ''), 'sdt_khac': sdt[1:],
             'khach_cu': bool(kh), 'giu': kh['giu'] if kh else '', 'han': han, 'ghi_chu': ghi_chu, 'ro': ro,
             'hoi_khach': hoi[1] if hoi else '', 'khach_goi_y': hoi[0]['ten'] if hoi else '',
-            'goi_y_loai': [] if ro else [x for x in goi if loai_cua(sd, x)][:3]}
+            'goi_y_loai': [] if ro else [x for x in goi if loai_cua(sd, x)][:3], 'goi_ten': goi_ten}
 
 
 def _tieu(sd, loai, buoc, ten_viec):
@@ -451,11 +527,13 @@ def ban_ron(so, ten, ai_giao=''):
     return cau + ('; việc gấp nhất của %s hạn %s' % (gap['tu'], _ngay(gap['han'])) if gap else '') + '.'
 
 
-def chon(sd, so, khach, loai, ai_giao, luc_ban, now):
+def chon(sd, so, khach, loai, ai_giao, luc_ban, now, goi_ten='', chac=True):
     """Bộ chọn người nhận (thuần quy tắc). Xếp: (1) người đang giữ khách, (2) người đã làm việc cùng loại cho khách này, rồi người làm loại
     này gần nhất (lịch sử giao: người giao chọn ai thì lần sau ưu tiên người đó), (3) người ít việc đang mở hơn.
     Bàn vắng hay chưa có bàn thì không đề xuất (vẫn chọn tay được, việc chờ). Khách mới, chưa rõ loại hay hai người ngang nhau
-    thì không tự chọn: 'chon' rỗng, kèm 'hoi'. Trả {'chon', 'ung_vien': [{'ten', 'ly_do', 'mo', 'ban_ron'}], 'khac': [{'ten', 'ly_do'}],
+    thì không tự chọn: 'chon' rỗng, kèm 'hoi'. chac False (đọc hiểu chưa chắc loại việc, 'ro' False) cũng không tự chọn.
+    goi_ten: người mà lời giao gọi tên (doc_hieu): đứng đầu danh sách và được chọn, trừ khi họ vắng hay chưa có bàn (hỏi lại).
+    Trả {'chon', 'ung_vien': [{'ten', 'ly_do', 'mo', 'ban_ron'}], 'khac': [{'ten', 'ly_do'}],
     'hoi', 'khach_moi'}."""
     kk, lv = _kd(khach), loai_cua(sd, loai)
     lich = [v for v in so['viec'].values() if v['tt'] not in ('tra', 'thu') and v['den']]
@@ -463,6 +541,8 @@ def chon(sd, so, khach, loai, ai_giao, luc_ban, now):
     khach_moi = bool(kk) and kk not in biet
     giu = _n((biet.get(kk) or {}).get('giu'))
     thu_tu = {_n(t): i for i, t in enumerate(lv['nguoi'])} if lv else {}
+    goi = tim(sd, goi_ten) if _n(goi_ten) != _n(ai_giao) else None
+    la_goi = lambda x: bool(goi) and x['p'] is goi
 
     def so_lieu(p):
         k = _n(p['ten'])
@@ -473,13 +553,14 @@ def chon(sd, so, khach, loai, ai_giao, luc_ban, now):
     ds = [so_lieu(p) for p in sd['nguoi'] if _n(p['ten']) != _n(ai_giao)]
     nhom = [x for x in ds if x['tt'] < 99 or x['giu'] or x['cung_kh']] if lv else ([x for x in ds if x['giu'] or x['cung_kh']] or ds)
     ro = bool(lv) or any(x['giu'] or x['cung_kh'] for x in nhom)
+    nhom += [x for x in ds if la_goi(x) and x not in nhom]
     co = [x for x in nhom if hoat_dong(x['p'], luc_ban, now)]
     khoa = lambda x: (-x['giu'], -x['cung_kh'], -x['gan'], x['mo'])
-    co.sort(key=lambda x: khoa(x) + (x['tt'], x['p']['ten']))
+    co.sort(key=lambda x: (not la_goi(x),) + khoa(x) + (x['tt'], x['p']['ten']))
     gan_nhat = max((x['gan'] for x in co), default=0)
 
     def ly_do(x):
-        r = []
+        r = ['bạn gọi tên trong lời giao'] if la_goi(x) else []
         if x['giu']:
             r.append('đang giữ khách này')
         if x['cung_kh']:
@@ -494,11 +575,15 @@ def chon(sd, so, khach, loai, ai_giao, luc_ban, now):
     if not ro:
         ung = ung[:3]
     hoi, ch = '', ''
-    if not co:
+    if goi and co and la_goi(co[0]):
+        ch = goi['ten']
+    elif goi:
+        hoi = '%s đang vắng hoặc chưa có Bàn Việc. Chọn người khác, hay vẫn chọn %s: việc chờ tới khi họ mở Bàn Việc.' % (goi['ten'], goi['ten'])
+    elif not co:
         hoi = 'Không ai làm được việc này đang có mặt. Chọn tay một người (việc chờ tới khi họ mở Bàn Việc).'
     elif khach_moi:
         hoi = 'Khách mới “%s”: chọn người làm, công ty sẽ nhớ cho lần sau.' % dong(khach, 80)
-    elif not ro:
+    elif not ro or not chac:
         hoi = 'Chưa rõ loại việc: chọn loại việc hay chọn một người.'
     elif len(co) > 1 and khoa(co[0]) == khoa(co[1]):
         hoi = 'Có %d người ngang nhau: chọn một người làm chính.' % sum(1 for x in co if khoa(x) == khoa(co[0]))

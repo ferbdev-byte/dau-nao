@@ -47,7 +47,8 @@ def mot(sd, cau):
     """Một câu qua doc_hieu rồi chon, như máy chủ làm. Trả {'loai', 'chon' (người máy tự chọn, '' là hỏi lại), 'ds' (danh sách đề xuất)}."""
     so = gn.so_moi()
     doc = gn.doc_hieu(sd, so, cau, NOW)
-    dx = gn.chon(sd, so, doc['khach'], doc['loai'], NGUOI_GIAO, {b: NOW for p in sd['nguoi'] for b in p['ban']}, NOW)
+    dx = gn.chon(sd, so, doc['khach'], doc['loai'], NGUOI_GIAO, {b: NOW for p in sd['nguoi'] for b in p['ban']}, NOW,
+                 goi_ten=doc['goi_ten'], chac=doc['ro'])
     return {'loai': doc['loai'], 'chon': dx['chon'], 'ds': [u['ten'] for u in dx['ung_vien']]}
 
 
