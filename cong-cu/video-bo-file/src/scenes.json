@@ -7,6 +7,6 @@
   {"id":"keo","name":"Cách bỏ file","dur":21,"desc":"Trang chính thật: kéo thả hoặc bấm Chọn file, file vào 1_DangLam, dòng Đã lên Drive rồi Công ty đã nhận."},
   {"id":"nhieu","name":"Nhiều file","dur":13,"desc":"Bấm Mở Drive của tôi, kéo cả loạt file vào 1_DangLam; file lớn hơn 300 MB cũng vậy."},
   {"id":"sau","name":"Sau khi bỏ","dur":14,"desc":"Công ty nhận trong vòng 5 phút, tìm lại ở ô Tìm tài liệu, bấm Gửi sếp duyệt cạnh tên file."},
-  {"id":"loi","name":"Lỗi hay gặp","dur":15,"desc":"Thẻ Còn đúng 1 bước và nút trên thẻ; rớt mạng thì file chờ, có mạng lại Drive tự đưa lên."},
+  {"id":"loi","name":"Lỗi hay gặp","dur":21,"desc":"Thẻ Còn đúng 1 bước và nút trên thẻ; ba chỗ bấm trên trang Drive, sáng lần lượt từng bước; rớt mạng thì file chờ, có mạng lại Drive tự đưa lên."},
   {"id":"ket","name":"Nhớ một câu","dur":6,"desc":"Câu chốt: không biết bỏ đâu thì bỏ vào 1_DangLam, và chỗ xem lại video."},
   {"id":"sep","name":"Người duyệt","dur":24,"desc":"Khung Sau khi bỏ file của người duyệt: Chỉ mình tôi, Đã duyệt đưa vào kho công ty, Gửi cho người khác."}]}

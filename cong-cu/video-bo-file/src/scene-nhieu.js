@@ -9,7 +9,7 @@ kit.scene('nhieu', {
       '.nhieu-dem{left:160px;top:270px}');
     const K = kit.json('khung.json');
     const k = W.khung(kit, { so: 3, ten: 'Cách bỏ file', loi: NHIEU_LOI, trong: W.tam(kit, 'chinh') + '<div class="soi"></div>',
-      ngoai: '<div class="o-ve nhieu-dr"><div class="nhieu-thanh"><i></i><i></i><i></i><span>Drive › NhanvienD</span></div>' +
+      ngoai: '<div class="o-ve nhieu-dr"><div class="nhieu-thanh"><i></i><i></i><i></i><span>Drive › Mai</span></div>' +
         W.ngan(0, 'nho nhieu-n0', 'left:60px;top:124px') + W.ngan(1, 'nho nhieu-n', 'left:560px;top:124px') + W.ngan(2, 'nho nhieu-n', 'left:1060px;top:124px') + '</div>' +
         '<p class="nhan nhieu-dem nhieu-d3">Đã có 3 file</p><p class="nhan nhieu-dem nhieu-d4">Đã có 4 file</p>' +
         NHIEU_TEP.map((n) => W.tep(n, 'bay nhieu-f')).join('') + W.tep('Video kho bai.mp4 · 1,2 GB', 'bay nhieu-to') });
@@ -24,6 +24,7 @@ kit.scene('nhieu', {
     this.tro1(t, c, [[1.4, 760, 760], [2.3, mo[0] + 157, mo[1] + 49], [3.0, mo[0] + 157, mo[1] + 49]], [2.6]);
     const dr = W.hien(kit, this.dr, t, 3.5);
     this.dr.style.transform = 'translateY(' + ((1 - dr) * 30).toFixed(1) + 'px)';
+    this.k.may.style.opacity = 1 - 0.88 * seg(t, 3.5, 3.9);      // trang chính lui mờ sau cửa sổ Drive: chữ ló ra ở mép không còn gây rối
     // 1_DangLam sáng lên khi file được kéo tới
     const toi = (seg(t, 6.6, 7.4) - seg(t, 8.2, 8.8)) + (seg(t, 10.8, 11.6) - seg(t, 12.2, 12.8));
     this.n0.style.borderColor = 'color-mix(in srgb, var(--m) ' + Math.round(toi * 100) + '%, var(--vien))';

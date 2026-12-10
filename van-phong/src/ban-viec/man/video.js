@@ -1,27 +1,32 @@
 /* ================= man/video.js: video hướng dẫn bỏ file vào Drive (B74) =================
-   Một tệp MP4 đi kèm Bàn Việc (van-phong/vendor/huong-dan-bo-file.mp4, không tiếng, chữ nằm sẵn trong hình; nguồn và cách dựng lại ở
+   Một tệp MP4 đi kèm Bàn Việc (van-phong/vendor/huong-dan-bo-file.mp4, có nhạc nền và tiếng bấm tự tổng hợp, chữ nằm sẵn trong hình; nguồn và cách dựng lại ở
    cong-cu/video-bo-file/README.md). Màn "xem-video" phát tệp đó, có nút chương để nhảy; mở từ nút Xem video hướng dẫn trên thẻ Bỏ file vào Drive
    và từ màn Hướng dẫn, kể cả khi một màn chặn đang đứng (luon). Đoạn từ giây HET chỉ dành cho người có khung "Sau khi bỏ file" (sep_day.sep):
-   người khác xem tới HET là hết.
+   người khác xem tới HET là hết. Video luôn mở ở chế độ tắt tiếng (văn phòng có người khác); nút Bật tiếng nằm ngay trên hình, không phải cuộn mới thấy, máy nhớ lựa chọn ở TIENG.
    Lần mở Bàn Việc đầu tiên sau khi lên bản này: một thẻ nổi ở cuối trang mời xem (Xem ngay, Xem sau, Bỏ qua). Thẻ không chặn trang, không hiện
    khi đang có màn chặn, dải bản mới, hộp thoại hay việc đang gửi. Máy này nhớ ở KHOA: 'xong' là không mời nữa; Xem sau thì lần mở sau mời lại,
    tối đa ba lần. */
-const KHOA='bv-video-bo-file',HET=120;
+const KHOA='bv-video-bo-file',TIENG='bv-video-tieng',HET=126;
 /* mốc chương theo giây: khớp tổng dur các cảnh trong cong-cu/video-bo-file/src/scenes.json (tests/test_b74_video.py giữ) */
-const CHUONG=[[0,'Drive là gì'],[16,'Ba thư mục'],[51,'Cách bỏ file'],[85,'Sau khi bỏ file'],[99,'Lỗi hay gặp'],[120,'Dành cho người duyệt']];
+const CHUONG=[[0,'Drive là gì'],[16,'Ba thư mục'],[51,'Cách bỏ file'],[85,'Sau khi bỏ file'],[99,'Lỗi hay gặp'],[126,'Dành cho người duyệt']];
 const laSep=t=>!!(t&&t.sep_day&&t.sep_day.sep);
 HM.dangKy({ten:'xem-video',nhan:'Video hướng dẫn',luon:true,
   mount(goc,api,dh,tham){const sep=laSep((api.trang()||{}).tram);
     goc.innerHTML='<div class="bv-cot m-video"><section class="dna-the bd-pb" style="--mau:var(--dna-p2)"><span class="bd-pb-dau"><i class="dna-cham" aria-hidden="true"></i><h2 class="dna-nhan">Bỏ file vào Drive</h2></span>'
-      +'<div class="m-video-khung"><video controls muted playsinline preload="metadata" src="/huong-dan-bo-file.mp4" aria-label="Video hướng dẫn bỏ file vào Drive. Không có tiếng, chữ nằm sẵn trong hình."></video></div>'
-      +'<p class="bv-phu">Video không có tiếng, chữ nằm sẵn trong hình. Bấm vào hình để dừng hay phát tiếp. Bấm tên một đoạn để nhảy tới đoạn đó.</p>'
+      +'<div class="bv-hang"><button type="button" class="dna-nut hm-nut-chinh" data-lam="v-tieng">Bật tiếng</button></div>'
+      +'<div class="m-video-khung"><video controls muted playsinline preload="metadata" src="/huong-dan-bo-file.mp4" aria-label="Video hướng dẫn bỏ file vào Drive. Có nhạc nền nhẹ, chữ nằm sẵn trong hình."></video></div>'
+      +'<p class="bv-phu">Video có nhạc nền nhẹ. Chữ nằm sẵn trong hình nên tắt tiếng vẫn xem được. Bấm vào hình để dừng hay phát tiếp. Bấm tên một đoạn để nhảy tới đoạn đó.</p>'
       +'<ol class="m-video-ch">'+CHUONG.filter(c=>sep||c[0]<HET).map(c=>'<li><button type="button" class="dna-nut" data-lam="v-nhay" data-t="'+c[0]+'">'+HM.esc(c[1])+'</button></li>').join('')+'</ol></section></div>';
-    const v=this.v=goc.querySelector('video'),phat=()=>{const p=v.play();if(p&&p.catch)p.catch(()=>{})};
+    const v=this.v=goc.querySelector('video'),nt=goc.querySelector('[data-lam=v-tieng]');let nho=true;
+    /* trình duyệt không cho tự phát có tiếng thì phát tắt tiếng, và lần tắt đó không ghi đè lựa chọn đã nhớ */
+    const phat=()=>{const p=v.play();if(p&&p.catch)p.catch(e=>{if(e&&e.name==='NotAllowedError'&&!v.muted){nho=false;v.muted=true;phat()}})};
+    v.addEventListener('volumechange',()=>{if(nho)HM.nho.ghi(TIENG,v.muted?'0':'1');nho=true;nt.textContent=v.muted?'Bật tiếng':'Tắt tiếng'});      /* nút loa của trình duyệt cũng đi qua đây */
+    if(HM.nho.doc(TIENG)==='1')v.muted=false;
     if(!sep)v.addEventListener('timeupdate',()=>{if(v.currentTime>HET-.4){v.pause();v.currentTime=HET-.5}});      /* dừng ở câu chốt, trước đoạn của người duyệt */
     v.addEventListener('error',()=>HM.bao('Không phát được video. Đóng Bàn Việc rồi mở lại.',true));
-    HM.bam(goc,{'v-nhay':b=>{v.currentTime=+b.dataset.t;phat();v.focus()}});
+    HM.bam(goc,{'v-nhay':b=>{v.currentTime=+b.dataset.t;phat();v.focus()},'v-tieng':()=>{v.muted=!v.muted}});
     if(tham==='sep'&&sep)v.currentTime=HET;
-    phat();      /* người dùng vừa bấm để tới đây; video không có tiếng */
+    phat();      /* người dùng vừa bấm để tới đây; chưa từng bấm Bật tiếng thì video phát tắt tiếng */
   },
   unmount(){if(this.v){this.v.pause();this.v.removeAttribute('src');this.v.load();this.v=null}}
 });
