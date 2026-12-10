@@ -152,7 +152,112 @@ class QuaKenhQL(b65.QuaKenh):
         self.dien_ban()
         code, r = mc.kenh_ban.tin('Admin', {'loai': 'giao_ql', 'd': {}})
         self.assertEqual(code, 200)
-        self.assertEqual(set(r), {'can', 'chay', 'nguoi', 'viec', 'luc'})
+        self.assertEqual(set(r), {'can', 'chay', 'nguoi', 'viec', 'luc', 'nhac_duyet', 'cuoi_ngay'})
+
+
+class NhacHan(b65.Nen):
+    """Mục 3: nhắc tự động theo giờ làm, mỗi việc nhiều nhất một lần mỗi ngày; quá hạn nhắc lại mỗi ngày làm việc; gộp nhắc chờ Nhận."""
+    def nhac(self, t):
+        return [(x[0], x[2]) for x in gn.nhac(self.so, self.sd, {b: t for b in b65.CAC_BAN}, t)]
+
+    def test_qua_han_moi_ngay_mot_lan(self):
+        ma = self.g(den='NhanvienD', han='2026-12-08')
+        self.b('NhanvienD', ma, 'nhan')
+        self.assertEqual(self.nhac(T0), [(ma, 'qua_han')])
+        self.assertEqual(self.nhac(T0 + 3600), [])                                         # cùng ngày: không nhắc lại
+        self.assertEqual(self.nhac(time.mktime((2026, 12, 9, 22, 0, 0, 0, 0, -1))), [])     # ngoài giờ làm
+        self.assertEqual(self.nhac(T0 + NGAY), [(ma, 'qua_han')])                          # ngày làm việc sau: nhắc lại
+        self.assertEqual(self.nhac(time.mktime((2026, 12, 13, 9, 0, 0, 0, 0, -1))), [])     # chủ nhật
+        self.assertEqual(self.so['viec'][ma]['nhac']['ngay'], '2026-12-10')
+
+    def test_cho_nhan_va_sap_han_khong_nhac_hai_lan_mot_ngay(self):
+        ma = self.g(den='NhanvienD', han='2026-12-10')                                           # sắp hạn và chưa ai nhận
+        r = self.nhac(T0 + 3600)
+        self.assertEqual(r, [(ma, 'sap_han')])                                             # ưu tiên sắp hạn, chờ Nhận để mai
+        self.assertEqual(self.nhac(T0 + 7200), [])
+        self.assertEqual(self.nhac(T0 + NGAY), [(ma, 'cho')])
+
+    def test_sap_han_tinh_qua_chu_nhat(self):
+        self.now = time.mktime((2026, 12, 12, 9, 0, 0, 0, 0, -1))                          # thứ bảy
+        ma = self.g(den='NhanvienD', han='2026-12-14')                                           # thứ hai là ngày làm việc kế tiếp
+        self.b('NhanvienD', ma, 'nhan')
+        self.assertEqual(self.nhac(self.now), [(ma, 'sap_han')])
+
+
+class NhacDuyet(unittest.TestCase):
+    def test_moi_file_moi_ngay_mot_lan(self):
+        cho, da = [('NhanvienD', 'HD_A.docx', T0 - 20 * 3600), ('NhanvienE', 'BG.xlsx', T0 - 600)], {}
+        self.assertEqual(bql.nhac_duyet(cho, da, T0, 4), [cho[0]])                         # từ 13 giờ hôm trước: 6 giờ làm
+        self.assertEqual(bql.nhac_duyet(cho, da, T0 + 3600, 4), [])
+        self.assertEqual(bql.duyet_hom_nay(cho, da, T0), [{'ban': 'NhanvienD', 'ten': 'HD_A.docx', 'tu': int(T0 - 20 * 3600)}])
+        self.assertEqual(bql.nhac_duyet(cho, da, time.mktime((2026, 12, 9, 20, 0, 0, 0, 0, -1)), 4), [])     # ngoài giờ làm
+        self.assertEqual(bql.nhac_duyet(cho, da, T0 + NGAY, 4), cho)                       # hôm sau: nhắc lại cả file mới đủ giờ
+        da['cu'] = '2026-11-01'
+        bql.nhac_duyet([], da, T0, 4)
+        self.assertNotIn('cu', da)
+
+
+class TomTatNgay(b65.Nen):
+    def test_so_va_cau(self):
+        a = self.g(den='NhanvienD', han='2026-12-08')
+        self.b('NhanvienD', a, 'nhan')
+        x = self.g(den='Nhân viên E')
+        self.b('NhanvienE', x, 'nhan')
+        self.b('NhanvienE', x, 'xong', ten_tep='KQ.docx')
+        self.so['viec'][x]['tt'] = 'xem'
+        self.b('Admin', x, 'duyet')
+        cu = self.g(den='Cường')
+        self.so['viec'][cu]['luc'] = T0 - 3 * NGAY                                          # giao hôm trước
+        tt = bql.tom_tat_ngay(self.so, self.sd, {'Cuong': {'giup': {'luc': T0}}}, [('NhanvienD', 'HD.docx', T0)], self.now)
+        self.assertEqual(tt['so'], {'xong': 1, 'moi': 2, 'mo': 2, 'tre': 1, 'giup': 2, 'duyet': 1})
+        self.assertEqual(tt['ngay'], '2026-12-09')
+        chu = '\n'.join(tt['dong'])
+        self.assertIn('Xong hôm nay: 1 việc', chu)
+        self.assertIn('hạn 08/12', chu)
+        self.assertIn('Cần giúp: Cường (máy cần giúp), NhanvienD (1 việc trễ).', chu)
+        self.assertNotIn('noi_dung', tt)
+        self.assertTrue(bql.loi_tom_tat(tt).endswith(tt['dong'][-1]))                      # Claude chỉ nhận các câu đã tính
+
+    def test_giu_14_ngay(self):
+        ds = []
+        for i in range(20):
+            t = T0 + i * NGAY
+            ds = bql.giu_tom_tat(ds, {'ngay': datetime.date.fromtimestamp(t).isoformat(), 'dong': [str(i)]}, t)
+        self.assertEqual(len(ds), 14)
+        self.assertEqual(ds[0]['dong'], ['19'])
+        ds = bql.giu_tom_tat(ds, dict(ds[0], dong=['lại']), T0 + 19 * NGAY)                 # cùng ngày thì thay
+        self.assertEqual((len(ds), ds[0]['dong']), (14, ['lại']))
+
+
+class TickQL(b65.QuaKenh):
+    """gn_tick: nhắc người duyệt chạy cả khi chưa có việc; tóm tắt lập một lần lúc 17:00 ngày làm việc, chỉ người cao nhất xem được."""
+    def setUp(self):
+        super().setUp()
+        d = tempfile.mkdtemp(prefix='b70-', dir=TMP)
+        g = mc.giao_nguoi
+        for x in (mock.patch.object(mc.duyet, 'dv_quyen', return_value={'lan'}), mock.patch.object(g, 'GN_TOM_TAT', os.path.join(d, 'tt.json')),
+                  mock.patch.object(g, '_cho_duyet', return_value=[('NhanvienD', 'HD_A.docx', T0 - 20 * 3600)]),
+                  mock.patch.object(g, '_may', return_value={}), mock.patch.object(g, 'emit')):
+            x.start()
+            self.addCleanup(x.stop)
+
+    def test_tick(self):
+        self.dien_ban()
+        g = mc.giao_nguoi
+        g.gn_tick(T0)
+        g.gn_tick(T0 + 60)
+        nhac = [c for c in g.emit.call_args_list if 'chờ duyệt' in c[0][1]]
+        self.assertEqual(len(nhac), 1)                                                       # chưa có việc nào vẫn nhắc, và chỉ một lần
+        self.assertEqual(g.kenh('NhanvienD', 'giao_ql', {}, T0 + 120)['nhac_duyet'][0]['ten'], 'HD_A.docx')
+        self.assertFalse(os.path.exists(g.GN_TOM_TAT))
+        chieu = time.mktime((2026, 12, 9, 17, 5, 0, 0, 0, -1))
+        g.gn_tick(chieu)
+        g.gn_tick(chieu + 60)
+        self.assertEqual(len(g.tt_doc()), 1)
+        self.assertEqual(g.kenh('Admin', 'giao_ql', {}, chieu)['cuoi_ngay'][0]['ngay'], '2026-12-09')
+        self.assertEqual(self.k('NhanvienD', 'giao_ql')['cuoi_ngay'], [])                         # người duyệt không phải cao nhất: không có tóm tắt
+        g.gn_tick(time.mktime((2026, 12, 13, 17, 5, 0, 0, 0, -1)))                        # chủ nhật: không lập
+        self.assertEqual(len(g.tt_doc()), 1)
 
 
 class BanViecChoQL(unittest.TestCase):
