@@ -37,6 +37,8 @@ PHIEN_BAN = 123
 THAY_DOI = {
     123: ['Màn Hướng dẫn có giao diện mới. Gõ vào ô tìm là ra bài, không cần gõ dấu.',
           'Bài đã đọc được đánh dấu. Xem xong một bài, quay lại thì về đúng chỗ đang xem.'],
+    122: ['Có video 2 phút chỉ cách bỏ file vào Drive và ba thư mục 1_DangLam, 2_ChoDuyet, 3_DaXong.',
+          'Muốn xem lại thì bấm Xem video hướng dẫn trên thẻ Bỏ file vào Drive.'],
     121: ['Màn Quản lý đặt việc cần bạn quyết và việc trễ hạn lên trước. Đóng ngăn bên phải không còn để lại bóng mờ.',
           'Bấm một người để biết máy họ đang mở hay tắt, Google Drive ra sao, rồi giao việc ngay cho họ.'],
     120: ['Giao việc và màn Quản lý chạy cả khi bạn ở ngoài công ty, dùng mạng nào cũng được.',

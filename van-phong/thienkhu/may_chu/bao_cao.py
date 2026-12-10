@@ -55,6 +55,9 @@ def make_report(auto=False):
         gm, gc = gop_y.tom(mc.ban.gy_ds(), time.time() - 86400)
         if gm or gc:
             L += ['- Góp ý của các bàn: %d cái mới trong 24 giờ qua, %d cái chưa xem.' % (gm, gc)]
+        kr = mc.tai_lieu.hoc_dong_bao_cao(time.time())      # B72
+        if kr:
+            L += ['- ' + kr]
         hom_qua = datetime.date.today() - datetime.timedelta(days=1)
         dong = tai_lieu.chot_dong(tai_lieu.chot_ngay(mc.tai_lieu.TL_DB, *mc.tai_lieu._ngay_khoang(hom_qua))) if os.path.exists(mc.tai_lieu.TL_DB) else []
         if dong:
