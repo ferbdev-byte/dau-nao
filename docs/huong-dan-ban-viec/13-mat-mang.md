@@ -1,5 +1,6 @@
 # Mất mạng, làm ở nhà, máy chậm thì sao?
 nhom: Khi gặp trục trặc
+mo-ta: Mất nối thì việc nào vẫn làm được, việc nào phải chờ.
 
 Nhìn góc trên bên phải. Chấm xanh **Đã kết nối** là máy đang nối với công ty. Chấm vàng **Đang kết nối lại…** là đang mất nối.
 
