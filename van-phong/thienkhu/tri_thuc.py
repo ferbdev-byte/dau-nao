@@ -295,7 +295,8 @@ def bang_chung(kho, db, hoi, nguoi=None, n=TOI_DA_HO_SO, ket=None, uu_tien=()):
     tu = cau_tim(hoi)
     if not tu and not uu_tien:
         return []
-    ds = tai_lieu.tim(db, tu, n=8, khu='drive')[0] if tu else []
+    ket_tim = {}
+    ds = tai_lieu.tim(db, tu, n=8, khu='drive', ket=ket_tim)[0] if tu else []
     ho = []                                   # (khoá, dòng sổ, File ID) của từng tài liệu; bản đã duyệt tìm ra thì đổi sang file làm việc của nó
     for ma in uu_tien:
         t = k.so['tep'].get(ma)
@@ -314,6 +315,8 @@ def bang_chung(kho, db, hoi, nguoi=None, n=TOI_DA_HO_SO, ket=None, uu_tien=()):
         khoa = ma or os.path.normcase(d['duong'])
         if khoa not in [x[0] for x in ho]:
             ho.append((khoa, d, ma))
+    if tu and tai_lieu.HOC:                   # B72: câu hỏi kho tri thức cũng vào nhật ký tìm; chỉ ghi tài liệu người hỏi được đọc
+        tai_lieu.HOC.ghi(nguoi or '', 'hoi', tu, ket_tim['bac'], [d['id'] for _k, d, _m in ho if d.get('id')])
     muc, da = bang_chung_ho(kho, k, ho, nguoi, n)
     if ket is not None:                       # tài liệu khớp mà không xét vì đã đủ n tài liệu: báo cho người hỏi, không lặng lẽ bỏ
         ket['con'] = sum(1 for khoa, d, ma in ho if khoa not in da and any(duoc_ban(nguoi, d, v, k.chu) for v in k.ban(d, ma)))

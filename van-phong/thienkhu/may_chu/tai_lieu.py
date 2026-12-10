@@ -50,6 +50,67 @@ def tl_drive_ghim():
 
 
 tai_lieu.DRIVE_GHIM = tl_drive_ghim
+
+# ---------- B72: ô tìm tự học từ cách dùng (thienkhu/hoc_tim.py) ----------
+from thienkhu import hoc_tim  # noqa: E402
+TL_HOC = TL_DB + '-hoc'       # sổ học: nhật ký tìm, từ cùng nghĩa. Tên khớp luật bỏ muc-luc.db* của sao lưu (như _ocr.NHO_KIN): câu tìm không rời máy chủ
+HOC_BAT = str(conf('hoc_tim', 'DAUNAO_HOC_TIM', '1')) != '0'   # tắt thì tìm như trước B72: không nhật ký, không từ cùng nghĩa, không xếp theo mức dùng
+HOC_NHO = {'luc': 0.0, 'kq': {}}
+
+
+def hoc_lan():
+    """Một ứng viên từ cùng nghĩa phải lặp bao nhiêu lần mới được dùng: hoc_tim_lan trong cau-hinh.json, đọc lại mỗi lần; không đặt thì hoc_tim.LAN."""
+    return dict(load_conf(CONF_KHO), **load_conf()).get('hoc_tim_lan') or hoc_tim.LAN
+
+
+tai_lieu.HOC = hoc_tim.So(TL_HOC, lan=hoc_lan, bao=logerr) if HOC_BAT else None     # tạo đối tượng không đụng đĩa; sổ chỉ mở khi có người tìm
+
+
+def hoc_xem(now=None):
+    """Cho màn Tài liệu (/api/state hoc_tim, chỉ gửi cho người đã vào trang điều hành): các cặp từ cùng nghĩa ('tu': ứng viên chờ duyệt trước),
+    câu tìm không ra nhiều nhất trong 7 và 30 ngày ('khong_ra'), ngưỡng số lần ('nguong'). Tắt phần học thì {}. Nhớ 20 giây; lệnh trên trang làm mới ngay."""
+    h, now = tai_lieu.HOC, time.time() if now is None else now
+    if not h:
+        return {}
+    if now - HOC_NHO['luc'] > 20:
+        HOC_NHO.update(luc=now, kq={'tu': h.cap(), 'khong_ra': {'7': h.khong_ra(7), '30': h.khong_ra(30)}, 'nguong': hoc_lan()})
+    return HOC_NHO['kq']
+
+
+def hoc_tim_trang(q, bac, ds, chac):
+    """Người điều hành tìm trên trang: xếp theo mức dùng (kết quả chắc giữ nguyên) và ghi nhật ký. Trả về ds."""
+    h = tai_lieu.HOC
+    if h:
+        ds = ds if chac else h.xep(q, ds)
+        h.ghi('', 'trang', q, bac, [d['id'] for d in ds])
+        HOC_NHO['luc'] = 0.0
+    return ds
+
+
+def hoc_act(do, b):
+    """Lệnh của bảng từ cùng nghĩa trên trang điều hành: dn_them (thêm một cặp), dn_duyet (duyệt một ứng viên), dn_xoa (bỏ một cặp)."""
+    h = tai_lieu.HOC
+    if not h:
+        return {'error': 'Phần tự học của ô tìm đang tắt trên máy chủ.'}
+    a, b2 = str(b.get('a', ''))[:80], str(b.get('b', ''))[:80]
+    HOC_NHO['luc'] = 0.0
+    if do == 'dn_them':
+        try:
+            ok = h.them(a, b2)
+        except ValueError as e:
+            return {'error': str(e)}
+        return {'msg': 'Đã thêm. Từ giờ gõ cách gọi nào máy cũng tìm cả hai.'} if ok else {'error': 'Máy chủ chưa ghi được. Bấm lại sau ít phút.'}
+    if do == 'dn_duyet':
+        return {'msg': 'Đã duyệt. Từ giờ gõ cách gọi nào máy cũng tìm cả hai.'} if h.duyet(a, b2) else {'error': 'Không còn cặp từ đó.'}
+    return {'msg': 'Đã xoá. Máy sẽ không tự học lại cặp này.'} if h.xoa(a, b2) else {'error': 'Không còn cặp từ đó.'}
+
+
+def hoc_dong_bao_cao(now):
+    """Dòng cho báo cáo sáng: số lần tìm tài liệu không ra trong 24 giờ qua; không có lần nào (hay phần học tắt) thì chuỗi rỗng."""
+    n = tai_lieu.HOC.dem_khong_ra(now - 86400, now) if tai_lieu.HOC else 0
+    return 'Trong 24 giờ qua có %d câu tìm tài liệu không ra kết quả. Xem ở màn Tài liệu, thẻ Tìm không ra.' % n if n else ''
+
+
 TL_CHO_FILE = os.path.join(LOG_DIR, 'xin-tai-lieu.json')
 tl_lock = threading.Lock()
 TL_CHO = {}
@@ -226,7 +287,7 @@ def tl_tick():
                     tl_quet(3)
                 except Exception:
                     logerr()
-            tra, cho, giao = tai_lieu.xu_ly(KHO, TL_DB, n, phieu)
+            tra, cho, giao = tai_lieu.xu_ly(KHO, TL_DB, n, phieu)     # B72: xu_ly tự ghi nhật ký tìm và lần lấy vào sổ học (tai_lieu.HOC)
             tl_uu(tra.get('ds'))
             if tra.get('tt') == 'khong-thay' and phieu.get('hoi'):
                 tra = tl_doan(n, phieu, tra)
