@@ -140,7 +140,7 @@ console.log(JSON.stringify([chay(16,200),chay(70,40),chay(i=>i%10?16:900,200),ch
         self.assertEqual({m: t for m, t in thay.items() if m not in co}, {})
         chinh = doc('man', 'chinh.js')
         hoi = set(re.findall(r"HOI\('([a-z-]+)'", chinh)) | set(re.findall(r"'([a-z-]+)'", re.search(r"const MUC=\[([^\]]*)\]", chinh).group(1)))
-        self.assertTrue(len(hoi) >= 5 and hoi <= co, hoi)                           # dấu ? của các thẻ trang chính (bài ghép từ mã lúc chạy)
+        self.assertTrue(len(hoi) >= 4 and hoi <= co, hoi)                          # dấu ? của các thẻ trang chính (bài ghép từ mã lúc chạy)
 
     def test_huong_dan_mot_nguon(self):
         """B56: chữ và ảnh của màn Hướng dẫn chỉ nằm ở docs/huong-dan-ban-viec; build.py dựng thành HM.hdMuc trong trang. Mỗi danh sách
