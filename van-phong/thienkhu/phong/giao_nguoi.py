@@ -18,11 +18,18 @@ class GiaoViec(Phong):
     def kiem(self, truoc, now):
         return self._tt(now)
 
+    @staticmethod
+    def _tin(t):
+        """B73: nhắn tin giữa các bàn, chỉ số đếm và độ trễ của đường hộp thư. Không bao giờ có chữ của tin."""
+        return 'Tin nhắn giữa các bàn: %d tin đang giữ, hôm nay %d tin. Qua hộp thư đồng bộ: trễ trung bình %d giây, lâu nhất %d giây.' % (
+            t.get('tong', 0), t.get('hom_nay', 0), t.get('tre_tb', 0), t.get('tre_max', 0))
+
     def the(self, tt, now):
         detail = '\n'.join(['Sơ đồ người:'] + ['- ' + x for x in tt.get('dong') or []] + ['', 'Bảng năng lực (loại việc: người làm được):'] +
                            ['- ' + x for x in tt.get('loai') or []] +
                            (['', 'Đề xuất học chờ duyệt:'] + ['- Khách %s do %s phụ trách (đã giao %d lần)' % (x['khach'], x['nguoi'], x['n'])
-                                                               for x in tt['hoc']] if tt.get('hoc') else []))
+                                                               for x in tt['hoc']] if tt.get('hoc') else []) +
+                           ['', self._tin(tt.get('tin') or {})])
         if not tt.get('bat'):
             return {'st': 'wait', 'off': False, 'pill': 'Chưa bật',
                     'text': 'Sơ đồ có %d người, %d người có bàn. Cần ít nhất hai người có bàn mới bật giao việc.' % (tt.get('so_nguoi', 0), tt.get('co_ban', 0)),
