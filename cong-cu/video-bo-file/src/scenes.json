@@ -1,0 +1,12 @@
+{"v":1,"stage":"final","look":"Ban do Ban Viec: nen toi co luoi manh cua chinh Ban Viec, man hinh that dat trong mot khung cua so, ba thu muc ve thanh ba ngan mau cam, tim, xanh; phu de to tren dai duoi. Plain.",
+ "palettes":[["#0b0b0e","#ff9f43","#f3f2ef","#3ddc97"]],"theirs":1,
+ "width":1920,"height":1080,"fps":30,"background":"#0b0b0e",
+ "scenes":[
+  {"id":"mo","name":"Drive là gì","dur":16,"desc":"Tên video, rồi một file đi từ máy của bạn vào Drive và tới công ty; file khác trên máy đứng yên."},
+  {"id":"ngan","name":"Ba thư mục","dur":35,"desc":"Ba thư mục 1_DangLam, 2_ChoDuyet, 3_DaXong lần lượt sáng lên kèm ý nghĩa; chốt lại ở 1_DangLam."},
+  {"id":"keo","name":"Cách bỏ file","dur":21,"desc":"Trang chính thật: kéo thả hoặc bấm Chọn file, file vào 1_DangLam, dòng Đã lên Drive rồi Công ty đã nhận."},
+  {"id":"nhieu","name":"Nhiều file","dur":13,"desc":"Bấm Mở Drive của tôi, kéo cả loạt file vào 1_DangLam; file lớn hơn 300 MB cũng vậy."},
+  {"id":"sau","name":"Sau khi bỏ","dur":14,"desc":"Công ty nhận trong vòng 5 phút, tìm lại ở ô Tìm tài liệu, bấm Gửi sếp duyệt cạnh tên file."},
+  {"id":"loi","name":"Lỗi hay gặp","dur":15,"desc":"Thẻ Còn đúng 1 bước và nút trên thẻ; rớt mạng thì file chờ, có mạng lại Drive tự đưa lên."},
+  {"id":"ket","name":"Nhớ một câu","dur":6,"desc":"Câu chốt: không biết bỏ đâu thì bỏ vào 1_DangLam, và chỗ xem lại video."},
+  {"id":"sep","name":"Người duyệt","dur":24,"desc":"Khung Sau khi bỏ file của người duyệt: Chỉ mình tôi, Đã duyệt đưa vào kho công ty, Gửi cho người khác."}]}
