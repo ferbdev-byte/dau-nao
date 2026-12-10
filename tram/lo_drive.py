@@ -524,7 +524,12 @@ def _o_goc(goc, ten):
     return any(_co_muc(os.path.join(goc, x), ten) for x in MY_DRIVE + tuple(_ten_md(goc)) if _loai(os.path.join(goc, x)) == 'thu-muc')
 
 
-VUNG_DRIVE = MY_DRIVE + (LOI_TAT_ID, 'Shared drives', 'Bộ nhớ dùng chung', 'Other computers', 'Máy tính khác')
+def _co_md(goc):
+    """Gốc có thư mục My Drive (hay Drive của tôi theo ngôn ngữ) ngay dưới."""
+    return any(_loai(os.path.join(goc, x)) == 'thu-muc' for x in MY_DRIVE + tuple(_ten_md(goc)))
+
+
+VUNG_DRIVE = MY_DRIVE +(LOI_TAT_ID, 'Shared drives', 'Bộ nhớ dùng chung', 'Other computers', 'Máy tính khác')
 # tên tiếng Việt của Shared drives và Other computers: CHƯA XÁC MINH trên máy thật
 
 
@@ -591,6 +596,46 @@ def che_do(goc_drive):
     if any(os.path.splitdrive(g)[1] in (os.sep, '/', '') for g in goc_drive):
         return 'o-ao'
     return 'guong' if goc_drive else ''
+
+
+def dich_lnk_ban(dich, ma, ten):
+    """B68 phần 3: đích một lối tắt .lnk là thư mục bàn khi đường có đúng hai mức .shortcut-targets-by-id\\<mã> của Drive (chỗ Drive
+    đặt thư mục được chia sẻ mà người dùng thêm lối tắt), tên cuối trùng tên bàn. Trả ('hop-le', đường), ('chua-mo', đường) khi đúng mã mà
+    chưa thấy 1_DangLam (Drive chưa mở được thư mục đó trên máy), ('sai', '') khi trỏ chỗ khác: không nhận thư mục ngoài Drive."""
+    p = os.path.normpath(str(dich or ''))
+    phan = p.split(os.sep)
+    if not ma or not any(_chuan(phan[i]) == _chuan(LOI_TAT_ID) and phan[i + 1] == ma for i in range(len(phan) - 1)) \
+            or _chuan(phan[-1]) != _chuan(ten):
+        return 'sai', ''
+    return ('hop-le' if _loai(os.path.join(p, NGAN[0])) == 'thu-muc' else 'chua-mo'), p
+
+
+def tim_lnk_ban(cac_md, ma, ten, doc, toi_da=60):
+    """B68 phần 3, Drive chế độ Gương: lối tắt tới thư mục được chia sẻ nằm trong My Drive gương thành tệp .lnk trỏ vào ổ ảo của Drive
+    (X:\\.shortcut-targets-by-id\\<mã>\\<tên>), không thành thư mục thật. Đọc đích các .lnk ở My Drive và một mức thư mục con (tối đa toi_da
+    tệp), nhận theo mã ở đích, tên tệp nào cũng được. doc(p): đích lối tắt. Trả (đường thư mục bàn hay '', [{tep, kq}] cho chẩn đoán,
+    lối tắt nằm ngay trong My Drive hay không)."""
+    thay, n = [], 0
+    for md in cac_md:
+        try:
+            muc = [(md, x) for x in os.listdir(md)]
+            muc += [(os.path.join(md, x), y) for x in os.listdir(md) if _la_thu_muc(os.path.join(md, x))
+                    for y in os.listdir(os.path.join(md, x)) if y.lower().endswith('.lnk')]
+        except OSError:
+            continue
+        for d, f in muc:
+            if not f.lower().endswith('.lnk') or n >= toi_da:
+                continue
+            n += 1
+            try:
+                kq, p = dich_lnk_ban(doc(os.path.join(d, f)), ma, ten)
+            except Exception:
+                kq, p = 'khong-doc', ''
+            if kq != 'sai' or _chuan(f[:-4]) == _chuan(ten):
+                thay.append({'tep': f[:80], 'kq': kq})
+            if kq == 'hop-le':
+                return p, thay, d == md
+    return '', thay, False
 
 
 def _tim_goc_drive(goc, ma, ten):
@@ -1226,6 +1271,9 @@ CAU = {
     'ld-chua-ban': ('Google Drive đang chạy nhưng chưa có thư mục %s trong Drive của tôi. Bấm Mở trang thư mục bàn, rồi Thêm lối tắt vào '
                     'Drive của tôi (hay trên trang Drive: Được chia sẻ với tôi → thư mục %s → Thêm lối tắt vào Drive của tôi). '
                     'Bàn Việc tự kiểm lại vài giây một lần.'),
+    # B68 phần 3: Drive chế độ Gương chỉ chép My Drive về máy; thư mục công ty chia sẻ chỉ hiện qua lối tắt trong My Drive
+    'ld-guong': ('Google Drive trên máy này đang ở chế độ Gương nên chưa thấy thư mục công ty. Bạn không cần làm gì: cứ thả file vào '
+                 'Bàn Việc. Bàn Việc giữ file trên máy, đã báo người điều hành, thấy thư mục là tự bỏ vào.'),
     'chon-sai': ('Thư mục vừa chọn không phải thư mục %s trong Google Drive (cần đúng tên %s, có thư mục 1_DangLam bên trong, nằm trong '
                  'Google Drive của bạn). Chọn lại, hay bấm Gọi người điều hành.'),
 }
@@ -1398,13 +1446,25 @@ class LoDrive:
                 ung[ban['theo']].append(ban)
             if thieu and not nb['thieu']:
                 nb['thieu'] = thieu
+        nb['guong'] = []
+        if not ung['ma'] and hasattr(m, 'doc_loi_tat'):     # B68 phần 3: Drive gương: thư mục bàn qua tệp .lnk trong My Drive gương
+            for g in [g for g in goc_drive if os.path.splitdrive(g)[1] not in (os.sep, '/', '')]:
+                xong, kq = _co_han(lambda g=g: tim_lnk_ban([os.path.join(g, x) for x in _ten_md(g)], ma, ten, m.doc_loi_tat),
+                                   max(self.han_goc, 10))
+                p, thay, tren_goc = kq if xong else ('', [{'tep': '', 'kq': 'qua-han'}], False)
+                nb['guong'] += thay
+                nb['chua_xong'] = nb['chua_xong'] or not xong
+                if p:
+                    ung['ma'].append({'goc': g, 'duong': p, 'lam': os.path.join(p, NGAN[0]), 'theo': 'ma', 'o_goc': tren_goc})
+                    break
         ds = ung['ma'] or ung['ten']        # có ứng viên theo mã ở gốc nào thì không nhận theo tên ở gốc khác (CHK011)
         if ds:
             nb['thieu'] = ''
             chua_lap = False
             for b in ds:                     # dò lặp mọi ứng viên cùng mức, mỗi lần dò một hạn riêng: gốc nào thấy lặp thì báo (R-B20-2 mục 4)
-                if b['theo'] == 'ma':
-                    xong, o = _co_han(lambda g=b['goc']: _o_goc(g, ten), self.han_goc)
+                if b['theo'] == 'ma' and not b.get('o_goc'):      # B68 phần 3: lối tắt .lnk ngay trong My Drive gương là có ở gốc
+                    # ổ ảo của Drive gương không có My Drive (My Drive ở thư mục gương): không xét được ở đó, nên không đòi (B68 phần 3)
+                    xong, o = _co_han(lambda g=b['goc']: _o_goc(g, ten) or not _co_md(g), self.han_goc)
                     b['o_goc'] = bool(o) if xong else None
                     nb['chua_xong'] = nb['chua_xong'] or not xong
                 xong, lap = _co_han(lambda d=b['duong']: _do_lap(d, ten), self.han_goc)
@@ -1443,7 +1503,8 @@ class LoDrive:
         d = {'v': 1, 'drive_cai': bool(nb['cai']), 'drive_chay': bool(nb['chay']), 'goc_drivefs': bool(cd.get('goc_co')),
              'nhat_ky_tep': cd.get('nhat_ky_tep', 0), 'nhat_ky_da_doc': cd.get('nhat_ky_da_doc', 0), 'tai_khoan': tk,
              'gmail_dang_ky': self._gmail_dk(), 'o_drive': goc_drive[:10], 'thay_ban': bool(nb['ban']),
-             'thu_muc_ban': (nb['ban'] or {}).get('duong', ''), 'che_do': che_do(goc_drive), 'goc_thu': list(thu)[:15]}
+             'thu_muc_ban': (nb['ban'] or {}).get('duong', ''), 'che_do': che_do(goc_drive), 'goc_thu': list(thu)[:15],
+             'loi_tat_guong': [dict(x, tep=x['tep'][:40]) for x in list(nb.get('guong') or [])[:5]]}    # B68 phần 3: .lnk đã đọc; tệp dưới 8000 byte
         try:                                 # B68: máy đang có gì, bước đang kẹt và câu đang hiện cho người dùng
             d['may'] = self.may.chan_doan_may() if hasattr(self.may, 'chan_doan_may') else {}
         except Exception as x:
@@ -2002,6 +2063,8 @@ class LoDrive:
             return cau, None, None
         if not x['goc']:
             return CAU['ld-chua-o'], dict(NUT_DRIVE), dict(NUT_GOI)
+        if x.get('che_do') == 'guong':      # B68 phần 3: nói đúng nguyên nhân; người dùng không phải làm bước kỹ thuật nào (luật chủ 10/12)
+            return CAU['ld-guong'], None, dict(NUT_CHON)
         return CAU['ld-chua-ban'] % (ten, ten), dict(NUT_BAN), dict(NUT_CHON)
 
     def _chon_thu_muc(self, td):
