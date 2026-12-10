@@ -143,7 +143,8 @@
 .m-hd-giup{display:grid;gap:12px;padding:20px 22px;border:1px dashed var(--dna-vien2);border-radius:16px;background:var(--dna-nen)}
 .m-hd-giup h3{font-size:19px;font-weight:650}
 .m-hd-giup [data-lam=giup]{min-width:88px;justify-content:center}
-.m-hd-giup [aria-pressed=true]{color:var(--dna-ok);border-color:var(--dna-ok);background:color-mix(in srgb,var(--dna-ok) 12%,transparent)}
+.m-hd-giup [aria-pressed=true]{--c:var(--dna-ok);color:var(--c);border-color:var(--c);background:color-mix(in srgb,var(--c) 12%,transparent)}
+.m-hd-giup [value=chua][aria-pressed=true]{--c:var(--dna-cho)}
 .m-hd-giup #hd-giup-kq:empty{display:none}
 .m-hd-lq{display:grid;gap:12px}
 .m-hd-lq:empty,.m-hd-ke:empty{display:none}

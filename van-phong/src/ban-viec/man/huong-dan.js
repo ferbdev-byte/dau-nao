@@ -32,7 +32,7 @@ const TA={'Dành cho người duyệt và giao việc':['Duyệt file, gửi fil
   'Việc hằng ngày':['Gửi file, tìm file, làm việc được giao, hỏi trợ lý.',HM.icon('lich')],
   'Khi gặp trục trặc':['Máy báo lỗi, mất mạng hay chưa biết làm sao thì xem ở đây trước.',SVG(HINH['bao-loi'])],
   'Mới dùng và tìm hiểu thêm':['Bàn Việc là gì, chuẩn bị máy, công ty thấy gì ở máy bạn.',HM.icon('sach')],
-  [NH_GY]:['Kể cho người điều hành. Họ đọc và trả lời ngay trong Bàn Việc.',SVG(HINH['gop-y'])]};
+  [NH_GY]:['',SVG(HINH['gop-y'])]};
 const KHOI=(mau,ma,ten,trong)=>'<section class="m-hd-muc" style="--mau:var(--dna-'+mau+')" id="hd-'+ma+'" data-ma="'+ma+'" hidden><h2 class="bv-t" tabindex="-1">'+ten+'</h2>'+trong+'</section>';
 function BANG(dm){const B=HM.bv,e=HM.esc;
   const mau=x=>{const p=B.tach(x);return p?B.tenMau(p):e(x)},l=dm.loai[0],p=B.tach(l.vi_du),n=p&&p.ngay.split('-');
@@ -44,7 +44,7 @@ function BANG(dm){const B=HM.bv,e=HM.esc;
 HM.dangKy({ten:'huong-dan',nhan:'Hướng dẫn',them:true,thu:45,luon:true,
   doi(t){if(this.doiTham)this.doiTham(t)},      /* vỏ gọi khi địa chỉ đổi mà màn vẫn mở: không dựng lại */
   mount(goc,api,dh,tham){const e=HM.esc,B=HM.bv,$=id=>goc.querySelector('#'+id),P=HM.$('hm-man'),tat={},theo={};
-    const M=(HM.hdMuc||[]).concat([{ma:'gop-y',ten:GY,nhom:NH_GY,vai:'',mo_ta:TA[NH_GY][0]}]),NH=[...new Set(M.map(m=>m.nhom))];M.forEach(m=>{theo[m.ma]=m});
+    const M=(HM.hdMuc||[]).concat([{ma:'gop-y',ten:GY,nhom:NH_GY,vai:'',mo_ta:'Kể cho người điều hành. Họ đọc và trả lời ngay trong Bàn Việc.'}]),NH=[...new Set(M.map(m=>m.nhom))];M.forEach(m=>{theo[m.ma]=m});
     const mau=m=>m.nhom===NH_GY?'p3':MAU[NH.indexOf(m.nhom)%MAU.length],ngan=t=>{const s=t.replace(/^Tôi muốn /,'');return s[0].toUpperCase()+s.slice(1)};
     const nho=(k,rong)=>{try{const d=JSON.parse(HM.nho.doc(k)||'null');return d&&typeof d==='object'?d:rong}catch(x){return rong}};
     const daDoc=new Set([].concat(nho('bv-hd-doc',[])).filter(x=>theo[x])),giup=nho('bv-hd-giup',{});
@@ -69,13 +69,15 @@ HM.dangKy({ten:'huong-dan',nhan:'Hướng dẫn',them:true,thu:45,luon:true,
             +'<div class="bv-hang"><button type="submit" class="dna-nut hm-nut-chinh">Gửi cho người điều hành</button></div></form><p class="bv-phu" id="hd-giup-kq" role="status"></p></section>'
           +'<section class="m-hd-lq" id="hd-lq"></section><nav class="m-hd-ke" id="hd-ke" aria-label="Bài trước và bài sau"></nav></div></div></div></div>';
     /* số liệu của từng bài, đọc một lần từ chính bài đã dựng: câu mô tả, số bước, thời gian đọc, có video không, bài nào được nhắc tới; và chữ đã bỏ dấu để tìm */
-    const TT={},CS=[],chu=x=>' '+B.kd(x.innerHTML.replace(/<[^>]*>/g,' '));      /* thẻ thành dấu cách: chữ đầu một đoạn không dính vào tiêu đề đứng trước */
-    goc.querySelectorAll('.m-hd-muc').forEach(s=>{const ma=s.dataset.ma,m=theo[ma],p=s.querySelector(':scope>p'),buoc=s.querySelector('.m-hd-buoc'),ds=[...s.querySelectorAll('.m-hd-doan')];
+    const TT={},CS=[],chu=x=>' '+B.kd(x.innerHTML.replace(/<[^>]*>/g,' ')),dem=x=>x.trim().split(/\s+/).length;      /* thẻ thành dấu cách: chữ đầu một đoạn không dính vào tiêu đề đứng trước */
+    goc.querySelectorAll('.m-hd-muc').forEach(s=>{const ma=s.dataset.ma,m=theo[ma],p=s.querySelector(':scope>p'),buoc=s.querySelector(':scope>.m-hd-buoc'),ds=[...s.querySelectorAll('.m-hd-doan')];
+      const than=chu(s),kt=[...s.querySelectorAll('.m-hd-kt')].map(d=>({el:d,chu:chu(d)}));
       ds.forEach((d,i)=>{d.id='hd-'+ma+'-'+i;d.querySelector('h3').tabIndex=-1});
+      /* số bước là của danh sách bước chính (đứng ngay trong bài); bài hỏi đáp thì đếm mục. Thời gian đọc không tính lớp Kỹ thuật đang thu gọn */
       TT[ma]={mo:m.mo_ta||(p?p.textContent.split(/(?<=[.?!]) /)[0]:''),video:!!s.querySelector('a[href^="#/man/xem-video"]'),
-        phu:ma==='gop-y'?'':(buoc?buoc.children.length+' bước, ':ds.length>1?ds.length+' mục, ':'')+'đọc '+Math.max(1,Math.round(s.textContent.trim().split(/\s+/).length/200))+' phút',
+        phu:ma==='gop-y'?'':(buoc?buoc.children.length+' bước, ':ds.length>1?ds.length+' mục, ':'')+'đọc '+Math.max(1,Math.round((dem(than)-kt.reduce((n,k)=>n+dem(k.chu),0))/200))+' phút',
         lq:[...s.querySelectorAll('a[href^="'+DC+'/"]')].map(a=>a.getAttribute('href').slice(DC.length+1))};
-      CS.push({ma,ten:' '+B.kd(m.ten),than:chu(s),doan:ds.map(d=>({ten:d.querySelector('h3').textContent,chu:chu(d)})),kt:[...s.querySelectorAll('.m-hd-kt')].map(d=>({el:d,chu:chu(d)}))})});
+      CS.push({ma,ten:' '+B.kd(m.ten),than,doan:ds.map(d=>({ten:d.querySelector('h3').textContent,chu:chu(d)})),kt})});
     goc.querySelectorAll('.m-hd-anh img').forEach(i=>{i.tabIndex=0;i.setAttribute('role','button');i.setAttribute('aria-label','Phóng to ảnh: '+i.alt);i.title='Bấm để phóng to'});
     /* một thẻ bài: sau là phần đứng dưới thẻ trong cùng dòng (các mục con khớp chữ tìm) */
     const NHAN=m=>(TT[m.ma].video&&HM.man['xem-video']?'<i class="dna-nhan m-hd-n video">Có video</i>':'')
@@ -92,18 +94,18 @@ HM.dangKy({ten:'huong-dan',nhan:'Hướng dẫn',them:true,thu:45,luon:true,
       const nhom=NH.map(n=>[n,H.filter(m=>m.nhom===n)]).filter(x=>x[1].length),laVai=x=>x[1].every(m=>m.vai&&m.vai!=='nhan-vien');
       HM.dat($('hd-ml'),nhom.filter(laVai).map(x=>NHOM(x[0],x[1])).join('')
         +'<div class="m-hd-noi'+(vd?' co-video':'')+'">'
-          +(vd?'<a class="m-hd-video" href="#/man/xem-video"><i class="m-hd-phat" aria-hidden="true">'+SVG(HINH.phat)+'</i><span><b>Video 2 phút: bỏ file vào Drive</b><span class="bv-phu">Ba thư mục trong Drive để làm gì, file mới bỏ vào đâu. Video không có tiếng.</span></span></a>':'')
+          +(vd?'<a class="m-hd-video" href="#/man/xem-video"><i class="m-hd-phat" aria-hidden="true">'+SVG(HINH.phat)+'</i><span><b>Video 2 phút: bỏ file vào Drive</b><span class="bv-phu">Ba thư mục trong Drive để làm gì, file mới bỏ vào đâu.</span></span></a>':'')
           +(dau.length?'<section class="m-hd-dau" aria-labelledby="hd-dau-t"><h3 class="bv-t" id="hd-dau-t">Bắt đầu từ đây</h3><p class="bv-phu">Mới dùng Bàn Việc thì đọc lần lượt các bài này.</p><ol>'
             +dau.map((m,i)=>{const d=daDoc.has(m.ma);return'<li><a href="'+DC+'/'+m.ma+'"'+(d?' class="da"':'')+'><i aria-hidden="true">'+(d?SVG(HINH.tick):i+1)+'</i><span>'+e(ngan(m.ten))+'</span>'+(d?'<em class="dna-nhan">Đã đọc</em>':'')+'</a></li>'}).join('')+'</ol></section>':'')+'</div>'
         +(g.length?'<section class="m-hd-gan" aria-labelledby="hd-gan-t"><h3 class="dna-nhan" id="hd-gan-t">Xem gần đây</h3><ul>'+g.map(m=>'<li><a class="dna-nut" href="'+DC+'/'+m.ma+'">'+BT(m.ma)+'<span>'+e(ngan(m.ten))+'</span></a></li>').join('')+'</ul></section>':'')
         +nhom.filter(x=>!laVai(x)).map(x=>NHOM(x[0],x[1])).join(''))};
     /* phần quanh bài đang mở: tên nhóm, mục lục, câu hỏi có giúp không, bài liên quan (bài được nhắc tới trong bài, rồi bài cùng nhóm), bài trước và sau */
     const veGiup=loi=>{const g=giup[chon];goc.querySelectorAll('[data-lam=giup]').forEach(b=>b.setAttribute('aria-pressed',String(b.value===g)));
-      $('hd-giup-kq').textContent=loi||(g==='co'?'Cảm ơn bạn.':g==='gui'?'Đã gửi cho người điều hành. Cảm ơn bạn.':'')};
+      $('hd-giup-kq').textContent=loi||(g==='co'?'Cảm ơn bạn.':g==='gui'?'Đã gửi cho người điều hành.':'')};
     const veBai=()=>{const H=hien(),i=H.findIndex(m=>m.ma===chon),m=H[i],c=CS.find(x=>x.ma===chon);if(!m)return;const ml=c.doan.length>2,gy=chon==='gop-y';
       $('hd-o-nhom').textContent=m.nhom;$('hd-bai').classList.toggle('co-mluc',ml);$('hd-mluc').hidden=!ml;
       HM.dat($('hd-mluc'),ml?'<h3 class="dna-nhan" id="hd-mluc-t">Trong bài này</h3><ul>'+c.doan.map((d,j)=>'<li><button type="button" data-lam="toi" data-den="hd-'+chon+'-'+j+'">'+e(d.ten)+'</button></li>').join('')+'</ul>':'');
-      const lq=gy?[]:[...new Set(TT[chon].lq.concat(H.filter(x=>x.nhom===m.nhom).map(x=>x.ma)))].map(x=>theo[x]).filter(x=>x&&x.ma!==chon&&x.ma!=='gop-y'&&!tat[x.ma]).slice(0,3);
+      const lq=gy?[]:[...new Set(TT[chon].lq.concat(H.filter(x=>x.nhom===m.nhom).map(x=>x.ma)))].map(x=>theo[x]).filter(x=>x&&x.ma!==chon&&x.ma!=='gop-y'&&!tat[x.ma]).slice(0,2);
       HM.dat($('hd-lq'),lq.length?'<h3 class="bv-t">Bài liên quan</h3><ul class="m-hd-luoi gon">'+lq.map(x=>THE(x)).join('')+'</ul>':'');
       const ke=(x,nhan,lop)=>x?'<a class="m-hd-ke-o '+lop+'" href="'+DC+'/'+x.ma+'"><span class="dna-nhan">'+nhan+'</span><b>'+e(ngan(x.ten))+'</b></a>':'';
       HM.dat($('hd-ke'),ke(H[i-1],'Bài trước','truoc')+ke(H[i+1],'Bài sau','sau'));
