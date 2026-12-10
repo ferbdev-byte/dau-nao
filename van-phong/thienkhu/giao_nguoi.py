@@ -683,7 +683,7 @@ def giao(so, sd, ai_ban, cn, d, ma, now):
          'sdt': chuan_sdt(d.get('sdt')), 'loai': lv['ma'] if lv else '',
          'buoc': d.get('buoc') if lv and any(b['ma'] == d.get('buoc') for b in lv['buoc']) else '',
          'han': d.get('han') if han_hop_le(d.get('han')) else '', 'tep': tep, 'ten_tep': ten_tep if tep else '',
-         'luc': int(now), 'tt': 'cho', 'ly_do': '', 'doi': doi, 'de_xuat': dong(d.get('de_xuat'), 60), 'nhan': {}, 'nhac': {},
+         'luc': int(now), 'tt': 'cho', 'ly_do': '', 'doi': doi, 'de_xuat': dong(d.get('de_xuat'), 60), 'nhan': {}, 'thay': {}, 'nhac': {},
          'ket': None, 'ket_cu': [], 'lan': 0, 'chuyen': None, 'so_chuyen': 0, 'sua': 0, 'da_xem': {}, 'bo_sung': [], 'phan': {}, 'ids': [],
          'lich': [[int(now), g['ten'], 'giao', den or ', '.join(ung)]]}
     so['viec'][ma] = v
@@ -705,7 +705,7 @@ def tra_loi(so, sd, ai_ban, cn, ma, lenh, d, now):
     (việc chưa rời tay tới khi người kia bấm Nhận; người kia 'tra' là từ chối, việc ở lại); 'xong' kèm file kết quả (đã có trên máy chủ:
     'co_tep' True) hay ghi chú: sang "Chờ xem" của người giao; file chưa về thì "đang chờ file" ('nop'), chưa báo người giao; nộp lại thì bản
     mới thay bản cũ, giữ bản cũ trong 'ket_cu'. Người phụ: 'nhan', 'nop_phan' (phần của mình cho người chính xem). Người làm: 'da_xem' sau khi
-    người giao sửa. Người giao: 'duyet', 'tra_lai' kèm lý do (về người đang giữ cuối cùng), 'sua', 'huy', 'giao_lai' kèm 'cho'.
+    người giao sửa; 'thay' do Bàn Việc tự gửi khi bày việc lên màn (B73: người giao biết ai đã xem; ghi một lần mỗi người, không vào 'lich'). Người giao: 'duyet', 'tra_lai' kèm lý do (về người đang giữ cuối cùng), 'sua', 'huy', 'giao_lai' kèm 'cho'.
     Nhóm quyền cao nhất: 'gop' kèm 'chu' (gộp việc trùng vào việc này). Kiểu ai nhận trước: máy chủ là trọng tài duy nhất, xét theo thứ tự
     tin tới máy chủ (hàm gọi dưới một khoá): người tới sau được báo rõ ai đã nhận trước."""
     d = d if isinstance(d, dict) else {}
@@ -793,6 +793,12 @@ def tra_loi(so, sd, ai_ban, cn, ma, lenh, d, now):
         tep, ten_tep = _tep(d)
         v['phan'][ten] = {'tep': tep, 'ten_tep': ten_tep, 'ghi_chu': dong(d.get('ghi_chu'), 500), 'luc': int(now)}
         return xong(ghi=ten_tep or v['phan'][ten]['ghi_chu'])
+    if lenh == 'thay':                 # B73: Bàn Việc của người được giao đã bày việc lên màn. Không phải một bấm: không vào lịch sử
+        thay = v.setdefault('thay', {})
+        if not (la_den or la_phu or la_ung or la_dich) or ten in thay:
+            return v, '', False
+        thay[ten] = int(now)
+        return v, '', True
     if lenh == 'da_xem':
         if not (la_den or la_phu) or not v['sua']:
             return v, '', False
@@ -829,7 +835,7 @@ def tra_loi(so, sd, ai_ban, cn, ma, lenh, d, now):
             if not moi or _n(moi['ten']) == k:
                 return v, 'Chọn một người trong sơ đồ (không phải chính mình).', False
             return xong('cho', ghi='thu hồi từ %s, giao lại cho %s' % (v['den'] or 'chưa ai nhận', moi['ten']), den=moi['ten'], kieu='mot',
-                         ung=[], phu=[x for x in v['phu'] if _n(x) != _n(moi['ten'])], nhan={}, chuyen=None, nhac={})
+                         ung=[], phu=[x for x in v['phu'] if _n(x) != _n(moi['ten'])], nhan={}, thay={}, chuyen=None, nhac={})
         doi = {}
         for f, n in (('tieu_de', 120), ('ghi_chu', 500)):
             if isinstance(d.get(f), str) and dong(d[f], n) != v[f]:
@@ -1026,7 +1032,7 @@ def _muc(v, ma, sd, xem, ten):
             'phan': v['phan'], 'lich': [{'luc': x[0], 'ai': x[1], 'lam': x[2], 'ly': x[3]} for x in v['lich']],
             'xem': xem(v['tep']) if v['tep'] else [],
             'chuyen_nhieu': ('Việc đã bị chuyển %d lần: nên chốt một người làm.' % v['so_chuyen']) if v['so_chuyen'] >= 2 else '',
-            'uu_tien': v.get('uu_tien') or '', 'nhac_tay': v.get('nhac_tay')}
+            'uu_tien': v.get('uu_tien') or '', 'nhac_tay': v.get('nhac_tay'), 'thay': v.get('thay') or {}}
 
 
 def cho_nguoi(so, sd, ten, xem=lambda tep: [], now=0, toi_da=50):

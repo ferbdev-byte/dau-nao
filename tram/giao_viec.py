@@ -33,6 +33,11 @@ CHUA_NOI = 'Chưa nối được với công ty.'
 DANG_GUI = 'Đang gửi tới công ty. Có trả lời thì em báo ngay.'
 
 
+def im(loai, d):
+    """B73: lệnh `thay` (Bàn Việc tự báo "người này đã thấy việc") không do người dùng bấm: đi như mọi lệnh nhưng trang không báo gì về nó."""
+    return loai == 'giao_bam' and isinstance(d, dict) and d.get('lenh') == 'thay'
+
+
 def kenh_mac_dinh():
     try:
         import kenh
@@ -134,7 +139,8 @@ class GiaoViec:
                 if not isinstance(r, dict):
                     continue
                 if p['loai'] in GHI:
-                    self._ghi_tra(r)
+                    if not im(p['loai'], p['d']):
+                        self._ghi_tra(r)
                 else:
                     self.doc_kq[ma] = r
                     for k in list(self.doc_kq)[:-20]:
@@ -167,7 +173,10 @@ class GiaoViec:
             d['id'] = secrets.token_hex(8)
         if loai in GHI:
             with self._lk:
-                if self.cho():                    # đã có lệnh chờ: xếp sau để giữ thứ tự
+                cho = self.cho()
+                if im(loai, d) and any(im(x['loai'], x['d']) and x['d'].get('ma') == d.get('ma') for x in cho):
+                    return {'cho_gui': True, 'msg': DANG_GUI}      # dấu của việc này đang chờ rồi: mở lại trang không chất thêm phiếu
+                if cho:                           # đã có lệnh chờ: xếp sau để giữ thứ tự
                     return self._phieu(loai, d)
         try:
             with self._gui_lk:
@@ -220,7 +229,7 @@ class GiaoViec:
                 except Exception:
                     break
                 n += 1
-                if r.get('error'):
+                if r.get('error') and not im(x['loai'], x['d']):
                     self._ghi_tra(r)
                 with self._lk:
                     self._bo(x['ten'])
@@ -273,7 +282,7 @@ class GiaoViec:
 
     def xem(self):
         """Phần cho /api/state: danh sách việc lần cuối, lệnh còn chờ trả lời, câu trả lời của lệnh đi chậm, đường đang dùng."""
-        cho = self.cho()
+        cho = [x for x in self.cho() if not im(x['loai'], x['d'])]
         return {'ds': self.ds, 'luc': self.luc, 'cho_gui': [{'loai': x['loai'], 'ma': x['d'].get('ma', ''), 'lenh': x['d'].get('lenh', ''),
                                                               'tieu_de': str(x['d'].get('tieu_de') or x['d'].get('noi_dung') or '')[:80],
                                                               'luc': x.get('luc', 0)} for x in cho],

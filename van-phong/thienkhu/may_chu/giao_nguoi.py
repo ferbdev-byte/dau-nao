@@ -139,11 +139,21 @@ def la_quan_ly(sd, p, ban, cn):
 
 
 def _chung(sd, p, now, ql=False):
-    cb = cac_ban()
-    return {'bat': gn.bat(sd, cb), 'ten': p['ten'] if p else '', 'cao_nhat': bool(p and p['quyen'] == 'cao-nhat'), 'quan_ly': ql, 'tu_giao': GN_TU_GIAO,
+    """Phần chung của mọi câu trả lời. B73: người quyền cao nhất (người giao việc) nhận thêm ở mỗi người: máy đang mở Bàn Việc hay không,
+    mảng phụ trách, loại việc làm được, để màn Giao việc nói rõ giao cho ai trước khi gõ."""
+    cb, cao = cac_ban(), bool(p and p['quyen'] == 'cao-nhat')
+    mo = mc.nhan_tin._dang_mo(sd, now) if cao else ()
+
+    def nguoi(q):
+        r = {'ten': q['ten'], 'co_ban': bool(gn.co_ban(q, cb)), 'vai_tro': q['vai_tro']}
+        if cao:
+            r.update(mo=any(b in mo for b in gn.co_ban(q, cb)), phu_trach=q['phu_trach'],
+                     lam_duoc=[x['ten'] for x in sd['loai_viec'] if gn._n(q['ten']) in {gn._n(t) for t in x['nguoi']}])
+        return r
+    return {'bat': gn.bat(sd, cb), 'ten': p['ten'] if p else '', 'cao_nhat': cao, 'quan_ly': ql, 'tu_giao': GN_TU_GIAO,
             'claude': co_claude(), 'loai_viec': [{'ma': x['ma'], 'ten': x['ten'], 'buoc': [{'ma': b['ma'], 'ten': b['ten']} for b in x['buoc']],
                                                    'nguoi': x['nguoi']} for x in sd['loai_viec']],
-            'nguoi': [{'ten': q['ten'], 'co_ban': bool(gn.co_ban(q, cb)), 'vai_tro': q['vai_tro']} for q in sd['nguoi']], 'luc': int(now)}
+            'nguoi': [nguoi(q) for q in sd['nguoi']], 'luc': int(now)}
 
 
 def kenh(ban, loai, d, now=None):
@@ -238,6 +248,10 @@ def _gui(sd, p, ban, cn, d, now):
     _tu_hoc(sd, h)
     emit('phong', '%s giao việc “%s” cho %s%s' % (v['tu'], _ten_viec(v), v['den'] or ('ai nhận trước trong ' + ', '.join(v['ung'])),
                                                (' (đổi người %d lần)' % v['doi']) if v['doi'] else ''), phong=MA_PHONG)
+    cb = cac_ban()
+    chua = [t for t in ([v['den']] if v['den'] else v['ung']) if not gn.co_ban(gn.tim(sd, t) or {'ban': []}, cb)]
+    if chua:                           # B73: không giao âm thầm cho người chưa nhận được việc trên máy
+        return {'msg': 'Đã giao. %s chưa có Bàn Việc nên việc chờ tới khi người đó cài Bàn Việc.' % ', '.join(chua), 'ma': ma}
     return {'msg': 'Đã giao cho %s. Chờ người nhận bấm Nhận.' % (v['den'] or ' hay '.join(v['ung'])), 'ma': ma}
 
 

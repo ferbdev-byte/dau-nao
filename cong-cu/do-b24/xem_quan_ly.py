@@ -97,9 +97,16 @@ def mau_trong(now):
 
 
 def ds_cua(ql, ten):
+    """Trả lời giao_ds mẫu của người giao. B73: mỗi người kèm máy đang mở, mảng phụ trách, loại việc làm được; việc đã giao dựng từ các
+    dòng việc của bảng (việc chưa nhận thì chưa ai xem, trừ việc gửi nhiều người: người đầu đã xem)."""
+    def muc(x):
+        da = x['tt'] != 'cho'
+        return dict(x, kieu='ai_truoc' if x['ung'] else 'mot', tieu_de=x['ten'], noi_dung=x['ten'], nhan={x['den']: x['luc'] + 1800} if da and x['den'] else {},
+                    thay={n: x['luc'] + 600 for n in ([x['den']] if da and x['den'] else x['ung'][:1])}, ghi_chu='', sdt='', tep='', ten_tep='', doi=0, nhac={},
+                    ket=None, ket_cu=[], lan=0, chuyen=None, sua=0, phai_xem=False, bo_sung=[], phan={}, lich=[], xem=[], chuyen_nhieu='', ban_ron='')
     return {'bat': True, 'ten': ten, 'cao_nhat': True, 'quan_ly': True, 'tu_giao': False, 'claude': False, 'loai_viec': [], 'luc': ql['luc'],
-            'nguoi': [{'ten': p['ten'], 'co_ban': p['co_ban'], 'vai_tro': p['vai_tro']} for p in ql['nguoi']],
-            'cua_toi': [], 'cung_lam': [], 'da_giao': [], 'theo_doi': []}
+            'nguoi': [{k: p[k] for k in ('ten', 'co_ban', 'vai_tro', 'mo', 'phu_trach', 'lam_duoc')} for p in ql['nguoi']],
+            'cua_toi': [], 'cung_lam': [], 'da_giao': [muc(x) for x in ql['viec'] if x['tu'] == ten], 'theo_doi': []}
 
 
 def tinh_lai(ql):
