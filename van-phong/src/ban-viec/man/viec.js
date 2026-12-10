@@ -39,8 +39,13 @@ HM.dangKy({ten:'viec',nhan:'Việc của tôi',
       'sd-lam':async b=>{if(await HM.hoi('Báo với sếp là bạn đã làm xong việc kèm file này?','Đã làm xong','Chưa'))sd(api,'lam',null,'Đã báo sếp là bạn làm xong.')(b)}});
     /* mở Xem trước lần đầu là báo đã xem (mỗi file một lần) */
     goc.addEventListener('toggle',e=>{const d=e.target;if(!d.dataset||!d.dataset.ma)return;this.mo[d.open?'add':'delete'](d.dataset.ma);if(!d.open)return;const x=(((api.ban().sep_day||{}).nhan)||[]).find(y=>y.ma===d.dataset.ma);
-      if(x&&!x.da_xem&&!this.da.has(x.ma)){this.da.add(x.ma);api.lam('sep-day',{lenh:'xem',goc:x.ma})}},true);this.da=new Set();this.mo=new Set();
+      if(x&&!x.da_xem&&!this.da.has(x.ma)){this.da.add(x.ma);api.lam('sep-day',{lenh:'xem',goc:x.ma})}},true);this.da=new Set();this.mo=new Set();this.thay=new Set();
     this.bo=api.nghe(s=>{const t=(s&&s.tram)||{},B=HM.bv,v=B.viec(t),now=t.now||Date.now()/1000,e=HM.esc,luc=(chu,x)=>x.luc?'<small>'+chu+' '+e(HM.truoc(x.luc,now))+'</small>':'';
+      /* B73: bày việc được giao lên màn là báo công ty "người này đã thấy", mỗi việc một lần, để người giao biết ai đã xem (GIAO-THUC mục 23).
+         Việc chưa mang dấu `thay` là từ máy chủ bản cũ: không gửi. Việc người khác đã nhận trước không còn chờ mình: không gửi. */
+      const ds=HM.gv.ds(t);if(ds&&ds.ten&&!document.hidden)(ds.cua_toi||[]).concat(ds.cung_lam||[]).forEach(x=>{
+        if(!x.thay||x.thay[ds.ten]||this.thay.has(x.ma)||['cho','nhan','nop','xem'].indexOf(x.tt)<0||(x.kieu==='ai_truoc'&&x.den&&x.den!==ds.ten))return;
+        this.thay.add(x.ma);api.lam('giao-viec',{loai:'giao_bam',d:{ma:x.ma,lenh:'thay'}})});
       HM.dat(goc.firstElementChild,GIAO(t)+
         KHOI('p8','Trợ lý đang làm',v.lam,v.dsLam.map(x=>'<li><i class="dna-cham ok chay" aria-hidden="true"></i><span>'+e(B.tenViec(x))+luc('Bắt đầu',x)+'</span></li>'),'Trợ lý chưa làm việc nào.')
         +KHOI('p5','Chờ tới lượt',v.cho,v.dsCho.map(x=>'<li><i class="dna-cham cho" aria-hidden="true"></i><span>'+e(B.tenViec(x))+luc('Giao',x)+'</span></li>'),'Không có việc nào đang chờ.')

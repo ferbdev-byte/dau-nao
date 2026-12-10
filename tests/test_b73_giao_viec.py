@@ -10,6 +10,9 @@ from thienkhu import giao_nguoi as gn
 import test_b65_giao_viec as b65
 from test_b65_giao_viec import T0
 import test_b71_moi_mang as b71
+import test_giao_dien as gd
+from test_ban_viec_moi import BOC
+from test_b62_responsive import GIAO_QL, HAI_KHUNG
 
 sys.path.insert(0, os.path.join(GOC, 'tram'))
 import giao_viec  # noqa: E402
@@ -134,6 +137,198 @@ class DauDiImLang(unittest.TestCase):
         self.assertTrue(giao_viec.im('giao_bam', {'lenh': 'thay'}))
         for loai, d in (('giao_bam', {'lenh': 'nhan'}), ('giao_gui', {'lenh': 'thay'}), ('giao_bam', None)):
             self.assertFalse(giao_viec.im(loai, d), (loai, d))
+
+
+# thẻ xác nhận mẫu của lệnh đọc việc (giao_doc): máy đề xuất Bình
+DOC = {'doc': {'tieu_de': 'Soạn báo giá nhôm', 'khach': '', 'loai': '', 'han': '', 'ghi_chu': '', 'ro': True},
+       'de_xuat': {'chon': 'Bình', 'ung_vien': [{'ten': 'Bình', 'ly_do': 'Đang có 2 việc'}], 'khac': []}, 'trung': []}
+# Bàn Việc giả ngay trong trình duyệt cho cổng giao-viec: đọc việc trả thẻ mẫu, lệnh gửi và bấm ghi vào window.__gui
+GIA = ("window.__gui=[];(function(){var F=window.fetch,R=function(s){return Promise.resolve(new Response(s,{status:200,headers:{'Content-Type':'application/json'}}))};"
+       "window.fetch=function(u,o){var b=String((o||{}).body||'');if(String(u).indexOf('/api/giao-viec')<0)return F.apply(this,arguments);"
+       "if(b.indexOf('giao_doc')>=0)return R(%s);window.__gui.push(JSON.parse(b));return R('{\"ok\":true,\"msg\":\"Đã giao.\"}')}})()"
+       % json.dumps(json.dumps(DOC, ensure_ascii=False), ensure_ascii=False))
+# chữ của ba bước gửi, xem, nhận trên thẻ một việc đã giao, kèm bước nào đã xong
+BUOC = ("(function(ma){return [].map.call(document.querySelectorAll('#g-ds .m-giao-the[data-ma='+ma+'] .m-giao-buoc li'),"
+        "function(e){return (e.classList.contains('xong')?'+':e.classList.contains('canh')?'!':'-')+e.textContent}).join('|')})")
+
+
+def viec_mau(ma, **o):
+    x = {'ma': ma, 'tu': 'Nhân viên A', 'kieu': 'mot', 'den': 'NhanvienD', 'phu': [], 'ung': [], 'nhan': {}, 'chiu': 'NhanvienD', 'tieu_de': 'Soạn hợp đồng ' + ma,
+         'noi_dung': 'Soạn hợp đồng ' + ma, 'ghi_chu': '', 'khach': '', 'sdt': '', 'loai': '', 'han': '', 'tep': '', 'ten_tep': '', 'luc': int(time.time()) - 600,
+         'tt': 'cho', 'ly_do': '', 'doi': 0, 'nhac': {}, 'ket': None, 'ket_cu': [], 'lan': 0, 'chuyen': None, 'so_chuyen': 0, 'sua': 0, 'phai_xem': False,
+         'bo_sung': [], 'phan': {}, 'lich': [], 'xem': [], 'chuyen_nhieu': '', 'uu_tien': '', 'nhac_tay': None, 'thay': {}}
+    x.update(o)
+    return x
+
+
+@unittest.skipIf(os.environ.get('KIEM_GIAO_DIEN') == '0', 'KIEM_GIAO_DIEN=0')
+@unittest.skipUnless(gd.TRINH_DUYET, 'không có Chrome, Chromium hay Edge trên máy này')
+class ManGiaoViec(unittest.TestCase):
+    """Màn Giao việc trong trình duyệt thật: trước khi gõ đã thấy giao cho ai, chọn thẳng được người, người chưa có Bàn Việc thì nói rõ,
+    việc đã giao kể đã gửi tới ai, ai đã xem, ai đã nhận."""
+
+    def cho(self, js, han=10):
+        het = time.time() + han
+        while not self.td.tinh('!!(' + js + ')'):
+            if time.time() > het:
+                self.fail('chờ quá %d giây: %s' % (han, js))
+            time.sleep(0.05)
+
+    def mo(self, man='giao', giao=GIAO_QL, kich='1366x768', thay="document.getElementById('g-ng')&&document.querySelector('#g-ng [data-ng]')"):
+        url = ban_viec_thu(self, 'du-man')
+        td = self.td = TrinhDuyet('thuong', kich)
+        self.addCleanup(td.dong)
+        td.den(url)
+        td.tinh("localStorage.setItem('bv-hd','1');localStorage.removeItem('hm-hieu-ung')")
+        td.tai_lai()
+        self.cho("document.querySelector('#bd-sao .bd-nut')")
+        td.tinh(BOC)
+        td.tinh(GIA)
+        td.tinh('window.__them=%s;HM.api.hoiNgay().then(function(){return 1})' % json.dumps({'giao': giao}, ensure_ascii=False))
+        td.tinh("location.hash='#/man/%s'" % man)
+        self.cho(thay)
+        self.cho("!document.getElementById('hm-man').getAnimations().some(function(a){return a.playState==='running'})")
+        return td
+
+    def bam_nguoi(self, ten):
+        self.td.tinh("document.querySelector('#g-ng [data-ng=%s]').click();%s" % (json.dumps(ten, ensure_ascii=False), HAI_KHUNG))
+
+    def go(self, chu='Soạn báo giá nhôm'):
+        self.td.tinh("document.getElementById('g-chu').value=%s;1" % json.dumps(chu, ensure_ascii=False))
+
+    def gui(self):
+        return json.loads(self.td.tinh("JSON.stringify(window.__gui)"))
+
+    def test_truoc_khi_go_da_thay_giao_cho_ai(self):
+        td = self.mo()
+        self.assertEqual(td.tinh("[].map.call(document.querySelectorAll('#g-ng .m-giao-co [data-ng]'),function(e){return e.dataset.ng}).join('|')"), 'Bình|Dung|Em|Chi')      # máy đang mở đứng trước
+        self.assertEqual(td.tinh("[].map.call(document.querySelectorAll('#g-ng .m-giao-chua [data-ng]'),function(e){return e.dataset.ng}).join('|')"), 'Giang')
+        chu = lambda ten: ' '.join(td.tinh("document.querySelector('#g-ng [data-ng=%s]').innerText" % json.dumps(ten, ensure_ascii=False)).split())
+        for ten, co in (('Bình', ('Kinh doanh', 'Đang mở', 'Hợp đồng', 'Thép Tuấn Phát')), ('Chi', ('Kế toán', 'Đang tắt', 'Báo giá, Công nợ', 'Nhôm Tân Á')), ('Giang', ('Lái xe', 'Chưa có Bàn Việc'))):
+            for x in co:
+                self.assertIn(x, chu(ten), ten)
+        cach = td.tinh("[].map.call(document.querySelectorAll('#g-moi .m-giao-cach li'),function(e){return e.textContent}).join('|')")
+        self.assertEqual(len(cach.split('|')), 4, cach)
+        for x in ('gõ việc', 'đề xuất người hợp mảng', 'đổi người', 'Giao', 'Việc của tôi', 'Nhận'):
+            self.assertIn(x, cach)
+        self.assertIn('Chưa chọn ai', td.tinh("document.getElementById('g-cho').textContent"))
+        self.assertTrue(td.tinh("document.querySelector('[data-lam=g-thang]').hidden"))
+        self.assertEqual(td.loi, [], td.loi)
+
+    def test_chon_thang_nguoi_nhan(self):
+        """Bấm một người rồi bấm Giao cho <tên>: việc đi thẳng tới người đó, không buộc qua thẻ đề xuất. Giao xong thì ô gõ và lựa chọn về trống."""
+        td = self.mo()
+        self.bam_nguoi('Chi')
+        self.assertEqual(td.tinh("document.querySelector('#g-ng [data-ng=Chi]').getAttribute('aria-pressed')+'|'+document.querySelector('[data-lam=g-thang]').hidden"
+                                 "+'|'+document.querySelector('[data-lam=g-thang]').textContent"), 'true|false|Giao cho Chi')
+        self.assertIn('Giao cho Chi', td.tinh("document.getElementById('g-cho').textContent"))
+        self.go()
+        td.tinh("document.querySelector('[data-lam=g-thang]').click()")
+        self.cho("window.__gui.length")
+        g = self.gui()
+        self.assertEqual(len(g), 1, g)
+        self.assertEqual((g[0]['loai'], g[0]['d']['den'], g[0]['d']['noi_dung'], g[0]['d']['de_xuat'], g[0]['d']['kieu']), ('giao_gui', 'Chi', 'Soạn báo giá nhôm', 'Bình', 'mot'))
+        self.cho("document.getElementById('g-chu').value===''&&document.getElementById('g-the').hidden")
+        self.assertEqual(td.tinh("document.querySelectorAll('#g-ng [aria-pressed=true]').length+'|'+document.querySelector('[data-lam=g-thang]').hidden"), '0|true')
+        self.assertEqual(td.loi, [], td.loi)
+
+    def test_doi_nguoi_o_buoc_de_xuat(self):
+        """Thẻ xác nhận đang mở: bấm một người ở danh sách là đổi người nhận (ô tròn nếu máy cũng đề xuất họ, không thì ô Hay người khác)."""
+        td = self.mo()
+        self.go()
+        td.tinh("document.querySelector('[data-lam=g-doc]').click()")
+        self.cho("document.querySelector('#g-the [name=den]')")
+        self.assertEqual(td.tinh("document.querySelector('#g-the [name=den]:checked').value+'|'+document.querySelector('#g-the [name=khac]').value"), 'Bình|')
+        self.assertIn('Giang (chưa có Bàn Việc)', td.tinh("[].map.call(document.querySelector('#g-the [name=khac]').options,function(o){return o.textContent}).join('|')"))
+        self.bam_nguoi('Dung')
+        self.assertEqual(td.tinh("document.querySelector('#g-the [name=khac]').value"), 'Dung')
+        self.bam_nguoi('Bình')
+        self.assertEqual(td.tinh("document.querySelector('#g-the [name=den]:checked').value+'|'+document.querySelector('#g-the [name=khac]').value"), 'Bình|')
+        self.bam_nguoi('Dung')
+        td.tinh("document.querySelector('[data-lam=g-giao]').click()")
+        self.cho("window.__gui.length")
+        d = self.gui()[0]['d']
+        self.assertEqual((d['den'], d['de_xuat']), ('Dung', 'Bình'))
+        self.assertGreaterEqual(d['doi'], 1)                                        # máy chủ học từ lần đổi người
+        self.assertEqual(td.loi, [], td.loi)
+
+    def test_nguoi_chua_co_ban_viec_phai_noi_ro(self):
+        """Không giao âm thầm: chọn người chưa cài Bàn Việc là thấy ngay câu cảnh báo; bấm giao thì hỏi lại, nói rõ việc phải chờ."""
+        td = self.mo()
+        self.bam_nguoi('Giang')
+        self.assertIn('chưa cài Bàn Việc nên chưa nhận được trên máy', td.tinh("document.getElementById('g-cho').textContent"))
+        self.go()
+        td.tinh("document.querySelector('[data-lam=g-thang]').click()")
+        self.cho("document.querySelector('dialog.bv-hop[open]')")
+        hoi = td.tinh("document.querySelector('dialog.bv-hop[open]').textContent")
+        for x in ('Giang chưa cài Bàn Việc', 'chờ tới khi'):
+            self.assertIn(x, hoi)
+        self.assertEqual(self.gui(), [])
+        td.tinh("document.querySelector('dialog.bv-hop[open] button[value=co]').click()")
+        self.cho("window.__gui.length")
+        self.assertEqual(self.gui()[0]['d']['den'], 'Giang')
+        self.assertEqual(td.loi, [], td.loi)
+
+    def test_viec_da_giao_noi_ro_gui_xem_nhan(self):
+        g = json.loads(json.dumps(GIAO_QL))
+        dg = {v['ma']: v for v in g['ds']['da_giao']}
+        del dg['v02']['thay']                                                       # việc ghi từ máy chủ bản trước: chưa có dấu đã xem
+        dg['v03'].update(den='Giang', chiu='Giang')                                 # giao cho người chưa có Bàn Việc
+        dg['v11'].update(tt='cho', nhan={}, thay={})
+        td = self.mo(giao=g)
+        b = lambda ma: td.tinh("%s('%s')" % (BUOC, ma))
+        self.assertEqual(b('v11'), '+Đã gửi tới Dung|-Dung chưa xem|-Dung chưa nhận')
+        self.assertEqual(b('v12'), '+Đã gửi tới Em, Dung|+Em đã xem, Dung chưa xem|-Chưa ai nhận')
+        self.assertEqual(b('v01'), '+Đã gửi tới Bình|+Bình đã xem|+Bình đã nhận lúc ' + td.tinh("HM.gv.gio(%d)" % dg['v01']['nhan']['Bình']))
+        self.assertEqual(b('v02').split('|')[0], '+Đã gửi tới Chi')
+        self.assertEqual(len(b('v02').split('|')), 2)                               # không có dữ liệu thì không bịa bước "đã xem"
+        self.assertEqual(b('v03'), '+Đã ghi việc cho Giang|!Giang chưa có Bàn Việc nên chưa nhận được. Việc chờ tới khi Giang cài Bàn Việc.')
+        self.assertEqual(b('v06') + b('v04'), '')                                   # việc đã xong, việc bị trả về: không còn chờ ai
+        self.assertEqual(td.loi, [], td.loi)
+
+    LUOI = ("JSON.stringify((function(){var B=function(s){return document.querySelector(s).getBoundingClientRect()},t=B('#g-than'),m=B('#g-moi'),a=B('#g-ai'),d=B('#g-ds');"
+            "return {canh:a.left>=m.right&&Math.abs(a.top-m.top)<1,bang:Math.round(Math.abs(a.bottom-m.bottom)),duoi:a.top>=m.bottom,ho:Math.round(t.right-a.right),"
+            "ds:Math.round(Math.abs(d.left-t.left)+Math.abs(d.right-t.right)),rong:Math.round(t.width),ngang:Math.max(0,document.documentElement.scrollWidth-innerWidth)}})())")
+
+    def test_luoi_day_man_va_chon_nguoi_khong_ve_lai(self):
+        """Hai thẻ đầu nằm cạnh nhau, cao bằng nhau, phủ hết bề ngang; chọn người hay có trạng thái mới không dựng lại nút nào, chữ đang gõ còn nguyên."""
+        td = self.mo()
+        r = json.loads(td.tinh(self.LUOI))
+        self.assertGreater(r['rong'], 1200, r)
+        self.assertEqual((r['canh'], r['bang'], r['ho'], r['ds'], r['ngang']), (True, 0, 0, 0, 0), r)
+        self.go('đang gõ dở')
+        td.tinh("window.__nut=[].slice.call(document.querySelectorAll('#g-than *'));window.__hc=new Set(document.getAnimations());1")
+        self.assertGreater(td.tinh("window.__nut.length"), 60)
+        self.bam_nguoi('Chi')
+        td.tinh("HM.api.hoiNgay().then(function(){return 1})")
+        td.tinh(HAI_KHUNG)
+        r = json.loads(td.tinh("JSON.stringify({mat:window.__nut.filter(function(e){return !e.isConnected}).length,chu:document.getElementById('g-chu').value,"
+                               "moi:document.getAnimations().filter(function(a){return !window.__hc.has(a)&&a.playState==='running'&&a.animationName}).map(function(a){return a.animationName})})"))
+        self.assertEqual(r, {'mat': 0, 'chu': 'đang gõ dở', 'moi': []})
+        self.assertEqual(td.loi, [], td.loi)
+
+    def test_man_hep_xep_doc(self):
+        td = self.mo(kich='phong-200')
+        r = json.loads(td.tinh(self.LUOI))
+        self.assertEqual((r['duoi'], r['ho'], r['ngang']), (True, 0, 0), r)
+        self.assertEqual(td.loi, [], td.loi)
+
+    def test_viec_cua_toi_bao_da_thay_mot_lan(self):
+        """Màn Việc của tôi bày việc lên là Bàn Việc tự báo "đã thấy", mỗi việc một lần; việc đã báo, việc người khác đã nhận trước và việc từ
+        máy chủ bản cũ (chưa có dấu) thì không gửi gì."""
+        cu = viec_mau('gv-cu')
+        del cu['thay']
+        ds = {'bat': True, 'ten': 'NhanvienD', 'cao_nhat': False, 'quan_ly': False, 'tu_giao': False, 'claude': False, 'loai_viec': [], 'nguoi': [], 'luc': int(time.time()),
+              'cua_toi': [viec_mau('gv-moi'), viec_mau('gv-roi', thay={'NhanvienD': 5}), cu,
+                          viec_mau('gv-khac', kieu='ai_truoc', den='Nhân viên E', ung=['NhanvienD', 'Nhân viên E'], nhan={'Nhân viên E': 9}, tt='nhan')],
+              'cung_lam': [viec_mau('gv-phu', den='Nhân viên E', phu=['NhanvienD'], kieu='cung')], 'da_giao': [], 'theo_doi': []}
+        td = self.mo('viec', {'ds': ds, 'cho_gui': [], 'tra': []}, thay="document.querySelector('.m-viec .m-giao-the')")
+        self.cho("window.__gui.length>=2")
+        td.tinh("HM.api.hoiNgay().then(function(){return HM.api.hoiNgay()}).then(function(){return 1})")
+        td.tinh(HAI_KHUNG)
+        g = self.gui()
+        self.assertEqual(sorted((x['loai'], x['d']['lenh'], x['d']['ma']) for x in g), [('giao_bam', 'thay', 'gv-moi'), ('giao_bam', 'thay', 'gv-phu')], g)
+        self.assertEqual(td.loi, [], td.loi)
 
 
 if __name__ == '__main__':

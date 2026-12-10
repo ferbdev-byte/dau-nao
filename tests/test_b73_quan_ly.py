@@ -92,9 +92,10 @@ class DongNgan(unittest.TestCase):
         self.assertIn('Chờ nhận Đối chiếu công nợ tháng 11', dung)
         self.assertIn('Máy chưa thấy thư mục công ty.', dung)                       # nấc Drive đang kẹt, nói bằng lời thường
         giang = self.ngan('Giang')
-        for x in ('chưa cài Bàn Việc', 'chưa nhận tin nhắn', 'người điều hành cài'):
-            self.assertIn(x, giang)
-        for x in ('Giao việc cho người này', 'Xem việc của người này', 'Thấy lần cuối'):
+        for x in ('chưa cài Bàn Việc', 'chưa nhận tin nhắn', 'người điều hành cài', 'Giao việc cho người này', 'việc chờ tới khi họ có Bàn Việc'):
+            self.assertIn(x, giang)                                                 # B73: vẫn giao được, kèm lời báo việc phải chờ
+        self.assertEqual(td.tinh("document.querySelector('#ql-ngan a[href^=\"#/man/giao/\"]').getAttribute('href')"), '#/man/giao/Giang')
+        for x in ('Xem việc của người này', 'Thấy lần cuối'):
             self.assertNotIn(x, giang)
         self.ngan('Chi')
         td.tinh("document.querySelector('#ql-ngan [data-lam=ql-xem-viec]').click();" + HAI_KHUNG)
