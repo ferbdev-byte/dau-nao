@@ -108,7 +108,7 @@ def hoc_act(do, b):
 def hoc_dong_bao_cao(now):
     """Dòng cho báo cáo sáng: số lần tìm tài liệu không ra trong 24 giờ qua; không có lần nào (hay phần học tắt) thì chuỗi rỗng."""
     n = tai_lieu.HOC.dem_khong_ra(now - 86400, now) if tai_lieu.HOC else 0
-    return 'Trong 24 giờ qua có %d câu tìm tài liệu không ra kết quả. Xem ở màn Tài liệu, thẻ Tìm không ra.' % n if n else ''
+    return 'Trong 24 giờ qua có %d lần tìm tài liệu không ra kết quả. Xem ở màn Tài liệu, thẻ Tìm không ra và từ cùng nghĩa.' % n if n else ''
 
 
 TL_CHO_FILE = os.path.join(LOG_DIR, 'xin-tai-lieu.json')
@@ -476,6 +476,8 @@ def tl_act(do, b):
         return {'error': 'Không chép được tài liệu.'}
     tai_lieu.tra_loi(KHO, x['nguoi'], ma, {'tt': 'da-giao', 'ds': [tai_lieu._gon(d, x['nguoi'])], 'file': f}, hop_thu.TEN)
     mc.duyet.sl_ghi(x['nguoi'], d['ten'], 'duoc-duyet')
+    if tai_lieu.HOC:
+        tai_lieu.HOC.lay(x['nguoi'], d['id'])      # B72: duyệt xong tài liệu tới tay người xin, tính như họ đã lấy từ lần tìm đó
     with tl_lock:
         TL_CHO.pop(ma, None)
         tl_luu()
