@@ -1,5 +1,6 @@
 # Tôi muốn hỏi trợ lý
 nhom: Việc hằng ngày
+mo-ta: Trợ lý trả lời vài câu có sẵn và tìm file theo tên giúp bạn.
 
 Ô **Hỏi trợ lý** nằm trên cùng. Trợ lý trả lời vài câu có sẵn và tìm file theo tên giúp bạn.
 
