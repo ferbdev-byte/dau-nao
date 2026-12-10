@@ -8,6 +8,7 @@ import { moTrinhDuyet, dungBan, ngu } from './cdp.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { execFileSync } from 'node:child_process';
 
 const A = {};
 for (let i = 2; i < process.argv.length; i++) { const k = process.argv[i]; if (k.startsWith('--')) A[k.slice(2)] = process.argv[++i]; }
@@ -50,6 +51,10 @@ const DOC_GV = { doc: { tieu_de: 'Soạn hợp đồng Thép Tuấn Phát', khac
 const GIA_GV = `var F=window.fetch;window.fetch=function(u,o){return String(u).indexOf('/api/giao-viec')>=0&&String((o||{}).body).indexOf('giao_doc')>=0`
   + `?Promise.resolve(new Response(${JSON.stringify(JSON.stringify(DOC_GV))},{status:200,headers:{'Content-Type':'application/json'}})):F.apply(this,arguments)}`;
 const q = (s) => `document.querySelector(${JSON.stringify(s)})`;
+// B70: màn Quản lý dùng đúng bộ mẫu đầy của bản xem thử (xem_quan_ly.py), cùng file chờ duyệt mẫu của người duyệt
+const QLM = { giao: JSON.parse(execFileSync('python', ['-c', "import json,time,xem_quan_ly as x;q=x.mau_day(time.time());"
+  + "print(json.dumps({'ds':x.ds_cua(q,'Thanh Duy'),'ql':q,'cho_gui':[],'tra':[]}))"], { cwd: path.dirname(fileURLToPath(import.meta.url)) }).toString()), duyet: SEP.duyet };
+const QLC = q('#ql-so .m-ql-so');
 const tha = (ten) => `var d=new DataTransfer();d.items.add(new File(['x'],${JSON.stringify(ten)}));document.getElementById('bd').dispatchEvent(new DragEvent('drop',{bubbles:true,cancelable:true,dataTransfer:d}))`;
 const keo = (kieu) => `var d=new DataTransfer();d.items.add(new File(['x'],'a.pdf'));document.dispatchEvent(new DragEvent('${kieu}',{bubbles:true,cancelable:true,dataTransfer:d}))`;
 // máy giả cho cổng /api/up-drive: trả "đã lên Drive" để chụp dòng ✓ (chỉ trong lượt chụp; trang thật không có chế độ giả lập)
@@ -94,6 +99,17 @@ const CANH = [
     cho: q('#g-the [data-lam=g-giao]'), khung: ['#g-the fieldset', '#g-the > .bv-hang'], dich: q('#g-the [data-lam=g-giao]') },
   { ten: 'giao-viec-da-giao', rong: 820, them: QL, den: 'giao', cho: q('#g-ds [data-gv=duyet]'), khung: ['#g-ds section'], dich: q('#g-ds [data-gv=duyet]') },
   { ten: 'nhan-viec', rong: 820, them: NHAN, den: 'viec', cho: q('#hm-man [data-gv=nhan]'), khung: ['#hm-man .m-viec section:has([data-gv=nhan])'], dich: q('#hm-man [data-gv=nhan]') },
+  // B70: màn Quản lý (người quản lý)
+  { ten: 'ql-the', them: QLM, cho: '!' + q('#c-ql') + ".hidden&&/quyết/.test(" + q('#c-ql-phu') + '.textContent)', khung: ['#c-ql .bd-pb'], dich: q('#c-ql a.hm-nut-chinh') },
+  { ten: 'ql-so', them: QLM, den: 'quan-ly', cho: QLC, khung: ['#ql-so'], dich: q('.m-ql-so[data-k=tre]') },
+  { ten: 'ql-ban-do', them: QLM, den: 'quan-ly', cho: QLC, khung: ['.m-ql-sao'] },
+  { ten: 'ql-can', them: QLM, den: 'quan-ly', cho: QLC, khung: ['#ql-can .m-ql-hd:nth-child(2)', '#ql-can-t', '#ql-can .m-ql-hd:nth-child(3)'], dich: q('#ql-can a.hm-nut-chinh') },
+  { ten: 'ql-nguoi', them: QLM, den: 'quan-ly', cho: QLC, khung: ['.m-ql-ngs > li:nth-child(4)', '.m-ql-ngs > li:nth-child(6)'], dich: q('.m-ql-ngs > li:nth-child(4) .m-ql-dr') },
+  { ten: 'ql-ngan-nguoi', them: QLM, den: 'quan-ly', cho: QLC, lam: q('.m-ql-ng[data-ng="Dung"]') + '.click()', khung: ['#ql-ngan'] },
+  { ten: 'ql-bang', them: QLM, den: 'quan-ly', cho: QLC, khung: ['#ql-bang'], ty: 0.6 },
+  { ten: 'ql-ngan-viec', them: QLM, den: 'quan-ly', cho: QLC, lam: q('.m-ql-v[data-ma="v01"]') + '.click()', khung: ['#ql-ngan .m-ql-ngan-dau', '#ql-ngan .m-ql-ngan-nut'], dich: q('#ql-ngan [data-ql=nhac]') },
+  { ten: 'ql-loc', them: QLM, den: 'quan-ly', cho: QLC, khung: ['.m-ql-loc'], dich: q('[data-lam=ql-chip][data-k=tre]') },
+  { ten: 'ql-cuoi', them: QLM, den: 'quan-ly', cho: QLC + '&&!' + q('#ql-cuoi') + '.hidden', khung: ['#ql-cuoi'] },
 ];
 
 // trước khi trang chạy: đã xem ba bước lần đầu; mọi /api/state được chèn thêm window.__them

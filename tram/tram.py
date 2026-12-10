@@ -31,12 +31,14 @@ from xml.sax.saxutils import escape
 
 import ghi_an_toan as gat
 
-PHIEN_BAN = 117
+PHIEN_BAN = 118
 # Mỗi bản có gì mới, viết cho người dùng Bàn Việc đọc: màn hình cập nhật bày những dòng này trước khi họ bấm, và nhắc lại một lần sau khi lên bản mới.
 # Thêm bản mới thì thêm một mục ở đây; dong_goi.py chép các mục gần nhất vào phiếu phien-ban.json đi cùng file cài.
 THAY_DOI = {
-    117: ['Người quản lý có màn Quản lý: bốn số lớn cho biết ngay việc cần quyết, việc đang chạy, sắp hạn và trễ hạn.',
+    118: ['Người quản lý có màn Quản lý: bốn số lớn cho biết ngay việc cần quyết, việc đang chạy, sắp hạn và trễ hạn.',
           'Bấm một người hay một việc để nhắc, đổi hạn, giao lại, đặt gấp hay huỷ. Người được nhắc thấy lời nhắc trên việc của mình.'],
+    117: ['Bàn Việc đọc được ổ Google Drive cả trên máy chặn cách đọc cũ, nên thấy thư mục công ty đã có sẵn.',
+          'Chưa đọc được ổ thì Bàn Việc nói rõ và tự thử lại, không bảo bạn thêm lối tắt.'],
     116: ['Chưa thấy thư mục công ty trên máy thì Bàn Việc tự hiện một thẻ giữa màn hình. Bấm một nút, rồi bấm Thêm lối tắt trên trang Google Drive là xong.',
           'Bàn Việc tự thấy thư mục sau vài giây, báo Xong và tự bỏ các file đang giữ vào Drive.'],
     115: ['Google Drive ở chế độ Gương: Bàn Việc tự tìm thư mục công ty ở ổ Google Drive và qua lối tắt, bạn không phải đổi cài đặt.',

@@ -106,7 +106,9 @@ class LoiDoc(_NenB69):
         self.assertEqual((g['kq'], g['loi'], g['lan']), ('loi-doc', 'PermissionError/13@theo-ma', 3))
         t = self.tt()
         self.assertEqual(t['buoc'], 'cho-loi-tat')
-        self.assertEqual(t['mot_buoc']['doc'], lo_drive.CAU['mot-buoc-doc'])
+        self.assertIsNone(t['mot_buoc'])               # B69-2: chưa đọc được gốc thì không bảo thêm lối tắt như chắc chắn
+        self.assertEqual(t['dong'][1]['cau'], lo_drive.CAU['mot-buoc-doc'])
+        self.assertEqual((t['ly_do'], t['ly_nut']), (lo_drive.CAU['ld-loi-doc'], None))
         self.assertIn('chưa đọc được', t['thay'])
         self.dong.t += lo_drive.CHO * 3                  # quá 10 phút: còn gốc lỗi đọc thì vẫn chưa kết luận chưa thấy
         self.ld.kiem()
@@ -158,3 +160,82 @@ class TheTrinhDuyet(unittest.TestCase):
         self.assertIn('Xong', td.tinh("document.getElementById('cd-mot').textContent"))
         self.cho("!document.getElementById('cd-mot')", han=6)
         self.assertEqual(td.loi, [], td.loi)
+
+
+def loi_1314():
+    """OSError như máy sếp bản 116 (ERROR_PRIVILEGE_NOT_HELD); trên Linux (CI) gắn winerror bằng tay."""
+    e = OSError(None, 'A required privilege is not held by the client', None, 1314)
+    if getattr(e, 'winerror', None) != 1314:
+        e.winerror = 1314
+    return e
+
+
+class Loi1314(_NenB69):
+    """B69-2: chẩn đoán máy sếp 15:20: goc_thu G:\ = loi-doc, 'OSError/1314@theo-ma', lan 3. os.stat (CreateFileW) trên ổ Drive bị từ chối
+    vì thiếu quyền; liệt kê thư mục cha (FindFirstFileW) không mở mục nên đọc được. Giả lỗi 1314 ở từng lời gọi."""
+
+    def gia(self, stat_khi, scandir_khi=lambda p: False):
+        that_stat, that_sd = os.stat, os.scandir
+
+        def st(p, *a, **k):
+            if threading.current_thread() is not threading.main_thread() and stat_khi(os.fspath(p)):
+                raise loi_1314()
+            return that_stat(p, *a, **k)
+
+        def sd(p='.'):
+            if threading.current_thread() is not threading.main_thread() and scandir_khi(os.fspath(p)):
+                raise loi_1314()
+            return that_sd(p)
+        for x in (mock.patch('os.stat', st), mock.patch('os.scandir', sd)):
+            x.start()
+            self.addCleanup(x.stop)
+
+    def an(self):
+        return os.path.join(self.o, lo_drive.LOI_TAT_ID)
+
+    def test_stat_bi_tu_choi_doc_qua_liet_ke_thay_thu_muc(self):
+        lam = self.ban_theo_ma(ngan=('1_DangLam', '2_ChoDuyet', '3_DaXong'), goc_muc='lnk')
+        self.gia(lambda p: p.startswith(self.an()))
+        self.ld.kiem()
+        t = self.tt()
+        self.assertEqual((t['buoc'], self.ld.thu_muc_lam(TK)), ('san-sang', lam))
+        cd = self.chan_doan()
+        self.assertIn('OSError/1314@theo-ma:stat>scandir-ok', cd['du_phong'])
+        self.assertEqual([x['kq'] for x in cd['goc_thu'] if x['goc'] == self.o], ['co-ban'])
+
+    def test_that_su_chua_co_loi_tat_thi_moi_hien_the(self):
+        os.makedirs(self.an())                         # ổ Drive có thư mục lối tắt nhưng không có mã của bàn này
+        self.gia(lambda p: p.startswith(self.an()))
+        self.ld.kiem()
+        t = self.tt()
+        self.assertEqual(t['buoc'], 'cho-loi-tat')
+        self.assertIsNotNone(t['mot_buoc'])
+        self.assertEqual(self.ld.thay_cuoi['loi_doc'], 0)
+
+    def test_ca_liet_ke_cung_bi_tu_choi_la_loi_doc_khong_hien_the(self):
+        os.makedirs(self.an())
+        self.gia(lambda p: p.startswith(self.an()), lambda p: os.path.normpath(p) == self.an())
+        self.ld.kiem()
+        t = self.tt()
+        g = [x for x in self.chan_doan()['goc_thu'] if x['goc'] == self.o][0]
+        self.assertEqual((g['kq'], g['loi'], g['lan']), ('loi-doc', 'OSError/1314@theo-ma:stat+scandir', 3))
+        self.assertEqual((t['buoc'], t['mot_buoc'], t['ly_do']), ('cho-loi-tat', None, lo_drive.CAU['ld-loi-doc']))
+        self.assertNotIn('Thêm lối tắt', t['ly_do'] + ' '.join(d['cau'] for d in t['dong']))
+
+    def test_my_drive_bi_tu_choi_van_tim_theo_ten(self):
+        lam = self.ban_theo_ten()
+        md = os.path.join(self.o, 'My Drive')
+        that = lo_drive._la_thu_muc
+        p = mock.patch.object(lo_drive, '_la_thu_muc', lambda x: False if os.path.normpath(x) == md else that(x))     # isdir nuốt lỗi 1314
+        p.start()
+        self.addCleanup(p.stop)
+        self.gia(lambda x: os.path.normpath(x) in (md, os.path.join(md, 'Cuong')))
+        self.ld.kiem()
+        self.assertEqual((self.tt()['buoc'], self.ld.thu_muc_lam(TK)), ('san-sang', lam))
+
+    def test_loi_khac_1314_van_la_chua_kiem_duoc(self):
+        self.assertEqual(lo_drive.KHONG_QUYEN, (1314,))
+
+    @unittest.skipUnless(os.name == 'nt', 'chỉ máy Windows có IsUserAnAdmin')
+    def test_chan_doan_may_ke_nang_quyen(self):
+        self.assertIn(lo_drive.MayWindows().chan_doan_may()['nang_quyen'], (True, False))

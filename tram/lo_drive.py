@@ -11,6 +11,7 @@ Mọi chỗ đụng máy đi qua một đối tượng "máy" (MayWindows trên 
 winreg và ctypes chỉ được nhập bên trong MayWindows. Không ghi tệp nào vào thư mục làm việc hay hộp thư (trừ chẩn đoán Drive ở trên): tiến độ nằm ở
 %LOCALAPPDATA%\\BanViec\\lo-drive.json, bộ cài tạm ở %LOCALAPPDATA%\\BanViec\\tam\\ (dọn đầu mỗi lượt tải, xoá sau khi dùng).
 """
+import collections
 import hashlib
 import json
 import os
@@ -483,7 +484,46 @@ def _loai(p):
         m = os.stat(p).st_mode
     except (FileNotFoundError, NotADirectoryError):
         return None
+    except OSError as e:
+        if getattr(e, 'winerror', None) in KHONG_QUYEN:      # B69: chỉ lỗi thiếu quyền của ổ Drive; lỗi khác vẫn là chưa kiểm được (R-B20-2 mục 5)
+            return _loai_liet_ke(p, e)
+        raise
     return 'thu-muc' if stat.S_ISDIR(m) else 'tep' if stat.S_ISREG(m) else ''
+
+
+KHONG_QUYEN = (1314,)                       # ERROR_PRIVILEGE_NOT_HELD: máy sếp bản 116, os.stat trên G:\.shortcut-targets-by-id\<mã>
+DU_PHONG = collections.deque(maxlen=10)     # B69: lần os.stat bị từ chối mà liệt kê thư mục cha đọc được (cho chẩn đoán), không đường dẫn
+
+
+def _loai_cha(p):
+    """B69: loại mục p hỏi qua liệt kê thư mục cha (FindFirstFileW: chỉ đọc tên và thuộc tính, không mở chính mục, không đi theo điểm nối).
+    None khi cha đọc được mà không có tên đó. Lỗi đọc cha thì nêu ra."""
+    cha, ten = os.path.split(os.path.normpath(p))
+    c = _chuan(ten)
+    with os.scandir(cha) as it:
+        x = next((x for x in it if _chuan(x.name) == c), None)
+        a = x.stat(follow_symlinks=False) if x is not None else None     # Windows: thuộc tính có sẵn từ lần liệt kê
+    if a is None:
+        return None
+    if getattr(a, 'st_file_attributes', 0) & 0x10 or stat.S_ISDIR(a.st_mode):      # FILE_ATTRIBUTE_DIRECTORY, cả khi là điểm nối
+        return 'thu-muc'
+    return 'tep' if stat.S_ISREG(a.st_mode) else ''
+
+
+def _loai_liet_ke(p, e):
+    """B69 (máy sếp bản 116: WinError 1314 trên ổ Google Drive): os.stat mở chính mục bằng CreateFileW và bị ổ Drive từ chối; hỏi lại qua
+    _loai_cha. Đọc được thì ghi một dòng vào DU_PHONG cho chẩn đoán. Cha cũng lỗi thì nêu lỗi gốc, lời gọi đã hỏng ở e.goi ('stat+scandir')."""
+    if not getattr(e, 'buoc', ''):
+        e.buoc = 'theo-ma' if LOI_TAT_ID in p else 'khac'
+    try:
+        kq = _loai_cha(p)
+    except (FileNotFoundError, NotADirectoryError):
+        kq = None
+    except OSError:
+        e.goi = 'stat+scandir'
+        raise e
+    DU_PHONG.append(mo_ta_loi(e, 'stat') + '>scandir-ok')
+    return kq
 
 
 def _co_muc(cho, ten):
@@ -524,7 +564,16 @@ def _ten_md(goc):
     except OSError:
         return []
     md = {_chuan(x) for x in MY_DRIVE + MY_DRIVE_KHAC}
-    return [x for x in ds if _chuan(x) in md and _la_thu_muc(os.path.join(goc, x))]
+    ra = [x for x in ds if _chuan(x) in md and _la_thu_muc(os.path.join(goc, x))]
+    if ra:
+        return ra
+    for x in ds:      # B69: isdir nuốt lỗi; hỏi lại bằng _loai, chỉ lỗi thiếu quyền (1314) mới được đọc qua liệt kê thư mục cha
+        try:
+            if _chuan(x) in md and _loai(os.path.join(goc, x)) == 'thu-muc':
+                ra.append(x)
+        except OSError:
+            pass
+    return ra
 
 
 def _o_goc(goc, ten):
@@ -586,6 +635,9 @@ def _tim_trong_goc(goc, ma, ten):
                 con = sorted(os.listdir(d))
             except (FileNotFoundError, NotADirectoryError):
                 con = []
+            except OSError as e:
+                e.goi = 'listdir'
+                raise
             for x in con:
                 duong = os.path.join(d, x)
                 if _loai(os.path.join(duong, NGAN[0])) == 'thu-muc':
@@ -658,10 +710,12 @@ def tim_lnk_ban(cac_md, ma, ten, doc, toi_da=60):
     return '', thay, False
 
 
-def mo_ta_loi(e):
-    """B69: lý do lỗi đọc cụ thể cho chẩn đoán, không đường dẫn: 'PermissionError/5@theo-ma' (loại lỗi, mã lỗi Windows hay errno, chỗ lỗi)."""
+def mo_ta_loi(e, goi=''):
+    """B69: lý do lỗi đọc cụ thể cho chẩn đoán, không đường dẫn: 'OSError/1314@theo-ma:stat+scandir' (loại lỗi, mã lỗi Windows hay errno,
+    chỗ lỗi, lời gọi đã hỏng)."""
     so = getattr(e, 'winerror', None) or getattr(e, 'errno', None) or ''
-    return ('%s/%s@%s' % (type(e).__name__, so, getattr(e, 'buoc', '') or '?'))[:80]
+    goi = goi or getattr(e, 'goi', '')
+    return ('%s/%s@%s%s' % (type(e).__name__, so, getattr(e, 'buoc', '') or '?', ':' + goi if goi else ''))[:80]
 
 
 def _tim_goc_drive(goc, ma, ten, loi=None):
@@ -1105,7 +1159,11 @@ class MayWindows:
             so_tk = sum(1 for x in os.listdir(df) if x.isdigit())
         except OSError:
             so_tk = -1
-        return {'user_windows': (os.environ.get('USERNAME') or '')[:64], 'tim_cai': list(getattr(self, 'tim_cai', []))[:8],
+        try:      # B69: Bàn Việc chạy nâng quyền (user Administrator có sẵn luôn chạy nâng quyền) có thể bị ổ Drive của phiên từ chối
+            nang = bool(__import__('ctypes').windll.shell32.IsUserAnAdmin())
+        except Exception:
+            nang = None
+        return {'user_windows': (os.environ.get('USERNAME') or '')[:64], 'nang_quyen': nang, 'tim_cai': list(getattr(self, 'tim_cai', []))[:8],
                 'drivefs': os.path.isdir(df), 'so_thu_muc_tai_khoan': so_tk, 'o': list(getattr(self, 'ds_o', []))[:26],
                 'dang_ky': list(getattr(self, 'dang_ky', []))[:6], 'cau_hinh_goc': list(getattr(self, 'cau_hinh_goc', []))[:10]}
 
@@ -1307,6 +1365,8 @@ CAU = {
     'mot-buoc-phu': ('Bấm nút dưới đây. Trang thư mục %s mở ra trên Google Drive. Bấm Thêm lối tắt, chọn Drive của tôi, bấm Thêm. '
                      'Bàn Việc tự thấy thư mục sau đó.'),
     'mot-buoc-doc': 'Ổ Google Drive chưa đọc được. Bàn Việc đang thử lại.',
+    'ld-loi-doc': ('Google Drive đang chạy nhưng Bàn Việc chưa đọc được ổ Google Drive trên máy này. Bàn Việc tự thử lại. '
+                   'Vẫn vậy thì bấm Gọi người điều hành.'),
     'chon-sai': ('Thư mục vừa chọn không phải thư mục %s trong Google Drive (cần đúng tên %s, có thư mục 1_DangLam bên trong, nằm trong '
                  'Google Drive của bạn). Chọn lại, hay bấm Gọi người điều hành.'),
 }
@@ -1464,6 +1524,7 @@ class LoDrive:
         ung = {'ma': [], 'ten': []}
         goc_drive, thu = [], []
         nb['loi_doc'] = 0
+        DU_PHONG.clear()                                 # B69: chẩn đoán chỉ kể lượt này
         for g in m.goc_o() or []:
             loi, lan = [], 0
             while True:      # B69: gốc lỗi đọc (ổ Drive vừa bật, chưa sẵn sàng) thì thử lại, giãn 1 rồi 2 giây, rồi mới ghi loi-doc
@@ -1549,7 +1610,8 @@ class LoDrive:
              'nhat_ky_tep': cd.get('nhat_ky_tep', 0), 'nhat_ky_da_doc': cd.get('nhat_ky_da_doc', 0), 'tai_khoan': tk,
              'gmail_dang_ky': self._gmail_dk(), 'o_drive': goc_drive[:10], 'thay_ban': bool(nb['ban']),
              'thu_muc_ban': (nb['ban'] or {}).get('duong', ''), 'che_do': che_do(goc_drive), 'goc_thu': list(thu)[:15],
-             'loi_tat_guong': [dict(x, tep=x['tep'][:40]) for x in list(nb.get('guong') or [])[:5]]}    # B68 phần 3: .lnk đã đọc; tệp dưới 8000 byte
+             'loi_tat_guong': [dict(x, tep=x['tep'][:40]) for x in list(nb.get('guong') or [])[:5]],
+             'du_phong': list(dict.fromkeys(DU_PHONG))[-5:]}     # B69: os.stat bị từ chối, đọc qua liệt kê thư mục cha thì được    # B68 phần 3: .lnk đã đọc; tệp dưới 8000 byte
         try:                                 # B68: máy đang có gì, bước đang kẹt và câu đang hiện cho người dùng
             d['may'] = self.may.chan_doan_may() if hasattr(self.may, 'chan_doan_may') else {}
         except Exception as x:
@@ -2046,6 +2108,8 @@ class LoDrive:
                 d1, d2, d3, nut, nut_phu, thu_lai = ('loi', c), chua, chua, n1, n2, True
         elif buoc in ('chua-chay', 'cho-dang-nhap'):
             d1, d2, d3, nut, thu_lai = ('cho', _co_gmail(CAU[buoc], gm, buoc)), chua, chua, dict(NUT_DRIVE), not dang
+        elif buoc == 'cho-loi-tat' and (getattr(self, 'thay_cuoi', None) or {}).get('loi_doc'):     # B69: chưa đọc được ổ: không nói chắc là thiếu lối tắt
+            d1, d2, d3, nut = xong1, ('dang', CAU['mot-buoc-doc']), ('dang', CAU['cho-hien']), dict(NUT_GOI)
         elif buoc == 'cho-loi-tat':
             d1, d2, d3, nut = xong1, ('cho', _co_gmail(CAU['cho-loi-tat'], gm, buoc)), ('dang', CAU['cho-hien']), dict(NUT_BAN)
         elif buoc == 'chua-thay':
@@ -2070,10 +2134,10 @@ class LoDrive:
         san = tt == 'san-sang'
         ly, ly_nut, ly_nut_phu = ('', None, None) if san and self.ban else self.ly_do(ten)
         mot = None
-        if buoc in BUOC_MOT and ok is True and _MA.fullmatch(td['ma']):     # B69: thẻ một lần bấm giữa màn hình, tự hiện
-            x = getattr(self, 'thay_cuoi', None) or {}
-            mot = {'cau': CAU['mot-buoc'], 'phu': CAU['mot-buoc-phu'] % ten, 'nut': dict(NUT_MOT), 'gmail': self._gmail_dk(),
-                   'doc': CAU['mot-buoc-doc'] if x.get('loi_doc') else ''}
+        x = getattr(self, 'thay_cuoi', None) or {}
+        # B69: thẻ một lần bấm chỉ khi đã đọc được mọi gốc Drive mà thật sự chưa có thư mục bàn (còn gốc lỗi đọc thì chưa biết)
+        if buoc in BUOC_MOT and ok is True and _MA.fullmatch(td['ma']) and not x.get('loi_doc'):
+            mot = {'cau': CAU['mot-buoc'], 'phu': CAU['mot-buoc-phu'] % ten, 'nut': dict(NUT_MOT), 'gmail': self._gmail_dk(), 'doc': ''}
         return {'tt': tt, 'buoc': buoc, 'dang_chay': bool(dang), 'ly_do': ly, 'ly_nut': ly_nut, 'ly_nut_phu': ly_nut_phu, 'mot_buoc': mot,
                 'dong': [{'ten': D[i], 'tt': d[0], 'cau': d[1]} for i, d in enumerate((d1, d2, d3))],
                 'nut': nut, 'nut_phu': nut_phu, 'thu_lai': bool(thu_lai), 'ten_ban': ten,
@@ -2118,6 +2182,8 @@ class LoDrive:
             return cau, None, None
         if not x['goc']:
             return CAU['ld-chua-o'], dict(NUT_DRIVE), dict(NUT_GOI)
+        if x.get('loi_doc'):                # B69: ổ Drive từ chối đọc: chưa biết có thư mục hay chưa, không bảo người dùng thêm lối tắt
+            return CAU['ld-loi-doc'], None, dict(NUT_GOI)
         if x.get('che_do') == 'guong':      # B68 phần 3: nói đúng nguyên nhân; B69: kèm đúng một nút của thẻ một lần bấm
             return CAU['ld-guong'], dict(NUT_BAN), dict(NUT_CHON)
         return CAU['ld-chua-ban'] % (ten, ten), dict(NUT_BAN), dict(NUT_CHON)
