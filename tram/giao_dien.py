@@ -718,6 +718,7 @@ def trang_thai():
                          for t in S['tac_nhan']],
             'ho_so': ho_so.xem(S['thu_muc'], drive_cua_ban(bn), time.time()), 'giao_dien': 'moi' if giao_dien_moi(bn) else '',
             'duyet': _duyet_xem(), 'sep_day': ho_so.doc_sep_day(S['thu_muc']), 'giao': S['giao_viec'].xem() if S.get('giao_viec') else None,
+            'tin': S['tin_nhan'].tom() if S.get('tin_nhan') else None,     # B73: chỉ số tin chưa đọc và tên người gửi tin mới nhất; chữ của tin đi cổng /api/tin-nhan
             'may_chu_luc': int((bn or {}).get('luc') or 0),
             'viec': viec, 'nhan': nhan[:12], 'so_nhan': len(nhan), 'gui': gui[:5], 'so_gui': len(gui),
             'nhat_ky': [{'luc': a, 'ai': b, 'loi': c} for a, b, c in list(NHAT)[-40:]][::-1]}
@@ -1000,7 +1001,7 @@ class H(http.server.BaseHTTPRequestHandler):
                 self._bo_than()
                 return self._json(403, KHONG_KT)
             return self._gui(os.path.join(ke_toan.THU_MUC, time.strftime('%Y-%m-%d')), 'Bỏ vào sổ sách kế toán: ')
-        tran = {'/api/ky-nang-them': 1200000, '/api/giao-viec': 60000}.get(self.path, 4000)    # kỹ năng: chữ tới 400 KB; giao việc: đoạn chữ tới 2000 ký tự, JSON thoát chữ có dấu
+        tran = {'/api/ky-nang-them': 1200000, '/api/giao-viec': 60000, '/api/tin-nhan': 16000}.get(self.path, 4000)    # kỹ năng: chữ tới 400 KB; giao việc: đoạn chữ tới 2000 ký tự, JSON thoát chữ có dấu
         try:
             if int(self.headers.get('Content-Length') or 0) > tran > 4000:
                 self._bo_than()
@@ -1162,6 +1163,15 @@ class H(http.server.BaseHTTPRequestHandler):
             if b.get('loai') in giao_viec.GHI and not r.get('cho_gui'):
                 ghi('tram', {'giao_gui': 'Giao một việc', 'giao_bam': 'Bấm trên một thẻ việc được giao'}[b['loai']])
             return self._json(200, dict(r, ok=True))
+        if self.path == '/api/tin-nhan':         # B73: nhắn tin giữa các bàn; bàn chỉ chở, máy chủ quyết ai đọc được gì
+            tn = S.get('tin_nhan')
+            if not tn:
+                return self._json(200, {'loi': 'Phần nhắn tin chưa chạy trên máy này. Mở lại Bàn Việc giúp em.'})
+            r = tn.hoi(b.get('loai'), b.get('d'))
+            try:
+                return self._json(200, {'loi': str(r['error'])[:300]} if r.get('error') else dict(r, ok=True))
+            except ConnectionError:              # trang hỏi 3 giây một lần: người dùng rời màn giữa lượt thì trình duyệt bỏ ngang, không phải lỗi
+                return
         if self.path == '/api/sep-day':          # B59 phần 2: sếp đưa file vào kho công ty, gửi cho bàn khác, thu hồi; bàn nhận báo đã xem, đã làm, nhờ chia sẻ
             lenh = b.get('lenh')
             try:

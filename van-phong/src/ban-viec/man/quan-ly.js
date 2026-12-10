@@ -164,6 +164,7 @@ function nganViec(v,ds){const e=QE,mo=MO.indexOf(v.tt)>=0,quyen=!!ds.cao_nhat,N=
   return'<p class="dna-nhan m-ql-ngan-dau">'+(v.uu_tien==='gap'?'<em class="dna-nhan m-ql-gap">Gấp</em>':'')+'Việc</p><h2 id="ql-ngan-t" tabindex="-1">'+e(v.ten||'Việc chưa đặt tên')+'</h2>'
     +'<dl class="m-ql-dl">'+hang.map(h=>'<dt>'+h[0]+'</dt><dd>'+h[1]+'</dd>').join('')+'</dl>'
     +(nut.length?'<div class="m-ql-ngan-nut">'+nut.join('')+'</div>':quyen?'':'<p class="bv-phu">Chỉ người quyền cao nhất đổi được việc này.</p>')
+    +(HM.man['tin-nhan']?'<a class="bv-lien" href="#/man/tin-nhan/'+encodeURIComponent('v:'+v.ma)+'">Nhắn về việc này</a> ':'')
     +'<a class="bv-lien" href="#/man/giao">Mở ở màn Giao việc</a>'}
 /* B73: ngăn người trả lời ngay hai câu: người này đang thế nào, và tôi làm gì được với họ */
 const DRV={cai:'Máy chưa cài Google Drive.',chay:'Google Drive trên máy chưa mở.','tai-khoan':'Google Drive chưa đăng nhập đúng tài khoản công ty.',

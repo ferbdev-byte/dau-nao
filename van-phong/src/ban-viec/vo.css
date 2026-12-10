@@ -79,6 +79,12 @@
 .bv-them-bang a,.bv-them-bang button,.bv-goi button,.bv-goi a{all:unset;box-sizing:border-box;display:flex;align-items:center;min-height:44px;padding:0 14px;border-radius:var(--dna-r2);cursor:pointer}
 .bv-them-bang a:hover,.bv-them-bang button:hover,.bv-them-bang a[aria-current],.bv-goi button:hover,.bv-goi a:hover{background:var(--dna-the2);box-shadow:inset 2px 0 0 var(--dna-p2)}
 .bv-them-bang a:focus-visible,.bv-them-bang button:focus-visible,.bv-goi button:focus-visible,.bv-goi a:focus-visible{outline:2px solid var(--dna-chu);outline-offset:-2px}
+/* B73: số tin nhắn chưa đọc: chấm trên nút Thêm (thuộc tính data-dem) và cạnh mục Tin nhắn trong bảng */
+.bv-dem,.bv-them[data-dem]::after{box-sizing:border-box;min-width:24px;height:24px;padding:0 6px;border-radius:12px;display:inline-flex;align-items:center;justify-content:center;font-size:16px;line-height:1;font-weight:700;font-variant-numeric:tabular-nums;color:var(--dna-nen);background:var(--dna-p4)}
+.bv-them-bang .bv-dem{margin-left:auto}
+.bv-them[data-dem]{position:relative}
+.bv-them[data-dem]::after{content:attr(data-dem);position:absolute;top:-8px;right:-8px}
+.bv-vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .bv-them-bang hr,.bv-goi hr{width:100%;border:0;border-top:1px solid var(--dna-vien);margin:6px 0}
 /* màn phủ: một cột giữa trang, nền lưới như bản đồ, tiêu đề lớn */
 .bv .hm-man{inset:var(--bv-dau) 0 0;padding:20px clamp(12px,2vw,24px) 56px;
