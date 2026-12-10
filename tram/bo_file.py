@@ -24,14 +24,32 @@ _MA = re.compile(r'^\d{8}-\d{6}-[0-9a-f]{4}\.json$')
 _XUNG_DOT = re.compile(r' \(\d{1,3}\)(?=\.[^.]*$|$)')
 
 
+CON_TIM = 'tim'         # B72: tin báo câu tìm ở ô Tìm (GIAO-THUC mục 25)
+
+
 def bao(thu_muc, ten, now=None):
     """Ghi tin "vừa bỏ file" cho máy chủ. Dọn tin cũ. Hỏng thì thôi: file đã nằm trong Drive, máy chủ vẫn kéo theo nhịp thường."""
+    return _ghi(thu_muc, CON, {'ten': str(ten)[:200]}, now)
+
+
+def bao_tim(thu_muc, cau='', ten=(), lay='', now=None):
+    """B72: báo máy chủ một lần tìm ở ô Tìm (câu đã gõ, tên các file của bàn vừa hiện ra) hay một lần mở file từ kết quả (lay). Chỉ có chữ người
+    dùng gõ và tên file của chính bàn, không có nội dung file. Không có gì để báo thì không ghi; hỏng thì thôi, việc tìm không phụ thuộc tin này."""
+    cau = ' '.join(cau.split())[:80] if isinstance(cau, str) else ''
+    lay = lay[:200] if isinstance(lay, str) else ''
+    if not (cau or lay):
+        return False
+    ten = [t[:200] for t in (ten if isinstance(ten, (list, tuple)) else ()) if isinstance(t, str) and t][:8] if cau else []
+    return _ghi(thu_muc, CON_TIM, {'cau': cau, 'ten': ten, 'lay': lay}, now)
+
+
+def _ghi(thu_muc, con, tin, now):
     now = time.time() if now is None else now
-    d = os.path.join(thu_muc, HOP_THU, CON)
+    d = os.path.join(thu_muc, HOP_THU, con)
     try:
         os.makedirs(d, exist_ok=True)
         ma = '%s-%s' % (time.strftime('%Y%m%d-%H%M%S', time.localtime(now)), secrets.token_hex(2))
-        gat.ghi_json(os.path.join(d, ma + '.json'), {'v': 1, 'ma': ma, 'ten': str(ten)[:200], 'luc': int(now)}, ma_hoa='utf-8', ensure_ascii=False)
+        gat.ghi_json(os.path.join(d, ma + '.json'), dict({'v': 1, 'ma': ma}, **tin, luc=int(now)), ma_hoa='utf-8', ensure_ascii=False)
         for f in os.listdir(d):
             if _MA.match(f) and now - time.mktime(time.strptime(f[:15], '%Y%m%d-%H%M%S')) > GIU:
                 os.remove(os.path.join(d, f))

@@ -58,4 +58,4 @@ Hôm nào có lần tìm không ra, báo cáo sáng có thêm một dòng ghi s�
 - Một lần lấy càng cũ càng nhẹ: sau 30 ngày còn tính một nửa. Tài liệu cần chừng hai lần lấy gần đây cho cùng một câu mới được đưa lên đầu.
 - Đo chất lượng tìm trước và sau khi học, trên bộ câu mẫu: `python cong-cu/do-tim.py`.
 - Đo trên nhật ký thật (chỉ đọc hai tệp): `python cong-cu/do-tim.py --nhat-ky C:\Kho\_DAU-NAO\Nhat-ky\muc-luc.db-hoc --db C:\Kho\_DAU-NAO\Nhat-ky\muc-luc.db --ra C:\Kho\_DAU-NAO\Bao-cao\do-tim.jsonl`. Mỗi lần chạy nối một dòng vào tệp `--ra` để so theo thời gian.
-- Ô Tìm tài liệu trên trang chính của Bàn Việc dò tên file của chính bàn đó ngay trên máy bàn. Lần tìm ấy không qua máy chủ nên chưa vào sổ học.
+- Ô Tìm tài liệu trên trang chính của Bàn Việc dò tên file của chính bàn đó ngay trên máy bàn. Từ Bàn Việc 122, Bàn Việc báo về máy chủ câu đã gõ và tên file đã mở (`docs/GIAO-THUC.md` mục 25). Máy chủ ghi các lần tìm ấy vào sổ học sau chừng một phút. Tin tới trong lúc máy chủ tắt thì không tính.

@@ -30,7 +30,7 @@ GOC = ('hop', 'chung', 'nhan')
 HOP_H = ('viec-moi', 'huy', 'ban-nay.json', 'tai-khoan', 'cap-nhat', 'gop-y-tra', 'ngan-hang', 'quy-trinh', 'duyet.json', 'duyet-tra',
          'an-giang-tt.json', 'tra', 'sep-day.json', 'giao-ds.json', 'giao-ql.json', 'tin-nhan.json')
 HOP_B = ('dang-lam', 'viec-xong', 'trang-thai', 'may-nay.json', 'mat-khau', 'gop-y', 'giai-trinh', 'duyet-gui', 'an-giang', 'xin', 'bo-file', 'sep-day', 'giao-hoi',
-         'tin-gui')
+         'tin-gui', 'tim')
 HOP_HAI = ('viec-moi',)
 HOP_BO = ('viec-moi', 'tra')
 TEP_B = 512 * 1024
