@@ -2594,7 +2594,7 @@ function mount(goc,apiVo,dh,ts){   /* ts 'so-lay': mở sẵn sổ ai lấy tài
   o.hoc=h('details.dna-the.cv-sl',{id:'hoc-tim'},h('summary.dna-nhan','Tìm không ra và từ cùng nghĩa'),
     h('p.cv-giai','Các câu mọi người gõ vào ô tìm mà máy không tìm ra tài liệu nào. Máy ghi chữ không dấu.'),o.krNgay,
     h('div.cv-cuon',h('table.dna-bang.cv-sl-bang',cot(['Câu tìm không ra','Số lần','Số bàn']),o.krDs)),o.krRong,
-    h('p.cv-giai','Từ cùng nghĩa là hai cách gọi của cùng một thứ. Đã ghép thành cặp thì gõ cách nào máy cũng tìm cả hai. Máy tự gợi ý cặp mới khi nhiều người gõ một cách không ra, rồi gõ cách khác thì lấy được tài liệu.'),
+    h('p.cv-giai','Từ cùng nghĩa là hai cách gọi của cùng một thứ. Đã ghép thành cặp thì gõ cách nào máy cũng tìm cả hai. Máy tự gợi ý cặp mới từ cách mọi người tìm. Ví dụ gõ cách này không ra, gõ cách kia thì lấy được tài liệu.'),
     h('div.cv-cuon',h('table.dna-bang.cv-sl-bang',cot(['Cách gọi thứ nhất','Cách gọi thứ hai','Tình trạng']),o.dnDs)),o.dnRong,
     h('form.cv-hang',{id:'hoc-them',onsubmit:ev=>{ev.preventDefault();themDn()}},h('label.vh',{for:'dn-a'},'Cách gọi thứ nhất'),o.dnA,h('label.vh',{for:'dn-b'},'Cách gọi thứ hai'),o.dnB,
       h('button.dna-nut.cv-chinh',{type:'submit'},'Thêm cặp')));

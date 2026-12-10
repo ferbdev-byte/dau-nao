@@ -338,6 +338,30 @@ class HocMayChu(unittest.TestCase):
         self.assertIn('error', self.lam(do='dn_xoa', a='hdmb', b='hop dong mua ban'))
         self.assertIn('error', self.lam(do='dn_duyet', a='khong', b='co cap nay'))
 
+    def test_duyet_phieu_xin_cung_tinh_la_lay(self):
+        import sqlite3
+        tl = mc.tai_lieu
+        cu = (tl.tai_lieu.lay, tl.tai_lieu.giao, tl.tai_lieu.tra_loi, dict(tl.TL_CHO))
+        p = os.path.join(KHO, 'Chung', 'B72 cho duyet.txt')
+        viet(p, 'x')
+        tai_lieu.HOC.ghi('An', 'ban', 'b72 chờ duyệt', 'du-tu', [72])      # An tìm, máy đưa dòng chờ duyệt
+        try:
+            tl.tai_lieu.lay = lambda db, i: {'id': 72, 'duong': os.path.relpath(p, KHO), 'ten': 'B72 cho duyet.txt', 'khu': 'chung', 'nhan': '', 'loai': '',
+                                             'thu_muc': 'Chung', 'ngay': '', 'kb': 1, 'chu': ''}
+            tl.tai_lieu.giao = lambda kho, n, d: 'Tai-lieu-nhan/B72 cho duyet.txt'
+            tl.tai_lieu.tra_loi = lambda *a, **k: None
+            tl.TL_CHO['b72-phieu'] = {'nguoi': 'An', 'id': 72, 'ten': 'B72 cho duyet.txt', 'chu': 'kho', 'luc': 1}
+            self.assertIn('msg', tl.tl_act('doc_ok', {'ma': 'b72-phieu'}))
+        finally:
+            tl.tai_lieu.lay, tl.tai_lieu.giao, tl.tai_lieu.tra_loi = cu[:3]
+            tl.TL_CHO.clear(); tl.TL_CHO.update(cu[3])        # noqa: E702
+            tl.tl_luu()
+        c = sqlite3.connect(tl.TL_HOC)
+        try:
+            self.assertEqual(c.execute('SELECT ban, lay FROM nk').fetchall(), [('An', 72)])   # người điều hành duyệt xong: tài liệu tới tay người xin
+        finally:
+            c.close()
+
     def test_tim_tren_trang_ghi_nhat_ky_va_bao_cao_tim_khong_ra(self):
         self.lam(do='doc_tim', q='zz giấy phép không có b72')
         kr = self.state()['hoc_tim']['khong_ra']
@@ -352,7 +376,7 @@ class HocMayChu(unittest.TestCase):
     def test_bao_cao_sang_co_dong_tim_khong_ra(self):
         self.assertEqual(mc.tai_lieu.hoc_dong_bao_cao(time.time()), '')
         self.lam(do='doc_tim', q='zz giấy phép không có b72')
-        self.assertIn('1 câu tìm tài liệu không ra', mc.tai_lieu.hoc_dong_bao_cao(time.time()))
+        self.assertIn('1 lần tìm tài liệu không ra kết quả. Xem ở màn Tài liệu, thẻ Tìm không ra và từ cùng nghĩa.', mc.tai_lieu.hoc_dong_bao_cao(time.time()))
 
 
 import html as _html  # noqa: E402

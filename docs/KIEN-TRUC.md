@@ -465,6 +465,7 @@ Còn `bao_cao(tt)` cho một dòng vào báo cáo sáng. Mọi hàm trừ `kiem`
 | Sổ file đã xoá của các bàn | `C:\Kho\_DAU-NAO\Nhat-ky\lay-lai.json` | Nút Lấy lại của những file đã báo trước đó thôi chạy; bản cũ vẫn trong `.stversions`, lấy tay theo `SO-TAY-SU-CO.md` |
 | Sổ cái | `C:\Kho\_DAU-NAO\Nhat-ky\` | Mất lịch sử |
 | Chữ OCR đã nhớ của tài liệu sao lưu không chép (ngăn kín) | `C:\Kho\_DAU-NAO\Nhat-ky\muc-luc.db-ocr`, không nơi nào chép | Máy OCR lại khi sổ đọc tới tài liệu, chừng 15 giây một trang |
+| Sổ học của ô tìm: nhật ký câu tìm, từ cùng nghĩa (B72) | `C:\Kho\_DAU-NAO\Nhat-ky\muc-luc.db-hoc`, không nơi nào chép | Máy học lại từ đầu; việc tìm vẫn chạy như chưa có phần học |
 | Kế hoạch của đầu não | `C:\Kho\_DAU-NAO\Nhat-ky\ke-hoach\` | Kế hoạch đang chạy dừng; việc đã giao vẫn nằm trong hộp thư |
 | Kinh nghiệm của các bàn | `C:\Kho\_DAU-NAO\Nhat-ky\kinh-nghiem.json` | Trợ lý làm như lúc chưa rút kinh nghiệm; góp ý cũ vẫn còn trong sổ sự kiện |
 | Mốc tự học của từng bàn | `C:\Kho\_DAU-NAO\Nhat-ky\hoc-tung-ban.json` | Lần xem kế tiếp chỉ xem các việc xong trong một ngày qua |
