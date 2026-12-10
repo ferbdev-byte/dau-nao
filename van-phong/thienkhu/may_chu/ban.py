@@ -740,8 +740,8 @@ def tt_ghi():
                 mc.duyet.dv_ghi_rieng(u['name'], now, ngan, so_pb, nguon)    # B35: duyet.json chỉ cho bàn có quyền
         except Exception:
             logerr()
-        if unicodedata.normalize('NFC', u['name']) in gd:
-            r['giao_dien'] = 'moi'
+        if {unicodedata.normalize('NFC', u['name']), unicodedata.normalize('NFC', nguon)} & gd:
+            r['giao_dien'] = 'moi'     # B68: bàn phụ (cung_nguoi) dùng thư mục Drive của bàn chính thì cũng chạy luồng Drive như bàn chính
         try:
             if mc.claude_cap.cc_co(u['name']):
                 r['claude_da_cap'] = True                 # spec 025: chỉ bàn người điều hành đã đánh dấu, không có dấu thì không có khoá

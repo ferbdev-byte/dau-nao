@@ -354,7 +354,7 @@ class LoDriveLuong(_NenLoDrive):
         self.assertIn('cho-loi-tat', buoc)
         t = self.tt()
         self.assertEqual((t['buoc'], t['tt'], t['nut']['lenh'], t['nut_phu'], t['thu_lai']),
-                         ('chua-thay', 'chua-thay', 'mo-trang-ban', {'lenh': 'mo-google-drive', 'nhan': 'Mở Google Drive'}, True))
+                         ('chua-thay', 'chua-thay', 'mo-trang-ban', lo_drive.NUT_CHON, True))      # B68: Drive đã chạy: lối thoát cuối là tự chọn thư mục
         self.assertIn('Chưa thấy thư mục bàn Cuong trên ổ Google Drive', t['dong'][1]['cau'])
         self.assertEqual(self.may.cua_so(), [])                                                                   # trang thư mục bàn chỉ mở khi người dùng bấm
 
@@ -442,10 +442,10 @@ class LoDriveLuong(_NenLoDrive):
         self.dong.t += lo_drive.CHO
         self.ld.kiem()
         self.assertEqual(self.tt()['buoc'], 'chua-thay')                                                   # quá 10 phút: nêu hai việc cần kiểm
-        self.assertEqual(self.may.cua_so(), [])
+        self.assertEqual(self.may.cua_so(), [('mo_drive',)])          # B68: Drive đã cài mà chưa chạy thì lượt kiểm tự bật, một lần; không cài, không mở gì khác
         self.ban_theo_ten()
         self.ld.kiem()                                                    # lối tắt vừa thêm: lượt định kỳ tự chuyển sang Sẵn sàng, không cần bấm
-        self.assertEqual((self.tt()['buoc'], self.may.cua_so()), ('san-sang', []))
+        self.assertEqual((self.tt()['buoc'], self.may.cua_so()), ('san-sang', [('mo_drive',)]))
 
     def test_kiem_nhanh_sau_khi_bam_nut(self):
         self.may.cai, self.may.chay, self.may.goc = 'x', True, [self.o]
@@ -645,7 +645,7 @@ class LoDriveLuong(_NenLoDrive):
         self.ld.co_the_bat_dau(TK)
         with open(os.path.join(self.banviec, 'lo-drive.json'), encoding='utf-8') as f:
             j = json.load(f)
-        self.assertEqual(set(j), {'v', 'ma', 'buoc', 'loi', 'luc_cai', 'luc_san_sang', 'luc_co_o', 'loi_tat', 'luc', 'tk_ok', 'thu_bo'})   # B46 phần B: tk_ok chỉ số tài khoản; B63: thu_bo là mã thư mục
+        self.assertEqual(set(j), {'v', 'ma', 'buoc', 'loi', 'luc_cai', 'luc_san_sang', 'luc_co_o', 'loi_tat', 'luc', 'tk_ok', 'thu_bo', 'tu_chon'})   # B46 phần B: tk_ok chỉ số tài khoản; B63: thu_bo là mã thư mục; B68: tu_chon
         self.assertEqual(j['tk_ok'], [])
         self.assertEqual((j['v'], j['ma'], j['buoc']), (1, MA, 'san-sang'))
         self.assertNotIn('Gmail', json.dumps(j))
@@ -827,7 +827,7 @@ class LoDriveTrang(_NenLoDrive):
         self.assertEqual(len(self.so), 1)
         lo = self.goi('/api/state')[1]['tram']['lo_drive']
         self.assertEqual(set(lo), {'tt', 'buoc', 'dang_chay', 'dong', 'nut', 'nut_phu', 'thu_lai', 'ten_ban', 'noi_lam', 'theo',
-                                   'ho_ten', 'gmail', 'gmail_loi', 'thieu_ho_ten', 'thay'})
+                                   'ho_ten', 'gmail', 'gmail_loi', 'thieu_ho_ten', 'thay', 'ly_do', 'ly_nut', 'ly_nut_phu'})     # B68: câu lý do
         self.assertEqual((lo['buoc'], lo['ten_ban']), ('cho-dang-nhap', 'Cuong'))
         self.ban_nay({'ma': MA2, 'ten': 'Cuong'})
         self.goi('/api/state')
