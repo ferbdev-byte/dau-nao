@@ -61,19 +61,96 @@ CHUA_DRIVE = 'Chưa thấy thư mục Drive của bạn trên máy này. Làm xo
 CHUA_GAN = 'Máy này chưa được gắn thư mục Drive của bạn, nên chưa bỏ file được. Báo người điều hành gắn thư mục Drive cho bàn này.'
 
 
-def bo_file_san(lam, ld):
+CHO_GIU = 'Đã giữ file trên máy này. Google Drive sẵn sàng là Bàn Việc tự bỏ vào và báo bạn.'
+CHO_TOI_DA = 200                          # B68 phần 2: số file giữ tối đa trong hàng chờ trên máy
+CHO_TONG = 2 * 1024 ** 3                  # và tổng dung lượng tối đa (2 GB): hàng chờ không làm đầy ổ máy người dùng
+_CHO_KHOA = threading.Lock()
+_CHO_LOI = set()                          # tên file trong hàng chờ đã ghi lỗi một lần (không ghi lại mỗi vòng)
+
+
+def cho_drive(ld):
+    """B68 phần 2: hàng chờ tạm trên máy người dùng (%LOCALAPPDATA%\\BanViec\\cho-drive, không phải Drive, không phải thư mục bàn):
+    file người dùng thả vào khi Drive chưa sẵn sàng. lam\\<mã>\\ vào ngăn làm việc, duyet\\<mã>\\ vào ngăn Chờ duyệt; mỗi file một thư mục
+    mã để giữ đúng tên gốc (hai file cùng tên không thành "(2)" trước khi tới Drive)."""
+    return os.path.join(ld.goc, 'cho-drive')
+
+
+def ds_cho(ld):
+    """[(loại, đường dẫn)] các file đủ trong hàng chờ, cũ trước; bỏ qua tệp tạm đang ghi dở."""
+    ra = []
+    for loai in ('lam', 'duyet'):
+        d = os.path.join(cho_drive(ld), loai)
+        try:
+            ds = [(m, t) for m in os.listdir(d) if os.path.isdir(os.path.join(d, m)) for t in os.listdir(os.path.join(d, m))]
+        except OSError:
+            continue
+        for ma, ten in ds:
+            p = os.path.join(d, ma, ten)
+            if os.path.isfile(p) and not gat.MAU_TAM.match(ten):
+                ra.append((loai, p))
+    return sorted(ra, key=lambda x: os.path.getmtime(x[1]))
+
+
+def day_cho(ld, tk):
+    """B68 phần 2: Drive vừa sẵn sàng thì chép từng file đang giữ vào Drive (luu_gui, không đè), xoá bản giữ, báo như một lượt bỏ file.
+    Trả số file đã bỏ. File không chép được thì giữ nguyên và ghi một lần vào nhật ký."""
+    lam = ld.thu_muc_lam(tk) if ld else None
+    if not lam or not os.path.isdir(lam):
+        return 0
+    n = 0
+    with _CHO_KHOA:
+        for loai, p in ds_cho(ld):
+            ten = os.path.basename(p)
+            try:
+                dich = gui_duyet.ngan_cho(os.path.dirname(lam)) if loai == 'duyet' else lam
+                with open(p, 'rb') as f:
+                    moi = luu_gui(dich, ten, f.read, os.path.getsize(p), con='')
+            except (ValueError, OSError) as e:
+                if p not in _CHO_LOI:
+                    _CHO_LOI.add(p)
+                    ghi('tram', 'Chưa bỏ được file %s vào Drive: %s' % (ten, e if isinstance(e, ValueError) else 'không chép được'))
+                continue
+            try:
+                os.remove(p)
+                os.rmdir(os.path.dirname(p))
+            except OSError:
+                pass
+            r = {'ma': secrets.token_hex(6), 'ten': moi, 'tt': 'xong', 'luc': int(time.time())}
+            UP_DRIVE.append(r)
+            bo_file.bao(S['thu_muc'], moi, r['luc'])
+            ghi('tram', 'Drive đã sẵn sàng: đã bỏ file %s vào Drive' % moi)
+            n += 1
+    return n
+
+
+def vong_cho(ld, phien, ngu=time.sleep, mot_lan=False):
+    """Vòng nền: có file đang giữ thì 5 giây một lần thử bỏ vào Drive; hàng chờ trống thì không làm gì."""
+    while True:
+        try:
+            if ds_cho(ld):
+                ld.cho_trang()          # lượt kiểm nhanh, tự bật Drive (B68) như khi trang đang chờ
+                day_cho(ld, phien())
+        except Exception:
+            pass
+        if mot_lan:
+            return
+        ngu(5)
+
+
+def bo_file_san(lam, ld, giu=False, cho=0):
     """B63: ô Bỏ file biết trước có bỏ được không, cùng một điều kiện với cổng /api/up-drive (lam = lo_drive.thu_muc_lam).
     Chưa được thì kèm câu vì sao (dòng chưa xong của màn Chuẩn bị máy) và nút sửa đúng của bước đó; ld: khoá lo_drive của /api/state."""
     if lam and os.path.isdir(lam):
-        return {'san': True}
+        return {'san': True, 'cho': cho} if cho else {'san': True}
     if not isinstance(ld, dict):
         return {'san': False, 'cau': CHUA_GAN, 'nut': None, 'nut_phu': None, 'thu_lai': False}
+    them = {'giu': bool(giu), 'cho': cho}     # B68 phần 2: giu đúng thì cổng /api/up-drive vẫn nhận file, giữ trên máy chờ Drive
     if ld.get('ly_do'):           # B68: câu nói đúng vì sao (Drive chưa cài, chưa chạy và đang tự bật, sai tài khoản, ...), kèm đúng nút của trường hợp đó
-        return {'san': False, 'cau': 'Chưa bỏ file được. ' + ld['ly_do'], 'nut': ld.get('ly_nut'), 'nut_phu': ld.get('ly_nut_phu'),
-                'thu_lai': bool(ld.get('thu_lai'))}
+        return dict(them, san=False, cau='Chưa bỏ file vào Drive được. ' + ld['ly_do'], nut=ld.get('ly_nut'), nut_phu=ld.get('ly_nut_phu'),
+                    thu_lai=bool(ld.get('thu_lai')))
     ly = next((d.get('cau') for d in ld.get('dong') or [] if isinstance(d, dict) and d.get('tt') in ('loi', 'cho', 'dang') and d.get('cau')), '')
-    return {'san': False, 'cau': 'Chưa bỏ file được: chưa thấy thư mục Drive của bạn trên máy này.' + (' ' + ly if ly else ''),
-            'nut': ld.get('nut'), 'nut_phu': ld.get('nut_phu'), 'thu_lai': bool(ld.get('thu_lai'))}
+    return dict(them, san=False, cau='Chưa bỏ file vào Drive được: chưa thấy thư mục Drive của bạn trên máy này.' + (' ' + ly if ly else ''),
+                nut=ld.get('nut'), nut_phu=ld.get('nut_phu'), thu_lai=bool(ld.get('thu_lai')))
 
 
 KHONG_CHEP = 'Không chép được file vào Drive. Bấm "Mở Drive của tôi" rồi kéo file vào đó.'
@@ -247,6 +324,7 @@ def _claude(tk):
 
 CLAUDE_XONG = ('san-sang', 'tro-ly-nghi', 'chua-kiem-duoc', 'khong-ho-tro')   # như trang (man/cai-dat.js): người dùng không tự sửa được thì không chặn
 CHUA_CHUAN_BI = 'Làm xong bước Chuẩn bị máy (Google Drive đúng tài khoản công ty và đăng nhập trợ lý) trước đã.'
+CHUA_CHUAN_BI_KN = 'Bạn vẫn thêm được kỹ năng của mình. Kỹ năng của công ty sẽ về sau khi xong bước Chuẩn bị máy.'
 
 
 def chuan_bi(tk):
@@ -345,8 +423,8 @@ def _ky_nang(cb):
         t = lk.trang_thai()
     except Exception:
         return None
-    if not cb['du']:
-        t.update(dang=[], kho=[], cau=CHUA_CHUAN_BI)
+    if not cb['du']:     # B68 phần 2: kỹ năng của tôi không chờ bước Drive; kỹ năng công ty về sau khi xong Chuẩn bị máy
+        t.update(dang=[d for d in t.get('dang') or [] if d.get('nguon') == 'toi'], kho=[], cau=CHUA_CHUAN_BI_KN)
     return t
 
 
@@ -403,7 +481,12 @@ def trang_thai_chung(tk=None, doi=False):
             lam = S['lo_drive'].thu_muc_lam(tk) if S.get('lo_drive') else None
         except Exception:
             lam = None
-        t['bo_file'] = bo_file_san(lam, t['lo_drive'])
+        ld = S.get('lo_drive')
+        try:
+            giu, cho = bool(ld and ld.du(tk)), len(ds_cho(ld)) if ld else 0
+        except Exception:
+            giu, cho = False, 0
+        t['bo_file'] = bo_file_san(lam, t['lo_drive'], giu, cho)
         t['up_drive'] = bo_file.chang(list(UP_DRIVE), drive_cua_ban(rieng), time.time(),       # B57: chặng của từng file vừa bỏ
                                       (lambda ten: any(os.path.exists(os.path.join(d, ten)) for d in (lam, os.path.join(os.path.dirname(lam), gui_duyet.CHO))))
                                       if lam and os.path.isdir(lam) else None)      # B59: file gửi duyệt luôn nằm ở Chờ duyệt, không phải đã mất
@@ -792,10 +875,23 @@ class H(http.server.BaseHTTPRequestHandler):
         ld = S.get('lo_drive')
         try:
             lam = ld.thu_muc_lam(self._tk()) if ld else None
+            duyet = self.headers.get('X-Gui-Duyet') == '1'
+            if (not lam or not os.path.isdir(lam)) and ld and ld.du(self._tk()):
+                # B68 phần 2: Drive chưa sẵn sàng: giữ file trong hàng chờ trên máy này, tự bật Drive (lượt kiểm nhanh), sẵn sàng thì day_cho bỏ vào
+                if dai > GUI_TOI_DA:
+                    raise ValueError(QUA_LON % (GUI_TOI_DA // 1024 // 1024))
+                dang = ds_cho(ld)
+                if len(dang) >= CHO_TOI_DA or sum(os.path.getsize(p) for _l, p in dang) + dai > CHO_TONG:
+                    raise ValueError('Đã giữ %d file trên máy chờ Drive. Chờ Drive sẵn sàng rồi bỏ tiếp.' % len(dang))
+                ten = luu_gui(os.path.join(cho_drive(ld), 'duyet' if duyet else 'lam'), urllib.parse.unquote(self.headers.get('X-Ten', '')), doc, dai,
+                              con=secrets.token_hex(6))
+                ld.cho_trang()
+                ghi('tram', 'Giữ file trên máy chờ Drive: ' + ten)
+                return self._json(200, {'ok': True, 'ten': ten, 'tt': 'cho-drive', 'cau': CHO_GIU})
             if not lam or not os.path.isdir(lam):          # không tạo thư mục nào trên Drive: chỉ chép vào chỗ lượt kiểm đã thấy
                 self._bo_than(dai, 4 * GUI_TOI_DA)
                 return self._json(200, {'loi': CHUA_DRIVE, 'cho': True})     # B63: trang giữ file lại "chờ bỏ", sửa xong tự bỏ tiếp
-            if self.headers.get('X-Gui-Duyet') == '1':     # B59: người dùng chọn "Bỏ vào và gửi duyệt luôn": file vào thẳng ngăn Chờ duyệt
+            if duyet:                                      # B59: người dùng chọn "Bỏ vào và gửi duyệt luôn": file vào thẳng ngăn Chờ duyệt
                 lam = gui_duyet.ngan_cho(os.path.dirname(lam))
             if dai > GUI_TOI_DA:
                 raise ValueError(QUA_LON % (GUI_TOI_DA // 1024 // 1024))
@@ -925,7 +1021,9 @@ class H(http.server.BaseHTTPRequestHandler):
             lk = S.get('luat_ky_nang')
             if lk is None:
                 return self._json(200, {'loi': 'Máy này chưa có phần kỹ năng của trợ lý.'})
-            if not chuan_bi(self._tk())['du']:
+            # B68 phần 2: thêm, bật, tắt, xoá, gửi người điều hành xem kỹ năng của tôi chỉ cần phiên và kênh máy chủ, không chờ bước Drive
+            rieng = self.path == '/api/ky-nang-them' or (self.path == '/api/ky-nang' and b.get('lenh') != 'cai')
+            if not rieng and not chuan_bi(self._tk())['du']:
                 return self._json(200, {'loi': CHUA_CHUAN_BI})
             try:
                 r = (lk.lenh(b.get('lenh'), b.get('ma')) if self.path == '/api/ky-nang' else
