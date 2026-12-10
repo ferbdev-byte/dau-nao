@@ -53,20 +53,32 @@ const GV=HM.gv={
     if(chua.length===ai.length)return'<ol class="m-giao-buoc">'+L('xong','Đã ghi việc cho '+ai.join(', '))+L('canh',chua.join(', ')+' chưa có Bàn Việc nên chưa nhận được. Việc chờ tới khi '+(chua.length>1?'họ':chua[0])+' cài Bàn Việc.')+'</ol>';
     return'<ol class="m-giao-buoc">'+L('xong','Đã gửi tới '+ai.join(', '))+(v.thay?L(ai.some(xem)?'xong':'',ai.map(n=>n+(xem(n)?' đã xem':' chưa xem')).join(', ')):'')
       +L(nhan?'xong':'',v.den?(nhan?v.den+' đã nhận lúc '+GV.gio(nhan):v.den+' chưa nhận'):'Chưa ai nhận')+'</ol>'},
+  /* B73: tên ngắn của một việc, và nút của nó theo trạng thái: [lệnh, chữ, là nút chính]. Thẻ đầy đủ (GV.the) và thẻ gọn ở màn Việc của tôi
+     dùng chung một nguồn, nên nút chính ở hai chỗ không lệch nhau. Mỗi trạng thái nhiều nhất một nút chính. */
+  tenViec:v=>v.tieu_de||String(v.noi_dung||'').split('\n')[0].slice(0,80)||v.ten_tep||'Việc chưa đặt tên',
+  nut(v,ten,vai){const mo=['cho','nhan','nop','xem'].indexOf(v.tt)>=0,TRA=['tra','Trả lại (không phải việc của tôi)'];
+    if(vai==='cua_toi'){if(v.kieu==='ai_truoc'&&v.den&&v.den!==ten)return[];
+      if(v.chuyen&&v.chuyen.cho===ten)return[['nhan','Nhận',1],['tu-choi','Không nhận']];
+      if(v.tt==='cho')return[['nhan','Nhận',1],TRA];
+      return(v.phai_xem?[['da-xem','Đã xem',1]]:[]).concat(v.tt==='nhan'?[['xong','Đã làm xong',!v.phai_xem],['chuyen','Chuyển'],TRA]:[['xong','Nộp lại']])}
+    if(vai==='cung_lam'){const cho=!(v.nhan||{})[ten]&&mo;      /* phần của mình đã nộp, hay người chính đã nộp cả việc: không còn là việc phải làm ngay */
+      return(cho?[['nhan','Nhận',1]]:[]).concat(mo?[['nop-phan','Nộp phần của tôi',!cho&&!(v.phan||{})[ten]&&(v.tt==='cho'||v.tt==='nhan')]]:[])}
+    if(vai==='da_giao')return(v.tt==='xem'?[['duyet','Duyệt',1],['tra-lai','Trả lại']]:[]).concat(mo?[['sua','Sửa'],['giao-lai','Thu hồi & giao lại'],['huy','Huỷ']]:[],v.tt==='tra'?[['giao-lai','Giao lại',1],['huy','Huỷ']]:[]);
+    return[]},
   /* thẻ một việc. vai: cua_toi | cung_lam | da_giao | theo_doi. Nút mang data-lam="gv" data-gv="<lệnh>" data-ma. ng (không bắt buộc): ds.nguoi cho ba bước của việc đã giao */
   the(v,ten,vai,ng){const e=GE,N=(gv,chu,chinh)=>'<button type="button" class="dna-nut'+(chinh?' hm-nut-chinh':'')+'" data-lam="gv" data-gv="'+gv+'" data-ma="'+e(v.ma)+'" data-khoa="gv:'+gv+':'+e(v.ma)+'" aria-label="'+e(chu+': '+(v.tieu_de||v.noi_dung||'việc'))+'">'+chu+'</button>';
-    let buoc='';const nut=[],cau=[],tenV=v.tieu_de||String(v.noi_dung||'').split('\n')[0].slice(0,80)||v.ten_tep||'Việc chưa đặt tên';
+    let buoc='';const nut=GV.nut(v,ten,vai).map(x=>N(x[0],x[1],x[2])),cau=[],tenV=GV.tenViec(v);
     const khac=v.kieu==='ai_truoc'&&v.den&&v.den!==ten,chuyenToi=v.chuyen&&v.chuyen.cho===ten,mo=['cho','nhan','nop','xem'].indexOf(v.tt)>=0;
     if(vai==='cua_toi'){
       if(khac)cau.push(['bv-tot',v.den+' đã nhận lúc '+GV.gio(v.nhan[v.den])+'. Việc này không còn chờ bạn.']);
-      else if(chuyenToi){cau.push(['bv-canh',v.den+' muốn chuyển việc này cho bạn: '+(v.chuyen.ly||'')]);nut.push(N('nhan','Nhận',1),N('tu-choi','Không nhận'))}
-      else if(v.tt==='cho'){cau.push(['bv-canh',v.kieu==='ai_truoc'?'Ai nhận trước thì làm. Bấm Nhận nếu bạn làm.':'Chờ bạn bấm Nhận.']);nut.push(N('nhan','Nhận',1),N('tra','Không phải việc của tôi'))}
-      else{if(v.phai_xem){cau.push(['bv-canh','Người giao vừa sửa việc này. Đọc lại rồi bấm Đã xem.']);nut.push(N('da-xem','Đã xem',1))}
-        if(v.tt==='nhan'){if(v.ly_do&&v.lan)cau.push(['bv-loi','Bị trả lại: '+v.ly_do]);nut.push(N('xong','Xong',!v.phai_xem),N('chuyen','Chuyển'),N('tra','Không phải việc của tôi'))}
-        else{cau.push(['bv-canh',GV.TT[v.tt]||v.tt]);nut.push(N('xong','Nộp lại'))}}
+      else if(chuyenToi)cau.push(['bv-canh',v.den+' muốn chuyển việc này cho bạn: '+(v.chuyen.ly||'')]);
+      else if(v.tt==='cho')cau.push(['bv-canh',v.kieu==='ai_truoc'?'Ai nhận trước thì làm. Bấm Nhận nếu bạn làm.':'Chờ bạn bấm Nhận.']);
+      else{if(v.phai_xem)cau.push(['bv-canh','Người giao vừa sửa việc này. Đọc lại rồi bấm Đã xem.']);
+        if(v.tt==='nhan'){if(v.ly_do&&v.lan)cau.push(['bv-loi','Bị trả lại: '+v.ly_do])}
+        else cau.push(['bv-canh',GV.TT[v.tt]||v.tt])}
       if(v.chuyen&&!chuyenToi&&v.den===ten)cau.push(['bv-canh','Đang chờ '+v.chuyen.cho+' nhận việc bạn chuyển. Việc vẫn ở chỗ bạn tới lúc đó.']);
       if(v.nhac_tay&&mo)cau.push(['bv-canh',v.nhac_tay.ai+' nhắc lúc '+GV.gio(v.nhac_tay.luc)+': '+v.nhac_tay.chu])}
-    else if(vai==='cung_lam'){cau.push(['','Bạn làm cùng, '+v.den+' làm chính.']);if(!v.nhan[ten]&&mo)nut.push(N('nhan','Nhận',1));if(mo)nut.push(N('nop-phan','Nộp phần của tôi'))}
+    else if(vai==='cung_lam')cau.push(['','Bạn làm cùng, '+v.den+' làm chính.']);
     else if(vai==='da_giao'){const ai=v.den||(v.ung||[]).join(' hay ');buoc=GV.buoc(v,ng);
       if(!buoc||(v.tt!=='cho'&&v.tt!=='nhan'))      /* chờ nhận, đang làm: ba bước đã nói đủ, không kể lại thành câu */
         cau.push([v.tt==='xem'?'bv-canh':v.tt==='xong'?'bv-tot':v.tt==='tra'?'bv-loi':'',(GV.TT[v.tt]||v.tt)+(ai?' · '+ai:'')+(!buoc&&v.den&&v.nhan[v.den]?' (nhận lúc '+GV.gio(v.nhan[v.den])+')':'')]);
@@ -75,10 +87,7 @@ const GV=HM.gv={
       if((v.nhac||{}).vang&&v.tt==='nhan')cau.push(['bv-canh',v.den+' mấy giờ nay không mở Bàn Việc.']);
       if((v.nhac||{}).qua_han&&mo)cau.push(['bv-loi','Quá hạn mà chưa nộp.']);
       if(v.ban_ron)cau.push(['',v.ban_ron]);if(v.chuyen_nhieu)cau.push(['bv-canh',v.chuyen_nhieu]);
-      if(v.chuyen)cau.push(['bv-canh',v.den+' đang chuyển việc cho '+v.chuyen.cho+': '+(v.chuyen.ly||'')]);
-      if(v.tt==='xem')nut.push(N('duyet','Duyệt',1),N('tra-lai','Trả lại'));
-      if(mo)nut.push(N('sua','Sửa'),N('giao-lai','Thu hồi & giao lại'),N('huy','Huỷ'));
-      if(v.tt==='tra')nut.push(N('giao-lai','Giao lại',1),N('huy','Huỷ'))}
+      if(v.chuyen)cau.push(['bv-canh',v.den+' đang chuyển việc cho '+v.chuyen.cho+': '+(v.chuyen.ly||'')])}
     else cau.push(['',(GV.TT[v.tt]||v.tt)+' · '+v.tu+' giao cho '+(v.den||(v.ung||[]).join(' hay '))]);
     const ket=v.ket&&(v.ket.ten_tep||v.ket.ghi_chu)?'<small>Kết quả: '+e([v.ket.ten_tep,v.ket.ghi_chu].filter(Boolean).join(' · '))+'</small>':'';
     const phan=Object.keys(v.phan||{}).map(k=>'<small>Phần của '+e(k)+': '+e([v.phan[k].ten_tep,v.phan[k].ghi_chu].filter(Boolean).join(' · '))+'</small>').join('');
@@ -91,7 +100,9 @@ const GV=HM.gv={
       +((v.xem||[]).length?'<details data-ma="'+e(v.ma)+'"><summary>Xem trước file</summary><pre class="m-viec-xem">'+e(v.xem.join('\n'))+'</pre></details>':'')
       +((v.lich||[]).length>1?'<details data-ma="'+e(v.ma)+':lich"><summary>Lịch sử</summary><ul class="m-giao-lich">'+v.lich.map(x=>'<li>'+e(GV.gio(x.luc)+' · '+x.ai+' · '+(GV.LAM[x.lam]||x.lam)+(x.ly?': '+x.ly:''))+'</li>').join('')+'</ul></details>':'')
       +'</span><span class="bv-hang">'+tep.map((m,i)=>'<button type="button" class="dna-nut" data-lam="gv" data-gv="mo" data-tep="'+e(m)+'">'+(i||!v.tep?'Mở kết quả trên Drive':'Mở file trên Drive')+'</button>').join('')+nut.join('')
-      +(mo&&vai!=='theo_doi'&&HM.man['tin-nhan']?'<a class="bv-lien" href="#/man/tin-nhan/'+encodeURIComponent('v:'+v.ma)+'">Nhắn về việc này</a>':'')+'</span></li>'},      /* B73: người chỉ theo dõi không ở trong luồng tin của việc */
+      +GV.lien(v,vai)+'</span></li>'},
+  /* B73: đường vào luồng tin của việc. Người chỉ theo dõi không ở trong luồng; việc đã đóng không mời nhắn. Người làm thì gọi là hỏi lại người giao */
+  lien:(v,vai,lop)=>['cho','nhan','nop','xem'].indexOf(v.tt)>=0&&vai!=='theo_doi'&&HM.man['tin-nhan']?'<a class="'+(lop||'bv-lien')+'" href="#/man/tin-nhan/'+encodeURIComponent('v:'+v.ma)+'">'+(vai==='da_giao'?'Nhắn về việc này':'Hỏi lại người giao')+'</a>':'',
   /* dòng lệnh đang gửi qua hộp thư và câu máy chủ trả cho lệnh đi chậm */
   cho(t){const g=(t&&t.giao)||{},e=GE;
     return((g.cho_gui||[]).length?'<p class="bv-canh">Đang gửi '+g.cho_gui.length+' lệnh tới công ty. Có trả lời thì em báo ở đây.</p>':'')
@@ -113,7 +124,7 @@ const GV=HM.gv={
       case'da-xem':return B('da_xem',{},'Đã báo người giao là bạn đã xem.');
       case'tra':k=await GV.hop('Không phải việc của bạn? Việc quay về '+v.tu+'.',{ly:{nhan:'Lý do',can:1},nut:'Trả về người giao'});return k&&B('tra',{ly_do:k.ly},'Đã trả việc về '+v.tu+'.');
       case'tu-choi':k=await GV.hop('Không nhận việc '+v.den+' chuyển? Việc ở lại chỗ '+v.den+'.',{ly:{nhan:'Lý do',can:1},nut:'Không nhận'});return k&&B('tra',{ly_do:k.ly},'Đã báo không nhận.');
-      case'chuyen':{const ng=GV.lamDuoc(ds,v,ten);if(!ng.length)return HM.bao('Không còn ai khác làm được loại việc này. Bấm "Không phải việc của tôi" để trả về người giao.',true);
+      case'chuyen':{const ng=GV.lamDuoc(ds,v,ten);if(!ng.length)return HM.bao('Không còn ai khác làm được loại việc này. Bấm Trả lại để việc quay về người giao.',true);
         k=await GV.hop('Chuyển việc cho người khác. Việc vẫn ở chỗ bạn tới khi người kia bấm Nhận.',{chon:{nhan:'Chuyển cho',ds:ng.map(n=>[n,n])},ly:{nhan:'Lý do',can:1},nut:'Chuyển'});
         return k&&B('chuyen',{cho:k.chon,ly_do:k.ly},'Đã gửi lời chuyển cho '+k.chon+'.')}
       case'xong':case'nop-phan':{const tep=HM.bv.tep(t).filter(f=>f.o!=='mat').slice(0,40);
