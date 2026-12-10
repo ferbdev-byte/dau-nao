@@ -1,0 +1,11 @@
+/* B70: màn Quản lý (man/quan-ly.js). Dòng việc dùng lại kiểu thẻ việc của màn Giao việc (.m-giao-ds, giao.css). */
+.m-ql-dau{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:16px;align-items:start}
+.m-ql .bd-pb-dau em{margin-left:auto;font-style:normal;color:var(--dna-chu2)}
+.m-ql .bv-ds>li>span:first-child{flex:1 1 220px;min-width:0}
+.m-ql .bv-ds small{display:block;margin-top:2px}
+.m-ql-ng{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:0 24px}
+.m-ql-loc{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,190px),1fr));gap:12px;align-items:end}
+.m-ql-loc select,.m-ql-loc input{width:100%;box-sizing:border-box}
+.m-ql-gap{font-style:normal;font-weight:700;color:var(--dna-p3);border:1px solid currentColor;border-radius:6px;padding:0 6px;margin-right:4px}
+.bv.nho .m-ql .bv-hang{width:100%}
+.m-ql-ng>li{align-items:flex-start}

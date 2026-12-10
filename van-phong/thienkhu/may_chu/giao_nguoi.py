@@ -3,7 +3,7 @@
 Bàn Việc; máy chủ đọc hiểu, đề xuất người nhận theo sơ đồ người và bảng năng lực, ghi việc, làm trọng tài khi nhiều người bấm cùng lúc.
 
 Bàn nói chuyện qua kênh bàn (B44), tin `giao_*` (docs/GIAO-THUC.md mục 23): giao_doc (đọc hiểu + đề xuất), giao_gui (giao, hay gộp vào việc
-trùng), giao_ds (việc người này được thấy), giao_bam (một bấm trên thẻ việc). Mọi tin xét dưới một khoá, theo thứ tự tới máy chủ.
+trùng), giao_ds (việc người này được thấy), giao_bam (một bấm trên thẻ việc), giao_ql (B70: bảng tổng quan của màn Quản lý). Mọi tin xét dưới một khoá, theo thứ tự tới máy chủ.
 Đọc: so-do-nguoi.json (cạnh cau-hinh.json, chưa có thì chép từ so-do-nguoi.mau.json), danh sách file Drive của bàn, sổ phiên bản.
 Ghi: so-do-nguoi.json (lệnh của phòng Giao Việc, học "khách X do Y phụ trách"), sổ Nhat-ky\\giao-viec.json. Không ghi Drive, không đổi
 quyền chia sẻ, không chép file sang bàn khác: người nhận xem trước từ bản máy chủ đã kéo, mở file trên Drive bằng quyền của chính họ.
@@ -13,7 +13,7 @@ import hashlib
 
 from thienkhu.may_chu.nen import *  # noqa: F401,F403  (cấu hình, trạng thái chung, emit, logerr và các mô-đun dùng chung)
 from thienkhu import may_chu as mc  # noqa: E402
-from thienkhu import giao_nguoi as gn, phien_ban, sep_day as sd_quy  # noqa: E402
+from thienkhu import giao_nguoi as gn, phien_ban, sep_day as sd_quy, bang_quan_ly as bql, duyet as dv_quy, so_lay  # noqa: E402
 
 GN_SO_DO = os.path.join(KHO, '_DAU-NAO', 'so-do-nguoi.json')
 GN_MAU = os.path.join(HERE, 'so-do-nguoi.mau.json')
@@ -33,6 +33,7 @@ GN_NHAC = _so_conf('giao_nhac_phut', 'DAUNAO_GIAO_NHAC_PHUT', 30)    # chưa ai 
 GN_VANG = _so_conf('giao_vang_gio', 'DAUNAO_GIAO_VANG_GIO', 4)       # người giữ việc không mở Bàn Việc chừng này giờ làm thì báo người giao
 GN_CHUYEN = _so_conf('giao_chuyen_gio', 'DAUNAO_GIAO_CHUYEN_GIO', 4)  # người được chuyển không trả lời chừng này giờ làm thì việc ở lại
 gn_lock = threading.RLock()
+QL_CHO = {'luc': 0, 'ds': []}  # B70: hàng chờ duyệt đọc lại từ sổ phiên bản nhiều nhất mỗi phút một lần
 CLAUDE_DOC = {}              # mã băm đoạn chữ -> {'tt': 'dang'|'xong'|'loi', 'kq', 'luc'}: Claude máy chủ đọc hiểu, chạy nền
 
 
@@ -128,9 +129,14 @@ def _ten_viec(v):
     return v['tieu_de'] or (v['noi_dung'].split('\n')[0][:60] if v['noi_dung'] else v['ten_tep'])
 
 
-def _chung(sd, p, now):
+def la_quan_ly(sd, p, ban, cn):
+    """B70: bàn có màn Quản lý: người quyền cao nhất trong sơ đồ, hay bàn người duyệt (nguoi_duyet; bàn phụ theo bàn chính)."""
+    return bool(p and p['quyen'] == 'cao-nhat') or bool({dv_quy.khoa(b) for b in (ban, cn.get(ban)) if b} & mc.duyet.dv_quyen())
+
+
+def _chung(sd, p, now, ql=False):
     cb = cac_ban()
-    return {'bat': gn.bat(sd, cb), 'ten': p['ten'] if p else '', 'cao_nhat': bool(p and p['quyen'] == 'cao-nhat'), 'tu_giao': GN_TU_GIAO,
+    return {'bat': gn.bat(sd, cb), 'ten': p['ten'] if p else '', 'cao_nhat': bool(p and p['quyen'] == 'cao-nhat'), 'quan_ly': ql, 'tu_giao': GN_TU_GIAO,
             'claude': co_claude(), 'loai_viec': [{'ma': x['ma'], 'ten': x['ten'], 'buoc': [{'ma': b['ma'], 'ten': b['ten']} for b in x['buoc']],
                                                    'nguoi': x['nguoi']} for x in sd['loai_viec']],
             'nguoi': [{'ten': q['ten'], 'co_ban': bool(gn.co_ban(q, cb)), 'vai_tro': q['vai_tro']} for q in sd['nguoi']], 'luc': int(now)}
@@ -144,11 +150,14 @@ def kenh(ban, loai, d, now=None):
         with gn_lock:
             sd, cn = so_do(), mc.ban.cung_nguoi()
             p = gn.nguoi_cua_ban(sd, ban, cn)
+            ql = la_quan_ly(sd, p, ban, cn)
+            if loai == 'giao_ql':           # B70: bàn thường không được hỏi bảng tổng quan
+                return _ql(sd, now) if ql else {'error': 'Chỉ người quản lý xem được bảng này.'}
             if not p:                       # bàn ngoài sơ đồ: không thấy tên người, bảng năng lực hay việc nào
                 if loai == 'giao_ds':
-                    return {'bat': False, 'ten': '', 'cao_nhat': False}
+                    return dict({'bat': False, 'ten': '', 'cao_nhat': False}, **({'quan_ly': True} if ql else {}))
                 return {'error': 'Bàn này chưa có trong sơ đồ người: nhờ người điều hành thêm.'}
-            chung = _chung(sd, p, now)
+            chung = _chung(sd, p, now, ql)
             if loai == 'giao_ds':
                 return dict(chung, **gn.cho_nguoi(_doc(), sd, p['ten'], _xem(), now))
             if loai not in ('giao_doc', 'giao_gui', 'giao_bam'):
@@ -241,7 +250,8 @@ CAU = {'nhan': '%(ai)s đã nhận việc “%(viec)s” của %(tu)s', 'tra': '
        'chuyen': '%(ai)s chuyển việc “%(viec)s” cho %(cho)s: %(ly)s', 'xong': '%(ai)s nộp kết quả việc “%(viec)s”',
        'nop_phan': '%(ai)s nộp phần của mình trong việc “%(viec)s”', 'duyet': '%(ai)s duyệt xong việc “%(viec)s”',
        'tra_lai': '%(ai)s trả lại việc “%(viec)s” cho %(den)s: %(ly)s', 'sua': '%(ai)s sửa việc “%(viec)s”',
-       'huy': '%(ai)s huỷ việc “%(viec)s”', 'giao_lai': '%(ai)s thu hồi và giao lại việc “%(viec)s” cho %(den)s'}
+       'huy': '%(ai)s huỷ việc “%(viec)s”', 'giao_lai': '%(ai)s thu hồi và giao lại việc “%(viec)s” cho %(den)s',
+       'uu_tien': '%(ai)s đổi mức ưu tiên việc “%(viec)s”', 'nhac': '%(ai)s nhắc %(den)s làm việc “%(viec)s”'}
 
 
 def _bam(sd, p, ban, cn, d, now):
@@ -273,6 +283,30 @@ def _bam(sd, p, ban, cn, d, now):
     else:
         ra['msg'] = 'Đã ghi.'
     return ra
+
+
+# ---------- B70: bảng tổng quan của màn Quản lý ----------
+def _cho_duyet(now):
+    """File chờ duyệt chưa ai xét [(bàn, tên đã che chữ giống bí mật, lúc vào Chờ duyệt)], đọc lại nhiều nhất mỗi phút một lần."""
+    if now - QL_CHO['luc'] >= 60 or now < QL_CHO['luc']:
+        ds = dv_quy.qua_han(phien_ban.doc(KHO), mc.duyet._ngan(now), now, 0)
+        QL_CHO.update(luc=now, ds=[(b, so_lay.che(ten, mc.duyet._nhay), tu) for b, ten, tu in ds])
+    return QL_CHO['ds']
+
+
+def _may(sd, now):
+    """Mỗi bàn có thật của sơ đồ: lần cuối hoạt động, cửa sổ Bàn Việc đang mở (kênh bàn hỏi trong 90 giây), nấc Drive, lời kêu giúp."""
+    lb, kb, ra = luc_ban(), mc.kenh_ban.KB['ban'], {}
+    for p in sd['nguoi']:
+        for b in gn.co_ban(p, cac_ban()):
+            hop = os.path.join(KHO, 'Nhan-vien', b, hop_thu.TEN)
+            ra[b] = {'luc': lb.get(b, 0), 'mo': now - (kb.get(b) or 0) < 90, 'drive': bql.drive_nac(hop_thu.chan_doan(hop)),
+                     'giup': hop_thu.can_giup(hop, now)}
+    return ra
+
+
+def _ql(sd, now):
+    return bql.tong_quan(_doc(), sd, _may(sd, now), _cho_duyet(now), now)
 
 
 # ---------- việc đến giờ ----------
