@@ -34,9 +34,17 @@ class SoMucLucLon(unittest.TestCase):
         self.assertIn('nguon_nguon', self.ke_hoach('SELECT dich, bam, luc FROM nguon WHERE nguon=?', ('x',)))
 
     def test_nguoi_tim_khong_bi_luot_quet_ghi_nhieu_khoa(self):
+        self.quet_do_va_tim(so_co_san=True)
+
+    def test_ca_luot_dau_tien_tren_so_moi(self):
+        # lượt đầu trên sổ mới mở giao dịch sớm hơn (ghi bảng luat): SQLite chỉ nhận cache_spill khi chưa ở trong giao dịch
+        self.quet_do_va_tim(so_co_san=False)
+
+    def quet_do_va_tim(self, so_co_san):
         for i in range(40):     # 40 tệp x 150.000 chữ: nhiều hơn hẳn bộ nhớ đệm mặc định của SQLite (2 MB), lượt ghi phải đẩy trang ra đĩa giữa chừng
             viet(os.path.join(self.kho, 'Luu-tru', 'Chung', 'Biên bản dài %02d.txt' % i), ' '.join('chu%d%d' % (i, j) for j in range(18000)))
-        tai_lieu.quet(self.kho, self.db, 0)                 # dựng sổ rỗng trước (hết giờ đọc ngay: chưa đọc tệp nào)
+        if so_co_san:
+            tai_lieu.quet(self.kho, self.db, 0)             # dựng sổ rỗng trước (hết giờ đọc ngay: chưa đọc tệp nào)
         goc, toi, xong, kq = tai_lieu._doc_vao, threading.Event(), threading.Event(), {}
         dem = [0]
 
@@ -58,6 +66,9 @@ class SoMucLucLon(unittest.TestCase):
                 self.assertEqual(c.execute('SELECT COUNT(*) FROM tl').fetchone()[0], 0)    # đọc được, thấy sổ như trước lượt quét
             finally:
                 c.close()
+            bd = time.monotonic()
+            self.assertEqual(tai_lieu.tim(self.db, 'biên bản dài 07')[0], [])              # đường tìm thật cũng không phải chờ
+            self.assertLess(time.monotonic() - bd, 5)
         finally:
             xong.set()
             th.join(60)
