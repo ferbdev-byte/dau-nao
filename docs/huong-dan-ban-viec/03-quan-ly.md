@@ -77,7 +77,7 @@ Bạn không có quyền duyệt thì thẻ file ghi người duyệt mở ở m
 ![Thẻ người: chấm xanh là máy đang mở, thanh việc, chip Drive đang kẹt; bên dưới là hàng người chưa cài Bàn Việc](anh/ql-nguoi.webp)
 3. Đọc chip Drive. Xanh là sẵn sàng. Vàng là kẹt, rê chuột lên để xem bước kẹt. Chip ghi "Drive chưa được chia sẻ" là công ty chưa cấp thư mục cho Gmail của người đó: mở bảng nhân sự, điền Gmail vào dòng của bàn.
 4. Bấm thẻ người. Ngăn bên phải mở ra.
-![Ngăn người: Bàn Việc đang mở hay tắt, lần cuối thấy, phiên bản, Google Drive, hai nút và việc xếp theo nhóm](anh/ql-ngan-nguoi.webp)
+![Ngăn người: Bàn Việc đang mở hay tắt, lần cuối thấy, phiên bản, Google Drive, các nút và việc xếp theo nhóm](anh/ql-ngan-nguoi.webp)
 5. Đọc các dòng đầu ngăn theo bảng dưới đây.
 6. Bấm **Đóng** hay phím Esc để đóng ngăn. Bấm ra ngoài ngăn cũng đóng.
 
@@ -96,6 +96,7 @@ Dưới các dòng đó là ba số: đang giữ, chờ nhận, trễ hạn. Vi�
 
 | Nút | Bấm thì |
 |---|---|
+| **Nhắn tin** | Mở màn Tin nhắn, đúng cuộc trò chuyện với người này |
 | **Giao việc cho người này** | Mở màn Giao việc, người này được chọn sẵn. Chỉ người quyền cao nhất thấy nút này |
 | **Xem việc của người này** | Ngăn đóng lại, bảng việc chỉ còn việc của họ |
 
@@ -141,15 +142,20 @@ Bảng Việc chia việc đang chạy thành bốn cột. Mỗi thẻ ghi tên 
 - Mỗi việc nhắc tay được một lần mỗi giờ. Nhắc sớm hơn thì Bàn Việc báo vừa nhắc lúc mấy giờ.
 - Giao lại cũng là thu hồi: người đang giữ thôi giữ, việc về tay người bạn chọn.
 - Việc bị trả về chỉ còn hai nút: **Giao lại** và **Huỷ việc**.
+- Cần hỏi người làm thì bấm **Nhắn về việc này** ở cuối ngăn. Màn Tin nhắn mở đúng việc đó.
 
 ## Lọc và tìm việc
 
-1. Gõ tên việc, tên khách hay tên người vào ô tìm. Gõ không dấu cũng được.
-2. Bấm chip để lọc. Chip đang bật có màu đậm.
-![Ô tìm và các chip lọc: theo người, Hôm nay, Tuần này, Trễ hạn, Đã xong, loại việc](anh/ql-loc.webp)
-3. Bấm **Mọi người** hay **Mọi loại việc** để bỏ lọc.
+Thanh lọc nằm trên một hàng, ngay trên bảng việc.
 
-| Chip | Giữ lại việc |
+1. Gõ tên việc, tên khách hay tên người vào ô tìm. Gõ không dấu cũng được.
+2. Chọn một người ở ô **Mọi người** để chỉ xem việc của họ.
+3. Bấm **Hôm nay**, **Tuần này**, **Trễ hạn** hay **Đã xong**. Nút đang bật có nền đậm.
+![Thanh lọc một hàng: ô tìm, ô chọn người, bốn nút Hôm nay, Tuần này, Trễ hạn, Đã xong, ô chọn loại việc](anh/ql-loc.webp)
+4. Chọn một loại việc ở ô **Mọi loại việc**.
+5. Muốn bỏ lọc, chọn lại **Mọi người** hay **Mọi loại việc**. Nút đang bật thì bấm thêm lần nữa.
+
+| Lọc | Giữ lại việc |
 |---|---|
 | Tên một người | Người đó giao, đang giữ hay làm cùng |
 | **Hôm nay** | Giao hôm nay hay có hạn hôm nay |
@@ -158,7 +164,7 @@ Bảng Việc chia việc đang chạy thành bốn cột. Mỗi thẻ ghi tên 
 | **Đã xong** | Thêm một cột cho việc đã xong |
 | Một loại việc | Đúng loại đó, như Báo giá hay Hợp đồng |
 
-Dòng cạnh chữ Việc cho biết còn bao nhiêu việc khớp bộ lọc.
+Dòng ở góc phải thẻ Việc cho biết còn bao nhiêu việc khớp bộ lọc. Công ty chưa có việc nào thì thanh lọc ẩn đi.
 
 ## Công ty tự nhắc
 
@@ -179,11 +185,15 @@ Kỹ thuật: máy chủ công ty tính theo giờ làm, mặc định 7:30 tớ
 ## Tóm tắt cuối ngày
 
 1. Lúc 17:00 mỗi ngày làm việc, công ty lập một bản tóm tắt.
-2. Kéo xuống cuối màn Quản lý, tới phần Tóm tắt cuối ngày.
-3. Bấm một ngày để xem lại. Công ty giữ 14 ngày gần nhất.
-![Tóm tắt cuối ngày: chip chọn ngày, số việc xong, giao mới, còn mở, trễ hạn và các dòng chi tiết](anh/ql-cuoi.webp)
+2. Tìm thẻ Tóm tắt cuối ngày ở cạnh bảng việc. Trên màn hẹp, thẻ nằm dưới bảng việc.
+3. Đọc bốn ô số: xong, giao mới, còn mở, trễ hạn. Ô trễ hạn tô đỏ khi có việc trễ.
+![Thẻ Tóm tắt cuối ngày: ô chọn ngày và bốn ô số xong, giao mới, còn mở, trễ hạn](anh/ql-cuoi.webp)
+4. Có người cần giúp thì thẻ có hàng Cần giúp. Bấm tên một người để mở ngăn của họ.
+5. Muốn xem ngày khác, chọn ngày ở ô phía trên thẻ. Công ty giữ 14 ngày gần nhất.
 
-Bản tóm tắt ghi việc xong, việc mới giao, việc còn mở, việc trễ, file chờ duyệt, ai cần giúp. Tóm tắt chỉ hiện ở đây, không gửi thư.
+- Ngày chưa có việc nào thì thẻ ghi một dòng, không bày bốn số 0.
+- Thẻ có đoạn viết gọn thì bấm "Xem từng dòng" để đọc việc xong, việc trễ và file chờ duyệt.
+- Tóm tắt chỉ hiện ở đây, không gửi thư.
 
 Kỹ thuật: tóm tắt lập bằng luật từ sổ giao việc. Đoạn in nghiêng, nếu có, do trợ lý Claude viết gọn lại từ chính các dòng đó, không thêm số liệu. Giờ lập đổi ở khoá tom_tat_cuoi_ngay trong cấu hình.
 
@@ -198,6 +208,6 @@ Kỹ thuật: tóm tắt lập bằng luật từ sổ giao việc. Đoạn in n
 | Máy một người kẹt Google Drive | Hiện thẻ Máy cần giúp, chip Drive vàng | Mở ngăn người, xem bước kẹt, gọi người đó |
 | Người giữ việc mấy giờ không mở Bàn Việc | Người giao thấy dòng báo trên thẻ việc | Gọi người đó, hay giao lại |
 | Bạn nhắc lại trong vòng một giờ | Báo vừa nhắc lúc mấy giờ | Chờ một lát rồi nhắc lại |
-| Không có việc nào đang chạy | Bảng việc trống, có nút **Giao việc** | Bấm **Giao việc** để giao việc mới |
+| Không có việc nào đang chạy | Vẽ bốn cột mờ, kèm nút **Giao việc** | Bấm **Giao việc** để giao việc mới |
 | Bàn Việc chưa lấy được số liệu | Ghi đang lấy dữ liệu từ công ty; quá 2 phút thì ghi lý do | Kiểm tra máy có Internet rồi chờ; lâu quá thì báo người điều hành |
 | Bạn ở ngoài công ty, dùng mạng khác | Gửi qua hộp thư, chậm vài giây tới vài chục giây | Chờ dòng báo đã gửi, không cần bấm lại |

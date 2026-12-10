@@ -83,10 +83,17 @@ def mau_trong(now):
     nguoi = [dict(rong, ten='Nhân viên A', vai_tro='Giám đốc', co_ban=True, giu=0, gap=None, cuoi=int(now - 60), mo=True, drive={'nac': 5, 'nac6': 6, 'ket': ''}, ban=120),
              dict(rong, ten='NhanvienD', vai_tro='Kế toán', co_ban=True, giu=0, gap=None, cuoi=int(now - 3 * H), mo=False, drive={'nac': 3, 'nac6': 3, 'ket': 'chia-se'}, ban=119,
                   lam_duoc=['Hợp đồng', 'Công nợ'])]
+    nguoi.append(dict(rong, ten='Cường', vai_tro='Kỹ thuật', co_ban=True, giu=0, gap=None, cuoi=int(now - 20 * 60), mo=True, drive={'nac': 1, 'nac6': 1, 'ket': 'chay'}, ban=121))
     nguoi += [dict(rong, ten=t, vai_tro=r, co_ban=False, giu=0, gap=None, cuoi=0, mo=False, drive=None)
-              for t, r in (('Nhân viên B', 'Kinh doanh'), ('Nhân viên E', 'Văn phòng'), ('Nhân viên C', 'Bàn cân'), ('Cường', 'Kỹ thuật'))]
-    return {'luc': int(now), 'viec': [], 'nguoi': nguoi, 'cuoi_ngay': [], 'nhac_duyet': [],
-            'can': {'duyet': [], 'cho_nhan': [], 'tra': [], 'chuyen_nhieu': [], 'giup': []}, 'chay': {'tong': 0, 'sap_han': [], 'tre_han': []}}
+              for t, r in (('Nhân viên B', 'Kinh doanh'), ('Nhân viên E', 'Văn phòng'), ('Nhân viên C', 'Bàn cân'))]
+    # tóm tắt của một ngày chưa có việc nào, đúng các câu bang_quan_ly.tom_tat_ngay viết ra (màn phải gọn lại, không bày bốn số 0)
+    tom = [{'ngay': ngay(0), 'luc': int(now - H), 'ngan': 'Hôm nay chưa có việc nào xong và không có việc mới. Không còn việc nào mở. Máy của Cường đang cần giúp.',
+            'so': {'xong': 0, 'moi': 0, 'mo': 0, 'tre': 0, 'giup': 1, 'duyet': 0},
+            'dong': ['Xong hôm nay: chưa có việc nào.', 'Giao mới hôm nay: không có.', 'Còn mở: 0 việc.', 'Cần giúp: Cường (máy cần giúp).']}]
+    return {'luc': int(now), 'viec': [], 'nguoi': nguoi, 'cuoi_ngay': tom, 'nhac_duyet': [],
+            'can': {'duyet': [], 'cho_nhan': [], 'tra': [], 'chuyen_nhieu': [],
+                    'giup': [{'nguoi': 'Cường', 'ban': 'Cuong', 'luc': int(now - 20 * 60), 'cau': 'Google Drive trên máy chưa mở.'}]},
+            'chay': {'tong': 0, 'sap_han': [], 'tre_han': []}}
 
 
 def ds_cua(ql, ten):
