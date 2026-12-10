@@ -403,6 +403,8 @@ button.hm-the:focus-visible{outline:2px solid var(--mau,var(--dna-chu));outline-
 .m-c .canh{color:var(--dna-cho)}
 .m-c .m-ds code{font:600 15px var(--dna-mono);letter-spacing:.06em;color:var(--dna-chu);background:var(--dna-nen2);border:1px solid var(--dna-vien2);border-radius:var(--dna-r2);padding:4px 10px;align-self:flex-start;user-select:all}
 .m-c .m-tam{display:flex;flex-direction:column;gap:6px;padding:10px 12px;border:1px solid color-mix(in srgb,var(--dna-cho) 50%,transparent);border-radius:var(--dna-r2);background:color-mix(in srgb,var(--dna-cho) 8%,transparent)}
+/* bảng một phòng gửi kèm thẻ (phong-ban.js, pbBang): cuộn ngang trên màn hẹp, cột tầng không gãy dòng */
+.m-c .pb-bang{overflow-x:auto}.m-c .pb-bang .dna-bang{min-width:640px}.m-c .pb-bang td:nth-child(3){white-space:nowrap;color:var(--dna-chu)}.m-c .pb-bang td:nth-child(2){color:var(--dna-chu)}
 /* dòng báo kết quả lệnh */
 .m-c .m-bao{margin:0;min-height:1.45em;font-size:12.5px;color:var(--dna-chu2)}
 .m-c .m-bao.loi{color:var(--dna-loi)}
@@ -2405,7 +2407,8 @@ HM.dangKy({ten:'nhat-ky',nhan:'Nhật ký',nhom:'Điều hành',tu:'nhat ky su k
 {
 /* ================= host-moi/man/phong-ban.js: màn Phòng ban (nhóm C), tham số là mã phòng =================
    Không tham số: lưới mọi toà có sẵn (s.toa) và phòng ban mô-đun (s.phong). Có tham số: thẻ của một phòng (tình hình, chi tiết, lệnh, nhật ký của phòng).
-   Lệnh lấy từ chính phòng đó khai (lenh: {ma, nut, hoi}) và gửi {do:'phong', ma, lenh, gia_tri}; lệnh có câu hỏi thì hiện ô nhập ngay trong màn.
+   Lệnh lấy từ chính phòng đó khai (lenh: {ma, nut, hoi, kieu}) và gửi {do:'phong', ma, lenh, gia_tri}; lệnh có câu hỏi thì hiện ô nhập ngay trong màn.
+   Lệnh kieu 'thu-muc' (B76) thì mở ô chọn thư mục và gửi file chữ qua api.taiKyNang({phong, lenh, files}). Phòng gửi kèm x.bang thì bày thành bảng dưới thẻ.
    Chỉ bày lệnh phòng tự khai, không viết cứng mã phòng nào (lệnh máy chủ cũ như quét lại, gửi thử thông báo nằm ở màn máy chủ của nhóm khác).
    Lệnh có chữ ngắt, thôi, xoá, tắt, bỏ phải bấm hai lần trong 6 giây, như nút Ngắt Google Drive của trang cũ. */
 const pbE=HM.esc;
@@ -2416,8 +2419,11 @@ const pbTt=x=>x.off?'off':x.st==='ready'?'ready':x.st==='wait'?'wait':x.st==='lo
 const pbTtChu=x=>x.pill||(x.off?'Chưa bật':x.st==='ready'?'Ổn':x.st==='wait'?'Cần để ý':x.st==='loi'||x.st==='bad'?'Có lỗi':'Chưa rõ');
 /* shortcut: nhận lệnh nguy theo chữ trên nút; khi phòng khai được cờ nguy trong lenh thì đọc cờ đó */
 const PB_NGUY=/^(ngắt|thôi|xoá|xóa|tắt|bỏ|gỡ)/i,PB_HAI={k:'',luc:0};
-/* mọi lệnh của một phòng: [chữ trên nút, thân lệnh hay null (lệnh có câu hỏi), câu hỏi] */
-const pbLenh=(s,x)=>(x.lenh||[]).filter(l=>l&&l.ma&&l.nut).map(l=>[String(l.nut),l.hoi?null:{do:'phong',ma:x.ma,lenh:l.ma},l.hoi?String(l.hoi):'',l.ma]);
+/* mọi lệnh của một phòng: [chữ trên nút, thân lệnh hay null (lệnh có câu hỏi hay cần thư mục), câu hỏi, mã lệnh, cần thư mục] */
+const pbLenh=(s,x)=>(x.lenh||[]).filter(l=>l&&l.ma&&l.nut).map(l=>[String(l.nut),l.hoi||l.kieu==='thu-muc'?null:{do:'phong',ma:x.ma,lenh:l.ma},l.hoi?String(l.hoi):'',l.ma,l.kieu==='thu-muc']);
+/* bảng một phòng gửi kèm thẻ (x.bang: {ten, cot, dong}): chữ của máy chủ, ghi qua HM.esc */
+const pbBang=x=>{const b=x.bang;if(!b||!Array.isArray(b.dong)||!b.dong.length)return'';
+  return HM.ui.the({tieu:b.ten||'Danh sách',phai:String(b.dong.length),lop:'pb-bang',noi:HM.ui.bang(b.cot||[],b.dong.map(r=>(r||[]).map(c=>pbE(c).replace(/\n/g,'<br>'))))})};
 function pbLuoi(s,dh){const ds=pbDs(s);
   return'<header class="m-dau"><h3>Phòng ban</h3><p>Mỗi phòng là một hệ thống trung tâm canh. Bấm một phòng để xem tình hình, chi tiết và lệnh của phòng đó.</p></header>'
     +'<div class="m-so">'+HM.ui.so('Phòng ban',String(ds.length),'','ban')+HM.ui.so('Ổn',String(ds.filter(x=>pbTt(x)==='ready').length),'','sao_luu')
@@ -2437,15 +2443,16 @@ function pbMot(s,x,api){
       +HM.ui.the({tieu:'Lệnh',phai:L.length?String(L.length):'',noi:L.length?'<div class="m-nut">'+L.map((l,i)=>HM.ui.nut(l[0],{khoa:'pbl-'+x.ma+'-'+i,du:{lam:i},loai:PB_NGUY.test(l[0])?'nguy':i?'':'chinh'})).join('')+'</div>'
         :HM.ui.rong('Phòng này chưa khai lệnh nào để bấm từ trang.')})
       +HM.ui.the({tieu:'Phòng khác',noi:'<div class="m-chip">'+khac.map(y=>HM.ui.chip({ten:y.ten,tt:pbTt(y),mau:pbMau(s,y.ma),khoa:'pbk-'+y.ma,du:{mo:y.ma}})).join('')+'</div>'})
-    +'</div></div>';
+    +'</div></div>'+pbBang(x);
 }
 HM.dangKy({ten:'phong-ban',nhan:'Phòng ban',nhom:'Phòng ban',tu:'phong ban toa dong bo sao luu bao cao he thong',
   mount(goc,api,dh,tham){
     const ac=this.ac=new AbortController();let hoi=null;   /* lệnh đang chờ người điều hành gõ giá trị */
     goc.innerHTML='<div class="m-c m-phong-ban"><p class="m-bao" role="status" aria-live="polite" data-bao></p>'
       +'<form class="dna-the" data-hoi hidden novalidate>'+HM.ui.o({id:'pb-hoi',nhan:'',bat:true})+'<div class="m-nut"><button type="submit" class="dna-nut hm-nut-chinh">Gửi</button><button type="button" class="dna-nut" data-thoi>Thôi</button></div></form>'
+      +'<input type="file" hidden multiple webkitdirectory data-thu-muc aria-label="Chọn thư mục">'
       +'<div data-ve></div></div>';
-    const $=k=>goc.querySelector('[data-'+k+']'),fm=$('hoi');
+    const $=k=>goc.querySelector('[data-'+k+']'),fm=$('hoi'),tm=$('thu-muc');let nap=null;   /* lệnh đang chờ người điều hành chọn thư mục */
     const tim=s=>pbDs(s).find(x=>x.ma===tham);
     const ve=()=>{const s=api.trang();if(!s)return;const x=tham&&tim(s);
       HM.dat($('ve'),!tham?pbLuoi(s,dh):x?pbMot(s,x,api):HM.ui.rong('Không thấy phòng ban có mã “'+tham+'”. Có thể phòng đã gỡ khỏi máy chủ.')+pbLuoi(s,dh))};
@@ -2457,9 +2464,18 @@ HM.dangKy({ten:'phong-ban',nhan:'Phòng ban',nhom:'Phòng ban',tu:'phong ban toa
       if(d.lam!=null){const s=api.trang(),x=s&&tim(s),l=x&&pbLenh(s,x)[+d.lam];if(!l)return;
         if(l[1]&&PB_NGUY.test(l[0])&&!(PB_HAI.k===x.ma+l[3]&&Date.now()-PB_HAI.luc<6000)){PB_HAI.k=x.ma+l[3];PB_HAI.luc=Date.now();return bao({msg:'Bấm “'+l[0]+'” lần nữa trong 6 giây để làm.'})}
         if(l[1]){PB_HAI.k='';return gui(l[1],b)}
+        if(l[4]){nap={ma:x.ma,lenh:l[3]};fm.hidden=true;hoi=null;bao({msg:l[2]||'Chọn thư mục để gửi.'});tm.value='';return tm.click()}
         hoi={ma:x.ma,lenh:l[3]};fm.querySelector('.hm-o span').textContent=l[2];const o=fm.querySelector('#pb-hoi');o.value='';o.maxLength=900;fm.hidden=false;o.focus()}},{signal:ac.signal});
     fm.addEventListener('submit',async e=>{e.preventDefault();const v=fm.querySelector('#pb-hoi').value.trim();if(!hoi||!v)return;
       const j=await gui({do:'phong',ma:hoi.ma,lenh:hoi.lenh,gia_tri:v.slice(0,900)},fm.querySelector('[type=submit]'));if(!j.error){fm.hidden=true;hoi=null}},{signal:ac.signal});
+    /* lệnh cần thư mục (phòng khai kieu 'thu-muc'): chỉ đọc file chữ, giữ đường dẫn trong thư mục, gửi qua cổng /api/skill; phòng tự kiểm từng file */
+    tm.addEventListener('change',async()=>{const fs=Array.prototype.slice.call(tm.files||[]);if(!nap||!fs.length)return;const viec=nap;nap=null;
+      const chu=fs.filter(f=>/\.(md|txt|csv)$/i.test(f.name)&&f.size<=200000).slice(0,400);let tong=0;
+      const vua=chu.filter(f=>(tong+=f.size)<=1500000),bo=fs.length-vua.length;
+      if(!vua.length)return bao({error:'Không có file chữ nào (.md, .txt, .csv) trong thư mục vừa chọn.'});
+      let files;try{files=await Promise.all(vua.map(async f=>({path:f.webkitRelativePath||f.name,text:await f.text()})))}catch(x){return bao({error:'Không đọc được file trong thư mục vừa chọn.'})}
+      bao({msg:'Đang gửi '+files.length+' file lên máy chủ…'});const j=await api.taiKyNang({phong:viec.ma,lenh:viec.lenh,files});
+      bao(j.error?j:{msg:(j.msg||'Đã gửi.')+(bo?' Bỏ qua '+bo+' file không phải chữ hoặc quá lớn.':'')})},{signal:ac.signal});
     goc.addEventListener('keydown',e=>{if(e.key==='Escape'&&/^(INPUT|TEXTAREA)$/.test(e.target.tagName)&&e.target.value){e.preventDefault();e.target.blur()}},{signal:ac.signal});   /* Esc trong ô đang gõ dở: rời ô, không về bản đồ mất chữ */
     this.bo=api.nghe(ve);
   },

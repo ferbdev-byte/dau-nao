@@ -43,7 +43,7 @@ HM.dangKy({
   - `api.nghe(f)`: đăng ký hàm vẽ lại, trả về hàm bỏ nghe.
   - `api.lam({do: ...})`: gửi lệnh tới `/api/act`, trả `{msg}` hay `{error}` và không ném lỗi.
   - `api.mat()`: cho biết đang mất kết nối hay không.
-  - `api.taiKyNang({ten, files})`: tải kỹ năng chung lên `/api/skill` (chỉ file chữ), trả `{msg}` hay `{error}` như `lam`.
+  - `api.taiKyNang({ten, files})`: tải kỹ năng chung lên `/api/skill` (chỉ file chữ), trả `{msg}` hay `{error}` như `lam`. Thân `{phong, lenh, files}` thì gửi thư mục người điều hành chọn tới một lệnh phòng khai kiểu `thu-muc` (màn Phòng ban dùng, ví dụ nạp cả bộ kỹ năng vào hàng chờ duyệt).
   - `api.ngheTram(f)`: nghe sự kiện trạm tương tác `{loai: 'tram-gui'|'host-gui', ban, viec, nhan, luc}` từ dòng `GET /api/su-kien-tram` (SSE); trả hàm bỏ nghe. Bản đồ dùng nó để nút của nhóm có bàn đó lóe sáng, hạt chạy về đầu não (trạm gửi) hay ra nút (máy chủ gửi) và một dòng chữ ngắn nổi lên rồi mờ. Sự kiện là dữ liệu từ ngoài: sai khuôn thì bỏ, chữ ghi bằng `textContent`. Máy chủ chưa có cổng này thì không có gì xảy ra. `api.baoTram(e)` đưa một sự kiện vào cùng đường đó (bản mô phỏng dùng).
   - `api.goi(url, body)`: POST tới `/api/ask` (hỏi đáp) hay `/api/tai-lieu` (AI tài liệu), trả JSON hay `{error}`, không ném lỗi. Cổng khác bị từ chối ngay ở trang.
 - **`dh`:**

@@ -139,6 +139,12 @@ textarea.bv-o{padding:12px 14px;min-height:120px;resize:vertical}
 .m-kn-tha{display:grid;justify-items:center;gap:12px;padding:24px 16px;border:1px dashed var(--dna-vien2);border-radius:var(--dna-r);color:var(--dna-chu2);transition:border-color .2s,background-color .2s}
 .m-kn-tha.tren{border-color:var(--dna-p3);background:color-mix(in srgb,var(--dna-p3) 10%,transparent)}
 .m-kn .bv-ds li{flex-wrap:wrap}
+/* B76: ba bước của một kỹ năng (Bàn Việc rà, bật cho riêng bạn, cả công ty dùng), mỗi bước một ô kèm trạng thái; màn hẹp thì xếp dọc */
+.m-kn-tb{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;flex-basis:100%;margin:4px 0 0;padding:0;list-style:none;counter-reset:tb;white-space:normal}
+.m-kn .m-kn-tb li{counter-increment:tb;display:block;padding:10px 12px;border:1px solid var(--dna-vien);border-left-width:3px;border-radius:var(--dna-r2);font-size:16px;color:var(--dna-chu2)}
+.m-kn .m-kn-tb li strong{display:block;color:var(--dna-chu)}.m-kn .m-kn-tb li strong::before{content:counter(tb) ". "}
+.m-kn .m-kn-tb li.xong{border-left-color:var(--dna-ok)}.m-kn .m-kn-tb li.cho{border-left-color:var(--dna-cho)}.m-kn .m-kn-tb li.loi{border-left-color:var(--dna-loi)}
+.bv.nho .m-kn-tb{grid-template-columns:1fr}
 .m-kn-bd{padding:0}.m-kn-bd .bd-sao-o{height:300px}.m-kn-bd .bd-sao{overflow:visible}.m-kn-bd .m-chinh-nhan{cursor:default}.m-kn-bd .bd-so-nut{font-size:18px;transform:translateY(3px)}
 /* dòng báo ở đáy trang */
 .bv-bao{position:fixed;left:50%;bottom:24px;z-index:60;max-width:min(640px,calc(100vw - 32px));box-sizing:border-box;padding:14px 20px;border-radius:var(--dna-r);background:var(--dna-the2);border:1px solid var(--dna-vien2);border-left:3px solid var(--dna-ok);
