@@ -55,6 +55,12 @@ const q = (s) => `document.querySelector(${JSON.stringify(s)})`;
 const QLM = { giao: JSON.parse(execFileSync('python', ['-c', "import json,time,xem_quan_ly as x;q=x.mau_day(time.time());"
   + "print(json.dumps({'ds':x.ds_cua(q,'Thanh Duy'),'ql':q,'cho_gui':[],'tra':[]}))"], { cwd: path.dirname(fileURLToPath(import.meta.url)) }).toString()), duyet: SEP.duyet };
 const QLC = q('#ql-so .m-ql-so');
+// B73: màn Tin nhắn. Cổng tin-nhan của bàn chụp được thay bằng câu trả lời mẫu (tin_mau.py) ngay trong trình duyệt rồi mới mở màn; khung thấp lại cho ảnh gọn
+const TNM = execFileSync('python', ['-c', "import json,tin_mau as t;print(json.dumps({'ok':True,'ds':t.mau().kenh('tin_ds',{}),'cho':[],'hong':[],'kenh':'lan'}))"],
+  { cwd: path.dirname(fileURLToPath(import.meta.url)) }).toString().trim();
+const TNT = { tin: { chua: 2, moi: { so: 9, tu: 'Bình', hoi: 'n:Bình' } } };
+const TN_MO = (ma, cao) => `var F=window.fetch;window.fetch=function(u){return String(u).indexOf('/api/tin-nhan')>=0?Promise.resolve(new Response(${JSON.stringify(TNM)},{status:200,headers:{'Content-Type':'application/json'}})):F.apply(this,arguments)};`
+  + (cao ? `document.head.insertAdjacentHTML('beforeend','<style>.m-tn{height:${cao}px!important}</style>');` : '') + `location.hash='#/man/tin-nhan${ma ? '/' + encodeURIComponent(ma) : ''}'`;
 const tha = (ten) => `var d=new DataTransfer();d.items.add(new File(['x'],${JSON.stringify(ten)}));document.getElementById('bd').dispatchEvent(new DragEvent('drop',{bubbles:true,cancelable:true,dataTransfer:d}))`;
 const keo = (kieu) => `var d=new DataTransfer();d.items.add(new File(['x'],'a.pdf'));document.dispatchEvent(new DragEvent('${kieu}',{bubbles:true,cancelable:true,dataTransfer:d}))`;
 // máy giả cho cổng /api/up-drive: trả "đã lên Drive" để chụp dòng ✓ (chỉ trong lượt chụp; trang thật không có chế độ giả lập)
@@ -111,6 +117,11 @@ const CANH = [
   { ten: 'ql-ngan-viec', them: QLM, den: 'quan-ly', cho: QLC, lam: q('.m-ql-v[data-ma="v01"]') + '.click()', khung: ['#ql-ngan .m-ql-ngan-dau', '#ql-ngan .m-ql-ngan-nut'], dich: q('#ql-ngan [data-ql=nhac]') },
   { ten: 'ql-loc', them: QLM, den: 'quan-ly', cho: QLC, khung: ['.m-ql-loc'], dich: q('[data-lam=ql-chip][data-k=tre]') },
   { ten: 'ql-cuoi', them: QLM, den: 'quan-ly', cho: QLC + '&&!' + q('#ql-cuoi') + '.hidden', khung: ['#ql-cuoi'] },
+  // B73: nhắn tin giữa các Bàn Việc
+  { ten: 'tn-them', them: TNT, lam: BANG, khung: ['#bv-them', '#bv-them-bang'], dich: q('#bv-them-bang a[href="#/man/tin-nhan"]') },
+  { ten: 'tn-ds', rong: 1000, them: TNT, lam: TN_MO(''), cho: q('#tn-ds .m-tn-dong'), khung: ['#tn-ds'] },
+  { ten: 'tn-hoi', rong: 1000, them: TNT, lam: TN_MO('n:Chi', 400), cho: q('#tn-tin .m-tn-tt'), khung: ['#tn-hoi'], dich: q('#tn-gui') },
+  { ten: 'tn-chua', rong: 1000, them: TNT, lam: TN_MO('n:Giang', 320), cho: q('#tn-khong'), khung: ['#tn-hoi'] },
 ];
 
 // trước khi trang chạy: đã xem ba bước lần đầu; mọi /api/state được chèn thêm window.__them

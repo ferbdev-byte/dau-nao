@@ -105,6 +105,10 @@ DAY = {'ten_chuan': TEN_CHUAN, 'ho_so': TEP_CHUAN, 'viec': VIEC, 'duyet': DUYET,
 # B70: màn Quản lý dùng đúng bộ mẫu đầy của bản xem thử (cong-cu/do-b24/xem_quan_ly.py)
 sys.path.insert(0, os.path.join(GOC, 'cong-cu', 'do-b24'))
 import xem_quan_ly  # noqa: E402
+import tin_mau  # noqa: E402
+sys.path.insert(0, os.path.join(GOC, 'tram'))
+import giao_dien  # noqa: E402
+import tin_nhan  # noqa: E402
 _QL = xem_quan_ly.mau_day(time.time())
 GIAO_QL = {'ds': xem_quan_ly.ds_cua(_QL, 'Thanh Duy'), 'ql': _QL, 'cho_gui': [], 'tra': []}
 # Màn của Bàn Việc: (tên, trạng thái thêm vào /api/state .tram, địa chỉ, mã chạy sau mỗi lần đổi khung, điều kiện đã vẽ xong, tuỳ chọn đo)
@@ -123,6 +127,9 @@ MAN_BV = (
     ('duyet', DAY, '#/man/duyet', '', "document.querySelector('#hm-man [data-lam]')", {}),
     ('viec', DAY, '#/man/viec', '', "!document.getElementById('hm-man').hidden", {}),
     ('quan-ly', {'giao': GIAO_QL, 'duyet': DUYET}, '#/man/quan-ly', '', "document.querySelector('#ql-so .m-ql-so')", {}),
+    # B73: màn Tin nhắn với bộ mẫu của bản xem thử (tin_mau.py): danh sách người, rồi một cuộc trò chuyện đang mở
+    ('tin-nhan-ds', {}, '#/man/tin-nhan', '', "document.querySelector('#tn-ds .m-tn-dong')", {}),
+    ('tin-nhan', {}, '#/man/tin-nhan/n%3AB%C3%ACnh', '', "document.querySelector('#tn-tin .m-tn-b')&&document.querySelector('#tn-o')", {}),
     ('may-nay', {}, '#/man/may-nay', '', "!document.getElementById('hm-man').hidden", {}),
     ('phien-ban', {}, '#/man/phien-ban', '', "!document.getElementById('hm-man').hidden", {}),
     ('so-sach', {}, '#/man/so-sach', '', "!document.getElementById('hm-man').hidden", {}),
@@ -187,6 +194,7 @@ class B62BanViec(_Khung, unittest.TestCase):
 
     def test_moi_man_moi_khung_nhin(self):
         url = ban_viec_thu(self, 'du-man')
+        giao_dien.S['tin_nhan'] = tin_nhan.TinNhan(giao_dien.S['thu_muc'], gui=tin_mau.mau().kenh)      # B73: máy chủ nhắn tin mẫu, không gọi mạng
         td = self.td = TrinhDuyet('thuong', '1366x768')
         self.addCleanup(td.dong)
         self.anh, loi = {}, []

@@ -123,7 +123,7 @@ function voThanhTren(s){
 function voThem(mo){
   const b=HM.$('bv-them'),bang=HM.$('bv-them-bang');if(mo===!bang.hidden)return;
   if(mo){const t=HM.api.ban(),hien=HM.dh.hien();
-    bang.innerHTML=Object.values(HM.man).filter(o=>o.them&&(!o.duoc||o.duoc(t))).sort((a,b)=>(a.thu||60)-(b.thu||60)).map(o=>'<a href="#/man/'+o.ten+'"'+(o.ten===hien?' aria-current="page"':'')+'>'+HM.esc(o.nhan)+'</a>').join('')
+    bang.innerHTML=Object.values(HM.man).filter(o=>o.them&&(!o.duoc||o.duoc(t))).sort((a,b)=>(a.thu||60)-(b.thu||60)).map(o=>'<a href="#/man/'+o.ten+'"'+(o.ten===hien?' aria-current="page"':'')+'>'+HM.esc(o.nhan)+(o.dem&&o.dem(t)?'<b class="bv-dem">'+(o.dem(t)>99?'99+':+o.dem(t))+'</b><span class="vh bv-vh"> chưa đọc</span>':'')+'</a>').join('')
       +'<a href="#/man/huong-dan/bao-mat">Bảo mật &amp; dữ liệu</a>'      /* B61: thẳng tới mục Hệ thống làm việc thế nào, bảo mật và dữ liệu */
       +'<hr><button type="button" data-lam="chu-to" aria-pressed="'+voChuTo()+'">'+(voChuTo()?'Chữ cỡ thường':'Chữ to hơn')+'</button>'
       +'<button type="button" data-lam="hieu-ung" aria-pressed="'+HM.cd.bat()+'">'+(HM.cd.bat()?'Tắt hiệu ứng chuyển động':'Bật hiệu ứng chuyển động')+'</button>'

@@ -324,6 +324,8 @@ def quyen(thu_muc):
     cam.append('Read(%s/%s/mat-khau/**)' % (g, HOP_THU))
     cam.append('Read(%s/%s/ngan-hang/**)' % (g, HOP_THU))   # biến động ngân hàng (ngan_hang.py): nội dung chuyển khoản là chữ của người ngoài, và việc giải trình là của người, không phải của trợ lý
     cam.append('Read(%s/%s/giai-trinh/**)' % (g, HOP_THU))
+    cam.append('Read(%s/%s/tin-nhan.json)' % (g, HOP_THU))   # B73: tin nhắn giữa người với người không phải thứ trợ lý đọc
+    cam.append('Read(%s/%s/tin-gui/**)' % (g, HOP_THU))
     cam.append('Edit(%s/%s/**)' % (g, KY_NANG))   # một việc không được sửa kỹ năng: lời dặn không tự viết lại mình
     cam.append('Edit(%s/.claude/**)' % g)          # cũng không sửa kỹ năng Bàn Việc chép cho các phiên Claude Code
     cam += ['Edit(%s/%s)' % (g, f) for f in FILE_KHOI_DAU]   # và không sửa lời dặn khởi đầu Bàn Việc đặt cho mọi trợ lý
