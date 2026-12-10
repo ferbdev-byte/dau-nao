@@ -85,6 +85,19 @@ function voDinhTuyen(){
   HM.$('hm-man-t').focus({preventScroll:true});
 }
 /* ---- trang chính hay màn chặn: chọn theo trạng thái, chỉ dựng lại khi đổi ---- */
+/* B68 phần 2: file thả ở màn không có ô Bỏ file: đưa qua cùng cổng up-drive. Drive chưa sẵn sàng thì máy giữ file chờ (tt cho-drive); không nhận được thì nói vì sao */
+async function voThaFile(ds){const bf=HM.api.ban().bo_file;if(!ds.length||!bf)return;
+  if(/^#\/man\/ky-nang/.test(location.hash))return HM.bao('Muốn thêm kỹ năng thì thả vào ô Thêm kỹ năng của tôi.',true);
+  if(!bf.san&&!bf.giu)return HM.bao(HM.loiDoc(bf.cau),true,true);
+  if(voThaFile.dang)return HM.bao('Đang nhận file trước. Chờ một chút rồi thả tiếp.');
+  voThaFile.dang=1;HM.bao('Đang nhận '+ds.length+' file…','cho');let ok=0,giu=0;const loi=[];
+  try{for(const f of ds){const r=await HM.api.up(f);if(r&&r.ok){if(r.tt==='cho-drive')giu++;else ok++}else loi.push(HM.ngan(f.name,40)+': '+HM.loiDoc(r&&r.loi))}}
+  finally{voThaFile.dang=0}
+  HM.bao((ok?'Đã bỏ '+ok+' file vào Drive. ':'')+(giu?'Đã giữ '+giu+' file trên máy này. Google Drive sẵn sàng là Bàn Việc tự bỏ vào và báo bạn. ':'')+loi.join(' '),loi.length?true:giu?'cho':false,true)}
+/* B68 phần 2: số file máy đang giữ chờ Drive giảm thì máy vừa bỏ chúng vào Drive: báo ở màn nào cũng thấy */
+let voChoTruoc=0;
+function voDaBo(s){const bf=s&&s.tram&&s.tram.bo_file;if(!bf)return;const c=+bf.cho||0;
+  if(c<voChoTruoc)HM.bao('Drive đã sẵn sàng: đã bỏ '+(voChoTruoc-c)+' file đang giữ vào Drive.',false,true);voChoTruoc=c}
 function voChonGoc(s){
   if(!s)return;const t=s.tram||{};
   const ds=Object.values(HM.man),chan=ds.filter(o=>o.chan).sort((a,b)=>(a.uu||0)-(b.uu||0)).find(o=>{try{return o.chan(t)}catch(e){return false}});
@@ -152,10 +165,13 @@ HM.chay=()=>{
     if(!HM.$('bv-goi').hidden){e.preventDefault();HM.$('bv-goi').hidden=true;return}
     if(!HM.$('hm-man').hidden){e.preventDefault();HM.dh.ve()}});
   HM.$('hm-man').addEventListener('click',e=>{if(e.target.closest('[data-hm-ve]')){e.preventDefault();HM.dh.ve()}});
-  /* B50: thả file vào chỗ không nhận (màn phủ, màn chặn) thì không làm gì (kéo chữ vào ô nhập vẫn như thường); trang chính thì nhận ở mọi chỗ (B53, man/chinh.js). Để mặc thì trình duyệt mở file đó thay cho Bàn Việc, mà cửa sổ này không có nút quay lại */
-  ['dragover','drop'].forEach(k=>addEventListener(k,e=>{if(!e.defaultPrevented&&e.dataTransfer&&[].indexOf.call(e.dataTransfer.types||[],'Files')>=0){e.preventDefault();e.dataTransfer.dropEffect='none'}}));
+  /* B50: thả file vào chỗ không nhận thì trình duyệt không được mở file đó thay cho Bàn Việc (cửa sổ này không có nút quay lại); trang chính nhận ở mọi chỗ (B53, man/chinh.js).
+     B68 phần 2: bàn có ô Bỏ file thì màn chặn (Chuẩn bị máy) và màn phủ cũng nhận file thả vào (voThaFile), không im lặng; bàn không có thì như cũ */
+  const voCoFile=e=>!e.defaultPrevented&&e.dataTransfer&&[].indexOf.call(e.dataTransfer.types||[],'Files')>=0;
+  addEventListener('dragover',e=>{if(voCoFile(e)){e.preventDefault();e.dataTransfer.dropEffect=HM.api.ban().bo_file?'copy':'none'}});
+  addEventListener('drop',e=>{if(voCoFile(e)){e.preventDefault();voThaFile([].slice.call(e.dataTransfer.files||[]))}});
   addEventListener('hashchange',voDinhTuyen);
-  HM.api.nghe(s=>{voThanhTren(s);voChonGoc(s)});
+  HM.api.nghe(s=>{voThanhTren(s);voChonGoc(s);voDaBo(s)});
   HM.moiGan();
   voThanhTren(null);HM.api.chay();
 };
