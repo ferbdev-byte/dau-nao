@@ -14,13 +14,24 @@ Trợ lý dùng kỹ năng mới từ việc kế tiếp.
 
 ## Xem trợ lý đang có kỹ năng nào
 
-Thẻ **Đang dùng** chia ba nhóm.
+Thẻ **Đang dùng** chia bốn nhóm.
 
-![Màn Kỹ năng của trợ lý: ba nhóm kỹ năng đang dùng](anh/ky-nang-man.webp)
+![Màn Kỹ năng của trợ lý: các nhóm kỹ năng đang dùng](anh/ky-nang-man.webp)
 
-- **Của công ty:** công ty soạn, luôn bật.
+- **Quy tắc công ty:** luật chung, trợ lý luôn theo trong mọi việc.
+- **Của công ty:** công ty soạn cho mọi người, luôn bật.
 - **Theo việc của bạn:** công ty chọn theo việc bạn hay làm, luôn bật.
 - **Của tôi:** bạn tự thêm. Bạn bật, tắt, xoá được.
+
+Dưới tên mỗi kỹ năng của công ty có hai dòng. Dòng đầu nói kỹ năng làm gì. Dòng sau ghi tầng, bản thứ mấy, ai duyệt và ngày duyệt.
+
+Tầng là chỗ công ty đặt kỹ năng: cho mọi người, hay cho người làm một loại việc.
+
+Màn ghi "Công ty chưa đưa kỹ năng nào lên" nghĩa là thư viện công ty còn trống. Bạn chờ người điều hành duyệt, không cần làm gì.
+
+## Công ty sửa một kỹ năng
+
+Bạn không phải làm gì. Máy bạn tự nhận bản mới trong 15 phút. Kỹ năng đó ghi "Vừa cập nhật lên bản" kèm số bản, trong bảy ngày.
 
 ## Thêm kỹ năng của riêng tôi
 
@@ -30,6 +41,16 @@ Phần này dành cho người đã có sẵn một thư mục kỹ năng. Chưa
 ![Phần Thêm kỹ năng của tôi với nút Chọn thư mục](anh/ky-nang-them.webp)
 2. Chọn thư mục kỹ năng trên máy.
 3. Chờ Bàn Việc kiểm tra. Không có gì lạ thì kỹ năng bật cho riêng bạn.
+
+Muốn sửa kỹ năng đã thêm, bạn sửa trong thư mục rồi chọn lại thư mục đó. Bàn Việc ghi đây là bản 2 của bạn.
+
+## Ba bước trên thẻ kỹ năng của tôi
+
+Mỗi kỹ năng bạn thêm có ba ô, cho biết kỹ năng đang ở bước nào.
+
+1. **Bàn Việc rà:** Bàn Việc đọc trước từng dòng, tìm chỗ lạ.
+2. **Bật cho riêng bạn:** kỹ năng đang bật hay tắt trên máy bạn.
+3. **Cả công ty dùng:** bạn đã đề xuất chưa, người điều hành đã duyệt chưa.
 
 ## Kỹ năng của tôi chưa bật được
 
@@ -44,4 +65,8 @@ Người điều hành đồng ý thì kỹ năng tự bật. Không đồng ý 
 ## Đề xuất kỹ năng hay cho cả công ty
 
 1. Ở nhóm **Của tôi**, bấm **Đề xuất cho công ty** cạnh kỹ năng đó.
-2. Người điều hành xem. Duyệt thì mọi người cùng dùng được.
+2. Ô **Cả công ty dùng** ghi "Đang chờ người điều hành duyệt và chọn tầng".
+3. Người điều hành duyệt và chọn tầng: cho mọi người, hay cho người làm đúng loại việc đó.
+4. Duyệt xong, ô đó ghi công ty đã phát bản mấy, ở tầng nào. Các máy khác tự nhận.
+
+Người điều hành chưa nhận thì ô đó báo lại. Bạn sửa rồi chọn lại thư mục để gửi bản mới.
