@@ -79,7 +79,10 @@ def tong_quan(so, sd, may, cho_duyet, now):
         nguoi.append({'ten': p['ten'], 'vai_tro': p['vai_tro'], 'co_ban': bool(m), 'giu': len(giu),
                       'gap': {'ma': giu[0]['ma'], 'ten': giu[0]['ten'], 'han': giu[0]['han'], 'uu_tien': giu[0]['uu_tien']} if giu else None,
                       'cuoi': max([x.get('luc') or 0 for x in m] + [0]), 'mo': any(x.get('mo') for x in m),
-                      'drive': max(dr, key=lambda x: x['nac']) if dr else None})
+                      'drive': max(dr, key=lambda x: x['nac']) if dr else None,
+                      # B73, ngăn người: bản Bàn Việc mới nhất trong các máy của người này (0: chưa rõ), mảng phụ trách và loại việc làm được
+                      'ban': max([x.get('ban') or 0 for x in m] + [0]), 'phu_trach': p['phu_trach'],
+                      'lam_duoc': [x['ten'] for x in sd['loai_viec'] if gn._n(p['ten']) in {gn._n(t) for t in x['nguoi']}]})
     return {'can': can, 'chay': chay, 'nguoi': nguoi, 'viec': viec, 'luc': int(now)}
 
 

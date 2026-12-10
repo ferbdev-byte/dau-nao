@@ -305,9 +305,9 @@ def _may(sd, now):
     for p in sd['nguoi']:
         for b in gn.co_ban(p, cac_ban()):
             hop = os.path.join(KHO, 'Nhan-vien', b, hop_thu.TEN)
-            mn = hop_thu.may_nay(hop, now) or {}        # B71: không có kênh bàn thì Bàn Việc kể cửa sổ đang mở qua may-nay.json
+            mn = hop_thu.may_nay(hop, now, cho_cu=True) or {}   # B71: không có kênh bàn thì Bàn Việc kể cửa sổ đang mở qua may-nay.json (B73: nhận cả tệp cũ để máy đang tắt vẫn biết bản; "mở" vẫn xét tuổi ở dưới)
             mo = now - (kb.get(b) or 0) < 90 or bool((mn.get('giao') or {}).get('mo') and now - (mn.get('luc') or 0) < 180)
-            ra[b] = {'luc': lb.get(b, 0), 'mo': mo, 'drive': mc.ban.drive_ban(b),
+            ra[b] = {'luc': lb.get(b, 0), 'mo': mo, 'drive': mc.ban.drive_ban(b), 'ban': mn.get('ban') or 0,   # B73: bản Bàn Việc máy tự kể
                      'giup': hop_thu.can_giup(hop, now)}
     return ra
 
