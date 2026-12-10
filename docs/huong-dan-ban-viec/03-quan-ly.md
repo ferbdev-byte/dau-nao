@@ -1,6 +1,7 @@
 # Tôi muốn quản lý công việc của mọi người
 nhom: Dành cho người duyệt và giao việc
 vai: quan-ly
+moi: 2026-12-10
 
 Màn Quản lý cho bạn thấy cả công ty trên một trang: ai đang làm gì, việc nào trễ, việc nào chờ bạn.
 
