@@ -6,9 +6,10 @@
    - Hàng bốn số lớn: Cần bạn quyết, Đang chạy, Sắp hạn, Trễ hạn. Bấm số là tới phần đó (và lọc bảng việc).
    - Bản đồ người kiểu trang chính (CÔNG TY ở giữa, mỗi người một vòng: vòng to theo số việc giữ, đỏ khi có việc trễ, sáng khi máy đang mở,
      hạt chạy về giữa khi người đó vừa hoạt động) cạnh các thẻ "Cần bạn quyết": mỗi thẻ một việc thật, một nút đúng tên hành động.
-   - Lưới thẻ người đều nhau; bảng cột việc (Chờ nhận, Đang làm, Chờ duyệt, Trễ hạn) có hàng chip lọc và một ô tìm.
+   - Lưới thẻ người đều nhau; bảng cột việc (Trễ hạn, Chờ nhận, Đang làm, Chờ duyệt) có thanh lọc một hàng: ô tìm, hộp chọn người, nhóm nút ngày và hạn, hộp chọn loại việc.
    - Bấm thẻ người, vòng người hay thẻ việc là mở ngăn bên phải: chi tiết và các thao tác (B65 giao_bam). Esc đóng, trả tiêu điểm về chỗ cũ.
-   - Tóm tắt cuối ngày (chỉ người quyền cao nhất): 14 ngày, chọn ngày bằng chip. */
+   - Tóm tắt cuối ngày (chỉ người quyền cao nhất): 14 ngày, chọn ngày bằng hộp chọn ở góc thẻ; nằm cạnh khối Việc trên màn rộng.
+   B73: mỗi khối là một thẻ có viền và nền, xếp trên lưới 12 cột để không còn mảng trống bên phải. */
 const QE=HM.esc,QV=HM.gv;
 const MO=['cho','nhan','nop','xem'];
 const NAC=[['cai','Cài Google Drive'],['chay','Mở Google Drive'],['tai-khoan','Đăng nhập đúng tài khoản'],['chia-se','Công ty chia sẻ thư mục'],['thu-muc','Thấy thư mục công ty'],['thu-bo','Bỏ thử một file']];
@@ -62,6 +63,7 @@ function veCan(goc,r,t,ds){const c=r.can,e=QE,V=ma=>r.viec.find(x=>x.ma===ma),qu
   c.chuyen_nhieu.map(V).filter(Boolean).forEach(v=>ra.push(the('cho','Chuyển '+v.so_chuyen+' lần',e(v.ten||'Việc chưa đặt tên'),'Đang ở '+e(ai(v))+'. Nên chốt một người làm.',N('giao-lai',v.ma,'Chốt người làm'),'data-ma="'+e(v.ma)+'"')));
   c.cho_nhan.map(V).filter(Boolean).forEach(v=>ra.push(the('cho','Chưa ai nhận',e(v.ten||'Việc chưa đặt tên'),'Gửi '+e(ai(v))+' '+e(truoc(v.luc))+'.',N('nhac',v.ma,'Nhắc người nhận'),'data-ma="'+e(v.ma)+'"')));
   const het=ra.length>5&&!Q.them;
+  HM.dat(goc.querySelector('#ql-can-dem'),ra.length?ra.length+' việc':'');
   HM.dat(goc.querySelector('#ql-can'),!ra.length?'<p class="m-ql-rong"><b>Không có gì cần bạn quyết.</b> Việc bị trả về, việc chưa ai nhận và file chờ duyệt sẽ hiện ở đây.</p>'
     :'<ul class="m-ql-hds">'+(het?ra.slice(0,5):ra).join('')+'</ul>'+(ra.length>5?'<button type="button" class="dna-nut" data-lam="ql-them">'+(het?'Xem thêm '+(ra.length-5):'Thu gọn')+'</button>':''))}
 /* ---------- bản đồ người ----------
@@ -95,6 +97,7 @@ function chipDrive(p){const d=p.drive;if(!p.co_ban)return'';
 /* B73: người có máy cần giúp hay việc trễ đứng đầu; người chưa cài Bàn Việc không có gì để bày nên gom thành một hàng nút gọn ở cuối */
 function veNguoi(goc,r){const e=QE,giup=((r.can||{}).giup||[]).map(x=>x.nguoi),canY=p=>giup.indexOf(p.ten)>=0||giu(r,p.ten).some(v=>v.han_tt==='tre');
   const co=r.nguoi.filter(p=>p.co_ban),chua=r.nguoi.filter(p=>!p.co_ban),xep=co.filter(canY).concat(co.filter(p=>!canY(p)));
+  HM.dat(goc.querySelector('#ql-ng-dem'),r.nguoi.length?co.length+' người có Bàn Việc, '+co.filter(p=>p.mo).length+' máy đang mở':'');
   HM.dat(goc.querySelector('#ql-ng'),!r.nguoi.length?'<p class="m-ql-rong"><b>Sơ đồ người chưa có ai.</b> Người điều hành thêm người ở phòng Giao Việc trên trang điều hành.</p>'
     :(xep.length?'<ul class="m-ql-ngs">'+xep.map(p=>{const g=giu(r,p.ten),tre=g.filter(v=>v.han_tt==='tre').length,sap=g.filter(v=>v.han_tt==='sap').length;
       return'<li><button type="button" class="m-ql-ng'+(tre?' tre':'')+'" data-lam="ql-mo" data-ng="'+e(p.ten)+'" style="--mau:'+mauNg(p.ten)+'">'
@@ -113,27 +116,43 @@ function theViec(v){const e=QE,n=v.den||(v.ung||[])[0]||v.tu;
     +(v.khach?'<small>'+e(v.khach)+'</small>':'')
     +'<span class="m-ql-v-chan"><span class="m-ql-av nho" style="--mau:'+mauNg(n)+'" aria-hidden="true">'+e(chu1(n))+'</span><span class="m-ql-v-ai">'+e(ai(v))+'</span>'
     +(v.han?'<span class="m-ql-han">'+(v.han_tt==='tre'?'Trễ, ':'')+ngayN(v.han)+'</span>':'')+'</span></button></li>'}
-function veViec(goc,r){const e=QE,v=r.viec.filter(loc),mo=r.viec.filter(x=>MO.indexOf(x.tt)>=0).length;
+/* B73: thanh lọc một hàng: ô tìm, hộp chọn người, bốn nút liền nhau cho ngày và hạn, hộp chọn loại việc. data-khoa: chọn xong HM.dat dựng lại
+   hộp chọn thì tiêu điểm vẫn ở đó. Chưa có việc nào: vẫn vẽ khung bốn cột ở dạng mờ để người quản lý thấy trước việc sẽ nằm ở đâu. */
+function veViec(goc,r,ds){const e=QE,v=r.viec.filter(loc),mo=r.viec.filter(x=>MO.indexOf(x.tt)>=0).length;
   const ch=(k,gt,chu,bat)=>'<button type="button" class="dna-chip m-ql-chip" data-lam="ql-chip" data-k="'+k+'" data-v="'+e(gt)+'" aria-pressed="'+(bat?'true':'false')+'">'+chu+'</button>';
+  const chon=(k,nhan,tat,L,gt)=>'<select class="bv-o m-ql-chon" data-k="'+k+'" data-khoa="ql-chon-'+k+'" aria-label="'+nhan+'"><option value="">'+tat+'</option>'+L.map(x=>'<option'+(x===gt?' selected':'')+'>'+e(x)+'</option>').join('')+'</select>';
   const loai=[...new Set(r.viec.map(x=>x.loai).filter(Boolean))].sort();
-  HM.dat(goc.querySelector('#ql-chip'),'<div role="group" aria-label="Lọc theo người">'+ch('nguoi','','Mọi người',!Q.nguoi)+r.nguoi.map(p=>ch('nguoi',p.ten,e(p.ten),Q.nguoi===p.ten)).join('')+'</div>'
-    +'<div role="group" aria-label="Lọc theo ngày và hạn">'+ch('khi','nay','Hôm nay',Q.khi==='nay')+ch('khi','tuan','Tuần này',Q.khi==='tuan')+ch('tre','1','Trễ hạn',Q.tre)+ch('xong','1','Đã xong',Q.xong)+'</div>'
-    +(loai.length?'<div role="group" aria-label="Lọc theo loại việc">'+ch('loai','','Mọi loại việc',!Q.loai)+loai.map(x=>ch('loai',x,e(x),Q.loai===x)).join('')+'</div>':''));
-  const loc1=Q.nguoi||Q.loai||Q.khi||Q.tre||Q.tim;
+  goc.querySelector('.m-ql-loc').hidden=!r.viec.length;
+  HM.dat(goc.querySelector('#ql-chip'),chon('nguoi','Lọc theo người','Mọi người',r.nguoi.map(p=>p.ten),Q.nguoi)
+    +'<div class="m-ql-doan" role="group" aria-label="Lọc theo ngày và hạn">'+ch('khi','nay','Hôm nay',Q.khi==='nay')+ch('khi','tuan','Tuần này',Q.khi==='tuan')+ch('tre','1','Trễ hạn',Q.tre)+ch('xong','1','Đã xong',Q.xong)+'</div>'
+    +(loai.length?chon('loai','Lọc theo loại việc','Mọi loại việc',loai,Q.loai):''));
+  const loc1=Q.nguoi||Q.loai||Q.khi||Q.tre||Q.tim,giao=ds.cao_nhat?'<a class="dna-nut'+(mo||Q.xong?'':' hm-nut-chinh')+'" href="#/man/giao">Giao việc</a>':'';
   HM.dat(goc.querySelector('#ql-dem'),!mo&&!Q.xong?'':v.filter(x=>MO.indexOf(x.tt)>=0).length+' trên '+mo+' việc đang chạy'+(loc1?' khớp bộ lọc':''));
-  if(!mo&&!Q.xong){HM.dat(goc.querySelector('#ql-bang'),'<div class="m-ql-rong"><p><b>Chưa có việc nào đang chạy.</b> Việc bạn giao sẽ hiện ở đây, chia theo cột.</p><a class="dna-nut hm-nut-chinh" href="#/man/giao">Giao việc</a></div>');return}
+  HM.dat(goc.querySelector('#ql-viec-nut'),mo||Q.xong?giao:'');
+  if(!mo&&!Q.xong){HM.dat(goc.querySelector('#ql-bang'),'<p class="m-ql-huong"><span><b>Chưa có việc nào đang chạy.</b> Việc bạn giao sẽ nằm trong bốn cột dưới đây.</span>'+giao+'</p>'
+    +'<div class="m-ql-cots mo" aria-hidden="true">'+COT.map(c=>'<div class="m-ql-cot" style="--mau:var(--dna-'+c[2]+')"><h3><i class="dna-cham"></i>'+c[1]+'</h3><i class="m-ql-ma"></i><i class="m-ql-ma"></i></div>').join('')+'</div>');return}
   const cs=COT.concat(Q.xong?[['xong','Đã xong','ok']]:[]);
   HM.dat(goc.querySelector('#ql-bang'),'<div class="m-ql-cots">'+cs.map(c=>{const d=v.filter(x=>c[0]==='xong'?x.tt==='xong':cot(x)===c[0]);
     return'<section class="m-ql-cot" style="--mau:var(--dna-'+c[2]+')" aria-label="'+c[1]+': '+d.length+' việc"><h3><i class="dna-cham" aria-hidden="true"></i>'+c[1]+'<em>'+d.length+'</em></h3>'
       +(d.length?'<ul>'+d.map(theViec).join('')+'</ul>':'<p class="m-ql-cot-rong">Không có việc nào.</p>')+'</section>'}).join('')+'</div>')}
 /* ---------- tóm tắt cuối ngày ---------- */
-function veCuoi(goc,r,ds){const o=goc.querySelector('#ql-cuoi');o.hidden=!ds.cao_nhat;if(!ds.cao_nhat)return;
-  const L=r.cuoi_ngay||[],i=Math.min(Q.ngay,Math.max(0,L.length-1)),x=L[i],hn=iso(new Date());
-  HM.dat(o.querySelector('#ql-cuoi-than'),!x?'<p class="m-ql-rong"><b>Chưa có tóm tắt nào.</b> Bản đầu tiên có lúc 17:00 ngày làm việc. Tóm tắt chỉ hiện ở đây, không gửi thư.</p>'
-    :'<div class="m-ql-chips" role="group" aria-label="Chọn ngày">'+L.map((y,j)=>'<button type="button" class="dna-chip m-ql-chip" data-lam="ql-ngay" data-i="'+j+'" aria-pressed="'+(j===i)+'">'+(y.ngay===hn?'Hôm nay':ngayD(y.ngay))+'</button>').join('')+'</div>'
-      +'<p class="m-ql-cuoi-so">'+[['xong','xong'],['moi','giao mới'],['mo','còn mở'],['tre','trễ hạn']].map(k=>'<span class="'+(k[0]==='tre'&&x.so.tre?'tre':'')+'"><b>'+x.so[k[0]]+'</b>'+k[1]+'</span>').join('')+'</p>'
-      +(x.ngan?'<p class="m-ql-cuoi-ngan">'+QE(x.ngan)+'</p>':'')+'<ul class="m-ql-cuoi-ds">'+x.dong.map(d=>'<li>'+QE(d)+'</li>').join('')+'</ul>'
-      +'<p class="bv-phu">Lập lúc '+luc(x.luc)+' từ sổ giao việc.'+(x.ngan?' Đoạn in nghiêng do trợ lý viết gọn từ chính các dòng trên.':'')+'</p>')}
+/* B73: bốn ô số có màu theo nghĩa; không nói một ý hai lần: các dòng "Giao mới", "Còn mở" đã nằm trong ô số nên bỏ, có đoạn trợ lý viết gọn
+   thì các dòng còn lại gấp vào "Xem từng dòng". Dòng "Cần giúp: A (lý do), B (lý do)." thành hàng cảnh báo, mỗi người một nút mở ngăn của họ.
+   Cả bốn số bằng 0: một dòng thay cho bốn số 0. */
+function veCuoi(goc,r,ds){const o=goc.querySelector('#ql-cuoi'),e=QE;o.hidden=!ds.cao_nhat;goc.querySelector('#ql-than').classList.toggle('khong-cuoi',!ds.cao_nhat);if(!ds.cao_nhat)return;
+  const L=r.cuoi_ngay||[],i=Math.min(Q.ngay,Math.max(0,L.length-1)),x=L[i],hn=iso(new Date()),ten=y=>y.ngay===hn?'Hôm nay':ngayD(y.ngay);
+  HM.dat(o.querySelector('#ql-cuoi-goc'),L.length>1?'<select class="bv-o m-ql-chon" data-k="ngay" data-khoa="ql-chon-ngay" aria-label="Chọn ngày">'+L.map((y,j)=>'<option value="'+j+'"'+(j===i?' selected':'')+'>'+ten(y)+'</option>').join('')+'</select>'
+    :x?'<span class="bv-phu">'+ten(x)+'</span>':'');
+  if(!x)return HM.dat(o.querySelector('#ql-cuoi-than'),'<p class="m-ql-rong"><b>Chưa có tóm tắt nào.</b> Bản đầu tiên có lúc 17:00 ngày làm việc. Tóm tắt chỉ hiện ở đây, không gửi thư.</p>');
+  const s=x.so,khong=!(s.xong||s.moi||s.mo||s.tre),CG='Cần giúp: ',cg=x.dong.find(d=>d.indexOf(CG)===0)||'';
+  const giup=[...cg.slice(CG.length).matchAll(/\s*([^,(]+?) \(([^)]*)\)/g)].map(m=>[m[1],m[2]]);
+  const ct=x.dong.filter(d=>!/^(Giao mới hôm nay|Còn mở|Cần giúp):/.test(d)&&!(/^Xong hôm nay:/.test(d)&&!s.xong));
+  HM.dat(o.querySelector('#ql-cuoi-than'),(khong?'<p class="m-ql-tom-khong">'+(x.ngay===hn?'Hôm nay':'Ngày '+ngayD(x.ngay))+' chưa có việc nào.</p>'
+      :'<ul class="m-ql-tom">'+[['xong','xong','ok'],['moi','giao mới','p4'],['mo','còn mở',''],['tre','trễ hạn','loi']].map(k=>'<li class="'+(s[k[0]]?k[2]:'khong')+'"><b>'+s[k[0]]+'</b><span>'+k[1]+'</span></li>').join('')+'</ul>')
+    +(giup.length?'<div class="m-ql-giup gon"><b>Cần giúp</b>'+giup.map(g=>r.nguoi.some(p=>p.ten===g[0])?'<button type="button" class="dna-nut" data-lam="ql-mo" data-ng="'+e(g[0])+'">'+e(g[0])+': '+e(g[1])+'</button>':'<span>'+e(g[0])+': '+e(g[1])+'</span>').join('')+'</div>':'')
+    +(khong?'':(x.ngan?'<p class="m-ql-cuoi-ngan">'+e(x.ngan)+'</p>':'')
+      +(ct.length?(x.ngan?'<details class="m-ql-cuoi-ct"><summary>Xem từng dòng</summary>':'')+'<ul class="m-ql-cuoi-ds">'+ct.map(d=>'<li>'+e(d)+'</li>').join('')+'</ul>'+(x.ngan?'</details>':''):''))
+    +'<p class="bv-phu">Lập lúc '+luc(x.luc)+' từ sổ giao việc.'+(x.ngan&&!khong?' Đoạn in nghiêng do trợ lý viết gọn từ sổ đó.':'')+'</p>')}
 /* ---------- ngăn bên phải ---------- */
 function nganViec(v,ds){const e=QE,mo=MO.indexOf(v.tt)>=0,quyen=!!ds.cao_nhat,N=(l,chu,chinh)=>'<button type="button" class="dna-nut'+(chinh?' hm-nut-chinh':'')+'" data-lam="ql" data-ql="'+l+'" data-ma="'+e(v.ma)+'" data-khoa="ql:'+l+':'+e(v.ma)+'">'+chu+'</button>';
   const hang=[['Trạng thái',e(QV.TT[v.tt]||v.tt)],['Người giữ',e(ai(v))],['Người giao',e(v.tu)],['Khách',e(v.khach||'Không ghi')],['Loại việc',e(v.loai||'Không ghi')],
@@ -184,7 +203,7 @@ function veNgan(goc,r,ds){const o=goc.querySelector('#ql-ngan'),x=Q.ngan;
 function ve(goc,t){const r=ql(t),ds=QV.ds(t)||{};
   HM.dat(goc.querySelector('#ql-tat'),QV.ds(t)&&!ds.quan_ly&&!QV.laQL(t)?'<p class="bv-canh">Chỉ người quản lý xem được màn này.</p>':!r?QV.dangLay(t):'');
   goc.querySelector('#ql-than').hidden=!r;if(!r)return;
-  veSo(goc,r);veCan(goc,r,t,ds);veBanDo(goc,r);veNguoi(goc,r);veViec(goc,r);veCuoi(goc,r,ds);veNgan(goc,r,ds);
+  veSo(goc,r);veCan(goc,r,t,ds);veBanDo(goc,r);veNguoi(goc,r);veViec(goc,r,ds);veCuoi(goc,r,ds);veNgan(goc,r,ds);
   Q.vao=true}
 /* gửi một thao tác (B65 giao_bam), rồi hỏi lại bảng ngay để số liệu đổi theo */
 async function bam(nut,api){const ma=nut.dataset.ma,l=nut.dataset.ql,t=api.ban(),r=ql(t)||{viec:[]},ds=QV.ds(t)||{},v=r.viec.find(x=>x.ma===ma);
@@ -205,17 +224,19 @@ async function bam(nut,api){const ma=nut.dataset.ma,l=nut.dataset.ql,t=api.ban()
 HM.dangKy({ten:'quan-ly',nhan:'Quản lý',them:true,thu:14,duoc:t=>QV.laQL(t),
   mount(goc,api){Object.assign(Q,{nguoi:'',loai:'',khi:'',tre:false,xong:false,tim:'',them:false,ngay:0,ngan:null,ve:null,doi:false,cu:{},so:{},vao:false});document.body.classList.add('bao-goc');
     Q.D={pos:[],nut:[],tia:[],lech:[],loe:{},tieu:-1,muc:(navigator.hardwareConcurrency||4)<=2?1:3,chu:[],ban:[]};
+    /* B73: mỗi khối một thẻ có viền, nền, tên ở góc trái và số đếm hay hành động ở góc phải; #ql-than là lưới 12 cột (quan-ly.css) */
+    const khoi=(id,tid,mau,ten,o_goc,than,them)=>'<section class="m-ql-khoi" id="'+id+'" aria-labelledby="'+tid+'" style="--mau:var(--dna-'+mau+')"'+(them||'')+'><div class="m-ql-khoi-dau"><h2 class="dna-nhan" id="'+tid+'">'+ten+'</h2><div class="m-ql-khoi-goc">'+o_goc+'</div></div>'+than+'</section>';
     goc.innerHTML='<div class="bd m-chinh m-ql" id="bd"><div id="ql-tat"></div>'
       +'<div id="ql-than" hidden><ul class="m-ql-sos" id="ql-so" aria-label="Tình hình hôm nay"></ul>'
-      +'<div class="m-ql-giua"><section class="m-ql-khoi" id="ql-k-can" aria-labelledby="ql-can-t" style="--mau:var(--dna-p3)"><h2 class="dna-nhan" id="ql-can-t">Cần bạn quyết</h2><div id="ql-can"></div></section>'
-        +'<div class="bd-sao-o m-ql-sao"><div class="bd-zoom"><canvas id="bd-hat" aria-hidden="true"></canvas>'
+      +khoi('ql-k-can','ql-can-t','p3','Cần bạn quyết','<span class="bv-phu" id="ql-can-dem"></span>','<div id="ql-can"></div>')
+      +'<div class="bd-sao-o m-ql-sao"><div class="bd-zoom"><canvas id="bd-hat" aria-hidden="true"></canvas>'
         +'<svg id="bd-sao" viewBox="0 0 '+K.W+' '+K.H+'" role="img" aria-label="Bản đồ người: công ty ở giữa, mỗi người một vòng tròn. Vòng to là giữ nhiều việc, vòng đỏ là có việc trễ hạn, vòng sáng là máy đang mở."></svg>'
-        +'<div id="ql-nhan"></div></div></div></div>'
-      +'<section class="m-ql-khoi" id="ql-k-ng" aria-labelledby="ql-ng-t" style="--mau:var(--dna-p7)"><h2 class="dna-nhan" id="ql-ng-t">Từng người</h2><div id="ql-ng"></div></section>'
-      +'<section class="m-ql-khoi" id="ql-k-viec" aria-labelledby="ql-viec-t" style="--mau:var(--dna-p4)"><div class="m-ql-khoi-dau"><h2 class="dna-nhan" id="ql-viec-t">Việc</h2><span class="bv-phu" id="ql-dem" aria-live="polite"></span></div>'
-        +'<div class="m-ql-loc"><label class="m-ql-tim"><span class="vh">Tìm việc theo tên việc, khách hay người</span><input class="bv-o" type="search" id="ql-tim" maxlength="80" placeholder="Tìm tên việc, khách, người" autocomplete="off"></label><div class="m-ql-chips" id="ql-chip"></div></div>'
-        +'<div id="ql-bang"></div></section>'
-      +'<section class="m-ql-khoi" id="ql-cuoi" aria-labelledby="ql-cuoi-t" style="--mau:var(--dna-p2)" hidden><h2 class="dna-nhan" id="ql-cuoi-t">Tóm tắt cuối ngày</h2><div id="ql-cuoi-than"></div></section>'
+        +'<div id="ql-nhan"></div></div></div>'
+      +khoi('ql-k-ng','ql-ng-t','p7','Từng người','<span class="bv-phu" id="ql-ng-dem"></span>','<div id="ql-ng"></div>')
+      +khoi('ql-k-viec','ql-viec-t','p4','Việc','<span class="bv-phu" id="ql-dem" aria-live="polite"></span><span id="ql-viec-nut"></span>',
+        '<div class="m-ql-loc"><label class="m-ql-tim"><span class="vh">Tìm việc theo tên việc, khách hay người</span><input class="bv-o" type="search" id="ql-tim" maxlength="80" placeholder="Tìm tên việc, khách, người" autocomplete="off"></label><div class="m-ql-chips" id="ql-chip"></div></div>'
+        +'<div id="ql-bang"></div>')
+      +khoi('ql-cuoi','ql-cuoi-t','p2','Tóm tắt cuối ngày','<span id="ql-cuoi-goc"></span>','<div id="ql-cuoi-than"></div>',' hidden')
       +'</div><div class="m-ql-nen" id="ql-mo-nen" data-lam="ql-dong" hidden></div>'
       +'<aside class="m-ql-ngan" id="ql-ngan" role="dialog" aria-modal="false" hidden><button type="button" class="dna-nut m-ql-dong" data-lam="ql-dong">Đóng</button><div id="ql-ngan-than"></div></aside></div>';
     const v=()=>ve(goc,api.ban());
@@ -223,10 +244,11 @@ HM.dangKy({ten:'quan-ly',nhan:'Quản lý',them:true,thu:14,duoc:t=>QV.laQL(t),
     const cuon=id=>{const o=goc.querySelector(id);if(o)o.scrollIntoView({behavior:HM.$('bv').classList.contains('tinh')?'auto':'smooth',block:'start'})};
     const mo=b=>{if(!Q.ngan)Q.ve=b;Q.doi=true;Q.ngan=b.dataset.ma?{ma:b.dataset.ma}:{ng:b.dataset.ng};v()};
     HM.bam(goc,{'ql-so':b=>{const k=b.dataset.k;if(k==='can')return cuon('#ql-k-can');Object.assign(Q,{tre:k==='tre',khi:'',nguoi:'',loai:'',xong:false});v();cuon('#ql-k-viec')},
-      'ql-them':()=>{Q.them=!Q.them;v()},'ql-mo':mo,'ql-xem-viec':b=>{Object.assign(Q,{nguoi:b.dataset.ng,tre:false,khi:'',loai:'',tim:'',ngan:null});goc.querySelector('#ql-tim').value='';v();cuon('#ql-k-viec')},'ql-dong':()=>{Q.ngan=null;v()},'ql-ngay':b=>{Q.ngay=+b.dataset.i;v()},
+      'ql-them':()=>{Q.them=!Q.them;v()},'ql-mo':mo,'ql-xem-viec':b=>{Object.assign(Q,{nguoi:b.dataset.ng,tre:false,khi:'',loai:'',tim:'',ngan:null});goc.querySelector('#ql-tim').value='';v();cuon('#ql-k-viec')},'ql-dong':()=>{Q.ngan=null;v()},
       'ql-chip':b=>{const k=b.dataset.k,g=b.dataset.v;if(k==='tre'||k==='xong')Q[k]=!Q[k];else if(k==='khi')Q.khi=Q.khi===g?'':g;else Q[k]=g;v()},
       ql:b=>bam(b,api)});
     goc.querySelector('#ql-tim').addEventListener('input',e=>{Q.tim=e.target.value.trim();v()});
+    goc.querySelector('#ql-than').addEventListener('change',e=>{const s=e.target.closest('select.m-ql-chon');if(!s)return;const k=s.dataset.k;Q[k]=k==='ngay'?+s.value:s.value;v()});      /* hộp chọn người, loại việc, ngày tóm tắt */
     /* bấm vòng người trên bản đồ là mở ngăn của người đó (bàn phím: thẻ người ngay dưới làm cùng việc) */
     goc.querySelector('.m-ql-sao').addEventListener('click',e=>{const n=e.target.closest('.bd-nut,.m-ql-nhan'),r=ql(api.ban());if(!n||!r)return;const p=r.nguoi[+n.dataset.i];
       if(p){if(!Q.ngan)Q.ve=goc.querySelector('[data-lam="ql-mo"][data-ng="'+CSS.escape(p.ten)+'"]');Q.doi=true;Q.ngan={ng:p.ten};v()}});
