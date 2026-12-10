@@ -18,7 +18,7 @@ if (anh) {
   }
 }
 viet.push({ op: 'set', path: 'modules/khung.json', data: { kind: 'json', text: tep('khung.json') } }, { op: 'set', path: 'modules/base.css', data: { kind: 'css', text: tep('base.css') } },
-  { op: 'set', path: 'modules/shared.js', data: { kind: 'js', text: tep('shared.js') } });
+  { op: 'set', path: 'modules/shared.js', data: { kind: 'js', text: tep('shared.js') } }, { op: 'set', path: 'modules/score.js', data: { kind: 'js', text: tep('score.js') } });
 for (const f of fs.readdirSync(src).filter((x) => /^scene-.*\.js$/.test(x))) viet.push({ op: 'set', path: 'modules/' + f, data: { kind: 'js', text: tep(f) } });
 viet.push({ op: 'set', path: 'modules/scenes.json', data: { kind: 'json', text: tep('scenes.json') } }, { op: 'set', path: 'film/script', data: { code: 'window.CUT = kit.scenes();' } });
 const lo = path.join(src, '.nap.json');

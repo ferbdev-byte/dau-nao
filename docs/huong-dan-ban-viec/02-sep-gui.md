@@ -4,7 +4,7 @@ vai: sep
 
 Khi bỏ file, bạn chọn file đó dành cho ai. Chọn trước, rồi mới bỏ file.
 
-Muốn xem bằng hình thì bấm [Xem video hướng dẫn](#/man/xem-video/sep). Đoạn này dài chừng nửa phút, không có tiếng.
+Muốn xem bằng hình thì bấm [Xem video hướng dẫn](#/man/xem-video/sep). Đoạn này dài chừng nửa phút.
 
 1. Ở thẻ **Bỏ file vào Drive**, nhìn khung **Sau khi bỏ file**.
 ![Khung Sau khi bỏ file trong thẻ Bỏ file vào Drive, có ba lựa chọn](anh/sep-sau-khi-bo.webp)

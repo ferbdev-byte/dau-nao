@@ -11,7 +11,7 @@ from test_ban_viec_moi import BOC
 TEN = 'huong-dan-bo-file.mp4'
 TEP = os.path.join(HERE, 'vendor', TEN)
 NGUON = os.path.join(GOC, 'cong-cu', 'video-bo-file', 'src')
-SEP = {'duyet': {'ds': [], 'so_lay': []}, 'sep_day': {'sep': True, 'ban': ['Binh', 'Chi'], 'nhan': [], 'kho': [], 'tra': {}, 'gui': []}}
+SEP = {'duyet': {'ds': [], 'so_lay': []}, 'sep_day': {'sep': True, 'ban': ['Binh', 'Nga'], 'nhan': [], 'kho': [], 'tra': {}, 'gui': []}}
 
 
 def doc(*duong):
@@ -52,8 +52,20 @@ class TepVaGoi(unittest.TestCase):
         self.assertEqual(moc, [bat_dau[i] for i in ('mo', 'ngan', 'keo', 'sau', 'loi', 'sep')])
         het = int(re.search(r'HET=(\d+)', js).group(1))
         self.assertEqual(het, bat_dau['sep'])          # người không có quyền duyệt dừng đúng trước đoạn của người duyệt
-        self.assertTrue(60 <= het <= 120, het)         # bản cho mọi người: 60 tới 120 giây
+        self.assertTrue(60 <= het <= 130, het)         # bản cho mọi người: chừng 2 phút
+        self.assertLessEqual(t, 150)                   # cả phim không quá 150 giây
         self.assertTrue(20 <= t - het <= 30, t - het)  # đoạn thêm cho người duyệt: 20 tới 30 giây
+
+    def test_tieng_bam_khop_giay_bam_cua_hinh(self):
+        """Tiếng bấm trong score.js đặt theo giây: mỗi giây phải là một lần con trỏ bấm trong cảnh đó (mảng bam của W.tro), không thừa không thiếu."""
+        bam = json.loads(re.sub(r'(\w+):', r'"\1":', re.search(r'const BAM = (\{.*?\});', doc('cong-cu', 'video-bo-file', 'src', 'score.js')).group(1)))
+        hinh = {}
+        for ten in os.listdir(NGUON):
+            m = re.match(r'scene-(\w+)\.js$', ten)
+            giay = [float(x) for g in re.findall(r'\]\], \[([\d., ]+)\]\);', doc('cong-cu', 'video-bo-file', 'src', ten)) for x in g.split(',')] if m else []
+            if giay:
+                hinh[m.group(1)] = sorted(giay)
+        self.assertEqual(bam, hinh)
 
     def test_bai_huong_dan_co_loi_xem_video(self):
         self.assertIn('[Xem video hướng dẫn](#/man/xem-video)', doc('docs', 'huong-dan-ban-viec', '04-bo-file.md'))
@@ -159,6 +171,24 @@ class TrenTrang(unittest.TestCase):
         o = json.loads(td.tinh("JSON.stringify({hash:location.hash,src:document.querySelector('.m-video video').getAttribute('src'),tieng:document.querySelector('.m-video video').muted,"
                                "nut:document.querySelector('.m-video video').controls,moc:[].map.call(document.querySelectorAll('.m-video-ch button'),function(b){return +b.dataset.t})})"))
         self.assertEqual(o, {'hash': '#/man/xem-video', 'src': '/' + TEN, 'tieng': True, 'nut': True, 'moc': [0, 16, 51, 85, 99]})
+        # tiếng: mở ra luôn tắt tiếng, có nút Bật tiếng; bấm thì có tiếng và máy nhớ, lần mở sau khỏi bấm lại; tắt đi thì nhớ là tắt
+        V, NUT = "document.querySelector('.m-video video')", "document.querySelector('[data-lam=v-tieng]')"
+        tieng = lambda: json.loads(td.tinh("JSON.stringify([%s.muted,%s.textContent,localStorage.getItem('bv-video-tieng')])" % (V, NUT)))
+        self.assertEqual(tieng(), [True, 'Bật tiếng', None])
+        # bấm bằng chuột thật: trình duyệt chỉ cho phát có tiếng khi người dùng đã bấm vào trang
+        x, y = json.loads(td.tinh("(function(){var b=%s;b.scrollIntoView({block:'center'});var r=b.getBoundingClientRect();return JSON.stringify([r.left+r.width/2,r.top+r.height/2])})()" % NUT))
+        for kieu in ('mousePressed', 'mouseReleased'):
+            td.gui('Input.dispatchMouseEvent', type=kieu, x=x, y=y, button='left', clickCount=1)
+        self.cho(NUT + ".textContent==='Tắt tiếng'")
+        self.assertEqual(tieng(), [False, 'Tắt tiếng', '1'])
+        td.tinh("location.hash='#/'")
+        self.cho("!document.querySelector('.m-video')")
+        td.tinh("location.hash='#/man/xem-video'")
+        self.cho(NUT + "&&" + NUT + ".textContent==='Tắt tiếng'")
+        self.assertFalse(td.tinh(V + '.muted'))
+        td.tinh(NUT + '.click()')
+        self.cho(NUT + ".textContent==='Bật tiếng'")
+        self.assertEqual(tieng(), [True, 'Bật tiếng', '0'])
         self.assertEqual((td.tinh('!!' + self.THE), td.tinh(self.NHO)), (False, 'xong'))
         # xem lại bất cứ lúc nào: nút trên thẻ Bỏ file vào Drive
         td.tinh("location.hash='#/'")
