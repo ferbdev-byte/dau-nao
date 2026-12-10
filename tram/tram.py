@@ -31,10 +31,12 @@ from xml.sax.saxutils import escape
 
 import ghi_an_toan as gat
 
-PHIEN_BAN = 114
+PHIEN_BAN = 115
 # Mỗi bản có gì mới, viết cho người dùng Bàn Việc đọc: màn hình cập nhật bày những dòng này trước khi họ bấm, và nhắc lại một lần sau khi lên bản mới.
 # Thêm bản mới thì thêm một mục ở đây; dong_goi.py chép các mục gần nhất vào phiếu phien-ban.json đi cùng file cài.
 THAY_DOI = {
+    115: ['Google Drive ở chế độ Gương: Bàn Việc tự tìm thư mục công ty ở ổ Google Drive và qua lối tắt, bạn không phải đổi cài đặt.',
+          'Chưa thấy thư mục thì Bàn Việc nói rõ vì sao, giữ file bạn thả vào và tự báo người điều hành.'],
     114: ['Thêm kỹ năng của bạn được ngay, không phải chờ xong Google Drive. Kỹ năng bị giữ lại vẫn gửi người điều hành xem được.',
           'Drive chưa sẵn sàng mà bạn thả file: Bàn Việc giữ file trên máy, Drive sẵn sàng là tự bỏ vào và báo bạn.'],
     113: ['Bàn Việc tự tìm Google Drive trên máy và tự bật Drive khi máy vừa mở mà Drive chưa chạy: bạn không phải làm gì, ổ hiện là bỏ file được.',
