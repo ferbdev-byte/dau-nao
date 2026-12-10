@@ -1125,6 +1125,9 @@ class H(http.server.BaseHTTPRequestHandler):
                     ghi('tram', 'Xin một bản đã duyệt về máy')
                     day_ngay(tram.HOP_THU)
                     return self._json(200, {'ok': True, 'ma': ma})
+                elif lenh == 'bao-tim':           # B72: ô Tìm báo câu vừa gõ và file mở từ kết quả (GIAO-THUC mục 25); tin đi theo lượt gửi thường
+                    bo_file.bao_tim(S['thu_muc'], b.get('cau'), b.get('ten'), b.get('lay'))
+                    return self._json(200, {'ok': True})
                 else:
                     return self._json(200, {'loi': 'Lệnh không hợp lệ.'})
             except ValueError as e:
