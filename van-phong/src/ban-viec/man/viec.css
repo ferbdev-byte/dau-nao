@@ -1,5 +1,6 @@
-/* B73: màn Việc của tôi theo "tôi cần làm gì bây giờ". Thẻ có viền, lưới đầy màn như màn Quản lý; khung .m-viec là mốc đặt menu ba chấm */
-.m-viec{--mau:var(--dna-p4);position:relative;display:flex;flex-direction:column;gap:20px}
+/* B73: màn Việc của tôi theo "tôi cần làm gì bây giờ". Thẻ có viền, lưới đầy màn như màn Quản lý; khung .m-viec là mốc đặt menu ba chấm.
+   Viết div.m-viec: nhãn "VIỆC CỦA TÔI" trên bản đồ sao của trang chính là span cũng mang lớp m-viec, luật này mà dính vào là nhãn lệch chỗ */
+div.m-viec{--mau:var(--dna-p4);position:relative;display:flex;flex-direction:column;gap:20px}
 .m-v-ds{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,520px),1fr));gap:12px}
 .m-v-the{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;min-width:0;box-sizing:border-box;padding:6px 12px 6px 6px;border:1px solid var(--dna-vien);border-radius:var(--dna-r2);background:var(--dna-the);transition:border-color .15s ease-out,background-color .15s ease-out}
 .m-v-the.tre{border-color:color-mix(in srgb,var(--dna-loi) 65%,transparent)}

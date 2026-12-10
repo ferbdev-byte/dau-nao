@@ -17,7 +17,7 @@ mo-ta: Nghĩa của các từ bạn thấy trên Bàn Việc, như Drive, trợ 
 | Người quản lý | Người được công ty cho giao việc cho người khác. |
 | Người giao | Người đã giao việc đó cho bạn. |
 | Đề xuất | Danh sách người công ty gợi ý để giao việc, kèm lý do. Người giao vẫn là người chọn. |
-| Người làm chính | Người chịu trách nhiệm việc và bấm Xong. |
+| Người làm chính | Người chịu trách nhiệm việc và bấm Đã làm xong. |
 | Người làm phụ | Người làm cùng, nộp phần của mình cho người làm chính. |
 | Kho công ty | Nơi để các file đã duyệt, cho người được phép cùng tìm. |
 | Người điều hành | Người trông hệ thống của công ty. Kẹt gì thì hỏi người này. |
