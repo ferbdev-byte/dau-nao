@@ -196,7 +196,7 @@ HM.dangKy({ten:'quan-ly',nhan:'Quản lý',them:true,thu:14,duoc:t=>{const d=QV.
       +'<aside class="m-ql-ngan" id="ql-ngan" role="dialog" aria-modal="false" hidden><button type="button" class="dna-nut m-ql-dong" data-lam="ql-dong">Đóng</button><div id="ql-ngan-than"></div></aside></div>';
     const v=()=>ve(goc,api.ban());
     Q.canh=HM.bv.canh(goc,Q.D,K);
-    const cuon=id=>{const o=goc.querySelector(id);if(o)o.scrollIntoView({behavior:HM.$('bv').classList.contains('tinh')||matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'})};
+    const cuon=id=>{const o=goc.querySelector(id);if(o)o.scrollIntoView({behavior:HM.$('bv').classList.contains('tinh')?'auto':'smooth',block:'start'})};
     const mo=b=>{if(!Q.ngan)Q.ve=b;Q.doi=true;Q.ngan=b.dataset.ma?{ma:b.dataset.ma}:{ng:b.dataset.ng};v()};
     HM.bam(goc,{'ql-so':b=>{const k=b.dataset.k;if(k==='can')return cuon('#ql-k-can');Object.assign(Q,{tre:k==='tre',khi:'',nguoi:'',loai:'',xong:false});v();cuon('#ql-k-viec')},
       'ql-them':()=>{Q.them=!Q.them;v()},'ql-mo':mo,'ql-dong':()=>{Q.ngan=null;v()},'ql-ngay':b=>{Q.ngay=+b.dataset.i;v()},

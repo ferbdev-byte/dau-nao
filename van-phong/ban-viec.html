@@ -717,7 +717,7 @@ button.bv-lien:focus-visible{outline:2px solid var(--dna-chu);outline-offset:2px
 @keyframes m-ql-vao{from{opacity:0;transform:translateY(8px)}}
 /* bản đồ người cạnh thẻ cần quyết */
 .m-ql-giua{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(320px,1fr);gap:20px;align-items:start}
-.m-ql .m-ql-sao{height:400px;border:1px solid var(--dna-vien);border-radius:var(--dna-r);background:radial-gradient(60% 60% at 50% 50%,rgba(255,159,67,.05),transparent 70%)}
+.m-ql .m-ql-sao{height:400px;border:1px solid var(--dna-vien);border-radius:var(--dna-r);background:radial-gradient(60% 60% at 50% 50%,color-mix(in srgb,var(--dna-cho) 5%,transparent),transparent 70%)}
 .m-ql .m-ql-sao .bd-nut{cursor:pointer}
 .m-ql .m-ql-nut.chua .bd-vong{stroke-dasharray:4 4}
 .m-ql .m-ql-nut.tre .bd-vong{stroke-width:3;filter:drop-shadow(0 0 8px var(--dna-loi))}
@@ -855,7 +855,8 @@ div.m-ql-hd-mo{cursor:default}
 .bv.nho .m-ql-hd{flex-wrap:wrap}
 .bv.nho .m-ql-hd>.dna-nut{width:100%;justify-content:center}
 @media (max-width:640px){.m-ql-ngs{grid-template-columns:1fr!important}.m-ql-so{padding:12px 14px;column-gap:12px}.m-ql-so small{display:none}}
-@media (prefers-reduced-motion:reduce){.m-ql-sos>li,.m-ql-so.doi,.m-ql-ngan{animation:none!important}.m-ql-so,.m-ql-ng,.m-ql-v{transition:none}}
+/* hiệu ứng tắt theo nút Thêm (.bv.tinh) như cả Bàn Việc, không theo cài đặt Windows */
+.bv.tinh .m-ql-sos>li,.bv.tinh .m-ql-so.doi,.bv.tinh .m-ql-ngan{animation:none!important}.bv.tinh .m-ql-so,.bv.tinh .m-ql-ng,.bv.tinh .m-ql-v{transition:none}
 /* hoạt cảnh vào màn (hm-vao, fill both) để lại transform trên .hm-man: ngăn position:fixed sẽ trôi theo trang; ngăn mở thì bỏ hoạt cảnh */
 .bv .hm-man:has(#ql-ngan:not([hidden])){animation:none}
 /* ---------- màn Sổ sách: ba thẻ xếp dọc, mỗi thẻ một việc ---------- */
@@ -2809,7 +2810,7 @@ HM.dangKy({ten:'quan-ly',nhan:'Quản lý',them:true,thu:14,duoc:t=>{const d=QV.
       +'<aside class="m-ql-ngan" id="ql-ngan" role="dialog" aria-modal="false" hidden><button type="button" class="dna-nut m-ql-dong" data-lam="ql-dong">Đóng</button><div id="ql-ngan-than"></div></aside></div>';
     const v=()=>ve(goc,api.ban());
     Q.canh=HM.bv.canh(goc,Q.D,K);
-    const cuon=id=>{const o=goc.querySelector(id);if(o)o.scrollIntoView({behavior:HM.$('bv').classList.contains('tinh')||matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'})};
+    const cuon=id=>{const o=goc.querySelector(id);if(o)o.scrollIntoView({behavior:HM.$('bv').classList.contains('tinh')?'auto':'smooth',block:'start'})};
     const mo=b=>{if(!Q.ngan)Q.ve=b;Q.doi=true;Q.ngan=b.dataset.ma?{ma:b.dataset.ma}:{ng:b.dataset.ng};v()};
     HM.bam(goc,{'ql-so':b=>{const k=b.dataset.k;if(k==='can')return cuon('#ql-k-can');Object.assign(Q,{tre:k==='tre',khi:'',nguoi:'',loai:'',xong:false});v();cuon('#ql-k-viec')},
       'ql-them':()=>{Q.them=!Q.them;v()},'ql-mo':mo,'ql-dong':()=>{Q.ngan=null;v()},'ql-ngay':b=>{Q.ngay=+b.dataset.i;v()},
