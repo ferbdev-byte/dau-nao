@@ -309,6 +309,10 @@ def _loc_may_nay(j, mt):
     if isinstance(g, dict) and g.get('kenh') in ('lan', 'hop-thu', 'chua-noi'):
         so = lambda x: int(x) if isinstance(x, (int, float)) and not isinstance(x, bool) and 0 <= x < 1e11 else 0
         ra['giao'] = {'kenh': g['kenh'], 'luc': so(g.get('luc')), 'cho': so(g.get('cho')), 'mo': g.get('mo') is True}
+    cn = j.get('cap_nhat')               # B83: chưa lên bản mới vì sao (bàn tự kể)
+    if isinstance(cn, dict) and cn.get('ly') in mien.LY_CHUA_LEN:
+        h, m = cn.get('hong'), cn.get('moi')
+        ra['cap_nhat'] = {'ly': cn['ly'], 'hong': h if type(h) is int and 0 <= h < 1000 else 0, 'moi': m if type(m) is int and 0 < m < 100000 else 0}
     return ra
 
 

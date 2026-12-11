@@ -106,7 +106,8 @@ async function docNhom(g){const tep={};let tong=0,n=0;
   for(const x of g.ds){if(n>=TRAN_TEP)break;const c=typeof x[1]==='string'?x[1]:x[1].size>TRAN?null:await x[1].text();if(c==null)continue;tep[x[0]]=c;tong+=c.length;n++}
   if(tong>TRAN)throw new Error('Dài quá 300 KB chữ. Bỏ bớt tệp không cần rồi thử lại.');
   return{ten:g.ten,tep}}
-HM.dangKy({ten:'ky-nang',nhan:'Kỹ năng của trợ lý',them:true,thu:30,luon:true,      /* B68 phần 2: thêm kỹ năng của tôi không chờ bước Drive */
+HM.dangKy({ten:'ky-nang',nhan:'Kỹ năng của trợ lý',them:true,thu:30,luon:true,
+  ghi(t){const v=t&&t.ky_nang&&t.ky_nang.video;return v&&v.xong===false?'Cần xem hết video hướng dẫn':''},      /* B83: ghi chú nhỏ ở lối vào (Thêm, gợi ý của ô hỏi) khi chưa xem hết video */      /* B68 phần 2: thêm kỹ năng của tôi không chờ bước Drive */
   mount(goc,api){let the=null,loc='tat',trang=0,lan=null,tim='',keo=null,locTv='chua',kqTim='',timDs='',sua='',suaHt='',sep=false;const chon=new Set(),chonToi=new Set(),mo=new Set(),daDong=new Set(),them={},ctMo=new Set();
     /* B78 làm gọn (chủ 12:54): một dòng tóm tắt, năm thẻ, chỉ hiện nội dung thẻ đang chọn; khối Thêm chỉ ở thẻ Thêm */
     goc.innerHTML='<div class="bv-cot m-kn"><div class="bv-hang m-kn-dau"><p class="bv-phu" id="kn-duong" role="status"></p><a class="dna-nut m-chinh-video" id="kn-video" style="--mau:var(--dna-p2)" href="#/man/xem-video/ky-nang">Xem video hướng dẫn</a></div>'
@@ -126,9 +127,10 @@ HM.dangKy({ten:'ky-nang',nhan:'Kỹ năng của trợ lý',them:true,thu:30,luon
     const luuVt=x=>api.lam('ky-nang',{lenh:'video',vi_tri:Math.round(x*10)/10},false,true);
     const batXem=vd=>{if(khoa||!V())return;
       khoa=document.createElement('div');khoa.className='m-kn-bat';khoa.setAttribute('role','region');khoa.setAttribute('aria-labelledby','kn-bat-t');
-      khoa.innerHTML='<p class="m-kn-bat-dau"><b id="kn-bat-t">Xem hết video này rồi mới dùng màn Kỹ năng</b><span class="bv-phu">Tạm dừng được. Đóng giữa chừng thì lần sau xem tiếp từ chỗ đó.</span></p><div></div>';
+      khoa.innerHTML='<p class="m-kn-bat-dau"><b id="kn-bat-t">Xem hết video hướng dẫn mới vào được màn Kỹ năng.</b><span class="m-kn-doan" id="kn-bat-doan" role="status"></span>'      /* B83 (chủ 18:00): ghi chú rõ, kèm số đoạn đã xem */
+        +'<span class="bv-phu">Tạm dừng được. Đóng giữa chừng thì lần sau xem tiếp từ chỗ đó.</span></p><div></div>';
       man.inert=true;goc.prepend(khoa);
-      V().mount(khoa.lastChild,api,HM.dh,'ky-nang',{vi_tri:+vd.vi_tri||0,luu:luuVt,loi:moKhoa,
+      V().mount(khoa.lastChild,api,HM.dh,'ky-nang',{vi_tri:+vd.vi_tri||0,luu:luuVt,loi:moKhoa,doan:(x,y)=>{const o=khoa&&khoa.querySelector('#kn-bat-doan');if(o)o.textContent='Đã xem '+x+'/'+y+' đoạn'},
         het:async()=>{const j=await api.lam('ky-nang',{lenh:'video',het:true});if(j&&j.ok){moKhoa();HM.bao(j.msg)}else HM.bao((j&&j.loi)||'Chưa ghi được. Mở lại màn Kỹ năng giúp em.',true)}})};
     this.thoi=()=>{if(!khoa)return;const x=V().xa&&V().xa();if(x)luuVt(x);V().unmount();khoa=null};
     /* B76: tác dụng một dòng là câu đầu của mô tả; ngày duyệt viết ngày/tháng/năm */

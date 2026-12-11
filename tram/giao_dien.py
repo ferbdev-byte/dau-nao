@@ -486,6 +486,20 @@ def _dang_chan():
         return False
 
 
+CAP_TAI_KHOA, CAP_HONG_TOI_DA = 600, 3      # B83: khoá trang khi bản mới đang tải tối đa 10 phút; thay hỏng 3 lần thì thôi khoá
+
+
+def cap_xem(S, now):
+    """B83: phần cập nhật của trạng thái trang: {'khoa', 'so', 'buoc', 'cho', 'hong'}. khoa: trang che hết bằng màn Đang cập nhật,
+    không bấm gì được tới khi xong (bản mới lên thì trang tự tải lại). Đã hỏng CAP_HONG_TOI_DA lần thì không khoá nữa, cho dùng tiếp."""
+    dc, hong, tai = S.get('dang_cap'), S.get('hong', 0), S.get('dang_tai') or 0
+    if isinstance(dc, dict):
+        return {'khoa': hong < CAP_HONG_TOI_DA, 'so': dc.get('so') or 0, 'buoc': dc.get('buoc') or 'cho', 'cho': str(dc.get('cho') or '')[:120], 'hong': hong}
+    if tai:
+        return {'khoa': hong < CAP_HONG_TOI_DA and now - (S.get('tai_tu') or now) < CAP_TAI_KHOA, 'so': tai, 'buoc': 'tai', 'cho': '', 'hong': hong}
+    return {'khoa': False, 'so': 0, 'buoc': '', 'cho': '', 'hong': hong}
+
+
 def trang_thai_chung(tk=None, doi=False):
     """Trạng thái cho trang: văn phòng của máy chủ, cộng phần riêng của máy này trong khoá 'tram'.
 
@@ -546,6 +560,7 @@ def trang_thai_chung(tk=None, doi=False):
     t['tuoi'] = s.pop('_tuoi', None)
     dem = S.get('dem_tu') or 0                            # B60: dải bản mới của trang: đã bấm Để sau chưa, còn mấy giây thì tự cập nhật
     t.update(ban_de_sau=bool(S.get('de_sau_luc')), tu_sau=max(1, int(dem + 60 - time.time())) if dem else 0)
+    t['cap'] = cap_xem(S, time.time())                    # B83: màn Đang cập nhật chặn thao tác (đang thay, hay bản mới đang tải về)
     t['trang'] = 'moi'                                    # B34: trang đầu của bàn; B24-7 chỉ còn một trang (giữ trường cho /api, FR-002)
     kt = dict(kenh.KT)                                    # B44: máy này nối máy chủ không: hỏi kênh mạng nội bộ, không đoán theo tuổi bản chung
     t['noi'] = dict(S.get('noi') or {}) or {'tt': 'noi' if kt['noi'] else ('mat' if kt['luc'] else ''), 'lien_lac': kt['luc'] or None}
@@ -860,7 +875,10 @@ class H(http.server.BaseHTTPRequestHandler):
         elif not duong.startswith(API):             # /cu, /moi và mọi đường trang khác: màn "không có trang này" kiểu mới (M24)
             self._man_loi(404, 'khong-co')
         elif duong == '/api/state':
-            S['xem_luc'] = now = time.time()             # có cửa sổ đang mở: Bàn Việc không tự thay mình sau lưng người dùng, mà mời bấm cập nhật
+            now = time.time()
+            if now - S.get('xem_luc', 0) > 30:            # B83: cửa sổ vừa mở: vòng chính xét bản mới ngay, không chờ lượt mỗi phút
+                S.update(mo_luc=now, xet_ngay=True)
+            S['xem_luc'] = now                            # có cửa sổ đang mở: bản mới tới khi đang mở thì đếm ngược 60 giây rồi mới thay
             r = self.headers.get('X-Ranh') or ''          # B60: trang kể bao lâu rồi không ai bấm phím, chuột (giây); trang cũ không kể: coi như vừa có người
             S['thao_tac_luc'] = max(S.get('thao_tac_luc', 0), now - int(r)) if r.isdigit() and len(r) < 8 else now
             if self.headers.get('X-Ban') == '1':          # đang bỏ file, có ô nhập hay hộp hỏi chưa gửi: không tự cập nhật
@@ -1395,14 +1413,16 @@ class H(http.server.BaseHTTPRequestHandler):
             return self._json(200, {'ok': ok} if ok else {'loi': 'Không mở được. Thư mục: ' + goc})
         if self.path == '/api/cap-nhat' and b.get('lenh') == 'de-sau':      # B60: Để sau, hay Huỷ lần tự cập nhật: nửa giờ không đếm ngược lại
             now = time.time()
+            if S.get('bat_buoc'):                   # B83: bản mới bắt buộc không có Để sau
+                return self._json(200, {'loi': 'Bản này phải cập nhật. Bàn Việc tự cập nhật khi đếm xong.'})
             S.update(de_sau_luc=S.get('de_sau_luc') or now, hoan_toi=now + 1800, dem_tu=0)
             return self._json(200, {'ok': True})
         if self.path == '/api/cap-nhat':           # một lần bấm: Bàn Việc tự thay bản mới rồi chạy lại, trang tự tải lại. Không cần đăng nhập: nó chỉ chạy bản đã kiểm mã băm
             f = S.get('cap_nhat')
             if f and f():
                 return self._json(200, {'ok': True})
-            S.update(ban_moi=False, ban_moi_tu=time.time() + (1800 if not S.get('bat_buoc') else 300))   # không thay được (file bị giữ, thư mục không cho ghi): mở lại cho dùng tiếp, nửa giờ sau mời lại
-            return self._json(200, {'loi': 'Chưa cập nhật được: bản mới chưa về trọn, hoặc Bàn Việc không ghi được vào thư mục của nó. Bạn dùng tiếp được; %s nữa Bàn Việc mời lại.' % ('năm phút' if S.get('bat_buoc') else 'nửa giờ')})
+            S.update(ban_moi=False, ban_moi_tu=time.time() + (1800 if not S.get('bat_buoc') else 60))   # không thay được (file bị giữ, thư mục không cho ghi): mở lại cho dùng tiếp; bản bắt buộc thử lại sau 1 phút (B83)
+            return self._json(200, {'loi': 'Chưa cập nhật được: bản mới chưa về trọn, hoặc Bàn Việc không ghi được vào thư mục của nó. Bạn dùng tiếp được; %s nữa Bàn Việc thử lại.' % ('một phút' if S.get('bat_buoc') else 'nửa giờ')})
         if self.path == '/api/da-hieu':          # người dùng đã đọc bảng "bản mới có gì": từ giờ không nhắc lại bản này nữa
             if callable(S.get('da_hieu')):
                 S['da_hieu']()

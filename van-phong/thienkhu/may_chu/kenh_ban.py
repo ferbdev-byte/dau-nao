@@ -179,7 +179,8 @@ def gui(ban, d, now):
         mc.su_kien_tram.phat('tram-gui', ban, 'tim', 'Bàn xin một tài liệu')
     if 'gop-y' in moi:
         mc.su_kien_tram.phat('tram-gui', ban, 'phan-hoi', 'Bàn gửi một góp ý')
-    return 200, {'can': can}
+    # B83: kể bản Bàn Việc mới nhất đang phát, để bàn biết bản mới đang trên đường về (khoá trang "Đang tải bản mới") mà không chờ tệp về trọn
+    return 200, {'can': can, 'ban_moi': (hop_thu.ban_phat_hanh(mc.phat_hanh.PH_DIR) or {}).get('phien_ban', 0)}
 
 
 SU_KIEN_TIN = {'phan_hoi': ('tram-gui', 'phan-hoi', 'Bàn báo một câu trả lời chưa đúng'), 'ky_nang_lay': ('host-gui', 'ky-nang', 'Máy chủ gửi một kỹ năng'),
