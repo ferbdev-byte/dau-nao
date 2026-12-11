@@ -794,7 +794,7 @@ class BanViecMoiTrinhDuyet(unittest.TestCase):
         T("location.hash='#/man/ky-nang'")
         self.cho("document.querySelectorAll('#kn-noi details[data-ct]').length===1")
         THE = "JSON.stringify([].map.call(document.querySelectorAll('.m-kn-the [role=tab]'),function(b){return b.textContent}))"
-        self.assertEqual(json.loads(T(THE)), ['Của tôi (1)', 'Công ty (1)', 'Theo việc (1)', 'Gợi ý (1)', 'Thêm'])
+        self.assertEqual(json.loads(T(THE)), ['Của tôi (1)', 'Thư viện (1)', 'Công ty (1)', 'Theo việc (1)', 'Thêm'])
         self.assertEqual(T("document.querySelector('.m-kn-the [aria-selected=true]').id"), 'kn-t-toi')          # mặc định Của tôi
         self.assertTrue(T("document.getElementById('kn-p-them').hidden&&!document.getElementById('kn-them').hidden"))   # khối Thêm chỉ ở thẻ Thêm
         self.assertEqual(T("document.querySelectorAll('#kn-canh').length"), 0)                                 # bỏ bản đồ đầu màn
@@ -852,7 +852,7 @@ class BanViecMoiTrinhDuyet(unittest.TestCase):
         T("document.getElementById('kn-t-cong-ty').click()")
         self.cho("document.querySelector('#kn-noi p').textContent==='Công ty chưa đưa kỹ năng nào lên.'&&!document.getElementById('kn-them').hidden")
         T("document.getElementById('kn-t-kho').click()")
-        self.assertIn('Công ty chưa đưa kỹ năng nào lên.', T("document.getElementById('kn-noi').innerText"))
+        self.assertIn('Thư viện chưa có kỹ năng nào. Sếp thả thư mục kỹ năng vào thẻ Thêm là lên đây.', T("document.getElementById('kn-noi').innerText"))
         self.do('#hm-man', 'Kỹ năng B76, thư viện rỗng')
 
         # --- tắt hiệu ứng trong nút Thêm: trang đứng yên; bật lại thì chạy ---

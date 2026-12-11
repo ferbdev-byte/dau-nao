@@ -29,7 +29,7 @@
    và bảng kết quả; mục đã kéo về nằm ở nhóm "Kéo từ thư viện" (nguon thu-vien, nút Bỏ: bo-keo). Bàn sếp đổi được tầng một mục (doi-tang).
    Mục trùng hay giống (dx.tt trung, dx.trung {ten, giong, o, mo_ta}) không phải lỗi: bảng kết quả thả nhiều có nhóm "Trùng, bỏ qua" màu xám,
    dòng tổng "Đã lên công ty A - Trùng bỏ qua B - Lỗi C", và cập nhật theo câu trả lời của công ty.
-   B78 làm gọn (chủ 12:54, màn quá dài): bỏ bản đồ đầu màn; một dòng tóm tắt và năm thẻ THE (Của tôi, Công ty, Theo việc, Gợi ý, Thêm), chỉ vẽ thẻ
+   B78 làm gọn (chủ 12:54, màn quá dài): bỏ bản đồ đầu màn; một dòng tóm tắt và năm thẻ THE (Của tôi, Thư viện, Công ty, Theo việc, Thêm), chỉ vẽ thẻ
    đang chọn; mặc định Của tôi, chưa có kỹ năng của riêng mình thì Thêm; thả hay chọn tệp thì sang Thêm. Mỗi kỹ năng một dòng, bấm mở chi tiết
    (tầng, bản, người duyệt, ba bước, nút). Công ty gom theo nguồn, Theo việc gom theo vai, nhóm gập có số đếm; ô tìm trên đầu danh sách.
    B79: thêm tu_tao: [{ma, ten, viec, n, mo_ta, tt, hq, chu, da_dung}] (kỹ năng trợ lý soạn sẵn theo việc người dùng hay làm, chỉ của riêng họ) và
@@ -40,7 +40,7 @@
 const DUOI=/\.(md|txt|csv)$/i,TRAN=300*1024,TRAN_TEP=60,TRAN_MUC=1000,TRAN_DOC=60000,BANG=8,TRANG=50;
 const NGUON={'quy-tac':['Quy tắc công ty','p8'],'cong-ty':['Của công ty','p2'],vai:['Theo việc của bạn','p6'],'thu-vien':['Kéo từ thư viện','p4'],toi:['Của tôi','p3']};
 const LO_KEO=100,THU_VIEN=/Thư viện/;
-const THE=[['toi','Của tôi'],['cong-ty','Công ty'],['vai','Theo việc'],['kho','Gợi ý'],['them','Thêm']];
+const THE=[['toi','Của tôi'],['kho','Thư viện'],['cong-ty','Công ty'],['vai','Theo việc'],['them','Thêm']];      /* chủ: thẻ Gợi ý đổi tên Thư viện, đứng sau Của tôi (mã kho giữ) */
 /* tệp zip thành [[đường dẫn, chữ]]: đọc mục lục ở cuối tệp, chỉ lấy tệp chữ đủ nhỏ; kiểu nén 0 (để nguyên) và 8 (deflate) */
 async function bungZip(buf,tran=TRAN_TEP){const v=new DataView(buf),u=new Uint8Array(buf),td=new TextDecoder(),ra=[];let e=buf.byteLength-22;
   while(e>=0&&v.getUint32(e,true)!==0x06054b50)e--;if(e<0)throw new Error('zip');
@@ -184,7 +184,7 @@ HM.dangKy({ten:'ky-nang',nhan:'Kỹ năng của trợ lý',them:true,thu:30,luon
           :'Trợ lý tự gợi ý kỹ năng theo việc bạn hay làm, chỉ bạn thấy. '+N('tro-ly-tat','','Tắt gợi ý'))+'</p>':'')};
     const veCongTy=(L,D,rong)=>{const ds=L.concat(D).filter(x=>x.nguon==='quy-tac'||x.nguon==='cong-ty'||x.nguon==='thu-vien'),c=ds.filter(khopDs);
       return the_('p2','Của công ty',ds.length,rong&&!ds.length?'<p>Công ty chưa đưa kỹ năng nào lên.</p><p class="bv-phu">Khi người điều hành duyệt kỹ năng đầu tiên, máy bạn tự nhận về trong 15 phút.</p>'
-        :!ds.length?'<p class="bv-phu">Máy bạn chưa có kỹ năng nào của công ty. Xem thẻ Gợi ý để kéo về.</p>'
+        :!ds.length?'<p class="bv-phu">Máy bạn chưa có kỹ năng nào của công ty. Xem thẻ Thư viện để kéo về.</p>'
         :oTim()+(c.length?nhomCt('ct:',['quy-tac','cong-ty','thu-vien'].map(k=>[k,c.filter(x=>x.nguon===k),NGUON[k][0]]),c.length):khongKhop()))};
     const veVai=(D,vai)=>{const ds=D.filter(x=>x.nguon==='vai'),c=ds.filter(khopDs),M=new Map();
       c.forEach(x=>{const v=(/vai (.+)$/.exec(x.tang||'')||[])[1]||'Khác';if(!M.has(v))M.set(v,[]);M.get(v).push(x)});
@@ -208,10 +208,10 @@ HM.dangKy({ten:'ky-nang',nhan:'Kỹ năng của trợ lý',them:true,thu:30,luon
     const nhomTen=tv=>{const dem=new Map(),M=new Map(),p=x=>String(x.ten).split('-');
       tv.forEach(x=>{const s=p(x);for(let k=1;k<s.length;k++){const t=s.slice(0,k).join('-');dem.set(t,(dem.get(t)||0)+1)}});
       tv.forEach(x=>{const s=p(x);let g='';for(let k=s.length-1;k>=1&&!g;k--){const t=s.slice(0,k).join('-');if(dem.get(t)>=2)g=t}M.set(x.ma,g)});return M};
-    const veKho=(K,kho,rong)=>{const goi=kho.filter(x=>!x.thu_vien),tv=kho.filter(x=>x.thu_vien);
+    const veKho=(K,kho)=>{const goi=kho.filter(x=>!x.thu_vien),tv=kho.filter(x=>x.thu_vien);
       return(goi.length||!tv.length?'<section class="dna-the bd-pb" style="--mau:var(--dna-p2)"><span class="bd-pb-dau"><i class="dna-cham" aria-hidden="true"></i><h2 class="dna-nhan">Thư viện của công ty</h2></span>'
           +(goi.length?'<ul class="bv-ds">'+goi.map(x=>dong(x,x.da_cai?'<em class="bv-tot">Đã cài</em>':N('cai',x.ma,'Cài',true))).join('')+'</ul>'
-            :'<p class="bv-phu">'+(rong?'Công ty chưa đưa kỹ năng nào lên.':'Chưa có kỹ năng nào của công ty hợp với việc của bạn.')+'</p>')+'</section>':'')
+            :'<p class="bv-phu">Thư viện chưa có kỹ năng nào. Sếp thả thư mục kỹ năng vào thẻ Thêm là lên đây.</p>')+'</section>':'')
         +(tv.length?bangTv(K,tv):'')};
     const veKeo=tv=>{if(!keo)return'';const M=new Map(tv.map(x=>[x.ma,x])),n=keo.ds.length,co=k=>!!(M.get(k)||{}).da_cai,da=keo.ds.filter(co).length,
         con=keo.ds.filter(k=>!co(k)),xong=keo.gui>=n||!!keo.loi;
@@ -260,7 +260,7 @@ HM.dangKy({ten:'ky-nang',nhan:'Kỹ năng của trợ lý',them:true,thu:30,luon
           +(luc?', lần cuối '+('0'+luc.getHours()).slice(-2)+':'+('0'+luc.getMinutes()).slice(-2)+' ngày '+ngay(du.luc):'')+'.');
       if(lan)HM.dat($('kn-kq'),bangKq(lan,D));      /* B78: bảng kết quả lần thả vừa rồi theo câu trả lời mới của công ty */
       if(!co)return HM.dat($('kn-noi'),'<section class="dna-the"><p class="bv-phu">Chưa có. Máy này chưa nhận được danh sách kỹ năng từ công ty.</p></section>');
-      HM.dat($('kn-noi'),the==='kho'?veKho(K,kho,rong):the==='toi'?deXuat(TT)+veToi(K,toi):the==='cong-ty'?veCongTy(L,D,rong):the==='vai'?veVai(D,vai):'')};
+      HM.dat($('kn-noi'),the==='kho'?veKho(K,kho):the==='toi'?deXuat(TT)+veToi(K,toi):the==='cong-ty'?veCongTy(L,D,rong):the==='vai'?veVai(D,vai):'')};
     const XONG={'tro-ly-dung':'Đã bật cho riêng bạn. Trợ lý dùng từ việc kế tiếp.','tro-ly-bo':'Đã bỏ đề xuất này.','tro-ly-tat':'Đã tắt gợi ý kỹ năng.',
       'tro-ly-bat':'Đã bật lại gợi ý kỹ năng.',cai:'Đã cài. Trợ lý dùng được từ việc kế tiếp.',bat:'Đã bật.',tat:'Đã tắt.',xoa:'Đã xoá.','de-xuat':'Đã gửi đề xuất về công ty.','xin-xem':'Đã gửi. Đang chờ người điều hành xem.',
       'de-xuat-het':'Đã xếp các kỹ năng chưa gửi để gửi lên công ty.','gui-lai':'Đã xếp các mục lỗi để gửi lại.','bo-keo':'Đã bỏ khỏi máy này.','bo-goi-y':'Đã bỏ gợi ý. Bàn Việc không gợi ý lại kỹ năng này.'};

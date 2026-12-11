@@ -38,7 +38,7 @@ CHAY = ('.py', '.pyw', '.ps1', '.bat', '.cmd', '.exe', '.com', '.scr', '.msi', '
 TOI_DA_FILE, TOI_DA_BYTE, TOI_DA_MOT = 40, 400000, 200000
 TOI_DA_TOI = 2000                                        # kỹ năng của tôi trên một máy (B78: thả một lần tới 1.000 mục)
 LO_GUI, LO_BYTE = 25, 900000                             # B78: mục và byte tối đa một lô gửi công ty (ky_nang_de_xuat_lo)
-LENH = ('cai', 'bat', 'tat', 'xoa', 'de-xuat', 'xin-xem', 'de-xuat-lo', 'gui-lai', 'de-xuat-het', 'duyet', 'khong-duyet', 'keo', 'bo-keo', 'doi-tang', 'bo-goi-y')
+LENH = ('cai', 'bat', 'tat', 'xoa', 'de-xuat', 'xin-xem', 'de-xuat-lo', 'gui-lai', 'de-xuat-het', 'duyet', 'khong-duyet', 'keo', 'bo-keo', 'doi-tang', 'bo-goi-y', 'dua-kho', 'go-kho', 'he-thong')
 TEP_LUAT = os.path.join('.claude', 'quy-tac-cong-ty.md')
 LUAT_RIENG = 'LUAT-CUA-TOI.md'                           # luật cá nhân của người dùng, trong thư mục làm việc
 DONG_BO = 900                                            # lượt đồng bộ định kỳ: 15 phút
@@ -56,7 +56,7 @@ CAU = {
     'chua-lay': 'Chưa lấy được kỹ năng từ công ty. Bàn Việc đang thử lại.',
 }
 HOP, HOP_HOI, HOP_DS, HOP_MUC = '_hop-thu', 'kn-hoi', 'kn-ds.json', 'kn-muc'      # B78: đường hộp thư
-HOP_GHI = ('ky_nang_ds', 'ky_nang_de_xuat', 'ky_nang_xin_xem', 'phan_hoi', 'ho_so', 'ky_nang_de_xuat_lo', 'ky_nang_quyet', 'ky_nang_doi_tang', 'tu_tao_bam')
+HOP_GHI = ('ky_nang_ds', 'ky_nang_de_xuat', 'ky_nang_xin_xem', 'phan_hoi', 'ho_so', 'ky_nang_de_xuat_lo', 'ky_nang_quyet', 'ky_nang_doi_tang', 'tu_tao_bam', 'ky_nang_he_thong', 'ky_nang_go_kho')
 HOP_CO = 3000000                                         # byte: tệp máy chủ đẩy về lớn hơn thì bỏ
 _PHIEU = re.compile(r'^(\d{13})-([A-Za-z0-9_-]{1,40})\.json$')
 XEM = ('cho', 'duyet', 'tu-choi')                        # B63: kết quả người điều hành xem một kỹ năng bị chặn
@@ -590,7 +590,9 @@ class LuatKyNang:
                 self._nhan_cho_duyet(r)
                 if isinstance(r.get('thu_vien'), list):         # máy chủ bản cũ không gửi: giữ danh mục đang có
                     self.so['thu_vien'] = [{'khoa': y['khoa'], 'mo_ta': str(y.get('mo_ta') or '')[:240], 'duyet': ' '.join(str(y.get('duyet') or '').split())[:60],
-                                            'phien_ban': y['phien_ban'] if type(y.get('phien_ban')) is int else 0}
+                                            'phien_ban': y['phien_ban'] if type(y.get('phien_ban')) is int else 0,
+                                            'he_thong': y['he_thong'] if y.get('he_thong') in ('cho', 'giu') else '',          # B81: hệ thống soạn; cho: chờ sếp xem
+                                            **({'skill': y['skill'][:6000]} if y.get('he_thong') == 'cho' and isinstance(y.get('skill'), str) else {})}
                                            for y in r['thu_vien'][:KEO_TOI_DA] if isinstance(y, dict) and isinstance(y.get('khoa'), str)
                                            and y['khoa'].startswith(TV) and KHOA.match(y['khoa'])]
                 if isinstance(r.get('goi_y_tv'), list):       # B78: gợi ý hợp việc (dữ liệu của máy chủ): khoá thư viện và một câu lý do
@@ -750,7 +752,8 @@ class LuatKyNang:
                       'quet': list(m.get('quet') or [])[:30], 'de_xuat': m.get('de_xuat', ''), 'duyet': bool(m.get('quet')) and self._duyet(t, m),
                       'giai_thich': giai_thich(m.get('quet')), 'xem': {k: (m.get('xem') or {}).get(k, '') for k in ('tt', 'ly_do')} if m.get('xem') else None,
                       'ban': m.get('ban', 1), 'dx': dx(m), 'cho_gui': bool(m.get('nen_gui')),        # B76: bản thứ mấy của tôi (thả lại cùng tên là bản mới), kết quả đề xuất cho công ty
-                      'tro_ly': bool(m.get('tro_ly')), 'hq': (self._tu_tao_cua(m.get('tro_ly')) or {}).get('hq')}     # B79: trợ lý đề xuất, kết quả đo
+                      'tro_ly': bool(m.get('tro_ly')), 'hq': (self._tu_tao_cua(m.get('tro_ly')) or {}).get('hq'),     # B79: trợ lý đề xuất, kết quả đo
+                      'rieng': bool(m.get('rieng'))}                     # B81: chỉ máy tôi: không gửi lên công ty
                      for t, m in sorted(self.so['toi'].items())]
             tu_tao = [dict({k: x[k] for k in ('ma', 'ten', 'viec', 'n', 'mo_ta', 'tt', 'hq')}, chu=x['tep']['SKILL.md'],
                            da_dung=(self.so['toi'].get(x['ten']) or {}).get('tro_ly') == x['ma']) for x in self.so['tu_tao']]
@@ -763,7 +766,8 @@ class LuatKyNang:
                      'thu_vien': True, 'da_cai': y['khoa'] in self.so['muc'], 'keo': y['khoa'] in self.so['keo'],      # B78: thư viện công ty, bàn chọn kéo về
                      'goi_y': '' if y['khoa'] in bo_gy or y['khoa'] in self.so['muc'] else gy.get(y['khoa'], (0, ''))[1],   # B78: gợi ý hợp việc kèm lý do
                      'goi_y_hang': gy.get(y['khoa'], (-1,))[0],                                                          # thứ tự gợi ý (hợp nhất trước)
-                     'cua_toi': y['khoa'] in toi_kh}                                                                      # B78: bàn này đã đẩy lên (Của tôi)
+                     'cua_toi': y['khoa'] in toi_kh,                                                                      # B78: bàn này đã đẩy lên (Của tôi)
+                     'he_thong': bool(y.get('he_thong')), 'cho_sep': y.get('he_thong') == 'cho', 'skill': y.get('skill', '')}   # B81: hệ thống soạn, chờ sếp xem
                     for y in self.so['thu_vien'] if y['khoa'] not in co]
             co_luat = sum(1 for m in self.so['muc'].values() if m.get('cung'))
             return {'dang': dang, 'kho': kho, 'luat': luat, 'tong': self.so['tong'], 'cau': self.loi if self.so['tong'] < 0 else '',
@@ -783,7 +787,7 @@ class LuatKyNang:
     def _bi_sua(self):
         return bool(self.so['bi_sua'] and self.gio() - self.so['bi_sua'] < BAO_SUA)
 
-    def lenh(self, lenh, ma, tang='', ly_do='', ds=None):
+    def lenh(self, lenh, ma, tang='', ly_do='', ds=None, hanh='', chu=None):
         """POST /api/ky-nang {lenh, ma}: cai (lấy ngay một kỹ năng công ty), bat, tat, xoa, de-xuat (chỉ kỹ năng của tôi).
         B78: duyet {ma, tang: moi ban | vai <mã>}, khong-duyet {ma, ly_do}: bàn sếp quyết kỹ năng bàn khác gửi; máy chủ xét lại quyền."""
         ma = str(ma or '')
@@ -800,6 +804,34 @@ class LuatKyNang:
                     return {'loi': str(e)}
                 self._da_quyet.add(ma)
                 return {'ok': True, 'msg': str(r.get('msg') or '')[:300]}
+            if lenh in ('go-kho', 'he-thong'):      # B81: sếp gỡ kỹ năng khỏi kho; sếp xem kỹ năng hệ thống soạn (giu, sua, bo). Máy chủ xét lại quyền
+                if self.cho_duyet is None:
+                    return {'loi': 'Chỉ sếp mới gỡ được kỹ năng khỏi kho.' if lenh == 'go-kho' else 'Chỉ sếp mới xem được kỹ năng hệ thống soạn.'}
+                toi = self.so['toi'].get(ma[4:]) if ma.startswith('toi/') else None
+                khoa = ((toi or {}).get('dx') or {}).get('khoa', '') if toi else ma
+                if not str(khoa).startswith(TV) or not KHOA.match(str(khoa)):
+                    return {'loi': CAU['khong-co']}
+                try:
+                    r = self._goi('ky_nang_go_kho', {'khoa': khoa}) if lenh == 'go-kho' else self._goi(
+                        'ky_nang_he_thong', {'khoa': khoa, 'lenh': str(hanh or '')[:10], **({'chu': chu} if isinstance(chu, str) else {})})
+                except LookupError as e:
+                    return {'loi': str(e)}
+                if lenh == 'go-kho':                # kỹ năng của sếp trong kho về lại Chỉ máy tôi
+                    for m in self.so['toi'].values():
+                        if isinstance(m.get('dx'), dict) and m['dx'].get('khoa') == khoa:
+                            for k in ('dx', 'de_xuat', 'sha_gui', 'nen_gui'):
+                                m.pop(k, None)
+                            m['rieng'] = True
+                    self._luu()
+                self.dong_bo()
+                return {'ok': True, 'msg': str(r.get('msg') or ('Đã gửi. Công ty làm trong vài phút.' if r.get('cho_hop') else ''))[:300]}
+            if lenh == 'dua-kho':                   # B81: đưa các kỹ năng chỉ máy tôi (chọn nhiều) lên công ty theo lô
+                for x in ds if isinstance(ds, list) else []:
+                    m = self.so['toi'].get(x[4:]) if isinstance(x, str) and x.startswith('toi/') else None
+                    if m and m.get('bat') and not m.get('quet') and (m.get('dx') or {}).get('tt') not in ('gui', 'cho', 'duyet'):
+                        m.pop('rieng', None)
+                        m['nen_gui'] = True
+                return self._day_lo()
             if lenh == 'bo-goi-y':                  # B78: người dùng bỏ một gợi ý: không hiện lại (chỉ trên máy này)
                 if not ma.startswith(TV) or not KHOA.match(ma):
                     return {'loi': CAU['khong-co']}
@@ -837,7 +869,7 @@ class LuatKyNang:
             if lenh in ('de-xuat-lo', 'gui-lai', 'de-xuat-het'):     # B78: gửi theo lô các mục vừa thả; gửi lại các mục lỗi; đề xuất mọi mục chưa gửi
                 for m in self.so['toi'].values():
                     tt = (m.get('dx') or {}).get('tt')
-                    if m.get('bat') and not m.get('quet') and (lenh == 'gui-lai' and tt == 'loi' or lenh == 'de-xuat-het' and not m.get('dx') and not m.get('tro_ly')):   # B79: kỹ năng trợ lý chỉ lên bằng nút Lưu lên thư viện
+                    if m.get('bat') and not m.get('quet') and (lenh == 'gui-lai' and tt == 'loi' or lenh == 'de-xuat-het' and not m.get('dx') and not m.get('tro_ly') and not m.get('rieng')):   # B79: kỹ năng trợ lý chỉ lên bằng nút Lưu lên thư viện
                         m['nen_gui'] = True
                 return self._day_lo()
             if not ma.startswith('toi/'):
@@ -868,6 +900,7 @@ class LuatKyNang:
                 shutil.rmtree(self._thu('toi', t), ignore_errors=True)
                 del self.so['toi'][t]
             else:
+                m.pop('rieng', None)                # B81: tự bấm Đề xuất (hay Đưa vào kho) là thôi chỉ máy tôi
                 try:
                     r = self._de_xuat(t, m)
                 except LookupError as e:
@@ -964,7 +997,7 @@ class LuatKyNang:
             ds = [(len(self._cum_ten(y['khoa']) & c), y['khoa']) for y in self.so['thu_vien'] if y['khoa'] not in co]
         return [{'ma': k, 'ten': k.split('/')[-1]} for n, k in sorted(ds, key=lambda x: (-x[0], x[1])) if n][:toi_da]
 
-    def them(self, ten, tep, gui=True):
+    def them(self, ten, tep, gui=True, rieng=False):
         """POST /api/ky-nang-them {ten, tep, gui}: kiểm, quét tĩnh, lưu vào kỹ năng của tôi. Sạch thì bật ngay; đáng ngờ thì lưu mà không bật.
         B78: gui False (thả nhiều kỹ năng) thì chưa gửi, ghi nen_gui để lenh('de-xuat-lo') gửi theo lô. Đúng nội dung đã có thì không lên bản (giong)."""
         t = ten_tu(ten)
@@ -994,6 +1027,8 @@ class LuatKyNang:
                                      'de_xuat': '', 'ban': ban, 'sha': sha}
             if not q and cu and bam(tep) == cu.get('sha_gui') and (cu.get('dx') or {}).get('tt') in ('gui', 'cho', 'duyet'):
                 m.update(de_xuat=cu.get('de_xuat', ''), dx=cu['dx'], sha_gui=cu['sha_gui'])     # đúng bản đã gửi: không gửi lại
+            elif rieng:                           # B81: sếp chọn Chỉ máy tôi: bật trên máy này, không gửi gì lên công ty
+                m['rieng'] = True
             elif not q and not gui:
                 m['nen_gui'] = True
             elif not q:                           # B78: sạch thì tự gửi lên công ty làm đề xuất, người dùng không phải bấm thêm
@@ -1028,7 +1063,8 @@ class LuatKyNang:
         if not any(hs.values()):
             return {'loi': 'Trả lời ít nhất một câu.'}
         with self._khoa:
-            hs.update(vai=list(self.so['vai']), ky_nang_dang_co=sorted(self.ky_nang_cc())[:40], phien_ban_luat=self.so['phien_ban_luat'])
+            hs.update(vai=list(self.so['vai']), ky_nang_dang_co=sorted(t for t in self.ky_nang_cc() if not (self.so['toi'].get(t) or {}).get('rieng'))[:40],   # B81: không kể kỹ năng chỉ máy tôi
+                      phien_ban_luat=self.so['phien_ban_luat'])
             if len(json.dumps(hs, ensure_ascii=False)) > HO_SO_TOI_DA:
                 return {'loi': 'Câu trả lời quá dài.'}
             try:

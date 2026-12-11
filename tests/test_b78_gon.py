@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""B78 làm gọn (chủ 12:54): màn Kỹ năng quá dài. Một dòng tóm tắt và năm thẻ (Của tôi, Công ty, Theo việc, Gợi ý, Thêm), chỉ vẽ thẻ đang chọn;
+"""B78 làm gọn (chủ 12:54): màn Kỹ năng quá dài. Một dòng tóm tắt và năm thẻ (Của tôi, Thư viện, Công ty, Theo việc, Thêm; chủ đổi Gợi ý thành Thư viện, đặt ngay sau Của tôi), chỉ vẽ thẻ đang chọn;
 mỗi kỹ năng một dòng, bấm mở chi tiết; Theo việc gom theo vai, nhóm gập có số đếm; ô tìm trên đầu danh sách; 1.000 kỹ năng vẫn nhẹ (nhóm đóng
 không vẽ dòng nào, mở ra từng 50 dòng)."""
 import time
