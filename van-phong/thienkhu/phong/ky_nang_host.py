@@ -7,13 +7,16 @@ tóm tắt cuối ngày, gom phản hồi "Chưa đúng" của các bàn thành 
 Người điều hành Duyệt hay Bỏ trên thẻ (gõ mã đề xuất). Có trần lượt mỗi ngày (tran_claude_host) và nhật ký từng lượt. Không tự áp dụng gì.
 B77: vai của một bàn = vai người điều hành gõ tay (vai-ban.json, luôn thắng) hợp vai tự động theo sơ đồ người (hàm vai_tu tiêm vào), trừ vai
 đã loại bằng "-vai". Tính lại mỗi lần gọi vai_cua, nên bàn mới ghép hay sơ đồ vừa đổi có hiệu lực ngay ở lượt bàn hỏi kế tiếp.
+B79: mỗi ngày một lượt 'tu-tao': với từng người (các bàn cùng người gộp một), đọc việc trợ lý đã làm xong 30 ngày (hàm viec_cua tiêm vào, chỉ hộp
+thư), đo hiệu quả kỹ năng đang dùng thử, rồi soạn tối đa một kỹ năng mới mỗi người cho loại việc lặp lại (luật ở thoi_quen). Bản nháp qua quét và
+lọc trùng B78; đề xuất chỉ về đúng người (sổ Nhat-ky/tu-tao-ky-nang.json, kênh ky_nang_ds), trang này chỉ có số đếm. Không bao giờ tự bật.
 """
 import datetime
 import os
 import time
 
 from . import Phong, THAP, THU_MUC, VUA, luc_truoc
-from .. import de_xuat as dx, drive_nhac, kho_ky_nang as kkn
+from .. import de_xuat as dx, drive_nhac, kho_ky_nang as kkn, thoi_quen as tq
 
 TEN_DAT = 'quy-tac/cong-ty/dat-ten'                       # quy tắc đặt tên (nếu công ty soạn): đưa vào lời dặn phân loại
 MAU_HD = 'quy-tac/cong-ty/dieu-khoan-hop-dong'            # mẫu điều khoản hợp đồng (B40): chưa có thì không kiểm hợp đồng
@@ -21,6 +24,7 @@ NHIP_PHAN_LOAI = 1800                                     # giây giữa hai lư
 TUAN = 7 * 86400
 MOI_LUOT_TL, MOI_LUOT_HD = 15, 3                          # tài liệu mỗi lượt phân loại, hợp đồng mỗi lượt kiểm
 GIU_LUOT = 3                                              # phân loại chừa lại chừng ấy lượt mỗi ngày cho tóm tắt, vòng học, đánh giá
+TU_TAO, SOAN_MOI_LUOT = 'tu-tao-ky-nang.json', 3        # B79: sổ đề xuất tự soạn; số bản nháp mỗi lượt ngày (mỗi người tối đa một)
 
 
 class KyNang(Phong):
@@ -28,12 +32,15 @@ class KyNang(Phong):
     vai_tro = 'Phòng Kỹ Năng: thư viện quy tắc và kỹ năng của công ty; trợ lý máy chủ đọc Drive và đề xuất, người điều hành duyệt'
 
     def __init__(self, goc, nhat_ky, cho_xoa, nghi=lambda loi: ('', 'Chưa nối Claude.'), co_claude=lambda: False, drive_moi=lambda sau, n, chu=True: ([], sau),
-                 loai_ds=(), ban_ds=lambda: [], tran=lambda: 40, gio_tom_tat=(17, 30), vai_tu=lambda ban, vai_co: None, nguong=lambda: kkn.GIONG_NGUONG):
+                 loai_ds=(), ban_ds=lambda: [], tran=lambda: 40, gio_tom_tat=(17, 30), vai_tu=lambda ban, vai_co: None, nguong=lambda: kkn.GIONG_NGUONG,
+                 viec_cua=lambda ban, sau: [], nhom=lambda ban: {ban}, tu_tao=lambda: True, n_tu_tao=lambda: tq.N_MIN):
         self.goc, self.nk, self.cho_xoa = goc, nhat_ky, cho_xoa
         self.goi_ai, self.co_claude, self.drive_moi, self.loai_ds, self.ban_ds, self.tran, self.gio = nghi, co_claude, drive_moi, tuple(loai_ds), ban_ds, tran, gio_tom_tat
         self.vai_tu = vai_tu        # B77: (bàn, các vai đang có kỹ năng) -> (tên người, {vai: vì sao}) theo sơ đồ người; None khi tự gán đang tắt
         self._ep = False
         self.nguong = nguong       # B78: ngưỡng giống (kn_giong_nguong): mục giống từ mức này với kỹ năng đang có thì không nhận
+        # B79: việc đã xong của một bàn từ lúc nào; các bàn cùng người; công tắc cả công ty (ky_nang_tu_tao); số việc cùng kiểu (kn_tu_tao_n)
+        self.viec_cua, self.nhom, self.tu_tao, self.n_tu_tao = viec_cua, nhom, tu_tao, n_tu_tao
 
     def _p(self, ten):
         return os.path.join(self.nk, ten)
@@ -50,7 +57,7 @@ class KyNang(Phong):
     # ---------- hỏi thăm ----------
     def dau(self):
         return {'cho': [], 'so_cho': 0, 'kho': {}, 'moc': {}, 'luot': 0, 'tran': 0, 'ph_cho': 0, 'claude': False, 'mau_hd': False, 'tram': 0, 'ten_chuan': [], 'checked': 0,
-                'vai_ban': [], 'vai_doi': [], 'vai_phat': []}
+                'vai_ban': [], 'vai_doi': [], 'vai_phat': [], 'tu_tao': {}}
 
     def kiem(self, truoc, now):
         tt = kkn.tinh_trang(self.goc)
@@ -98,7 +105,8 @@ class KyNang(Phong):
                 'moc': h['moc'], 'luot': dx.dem_luot(self._p(dx.LUOT), ngay), 'tran': self.tran(),
                 'ph_cho': sum(1 for x in ph if not x.get('gom')), 'claude': bool(self.co_claude()),
                 'mau_hd': tt.get(MAU_HD, {}).get('tinh') == 'dung', 'tram': len(hs),
-                'ten_chuan': kkn.doc_ten_chuan(self.goc)['loai'], 'checked': now}      # B52: bảng tên chuẩn đang phát cho các bàn
+                'ten_chuan': kkn.doc_ten_chuan(self.goc)['loai'], 'checked': now,      # B52: bảng tên chuẩn đang phát cho các bàn
+                'tu_tao': dict(tq.dem(self._so_tu_tao()), tat=not self.tu_tao())}      # B79: chỉ số đếm, không tên việc hay nội dung
 
     def su_kien(self, truoc, tt, now):
         return list(tt.get('vai_doi') or [])     # B77: kiem đã so với sổ mốc trên đĩa, nên máy chủ khởi động lại không ghi lại dòng cũ
@@ -127,6 +135,7 @@ class KyNang(Phong):
                                     (' Thôi phát chờ duyệt lại: ' + ', '.join(k['thoi_phat'][:4])) if k.get('thoi_phat') else ''),
                                    'Trợ lý máy chủ hôm nay %d/%s lượt. %d phản hồi của các bàn chờ gom. %d trạm đã gửi hồ sơ.' % (
                                        tt.get('luot', 0), tt.get('tran') or 'không giới hạn', tt.get('ph_cho', 0), tt.get('tram', 0)),
+                                   self._dong_tu_tao(tt.get('tu_tao')),
                                    '' if tt.get('mau_hd') else 'Chưa có mẫu điều khoản hợp đồng (%s): chưa kiểm hợp đồng.' % MAU_HD,
                                    'Bảng tên chuẩn %s đang phát cho các bàn: %s.' % (drive_nhac.TC_MAU, '; '.join(
                                        '%s là %s (%s)' % (x['ma'], x['ten'], x['vi_du']) for x in tt['ten_chuan'])) if tt.get('ten_chuan') else '']).strip()
@@ -136,6 +145,14 @@ class KyNang(Phong):
         n = tt.get('so_cho', 0)
         return {'st': 'wait' if n else 'ready', 'off': False, 'pill': '', 'text': ('%d đề xuất chờ duyệt' % n) if n else 'Không có đề xuất chờ duyệt',
                 'detail': detail, 'bang': bang}
+
+    @staticmethod
+    def _dong_tu_tao(d):
+        if not d:
+            return ''
+        if d.get('tat'):
+            return 'Trợ lý tự soạn kỹ năng theo thói quen: đang tắt cho cả công ty (ky_nang_tu_tao).'
+        return 'Trợ lý tự soạn kỹ năng theo thói quen: %d đề xuất đã tạo, %d đang dùng thử, %d đã lưu lên thư viện.' % (d['tao'], d['dung_thu'], d['luu'])
 
     @staticmethod
     def _bo(cho):
@@ -185,9 +202,10 @@ class KyNang(Phong):
     # ---------- việc đến giờ ----------
     def hen(self, tt, now):
         ep, self._ep = self._ep, False
-        if not tt.get('claude') or (tt.get('tran') and tt.get('luot', 0) >= tt['tran']):
-            return []
         m, homnay = tt.get('moc') or {}, datetime.date.fromtimestamp(now)
+        tu = ['tu-tao'] if self.tu_tao() and (ep or m.get('tu_tao') != homnay.isoformat()) else []     # B79: đo hiệu quả không cần Claude
+        if not tt.get('claude') or (tt.get('tran') and tt.get('luot', 0) >= tt['tran']):     # không soạn được: chỉ còn đo kỹ năng đang dùng thử
+            return tu if any(x.get('tt') == 'dung-thu' for x in self._so_tu_tao()['ds']) else []
         ra = []
         if (ep or now - m.get('phan_loai_luc', 0) >= NHIP_PHAN_LOAI) and not (tt.get('tran') and tt.get('luot', 0) >= tt['tran'] - GIU_LUOT):
             ra.append('phan-loai')
@@ -198,7 +216,7 @@ class KyNang(Phong):
             ra.append('hoc')
         if any(x.get('can_danh_gia') and not x.get('quet') for x in tt.get('cho') or []):
             ra.append('danh-gia')
-        return ra
+        return ra + tu
 
     def _goi(self, viec, loi):
         """Một lượt Claude, trong trần, có nhật ký. Trả về chữ trả lời, hay None khi hết lượt hoặc hỏng."""
@@ -327,6 +345,54 @@ class KyNang(Phong):
             n += 1
         return n
 
+    # ---------- B79: tự soạn kỹ năng theo thói quen ----------
+    def _so_tu_tao(self):
+        return dx._doc(self._p(TU_TAO), tq.so_rong())
+
+    def sua_tu_tao(self, fn):
+        """Sửa sổ đề xuất tự soạn dưới khoá chung (kênh bàn và lượt ngày cùng ghi)."""
+        return dx.sua(self._p(TU_TAO), fn, tq.so_rong())
+
+    def _tu_tao(self, now):
+        self._moc(tu_tao=datetime.date.fromtimestamp(now).isoformat())
+        if not self.tu_tao():
+            return 0
+        so, tt = self._so_tu_tao(), kkn.tinh_trang(self.goc)
+        ung = kkn.thu_vien(self.goc, tt)
+        lib = [(t, dx._mo_ta(tep)) for t, tep in ung]
+        quy = {k.split('/')[-1]: (kkn.lay_cho_ban(self.goc, [], k) or {}).get('tep', {}).get('SKILL.md', '')
+               for k, v in tt.items() if v['tinh'] == 'dung' and kkn.la_quy_tac(k)}
+        ph, da, n = dx.doc_phan_hoi(self._p(dx.PHAN_HOI)), set(), 0
+        for ban in list(self.ban_ds())[:200]:
+            nh = set(self.nhom(ban))
+            key = sorted(nh)[0]
+            if key in da or tq.tat(so, nh):
+                continue
+            da.add(key)
+            viec = [v for b in sorted(nh) for v in self.viec_cua(b, now - tq.NGAY * 86400)]
+            ph_n = [x for x in ph if x.get('ban') in nh]
+
+            def do(d, nh=nh, viec=viec, ph_n=ph_n):
+                for x in d['ds']:
+                    if x.get('ban') in nh and x['tt'] == 'dung-thu':
+                        x['hq'] = tq.hieu_qua(x, viec, ph_n, now)
+            self.sua_tu_tao(do)
+            if n >= SOAN_MOI_LUOT or not self.co_claude():
+                continue
+            for c in tq.ung_vien(viec, now, self.n_tu_tao(), lib, tq.da_co(so, key, now))[:1]:
+                out = self._goi('tu-tao', tq.loi_soan(c, tq.sua_cua(c['core'], ph_n), quy))
+                if out is None:
+                    return n                    # hết lượt hay Claude hỏng: mai làm tiếp
+                tep, loi = tq.doc_soan(out, c)
+                if tep:
+                    q = kkn.quet(tep)
+                    cho = [(x['ten'], x['tep']) for x in so['ds'] if x['tt'] in ('moi', 'dung-thu') and x.get('tep')]
+                    loi = kkn.kiem_tep(tep) or (('Quét thấy: ' + q[0]) if q else '') or kkn.so_trung(
+                        tep, tep['SKILL.md'].split('\n')[1][6:], ung + dx._dang_cho(dx.doc_hang(self._p(dx.HANG))) + cho, self.nguong())
+                self.sua_tu_tao(lambda d, c=c, tep=tep, loi=loi: tq.them(d, key, c, None if loi else tep, now, loi))
+                n += not loi
+        return n
+
     # ---------- lệnh ----------
     def lam(self, lenh, tt, gia_tri=''):
         now = time.time()
@@ -345,7 +411,7 @@ class KyNang(Phong):
             return self._gan_vai(gia_tri)
         if lenh == 'ten_chuan':
             return self._ten_chuan(gia_tri)
-        viec = {'phan-loai': self._phan_loai, 'tom-tat': self._tom_tat, 'hoc': self._hoc, 'danh-gia': self._danh_gia}.get(lenh)
+        viec = {'phan-loai': self._phan_loai, 'tom-tat': self._tom_tat, 'hoc': self._hoc, 'danh-gia': self._danh_gia, 'tu-tao': self._tu_tao}.get(lenh)
         if viec:
             return {'msg': 'Xong việc %s (%d mục).' % (lenh, viec(now) or 0)}
         return Phong.lam(self, lenh, tt)

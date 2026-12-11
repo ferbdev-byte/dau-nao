@@ -14,7 +14,7 @@ from thienkhu import giao_nguoi as gn, kho_ky_nang as kkn  # noqa: E402
 
 KH_HOI, KH_DS, KH_MUC = 'kn-hoi', 'kn-ds.json', 'kn-muc'
 KH_SO = os.path.join(LOG_DIR, 'kn-hop.json')       # {"<bàn>/<tên phiếu>": [lúc xử lý, trả lời]}
-KH_LOAI = ('ky_nang_ds', 'ky_nang_de_xuat', 'ky_nang_xin_xem', 'phan_hoi', 'ho_so')   # ky_nang_lay không đi phiếu: máy chủ đẩy sẵn kn-muc
+KH_LOAI = ('ky_nang_ds', 'ky_nang_de_xuat', 'ky_nang_xin_xem', 'phan_hoi', 'ho_so', 'tu_tao_bam')   # ky_nang_lay không đi phiếu: máy chủ đẩy sẵn kn-muc
 KH_GIU = 3 * 86400                                 # giữ dấu phiếu đã xử lý lâu hơn tuổi tối đa của phiếu: không làm lại
 KH_PHIEU = 1024 * 1024                             # byte tối đa một phiếu (một kỹ năng tới 400 KB chữ)
 KH_MUC_CO = 1024 * 1024                            # byte tối đa một tệp kn-muc

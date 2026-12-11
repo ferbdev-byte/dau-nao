@@ -140,6 +140,7 @@ textarea.bv-o{padding:12px 14px;min-height:120px;resize:vertical}
 .m-tg-bang td{padding:8px 10px 8px 0;border-top:1px solid var(--dna-vien);vertical-align:middle}
 .m-tg-bang td:last-child{padding-right:0;text-align:right;white-space:nowrap}
 .m-tg-sai{text-decoration:line-through;text-decoration-color:var(--dna-loi)}
+.m-kn-sua{flex-basis:100%;display:grid;gap:8px;margin-top:8px}.m-kn-sua textarea{min-height:240px;font-family:var(--dna-mono);font-size:15px}      /* B79: sửa lời dặn trợ lý soạn trước khi dùng thử */
 .m-kn-tha{display:grid;justify-items:center;gap:12px;padding:24px 16px;border:1px dashed var(--dna-vien2);border-radius:var(--dna-r);color:var(--dna-chu2);transition:border-color .2s,background-color .2s}
 .m-kn-tha.tren{border-color:var(--dna-p3);background:color-mix(in srgb,var(--dna-p3) 10%,transparent)}
 .m-kn .bv-ds li{flex-wrap:wrap}
