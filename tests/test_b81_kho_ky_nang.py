@@ -16,7 +16,7 @@ import test_b78_hop_thu_ky_nang as b78
 TV = 'ky-nang/thu-vien/'
 
 
-class _Nen(_NenB78Lo):
+class _NenB81(_NenB78Lo):
     def setUp(self):
         _NenB78Lo.setUp(self)
         self.sep('An')
@@ -47,7 +47,7 @@ class _Nen(_NenB78Lo):
         return {x['ten']: x for x in getattr(self, ban).trang_thai()['dang'] if x['nguon'] == 'toi'}
 
 
-class ChiMayToi(_Nen):
+class ChiMayToi(_NenB81):
     def test_chi_may_toi_khong_roi_may_roi_dua_vao_kho(self):
         ten = ['rieng-%d' % i for i in range(3)]
         for t in ten:
@@ -117,7 +117,7 @@ class ChiMayToi(_Nen):
         self.assertEqual(self.binh.lenh('go-kho', TV + 'so-quy').get('loi'), 'Chỉ sếp mới gỡ được kỹ năng khỏi kho.')
 
 
-class HeThongSoan(_Nen):
+class HeThongSoan(_NenB81):
     def soan(self):
         return mc.ky_nang_tt.KY_NANG._he_thong(time.time())
 
@@ -191,7 +191,7 @@ def _anh(td, ten):
 
 
 @unittest.skipIf(os.environ.get('KIEM_GIAO_DIEN') == '0', 'KIEM_GIAO_DIEN=0')
-class ManKhoTrinhDuyet(_Nen):
+class ManKhoTrinhDuyet(_NenB81):
     """Trang thật của bàn sếp An: thả .zip ba kỹ năng, hộp hỏi một lần (mặc định Chỉ máy tôi), kết quả nhóm Chỉ trên máy tôi, không phiếu nào
     lên công ty; thẻ Của tôi chọn hai mục, Đưa các mục đã chọn vào kho; thẻ Kho kỹ năng công ty ba nhóm gập, Giữ một mục hệ thống soạn, Gỡ khỏi kho."""
 
