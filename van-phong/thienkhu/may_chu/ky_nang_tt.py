@@ -19,6 +19,22 @@ KN_BAT = str(conf('claude_host', 'DAUNAO_CLAUDE_HOST', '1')) != '0'             
 KN_TU_GAN = str(conf('ky_nang_tu_gan', 'DAUNAO_KY_NANG_TU_GAN', '1')) != '0'         # B77, "0": không tự gán vai theo sơ đồ người, chỉ còn vai gõ tay
 
 
+def _nguong():
+    """B78: ngưỡng giống (kn_giong_nguong trong cau-hinh.json, 0,5 tới 1; sai thì 0,85)."""
+    v = conf('kn_giong_nguong', 'DAUNAO_KN_GIONG_NGUONG', kkn.GIONG_NGUONG)
+    try:
+        v = float(v)
+    except (TypeError, ValueError):
+        return kkn.GIONG_NGUONG
+    return v if 0.5 <= v <= 1 else kkn.GIONG_NGUONG
+
+
+def _la_sep(ban):
+    """B78: bàn của người duyệt (nguoi_duyet, kể cả bàn cùng người): kỹ năng bàn này đẩy lên thì máy chủ tự duyệt và phát."""
+    q = mc.duyet.dv_quyen()
+    return any(mc.duyet.dv_quy.khoa(b) in q for b in nhom(ban))
+
+
 def ten_ban():
     with lock:
         return [u['name'] for u in snap['staff_base']]
@@ -37,7 +53,7 @@ def vai_tu(ban, vai_co):
 KY_NANG = KyNang(KN_GOC, LOG_DIR, os.path.join(KHO, '_DAU-NAO', 'Cho-xoa'), nghi=nghi, vai_tu=vai_tu,
                  co_claude=lambda: KN_BAT and os.path.exists(CLAUDE),
                  drive_moi=lambda sau, n, chu=True: tai_lieu.drive_moi(KHO, mc.tai_lieu.TL_DB, sau, n, chu),
-                 loai_ds=tai_lieu.LOAI, ban_ds=ten_ban, tran=lambda: KN_TRAN, gio_tom_tat=hhmm('gio_tom_tat', '17:30'))
+                 loai_ds=tai_lieu.LOAI, ban_ds=ten_ban, tran=lambda: KN_TRAN, gio_tom_tat=hhmm('gio_tom_tat', '17:30'), nguong=lambda: _nguong())
 
 
 def _p(ten):
@@ -77,12 +93,25 @@ def kenh(ban, loai, d):
             loi = dx.sua(_p(dx.PHAN_HOI), lambda h: dx.nhan_phan_hoi(h.setdefault('ds', []), ban, d, now), {'v': 1, 'ds': []})
             return dict(chung, error=loi) if loi else dict(chung, msg='Đã nhận phản hồi. Cuối tuần trợ lý máy chủ gom lại để người điều hành duyệt.')
         if loai == 'ky_nang_de_xuat':
-            x, loi = dx.sua_hang(_p(dx.HANG), lambda h: dx.nhan_ky_nang(h, ban, d, kkn.vai_co(KN_GOC), now, tt))
+            ung = kkn.thu_vien(KN_GOC, tt)
+            x, loi = dx.sua_hang(_p(dx.HANG), lambda h: dx.nhan_ky_nang(h, ban, d, kkn.vai_co(KN_GOC), now, tt, ung, _nguong()))
             if not x:
+                if loi.startswith(('Trùng', 'Giống')):
+                    emit('phong', 'Bàn %s gửi kỹ năng %s, không nhận vì trùng hay giống: %s' % (ban, str(d.get('ten'))[:60], loi), phong=KyNang.ma)
                 return dict(chung, error=loi)
-            emit('phong', 'Bàn %s đề xuất kỹ năng %s cho công ty%s' % (ban, x['khoa'], ' (quét thấy nguy cơ)' if x['quet'] else ''), phong=KyNang.ma)
+            if x['trang'] == dx.CHO and not x['quet'] and _la_sep(ban):     # B78: bàn sếp đẩy lên thì tự duyệt, luôn vào tầng Công ty (mọi bàn)
+                r = KY_NANG._quyet('duyet', x['ma'], now, tang='moi ban')
+                x = dx.tim(dx.doc_hang(_p(dx.HANG)), x['ma']) or x
+                emit('phong', ('Bàn %s (người duyệt) đẩy kỹ năng %s: máy chủ tự duyệt và phát cho mọi bàn' % (ban, x['khoa'])) if 'msg' in r else
+                     'Bàn %s (người duyệt) đẩy kỹ năng %s, chưa tự duyệt được, chờ duyệt: %s' % (ban, x['khoa'], r.get('error', '')), phong=KyNang.ma)
+            elif x['trang'] == dx.CHO:
+                emit('phong', 'Bàn %s đề xuất kỹ năng %s cho công ty%s' % (ban, x['khoa'], ', quét thấy nguy cơ' if x['quet'] else ', chờ sếp duyệt'), phong=KyNang.ma)
             mc.phong.hoi_ngay(KyNang.ma)
-            return dict(chung, msg='Đã gửi đề xuất (mã %s). Người điều hành sẽ duyệt.' % x['ma'], ma=x['ma'], quet=x['quet'])
+            if x['trang'] == dx.DUYET:
+                return dict(chung, msg='Công ty đã nhận và đã phát cho mọi bàn.', ma=x['ma'], quet=[], tt='duyet')
+            if x['quet']:
+                return dict(chung, msg='Bị chặn: %s. Mục đã vào hàng Chờ duyệt.' % x['quet'][0], ma=x['ma'], quet=x['quet'], tt='chan')
+            return dict(chung, msg='Công ty đã nhận. Chờ sếp duyệt (mã %s).' % x['ma'], ma=x['ma'], quet=x['quet'], tt='cho')
         if loai == 'ky_nang_xin_xem':
             x, loi = dx.sua_hang(_p(dx.HANG), lambda h: dx.nhan_xin_xem(h, ban, d, now))
             if not x:
