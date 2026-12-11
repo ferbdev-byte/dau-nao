@@ -116,6 +116,24 @@ class BanGuiLo(_NenB78Lo):
         binh.dong_bo()
         self.assertEqual({x['dx']['tt'] for x in binh.trang_thai()['dang'] if x['nguon'] == 'toi'}, {'cho'})
 
+    def test_cho_gui_va_de_xuat_tat_ca(self):
+        """Bảng trạng thái: mục chưa gửi ghi cho_gui; "Đề xuất tất cả cho công ty" gửi cả mục cũ chưa từng gửi, trừ mục bị chặn hay đang tắt."""
+        self.sep()
+        binh = lkn.LuatKyNang(self.nha('Binh'), goc=os.path.join(self.tmp, 'Binh-cong-ty'), kenh=b78.mat_mang)
+        binh.them('moi', ky('moi'), gui=False)
+        with binh._khoa:
+            binh.so['toi']['moi'].pop('nen_gui')                 # mục cũ: chưa từng gửi, không chờ gửi
+        binh.them('cho', ky('cho'), gui=False)
+        binh.them('chan', CHAN, gui=False)
+        binh.them('tat', ky('tat'), gui=False)
+        binh.lenh('tat', 'toi/tat')
+        tt = {x['ten']: x for x in binh.trang_thai()['dang'] if x['nguon'] == 'toi'}
+        self.assertEqual((tt['cho']['cho_gui'], tt['moi']['cho_gui']), (True, False))
+        r = binh.lenh('de-xuat-het', '')
+        self.assertEqual((r['ok'], r['xep']), (True, 2), r)
+        tt = {x['ten']: (x['dx'] or {}).get('tt') for x in binh.trang_thai()['dang'] if x['nguon'] == 'toi'}
+        self.assertEqual(tt, {'moi': 'gui', 'cho': 'gui', 'chan': None, 'tat': None})
+
     def test_1000_thu_muc(self):
         """Đo thật: 1.000 kỹ năng giả qua hộp thư, bàn nhân viên. Số đo in ra (ghi vào báo cáo b78-xong.md)."""
         self.sep()

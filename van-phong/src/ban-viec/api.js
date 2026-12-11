@@ -33,15 +33,15 @@ HM.api=(()=>{
     /* Bàn Việc trên máy còn sống không (/api/ping, mở cả lúc đang thay bản mới); JSON hay null */
     async song(){try{return await(await fetch('/api/ping',{cache:'no-store'})).json()}catch(e){return null}},
     /* gửi một lệnh: cong là tên cổng trong CONG, than là thân JSON. Xong thì hỏi lại trạng thái để màn vẽ theo trạng thái mới. */
-    async lam(cong,than,lai){
+    async lam(cong,than,lai,yen){      /* yen: không hỏi lại trạng thái sau lệnh (B78: thả 1.000 kỹ năng là 1.000 lệnh liền nhau) */
       if(CONG.indexOf(cong)<0)return{loi:'Cổng không được phép.'};
       gui++;try{const r=await fetch('/api/'+cong,{method:'POST',headers:{'Content-Type':'application/json','X-Tram':'1'},body:JSON.stringify(than||{})});
         const j=await r.json().catch(()=>({loi:'Bàn Việc trả lời không đọc được. Thử lại sau vài giây.'}));
         if(j&&j.khoa){location.reload();return j}
-        await A.hoiNgay();return j||{loi:'Chưa làm được. Thử lại sau vài giây.'}}
+        if(!yen)await A.hoiNgay();return j||{loi:'Chưa làm được. Thử lại sau vài giây.'}}
       /* B53: Bàn Việc trên máy chưa trả lời: báo dịu (mang: không phải lỗi của người dùng). Chỉ lệnh làm hai lần cũng không sao (LAI) mới tự thử lại
          một lần sau 2 giây rưỡi: lệnh có thể đã tới nơi mà câu trả lời rơi mất, gửi lại góp ý hay đổi mật khẩu là làm hai lần. */
-      catch(e){if(!lai&&LAI.indexOf(cong)>=0){await new Promise(x=>setTimeout(x,2500));return A.lam(cong,than,true)}
+      catch(e){if(!lai&&LAI.indexOf(cong)>=0){await new Promise(x=>setTimeout(x,2500));return A.lam(cong,than,true,yen)}
         return{mang:true,loi:'Bàn Việc trên máy này chưa trả lời. '+(lai?'Em đã thử lại một lần; chờ':'Chờ')+' vài giây rồi bấm lại giúp em.'}}
       finally{gui--}},
     /* B73: cổng tin nhắn của Bàn Việc trên máy này. Màn Tin nhắn hỏi 3 giây một lần nên không kéo theo lượt hỏi lại trạng thái như lam(). {ok, ds, cho, hong} hay {loi}, không ném lỗi. */

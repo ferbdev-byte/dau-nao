@@ -38,7 +38,7 @@ CHAY = ('.py', '.pyw', '.ps1', '.bat', '.cmd', '.exe', '.com', '.scr', '.msi', '
 TOI_DA_FILE, TOI_DA_BYTE, TOI_DA_MOT = 40, 400000, 200000
 TOI_DA_TOI = 2000                                        # kỹ năng của tôi trên một máy (B78: thả một lần tới 1.000 mục)
 LO_GUI, LO_BYTE = 25, 900000                             # B78: mục và byte tối đa một lô gửi công ty (ky_nang_de_xuat_lo)
-LENH = ('cai', 'bat', 'tat', 'xoa', 'de-xuat', 'xin-xem', 'de-xuat-lo', 'gui-lai')
+LENH = ('cai', 'bat', 'tat', 'xoa', 'de-xuat', 'xin-xem', 'de-xuat-lo', 'gui-lai', 'de-xuat-het')
 TEP_LUAT = os.path.join('.claude', 'quy-tac-cong-ty.md')
 LUAT_RIENG = 'LUAT-CUA-TOI.md'                           # luật cá nhân của người dùng, trong thư mục làm việc
 DONG_BO = 900                                            # lượt đồng bộ định kỳ: 15 phút
@@ -655,7 +655,7 @@ class LuatKyNang:
             dang += [{'ma': 'toi/' + t, 'ten': m.get('ten') or t, 'mo_ta': m.get('mo_ta', ''), 'nguon': 'toi', 'bat': bool(m.get('bat')),
                       'quet': list(m.get('quet') or [])[:30], 'de_xuat': m.get('de_xuat', ''), 'duyet': bool(m.get('quet')) and self._duyet(t, m),
                       'giai_thich': giai_thich(m.get('quet')), 'xem': {k: (m.get('xem') or {}).get(k, '') for k in ('tt', 'ly_do')} if m.get('xem') else None,
-                      'ban': m.get('ban', 1), 'dx': dx(m)}        # B76: bản thứ mấy của tôi (thả lại cùng tên là bản mới), kết quả đề xuất cho công ty
+                      'ban': m.get('ban', 1), 'dx': dx(m), 'cho_gui': bool(m.get('nen_gui'))}        # B76: bản thứ mấy của tôi (thả lại cùng tên là bản mới), kết quả đề xuất cho công ty
                      for t, m in sorted(self.so['toi'].items())]
             kho = [{'ma': g['khoa'], 'ten': g['khoa'].split('/')[-1], 'mo_ta': (self.so['muc'].get(g['khoa']) or {}).get('mo_ta', ''),
                     'ly_do': g.get('ly_do', ''), 'da_cai': g['khoa'] in self.so['muc']} for g in self.so['goi_y']]
@@ -687,11 +687,11 @@ class LuatKyNang:
                 if ma in self.so['muc']:
                     return {'ok': True, 'msg': 'Đã cài kỹ năng %s.' % ma.split('/')[-1]}
                 return {'loi': self.loi or 'Máy chủ không phát kỹ năng này cho bàn của bạn.'}
-            if lenh in ('de-xuat-lo', 'gui-lai'):     # B78: gửi theo lô các mục vừa thả; gửi lại các mục lỗi
-                if lenh == 'gui-lai':
-                    for m in self.so['toi'].values():
-                        if (m.get('dx') or {}).get('tt') == 'loi' and m.get('bat') and not m.get('quet'):
-                            m['nen_gui'] = True
+            if lenh in ('de-xuat-lo', 'gui-lai', 'de-xuat-het'):     # B78: gửi theo lô các mục vừa thả; gửi lại các mục lỗi; đề xuất mọi mục chưa gửi
+                for m in self.so['toi'].values():
+                    tt = (m.get('dx') or {}).get('tt')
+                    if m.get('bat') and not m.get('quet') and (lenh == 'gui-lai' and tt == 'loi' or lenh == 'de-xuat-het' and not m.get('dx')):
+                        m['nen_gui'] = True
                 return self._day_lo()
             if not ma.startswith('toi/'):
                 return {'loi': CAU['khoa'] if ma in self.so['muc'] else CAU['khong-co']}
