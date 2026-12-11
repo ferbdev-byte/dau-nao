@@ -156,6 +156,8 @@ textarea.bv-o{padding:12px 14px;min-height:120px;resize:vertical}
 .m-kn-tim{flex:1 1 16em;min-width:0;width:auto}.m-kn-doi{display:inline-flex;gap:6px;margin-left:6px;align-items:center}.m-kn-doi select{width:auto}      /* B78: thư viện, kéo về */
 .m-kn-bang input[type=checkbox]{width:20px;height:20px;accent-color:var(--dna-p4)}
 .m-kn .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}      /* B78: nhóm thu gọn có số đếm, dòng gọn một hàng */
+.m-kn-nhom-con{padding-left:20px}.m-kn-dau{justify-content:space-between;align-items:center}.m-kn-dau p{margin:0;flex:1 1 20em}      /* B81: Sếp đưa lên chứa nhóm con; dòng tóm tắt và nút Hướng dẫn */
+.m-kn-hoi h2{margin:0 0 8px;font-size:20px}.m-kn-hoi p{margin:0 0 8px}.m-kn-hoi .bv-hang{justify-content:flex-end;margin-top:12px}      /* B81: hộp hỏi khi sếp thả kỹ năng */
 .m-kn-nhom{border-top:1px solid var(--dna-vien)}.m-kn-nhom-dau{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:4px 0}
 .m-kn-mo{display:inline-flex;align-items:center;gap:10px;min-height:44px;padding:6px 10px 6px 4px;border:0;border-radius:var(--dna-r2);background:none;font:inherit;font-weight:600;color:var(--dna-chu);cursor:pointer}
 .m-kn-mo::before{content:"";width:7px;height:7px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(-45deg);transition:transform .15s}

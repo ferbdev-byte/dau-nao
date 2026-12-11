@@ -155,7 +155,7 @@ class GoiYBanViec(_NenB78Lo):
         self.assertEqual(self.binh.goi_y_viec('Soạn giúp tôi báo giá cho khách Hoà Phát'), [])     # đã kéo về thì không nhắc
         import tram
         self.assertEqual(tram.dong_goi_y([{'ma': 'ky-nang/thu-vien/bao-gia', 'ten': 'bao-gia'}]),
-                         'Công ty có kỹ năng bao-gia hợp việc này. Muốn dùng thì vào màn Kỹ năng, thẻ Thư viện, bấm Kéo về.')
+                         'Công ty có kỹ năng bao-gia hợp việc này. Muốn dùng thì vào màn Kỹ năng, thẻ Kho kỹ năng công ty, bấm Kéo về.')
 
 
 if __name__ == '__main__':

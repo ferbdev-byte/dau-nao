@@ -1653,7 +1653,7 @@ def mot_viec(thu_muc, ten, claude, het_gio=900, ghi=print, doi=True, chung=None,
 
 def dong_goi_y(ds):
     """B78: một dòng nhắc kỹ năng thư viện hợp việc vừa làm mà bàn chưa kéo về (không tự kéo)."""
-    return ('Công ty có kỹ năng %s hợp việc này. Muốn dùng thì vào màn Kỹ năng, thẻ Thư viện, bấm Kéo về.' % ', '.join(x['ten'] for x in ds)) if ds else ''
+    return ('Công ty có kỹ năng %s hợp việc này. Muốn dùng thì vào màn Kỹ năng, thẻ Kho kỹ năng công ty, bấm Kéo về.' % ', '.join(x['ten'] for x in ds)) if ds else ''
 
 
 def tra_lai(p, hop, ten):
