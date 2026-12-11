@@ -24,6 +24,7 @@ from . import drive_nhac, ghi_an_toan as gat, ky_nang
 
 SO, VAI_BAN, TEN_CHUAN = 'so.json', 'vai-ban.json', 'ten-chuan.json'
 QUY_TAC, KN_CONG_TY, KN_VAI = 'quy-tac/cong-ty', 'ky-nang/cong-ty', 'ky-nang/vai-tro'
+KN_THU_VIEN = 'ky-nang/thu-vien'               # B78: thư viện công ty, không phát bắt buộc: bàn nào cần thì kéo về
 TEN = ky_nang.TEN_HOP_LE                      # tên mục, tên vai: chữ thường không dấu, số, gạch ngang
 TOI_DA_FILE, TOI_DA_BYTE, TOI_DA_MOT = 40, 400000, 200000
 GIU_LICH_SU = 20
@@ -34,7 +35,7 @@ _THIET_BI = re.compile(r'(con|prn|aux|nul|com\d|lpt\d)(\..*)?$', re.I)   # tên 
 def tach(khoa):
     """'quy-tac/cong-ty/x' -> (QUY_TAC, '', 'x'); 'ky-nang/vai-tro/ke-toan/x' -> (KN_VAI, 'ke-toan', 'x'); sai dạng -> None."""
     p = str(khoa or '').split('/')
-    if len(p) == 3 and '/'.join(p[:2]) in (QUY_TAC, KN_CONG_TY) and TEN.match(p[2]):
+    if len(p) == 3 and '/'.join(p[:2]) in (QUY_TAC, KN_CONG_TY, KN_THU_VIEN) and TEN.match(p[2]):
         return '/'.join(p[:2]), '', p[2]
     if len(p) == 4 and '/'.join(p[:2]) == KN_VAI and TEN.match(p[2]) and TEN.match(p[3]):
         return KN_VAI, p[2], p[3]
@@ -48,13 +49,14 @@ def la_quy_tac(khoa):
 def ten_tang(khoa):
     """Tên tầng của một mục, cho người đọc: 'Quy tắc công ty', 'Công ty (mọi bàn)', 'Theo việc (vai ke-toan)'. Khoá sai dạng thì ''."""
     t = tach(khoa)
-    return '' if not t else 'Quy tắc công ty' if t[0] == QUY_TAC else 'Công ty (mọi bàn)' if t[0] == KN_CONG_TY else 'Theo việc (vai %s)' % t[1]
+    return ('' if not t else 'Quy tắc công ty' if t[0] == QUY_TAC else 'Công ty (mọi bàn)' if t[0] == KN_CONG_TY
+            else 'Thư viện (ai cần thì kéo về)' if t[0] == KN_THU_VIEN else 'Theo việc (vai %s)' % t[1])
 
 
 def go_tang(khoa):
     """Chữ người điều hành gõ để chọn tầng của khoá đó khi duyệt: 'quy tac', 'moi ban', 'vai ke-toan'."""
     t = tach(khoa)
-    return '' if not t else 'quy tac' if t[0] == QUY_TAC else 'moi ban' if t[0] == KN_CONG_TY else 'vai ' + t[1]
+    return '' if not t else 'quy tac' if t[0] == QUY_TAC else 'moi ban' if t[0] == KN_CONG_TY else 'thu vien' if t[0] == KN_THU_VIEN else 'vai ' + t[1]
 
 
 def doi_tang(khoa, chu):
@@ -62,6 +64,7 @@ def doi_tang(khoa, chu):
     t, s = tach(khoa), ' '.join(khong_dau(chu).split())
     m = re.fullmatch(r'vai[ :]+([a-z0-9][a-z0-9\-]{0,39})', s)
     k = ('%s/%s' % (KN_CONG_TY, t[2]) if s in ('moi ban', 'moi-ban', 'cong ty', 'cong-ty') else '%s/%s' % (QUY_TAC, t[2]) if s in ('quy tac', 'quy-tac')
+         else '%s/%s' % (KN_THU_VIEN, t[2]) if s in ('thu vien', 'thu-vien')
          else '%s/%s/%s' % (KN_VAI, m.group(1), t[2]) if m else '') if t else ''
     return k if tach(k) else None
 
@@ -148,6 +151,15 @@ def so_trung(tep, ten, ung, nguong=GIONG_NGUONG):
             if r >= nguong and r > tot[0]:
                 tot = (r, t)
     return ('Trùng với kỹ năng %s đã có.' % trung) if trung else ('Giống %d%% với kỹ năng %s.' % (int(tot[0] * 100), tot[1])) if tot[1] else ''
+
+
+_TRUNG = re.compile(r'^(?:Trùng với kỹ năng (\S{1,60}) đã có\.|Giống (\d{1,3})% với kỹ năng (\S{1,60})\.)$')
+
+
+def trung_tu(loi):
+    """B78: câu của so_trung thành {'ten': mục đã có, 'giong': phần trăm (100 là trùng hết)}; None khi không phải câu trùng hay giống."""
+    m = _TRUNG.match(loi or '')
+    return {'ten': m.group(1) or m.group(3), 'giong': 100 if m.group(1) else int(m.group(2))} if m else None
 
 
 def thu_vien(goc, tt):
@@ -244,7 +256,7 @@ def _con(p):
 def liet_ke(goc):
     """Khoá của mọi mục đang có thư mục trên đĩa."""
     ra = []
-    for t in (QUY_TAC, KN_CONG_TY):
+    for t in (QUY_TAC, KN_CONG_TY, KN_THU_VIEN):
         ra += ['%s/%s' % (t, x) for x in _con(_thu_muc(goc, t))]
     for v in _con(_thu_muc(goc, KN_VAI)):
         ra += ['%s/%s/%s' % (KN_VAI, v, x) for x in _con(_thu_muc(goc, KN_VAI + '/' + v))]
@@ -369,9 +381,10 @@ def ghi_ten_chuan(goc, loai):
     gat.ghi_json(os.path.join(goc, TEN_CHUAN), {'v': 1, 'loai': loai}, bak=True, ma_hoa='utf-8', ensure_ascii=False)
 
 
-def _cua_ban(k, vai_ds):
+def _cua_ban(k, vai_ds, keo=()):
+    """Bàn nhận mục k: quy tắc và kỹ năng công ty luôn nhận, kỹ năng vai khi giữ vai đó, mục thư viện khi bàn đã kéo về (keo)."""
     t = tach(k)
-    return bool(t) and (t[0] != KN_VAI or t[1] in vai_ds)
+    return bool(t) and (k in keo if t[0] == KN_THU_VIEN else t[0] != KN_VAI or t[1] in vai_ds)
 
 
 def vai_phat(tt):
@@ -384,14 +397,14 @@ def ky_nang_cua(tt, vai_ds):
     return [k for k, v in tt.items() if v['tinh'] == 'dung' and not la_quy_tac(k) and _cua_ban(k, vai_ds)]
 
 
-def cho_ban(goc, vai_ds, tt=None):
+def cho_ban(goc, vai_ds, tt=None, keo=()):
     """Các mục một bàn giữ các vai vai_ds được nhận, chỉ mục 'dung', luật cứng trước: {'ds': [{khoa, phien_ban, sha, cung, duyet, luc, mo_ta}],
     'phien_ban_luat': mã băm ngắn của cả bộ}, để hai đầu biết đang cùng hiểu một bộ luật và kỹ năng (lệch thì bàn tự cập nhật)."""
     tt = tinh_trang(goc) if tt is None else tt
     ds = []
     for k in sorted(tt, key=lambda k: (not la_quy_tac(k), k)):
         v = tt[k]
-        if v['tinh'] == 'dung' and _cua_ban(k, vai_ds):
+        if v['tinh'] == 'dung' and _cua_ban(k, vai_ds, keo):
             tep, _ = doc_muc(goc, k)
             ds.append({'khoa': k, 'phien_ban': v['phien_ban'], 'sha': v['sha'], 'cung': la_quy_tac(k), 'duyet': v.get('duyet', ''), 'luc': v.get('luc', 0),
                        'mo_ta': (ky_nang._dau(tep.get('SKILL.md', '')[:4000]).get('description') or '')[:240]})
@@ -401,13 +414,62 @@ def cho_ban(goc, vai_ds, tt=None):
 def lay_cho_ban(goc, vai_ds, khoa):
     """Nội dung một mục cho bàn: {khoa, phien_ban, sha, cung, tep}. Mục không thuộc vai của bàn, chưa duyệt hay bị sửa tay: None.
     Băm lại ngay lúc đọc, nên không bao giờ gửi nội dung khác bản đã duyệt."""
-    if not _cua_ban(khoa, vai_ds):
+    if not (_cua_ban(khoa, vai_ds) or str(khoa).startswith(KN_THU_VIEN + '/') and tach(khoa)):     # B78: thư viện mở cho mọi bàn kéo về
         return None
     s = doc_so(goc).get(khoa)
     tep, la = doc_muc(goc, khoa)
     if not s or not tep or la or bam(tep) != s['sha']:
         return None
     return {'khoa': khoa, 'phien_ban': s['phien_ban'], 'sha': s['sha'], 'cung': la_quy_tac(khoa), 'tep': tep}
+
+
+_MO_TA = {}                                  # sha -> mô tả: danh mục thư viện hỏi mỗi phút cho mỗi bàn, không đọc lại SKILL.md
+
+
+def danh_muc_thu_vien(goc, tt, toi_da=3000):
+    """B78: các mục thư viện đang phát cho trang Lấy từ công ty: [{khoa, ten, mo_ta, phien_ban, duyet, luc}]."""
+    ra = []
+    for k in sorted(k for k, v in tt.items() if v['tinh'] == 'dung' and k.startswith(KN_THU_VIEN + '/'))[:toi_da]:
+        v = tt[k]
+        if v['sha'] not in _MO_TA:
+            if len(_MO_TA) > 10000:
+                _MO_TA.clear()
+            _MO_TA[v['sha']] = (ky_nang._dau(doc_muc(goc, k)[0].get('SKILL.md', '')[:4000]).get('description') or '')[:240]
+        ra.append({'khoa': k, 'ten': k.split('/')[-1], 'mo_ta': _MO_TA[v['sha']], 'phien_ban': v['phien_ban'], 'duyet': v.get('duyet', ''), 'luc': v.get('luc', 0)})
+    return ra
+
+
+def go_muc(goc, khoa, cho_xoa, now=None):
+    """Thôi phát một mục: dời thư mục vào cho_xoa (không xoá) và bỏ khỏi sổ. Hỏng thì OSError."""
+    now = now or time.time()
+    so_p = os.path.join(goc, SO)
+    d = gat.doc_json(so_p, mac_dinh={}, kiem=lambda d: isinstance(d, dict))[0] or {}
+    muc = dict(d.get('muc') or {}) if d.get('v') == 1 and isinstance(d.get('muc'), dict) else {}
+    dich = _thu_muc(goc, khoa)
+    if os.path.lexists(dich):
+        os.makedirs(cho_xoa, exist_ok=True)
+        gat.doi_ten(dich, os.path.join(cho_xoa, 'ky-nang-%s-thoi-%s' % (khoa.replace('/', '_'), time.strftime('%Y%m%d-%H%M%S', time.localtime(now)))))
+    if muc.pop(khoa, None) is not None:
+        gat.ghi_json(so_p, {'v': 1, 'muc': muc}, bak=True, ma_hoa='utf-8', ensure_ascii=False)
+
+
+def doi_tang_muc(goc, khoa, chu, cho_xoa, now=None):
+    """B78: chuyển một mục thư viện đang phát sang tầng chữ `chu` (mọi bàn, hay vai <mã>): phát ở khoá mới (giữ người đã đẩy), rồi thôi khoá cũ.
+    Trả khoá mới; không được thì ValueError (chữ cho người đọc)."""
+    if not str(khoa).startswith(KN_THU_VIEN + '/') or not tach(khoa):
+        raise ValueError('Chỉ đổi tầng được kỹ năng trong thư viện công ty.')
+    moi = doi_tang(khoa, chu)
+    if not moi or moi == khoa or la_quy_tac(moi):
+        raise ValueError('Chọn tầng: moi ban, hay vai kèm mã vai (ví dụ: vai ke-toan).')
+    so = doc_so(goc)
+    tep, la = doc_muc(goc, khoa)
+    if khoa not in so or not tep or la or bam(tep) != so[khoa]['sha']:
+        raise ValueError('Kỹ năng %s không còn trong thư viện, hoặc đang bị sửa tay.' % khoa.split('/')[-1])
+    if os.path.lexists(_thu_muc(goc, moi)) or moi in so:
+        raise ValueError('Tầng đó đã có kỹ năng tên %s.' % moi.split('/')[-1])
+    phat_hanh(goc, moi, tep, cho_xoa, now, nguoi=so[khoa].get('duyet') or NGUOI_DUYET)
+    go_muc(goc, khoa, cho_xoa, now)
+    return moi
 
 
 def khong_dau(s):
