@@ -799,19 +799,38 @@ def _tph_dau(d):
     return ban + ((' (commit %s)' % c) if c else '')
 
 
-def duoi_toi_thieu_can_de_y(staff, toi_thieu):
+LY_CHUA_LEN = {'cho-viec': 'chờ trợ lý làm xong việc đang dở', 'dang-thay': 'đang thay bản mới', 'dang-tai': 'bản mới đang tải về máy',
+               'dem-nguoc': 'đang đếm ngược để tự cập nhật', 'hong': 'thay bản mới chưa được', 'cho-xet': 'chờ lượt xét bản mới'}   # B83, khoá cap_nhat của may-nay.json
+CAP_HONG_TOI_DA = 3          # B83: Bàn Việc thay hỏng chừng này lần thì thôi khoá trang; trang điều hành báo đỏ
+
+
+def ban_viec_dong(mn, moi):
+    """B83: một dòng cho thẻ bàn ở trang điều hành: Bàn Việc bản mấy, chưa lên bản mới nhất (moi) vì sao. mn là may_nay đã lọc (None khi bàn chưa kể hay đã cũ)."""
+    so = (mn or {}).get('ban') or 0
+    if not so:
+        return 'Bàn Việc chưa kể bản đang chạy: máy tắt, hay chưa mở Bàn Việc.'
+    if type(moi) is not int or so >= moi:
+        return 'Bàn Việc %s, bản mới nhất.' % ban_chu(so)
+    cn = mn.get('cap_nhat') or {}
+    ly = LY_CHUA_LEN.get(cn.get('ly')) or 'chưa thấy bản mới về máy'
+    return 'Bàn Việc %s, chưa lên %s vì %s%s.' % (ban_chu(so), ban_chu(moi), ly, (', hỏng %d lần' % cn['hong']) if cn.get('hong') else '')
+
+
+def duoi_toi_thieu_can_de_y(staff, toi_thieu, moi_ra=False):
     """B78: bàn nào còn chạy Bàn Việc dưới bản tối thiểu của phiếu phát hành (theo may_nay.ban bàn tự kể). Bàn đó tự lên ngay khi thấy bản mới;
-    còn nằm đây nghĩa là chưa thấy hay thay hỏng. Cùng hình dạng can_de_y."""
+    còn nằm đây nghĩa là chưa thấy hay thay hỏng. B83: phiếu ghi tối thiểu = số bản vừa phát, nên bản vừa ra (moi_ra, chưa đủ 10 phút)
+    chỉ báo bàn đã thay hỏng từ CAP_HONG_TOI_DA lần. Cùng hình dạng can_de_y."""
     if type(toi_thieu) is not int or toi_thieu <= 0:
         return []
     W = []
     for u in staff or []:
-        so = (u.get('may_nay') or {}).get('ban')
-        if type(so) is int and 0 < so < toi_thieu:
-            W.append({'muc': VUA, 'ma': 'duoi-toi-thieu-%s' % u['name'], 'ai': u['name'], 'do': None, 'nut': '',
-                      'text': 'Bàn %s còn chạy Bàn Việc %s, dưới mức tối thiểu %s.' % (u['name'], ban_chu(so), ban_chu(toi_thieu)),
-                      'goi_y': 'Bàn đó chưa nhận được kỹ năng qua hộp thư. Bàn Việc ở đó tự cập nhật khi thấy bản mới. '
-                               'Mục này còn sau mười phút thì nhờ người ngồi bàn đó mở Bàn Việc, bấm Cập nhật ngay.'})
+        mn = u.get('may_nay') or {}
+        so, hong = mn.get('ban'), (mn.get('cap_nhat') or {}).get('hong') or 0
+        if type(so) is int and 0 < so < toi_thieu and (not moi_ra or hong >= CAP_HONG_TOI_DA):
+            W.append({'muc': CAO if hong >= CAP_HONG_TOI_DA else VUA, 'ma': 'duoi-toi-thieu-%s' % u['name'], 'ai': u['name'], 'do': None, 'nut': '',
+                      'text': 'Bàn %s: %s' % (u['name'], ban_viec_dong(mn, toi_thieu)),
+                      'goi_y': ('Bàn Việc ở đó thay bản mới hỏng %d lần nên cho dùng tiếp bản cũ. Nhờ người ngồi bàn đó thoát hẳn Bàn Việc ở khay rồi mở lại.' % hong)
+                      if hong >= CAP_HONG_TOI_DA else 'Bàn Việc ở đó tự cập nhật khi thấy bản mới. Mục này còn lâu thì nhờ người ngồi bàn đó mở Bàn Việc.'})
     return W
 
 

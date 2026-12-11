@@ -329,7 +329,9 @@ def snapshot(since):
         logerr()
     staff, tasks = s.pop('staff_base', []), []
     cung = mc.ban.cung_nguoi()               # B63: bàn phụ của cùng một người: trang hiện một người hai máy, Gmail theo bàn chính
+    moi = (hop_thu.ban_phat_hanh(mc.phat_hanh.PH_DIR) or {}).get('phien_ban')     # B83: bản Bàn Việc mới nhất, cho dòng bản trên thẻ bàn
     for u in staff:
+        u['ban_viec'] = mien.ban_viec_dong(u.get('may_nay'), moi)
         if u['name'] in cung:
             u['cung_nguoi'] = cung[u['name']]
         u['devices'] = []          # B43: không còn Syncthing nên máy chủ không biết máy nào của bàn đang nối

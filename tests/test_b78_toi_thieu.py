@@ -16,7 +16,7 @@ class NenB78TT(unittest.TestCase):
     def setUp(self):
         cu = dict(giao_dien.S)
         self.addCleanup(lambda: (giao_dien.S.clear(), giao_dien.S.update(cu)))
-        for k in ('ban_moi_tu', 'dem_tu', 'de_sau_luc', 'hoan_toi', 'ban_luc', 'thao_tac_luc', 'bat_buoc'):
+        for k in ('ban_moi_tu', 'dem_tu', 'de_sau_luc', 'hoan_toi', 'ban_luc', 'thao_tac_luc', 'bat_buoc', 'xem_luc', 'mo_luc', 'hong', 'dang_cap'):
             giao_dien.S.pop(k, None)
         self.d = tempfile.mkdtemp(prefix='b78tt-', dir=TMP)
         self.addCleanup(shutil.rmtree, self.d, True)
@@ -45,10 +45,10 @@ class BanDuoiToiThieu(NenB78TT):
     def test_thay_toi_thieu_thi_cap_nhat_ngay_du_dang_dung(self):
         self.phieu(toi_thieu=131)
         now = time.time()
-        giao_dien.S.update(xem_luc=now, thao_tac_luc=now, hoan_toi=now + 1800)     # cửa sổ mở, đang gõ, vừa bấm Để sau; trợ lý chưa rảnh
+        giao_dien.S.update(xem_luc=now, mo_luc=now, thao_tac_luc=now, hoan_toi=now + 1800)     # cửa sổ vừa mở, đang gõ, vừa bấm Để sau; trợ lý chưa rảnh
         self.assertTrue(khoi_dong.ban_bat_buoc(self.p))
         self.assertTrue(self.chay(now))
-        self.assertEqual(self.goi, [(self.p, 300)])
+        self.assertEqual(self.goi, [(self.p, 60)])          # B83: hỏng thì thử lại sau 1 phút
 
     def test_khong_co_hay_da_dat_toi_thieu_thi_theo_luat_cu(self):
         for k in ({}, {'toi_thieu': 130}, {'toi_thieu': '131'}, {'toi_thieu': True}):
@@ -59,12 +59,12 @@ class BanDuoiToiThieu(NenB78TT):
         self.assertFalse(self.chay(now))
         self.assertEqual(self.goi, [])
 
-    def test_hong_thi_cho_5_phut(self):
+    def test_hong_thi_cho_1_phut(self):
         self.phieu(toi_thieu=131)
         now = time.time()
-        giao_dien.S['ban_moi_tu'] = now + 300
-        self.assertFalse(self.chay(now + 299))
-        self.assertTrue(self.chay(now + 300))
+        giao_dien.S['ban_moi_tu'] = now + 60
+        self.assertFalse(self.chay(now + 59))
+        self.assertTrue(self.chay(now + 60))
         self.assertEqual(len(self.goi), 1)
 
 
@@ -74,8 +74,8 @@ class ThayHong(NenB78TT):
         with mock.patch.object(khoi_dong, 'buoc_dung', lambda *a: False), mock.patch.object(khoi_dong, '_nha', lambda g: None), \
                 mock.patch.object(khoi_dong, '_o', lambda t: os.path.join(self.d, 'khong-co-' + t)):
             now = time.time()
-            self.assertFalse(khoi_dong.lam_cap_nhat(lambda: self.p, 'ban', lai=300))
-            self.assertAlmostEqual(giao_dien.S['ban_moi_tu'], now + 300, delta=5)
+            self.assertFalse(khoi_dong.lam_cap_nhat(lambda: self.p, 'ban', lai=60))
+            self.assertAlmostEqual(giao_dien.S['ban_moi_tu'], now + 60, delta=5)
             self.assertFalse(khoi_dong.lam_cap_nhat(lambda: self.p, 'ban'))
             self.assertAlmostEqual(giao_dien.S['ban_moi_tu'], now + 1800, delta=5)
 
@@ -85,14 +85,14 @@ class ThayHong(NenB78TT):
         self.assertIn('Cần cập nhật Bàn Việc để dùng kỹ năng và làm việc ở mọi mạng.', js)
         gd = doc_chu('tram', 'giao_dien.py')
         self.assertEqual(gd.count("'bat_buoc': bool(S.get('bat_buoc'))"), 2)       # cả màn khoá lẫn màn chính
-        self.assertIn("1800 if not S.get('bat_buoc') else 300", gd)
+        self.assertIn("1800 if not S.get('bat_buoc') else 60", gd)
         kd = doc_chu('tram', 'khoi_dong.py')
         self.assertIn("giao_dien.S['bat_buoc'] = bool(p) and ban_bat_buoc(p)", kd)
 
     def test_phieu_phat_hanh_ghi_toi_thieu(self):
-        self.assertTrue(131 <= tram.TOI_THIEU)
+        self.assertFalse(hasattr(tram, 'TOI_THIEU'))       # B83: không viết tay nữa, phiếu ghi chính số bản vừa phát
         for p in (('cong-cu', 'phat-hanh.py'), ('tram', 'dong_goi.py')):
-            self.assertIn("'toi_thieu': tram.TOI_THIEU", doc_chu(*p), p)
+            self.assertIn("'toi_thieu': tram.PHIEN_BAN", doc_chu(*p), p)
 
 
 class MayChuB78TT(unittest.TestCase):
