@@ -449,11 +449,14 @@ def tinh_trang(now=None):
     return {'bat': gn.bat(sd, cb), 'so_nguoi': len(sd['nguoi']), 'co_ban': sum(1 for p in sd['nguoi'] if gn.co_ban(p, cb)),
             'dong': gn.tom_tat(sd, cb), 'loai': ['%s (%s): %s' % (x['ten'], x['ma'], ', '.join(x['nguoi']) or 'chưa ai') for x in sd['loai_viec']],
             'mo': len(mo), 'cho_nhan': sum(1 for v in mo if v['tt'] == 'cho'), 'cho_xem': sum(1 for v in mo if v['tt'] == 'xem'),
-            'hoc': gn.hoc_de_xuat(so, sd)[:10], 'hoc_tu_nhan': sd['hoc_tu_nhan'], 'tin': mc.nhan_tin.thong_ke(now), 'luc': int(now)}
+            'hoc': gn.hoc_de_xuat(so, sd)[:10], 'hoc_tu_nhan': sd['hoc_tu_nhan'], 'tin': mc.nhan_tin.thong_ke(now), 'xin': mc.xin_tai_lieu.tom_tat(now),
+            'luc': int(now)}
 
 
 def sua(lenh, gia_tri):
     """Lệnh của phòng Giao Việc (người điều hành gõ trên trang): sửa người, bỏ người, sửa bảng năng lực, duyệt hay bỏ một đề xuất học."""
+    if lenh in ('bp_gan', 'bp_loai', 'bp_them'):      # B80: bộ phận (gán người, gán loại giấy tờ, thêm bộ phận)
+        return mc.xin_tai_lieu.xl_sua(lenh, gia_tri)
     with gn_lock:
         sd, so = so_do(), _doc()
         if lenh == 'sua_nguoi':
