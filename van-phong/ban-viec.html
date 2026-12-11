@@ -3114,7 +3114,8 @@ HM.dangKy({ten:'khoa',nhan:'Đăng nhập',uu:2,
    B76: thêm luat: [{...}] (quy tắc công ty, luôn theo) và tong (số mục cả thư viện công ty đang phát; 0 thì ghi "Công ty chưa đưa kỹ năng nào lên").
    Mỗi mục công ty phát kèm tang, phien_ban, nguoi_duyet, luc, cap_nhat: màn ghi tác dụng một dòng (câu đầu của mo_ta), tầng, bản, ai duyệt, ngày nào,
    và "Vừa cập nhật lên bản n" trong 7 ngày sau khi máy nhận bản mới. Kỹ năng của tôi kèm ban (bản thứ mấy) và dx: {tt: cho | duyet | bo, tang,
-   phien_ban}: thẻ có ba bước (Bàn Việc rà, bật cho riêng bạn, cả công ty dùng) kèm trạng thái từng bước. */
+   phien_ban}: thẻ có ba bước (Bàn Việc rà, bật cho riêng bạn, cả công ty dùng) kèm trạng thái từng bước.
+   B77: thêm vai: [mã vai] máy chủ đang chọn cho bàn này theo việc người dùng làm; nhóm "Theo việc của bạn" ghi ra một dòng. */
 const DUOI=/\.(md|txt|csv)$/i,TRAN=300*1024,TRAN_TEP=60;
 const NGUON={'quy-tac':['Quy tắc công ty','p8'],'cong-ty':['Của công ty','p2'],vai:['Theo việc của bạn','p6'],toi:['Của tôi','p3']};
 /* tệp zip thành [[đường dẫn, chữ]]: đọc mục lục ở cuối tệp, chỉ lấy tệp chữ đủ nhỏ; kiểu nén 0 (để nguyên) và 8 (deflate) */
@@ -3204,6 +3205,7 @@ HM.dangKy({ten:'ky-nang',nhan:'Kỹ năng của trợ lý',them:true,thu:30,luon
     const N=(lenh,ma,chu,chinh)=>'<button type="button" class="dna-nut'+(chinh?' hm-nut-chinh':'')+'" data-lam="lenh" data-lenh="'+lenh+'" data-ma="'+e(ma)+'">'+chu+'</button>';
     const ve=s=>{const K=((s&&s.tram)||{}).ky_nang,co=!!K&&typeof K==='object',D=co?(K.dang||[]).filter(x=>x&&x.ma):[],kho=co?(K.kho||[]).filter(x=>x&&x.ma):[];
       const L=co?(K.luat||[]).filter(x=>x&&x.ma):[],rong=co&&K.tong===0;      /* rong: cả thư viện công ty chưa có mục nào */
+      const vai=co&&Array.isArray(K.vai)?K.vai.filter(v=>typeof v==='string'&&v):[];      /* B77: các vai công ty đang chọn cho bàn này */
       $('kn-t-dang').textContent='Đang dùng ('+D.length+')';$('kn-t-kho').textContent='Lấy từ công ty ('+kho.filter(x=>!x.da_cai).length+')';
       ['dang','kho'].forEach(k=>{$('kn-t-'+k).setAttribute('aria-selected',String(the===k));$('kn-t-'+k).classList.toggle('dang',the===k)});
       $('kn-them').hidden=!co;canh.hidden=!co;if(co)veBanDo(D);
@@ -3214,6 +3216,7 @@ HM.dangKy({ten:'ky-nang',nhan:'Kỹ năng của trợ lý',them:true,thu:30,luon
         :(rong?'<section class="dna-the"><p>Công ty chưa đưa kỹ năng nào lên.</p><p class="bv-phu">Khi người điều hành duyệt kỹ năng đầu tiên, máy bạn tự nhận về trong 15 phút. Bạn vẫn thêm được kỹ năng của riêng mình ở dưới.</p></section>':'')
         +Object.keys(NGUON).map(k=>{const ds=L.concat(D).filter(x=>x.nguon===k);if(!ds.length&&k!=='toi')return'';
           return'<section class="dna-the bd-pb" style="--mau:var(--dna-'+NGUON[k][1]+')"><span class="bd-pb-dau"><i class="dna-cham" aria-hidden="true"></i><h2 class="dna-nhan">'+NGUON[k][0]+'</h2><em>'+ds.length+'</em></span>'
+            +(k==='vai'&&vai.length?'<p class="bv-phu">Công ty tự chọn theo việc bạn làm: '+e(vai.join(', '))+'.</p>':'')
             +(ds.length?'<ul class="bv-ds">'+ds.map(x=>k!=='toi'?dong(x,'<em class="bv-phu">'+(k==='quy-tac'?'Luôn theo':'Luôn bật')+'</em>',duyetBoi(x))
               :chan(x)?dong(x,N('xoa',x.ma,'Xoá'),buoc(x))
               :dong(x,N(x.bat?'tat':'bat',x.ma,x.bat?'Tắt':'Bật',!x.bat)+(x.duyet||x.dx?'':N('de-xuat',x.ma,'Đề xuất cho công ty'))+N('xoa',x.ma,'Xoá'),

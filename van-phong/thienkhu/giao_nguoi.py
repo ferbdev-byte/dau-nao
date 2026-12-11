@@ -126,6 +126,18 @@ def cao_nhat(sd, ten):
     return bool(p and p['quyen'] == 'cao-nhat')
 
 
+def vai_theo_viec(sd, ban, cn, vai_co):
+    """B77: vai kỹ năng một bàn tự nhận theo sơ đồ người: (tên người ngồi bàn hay '', {vai: vì sao}). Vai trùng mã các loại việc người đó
+    làm được; người quyền cao nhất nhận mọi vai. Chỉ xét vai trong `vai_co` (các vai đang có kỹ năng trong thư viện). cn: như nguoi_cua_ban."""
+    p = nguoi_cua_ban(sd, ban, cn)
+    if not p:
+        return '', {}
+    if p['quyen'] == 'cao-nhat':
+        return p['ten'], {v: 'quyền cao nhất' for v in sorted(vai_co)}
+    k = _n(p['ten'])
+    return p['ten'], {x['ma']: 'loại việc ' + x['ten'] for x in sd['loai_viec'] if x['ma'] in vai_co and k in {_n(t) for t in x['nguoi']}}
+
+
 # ---------- đọc hiểu đoạn chữ thả vào (không cần Claude) ----------
 _SDT = re.compile(r'(?<![\d+])(?:\+?84|0)(?:[ .\-]?\d){9}(?!\d)')
 _TU = re.compile(r'[^\s,;\n]+')

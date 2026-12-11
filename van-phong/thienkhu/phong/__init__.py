@@ -58,7 +58,7 @@ class Phong:
 
     def the(self, tt, now):
         """Thẻ trên trang: st là 'ready', 'wait' hoặc 'off'; pill là chữ trên con dấu (rỗng thì dùng chữ mặc định của st).
-        Có thể kèm 'bang': {'ten', 'cot', 'dong'} cho một danh sách dài (xem _bang)."""
+        Có thể kèm 'bang': {'ten', 'cot', 'dong'} cho một danh sách dài (xem _bang), hay một danh sách các bảng như vậy (B77)."""
         return {'st': 'off', 'off': True, 'pill': '', 'text': '', 'detail': ''}
 
     def can_de_y(self, tt, now):
@@ -108,16 +108,18 @@ def mo_ta(p, tt, now, bao_loi=None):
         the = dict(Phong.the(p, tt, now), **(p.the(tt, now) or {}))
         lenh = [dict({'ma': str(x[0])[:24], 'nut': str(x[1])[:40]}, **({'hoi': str(x[2])[:160]} if len(x) > 2 and x[2] else {}),
                      **({'kieu': THU_MUC} if len(x) > 3 and x[3] == THU_MUC else {})) for x in p.lenh(tt)][:8]
-        bang = _bang(the.get('bang'))
+        b = the.get('bang')         # B77: một bảng, hay danh sách bảng; bảng đầu dùng được lên khoá 'bang' như cũ, các bảng sau lên 'bang_them'
+        bang = [x for x in map(_bang, b[:4] if isinstance(b, (list, tuple)) else [b]) if x]
     except Exception:
         if bao_loi:
             bao_loi()
         the, lenh, bang = {'st': 'off', 'off': False, 'pill': 'Lỗi', 'text': 'Phòng ban này đang gặp lỗi',
-                           'detail': 'Mã của phòng ban này gặp lỗi khi soạn thẻ. Các phòng khác không bị ảnh hưởng. Chi tiết nằm trong nhật ký lỗi của máy chủ.'}, [], None
+                           'detail': 'Mã của phòng ban này gặp lỗi khi soạn thẻ. Các phòng khác không bị ảnh hưởng. Chi tiết nằm trong nhật ký lỗi của máy chủ.'}, [], []
     return dict({'ma': p.ma, 'ten': str(p.ten)[:40], 'vai_tro': str(p.vai_tro)[:200], 'mau': p.mau if MAU_HOP_LE.match(str(p.mau)) else Phong.mau, 'icon': p.icon if ICON_HOP_LE.fullmatch(str(p.icon)) else '',
                  'noi': p.noi if MA_HOP_LE.match(str(p.noi)) else Phong.noi,
                  'st': the['st'] if the['st'] in ('ready', 'wait', 'off') else 'off', 'off': bool(the['off']),
-                 'pill': str(the['pill'])[:24], 'text': str(the['text'])[:200], 'detail': str(the['detail'])[:900], 'lenh': lenh}, **({'bang': bang} if bang else {}))
+                 'pill': str(the['pill'])[:24], 'text': str(the['text'])[:200], 'detail': str(the['detail'])[:900], 'lenh': lenh},
+                **({'bang': bang[0]} if bang else {}), **({'bang_them': bang[1:]} if bang[1:] else {}))
 
 
 def _bang(b):
@@ -125,7 +127,7 @@ def _bang(b):
     Dành cho danh sách dài hơn 900 ký tự của 'detail' (ví dụ các mục chờ duyệt). Sai dạng hay không có dòng nào thì None."""
     if not isinstance(b, dict) or not isinstance(b.get('cot'), (list, tuple)) or not isinstance(b.get('dong'), (list, tuple)):
         return None
-    cot = [str(c)[:24] for c in b['cot'][:5]]
+    cot = [str(c)[:24] for c in b['cot'][:6]]
     dong = [[str(o)[:400] for o in list(r)[:len(cot)]] for r in b['dong'][:60] if isinstance(r, (list, tuple))]
     return {'ten': str(b.get('ten', ''))[:40], 'cot': cot, 'dong': dong} if cot and dong else None
 

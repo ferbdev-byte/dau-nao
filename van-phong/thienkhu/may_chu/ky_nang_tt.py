@@ -7,7 +7,7 @@ Kênh không nhận file người dùng: chỉ chữ của kỹ năng (.md .txt 
 """
 from thienkhu.may_chu.nen import *  # noqa: F401,F403  (cấu hình, trạng thái chung, emit, logerr và các mô-đun dùng chung)
 from thienkhu import may_chu as mc  # noqa: E402
-from thienkhu import de_xuat as dx, kho_ky_nang as kkn  # noqa: E402
+from thienkhu import de_xuat as dx, giao_nguoi as gn, kho_ky_nang as kkn  # noqa: E402
 from thienkhu.phong.ky_nang_host import KyNang  # noqa: E402
 
 KN_GOC = os.path.join(LOG_DIR, 'quy-tac-ky-nang')        # trong Nhat-ky: được sao lưu, không vào sổ mục lục tài liệu
@@ -16,6 +16,7 @@ try:
 except (TypeError, ValueError):
     KN_TRAN = 40
 KN_BAT = str(conf('claude_host', 'DAUNAO_CLAUDE_HOST', '1')) != '0'                  # "0": không gọi Claude, chỉ phát kỹ năng
+KN_TU_GAN = str(conf('ky_nang_tu_gan', 'DAUNAO_KY_NANG_TU_GAN', '1')) != '0'         # B77, "0": không tự gán vai theo sơ đồ người, chỉ còn vai gõ tay
 
 
 def ten_ban():
@@ -28,7 +29,12 @@ def nghi(loi):
     return mc.tro_ly.dau_nao_nghi(loi, doc_kho=False, het_gio=300)
 
 
-KY_NANG = KyNang(KN_GOC, LOG_DIR, os.path.join(KHO, '_DAU-NAO', 'Cho-xoa'), nghi=nghi,
+def vai_tu(ban, vai_co):
+    """B77: vai tự động của một bàn theo sơ đồ người (đọc lại mỗi lần: thêm bàn cho người, đổi loại việc là có hiệu lực ngay); None khi đã tắt."""
+    return gn.vai_theo_viec(mc.giao_nguoi.so_do(), ban, mc.ban.cung_nguoi(), vai_co) if KN_TU_GAN else None
+
+
+KY_NANG = KyNang(KN_GOC, LOG_DIR, os.path.join(KHO, '_DAU-NAO', 'Cho-xoa'), nghi=nghi, vai_tu=vai_tu,
                  co_claude=lambda: KN_BAT and os.path.exists(CLAUDE),
                  drive_moi=lambda sau, n, chu=True: tai_lieu.drive_moi(KHO, mc.tai_lieu.TL_DB, sau, n, chu),
                  loai_ds=tai_lieu.LOAI, ban_ds=ten_ban, tran=lambda: KN_TRAN, gio_tom_tat=hhmm('gio_tom_tat', '17:30'))
@@ -51,8 +57,8 @@ def kenh(ban, loai, d):
         return {'error': 'Bàn không có trong kho.'}
     d = d if isinstance(d, dict) else {}
     now = time.time()
-    vai = kkn.doc_vai_ban(KN_GOC).get(ban, [])
     tt = kkn.tinh_trang(KN_GOC)
+    vai = KY_NANG.vai_cua(ban, tt)['vai']       # B77: vai gõ tay hợp vai tự động theo sơ đồ người, tính lại ở mỗi tin
     bo = kkn.cho_ban(KN_GOC, vai, tt)
     chung = {'vai': vai, 'phien_ban_luat': bo['phien_ban_luat']}
     try:
