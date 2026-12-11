@@ -88,6 +88,26 @@ Người điều hành chưa nhận thì ô đó báo lại. Bạn sửa rồi c
 
 Chưa gửi được thì ô đó ghi lý do. Bấm **Đề xuất cho công ty** để gửi lại.
 
+## Trợ lý soạn sẵn kỹ năng cho việc bạn hay làm
+
+Bạn làm một loại việc từ ba lần trở lên thì trợ lý soạn sẵn kỹ năng cho việc đó. Lời mời hiện ở phần **Trợ lý đề xuất** trên màn Kỹ năng.
+
+Chỉ bạn thấy lời mời này. Người khác và người điều hành không đọc được việc của bạn qua đây. Việc về lương, nhân sự, pháp lý thì trợ lý không đề xuất.
+
+Mỗi lời mời có ba nút:
+
+- **Dùng thử:** bật kỹ năng cho riêng bạn. Trợ lý không bao giờ tự bật.
+- **Sửa:** mở bản kỹ năng để bạn sửa. Sửa xong bấm **Lưu và dùng thử**.
+- **Bỏ:** không dùng kỹ năng này.
+
+Chỗ nào trợ lý thiếu mẫu thật thì ghi "CẦN CUNG CẤP". Bạn bấm **Sửa** để điền.
+
+Kỹ năng đã dùng thử nằm ở nhóm **Của tôi**, có nhãn "Trợ lý đề xuất". Sau bảy ngày, màn ghi bạn ít bị sửa hơn bao nhiêu so với trước.
+
+Kỹ năng giúp bạn ít bị sửa hơn thì có nút **Lưu lên thư viện công ty**. Máy của sếp lưu là công ty phát ngay. Máy khác lưu thì chờ sếp duyệt.
+
+Không muốn nhận lời mời nữa thì bấm **Tắt gợi ý**. Muốn nhận lại thì bấm **Bật lại gợi ý**.
+
 ## Dùng mạng nào cũng được
 
 Bạn không cần ngồi ở công ty. Không nối được mạng công ty thì kỹ năng đi qua hộp thư.
