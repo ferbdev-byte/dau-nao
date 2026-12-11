@@ -266,9 +266,10 @@ function veTra(moi){const r=C.tra,el=$('c-tra'),e=HM.esc,now=(C.api.ban().now)||
     +'<button type="button" class="dna-nut" data-lam="dong-tra">Đóng</button></span><p class="m-chinh-cau">'+e(r.q)+'</p>'
     +(r.tl?'<p class="m-chinh-tl">'+r.tl.split(' ').map((w,i)=>'<span style="animation-delay:'+Math.min(i*30,1500)+'ms">'+e(w)+'</span>').join(' ')+'</p>':'')
     +(r.goi?'<ul class="m-tg-ds m-chinh-thu">'+r.goi.map(x=>'<li>'+e(x)+'</li>').join('')+'</ul><div class="bv-hang"><button type="button" class="dna-nut" data-lam="hoi-o">Hỏi trợ lý</button></div>':'')
-    +DS('Trên Drive của bạn',r.tai.map(f=>{const g=HM.bv.tep(C.api.ban()).find(x=>x.ma===f.ma);if(g)f=Object.assign({},f,g);const dv=HM.bv.dvHtml(f,C.api.ban());      /* B59: trạng thái mới nhất, kể cả sau khi bấm gửi */
+    +DS(r.khac?'Của bạn':'Trên Drive của bạn',r.tai.map(f=>{const g=HM.bv.tep(C.api.ban()).find(x=>x.ma===f.ma);if(g)f=Object.assign({},f,g);const dv=HM.bv.dvHtml(f,C.api.ban());      /* B59: trạng thái mới nhất, kể cả sau khi bấm gửi */
       return'<li><span>'+TEN(f,r.dm)+'<small>'+e('Drive của bạn › '+(HM.bv.NGAN[f.o]||'Ngoài ba thư mục')+(f.tu?' · sửa '+HM.truoc(f.tu,now):''))+'</small>'+dv.chu+'</span>'
       +'<div class="bv-hang"><button type="button" class="dna-nut" data-lam="mo-tep" data-tep="'+e(f.ma)+'">Mở</button><button type="button" class="dna-nut" data-lam="hoi-tep" data-tep="'+e(f.ma)+'">Hỏi trợ lý về file này</button>'+dv.nut+'</div></li>'}))
+    +(r.khac&&HM.xin?HM.xin.ketQua(r.khac):'')
     +(r.nguon?'<p class="bv-phu m-chinh-nguon">Nguồn: '+e(r.nguon)+'.</p>':'')
     +(r.kieu==='hoi'?'<div class="m-chinh-sai"><span class="bv-phu">Trợ lý trả lời chưa đúng?</span><button type="button" class="dna-nut bv-sai" data-lam="chua-dung">Chưa đúng</button></div>':''));
   el.hidden=false;if(moi){el.classList.remove('vao');void el.offsetWidth;el.classList.add('vao')}}
@@ -279,12 +280,14 @@ function veTra(moi){const r=C.tra,el=$('c-tra'),e=HM.esc,now=(C.api.ban().now)||
 function baoTim(t){try{Promise.resolve(HM.api.lam('ho-so',Object.assign({lenh:'bao-tim'},t))).catch(()=>{})}catch(e){}}
 function baoLay(ma){const f=C.tra&&C.tra.cau&&C.tra.tai.find(x=>x.ma===ma);if(f)baoTim({lay:f.ten})}
 function hoi(q,ma,kieu,bo,tep){const t=C.api.ban(),B=HM.bv,r=C.tra={q,kieu:kieu||'hoi',tl:'',tai:[],dm:B.tc(t),nguon:'',goi:null};
+  /* B80: tìm cả ở người khác (công ty trả tên, bộ phận, người duyệt; tài liệu kín chỉ ghi bộ phận). Câu hỏi trợ lý "... ở đâu" cũng hỏi như vậy */
+  const qk=r.kieu==='tim'?(bo&&bo.q)||'':r.kieu==='hoi'&&!ma&&HM.xin?HM.xin.cau(q):'';if(qk&&HM.xin)r.khac={q:qk,loc:'',dang:true,kq:[],mo:'',da:{}};
   if(kieu==='gan'){const ds=B.tep(t);r.tai=ganDay().map(m=>ds.find(f=>f.ma===m)).filter(Boolean).map(f=>Object.assign({chuan:B.tach(f.ten)},f))}
   else if(ma&&TRA[ma]){r.tl=TRA[ma](t,tep);r.nguon=NGUON[ma];const f=tep&&B.tep(t).find(x=>x.ma===tep);if(f)r.tai=[Object.assign({chuan:B.tach(f.ten)},f)]}      /* hỏi về một file: kèm chính dòng file đó để bấm Mở */
   else{r.tai=B.tim(B.tep(t),bo||{q},r.dm).slice(0,bo?8:5);HM.cd.ban(C.D,1,-1);
     r.cau=kieu==='tim'&&bo?bo.q:'';if(r.cau&&r.cau!==C.cauBao){C.cauBao=r.cau;baoTim({cau:r.cau,ten:r.tai.map(f=>f.ten)})}
     if(r.tai.length){if(r.kieu==='hoi'){r.tl='Em tìm theo tên file và thấy '+r.tai.length+' file dưới đây.';r.nguon='tên file trên Drive của bạn'}}
-    else{r.tl=(kieu==='tim'?'Không thấy file nào của bạn có tên như vậy.':'Em chưa trả lời được câu này. Thử một câu gợi ý trong ô Hỏi trợ lý.')+' Tài liệu của người khác thì hỏi người điều hành.';
+    else{r.tl=(kieu==='tim'?'Không thấy file nào của bạn có tên như vậy.':'Em chưa trả lời được câu này. Thử một câu gợi ý trong ô Hỏi trợ lý.')+(r.khac?'':' Tài liệu của người khác thì hỏi người điều hành.');
       /* B53: không ra kết quả thì chỉ cách gõ khác, kèm lối sang ô Hỏi trợ lý */
       if(kieu==='tim')r.goi=['Gõ ít chữ hơn, ví dụ chỉ tên khách: tuan phat.','Gõ không dấu cũng được: hop dong, bao gia, phieu can.'].concat(r.dm?['Hoặc bấm một loại giấy tờ ở phần chọn nhanh trong thẻ Tìm tài liệu.']:[])}}
   /* B57: câu tìm khớp file vừa bỏ mà công ty chưa nhận: nói file đang tới, không nói "không thấy". Không khớp thì vẫn "không thấy", kèm một câu nhắc */
@@ -292,6 +295,10 @@ function hoi(q,ma,kieu,bo,tep){const t=C.api.ban(),B=HM.bv,r=C.tra={q,kieu:kieu|
     noi=HM.daNoi(C.s)?'':' Bàn đang chưa nối được với công ty, nối lại xong danh sách mới cập nhật.';
     if(khop.length)r.tl=(r.tai.length&&r.tl?r.tl+' ':'')+khop.map(x=>'File vừa bỏ “'+HM.ngan(x.ten,40)+'”: '+x.cau).join(' ')+noi+(r.tai.length?'':' Chờ ít phút rồi tìm lại.');
     else if(cho.length&&!r.tai.length)r.tl+=' Bạn vừa bỏ '+cho.length+' file công ty chưa nhận: đang tìm file đó thì chờ ít phút rồi tìm lại.'+noi}
+  if(r.khac){const x=r.khac;
+    HM.xin.tim(x).then(()=>{if(C.tra!==r)return;const a=x.kq[0];
+      if(r.kieu==='hoi'&&a){r.tl=(a.an?'Có tài liệu phù hợp':'Tài liệu “'+a.ten+'”')+' thuộc bộ phận '+a.bp_ten+'. Người duyệt: '+((a.duyet||[]).join(', ')||'sếp')+'. Cần xem thì bấm Xin xem.';r.nguon='danh sách tài liệu của công ty'}
+      veTra()})}
   veTra(true)}
 HM.dangKy({ten:'chinh',nhan:'Trang chính',goc:true,
   mount(goc,api,dh){C.goc=goc;C.api=api;C.dh=dh;C.truoc=null;C.can=null;C.tra=null;C.dung=false;C.kq=null;C.dvNhan=null;C.hatCty=false;C.sdBan=null;C.sdNhan=null;goc.innerHTML=KHUNG();veUp();C.canh=HM.bv.canh(goc,C.D,{W,H,CX,CY},()=>C.dung);const bd=goc.firstElementChild;
@@ -341,6 +348,7 @@ HM.dangKy({ten:'chinh',nhan:'Trang chính',goc:true,
     bd.addEventListener('animationend',e=>{if(e.animationName==='m-chinh-loe')e.target.closest('li').classList.remove('loe')});
     C.khiDoi=()=>{datNhan();chay()};addEventListener('resize',C.khiDoi);document.addEventListener('visibilitychange',C.khiDoi);
     HM.goiY=GOI;HM.hoiTroLy=(q,ma)=>hoi(q,ma,'hoi');
+    if(HM.xin)HM.xin.gan(goc,()=>C.tra&&C.tra.khac,()=>veTra());      /* B80: nút Xin xem, lọc bộ phận, ô lý do trong thẻ kết quả */
     this.bo=api.nghe(s=>{try{ve(s)}catch(e){HM.baoLoi(e,'Trang chính')}});
     if(HM.nho.doc('bv-hd')!=='1')HM.huongDan();
   },

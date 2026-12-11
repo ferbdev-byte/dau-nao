@@ -82,6 +82,7 @@ if __name__ == '__main__':
     vong.chay('giao_hop', mc.giao_hop.gh_loop)
     vong.chay('ky_nang_hop', mc.ky_nang_hop.kn_hop_loop)     # B78: luật và kỹ năng qua hộp thư đồng bộ, cùng cách B71       # B71: giao việc qua hộp thư đồng bộ cho bàn không nối được kênh bàn
     vong.chay('nhan_tin', mc.nhan_tin.nt_loop)       # B73: nhắn tin giữa các bàn qua hộp thư đồng bộ
+    vong.chay('xin_tai_lieu', mc.xin_tai_lieu.xl_loop)   # B80: xin xem tài liệu của bộ phận khác qua hộp thư đồng bộ
     vong.chay('chong_pha', mc.duyet.cp_loop)      # B35: sửa xoá hàng loạt
     vong.chay('hang_ban', mc.duyet.hang_loop)     # B35: hàng chờ tệp lớn của sổ phiên bản
     vong.chay('ql', mc.quan_ly.ql_loop)
