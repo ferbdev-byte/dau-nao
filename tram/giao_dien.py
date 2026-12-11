@@ -666,8 +666,16 @@ def _viec(d, trang_thai, n=6):
         kq = ''
         if '## Kết quả' in than:
             than, kq = than.split('## Kết quả', 1)
+        goi = []
+        if trang_thai == 'xong' and tram.CONG_TY is not None:     # B78: thư viện có kỹ năng hợp việc này mà bàn chưa kéo về (màn nhắc, không tự kéo)
+            try:
+                goi = tram.CONG_TY.goi_y_viec(than)
+            except Exception:     # noqa: BLE001  lời nhắc không được làm hỏng danh sách việc
+                goi = []
         ds.append({'ten': tram.tieu_de(than, 300), 'luc': mt, 'ket_qua': ' '.join(kq.split())[:200], 'tt': trang_thai,
                    'ai': os.path.basename(thu) if thu != d else ''})
+        if goi:                  # chỉ thêm khoá khi có gợi ý: khuôn danh sách việc cũ giữ nguyên
+            ds[-1]['goi_y_kn'] = goi
     return so, ds
 
 
@@ -1071,8 +1079,8 @@ class H(http.server.BaseHTTPRequestHandler):
             if not rieng and not chuan_bi(self._tk())['du']:
                 return self._json(200, {'loi': CHUA_CHUAN_BI})
             try:
-                r = (lk.lenh(b.get('lenh'), b.get('ma')) if self.path == '/api/ky-nang' else
-                     lk.them(b.get('ten'), b.get('tep')) if self.path == '/api/ky-nang-them' else
+                r = (lk.lenh(b.get('lenh'), b.get('ma'), b.get('tang'), b.get('ly_do'), b.get('ds')) if self.path == '/api/ky-nang' else
+                     lk.them(b.get('ten'), b.get('tep'), gui=b.get('gui') is not False) if self.path == '/api/ky-nang-them' else
                      lk.phan_hoi(b.get('viec'), b.get('cau_sua')) if self.path == '/api/phan-hoi' else lk.ho_so(b.get('tra_loi')))
             except Exception:
                 r = {'loi': 'Chưa làm được. Bấm lại sau ít phút.'}

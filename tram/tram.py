@@ -31,11 +31,17 @@ from xml.sax.saxutils import escape
 
 import ghi_an_toan as gat
 
-PHIEN_BAN = 132
+PHIEN_BAN = 133
 TOI_THIEU = 131      # B78: ghi vào phiếu phát hành; bàn chạy dưới số này thấy phiếu là tự cập nhật ngay (kỹ năng qua hộp thư cần bản 131)
 # Mỗi bản có gì mới, viết cho người dùng Bàn Việc đọc: màn hình cập nhật bày những dòng này trước khi họ bấm, và nhắc lại một lần sau khi lên bản mới.
 # Thêm bản mới thì thêm một mục ở đây; dong_goi.py chép các mục gần nhất vào phiếu phien-ban.json đi cùng file cài.
 THAY_DOI = {
+    133: ['Thả một thư mục có nhiều kỹ năng, tới 1.000 cái một lần. Màn Kỹ năng đếm từng cái rồi ghi cái nào bật, cái nào bị chặn.',
+          'Bảng Của tôi ghi mỗi kỹ năng đã lên công ty chưa. Lọc các mục lỗi rồi bấm Gửi lại.',
+          'Máy của sếp có thêm thẻ Chờ bạn duyệt: đọc kỹ năng người khác gửi, duyệt vào thư viện, cho mọi bàn hay theo vai, hoặc ghi lý do không duyệt.',
+          'Sếp gửi kỹ năng lên thì công ty lưu vào thư viện. Ai cần thì vào Lấy từ công ty, mở nhóm rồi bấm Kéo về hay Kéo về cả nhóm.',
+          'Thả nhiều kỹ năng thì màn chỉ ghi dòng tổng và các nhóm thu gọn có số đếm. Mục trùng nằm ở nhóm Trùng bỏ qua, chữ xám.',
+          'Thư viện có nhóm Hợp với việc của bạn, ghi lý do từng kỹ năng. Trợ lý làm xong việc thì nhắc nếu thư viện có kỹ năng hợp việc đó.'],
     132: ['Máy của sếp gửi kỹ năng lên thì công ty phát ngay. Máy khác gửi lên thì chờ sếp duyệt.',
           'Kỹ năng trùng hay quá giống một kỹ năng công ty đã có thì màn Kỹ năng ghi rõ công ty không nhận, giống kỹ năng nào.'],
     131: ['Kỹ năng của công ty về được máy bạn dù bạn dùng mạng nào: không nối được mạng công ty thì đi qua hộp thư.',
@@ -1625,12 +1631,24 @@ def mot_viec(thu_muc, ten, claude, het_gio=900, ghi=print, doi=True, chung=None,
     ban = xuat(thu_muc, truoc) if doi else []
     if ban:
         dap = dap.rstrip() + '\n\nBàn Việc đã dựng: ' + ', '.join(ban) + '.'
+    if ok and CONG_TY is not None:          # B78: thư viện có kỹ năng hợp việc này mà bàn chưa kéo về: nhắc một dòng
+        try:
+            g = dong_goi_y(CONG_TY.goi_y_viec(viec))
+        except Exception:     # noqa: BLE001  lời nhắc không được làm hỏng kết quả việc
+            g = ''
+        if g:
+            dap = dap.rstrip() + '\n\n' + g
     if ok and dap.lstrip().startswith(NGOAI_VAI):
         ok = False
         dap = 'Không làm: việc này ngoài vai "%s". %s' % (vai, dap.lstrip()[len(NGOAI_VAI):].strip())
     xong = tra(p, hop, ten, dap)
     ghi(('Xong' if ok else 'Trả lại') + ' sau %d giây: %s' % (time.time() - t0, dap.split('\n')[0][:160]))
     return xong
+
+
+def dong_goi_y(ds):
+    """B78: một dòng nhắc kỹ năng thư viện hợp việc vừa làm mà bàn chưa kéo về (không tự kéo)."""
+    return ('Công ty có kỹ năng %s hợp việc này. Muốn dùng thì vào màn Kỹ năng, thẻ Lấy từ công ty, bấm Kéo về.' % ', '.join(x['ten'] for x in ds)) if ds else ''
 
 
 def tra_lai(p, hop, ten):

@@ -187,6 +187,12 @@ SU_KIEN_TIN = {'phan_hoi': ('tram-gui', 'phan-hoi', 'Bàn báo một câu trả 
                'ky_nang_xin_xem': ('tram-gui', 'ky-nang', 'Bàn xin xem một kỹ năng bị chặn')}
 
 
+def bao_tin(ban, loai, ra):
+    """Sự kiện trạm cho một tin kỹ năng máy chủ đã nhận, đi mạng nội bộ hay hộp thư (B78, ky_nang_hop) đều như nhau."""
+    if loai in SU_KIEN_TIN and isinstance(ra, dict) and not ra.get('error'):
+        mc.su_kien_tram.phat(SU_KIEN_TIN[loai][0], ban, *SU_KIEN_TIN[loai][1:])
+
+
 def tin(ban, d):
     """Một tin JSON cho kho quy tắc và kỹ năng (B46, mục 21), hay cho giao việc (B65, mục 23)."""
     loai = str(d.get('loai') or '')
@@ -195,8 +201,7 @@ def tin(ban, d):
     if loai.startswith('tin_'):           # B73: nhắn tin giữa các bàn (mục 24)
         return 200, mc.nhan_tin.kenh(ban, loai, d.get('d'))
     ra = mc.ky_nang_tt.kenh(ban, loai, d.get('d'))
-    if loai in SU_KIEN_TIN and not ra.get('error'):
-        mc.su_kien_tram.phat(SU_KIEN_TIN[loai][0], ban, *SU_KIEN_TIN[loai][1:])
+    bao_tin(ban, loai, ra)
     return 200, ra
 
 
