@@ -180,7 +180,7 @@ HM.dangKy({ten:'ky-nang',nhan:'Kỹ năng của trợ lý',them:true,thu:30,luon
     /* B78: cột Trên máy này, Trên Host của bảng Của tôi: [lớp chữ, chữ] */
     const may=x=>chan(x)?['loi','Bị chặn']:x.bat?['tot','Đang bật']:['phu','Đang tắt'];
     const host=x=>{const d=x.dx||{};return d.tt==='gui'?['canh','Đang gửi']:d.tt==='cho'?['canh','Host đã nhận, chờ duyệt']
-      :d.tt==='duyet'?['tot','Đã duyệt'+(d.phien_ban?', bản '+d.phien_ban:'')]:d.tt==='chan'?['loi','Bị chặn: '+(d.ly_do||'')]:d.tt==='bo'?['loi','Host từ chối'+(d.ly_do?': '+d.ly_do:'')]
+      :d.tt==='duyet'?['tot','Đã duyệt'+(d.phien_ban?', bản '+e(d.phien_ban):'')]:d.tt==='chan'?['loi','Bị chặn: '+(d.ly_do||'')]:d.tt==='bo'?['loi','Host từ chối'+(d.ly_do?': '+d.ly_do:'')]
       :d.tt==='loi'?['loi',(/^(Trùng|Giống)/.test(d.ly_do||'')?'Host không nhận: ':'Gửi lỗi: ')+(d.ly_do||'')]:chan(x)?['phu','Không gửi khi còn bị chặn']:x.cho_gui?['phu','Sắp gửi']:['phu','Chưa gửi']};
     const laLoi=x=>chan(x)||host(x)[0]==='loi',daLen=x=>!!x.dx&&(x.dx.tt==='cho'||x.dx.tt==='duyet');
     const LOC={tat:['Tất cả',()=>true],len:['Đã lên Host',daLen],loi:['Lỗi',laLoi]};

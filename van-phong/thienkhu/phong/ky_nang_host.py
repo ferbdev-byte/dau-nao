@@ -109,7 +109,8 @@ class KyNang(Phong):
         cho = tt.get('cho') or []
         bo = self._bo(cho)
         # B76: mỗi bộ đã nạp chỉ một dòng ở đây (từng mục nằm ở bảng dưới thẻ); đề xuất lẻ thì như cũ
-        dong = ['Bộ kỹ năng [%s]: %d mục chờ duyệt, xem bảng bên dưới. Gõ mã bộ để duyệt hay bỏ cả bộ.' % kv for kv in bo.items()] + [
+        dong = [('Bàn %s gửi bộ kỹ năng [%s]: %d mục chờ duyệt, xem bảng bên dưới. Gõ mã bộ để duyệt hay bỏ cả bộ.' % (ng, lo, n)) if ng and ng != 'người điều hành'
+                else 'Bộ kỹ năng [%s]: %d mục chờ duyệt, xem bảng bên dưới. Gõ mã bộ để duyệt hay bỏ cả bộ.' % (lo, n) for lo, (n, ng) in bo.items()] + [
             '%s [%s] %s' % (dx.LOAI[x['loai']], x['ma'], x['tieu_de']) + (
                 ('\n' + x['chi_tiet']) if x['loai'] == 'xem-ky-nang' else '') for x in [x for x in cho if not x.get('lo')][:8]]     # B63: dòng bị cảnh báo để người điều hành đọc
         bang = {'ten': 'Chờ duyệt', 'cot': ['Mã', 'Đề xuất', 'Sẽ phát vào', 'Ghi chú'], 'dong': [
