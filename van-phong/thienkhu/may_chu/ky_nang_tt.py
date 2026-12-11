@@ -7,8 +7,8 @@ Kênh không nhận file người dùng: chỉ chữ của kỹ năng (.md .txt 
 """
 from thienkhu.may_chu.nen import *  # noqa: F401,F403  (cấu hình, trạng thái chung, emit, logerr và các mô-đun dùng chung)
 from thienkhu import may_chu as mc  # noqa: E402
-from thienkhu import de_xuat as dx, giao_nguoi as gn, goi_y_kn, kho_ky_nang as kkn  # noqa: E402
-from thienkhu.phong.ky_nang_host import KyNang  # noqa: E402
+from thienkhu import de_xuat as dx, giao_nguoi as gn, goi_y_kn, kho_ky_nang as kkn, thoi_quen as tq  # noqa: E402
+from thienkhu.phong.ky_nang_host import KyNang, TU_TAO  # noqa: E402
 
 KN_GOC = os.path.join(LOG_DIR, 'quy-tac-ky-nang')        # trong Nhat-ky: được sao lưu, không vào sổ mục lục tài liệu
 try:
@@ -17,6 +17,16 @@ except (TypeError, ValueError):
     KN_TRAN = 40
 KN_BAT = str(conf('claude_host', 'DAUNAO_CLAUDE_HOST', '1')) != '0'                  # "0": không gọi Claude, chỉ phát kỹ năng
 KN_TU_GAN = str(conf('ky_nang_tu_gan', 'DAUNAO_KY_NANG_TU_GAN', '1')) != '0'         # B77, "0": không tự gán vai theo sơ đồ người, chỉ còn vai gõ tay
+KN_TU_TAO = str(conf('ky_nang_tu_tao', 'DAUNAO_KY_NANG_TU_TAO', '1')) != '0'         # B79, "0": tắt tự soạn kỹ năng theo thói quen cho cả công ty
+
+
+def _n_tu_tao():
+    """B79: số việc cùng kiểu trong 30 ngày để thành ứng viên (kn_tu_tao_n, 2 tới 50; sai thì 3)."""
+    try:
+        v = int(conf('kn_tu_tao_n', 'DAUNAO_KN_TU_TAO_N', tq.N_MIN))
+    except (TypeError, ValueError):
+        return tq.N_MIN
+    return v if 2 <= v <= 50 else tq.N_MIN
 
 
 def _nguong():
@@ -112,7 +122,8 @@ def vai_tu(ban, vai_co):
 KY_NANG = KyNang(KN_GOC, LOG_DIR, os.path.join(KHO, '_DAU-NAO', 'Cho-xoa'), nghi=nghi, vai_tu=vai_tu,
                  co_claude=lambda: KN_BAT and os.path.exists(CLAUDE),
                  drive_moi=lambda sau, n, chu=True: tai_lieu.drive_moi(KHO, mc.tai_lieu.TL_DB, sau, n, chu),
-                 loai_ds=tai_lieu.LOAI, ban_ds=ten_ban, tran=lambda: KN_TRAN, gio_tom_tat=hhmm('gio_tom_tat', '17:30'), nguong=lambda: _nguong())
+                 loai_ds=tai_lieu.LOAI, ban_ds=ten_ban, tran=lambda: KN_TRAN, gio_tom_tat=hhmm('gio_tom_tat', '17:30'), nguong=lambda: _nguong(),
+                 viec_cua=lambda ban, sau: hop_thu.viec_xong(KHO, ban, sau), nhom=lambda ban: nhom(ban), tu_tao=lambda: KN_TU_TAO, n_tu_tao=_n_tu_tao)
 
 
 def _p(ten):
@@ -122,6 +133,13 @@ def _p(ten):
 def nhom(ban):
     """B63: các bàn của cùng một người (khoá cung_nguoi của cau-hinh.json, đọc lại mỗi lần): kỹ năng riêng duyệt cho một bàn thì bàn kia cũng bật."""
     return mien.nhom_nguoi(ban, mc.ban.cung_nguoi())
+
+
+def _tu_tao(ban):
+    """B79: đề xuất kỹ năng trợ lý tự soạn cho đúng người của bàn này (và bàn cùng người), kèm công tắc. Cả công ty tắt thì không gửi gì."""
+    s = KY_NANG._so_tu_tao()
+    tat = not KY_NANG.tu_tao() or tq.tat(s, nhom(ban))
+    return {'tu_tao': [] if tat else tq.cho_ban(s, nhom(ban)), 'tu_tao_tat': tat}
 
 
 def kenh(ban, loai, d):
@@ -150,7 +168,7 @@ def kenh(ban, loai, d):
                         tong=sum(1 for v in tt.values() if v['tinh'] == 'dung'),    # B76: cả thư viện đang phát bao nhiêu mục (0: công ty chưa đưa gì lên)
                         de_xuat=dx.ket_qua_de_xuat(h, nhom(ban)),
                         thu_vien=kkn.danh_muc_thu_vien(KN_GOC, tt), goi_y_tv=_goi_y(ban, tt, keo, now),     # B78: gợi ý hợp việc của bàn                  # B78: thư viện công ty, bàn chọn kéo về (Lấy từ công ty)                   # B76: kỹ năng bàn đã đề xuất: đang chờ, đã phát vào tầng nào bản mấy, hay bị bỏ
-                        **({'cho_duyet': dx.cho_sep(h), 'vai_co': sorted(kkn.vai_co(KN_GOC))} if _la_sep(ban) else {}))   # B78: sếp duyệt trên Bàn Việc
+                        **({'cho_duyet': dx.cho_sep(h), 'vai_co': sorted(kkn.vai_co(KN_GOC))} if _la_sep(ban) else {}), **_tu_tao(ban))   # B78: sếp duyệt trên Bàn Việc
         if loai == 'ky_nang_lay':
             x = kkn.lay_cho_ban(KN_GOC, vai, str(d.get('khoa', '')))
             return dict(chung, **x) if x else dict(chung, error='Không có mục đó cho bàn này, hoặc mục đang chờ duyệt lại.')
@@ -166,6 +184,8 @@ def kenh(ban, loai, d):
                 return dict(chung, error=loi)
             r = _sau_de_xuat(ban, x, now)
             mc.phong.hoi_ngay(KyNang.ma)
+            if d.get('tu_tao'):          # B79: người dùng lưu kỹ năng trợ lý đề xuất lên thư viện công ty
+                KY_NANG.sua_tu_tao(lambda s: tq.luu(s, nhom(ban), str(d['tu_tao'])))
             return dict(chung, **r)
         if loai == 'ky_nang_de_xuat_lo':         # B78: một lô tới LO_TOI_DA mục của một lần thả nhiều kỹ năng
             ung = kkn.thu_vien(KN_GOC, tt)
@@ -198,6 +218,11 @@ def kenh(ban, loai, d):
             emit('phong', 'Bàn %s xin bật kỹ năng riêng %s (quét chặn)' % (ban, x['ten']), phong=KyNang.ma)
             mc.phong.hoi_ngay(KyNang.ma)
             return dict(chung, msg='Đã gửi người điều hành xem (mã %s).' % x['ma'], ma=x['ma'])
+        if loai == 'tu_tao_bam':         # B79: Dùng thử, Bỏ một đề xuất, hay công tắc của riêng người này
+            lenh = d.get('lenh')
+            loi = KY_NANG.sua_tu_tao(lambda s: tq.bam(s, nhom(ban), str(d.get('ma') or ''), lenh, now))
+            return dict(chung, error=loi) if loi else dict(chung, msg={'dung': 'Công ty đã ghi bạn dùng thử kỹ năng này.', 'bo': 'Đã bỏ đề xuất này.',
+                                                                         'tat': 'Đã tắt gợi ý kỹ năng cho bạn.', 'bat': 'Đã bật lại gợi ý kỹ năng cho bạn.'}[lenh])
         if loai == 'ky_nang_quyet':              # B78: sếp duyệt (chọn tầng mọi bàn hay một vai) hay không duyệt (kèm lý do) trên Bàn Việc
             if not _la_sep(ban):
                 return dict(chung, error='Chỉ bàn của người duyệt mới duyệt được kỹ năng.')

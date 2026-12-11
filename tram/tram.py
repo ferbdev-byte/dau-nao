@@ -40,6 +40,8 @@ THAY_DOI = {
           'Người cùng bộ phận hay sếp đồng ý hoặc từ chối. Ai bấm trước thì tính, người khác thấy kết quả.',
           'Được đồng ý thì người giữ mở file trên Drive, dán Gmail đã chép sẵn rồi tự bấm Chia sẻ.',
           'Màn Xin tài liệu ghi việc chờ bạn và các lần bạn đã xin. Màn Bộ phận cho xem ai ở bộ phận nào.'],
+    135: ['Bạn hay làm một việc thì trợ lý soạn sẵn kỹ năng cho việc đó. Chỉ bạn thấy lời mời này.',
+          'Bấm Dùng thử thì kỹ năng mới bật, và chỉ bật cho riêng bạn. Sau bảy ngày, màn Kỹ năng ghi bạn ít bị sửa hơn bao nhiêu.'],
     134: ['Màn Kỹ năng gọn lại: đầu màn một dòng tóm tắt và năm thẻ Của tôi, Công ty, Theo việc, Gợi ý, Thêm. Bấm thẻ nào thì chỉ hiện thẻ đó.',
           'Mỗi kỹ năng một dòng. Bấm vào dòng để xem chi tiết và các nút. Kỹ năng theo việc gom theo vai, có ô tìm.'],
     133: ['Thả một thư mục có nhiều kỹ năng, tới 1.000 cái một lần. Màn Kỹ năng đếm từng cái rồi ghi cái nào bật, cái nào bị chặn.',
