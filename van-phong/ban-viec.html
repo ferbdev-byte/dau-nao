@@ -388,6 +388,12 @@ textarea.bv-o{padding:12px 14px;min-height:120px;resize:vertical}
 .m-tg-sai{text-decoration:line-through;text-decoration-color:var(--dna-loi)}
 .m-kn-tha{display:grid;justify-items:center;gap:12px;padding:24px 16px;border:1px dashed var(--dna-vien2);border-radius:var(--dna-r);color:var(--dna-chu2);transition:border-color .2s,background-color .2s}
 .m-kn-tha.tren{border-color:var(--dna-p3);background:color-mix(in srgb,var(--dna-p3) 10%,transparent)}
+.m-kn-lo{display:grid;gap:6px;padding:12px 0}.m-kn-lo p{margin:0}.m-kn-lo progress{width:100%;height:12px;accent-color:var(--dna-p3)}      /* B78: thả nhiều kỹ năng */
+.m-kn-bang-o{max-height:60vh;overflow:auto;border:1px solid var(--dna-vien);border-radius:var(--dna-r2)}
+.m-kn-bang{width:100%;border-collapse:collapse;font-size:16px}.m-kn-bang th,.m-kn-bang td{padding:8px 12px;text-align:left;vertical-align:top;border-bottom:1px solid var(--dna-vien)}
+.m-kn-bang thead th{position:sticky;top:0;background:var(--dna-the);color:var(--dna-chu2);font-weight:600}.m-kn-bang tbody th{font-weight:500;overflow-wrap:anywhere}
+.m-kn-bang td:last-child{white-space:nowrap}.m-kn-bang td .dna-nut+.dna-nut{margin-left:6px}.m-kn-bang details{font-weight:400;margin-top:4px}
+.m-kn-trang{justify-content:center;align-items:center;gap:12px;margin-top:8px;font-variant-numeric:tabular-nums}
 .m-kn .bv-ds li{flex-wrap:wrap}
 /* B76: ba bước của một kỹ năng (Bàn Việc rà, bật cho riêng bạn, cả công ty dùng), mỗi bước một ô kèm trạng thái; màn hẹp thì xếp dọc */
 .m-kn-tb{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;flex-basis:100%;margin:4px 0 0;padding:0;list-style:none;counter-reset:tb;white-space:normal}
@@ -1499,15 +1505,15 @@ HM.api=(()=>{
     /* Bàn Việc trên máy còn sống không (/api/ping, mở cả lúc đang thay bản mới); JSON hay null */
     async song(){try{return await(await fetch('/api/ping',{cache:'no-store'})).json()}catch(e){return null}},
     /* gửi một lệnh: cong là tên cổng trong CONG, than là thân JSON. Xong thì hỏi lại trạng thái để màn vẽ theo trạng thái mới. */
-    async lam(cong,than,lai){
+    async lam(cong,than,lai,yen){      /* yen: không hỏi lại trạng thái sau lệnh (B78: thả 1.000 kỹ năng là 1.000 lệnh liền nhau) */
       if(CONG.indexOf(cong)<0)return{loi:'Cổng không được phép.'};
       gui++;try{const r=await fetch('/api/'+cong,{method:'POST',headers:{'Content-Type':'application/json','X-Tram':'1'},body:JSON.stringify(than||{})});
         const j=await r.json().catch(()=>({loi:'Bàn Việc trả lời không đọc được. Thử lại sau vài giây.'}));
         if(j&&j.khoa){location.reload();return j}
-        await A.hoiNgay();return j||{loi:'Chưa làm được. Thử lại sau vài giây.'}}
+        if(!yen)await A.hoiNgay();return j||{loi:'Chưa làm được. Thử lại sau vài giây.'}}
       /* B53: Bàn Việc trên máy chưa trả lời: báo dịu (mang: không phải lỗi của người dùng). Chỉ lệnh làm hai lần cũng không sao (LAI) mới tự thử lại
          một lần sau 2 giây rưỡi: lệnh có thể đã tới nơi mà câu trả lời rơi mất, gửi lại góp ý hay đổi mật khẩu là làm hai lần. */
-      catch(e){if(!lai&&LAI.indexOf(cong)>=0){await new Promise(x=>setTimeout(x,2500));return A.lam(cong,than,true)}
+      catch(e){if(!lai&&LAI.indexOf(cong)>=0){await new Promise(x=>setTimeout(x,2500));return A.lam(cong,than,true,yen)}
         return{mang:true,loi:'Bàn Việc trên máy này chưa trả lời. '+(lai?'Em đã thử lại một lần; chờ':'Chờ')+' vài giây rồi bấm lại giúp em.'}}
       finally{gui--}},
     /* B73: cổng tin nhắn của Bàn Việc trên máy này. Màn Tin nhắn hỏi 3 giây một lần nên không kéo theo lượt hỏi lại trạng thái như lam(). {ok, ds, cho, hong} hay {loi}, không ném lỗi. */
@@ -3124,14 +3130,18 @@ HM.dangKy({ten:'khoa',nhan:'Đăng nhập',uu:2,
    B77: thêm vai: [mã vai] máy chủ đang chọn cho bàn này theo việc người dùng làm; nhóm "Theo việc của bạn" ghi ra một dòng.
    B78: thêm duong: {kenh: lan | hop-thu | chua-noi, luc}: màn ghi đang nhận qua mạng nội bộ hay qua hộp thư và lần nhận cuối. Kỹ năng sạch Bàn Việc
    tự gửi lên công ty: dx.tt gui (đã gửi qua hộp thư, chờ công ty nhận), cho (công ty đã nhận), loi (kèm ly_do, bấm Đề xuất để gửi lại).
-   Thả thư mục ở đâu trên màn này cũng nhận, và lần thả nào cũng có lời báo. */
-const DUOI=/\.(md|txt|csv)$/i,TRAN=300*1024,TRAN_TEP=60;
+   Thả thư mục ở đâu trên màn này cũng nhận, và lần thả nào cũng có lời báo.
+   B78 phần 2: thả (hay chọn) nhiều kỹ năng một lần, tới TRAN_MUC mục: mỗi thư mục có SKILL.md là một kỹ năng, tệp .zip bung như một thư mục cùng tên;
+   thư mục không có SKILL.md nào ghi "bỏ qua". Trang gửi lần lượt từng mục (ky-nang-them, gui: false), thanh tiến độ "Đã nhận X/Y", xong thì bảng kết quả
+   và lệnh de-xuat-lo (Bàn Việc gửi lên công ty theo lô). Mục của tôi nhiều hơn BANG thì "Của tôi" là bảng: Trên máy này, Trên Host (dx.tt; cho_gui:
+   đang chờ gửi), lọc Tất cả / Đã lên Host / Lỗi (lỗi lên đầu), mỗi trang TRANG mục, nút Gửi lại và Đề xuất tất cả cho công ty (de-xuat-het). */
+const DUOI=/\.(md|txt|csv)$/i,TRAN=300*1024,TRAN_TEP=60,TRAN_MUC=1000,TRAN_DOC=60000,BANG=8,TRANG=50;
 const NGUON={'quy-tac':['Quy tắc công ty','p8'],'cong-ty':['Của công ty','p2'],vai:['Theo việc của bạn','p6'],toi:['Của tôi','p3']};
 /* tệp zip thành [[đường dẫn, chữ]]: đọc mục lục ở cuối tệp, chỉ lấy tệp chữ đủ nhỏ; kiểu nén 0 (để nguyên) và 8 (deflate) */
-async function bungZip(buf){const v=new DataView(buf),u=new Uint8Array(buf),td=new TextDecoder(),ra=[];let e=buf.byteLength-22;
+async function bungZip(buf,tran=TRAN_TEP){const v=new DataView(buf),u=new Uint8Array(buf),td=new TextDecoder(),ra=[];let e=buf.byteLength-22;
   while(e>=0&&v.getUint32(e,true)!==0x06054b50)e--;if(e<0)throw new Error('zip');
   let p=v.getUint32(e+16,true);
-  for(let i=v.getUint16(e+10,true);i>0&&ra.length<TRAN_TEP;i--){if(p+46>buf.byteLength||v.getUint32(p,true)!==0x02014b50)throw new Error('zip');
+  for(let i=v.getUint16(e+10,true);i>0&&ra.length<tran;i--){if(p+46>buf.byteLength||v.getUint32(p,true)!==0x02014b50)throw new Error('zip');
     const cach=v.getUint16(p+10,true),nen=v.getUint32(p+20,true),that=v.getUint32(p+24,true),dai=v.getUint16(p+28,true),o=v.getUint32(p+42,true),ten=td.decode(u.subarray(p+46,p+46+dai));
     p+=46+dai+v.getUint16(p+30,true)+v.getUint16(p+32,true);if(ten.endsWith('/')||!DUOI.test(ten)||that>TRAN||o+30>buf.byteLength)continue;
     const d0=o+30+v.getUint16(o+26,true)+v.getUint16(o+28,true),khuc=u.subarray(d0,d0+nen);
@@ -3139,7 +3149,7 @@ async function bungZip(buf){const v=new DataView(buf),u=new Uint8Array(buf),td=n
     else if(cach===8&&window.DecompressionStream)ra.push([ten,await new Response(new Blob([khuc]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text()])}
   return ra}
 /* một mục được kéo thả (tệp hay thư mục) thành [[đường dẫn, File]] */
-const docMuc=(en,goc,ra)=>new Promise(xong=>{if(ra.length>400)return xong();
+const docMuc=(en,goc,ra)=>new Promise(xong=>{if(ra.length>TRAN_DOC)return xong();
   if(en.isFile)en.file(f=>{ra.push([goc+en.name,f]);xong()},()=>xong());
   else{const r=en.createReader(),lay=()=>r.readEntries(async ds=>{if(!ds.length)return xong();for(const x of ds)await docMuc(x,goc+en.name+'/',ra);lay()},()=>xong());lay()}});
 /* gom [[đường dẫn, File]] thành {ten, tep} đúng khuôn một kỹ năng, hay ném lời báo cho người dùng */
@@ -3156,11 +3166,33 @@ async function gom(ds){let cap=[],ten='';
   if(tong>TRAN)throw new Error('Kỹ năng này dài quá (hơn 300 KB chữ). Bỏ bớt tệp không cần rồi thử lại.');
   ten=HM.bv.kd(dau.replace(/\/$/,'').split('/').pop()||ten).replace(/ /g,'-').slice(0,40)||'ky-nang';
   return{ten,tep}}
+const sach=d=>String(d).replace(/\\/g,'/').replace(/^\/+/,'');
+/* B78: [[đường dẫn, File]] thành {nhom: [{ten, ds: [[đường dẫn trong kỹ năng, File hay chữ]]}], bo: [[thư mục, vì sao bỏ qua]]} */
+async function chia(ds){const all=[],bo=[];
+  for(const x of ds){const p=sach(x[0]);
+    if(!/\.zip$/i.test(p)){all.push([p,x[1]]);continue}
+    if(x[1].size>20*1024*1024){bo.push([p,'tệp zip lớn quá 20 MB']);continue}
+    try{(await bungZip(await x[1].arrayBuffer(),TRAN_MUC*TRAN_TEP)).forEach(y=>all.push([p.slice(0,-4)+'/'+sach(y[0]),y[1]]))}catch(e){bo.push([p,'không đọc được tệp zip này'])}}
+  const goc=[...new Set(all.map(x=>x[0]).filter(d=>/(^|\/)SKILL\.md$/i.test(d)).map(d=>d.slice(0,d.length-8)))].sort((a,b)=>b.length-a.length).slice(0,TRAN_MUC);
+  const nhom=new Map(goc.map(g=>[g,[]])),chua=new Set();
+  goc.forEach(g=>{const s=g.split('/');for(let i=1;i<s.length-1;i++)chua.add(s.slice(0,i).join('/')+'/')});      // thư mục chứa kỹ năng ở trong
+  const thay=new Set();
+  all.forEach(x=>{const g=goc.find(g=>x[0].indexOf(g)===0);
+    if(g!=null){if(DUOI.test(x[0])&&!/(^|\/)\.\.?(\/|$)/.test(x[0]))nhom.get(g).push([x[0].slice(g.length),x[1]]);return}
+    const s=x[0].split('/');      // tệp ngoài mọi kỹ năng: thư mục đầu tiên không chứa kỹ năng nào là thư mục bỏ qua
+    for(let i=1;i<s.length;i++){const d=s.slice(0,i).join('/')+'/';if(!chua.has(d)){thay.add(d);break}}});
+  thay.forEach(d=>bo.push([d.slice(0,-1),'không có tệp SKILL.md']));
+  return{nhom:goc.slice().sort((a,b)=>a.localeCompare(b)).map(g=>({ten:HM.bv.kd(g.replace(/\/$/,'').split('/').pop()||'ky-nang').replace(/ /g,'-').slice(0,40)||'ky-nang',ds:nhom.get(g)})),bo}}
+/* một nhóm thành {ten, tep}: chỉ tệp chữ đủ nhỏ, tối đa TRAN_TEP tệp, cả kỹ năng không quá TRAN */
+async function docNhom(g){const tep={};let tong=0,n=0;
+  for(const x of g.ds){if(n>=TRAN_TEP)break;const c=typeof x[1]==='string'?x[1]:x[1].size>TRAN?null:await x[1].text();if(c==null)continue;tep[x[0]]=c;tong+=c.length;n++}
+  if(tong>TRAN)throw new Error('Dài quá 300 KB chữ. Bỏ bớt tệp không cần rồi thử lại.');
+  return{ten:g.ten,tep}}
 /* bản đồ nhỏ đầu màn, cùng bộ vẽ và cùng cảnh với trang chính: lõi là trợ lý, ba vòng là ba nguồn kỹ năng (số trong vòng là số kỹ năng),
    mỗi kỹ năng một tia (xanh: đang bật). Cài hay bật thêm một kỹ năng thì một loạt hạt chạy từ vòng đó về trợ lý. */
 const KB={W:660,H:320,CX:330,CY:150},VT=[['cong-ty',130,110,'CÔNG TY'],['vai',530,110,'THEO VIỆC'],['toi',330,262,'CỦA TÔI']];
 HM.dangKy({ten:'ky-nang',nhan:'Kỹ năng của trợ lý',them:true,thu:30,luon:true,      /* B68 phần 2: thêm kỹ năng của tôi không chờ bước Drive */
-  mount(goc,api){let the='dang',truoc=null;
+  mount(goc,api){let the='dang',truoc=null,loc='tat',trang=0;
     const B={pos:VT.map(v=>[v[1],v[2]]),nut:[],tia:[],lech:[],loe:{},tieu:-1,muc:(navigator.hardwareConcurrency||4)<=2?1:3,chu:[],ban:[]};
     const vt=i=>i<0?{x:KB.CX,y:KB.CY-38,tren:1}:{x:VT[i][1],y:VT[i][2]+30};      // tên lõi nằm trên lõi: bên dưới là đường nối xuống nút Của tôi
     goc.innerHTML='<div class="bv-cot m-kn"><p class="bv-phu">Kỹ năng là lời dặn để trợ lý làm tốt một loại việc, ví dụ soạn báo giá.</p><p class="bv-phu" id="kn-duong" role="status"></p>'
@@ -3172,10 +3204,11 @@ HM.dangKy({ten:'ky-nang',nhan:'Kỹ năng của trợ lý',them:true,thu:30,luon
       +'<div class="bv-cot" id="kn-noi" role="tabpanel"></div>'
       +'<section class="dna-the bd-pb" style="--mau:var(--dna-p3)" id="kn-them" hidden><span class="bd-pb-dau"><i class="dna-cham" aria-hidden="true"></i><h2 class="dna-nhan">Thêm kỹ năng của tôi</h2></span>'
         +'<p>Một kỹ năng là một thư mục, bên trong có tệp tên SKILL.md ghi lời dặn. Kéo thư mục đó (hay tệp .zip của nó) thả vào ô dưới, hoặc bấm chọn. Thả lại thư mục cùng tên là cập nhật lên bản mới.</p>'
+        +'<p>Có nhiều kỹ năng? Thả một thư mục chứa tất cả, tới 1.000 kỹ năng một lần. Bàn Việc kiểm từng cái rồi gửi lên công ty.</p>'
         +'<ol class="m-kn-tb"><li><strong>Bàn Việc rà</strong>Đọc trước từng dòng, tìm chỗ lạ.</li><li><strong>Bật cho riêng bạn</strong>Không có gì lạ thì bật ngay.</li>'
-          +'<li><strong>Cả công ty dùng</strong>Bạn bấm Đề xuất cho công ty. Người điều hành duyệt và chọn tầng. Công ty phát xuống các bàn, mỗi lần sửa là một bản mới.</li></ol>'
+          +'<li><strong>Cả công ty dùng</strong>Bàn Việc tự gửi lên công ty. Sếp duyệt rồi công ty phát xuống các bàn. Mỗi lần sửa là một bản mới.</li></ol>'
         +'<div class="m-kn-tha" id="kn-tha"><span>Thả thư mục kỹ năng vào đây</span><div class="bv-hang"><button type="button" class="dna-nut" data-lam="chon" data-o="kn-o-muc">Chọn thư mục</button><button type="button" class="dna-nut" data-lam="chon" data-o="kn-o-zip">Chọn tệp .zip</button></div>'
-        +'<input type="file" id="kn-o-muc" webkitdirectory hidden><input type="file" id="kn-o-zip" accept=".zip" hidden></div><div id="kn-kq" role="status"></div></section></div>';
+        +'<input type="file" id="kn-o-muc" webkitdirectory hidden><input type="file" id="kn-o-zip" accept=".zip" multiple hidden></div><div id="kn-kq" role="status"></div></section></div>';
     const $=id=>goc.querySelector('#'+id),e=HM.esc,canh=$('kn-canh'),C=this.canh=HM.bv.canh(canh,B,KB);
     const veBanDo=D=>{const n=VT.map(v=>D.filter(x=>x.nguon===v[0])),svg=canh.querySelector('svg');
       let o='<defs><radialGradient id="kn-tam"><stop offset="0" stop-color="#fff" stop-opacity=".85"/><stop offset=".3" stop-color="#ffd9a8" stop-opacity=".28"/><stop offset="1" stop-color="#ff9f43" stop-opacity="0"/></radialGradient></defs>'
@@ -3233,12 +3266,53 @@ HM.dangKy({ten:'ky-nang',nhan:'Kỹ năng của trợ lý',them:true,thu:30,luon
         +Object.keys(NGUON).map(k=>{const ds=L.concat(D).filter(x=>x.nguon===k);if(!ds.length&&k!=='toi')return'';
           return'<section class="dna-the bd-pb" style="--mau:var(--dna-'+NGUON[k][1]+')"><span class="bd-pb-dau"><i class="dna-cham" aria-hidden="true"></i><h2 class="dna-nhan">'+NGUON[k][0]+'</h2><em>'+ds.length+'</em></span>'
             +(k==='vai'&&vai.length?'<p class="bv-phu">Công ty tự chọn theo việc bạn làm: '+e(vai.join(', '))+'.</p>':'')
-            +(ds.length?'<ul class="bv-ds">'+ds.map(x=>k!=='toi'?dong(x,'<em class="bv-phu">'+(k==='quy-tac'?'Luôn theo':'Luôn bật')+'</em>',duyetBoi(x))
+            +(k==='toi'&&ds.length>BANG?bangToi(ds):ds.length?'<ul class="bv-ds">'+ds.map(x=>k!=='toi'?dong(x,'<em class="bv-phu">'+(k==='quy-tac'?'Luôn theo':'Luôn bật')+'</em>',duyetBoi(x))
               :chan(x)?dong(x,N('xoa',x.ma,'Xoá'),buoc(x))
               :dong(x,N(x.bat?'tat':'bat',x.ma,x.bat?'Tắt':'Bật',!x.bat)+(x.duyet||x.dx&&x.dx.tt!=='loi'?'':N('de-xuat',x.ma,'Đề xuất cho công ty'))+N('xoa',x.ma,'Xoá'),
                     x.ban>1?'<small>Bản '+e(x.ban)+' của bạn.</small>':'',tienDo(x))).join('')+'</ul>'
               :'<p class="bv-phu">Bạn chưa thêm kỹ năng nào của riêng mình.</p>')+'</section>'}).join(''))};
-    const XONG={cai:'Đã cài. Trợ lý dùng được từ việc kế tiếp.',bat:'Đã bật.',tat:'Đã tắt.',xoa:'Đã xoá.','de-xuat':'Đã gửi đề xuất về công ty.','xin-xem':'Đã gửi. Đang chờ người điều hành xem.'};
+    const XONG={cai:'Đã cài. Trợ lý dùng được từ việc kế tiếp.',bat:'Đã bật.',tat:'Đã tắt.',xoa:'Đã xoá.','de-xuat':'Đã gửi đề xuất về công ty.','xin-xem':'Đã gửi. Đang chờ người điều hành xem.',
+      'de-xuat-het':'Đã xếp các kỹ năng chưa gửi để gửi lên công ty.','gui-lai':'Đã xếp các mục lỗi để gửi lại.'};
+    /* B78: cột Trên máy này, Trên Host của bảng Của tôi: [lớp chữ, chữ] */
+    const may=x=>chan(x)?['loi','Bị chặn']:x.bat?['tot','Đang bật']:['phu','Đang tắt'];
+    const host=x=>{const d=x.dx||{};return d.tt==='gui'?['canh','Đang gửi']:d.tt==='cho'?['canh','Host đã nhận, chờ duyệt']
+      :d.tt==='duyet'?['tot','Đã duyệt'+(d.phien_ban?', bản '+d.phien_ban:'')]:d.tt==='chan'?['loi','Bị chặn: '+(d.ly_do||'')]:d.tt==='bo'?['loi','Host từ chối']
+      :d.tt==='loi'?['loi',(/^(Trùng|Giống)/.test(d.ly_do||'')?'Host không nhận: ':'Gửi lỗi: ')+(d.ly_do||'')]:chan(x)?['phu','Không gửi khi còn bị chặn']:x.cho_gui?['phu','Chờ gửi']:['phu','Chưa gửi']};
+    const laLoi=x=>chan(x)||host(x)[0]==='loi',daLen=x=>!!x.dx&&(x.dx.tt==='cho'||x.dx.tt==='duyet');
+    const LOC={tat:['Tất cả',()=>true],len:['Đã lên Host',daLen],loi:['Lỗi',laLoi]};
+    const bangToi=ds=>{const c=ds.filter(LOC[loc][1]).sort((a,b)=>laLoi(b)-laLoi(a)||String(a.ten).localeCompare(String(b.ten))),so=Math.max(1,Math.ceil(c.length/TRANG));
+      trang=Math.max(0,Math.min(trang,so-1));
+      const chuaGui=ds.some(x=>x.bat&&!chan(x)&&!x.dx&&!x.cho_gui),guiLai=ds.some(x=>x.dx&&x.dx.tt==='loi'&&x.bat&&!chan(x));
+      return'<div class="bv-hang" role="group" aria-label="Lọc kỹ năng của tôi">'+Object.keys(LOC).map(k=>'<button type="button" class="dna-chip'+(loc===k?' dang':'')+'" aria-pressed="'+(loc===k)+'" data-lam="loc" data-loc="'+k+'">'
+          +LOC[k][0]+' ('+ds.filter(LOC[k][1]).length+')</button>').join('')
+        +(chuaGui?N('de-xuat-het','','Đề xuất tất cả cho công ty',true):'')+(guiLai?N('gui-lai','','Gửi lại các mục lỗi'):'')+'</div>'
+        +(c.length?'<div class="m-kn-bang-o"><table class="m-kn-bang"><thead><tr><th scope="col">Kỹ năng</th><th scope="col">Trên máy này</th><th scope="col">Trên Host</th><th scope="col"><span class="vh">Việc</span></th></tr></thead><tbody>'
+          +c.slice(trang*TRANG,trang*TRANG+TRANG).map(x=>{const m=may(x),h=host(x);
+            return'<tr><th scope="row">'+e(x.ten||x.ma)+(chan(x)?'<details><summary>Cách sửa</summary>'+buoc(x)+'</details>':'')+'</th><td class="bv-'+m[0]+'">'+m[1]+'</td><td class="bv-'+h[0]+'">'+e(h[1])+'</td><td>'
+              +(x.dx&&x.dx.tt==='loi'&&!/^(Trùng|Giống)/.test(x.dx.ly_do||'')&&x.bat&&!chan(x)?N('de-xuat',x.ma,'Gửi lại'):'')+N('xoa',x.ma,'Xoá')+'</td></tr>'}).join('')+'</tbody></table></div>'
+          +(so>1?'<div class="bv-hang m-kn-trang"><button type="button" class="dna-nut" data-lam="trang" data-d="-1"'+(trang?'':' disabled')+'>Trang trước</button><span>Trang '+(trang+1)+'/'+so+'</span>'
+            +'<button type="button" class="dna-nut" data-lam="trang" data-d="1"'+(trang<so-1?'':' disabled')+'>Trang sau</button></div>':'')
+          :'<p class="bv-phu">Không có mục nào ở đây.</p>')};
+    /* B78: kết quả một lần thả nhiều kỹ năng: lỗi và bị chặn lên đầu */
+    const KQ={loi:['loi','Lỗi'],chan:['loi','Bị chặn'],bo:['canh','Bỏ qua'],co:['phu','Đã có, giống hệt'],bat:['tot','Đã bật']},THU=Object.keys(KQ);
+    const bangKq=(ra,bo,g)=>{const c=ra.concat(bo.map(b=>({ten:b[0],kq:'bo',ly_do:b[1]}))).sort((a,b)=>THU.indexOf(a.kq)-THU.indexOf(b.kq)),dem=k=>c.filter(x=>x.kq===k).length;
+      return'<p class="bv-tot">Đã nhận '+ra.length+' kỹ năng. Đã bật '+dem('bat')+', bị chặn '+dem('chan')+', đã có '+dem('co')+', lỗi '+dem('loi')+', bỏ qua '+dem('bo')+'.</p>'
+        +(g&&g.ok&&g.xep?'<p class="bv-phu">Đã xếp '+g.xep+' kỹ năng gửi lên công ty. Xem trạng thái ở bảng Của tôi.</p>':g&&g.loi?'<p class="bv-loi">'+e(HM.loiDoc(g.loi))+'</p>':'')
+        +'<div class="m-kn-bang-o"><table class="m-kn-bang"><thead><tr><th scope="col">Kỹ năng</th><th scope="col">Kết quả</th></tr></thead><tbody>'
+        +c.map(x=>'<tr><th scope="row">'+e(x.ten)+'</th><td class="bv-'+KQ[x.kq][0]+'">'+KQ[x.kq][1]+(x.ly_do?': '+e(x.ly_do):'')+'</td></tr>').join('')+'</tbody></table></div>'};
+    const guiNhieu=async c=>{const kq=$('kn-kq'),n=c.nhom.length,ra=[];
+      kq.innerHTML='<div class="m-kn-lo"><p id="kn-lo-chu"></p><progress id="kn-lo-tien" max="'+n+'" value="0" aria-labelledby="kn-lo-so"></progress><p class="bv-phu" id="kn-lo-so" aria-live="polite">Đã nhận 0/'+n+'</p></div>';
+      for(let i=0;i<n;i++){const g=c.nhom[i];$('kn-lo-chu').textContent='Đang kiểm '+(i+1)+'/'+n+': '+g.ten;let j;
+        try{j=await api.lam('ky-nang-them',Object.assign(await docNhom(g),{gui:false}),false,true)}catch(err){j={loi:err.message}}
+        const q=(j&&Array.isArray(j.quet)?j.quet:[]).filter(x=>typeof x==='string');
+        ra.push(!j||j.loi?{ten:g.ten,kq:'loi',ly_do:HM.loiDoc(j&&j.loi)}:j.giong?{ten:g.ten,kq:'co'}:q.length?{ten:g.ten,kq:'chan',ly_do:q[0]}:{ten:g.ten,kq:'bat'});
+        $('kn-lo-tien').value=i+1;$('kn-lo-so').textContent='Đã nhận '+(i+1)+'/'+n+' ('+Math.floor((i+1)*100/n)+'%)'}
+      const lo=ra.some(x=>x.kq==='bat')?await api.lam('ky-nang',{lenh:'de-xuat-lo',ma:''}):null;
+      kq.innerHTML=bangKq(ra,c.bo,lo)};
+    const nhan=async ds=>{const kq=$('kn-kq');kq.innerHTML='<p class="bv-phu">Đang đọc thư mục…</p>';let c;
+      try{c=await chia(ds)}catch(err){c={nhom:[],bo:[]}}
+      if(c.nhom.length>1||c.nhom.length===1&&c.bo.length)return guiNhieu(c);
+      gui(ds)};
     const gui=async ds=>{const kq=$('kn-kq');kq.innerHTML='<p class="bv-phu">Đang đọc…</p>';let k;
       try{k=await gom(ds)}catch(err){kq.innerHTML='<p class="bv-loi">'+e(err.message)+'</p>';return}
       const j=await api.lam('ky-nang-them',k),q=(j&&Array.isArray(j.quet)?j.quet:[]).filter(x=>typeof x==='string');
@@ -3249,9 +3323,11 @@ HM.dangKy({ten:'ky-nang',nhan:'Kỹ năng của trợ lý',them:true,thu:30,luon
     HM.bam(goc,{
       the:b=>{the=b.dataset.the;ve(api.trang())},
       chon:b=>$(b.dataset.o).click(),
+      loc:b=>{loc=b.dataset.loc;trang=0;ve(api.trang())},
+      trang:b=>{trang+=+b.dataset.d;ve(api.trang());const t=goc.querySelector('.m-kn-bang');t&&t.scrollIntoView({block:'nearest'})},
       lenh:async b=>{const l=b.dataset.lenh;if(!XONG[l])return;if(l==='xoa'&&!await HM.hoi('Xoá kỹ năng này khỏi máy của bạn?','Xoá'))return;HM.lam(b,'ky-nang',{lenh:l,ma:b.dataset.ma},XONG[l])}
     });
-    goc.addEventListener('change',ev=>{const o=ev.target;if(o.type!=='file'||!o.files.length)return;gui([].map.call(o.files,f=>[f.webkitRelativePath||f.name,f]));o.value=''});
+    goc.addEventListener('change',ev=>{const o=ev.target;if(o.type!=='file'||!o.files.length)return;nhan([].map.call(o.files,f=>[f.webkitRelativePath||f.name,f]));o.value=''});
     const tha=$('kn-tha'),coTep=ev=>ev.dataTransfer&&[].indexOf.call(ev.dataTransfer.types||[],'Files')>=0;
     /* B78: cả màn nhận thả (trước chỉ ô nhỏ; thả lệch ra ngoài thì trang chung bắt mà không báo gì) */
     ['dragenter','dragover'].forEach(k=>goc.addEventListener(k,ev=>{if(!coTep(ev)||$('kn-them').hidden)return;ev.preventDefault();tha.classList.add('tren')}));
@@ -3260,7 +3336,7 @@ HM.dangKy({ten:'ky-nang',nhan:'Kỹ năng của trợ lý',them:true,thu:30,luon
       const kq=$('kn-kq'),ra=[],muc=[].map.call(ev.dataTransfer.items||[],i=>i.webkitGetAsEntry&&i.webkitGetAsEntry()).filter(Boolean);
       kq.innerHTML='<p class="bv-phu">Đang đọc…</p>';tha.scrollIntoView({block:'nearest'});
       for(const en of muc)await docMuc(en,'',ra);
-      if(ra.length)gui(ra);else kq.innerHTML='<p class="bv-loi">Không thấy tệp nào trong đó. Thả thư mục kỹ năng (có tệp SKILL.md) hay tệp .zip của nó.</p>'});
+      if(ra.length)nhan(ra);else kq.innerHTML='<p class="bv-loi">Không thấy tệp nào trong đó. Thả thư mục kỹ năng (có tệp SKILL.md) hay tệp .zip của nó.</p>'});
     this.bo=api.nghe(ve);
   },
   unmount(){this.bo&&this.bo();removeEventListener('resize',this.khiDoi);if(this.canh)this.canh.huy();this.canh=null}

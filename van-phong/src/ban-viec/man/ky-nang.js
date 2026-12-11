@@ -68,7 +68,7 @@ async function chia(ds){const all=[],bo=[];
     const s=x[0].split('/');      // tệp ngoài mọi kỹ năng: thư mục đầu tiên không chứa kỹ năng nào là thư mục bỏ qua
     for(let i=1;i<s.length;i++){const d=s.slice(0,i).join('/')+'/';if(!chua.has(d)){thay.add(d);break}}});
   thay.forEach(d=>bo.push([d.slice(0,-1),'không có tệp SKILL.md']));
-  return{nhom:goc.slice().reverse().map(g=>({ten:HM.bv.kd(g.replace(/\/$/,'').split('/').pop()||'ky-nang').replace(/ /g,'-').slice(0,40)||'ky-nang',ds:nhom.get(g)})),bo}}
+  return{nhom:goc.slice().sort((a,b)=>a.localeCompare(b)).map(g=>({ten:HM.bv.kd(g.replace(/\/$/,'').split('/').pop()||'ky-nang').replace(/ /g,'-').slice(0,40)||'ky-nang',ds:nhom.get(g)})),bo}}
 /* một nhóm thành {ten, tep}: chỉ tệp chữ đủ nhỏ, tối đa TRAN_TEP tệp, cả kỹ năng không quá TRAN */
 async function docNhom(g){const tep={};let tong=0,n=0;
   for(const x of g.ds){if(n>=TRAN_TEP)break;const c=typeof x[1]==='string'?x[1]:x[1].size>TRAN?null:await x[1].text();if(c==null)continue;tep[x[0]]=c;tong+=c.length;n++}
@@ -92,7 +92,7 @@ HM.dangKy({ten:'ky-nang',nhan:'Kỹ năng của trợ lý',them:true,thu:30,luon
         +'<p>Một kỹ năng là một thư mục, bên trong có tệp tên SKILL.md ghi lời dặn. Kéo thư mục đó (hay tệp .zip của nó) thả vào ô dưới, hoặc bấm chọn. Thả lại thư mục cùng tên là cập nhật lên bản mới.</p>'
         +'<p>Có nhiều kỹ năng? Thả một thư mục chứa tất cả, tới 1.000 kỹ năng một lần. Bàn Việc kiểm từng cái rồi gửi lên công ty.</p>'
         +'<ol class="m-kn-tb"><li><strong>Bàn Việc rà</strong>Đọc trước từng dòng, tìm chỗ lạ.</li><li><strong>Bật cho riêng bạn</strong>Không có gì lạ thì bật ngay.</li>'
-          +'<li><strong>Cả công ty dùng</strong>Bạn bấm Đề xuất cho công ty. Người điều hành duyệt và chọn tầng. Công ty phát xuống các bàn, mỗi lần sửa là một bản mới.</li></ol>'
+          +'<li><strong>Cả công ty dùng</strong>Bàn Việc tự gửi lên công ty. Sếp duyệt rồi công ty phát xuống các bàn. Mỗi lần sửa là một bản mới.</li></ol>'
         +'<div class="m-kn-tha" id="kn-tha"><span>Thả thư mục kỹ năng vào đây</span><div class="bv-hang"><button type="button" class="dna-nut" data-lam="chon" data-o="kn-o-muc">Chọn thư mục</button><button type="button" class="dna-nut" data-lam="chon" data-o="kn-o-zip">Chọn tệp .zip</button></div>'
         +'<input type="file" id="kn-o-muc" webkitdirectory hidden><input type="file" id="kn-o-zip" accept=".zip" multiple hidden></div><div id="kn-kq" role="status"></div></section></div>';
     const $=id=>goc.querySelector('#'+id),e=HM.esc,canh=$('kn-canh'),C=this.canh=HM.bv.canh(canh,B,KB);
@@ -163,7 +163,7 @@ HM.dangKy({ten:'ky-nang',nhan:'Kỹ năng của trợ lý',them:true,thu:30,luon
     const may=x=>chan(x)?['loi','Bị chặn']:x.bat?['tot','Đang bật']:['phu','Đang tắt'];
     const host=x=>{const d=x.dx||{};return d.tt==='gui'?['canh','Đang gửi']:d.tt==='cho'?['canh','Host đã nhận, chờ duyệt']
       :d.tt==='duyet'?['tot','Đã duyệt'+(d.phien_ban?', bản '+d.phien_ban:'')]:d.tt==='chan'?['loi','Bị chặn: '+(d.ly_do||'')]:d.tt==='bo'?['loi','Host từ chối']
-      :d.tt==='loi'?['loi',(/^(Trùng|Giống)/.test(d.ly_do||'')?'Host không nhận: ':'Gửi lỗi: ')+(d.ly_do||'')]:x.cho_gui?['phu','Chờ gửi']:['phu','Chưa gửi']};
+      :d.tt==='loi'?['loi',(/^(Trùng|Giống)/.test(d.ly_do||'')?'Host không nhận: ':'Gửi lỗi: ')+(d.ly_do||'')]:chan(x)?['phu','Không gửi khi còn bị chặn']:x.cho_gui?['phu','Chờ gửi']:['phu','Chưa gửi']};
     const laLoi=x=>chan(x)||host(x)[0]==='loi',daLen=x=>!!x.dx&&(x.dx.tt==='cho'||x.dx.tt==='duyet');
     const LOC={tat:['Tất cả',()=>true],len:['Đã lên Host',daLen],loi:['Lỗi',laLoi]};
     const bangToi=ds=>{const c=ds.filter(LOC[loc][1]).sort((a,b)=>laLoi(b)-laLoi(a)||String(a.ten).localeCompare(String(b.ten))),so=Math.max(1,Math.ceil(c.length/TRANG));
