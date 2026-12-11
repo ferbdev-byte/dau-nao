@@ -3,27 +3,33 @@ nhom: Việc hằng ngày
 
 Kỹ năng là lời dặn để trợ lý làm tốt một loại việc, ví dụ soạn báo giá. Kỹ năng của công ty luôn bật sẵn, bạn không phải làm gì.
 
+Muốn xem bằng hình thì bấm [Xem video hướng dẫn](#/man/xem-video/ky-nang). Trên màn Kỹ năng cũng có nút **Hướng dẫn** mở video này.
+
 1. Bấm **Thêm** ở góc trên bên phải.
 2. Bấm **Kỹ năng của trợ lý**.
 ![Bảng Thêm, dòng Kỹ năng của trợ lý](anh/them-ky-nang.webp)
-3. Bấm thẻ **Thư viện**.
-4. Bấm **Cài** ở kỹ năng bạn cần.
-![Thư viện của công ty, mỗi kỹ năng có nút Cài](anh/ky-nang-lay.webp)
+3. Bấm thẻ **Kho kỹ năng công ty**.
+4. Mở nhóm có kỹ năng bạn cần, rồi bấm **Kéo về**.
+![Kho của công ty, mỗi kỹ năng có nút để lấy về](anh/ky-nang-lay.webp)
 
 Trợ lý dùng kỹ năng mới từ việc kế tiếp.
 
-## Lấy kỹ năng trong thư viện công ty
+## Lấy kỹ năng trong kho công ty
 
-Sếp lưu kỹ năng lên thư viện công ty. Kỹ năng trong thư viện không tự về máy bạn. Bạn cần cái nào thì kéo cái đó về.
+Kho kỹ năng công ty là nơi để kỹ năng dùng chung. Kỹ năng trong kho không tự về máy bạn. Bạn cần cái nào thì kéo cái đó về.
 
-Bấm thẻ **Thư viện**, ngay sau thẻ **Của tôi**. Màn chỉ bày các kỹ năng máy bạn chưa có. Muốn xem hết thì bấm **Tất cả**.
+Bấm thẻ **Kho kỹ năng công ty**, ngay sau thẻ **Của tôi**. Màn chỉ bày các kỹ năng máy bạn chưa có. Muốn xem hết thì bấm **Tất cả**.
 
-Nhóm đầu là **Hợp với việc của bạn**. Công ty chọn sẵn theo loại việc của bạn, việc bạn nhận gần đây và chữ bạn hay tìm. Mỗi dòng ghi lý do, ví dụ "Vì bạn làm công nợ."
+Kho có ba nhóm, đóng sẵn. Bấm tên nhóm để mở.
+
+- **Hợp với việc của bạn**: công ty chọn theo loại việc của bạn và chữ bạn hay tìm. Mỗi dòng ghi lý do, ví dụ "Vì bạn làm công nợ."
+- **Hệ thống soạn**: kỹ năng công ty soạn sẵn cho từng loại việc. Sếp đã xem và giữ lại.
+- **Sếp đưa lên**: kỹ năng sếp đưa vào kho. Trong nhóm này, kỹ năng gom theo phần đầu tên, ví dụ bao-gia hay phieu-can.
+
+Ở nhóm **Hợp với việc của bạn**:
 
 - Bấm **Kéo về tất cả gợi ý** để lấy hết nhóm này.
 - Gợi ý nào không hợp thì bấm **Bỏ gợi ý**. Bàn Việc không gợi ý lại kỹ năng đó.
-
-Các nhóm sau gom theo phần đầu tên, ví dụ bao-gia hay phieu-can. Nhóm đóng sẵn, bấm tên nhóm để mở.
 
 1. Gõ vào ô tìm để lọc theo tên hay việc. Nhóm có mục khớp tự mở.
 2. Bấm **Kéo về** ở một dòng. Cần nhiều cái thì đánh dấu ô vuông đầu dòng, rồi bấm **Kéo về các mục đã chọn**.
@@ -32,7 +38,7 @@ Các nhóm sau gom theo phần đầu tên, ví dụ bao-gia hay phieu-can. Nhó
 
 Kỹ năng đã kéo về nằm ở nhóm **Kéo từ thư viện** của thẻ **Công ty**. Không cần nữa thì bấm **Bỏ**.
 
-Có khi thư viện có kỹ năng hợp với việc trợ lý vừa làm. Khi đó màn Việc của tôi ghi thêm một dòng nêu tên kỹ năng, kèm nút **Kéo về**. Bàn Việc không tự kéo.
+Có khi kho có kỹ năng hợp với việc trợ lý vừa làm. Khi đó màn Việc của tôi ghi thêm một dòng nêu tên kỹ năng, kèm nút **Kéo về**. Bàn Việc không tự kéo.
 
 ## Xem trợ lý đang có kỹ năng nào
 
@@ -41,7 +47,7 @@ Có khi thư viện có kỹ năng hợp với việc trợ lý vừa làm. Khi 
 ![Màn Kỹ năng của trợ lý: dòng tóm tắt, năm thẻ, mỗi kỹ năng một dòng](anh/ky-nang-man.webp)
 
 - **Của tôi:** kỹ năng bạn tự thêm. Bạn bật, tắt, xoá được. Màn mở sẵn thẻ này.
-- **Thư viện:** thư viện công ty. Kéo về kỹ năng bạn cần.
+- **Kho kỹ năng công ty:** kỹ năng dùng chung của công ty. Kéo về kỹ năng bạn cần.
 - **Công ty:** quy tắc công ty, kỹ năng của công ty và kỹ năng bạn kéo từ thư viện. Trợ lý luôn theo quy tắc. Kỹ năng của công ty luôn bật.
 - **Theo việc:** công ty tự chọn theo việc bạn làm, luôn bật. Kỹ năng gom theo vai, ví dụ ke-toan hay hop-dong. Bấm tên vai để mở.
 - **Thêm:** thêm kỹ năng của riêng bạn.
@@ -52,9 +58,9 @@ Có nhiều kỹ năng thì gõ tên vào ô tìm trên đầu danh sách.
 
 Tầng là chỗ công ty đặt kỹ năng: cho mọi người, hay cho người làm một loại việc.
 
-Màn ghi "Công ty chưa đưa kỹ năng nào lên" nghĩa là thư viện công ty còn trống. Bạn chờ người điều hành duyệt, không cần làm gì.
+Màn ghi "Công ty chưa đưa kỹ năng nào lên" nghĩa là kho công ty còn trống. Bạn chờ người điều hành duyệt, không cần làm gì.
 
-Thẻ **Thư viện** ghi "Thư viện chưa có kỹ năng nào" nghĩa là sếp chưa lưu kỹ năng nào lên. Sếp thả thư mục kỹ năng vào thẻ **Thêm** là kỹ năng lên thư viện.
+Màn ghi "Kho chưa có kỹ năng nào" nghĩa là chưa ai đưa kỹ năng vào kho. Ngay dưới dòng đó, màn ghi cách thêm.
 
 ## Công ty sửa một kỹ năng
 
@@ -138,7 +144,7 @@ Người điều hành đồng ý thì kỹ năng tự bật. Không đồng ý 
 3. Sếp duyệt và chọn tầng: cho mọi người, hay cho người làm đúng loại việc đó.
 4. Duyệt xong, ô đó ghi công ty đã phát bản mấy, ở tầng nào. Các máy khác tự nhận.
 
-Máy của sếp gửi lên thì công ty lưu ngay vào thư viện, không phát cho ai. Ô đó ghi "Đã lưu lên công ty". Thả nhiều kỹ năng thì nhóm tên là "Đã lưu vào thư viện". Bàn nào cần thì kéo về.
+Máy của sếp gửi lên thì công ty lưu ngay vào kho, không phát cho ai. Ô đó ghi "Đã lưu lên công ty". Thả nhiều kỹ năng thì nhóm tên là "Đã lưu vào thư viện". Bàn nào cần thì kéo về.
 
 Kỹ năng trùng hay quá giống một kỹ năng công ty đã có thì công ty bỏ qua. Ô đó ghi "Công ty đã có kỹ năng này nên bỏ qua" kèm tên kỹ năng giống nó.
 
@@ -164,7 +170,7 @@ Chỗ nào trợ lý thiếu mẫu thật thì ghi "CẦN CUNG CẤP". Bạn b�
 
 Kỹ năng đã dùng thử nằm trong thẻ **Của tôi**. Bấm vào dòng của nó để xem nhãn "Trợ lý đề xuất". Sau bảy ngày, màn ghi bạn ít bị sửa hơn bao nhiêu so với trước.
 
-Kỹ năng giúp bạn ít bị sửa hơn thì có nút **Lưu lên thư viện công ty**. Máy của sếp bấm thì kỹ năng vào thư viện ngay. Máy khác bấm thì chờ sếp duyệt.
+Kỹ năng giúp bạn ít bị sửa hơn thì có nút **Lưu lên thư viện công ty**. Máy của sếp bấm thì kỹ năng vào kho ngay. Máy khác bấm thì chờ sếp duyệt.
 
 Không muốn nhận lời mời nữa thì bấm **Tắt gợi ý**. Muốn nhận lại thì bấm **Bật lại gợi ý**.
 
@@ -181,18 +187,62 @@ Màn ghi "Chưa lấy được kỹ năng từ công ty" thì Bàn Việc đang 
 Máy của sếp có thêm thẻ "Chờ bạn duyệt" ở đầu thẻ **Của tôi**. Mỗi kỹ năng ghi tên, ai gửi, dùng để làm gì và kết quả rà.
 
 1. Mở "Xem tệp SKILL.md" để đọc lời dặn trong kỹ năng.
-2. Muốn duyệt thì chọn "Phát cho". Thư viện là mặc định: bàn nào cần thì kéo về. Chọn mọi bàn hay bàn theo một vai thì các bàn đó tự nhận.
+2. Muốn duyệt thì chọn "Phát cho". Kho công ty là mặc định: bàn nào cần thì kéo về. Chọn mọi bàn hay bàn theo một vai thì các bàn đó tự nhận.
 3. Bấm **Duyệt**.
 4. Không duyệt thì gõ lý do vào ô, rồi bấm **Không duyệt**. Người gửi thấy lý do đó.
 
 Kỹ năng bị chặn thì chỉ bấm được **Không duyệt**.
 
-## Tôi là sếp: đưa một kỹ năng thư viện cho mọi bàn
+## Tôi là sếp: đưa một kỹ năng trong kho cho mọi bàn
 
-Kỹ năng sếp gửi lên nằm trong thư viện. Muốn mọi bàn hay bàn theo một vai đều có nó, sếp đổi tầng.
+Kỹ năng sếp gửi lên nằm trong kho. Muốn mọi bàn hay bàn theo một vai đều có nó, sếp đổi tầng.
 
-1. Bấm thẻ **Thư viện**, mở nhóm có kỹ năng đó.
+1. Bấm thẻ **Kho kỹ năng công ty**, mở nhóm **Sếp đưa lên**, rồi mở nhóm có kỹ năng đó.
 2. Ở dòng kỹ năng đó, bấm **Đổi tầng**, rồi chọn mọi bàn hay bàn theo một vai.
 3. Bấm **Đổi**. Các bàn đó tự nhận trong 15 phút.
 
 Quy tắc công ty và kỹ năng đã duyệt trước đây giữ nguyên tầng cũ.
+
+## Tôi là sếp: thả kỹ năng chỉ cho máy mình
+
+Sếp thả kỹ năng vào thẻ **Thêm** thì màn hỏi một lần cho cả lần thả. Có hai nút:
+
+- **Chỉ máy tôi**: kỹ năng bật trên máy sếp, không gửi lên công ty. Đây là nút sẵn.
+- **Đưa vào kho công ty**: kỹ năng vào kho, các bàn khác thấy và kéo về được.
+
+Chọn **Chỉ máy tôi** thì dòng tổng ghi "Chỉ trên máy tôi" kèm số kỹ năng. Bàn Việc vẫn rà từng kỹ năng như mọi lần.
+
+## Tôi là sếp: đưa kỹ năng vào kho sau
+
+Kỹ năng chỉ trên máy sếp ghi "Chỉ máy tôi" ở cột thứ ba của bảng **Của tôi**.
+
+1. Đánh dấu ô vuông đầu các dòng muốn đưa lên.
+2. Bấm **Đưa các mục đã chọn vào kho**. Nút ghi số mục đã chọn.
+3. Chỉ một kỹ năng thì bấm **Đưa vào kho** ở dòng đó.
+
+Người khác không có hai nút này. Họ bấm **Đề xuất cho công ty**, chờ sếp duyệt.
+
+## Tôi là sếp: gỡ kỹ năng khỏi kho
+
+1. Ở thẻ **Kho kỹ năng công ty** hay bảng **Của tôi**, bấm **Gỡ khỏi kho** ở dòng kỹ năng đó.
+2. Màn hỏi lại. Bấm **Gỡ khỏi kho** lần nữa.
+
+Bàn khác không còn thấy kỹ năng đó trong kho. Máy nào đã kéo về thì vẫn giữ.
+
+Kỹ năng của sếp bị gỡ thì về lại "Chỉ máy tôi". Muốn đưa lên lại thì bấm **Đưa vào kho**.
+
+## Tôi là sếp: xem kỹ năng hệ thống soạn
+
+Công ty soạn sẵn kỹ năng cho các việc hay gặp: hợp đồng, giấy tờ, công nợ, hoá đơn, báo cáo, kế toán, mua phế liệu.
+
+Kỹ năng hệ thống soạn ghi "Chờ sếp xem". Bàn khác chưa thấy chúng cho tới khi sếp giữ lại.
+
+1. Bấm thẻ **Kho kỹ năng công ty**, mở nhóm **Hệ thống soạn**.
+2. Mở "Xem lời dặn" để đọc kỹ năng.
+3. Bấm **Giữ** để mọi bàn thấy kỹ năng này trong kho.
+4. Muốn sửa thì bấm **Sửa**, sửa lời dặn, rồi bấm **Lưu và giữ**.
+5. Không dùng thì bấm **Bỏ**. Hệ thống không soạn lại kỹ năng đó.
+
+Chỗ ghi "CẦN CUNG CẤP" là chỗ cần mẫu thật của công ty. Sếp bấm **Sửa** để điền.
+
+Hệ thống không soạn kỹ năng về lương, nhân sự, pháp lý cá nhân. Hệ thống cũng không soạn kỹ năng xoá file.
