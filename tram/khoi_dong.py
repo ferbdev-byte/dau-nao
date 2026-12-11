@@ -32,6 +32,7 @@ import giao_viec
 import giu_tam
 import gop_y
 import tin_nhan
+import xin_tai_lieu
 import hop as htv
 import khay
 import hop_gui
@@ -1690,6 +1691,11 @@ def chay_ca(c, nen=False, vua_cai=False, luot=None):
         threading.Thread(target=tin_nhan.vong, args=(tn,), daemon=True).start()
     except Exception as e:
         print('Không bật được phần nhắn tin: %s' % e, flush=True)
+    try:                       # B80: xin xem tài liệu thuộc bộ phận khác, luôn qua máy chủ
+        giao_dien.S['xin_tl'] = xt = xin_tai_lieu.XinTaiLieu(c['thu_muc'])
+        threading.Thread(target=xin_tai_lieu.vong, args=(xt,), daemon=True).start()
+    except Exception as e:
+        print('Không bật được phần xin tài liệu: %s' % e, flush=True)
     try:   # đặt ngay khi đăng nhập, trước cả khi tác nhân vào ca: mọi trợ lý mở trên máy đều đọc quy tắc công ty trước
         if tram.dat_khoi_dau(c['thu_muc'], chung, vai_ds, nha):
             print('Đã đặt quy tắc công ty cho mọi trợ lý trên máy này (Claude, Codex, Gemini).', flush=True)
