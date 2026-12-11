@@ -35,6 +35,24 @@ def _la_sep(ban):
     return any(mc.duyet.dv_quy.khoa(b) in q for b in nhom(ban))
 
 
+def _sau_de_xuat(ban, x, now, ke=True):
+    """B78: một đề xuất vừa vào hàng. Bàn sếp và mục sạch thì tự duyệt, luôn vào tầng Công ty (mọi bàn). Trả {'tt', 'msg', 'ma', 'quet'} cho bàn.
+    ke: ghi sự kiện từng mục (lô thì ghi một dòng gộp)."""
+    if x['trang'] == dx.CHO and not x['quet'] and _la_sep(ban):
+        r = KY_NANG._quyet('duyet', x['ma'], now, tang='moi ban')
+        x = dx.tim(dx.doc_hang(_p(dx.HANG)), x['ma']) or x
+        if ke:
+            emit('phong', ('Bàn %s (người duyệt) đẩy kỹ năng %s: máy chủ tự duyệt và phát cho mọi bàn' % (ban, x['khoa'])) if 'msg' in r else
+                 'Bàn %s (người duyệt) đẩy kỹ năng %s, chưa tự duyệt được, chờ duyệt: %s' % (ban, x['khoa'], r.get('error', '')), phong=KyNang.ma)
+    elif x['trang'] == dx.CHO and ke:
+        emit('phong', 'Bàn %s đề xuất kỹ năng %s cho công ty%s' % (ban, x['khoa'], ', quét thấy nguy cơ' if x['quet'] else ', chờ sếp duyệt'), phong=KyNang.ma)
+    if x['trang'] == dx.DUYET:
+        return {'tt': 'duyet', 'msg': 'Công ty đã nhận và đã phát cho mọi bàn.', 'ma': x['ma'], 'quet': []}
+    if x['quet']:
+        return {'tt': 'chan', 'msg': 'Bị chặn: %s. Mục đã vào hàng Chờ duyệt.' % x['quet'][0], 'ma': x['ma'], 'quet': x['quet']}
+    return {'tt': 'cho', 'msg': 'Công ty đã nhận. Chờ sếp duyệt (mã %s).' % x['ma'], 'ma': x['ma'], 'quet': x['quet']}
+
+
 def ten_ban():
     with lock:
         return [u['name'] for u in snap['staff_base']]
@@ -99,19 +117,20 @@ def kenh(ban, loai, d):
                 if loi.startswith(('Trùng', 'Giống')):
                     emit('phong', 'Bàn %s gửi kỹ năng %s, không nhận vì trùng hay giống: %s' % (ban, str(d.get('ten'))[:60], loi), phong=KyNang.ma)
                 return dict(chung, error=loi)
-            if x['trang'] == dx.CHO and not x['quet'] and _la_sep(ban):     # B78: bàn sếp đẩy lên thì tự duyệt, luôn vào tầng Công ty (mọi bàn)
-                r = KY_NANG._quyet('duyet', x['ma'], now, tang='moi ban')
-                x = dx.tim(dx.doc_hang(_p(dx.HANG)), x['ma']) or x
-                emit('phong', ('Bàn %s (người duyệt) đẩy kỹ năng %s: máy chủ tự duyệt và phát cho mọi bàn' % (ban, x['khoa'])) if 'msg' in r else
-                     'Bàn %s (người duyệt) đẩy kỹ năng %s, chưa tự duyệt được, chờ duyệt: %s' % (ban, x['khoa'], r.get('error', '')), phong=KyNang.ma)
-            elif x['trang'] == dx.CHO:
-                emit('phong', 'Bàn %s đề xuất kỹ năng %s cho công ty%s' % (ban, x['khoa'], ', quét thấy nguy cơ' if x['quet'] else ', chờ sếp duyệt'), phong=KyNang.ma)
+            r = _sau_de_xuat(ban, x, now)
             mc.phong.hoi_ngay(KyNang.ma)
-            if x['trang'] == dx.DUYET:
-                return dict(chung, msg='Công ty đã nhận và đã phát cho mọi bàn.', ma=x['ma'], quet=[], tt='duyet')
-            if x['quet']:
-                return dict(chung, msg='Bị chặn: %s. Mục đã vào hàng Chờ duyệt.' % x['quet'][0], ma=x['ma'], quet=x['quet'], tt='chan')
-            return dict(chung, msg='Công ty đã nhận. Chờ sếp duyệt (mã %s).' % x['ma'], ma=x['ma'], quet=x['quet'], tt='cho')
+            return dict(chung, **r)
+        if loai == 'ky_nang_de_xuat_lo':         # B78: một lô tới LO_TOI_DA mục của một lần thả nhiều kỹ năng
+            ung = kkn.thu_vien(KN_GOC, tt)
+            ra, ma_lo = dx.sua_hang(_p(dx.HANG), lambda h: dx.nhan_lo(h, ban, d, kkn.vai_co(KN_GOC), now, tt, ung, _nguong()))
+            if ra is None:
+                return dict(chung, error=ma_lo)
+            kq = [dict(_sau_de_xuat(ban, x, now, ke=False), ten=ten) if x else {'ten': ten, 'tt': 'loi', 'ly_do': loi} for ten, x, loi in ra]
+            dem = {k: sum(1 for y in kq if y['tt'] == k) for k in ('duyet', 'cho', 'chan', 'loi')}
+            emit('phong', 'Bàn %s gửi %d kỹ năng%s: %d tự phát, %d chờ sếp duyệt, %d bị chặn, %d không nhận (trùng, giống hay sai dạng)' % (
+                ban, len(kq), (' (bộ %s)' % ma_lo) if ma_lo else '', dem['duyet'], dem['cho'], dem['chan'], dem['loi']), phong=KyNang.ma)
+            mc.phong.hoi_ngay(KyNang.ma)
+            return dict(chung, kq=kq, lo=ma_lo)
         if loai == 'ky_nang_xin_xem':
             x, loi = dx.sua_hang(_p(dx.HANG), lambda h: dx.nhan_xin_xem(h, ban, d, now))
             if not x:
