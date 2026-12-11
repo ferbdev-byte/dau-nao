@@ -14,7 +14,7 @@ def doc_chu(*p):
         return f.read()
 
 
-class NenB83(unittest.TestCase):
+class B83Nen(unittest.TestCase):
     def setUp(self):
         cu = dict(giao_dien.S)
         self.addCleanup(lambda: (giao_dien.S.clear(), giao_dien.S.update(cu)))
@@ -36,7 +36,7 @@ class NenB83(unittest.TestCase):
             return khoi_dong.tu_cap_nhat(self.p, 'ban')
 
 
-class MoLaLen(NenB83):
+class B83MoLaLen(B83Nen):
     def test_ban_138_phieu_139_la_bat_buoc(self):
         self.assertTrue(khoi_dong.ban_bat_buoc(self.p))
 
@@ -91,7 +91,7 @@ class MoLaLen(NenB83):
         self.assertAlmostEqual(giao_dien.S['ban_moi_tu'], time.time() + 60, delta=5)
 
 
-class KhoaTrang(NenB83):
+class B83KhoaTrang(B83Nen):
     def test_dang_cap_thi_khoa_ghi_viec_dang_cho(self):
         giao_dien.S['dang_cap'] = {'so': 139, 'buoc': 'cho', 'cho': 'việc “Rà hợp đồng”'}
         c = giao_dien.cap_xem(giao_dien.S, time.time())
@@ -132,7 +132,7 @@ class KhoaTrang(NenB83):
             self.assertIn(ly, mien.LY_CHUA_LEN)
 
 
-class KhongDeSau(unittest.TestCase):
+class B83KhongDeSau(unittest.TestCase):
     def test_trang_khong_co_huy_khi_bat_buoc(self):
         js = doc_chu('van-phong', 'src', 'ban-viec', 'man', 'cap-nhat.js')
         self.assertIn("(t.bat_buoc?'':'<button type=\"button\" class=\"dna-nut\" data-lam=\"de-sau\">Huỷ</button>')", js)
@@ -145,7 +145,7 @@ class KhongDeSau(unittest.TestCase):
         self.assertIn(tram.PHIEN_BAN, tram.THAY_DOI)
 
 
-class MayChuB83(unittest.TestCase):
+class B83MayChuB83(unittest.TestCase):
     def test_loc_may_nay_cap_nhat(self):
         j = {'phien_ban': 138, 'cap_nhat': {'ly': 'cho-viec', 'hong': 1, 'moi': 139}}
         self.assertEqual(hop_thu._loc_may_nay(j, 1)['cap_nhat'], {'ly': 'cho-viec', 'hong': 1, 'moi': 139})
@@ -171,6 +171,26 @@ class MayChuB83(unittest.TestCase):
         self.assertIn("'ban_moi': (hop_thu.ban_phat_hanh(mc.phat_hanh.PH_DIR) or {}).get('phien_ban', 0)",
                       doc_chu('van-phong', 'thienkhu', 'may_chu', 'kenh_ban.py'))
         self.assertIn("KT['ban_moi'] = bm if type(bm) is int", doc_chu('tram', 'kenh.py'))
+
+
+
+class B83GhiChuVideo(unittest.TestCase):
+    """Chủ 18:00: ghi chú rõ "Xem hết video hướng dẫn mới vào được màn Kỹ năng." trên lớp video, kèm "Đã xem x/y đoạn";
+    lối vào (Thêm, gợi ý của ô hỏi) ghi "Cần xem hết video hướng dẫn" khi chưa xem hết; xem hết thì ẩn."""
+    def test_lop_video_co_ghi_chu_va_so_doan(self):
+        kn = doc_chu('van-phong', 'src', 'ban-viec', 'man', 'ky-nang.js')
+        self.assertIn('Xem hết video hướng dẫn mới vào được màn Kỹ năng.', kn)
+        self.assertIn("'Đã xem '+x+'/'+y+' đoạn'", kn)
+        self.assertIn('bb.doan(ds.filter((c,i)=>cuoi(i)<=xa+1).length,ds.length)', doc_chu('van-phong', 'src', 'ban-viec', 'man', 'video.js'))
+
+    def test_loi_vao_ghi_chu_khi_chua_xem_het(self):
+        kn = doc_chu('van-phong', 'src', 'ban-viec', 'man', 'ky-nang.js')
+        self.assertIn("return v&&v.xong===false?'Cần xem hết video hướng dẫn':''", kn)
+        vo = doc_chu('van-phong', 'src', 'ban-viec', 'vo.js')
+        self.assertIn('HM.esc(o.nhan)+voGhi(o,t)', vo)
+        self.assertIn("Kỹ năng của trợ lý'+voGhi(HM.man['ky-nang'])", vo)
+        html = doc_chu('van-phong', 'ban-viec.html')
+        self.assertIn('Cần xem hết video hướng dẫn', html)
 
 
 if __name__ == '__main__':

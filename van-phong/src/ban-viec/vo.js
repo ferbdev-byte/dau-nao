@@ -129,13 +129,15 @@ function voThanhTren(s){
 }
 /* ---- nút Thêm: mọi mục khác nằm trong một bảng nhỏ ---- */
 /* chấm số trên nút Thêm: cộng số của mọi màn có dem (tin nhắn chưa đọc, yêu cầu xin tài liệu chờ bạn); title kể từng mục */
+/* B83: ghi chú nhỏ của một màn ở lối vào (o.ghi(t), như "Cần xem hết video hướng dẫn"); rỗng thì không có gì */
+function voGhi(o,t){let g='';try{g=o.ghi?o.ghi(t===undefined?HM.api.ban():t):''}catch(e){}return g?'<small class="bv-ghi">'+HM.esc(g)+'</small>':''}
 function voDem(){const b=HM.$('bv-them'),t=HM.api.ban();if(!b)return;
   const ds=Object.values(HM.man).filter(o=>o.dem&&(!o.duoc||o.duoc(t))).map(o=>[o.nhan,+o.dem(t)||0]).filter(x=>x[1]>0),n=ds.reduce((a,x)=>a+x[1],0);
   if(n)b.dataset.dem=n>99?'99+':n;else delete b.dataset.dem;b.title=ds.map(x=>x[0]+': '+x[1]).join(', ')}
 function voThem(mo){
   const b=HM.$('bv-them'),bang=HM.$('bv-them-bang');if(mo===!bang.hidden)return;
   if(mo){const t=HM.api.ban(),hien=HM.dh.hien();
-    bang.innerHTML=Object.values(HM.man).filter(o=>o.them&&(!o.duoc||o.duoc(t))).sort((a,b)=>(a.thu||60)-(b.thu||60)).map(o=>'<a href="#/man/'+o.ten+'"'+(o.ten===hien?' aria-current="page"':'')+'>'+HM.esc(o.nhan)+(o.dem&&o.dem(t)?'<b class="bv-dem">'+(o.dem(t)>99?'99+':+o.dem(t))+'</b><span class="vh bv-vh"> chưa đọc</span>':'')+'</a>').join('')
+    bang.innerHTML=Object.values(HM.man).filter(o=>o.them&&(!o.duoc||o.duoc(t))).sort((a,b)=>(a.thu||60)-(b.thu||60)).map(o=>'<a href="#/man/'+o.ten+'"'+(o.ten===hien?' aria-current="page"':'')+'>'+HM.esc(o.nhan)+voGhi(o,t)+(o.dem&&o.dem(t)?'<b class="bv-dem">'+(o.dem(t)>99?'99+':+o.dem(t))+'</b><span class="vh bv-vh"> chưa đọc</span>':'')+'</a>').join('')
       +'<a href="#/man/huong-dan/bao-mat">Bảo mật &amp; dữ liệu</a>'      /* B61: thẳng tới mục Hệ thống làm việc thế nào, bảo mật và dữ liệu */
       +'<hr><button type="button" data-lam="chu-to" aria-pressed="'+voChuTo()+'">'+(voChuTo()?'Chữ cỡ thường':'Chữ to hơn')+'</button>'
       +'<button type="button" data-lam="hieu-ung" aria-pressed="'+HM.cd.bat()+'">'+(HM.cd.bat()?'Tắt hiệu ứng chuyển động':'Bật hiệu ứng chuyển động')+'</button>'
@@ -157,7 +159,7 @@ HM.chay=()=>{
   /* ô Hỏi trợ lý: câu hỏi chuyển cho trang chính (HM.hoiTroLy, do man/chinh.js đặt); ô nhận tiêu điểm thì hiện các câu gợi ý (HM.goiY) */
   const hoi=HM.$('bv-hoi'),oHoi=HM.$('bv-hoi-o'),goi=HM.$('bv-goi'),gui=(q,ma)=>{goi.hidden=true;HM.dh.ve();if(HM.hoiTroLy)HM.hoiTroLy(q,ma)};
   hoi.addEventListener('submit',e=>{e.preventDefault();const q=oHoi.value.trim();if(!q)return oHoi.focus();oHoi.value='';gui(q)});
-  const moGoi=()=>{const ds=HM.goiY||[];HM.dat(goi,'<p class="dna-nhan">Gợi ý</p>'+ds.map(g=>'<button type="button" data-lam="goi" data-cau="'+HM.esc(g[0])+'">'+HM.esc(g[1])+'</button>').join('')+(HM.man['ky-nang']?'<hr><a href="#/man/ky-nang">Kỹ năng của trợ lý</a>':''));goi.hidden=!!oHoi.value||!ds.length};
+  const moGoi=()=>{const ds=HM.goiY||[];HM.dat(goi,'<p class="dna-nhan">Gợi ý</p>'+ds.map(g=>'<button type="button" data-lam="goi" data-cau="'+HM.esc(g[0])+'">'+HM.esc(g[1])+'</button>').join('')+(HM.man['ky-nang']?'<hr><a href="#/man/ky-nang">Kỹ năng của trợ lý'+voGhi(HM.man['ky-nang'])+'</a>':''));goi.hidden=!!oHoi.value||!ds.length};
   goi.addEventListener('click',e=>{if(e.target.closest('a'))goi.hidden=true});
   ['focus','click','input'].forEach(k=>oHoi.addEventListener(k,moGoi));
   hoi.addEventListener('focusout',e=>{if(!hoi.contains(e.relatedTarget))goi.hidden=true});

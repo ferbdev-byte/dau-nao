@@ -411,7 +411,7 @@ textarea.bv-o{padding:12px 14px;min-height:120px;resize:vertical}
 .m-kn-bang input[type=checkbox]{width:20px;height:20px;accent-color:var(--dna-p4)}
 .m-kn .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}      /* B78: nhóm thu gọn có số đếm, dòng gọn một hàng */
 .m-kn-nhom-con{padding-left:20px}.m-kn-dau{justify-content:space-between;align-items:center}.m-kn-dau p{margin:0;flex:1 1 20em}      /* B81: Sếp đưa lên chứa nhóm con; dòng tóm tắt và nút Hướng dẫn */
-.m-kn[inert]{opacity:.4}.m-kn-bat{margin-bottom:20px}.m-kn-bat-dau{margin:0 0 12px}.m-kn-bat-dau b{display:block;font-size:20px;margin-bottom:4px}      /* B81: video bắt buộc lần đầu */
+.m-kn[inert]{opacity:.4}.m-kn-bat{margin-bottom:20px}.m-kn-bat-dau{margin:0 0 12px}.m-kn-bat-dau b{display:block;font-size:22px;margin-bottom:8px;padding:10px 14px;border-left:4px solid var(--dna-cho);background:color-mix(in srgb,var(--dna-cho) 12%,var(--dna-the))}.m-kn-doan{display:block;font-size:18px;font-weight:600;margin-bottom:4px;font-variant-numeric:tabular-nums}      /* B81: video bắt buộc lần đầu */
 .m-kn-hoi h2{margin:0 0 8px;font-size:20px}.m-kn-hoi p{margin:0 0 8px}.m-kn-hoi .bv-hang{justify-content:flex-end;margin-top:12px}      /* B81: hộp hỏi khi sếp thả kỹ năng */
 .m-kn-nhom{border-top:1px solid var(--dna-vien)}.m-kn-nhom-dau{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:4px 0}
 .m-kn-mo{display:inline-flex;align-items:center;gap:10px;min-height:44px;padding:6px 10px 6px 4px;border:0;border-radius:var(--dna-r2);background:none;font:inherit;font-weight:600;color:var(--dna-chu);cursor:pointer}
@@ -465,6 +465,7 @@ textarea.bv-o{padding:12px 14px;min-height:120px;resize:vertical}
 .bv.tinh *,.bv.tinh *::before,.bv.tinh *::after{animation:none!important;transition:none!important}
 @media (prefers-reduced-motion:reduce){.bv:not(.tinh) .chay{animation:dna-chop var(--dna-cham) ease-in-out infinite!important}.bv:not(.tinh) .hm-man.vao{animation:hm-vao .45s var(--dna-em) both}}
 @media (forced-colors:active){.bv-noi .dna-cham{border:2px solid CanvasText}.bv-noi .dna-cham.ok{background:Highlight}}
+.bv-ghi{display:block;font-size:16px;font-weight:400;color:var(--dna-cho)}      /* B83: ghi chú nhỏ ở lối vào một màn */
 /* ---------- màn An Giang: ô tìm và mấy con số ở trên, danh sách ở dưới; phần sửa mở ngay tại dòng ---------- */
 .m-an-giang .dna-the{display:grid;gap:12px}
 .m-an-giang #ag-them:empty{display:none}
@@ -1759,13 +1760,15 @@ function voThanhTren(s){
 }
 /* ---- nút Thêm: mọi mục khác nằm trong một bảng nhỏ ---- */
 /* chấm số trên nút Thêm: cộng số của mọi màn có dem (tin nhắn chưa đọc, yêu cầu xin tài liệu chờ bạn); title kể từng mục */
+/* B83: ghi chú nhỏ của một màn ở lối vào (o.ghi(t), như "Cần xem hết video hướng dẫn"); rỗng thì không có gì */
+function voGhi(o,t){let g='';try{g=o.ghi?o.ghi(t===undefined?HM.api.ban():t):''}catch(e){}return g?'<small class="bv-ghi">'+HM.esc(g)+'</small>':''}
 function voDem(){const b=HM.$('bv-them'),t=HM.api.ban();if(!b)return;
   const ds=Object.values(HM.man).filter(o=>o.dem&&(!o.duoc||o.duoc(t))).map(o=>[o.nhan,+o.dem(t)||0]).filter(x=>x[1]>0),n=ds.reduce((a,x)=>a+x[1],0);
   if(n)b.dataset.dem=n>99?'99+':n;else delete b.dataset.dem;b.title=ds.map(x=>x[0]+': '+x[1]).join(', ')}
 function voThem(mo){
   const b=HM.$('bv-them'),bang=HM.$('bv-them-bang');if(mo===!bang.hidden)return;
   if(mo){const t=HM.api.ban(),hien=HM.dh.hien();
-    bang.innerHTML=Object.values(HM.man).filter(o=>o.them&&(!o.duoc||o.duoc(t))).sort((a,b)=>(a.thu||60)-(b.thu||60)).map(o=>'<a href="#/man/'+o.ten+'"'+(o.ten===hien?' aria-current="page"':'')+'>'+HM.esc(o.nhan)+(o.dem&&o.dem(t)?'<b class="bv-dem">'+(o.dem(t)>99?'99+':+o.dem(t))+'</b><span class="vh bv-vh"> chưa đọc</span>':'')+'</a>').join('')
+    bang.innerHTML=Object.values(HM.man).filter(o=>o.them&&(!o.duoc||o.duoc(t))).sort((a,b)=>(a.thu||60)-(b.thu||60)).map(o=>'<a href="#/man/'+o.ten+'"'+(o.ten===hien?' aria-current="page"':'')+'>'+HM.esc(o.nhan)+voGhi(o,t)+(o.dem&&o.dem(t)?'<b class="bv-dem">'+(o.dem(t)>99?'99+':+o.dem(t))+'</b><span class="vh bv-vh"> chưa đọc</span>':'')+'</a>').join('')
       +'<a href="#/man/huong-dan/bao-mat">Bảo mật &amp; dữ liệu</a>'      /* B61: thẳng tới mục Hệ thống làm việc thế nào, bảo mật và dữ liệu */
       +'<hr><button type="button" data-lam="chu-to" aria-pressed="'+voChuTo()+'">'+(voChuTo()?'Chữ cỡ thường':'Chữ to hơn')+'</button>'
       +'<button type="button" data-lam="hieu-ung" aria-pressed="'+HM.cd.bat()+'">'+(HM.cd.bat()?'Tắt hiệu ứng chuyển động':'Bật hiệu ứng chuyển động')+'</button>'
@@ -1787,7 +1790,7 @@ HM.chay=()=>{
   /* ô Hỏi trợ lý: câu hỏi chuyển cho trang chính (HM.hoiTroLy, do man/chinh.js đặt); ô nhận tiêu điểm thì hiện các câu gợi ý (HM.goiY) */
   const hoi=HM.$('bv-hoi'),oHoi=HM.$('bv-hoi-o'),goi=HM.$('bv-goi'),gui=(q,ma)=>{goi.hidden=true;HM.dh.ve();if(HM.hoiTroLy)HM.hoiTroLy(q,ma)};
   hoi.addEventListener('submit',e=>{e.preventDefault();const q=oHoi.value.trim();if(!q)return oHoi.focus();oHoi.value='';gui(q)});
-  const moGoi=()=>{const ds=HM.goiY||[];HM.dat(goi,'<p class="dna-nhan">Gợi ý</p>'+ds.map(g=>'<button type="button" data-lam="goi" data-cau="'+HM.esc(g[0])+'">'+HM.esc(g[1])+'</button>').join('')+(HM.man['ky-nang']?'<hr><a href="#/man/ky-nang">Kỹ năng của trợ lý</a>':''));goi.hidden=!!oHoi.value||!ds.length};
+  const moGoi=()=>{const ds=HM.goiY||[];HM.dat(goi,'<p class="dna-nhan">Gợi ý</p>'+ds.map(g=>'<button type="button" data-lam="goi" data-cau="'+HM.esc(g[0])+'">'+HM.esc(g[1])+'</button>').join('')+(HM.man['ky-nang']?'<hr><a href="#/man/ky-nang">Kỹ năng của trợ lý'+voGhi(HM.man['ky-nang'])+'</a>':''));goi.hidden=!!oHoi.value||!ds.length};
   goi.addEventListener('click',e=>{if(e.target.closest('a'))goi.hidden=true});
   ['focus','click','input'].forEach(k=>oHoi.addEventListener(k,moGoi));
   hoi.addEventListener('focusout',e=>{if(!hoi.contains(e.relatedTarget))goi.hidden=true});
@@ -3331,7 +3334,8 @@ async function docNhom(g){const tep={};let tong=0,n=0;
   for(const x of g.ds){if(n>=TRAN_TEP)break;const c=typeof x[1]==='string'?x[1]:x[1].size>TRAN?null:await x[1].text();if(c==null)continue;tep[x[0]]=c;tong+=c.length;n++}
   if(tong>TRAN)throw new Error('Dài quá 300 KB chữ. Bỏ bớt tệp không cần rồi thử lại.');
   return{ten:g.ten,tep}}
-HM.dangKy({ten:'ky-nang',nhan:'Kỹ năng của trợ lý',them:true,thu:30,luon:true,      /* B68 phần 2: thêm kỹ năng của tôi không chờ bước Drive */
+HM.dangKy({ten:'ky-nang',nhan:'Kỹ năng của trợ lý',them:true,thu:30,luon:true,
+  ghi(t){const v=t&&t.ky_nang&&t.ky_nang.video;return v&&v.xong===false?'Cần xem hết video hướng dẫn':''},      /* B83: ghi chú nhỏ ở lối vào (Thêm, gợi ý của ô hỏi) khi chưa xem hết video */      /* B68 phần 2: thêm kỹ năng của tôi không chờ bước Drive */
   mount(goc,api){let the=null,loc='tat',trang=0,lan=null,tim='',keo=null,locTv='chua',kqTim='',timDs='',sua='',suaHt='',sep=false;const chon=new Set(),chonToi=new Set(),mo=new Set(),daDong=new Set(),them={},ctMo=new Set();
     /* B78 làm gọn (chủ 12:54): một dòng tóm tắt, năm thẻ, chỉ hiện nội dung thẻ đang chọn; khối Thêm chỉ ở thẻ Thêm */
     goc.innerHTML='<div class="bv-cot m-kn"><div class="bv-hang m-kn-dau"><p class="bv-phu" id="kn-duong" role="status"></p><a class="dna-nut m-chinh-video" id="kn-video" style="--mau:var(--dna-p2)" href="#/man/xem-video/ky-nang">Xem video hướng dẫn</a></div>'
@@ -3351,9 +3355,10 @@ HM.dangKy({ten:'ky-nang',nhan:'Kỹ năng của trợ lý',them:true,thu:30,luon
     const luuVt=x=>api.lam('ky-nang',{lenh:'video',vi_tri:Math.round(x*10)/10},false,true);
     const batXem=vd=>{if(khoa||!V())return;
       khoa=document.createElement('div');khoa.className='m-kn-bat';khoa.setAttribute('role','region');khoa.setAttribute('aria-labelledby','kn-bat-t');
-      khoa.innerHTML='<p class="m-kn-bat-dau"><b id="kn-bat-t">Xem hết video này rồi mới dùng màn Kỹ năng</b><span class="bv-phu">Tạm dừng được. Đóng giữa chừng thì lần sau xem tiếp từ chỗ đó.</span></p><div></div>';
+      khoa.innerHTML='<p class="m-kn-bat-dau"><b id="kn-bat-t">Xem hết video hướng dẫn mới vào được màn Kỹ năng.</b><span class="m-kn-doan" id="kn-bat-doan" role="status"></span>'      /* B83 (chủ 18:00): ghi chú rõ, kèm số đoạn đã xem */
+        +'<span class="bv-phu">Tạm dừng được. Đóng giữa chừng thì lần sau xem tiếp từ chỗ đó.</span></p><div></div>';
       man.inert=true;goc.prepend(khoa);
-      V().mount(khoa.lastChild,api,HM.dh,'ky-nang',{vi_tri:+vd.vi_tri||0,luu:luuVt,loi:moKhoa,
+      V().mount(khoa.lastChild,api,HM.dh,'ky-nang',{vi_tri:+vd.vi_tri||0,luu:luuVt,loi:moKhoa,doan:(x,y)=>{const o=khoa&&khoa.querySelector('#kn-bat-doan');if(o)o.textContent='Đã xem '+x+'/'+y+' đoạn'},
         het:async()=>{const j=await api.lam('ky-nang',{lenh:'video',het:true});if(j&&j.ok){moKhoa();HM.bao(j.msg)}else HM.bao((j&&j.loi)||'Chưa ghi được. Mở lại màn Kỹ năng giúp em.',true)}})};
     this.thoi=()=>{if(!khoa)return;const x=V().xa&&V().xa();if(x)luuVt(x);V().unmount();khoa=null};
     /* B76: tác dụng một dòng là câu đầu của mô tả; ngày duyệt viết ngày/tháng/năm */
@@ -4203,7 +4208,9 @@ HM.dangKy({ten:'xem-video',nhan:'Video hướng dẫn',luon:true,
     if(kn&&!sep&&HET_KN)v.addEventListener('timeupdate',()=>{if(v.currentTime>HET_KN-.4){v.pause();v.currentTime=HET_KN-.5;if(bb)xong()}});
     let xa=0,luuLuc=0,da=false;
     const xong=()=>{if(da)return;da=true;bb.het()};
-    const moCh=()=>goc.querySelectorAll('[data-lam=v-nhay]').forEach(b=>{b.disabled=+b.dataset.t>xa+1});      /* lần đầu: chỉ nhảy tới đoạn đã xem */
+    const ds=(kn?CHUONG_KN.filter(c=>sep||!HET_KN||c[0]<HET_KN):CHUONG.filter(c=>sep||c[0]<HET)),cuoi=i=>i+1<ds.length?ds[i+1][0]:(sep?(v.duration||1e9):kn?HET_KN:HET);
+    const doan=()=>{if(bb&&bb.doan)bb.doan(ds.filter((c,i)=>cuoi(i)<=xa+1).length,ds.length)};      /* B83: "Đã xem x/y đoạn" trên lớp video bắt buộc */
+    const moCh=()=>{goc.querySelectorAll('[data-lam=v-nhay]').forEach(b=>{b.disabled=+b.dataset.t>xa+1});doan()};      /* lần đầu: chỉ nhảy tới đoạn đã xem */
     if(bb){xa=Math.max(0,+bb.vi_tri||0);luuLuc=xa;
       v.addEventListener('loadedmetadata',()=>{if(xa>0&&xa<v.duration-1)v.currentTime=xa},{once:true});
       v.addEventListener('seeking',()=>{if(v.currentTime>xa+1){v.currentTime=xa;HM.bao('Lần đầu chưa tua tới được. Xem hết một lần rồi tua thoải mái.')}});
