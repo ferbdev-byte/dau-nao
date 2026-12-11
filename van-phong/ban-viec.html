@@ -3197,9 +3197,11 @@ HM.dangKy({ten:'ky-nang',nhan:'Kỹ năng của trợ lý',them:true,thu:30,luon
     /* kỹ năng của tôi: ba bước kèm trạng thái từng bước */
     const tienDo=x=>{const d=x.dx||{};
       const b3=d.tt==='gui'?['cho','Đã gửi lên công ty. Chờ công ty nhận.']
+        :d.tt==='loi'&&/^(Trùng|Giống)/.test(d.ly_do||'')?['loi','Công ty không nhận: '+e(d.ly_do)]
         :d.tt==='loi'?['loi','Chưa gửi được: '+e(d.ly_do||'')+' Bấm Đề xuất cho công ty để gửi lại.']
-        :d.tt==='cho'?['cho','Công ty đã nhận, chờ người điều hành duyệt và chọn tầng.']
-        :d.tt==='duyet'?['xong','Công ty đã phát'+(d.phien_ban?' bản '+e(d.phien_ban):'')+(d.tang?', tầng '+e(d.tang):'')+'. Các bàn tự nhận.']
+        :d.tt==='cho'?['cho','Công ty đã nhận, chờ sếp duyệt.']
+        :d.tt==='chan'?['loi',e(d.ly_do||'Bị chặn. Mục đã vào hàng Chờ duyệt.')]
+        :d.tt==='duyet'?['xong','Công ty đã nhận và đã phát'+(d.phien_ban?' bản '+e(d.phien_ban):'')+(d.tang?', tầng '+e(d.tang):'')+'. Các bàn tự nhận.']
         :d.tt==='bo'?['loi','Người điều hành chưa nhận. Sửa rồi thả lại bản mới nếu muốn gửi lại.']
         :x.duyet?['','Kỹ năng này chỉ bật cho riêng bạn.']:['','Chưa gửi. Muốn cả công ty dùng thì bấm Đề xuất cho công ty.'];
       return'<ol class="m-kn-tb" aria-label="Ba bước của kỹ năng này"><li class="xong"><strong>Bàn Việc rà</strong>'+(x.duyet?'Người điều hành đã xem và cho bật.':'Không thấy gì lạ.')+'</li>'

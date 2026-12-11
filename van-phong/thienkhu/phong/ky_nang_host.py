@@ -28,11 +28,12 @@ class KyNang(Phong):
     vai_tro = 'Phòng Kỹ Năng: thư viện quy tắc và kỹ năng của công ty; trợ lý máy chủ đọc Drive và đề xuất, người điều hành duyệt'
 
     def __init__(self, goc, nhat_ky, cho_xoa, nghi=lambda loi: ('', 'Chưa nối Claude.'), co_claude=lambda: False, drive_moi=lambda sau, n, chu=True: ([], sau),
-                 loai_ds=(), ban_ds=lambda: [], tran=lambda: 40, gio_tom_tat=(17, 30), vai_tu=lambda ban, vai_co: None):
+                 loai_ds=(), ban_ds=lambda: [], tran=lambda: 40, gio_tom_tat=(17, 30), vai_tu=lambda ban, vai_co: None, nguong=lambda: kkn.GIONG_NGUONG):
         self.goc, self.nk, self.cho_xoa = goc, nhat_ky, cho_xoa
         self.goi_ai, self.co_claude, self.drive_moi, self.loai_ds, self.ban_ds, self.tran, self.gio = nghi, co_claude, drive_moi, tuple(loai_ds), ban_ds, tran, gio_tom_tat
         self.vai_tu = vai_tu        # B77: (bàn, các vai đang có kỹ năng) -> (tên người, {vai: vì sao}) theo sơ đồ người; None khi tự gán đang tắt
         self._ep = False
+        self.nguong = nguong       # B78: ngưỡng giống (kn_giong_nguong): mục giống từ mức này với kỹ năng đang có thì không nhận
 
     def _p(self, ten):
         return os.path.join(self.nk, ten)
@@ -166,6 +167,7 @@ class KyNang(Phong):
     def lenh(self, tt):
         ra = [('chay', 'Chạy trợ lý ngay'),
               ('nap_bo', 'Nạp bộ kỹ năng', 'Chọn thư mục chứa bộ kỹ năng. Máy chủ quét từng mục rồi đưa vào hàng chờ duyệt, chưa phát gì cho tới khi bạn duyệt.', THU_MUC),
+              ('nap_bo_ep', 'Nạp bộ, nhận cả mục trùng', 'Như Nạp bộ kỹ năng, nhưng nhận cả mục trùng hay giống kỹ năng đã có. Chỉ dùng khi thật cần.', THU_MUC),
               ('gan_vai', 'Gán vai cho bàn', 'Gõ tên bàn, dấu hai chấm, rồi các vai (Lan: ke-toan, kho). Dấu trừ trước vai (-kho) là bỏ vai tự động đó. '
                'Để trống sau dấu hai chấm là bỏ phần gõ tay.'),
               ('ten_chuan', 'Sửa bảng tên chuẩn', 'Gõ mã loại, dấu hai chấm, rồi tên đầy đủ (ví dụ: HD: Hợp đồng). Muốn ví dụ riêng thì thêm dấu hai chấm và tên file mẫu '
@@ -337,8 +339,8 @@ class KyNang(Phong):
         if lenh == 'tu_choi':
             ma, _, ly_do = str(gia_tri).partition(':')
             return self._quyet('bo', ma, now, ly_do=ly_do)
-        if lenh == 'nap_bo':
-            return self._nap_bo(gia_tri, now)
+        if lenh in ('nap_bo', 'nap_bo_ep'):
+            return self._nap_bo(gia_tri, now, ep=lenh == 'nap_bo_ep')
         if lenh == 'gan_vai':
             return self._gan_vai(gia_tri)
         if lenh == 'ten_chuan':
@@ -348,18 +350,21 @@ class KyNang(Phong):
             return {'msg': 'Xong việc %s (%d mục).' % (lenh, viec(now) or 0)}
         return Phong.lam(self, lenh, tt)
 
-    def _nap_bo(self, files, now):
+    def _nap_bo(self, files, now, ep=False):
         """B76: người điều hành chọn một thư mục bộ kỹ năng trên trang. Mỗi mục vào hàng chờ duyệt; ở đây không phát gì."""
         tt = kkn.tinh_trang(self.goc)
-        r = dx.sua_hang(self._p(dx.HANG), lambda h: dx.nhan_bo(h, files, tt, now))
+        ung = kkn.thu_vien(self.goc, tt)
+        r = dx.sua_hang(self._p(dx.HANG), lambda h: dx.nhan_bo(h, files, tt, now, ung, self.nguong(), ep))
         n, ban = len(r['them']), sum(1 for x in r['them'] if x['quet'])
         cau = [('Đã đưa %d mục vào hàng chờ duyệt, mã bộ %s.' % (n, r['lo'])) if n else '',
                ('%d mục bị quét chặn, chỉ bỏ được.' % ban) if ban else '',
                ('%d mục đang phát đúng bản này nên bỏ qua.' % r['da_co']) if r['da_co'] else '',
                ('%d mục đã chờ duyệt sẵn.' % r['dang_cho']) if r['dang_cho'] else '',
+               ('%d mục trùng hay giống kỹ năng đã có nên không nhận: %s.' % (len(r['trung']), '; '.join(
+                   '%s (%s)' % (k.split('/')[-1], loi.rstrip('.')) for k, loi in r['trung'][:3]))) if r['trung'] else '',
                ('Không nhận %d mục: %s.' % (len(r['hong']), '; '.join('%s (%s)' % (k, loi.rstrip('.')) for k, loi in r['hong'][:3]))) if r['hong'] else '',
                'Chưa phát gì: xem bảng trên thẻ rồi duyệt từng mục hay cả bộ.' if n else '']
-        if n or r['da_co'] or r['dang_cho']:
+        if n or r['da_co'] or r['dang_cho'] or r['trung']:
             return {'msg': ' '.join(c for c in cau if c), 'hoi_ngay': True}
         return {'error': ' '.join(c for c in cau if c) or 'Không thấy mục nào trong thư mục đó. Mỗi mục là một thư mục có file SKILL.md, nằm trong '
                 'quy-tac/cong-ty, ky-nang/cong-ty hay ky-nang/vai-tro/(mã vai).'}
