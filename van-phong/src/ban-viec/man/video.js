@@ -12,7 +12,7 @@ const CHUONG=[[0,'Drive là gì'],[16,'Ba thư mục'],[51,'Cách bỏ file'],[8
 const laSep=t=>!!(t&&t.sep_day&&t.sep_day.sep);
 /* B81: #/man/xem-video/ky-nang phát video quay màn Kỹ năng thật (van-phong/vendor/huong-dan-ky-nang.mp4, chỉ tiếng bấm, chữ chú thích ở đáy hình;
    cách quay ở cong-cu/video-ky-nang/README.md). Mốc chương theo giây khớp tệp buoc.json của bản quay (tests/test_b81_kho_ky_nang.py giữ) */
-const CHUONG_KN=[];
+const CHUONG_KN=[[0.0,'Mở thẻ Thêm'],[3.3,'Thả thư mục nhiều kỹ năng'],[5.7,'Chỉ máy tôi hay Đưa vào kho'],[8.8,'Tiến độ và kết quả'],[12.4,'Thẻ Của tôi'],[15.5,'Chọn rồi Đưa vào kho'],[21.2,'Mục giống bị bỏ qua'],[25.8,'Sếp xem Hệ thống soạn'],[32.6,'NhanvienD kéo từ kho'],[42.2,'NhanvienD đề xuất'],[47.7,'Sếp duyệt'],[51.8,'Gỡ khỏi kho']];
 HM.dangKy({ten:'xem-video',nhan:'Video hướng dẫn',luon:true,
   mount(goc,api,dh,tham){const sep=laSep((api.trang()||{}).tram),kn=tham==='ky-nang';
     goc.innerHTML='<div class="bv-cot m-video"><section class="dna-the bd-pb" style="--mau:var(--dna-p2)"><span class="bd-pb-dau"><i class="dna-cham" aria-hidden="true"></i><h2 class="dna-nhan">'+(kn?'Kỹ năng của trợ lý':'Bỏ file vào Drive')+'</h2></span>'
