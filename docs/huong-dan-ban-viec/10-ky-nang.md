@@ -20,7 +20,7 @@ Thẻ **Đang dùng** chia bốn nhóm.
 
 - **Quy tắc công ty:** luật chung, trợ lý luôn theo trong mọi việc.
 - **Của công ty:** công ty soạn cho mọi người, luôn bật.
-- **Theo việc của bạn:** công ty chọn theo việc bạn hay làm, luôn bật.
+- **Theo việc của bạn:** công ty tự chọn theo việc bạn làm, luôn bật. Đầu nhóm ghi công ty đang chọn theo việc nào.
 - **Của tôi:** bạn tự thêm. Bạn bật, tắt, xoá được.
 
 Dưới tên mỗi kỹ năng của công ty có hai dòng. Dòng đầu nói kỹ năng làm gì. Dòng sau ghi tầng, bản thứ mấy, ai duyệt và ngày duyệt.
@@ -32,6 +32,12 @@ Màn ghi "Công ty chưa đưa kỹ năng nào lên" nghĩa là thư viện côn
 ## Công ty sửa một kỹ năng
 
 Bạn không phải làm gì. Máy bạn tự nhận bản mới trong 15 phút. Kỹ năng đó ghi "Vừa cập nhật lên bản" kèm số bản, trong bảy ngày.
+
+## Tôi nhận thêm việc mới
+
+Bạn không phải làm gì. Người điều hành ghi việc mới của bạn vào sơ đồ của công ty. Trong 15 phút, máy bạn tự nhận kỹ năng của việc đó.
+
+Chờ quá 15 phút mà chưa thấy kỹ năng của việc mới thì bạn báo người điều hành.
 
 ## Thêm kỹ năng của riêng tôi
 

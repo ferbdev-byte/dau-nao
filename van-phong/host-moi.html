@@ -2422,8 +2422,8 @@ const PB_NGUY=/^(ngắt|thôi|xoá|xóa|tắt|bỏ|gỡ)/i,PB_HAI={k:'',luc:0};
 /* mọi lệnh của một phòng: [chữ trên nút, thân lệnh hay null (lệnh có câu hỏi hay cần thư mục), câu hỏi, mã lệnh, cần thư mục] */
 const pbLenh=(s,x)=>(x.lenh||[]).filter(l=>l&&l.ma&&l.nut).map(l=>[String(l.nut),l.hoi||l.kieu==='thu-muc'?null:{do:'phong',ma:x.ma,lenh:l.ma},l.hoi?String(l.hoi):'',l.ma,l.kieu==='thu-muc']);
 /* bảng một phòng gửi kèm thẻ (x.bang: {ten, cot, dong}): chữ của máy chủ, ghi qua HM.esc */
-const pbBang=x=>{const b=x.bang;if(!b||!Array.isArray(b.dong)||!b.dong.length)return'';
-  return HM.ui.the({tieu:b.ten||'Danh sách',phai:String(b.dong.length),lop:'pb-bang',noi:HM.ui.bang(b.cot||[],b.dong.map(r=>(r||[]).map(c=>pbE(c).replace(/\n/g,'<br>'))))})};
+const pbBang=x=>[x.bang].concat(Array.isArray(x.bang_them)?x.bang_them:[]).map(b=>{if(!b||!Array.isArray(b.dong)||!b.dong.length)return'';      /* B77: bang_them là các bảng sau bảng đầu */
+  return HM.ui.the({tieu:b.ten||'Danh sách',phai:String(b.dong.length),lop:'pb-bang',noi:HM.ui.bang(b.cot||[],b.dong.map(r=>(r||[]).map(c=>pbE(c).replace(/\n/g,'<br>'))))})}).join('');
 function pbLuoi(s,dh){const ds=pbDs(s);
   return'<header class="m-dau"><h3>Phòng ban</h3><p>Mỗi phòng là một hệ thống trung tâm canh. Bấm một phòng để xem tình hình, chi tiết và lệnh của phòng đó.</p></header>'
     +'<div class="m-so">'+HM.ui.so('Phòng ban',String(ds.length),'','ban')+HM.ui.so('Ổn',String(ds.filter(x=>pbTt(x)==='ready').length),'','sao_luu')
