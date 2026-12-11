@@ -482,6 +482,7 @@ class LuatKyNang:
                     'ly_do': g.get('ly_do', ''), 'da_cai': g['khoa'] in self.so['muc']} for g in self.so['goi_y']]
             co_luat = sum(1 for m in self.so['muc'].values() if m.get('cung'))
             return {'dang': dang, 'kho': kho, 'luat': luat, 'tong': self.so['tong'], 'cau': self.loi or ('' if self.kenh else CAU['chua-kenh']),
+                    'vai': list(self.so['vai']),      # B77: các vai công ty đang chọn cho bàn này (gõ tay hay tự gán theo việc), màn Kỹ năng ghi ra
                     'quy_tac': {'phien_ban': self.so['phien_ban_luat'], 'so_luat': co_luat, 'bi_sua': self._bi_sua()},
                     'hoc_hoi': {'can': self.so['ho_so'] is None, 'cau_hoi': [{'ma': m, 'cau': c} for m, c in CAU_HOI]}}
 
