@@ -1,0 +1,185 @@
+# -*- coding: utf-8 -*-
+"""B78 phần 2, lệnh chủ 11:35: mục trùng hay giống không phải lỗi đỏ. Máy chủ vẫn không nhận (trùng hết hay giống từ ngưỡng), nhưng kết quả lô kèm
+'trung': {ten, giong (phần trăm, 100 là trùng hết), o: cong-ty | cho, mo_ta}; tt giữ 'loi' cho Bàn Việc cũ (giao thức chỉ thêm). Bàn Việc ghi dx.tt
+'trung', không gửi lại; màn kết quả có nhóm riêng "Trùng, bỏ qua" màu xám và dòng tổng "Đã lên công ty A - Trùng bỏ qua B - Lỗi C".
+Trùng trong cùng một lần thả cũng vào nhóm này; vài mục trùng không chặn cả lô."""
+import hashlib
+import time
+
+from khung import *  # noqa: F401,F403
+import luat_ky_nang as lkn
+from thienkhu import kho_ky_nang as kkn
+import test_b78_hop_thu_ky_nang as b78
+from test_b78_nhieu_ky_nang import _NenB78Lo, _anh, ky
+
+
+def _chu(ten):
+    h = ''.join(hashlib.sha256((ten + str(i)).encode()).hexdigest() for i in range(4))
+    return [h[i:i + 5] for i in range(0, 200, 5)]
+
+
+def dai(ten, chu=None):
+    """Kỹ năng thân 40 chữ; đổi 4 chữ là giống khoảng 90%."""
+    return {'SKILL.md': '---\nname: %s\ndescription: Việc %s.\n---\n\nLàm từng bước %s.\n' % (ten, ten, ' '.join(chu or _chu(ten)))}
+
+
+def gan(goc):
+    """Bản sửa 4 chữ của `goc`: giống khoảng 90%."""
+    w = _chu(goc)
+    for i in range(4):
+        w[i * 9] = 'zz%03d' % i
+    return dai('x', w)
+
+
+class TrungMayChu(_NenB78Lo):
+    def setUp(self):
+        _NenB78Lo.setUp(self)
+        self.sep()
+        cx = os.path.join(self.tmp, 'Cho-xoa')
+        for t in ('co-1', 'co-2'):
+            kkn.phat_hanh(self.kn, 'ky-nang/cong-ty/' + t, ky(t), cx)
+        for t in ('goc-1', 'goc-2', 'goc-3'):
+            kkn.phat_hanh(self.kn, 'ky-nang/cong-ty/' + t, dai(t), cx)
+
+    def gui(self, ds):
+        kq = []
+        for i in range(0, len(ds), 50):
+            kq += self.lo('Binh', ds[i:i + 50], lo='q-100')['kq']
+        return kq
+
+    def test_100_muc_8_trung_khong_chan_ca_lo(self):
+        ds = [('m%03d' % i, None) for i in range(92)]
+        trung = [('ban-sao-co-1', ky('co-1')), ('ban-sao-co-2', ky('co-2')),                      # trùng hết với thư viện
+                 ('lap-m001', ky('m001')), ('lap-m040', ky('m040')), ('lap-m090', ky('m090')),    # trùng hết trong cùng lần thả
+                 ('gan-1', gan('goc-1')), ('gan-2', gan('goc-2')), ('gan-3', gan('goc-3'))]       # giống khoảng 90%
+        for j, x in enumerate(trung):
+            ds.insert(12 * j + 11 if j < 2 or j > 4 else 95, x)
+        kq = self.gui(ds)
+        self.assertEqual(len(kq), 100)
+        nhan = [x for x in kq if x['tt'] == 'cho']
+        bo = {x['ten']: x for x in kq if 'trung' in x}
+        self.assertEqual((len(nhan), len(bo)), (92, 8), [x for x in kq if x['tt'] != 'cho'])
+        self.assertEqual({x['tt'] for x in bo.values()}, {'loi'})                     # Bàn Việc cũ vẫn hiểu
+        self.assertEqual({t: (x['trung']['ten'], x['trung']['giong'], x['trung']['o']) for t, x in bo.items() if x['trung']['giong'] == 100},
+                         {'ban-sao-co-1': ('co-1', 100, 'cong-ty'), 'ban-sao-co-2': ('co-2', 100, 'cong-ty'),
+                          'lap-m001': ('m001', 100, 'cho'), 'lap-m040': ('m040', 100, 'cho'), 'lap-m090': ('m090', 100, 'cho')})
+        for t in ('gan-1', 'gan-2', 'gan-3'):
+            y = bo[t]['trung']
+            self.assertEqual((y['ten'], y['o']), ('goc-' + t[-1], 'cong-ty'))
+            self.assertTrue(85 <= y['giong'] < 100, y)
+            self.assertEqual(bo[t]['ly_do'], 'Giống %d%% với kỹ năng %s.' % (y['giong'], y['ten']))
+        self.assertEqual(bo['lap-m040']['trung']['mo_ta'], 'Việc m040.')
+        self.assertEqual(len(self.cho()), 92)
+
+    def test_10_muc_3_trung(self):
+        ds = [('n%d' % i, None) for i in range(7)] + [('z-lap-n3', ky('n3')), ('ban-sao-co-1', ky('co-1')), ('gan-2', gan('goc-2'))]
+        kq = self.gui(ds)
+        self.assertEqual(([x['tt'] for x in kq[:7]], sum(1 for x in kq if 'trung' in x)), (['cho'] * 7, 3))
+
+    def test_loi_khac_khong_co_trung(self):
+        kq = self.gui([('../x', None)])
+        self.assertEqual(kq[0]['tt'], 'loi')
+        self.assertNotIn('trung', kq[0])
+
+
+class TrungBanViec(_NenB78Lo):
+    """Qua hộp thư: bàn Binh thả 10 kỹ năng, 3 trùng. Bảng của tôi: 7 đã lên công ty, 3 trùng (không phải lỗi); Gửi lại các mục lỗi không gửi mục trùng."""
+
+    def test_10_muc_3_trung_qua_hop_thu(self):
+        self.sep()
+        cx = os.path.join(self.tmp, 'Cho-xoa')
+        kkn.phat_hanh(self.kn, 'ky-nang/cong-ty/co-1', ky('co-1'), cx)
+        kkn.phat_hanh(self.kn, 'ky-nang/cong-ty/goc-2', dai('goc-2'), cx)
+        binh = lkn.LuatKyNang(self.nha('Binh'), goc=os.path.join(self.tmp, 'Binh-cong-ty'), kenh=b78.mat_mang)
+        for t in ['n%d' % i for i in range(7)]:
+            binh.them(t, ky(t), gui=False)
+        binh.them('z-lap-n3', ky('n3'), gui=False)
+        binh.them('ban-sao-co-1', ky('co-1'), gui=False)
+        binh.them('gan-2', gan('goc-2'), gui=False)
+        self.assertTrue(binh.lenh('de-xuat-lo', '')['ok'])
+        self.tick()
+        binh.dong_bo()
+        toi = {x['ten']: x['dx'] for x in binh.trang_thai()['dang'] if x['nguon'] == 'toi'}
+        self.assertEqual(sorted(t for t, d in toi.items() if d['tt'] == 'cho'), ['n%d' % i for i in range(7)])
+        tr = {t: d for t, d in toi.items() if d['tt'] == 'trung'}
+        self.assertEqual(sorted(tr), ['ban-sao-co-1', 'gan-2', 'z-lap-n3'])
+        self.assertEqual((tr['z-lap-n3']['trung']['ten'], tr['z-lap-n3']['trung']['giong'], tr['z-lap-n3']['trung']['o']), ('n3', 100, 'cho'))
+        self.assertEqual((tr['ban-sao-co-1']['trung']['ten'], tr['ban-sao-co-1']['trung']['o']), ('co-1', 'cong-ty'))
+        self.assertEqual(tr['gan-2']['trung']['mo_ta'], 'Việc goc-2.')
+        self.assertTrue(85 <= tr['gan-2']['trung']['giong'] < 100)
+        self.assertEqual(binh.lenh('gui-lai', '').get('xep'), 0)        # mục trùng không gửi lại
+
+    def test_cau_trung_cua_may_chu_cu_cung_la_trung(self):
+        # máy chủ chưa có trường trung (hay đường mạng nội bộ báo lỗi một mục): Bàn Việc đọc câu của máy chủ
+        d = lkn._dx_loi('Giống 91% với kỹ năng bao-gia.')
+        self.assertEqual((d['tt'], d['trung']['ten'], d['trung']['giong'], d['trung']['o']), ('trung', 'bao-gia', 91, ''))
+        self.assertEqual(lkn._dx_loi('Tên kỹ năng hay vai không hợp lệ.')['tt'], 'loi')
+        d = lkn._dx_loi('Trùng với kỹ năng a đã có.', {'o': 'sai', 'mo_ta': 'x' * 900, 'ten': '../b'})
+        self.assertEqual((d['trung']['ten'], d['trung']['o'], len(d['trung']['mo_ta'])), ('a', '', 240))
+
+
+@unittest.skipIf(os.environ.get('KIEM_GIAO_DIEN') == '0', 'KIEM_GIAO_DIEN=0')
+class TrungTrinhDuyet(_NenB78Lo):
+    """Trang thật: thả 10 kỹ năng, 3 trùng. Bảng kết quả cập nhật theo câu trả lời của công ty: dòng tổng "Đã lên công ty 7 - Trùng bỏ qua 3 - Lỗi 0",
+    nhóm "Trùng, bỏ qua" màu xám ghi trùng với ai, giống bao nhiêu phần trăm, và mở xem được kỹ năng đã có."""
+
+    def test_bang_ket_qua_co_nhom_trung(self):
+        import base64
+        import io
+        import zipfile
+        import giao_dien
+        import test_giao_dien as gd
+        if not gd.TRINH_DUYET:
+            self.skipTest('không có Chrome, Chromium hay Edge trên máy này')
+        self.sep()
+        cx = os.path.join(self.tmp, 'Cho-xoa')
+        kkn.phat_hanh(self.kn, 'ky-nang/cong-ty/co-1', ky('co-1'), cx)
+        kkn.phat_hanh(self.kn, 'ky-nang/cong-ty/goc-2', dai('goc-2'), cx)
+        url = ban_viec_thu(self, 'du-man')
+        binh = lkn.LuatKyNang(self.nha('Binh'), goc=os.path.join(self.tmp, 'Binh-cong-ty'), kenh=b78.mat_mang)
+        giao_dien.S['luat_ky_nang'] = binh
+        b = io.BytesIO()
+        with zipfile.ZipFile(b, 'w', zipfile.ZIP_DEFLATED) as z:
+            for t, tep in [('n%d' % i, ky('n%d' % i)) for i in range(7)] + [('z-lap-n3', ky('n3')), ('ban-sao-co-1', ky('co-1')), ('gan-2', gan('goc-2'))]:
+                for k, v in tep.items():
+                    z.writestr('bo/%s/%s' % (t, k), v)
+        td = TrinhDuyet('thuong', '1366x768')
+        self.addCleanup(td.dong)
+        td.den(url + '#/man/ky-nang')
+        T = td.tinh
+        het = time.time() + 20
+        while not T("!!document.getElementById('kn-o-zip')&&!document.getElementById('kn-them').hidden"):
+            self.assertLess(time.time(), het, 'màn Kỹ năng chưa mở')
+            time.sleep(0.1)
+        T("(function(){var x=document.querySelector('dialog.bv-hd [value=bo]');x&&x.click();return 1})()")
+        T("(function(){var b=atob('%s'),u=new Uint8Array(b.length);for(var i=0;i<b.length;i++)u[i]=b.charCodeAt(i);var d=new DataTransfer();"
+          "d.items.add(new File([u],'bo.zip'));var o=document.getElementById('kn-o-zip');o.files=d.files;o.dispatchEvent(new Event('change',{bubbles:true}));return 1})()"
+          % base64.b64encode(b.getvalue()).decode())
+        het = time.time() + 60
+        while not T("!!document.querySelector('#kn-kq .m-kn-bang')"):
+            self.assertLess(time.time(), het, 'chưa có bảng kết quả')
+            time.sleep(0.1)
+        self.assertIn('Đã lên công ty 0 - Trùng bỏ qua 0 - Lỗi 0', T("document.getElementById('kn-kq').innerText"))
+        self.tick()
+        binh.dong_bo()
+        T("HM.api.hoiNgay().then(function(){return 1})")
+        het = time.time() + 20
+        while 'Đã lên công ty 7 - Trùng bỏ qua 3 - Lỗi 0' not in T("document.getElementById('kn-kq').innerText"):
+            self.assertLess(time.time(), het, 'dòng tổng chưa theo câu trả lời của công ty: ' + T("document.getElementById('kn-kq').innerText"))
+            time.sleep(0.1)
+        dong = json.loads(T("JSON.stringify([].map.call(document.querySelectorAll('#kn-kq tbody tr'),function(r){var t=r.querySelector('td');"
+                            "return [r.querySelector('th').textContent,t.className,t.innerText]}).slice(0,3))"))
+        self.assertEqual([x[0] for x in dong], ['ban-sao-co-1', 'gan-2', 'z-lap-n3'])          # nhóm trùng trên nhóm đã lên
+        self.assertEqual({x[1] for x in dong}, {'bv-phu'})                                   # xám, không đỏ
+        self.assertIn('Trùng, bỏ qua: trùng với co-1', dong[0][2])
+        self.assertRegex(dong[1][2], r'Trùng, bỏ qua: giống \d\d% với goc-2')
+        self.assertIn('Xem kỹ năng đã có', dong[0][2])
+        T("document.querySelector('#kn-kq tbody tr details').open=true")
+        self.assertIn('Việc co-1.', T("document.querySelector('#kn-kq tbody tr').innerText"))
+        T("document.getElementById('kn-kq').scrollIntoView({block:'start'})")
+        time.sleep(0.3)
+        _anh(td, 'trung')
+
+
+if __name__ == '__main__':
+    unittest.main()

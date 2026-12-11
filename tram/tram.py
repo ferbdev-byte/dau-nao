@@ -38,7 +38,9 @@ TOI_THIEU = 131      # B78: ghi vào phiếu phát hành; bàn chạy dưới s�
 THAY_DOI = {
     133: ['Thả một thư mục có nhiều kỹ năng, tới 1.000 cái một lần. Màn Kỹ năng đếm từng cái rồi ghi cái nào bật, cái nào bị chặn.',
           'Bảng Của tôi ghi mỗi kỹ năng đã lên công ty chưa. Lọc các mục lỗi rồi bấm Gửi lại.',
-          'Máy của sếp có thêm thẻ Chờ bạn duyệt: đọc kỹ năng người khác gửi, duyệt cho mọi bàn hay theo vai, hoặc ghi lý do không duyệt.'],
+          'Máy của sếp có thêm thẻ Chờ bạn duyệt: đọc kỹ năng người khác gửi, duyệt vào thư viện, cho mọi bàn hay theo vai, hoặc ghi lý do không duyệt.',
+          'Sếp gửi kỹ năng lên thì công ty lưu vào thư viện. Ai cần thì vào Lấy từ công ty, tìm rồi bấm Kéo về, hay Kéo về tất cả.',
+          'Kỹ năng trùng với cái công ty đã có thì nằm ở nhóm Trùng, bỏ qua, chữ xám, không tính là lỗi.'],
     132: ['Máy của sếp gửi kỹ năng lên thì công ty phát ngay. Máy khác gửi lên thì chờ sếp duyệt.',
           'Kỹ năng trùng hay quá giống một kỹ năng công ty đã có thì màn Kỹ năng ghi rõ công ty không nhận, giống kỹ năng nào.'],
     131: ['Kỹ năng của công ty về được máy bạn dù bạn dùng mạng nào: không nối được mạng công ty thì đi qua hộp thư.',

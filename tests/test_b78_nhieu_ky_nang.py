@@ -61,11 +61,11 @@ class MayChuNhanLo(_NenB78Lo):
         self.assertEqual(r['kq'][3]['ly_do'], 'Trùng với kỹ năng a đã có.')
         self.assertEqual(r['kq'][1]['ten'], 'xoa-het')
 
-    def test_ban_sep_gui_lo_thi_tu_phat_ca_lo(self):
+    def test_ban_sep_gui_lo_thi_luu_ca_lo_vao_thu_vien(self):
         self.sep('An')
         r = self.lo('An', [('s%d' % i, None) for i in range(5)])
         self.assertEqual([x['tt'] for x in r['kq']], ['duyet'] * 5, r)
-        self.assertEqual(sum(1 for k in kkn.tinh_trang(self.kn) if k.startswith('ky-nang/cong-ty/s')), 5)
+        self.assertEqual(sum(1 for k in kkn.tinh_trang(self.kn) if k.startswith('ky-nang/thu-vien/s')), 5)
         self.assertEqual(self.cho(), [])
 
     def test_lo_sai_dang(self):
@@ -332,7 +332,9 @@ class ManThaNhieuTrinhDuyet(_NenB78Lo):
                 _anh(td, 'tien-do')
             time.sleep(0.05)
         kq = T("document.getElementById('kn-kq').innerText")
-        self.assertIn('Đã nhận 201 kỹ năng. Đã bật 200, bị chặn 1, đã có 0, lỗi 0, bỏ qua 1.', kq)
+        self.assertIn('Đã nhận 201 kỹ năng trên máy này.', kq)
+        self.assertIn('Đã lên công ty 0 - Trùng bỏ qua 0 - Lỗi 0', kq)
+        self.assertIn('Đang gửi 200. Bị chặn 1. Bỏ qua 1 thư mục không phải kỹ năng.', kq)
         self.assertIn('Đã xếp 200 kỹ năng gửi lên công ty.', kq)
         self.assertIn('bo/anh-chup\tBỏ qua: không có tệp SKILL.md', kq)
         self.assertEqual(json.loads(T("JSON.stringify([].map.call(document.querySelectorAll('#kn-kq tbody tr th'),function(x){return x.textContent}).slice(0,4))")),
@@ -348,6 +350,7 @@ class ManThaNhieuTrinhDuyet(_NenB78Lo):
             self.assertLess(time.time(), het, 'bảng Của tôi chưa ghi trạng thái trên Host')
             time.sleep(0.1)
         self.assertIn('Đã lên Host (200)', T("document.getElementById('kn-noi').innerText"))
+        self.assertIn('Đã lên công ty 200 - Trùng bỏ qua 0 - Lỗi 0', T("document.getElementById('kn-kq').innerText"))      # bảng kết quả theo câu trả lời
         self.assertEqual(T("document.querySelectorAll('#kn-noi .m-kn-bang tbody tr').length"), 50)        # mỗi trang 50 mục
         self.assertIn('Trang 1/5', T("document.getElementById('kn-noi').innerText"))
         T("document.getElementById('kn-kq').innerHTML=''")
@@ -401,7 +404,7 @@ class ManSepDuyetTrinhDuyet(_NenB78Lo):
         for chu in ('Chờ bạn duyệt', 'bao-cao-kho', 'Bàn Binh gửi.', 'Dùng để: Việc bao-cao-kho.', 'Bàn Việc rà không thấy gì lạ.'):
             self.assertIn(chu, the)
         self.assertEqual(json.loads(T("JSON.stringify([].map.call(document.querySelectorAll('.m-kn-duyet li select option'),function(o){return o.textContent}).slice(0,2))")),
-                         ['Mọi bàn', 'Bàn theo vai ke-toan'])
+                         ['Thư viện (ai cần thì kéo về)', 'Mọi bàn'])
         T("document.querySelector('.m-kn-duyet details').open=true")
         T("document.querySelector('.m-kn-duyet').scrollIntoView({block:'start'})")
         time.sleep(0.3)

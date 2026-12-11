@@ -29,7 +29,7 @@ import unicodedata
 import ghi_an_toan as gat
 
 TEN = re.compile(r'[a-z0-9][a-z0-9\-]{0,39}$')          # tên mục, tên vai: như máy chủ (ky_nang.TEN_HOP_LE)
-KHOA = re.compile(r'(quy-tac/cong-ty|ky-nang/cong-ty|ky-nang/vai-tro/[a-z0-9][a-z0-9\-]{0,39})/[a-z0-9][a-z0-9\-]{0,39}$')
+KHOA = re.compile(r'(quy-tac/cong-ty|ky-nang/cong-ty|ky-nang/thu-vien|ky-nang/vai-tro/[a-z0-9][a-z0-9\-]{0,39})/[a-z0-9][a-z0-9\-]{0,39}$')
 PHAN = re.compile(r'[^\\/:*?"<>|\x00-\x1f]{1,80}$')
 NGAY_CUOI = re.compile(r'_[0-9]{4}-[0-9]{2}-[0-9]{2}')     # tên chuẩn Loai_DoiTac_Ngay: phần ngày
 THIET_BI = re.compile(r'(con|prn|aux|nul|com\d|lpt\d)(\..*)?$', re.I)
@@ -38,7 +38,7 @@ CHAY = ('.py', '.pyw', '.ps1', '.bat', '.cmd', '.exe', '.com', '.scr', '.msi', '
 TOI_DA_FILE, TOI_DA_BYTE, TOI_DA_MOT = 40, 400000, 200000
 TOI_DA_TOI = 2000                                        # kỹ năng của tôi trên một máy (B78: thả một lần tới 1.000 mục)
 LO_GUI, LO_BYTE = 25, 900000                             # B78: mục và byte tối đa một lô gửi công ty (ky_nang_de_xuat_lo)
-LENH = ('cai', 'bat', 'tat', 'xoa', 'de-xuat', 'xin-xem', 'de-xuat-lo', 'gui-lai', 'de-xuat-het', 'duyet', 'khong-duyet')
+LENH = ('cai', 'bat', 'tat', 'xoa', 'de-xuat', 'xin-xem', 'de-xuat-lo', 'gui-lai', 'de-xuat-het', 'duyet', 'khong-duyet', 'keo', 'bo-keo', 'doi-tang')
 TEP_LUAT = os.path.join('.claude', 'quy-tac-cong-ty.md')
 LUAT_RIENG = 'LUAT-CUA-TOI.md'                           # luật cá nhân của người dùng, trong thư mục làm việc
 DONG_BO = 900                                            # lượt đồng bộ định kỳ: 15 phút
@@ -56,7 +56,7 @@ CAU = {
     'chua-lay': 'Chưa lấy được kỹ năng từ công ty. Bàn Việc đang thử lại.',
 }
 HOP, HOP_HOI, HOP_DS, HOP_MUC = '_hop-thu', 'kn-hoi', 'kn-ds.json', 'kn-muc'      # B78: đường hộp thư
-HOP_GHI = ('ky_nang_ds', 'ky_nang_de_xuat', 'ky_nang_xin_xem', 'phan_hoi', 'ho_so', 'ky_nang_de_xuat_lo', 'ky_nang_quyet')
+HOP_GHI = ('ky_nang_ds', 'ky_nang_de_xuat', 'ky_nang_xin_xem', 'phan_hoi', 'ho_so', 'ky_nang_de_xuat_lo', 'ky_nang_quyet', 'ky_nang_doi_tang')
 HOP_CO = 3000000                                         # byte: tệp máy chủ đẩy về lớn hơn thì bỏ
 _PHIEU = re.compile(r'^(\d{13})-([A-Za-z0-9_-]{1,40})\.json$')
 XEM = ('cho', 'duyet', 'tu-choi')                        # B63: kết quả người điều hành xem một kỹ năng bị chặn
@@ -208,7 +208,7 @@ def mo_ta(chu):
 def ten_tang(khoa):
     """B76: tên tầng của một mục công ty phát, cho người đọc: 'Quy tắc công ty', 'Công ty', 'Theo việc: vai ke-toan'. Khoá lạ thì ''."""
     p = str(khoa).split('/')
-    return '' if not KHOA.match(str(khoa)) else 'Quy tắc công ty' if p[0] == 'quy-tac' else 'Công ty' if p[1] == 'cong-ty' else 'Theo việc: vai ' + p[2]
+    return '' if not KHOA.match(str(khoa)) else 'Quy tắc công ty' if p[0] == 'quy-tac' else 'Công ty' if p[1] == 'cong-ty' else 'Thư viện công ty' if p[1] == 'thu-vien' else 'Theo việc: vai ' + p[2]
 
 
 def _bam_chu(chu):
@@ -238,13 +238,33 @@ def loc_ten_chuan(d):
 
 def _trong():
     return {'v': 1, 'phien_ban_luat': '', 'vai': [], 'muc': {}, 'toi': {}, 'ho_so': None, 'goi_y': [], 'luat_sha': '', 'bi_sua': 0, 'luc': 0,
-            'ten_chuan': {}, 'tong': -1, 'nhan_luc': 0}        # tong: số mục cả thư viện công ty đang phát; -1 là chưa hỏi được lần nào
+            'ten_chuan': {}, 'tong': -1, 'nhan_luc': 0,        # tong: số mục cả thư viện công ty đang phát; -1 là chưa hỏi được lần nào
+            'keo': [], 'thu_vien': []}                         # B78: mục thư viện bàn đã kéo về; danh mục thư viện công ty (Lấy từ công ty)
+
+
+TV = 'ky-nang/thu-vien/'
+KEO_TOI_DA = 3000
 
 
 def _dx_moi(r):
     """B78: trạng thái đề xuất theo câu trả lời của máy chủ (dữ liệu): duyet (bàn sếp, đã phát cho mọi bàn), chan (quét chặn, chờ sếp xem), còn lại cho."""
     tt = r.get('tt') if r.get('tt') in ('duyet', 'chan') else 'cho'
-    return {'tt': tt, 'khoa': '', 'phien_ban': 0, 'ly_do': ' '.join(str(r.get('msg') or '').split())[:200] if tt == 'chan' else ''}
+    return {'tt': tt, 'khoa': r['khoa'] if isinstance(r.get('khoa'), str) and KHOA.match(r['khoa']) else '', 'phien_ban': 0, 'ly_do': ' '.join(str(r.get('msg') or '').split())[:200] if tt == 'chan' else ''}
+
+
+_TRUNG = re.compile(r'^(?:Trùng với kỹ năng (\S{1,60}) đã có\.|Giống (\d{1,3})% với kỹ năng (\S{1,60})\.)$')
+
+
+def _dx_loi(ly, tr=None):
+    """B78: máy chủ không nhận một mục. Câu trùng hay giống (của máy chủ, dữ liệu) thành tt 'trung' kèm mục đã có: màn xếp vào nhóm "Trùng, bỏ qua",
+    không gửi lại. `tr` là trường trung máy chủ mới gửi kèm (nơi mục đã có, mô tả); máy chủ cũ không có thì chỉ lấy tên và phần trăm từ câu."""
+    m = _TRUNG.match(ly)
+    if not m:
+        return {'tt': 'loi', 'ly_do': ly, 'khoa': '', 'phien_ban': 0}
+    tr = tr if isinstance(tr, dict) else {}
+    return {'tt': 'trung', 'ly_do': ly, 'khoa': '', 'phien_ban': 0,
+            'trung': {'ten': m.group(1) or m.group(3), 'giong': 100 if m.group(1) else int(m.group(2)), 'o': tr.get('o') if tr.get('o') in ('cong-ty', 'cho') else '',
+                      'mo_ta': ' '.join(str(tr.get('mo_ta') or '').split())[:240]}}
 
 
 class LuatKyNang:
@@ -266,6 +286,7 @@ class LuatKyNang:
         self.cho_duyet = None                     # B78: bàn sếp: kỹ năng các bàn khác gửi đang chờ duyệt (máy chủ gửi kèm ky_nang_ds); None: bàn thường
         self.vai_co = []
         self._da_quyet = set()                    # mã sếp vừa bấm, chờ máy chủ làm (đi hộp thư): không hiện lại
+        self._keo_gui = None                      # danh sách kéo về đã ghi vào phiếu hộp thư gần nhất
 
     # ---- sổ trên máy
 
@@ -419,7 +440,7 @@ class LuatKyNang:
             ma = str(r.get('ma') or '')[:40]
             for m in self.so['toi'].values():
                 if p['loai'] == 'ky_nang_de_xuat' and (m.get('dx') or {}).get('phieu') == f:
-                    m['dx'] = {'tt': 'loi', 'ly_do': loi, 'khoa': '', 'phien_ban': 0} if loi else _dx_moi(r)
+                    m['dx'] = _dx_loi(loi, r.get('trung')) if loi else _dx_moi(r)
                     m['de_xuat'] = '' if loi else ma
                 if p['loai'] == 'ky_nang_xin_xem' and (m.get('xem') or {}).get('phieu') == f:
                     m['xem'] = {'tt': 'loi', 'sha': '', 'ly_do': loi, 'ma': ''} if loi else dict(m['xem'], ma=ma, phieu='')
@@ -442,7 +463,7 @@ class LuatKyNang:
                 continue
             y = theo.get(t) or {'tt': 'loi', 'ly_do': loi or 'Công ty chưa trả lời mục này.'}
             ly = ' '.join(str(y.get('ly_do') or '').split())[:200]
-            m['dx'] = {'tt': 'loi', 'ly_do': ly, 'khoa': '', 'phien_ban': 0} if y.get('tt') == 'loi' else _dx_moi(y)
+            m['dx'] = _dx_loi(ly, y.get('trung')) if y.get('tt') == 'loi' else _dx_moi(y)
             m['de_xuat'] = '' if y.get('tt') == 'loi' else str(y.get('ma') or '')[:40]
 
     def _day_lo(self):
@@ -504,7 +525,7 @@ class LuatKyNang:
         """Một lượt: hỏi danh sách theo vai, lấy mục nào đổi mã băm, kiểm lại mã băm, bỏ mục máy chủ thôi phát, rồi ap(). True khi xong."""
         with self._khoa:
             try:
-                r = self._goi('ky_nang_ds', {'dang_dung': {k: m['phien_ban'] for k, m in self.so['muc'].items()}})
+                r = self._goi('ky_nang_ds', {'dang_dung': {k: m['phien_ban'] for k, m in self.so['muc'].items()}, 'keo': list(self.so['keo'])})
                 ds = [x for x in r.get('ds') or [] if isinstance(x, dict) and isinstance(x.get('khoa'), str) and KHOA.match(x['khoa'])
                       and isinstance(x.get('sha'), str) and re.fullmatch(r'[0-9a-f]{64}', x['sha']) and type(x.get('phien_ban')) is int][:2000]
                 moi = {}
@@ -530,13 +551,26 @@ class LuatKyNang:
                 self._nhan_xem(r.get('xem'))
                 self._nhan_de_xuat(r.get('de_xuat'))
                 self._nhan_cho_duyet(r)
+                if isinstance(r.get('thu_vien'), list):         # máy chủ bản cũ không gửi: giữ danh mục đang có
+                    self.so['thu_vien'] = [{'khoa': y['khoa'], 'mo_ta': str(y.get('mo_ta') or '')[:240], 'duyet': ' '.join(str(y.get('duyet') or '').split())[:60],
+                                            'phien_ban': y['phien_ban'] if type(y.get('phien_ban')) is int else 0}
+                                           for y in r['thu_vien'][:KEO_TOI_DA] if isinstance(y, dict) and isinstance(y.get('khoa'), str)
+                                           and y['khoa'].startswith(TV) and KHOA.match(y['khoa'])]
                 self.so.update(muc=moi, phien_ban_luat=str(r.get('phien_ban_luat') or '')[:16],
                                tong=r['tong'] if type(r.get('tong')) is int and r['tong'] >= 0 else self.so['tong'],      # máy chủ bản cũ không gửi: giữ số đang có
                                vai=[v for v in r.get('vai') or [] if isinstance(v, str) and TEN.match(v)][:10],
                                ten_chuan=loc_ten_chuan(r.get('ten_chuan')) or self.so['ten_chuan'])      # máy chủ bản cũ không gửi: giữ bảng đang có
                 self.loi = ''
-                if self.duong == 'hop-thu' and not any(p['loai'] == 'ky_nang_ds' for _, p in self._phieu()):
-                    self._viet('ky_nang_ds', {'dang_dung': {k: m['phien_ban'] for k, m in moi.items()}})   # bàn báo đang giữ gì, như đi mạng
+                if self.duong == 'hop-thu':
+                    cu = [f for f, p in self._phieu() if p['loai'] == 'ky_nang_ds']
+                    if not cu or self._keo_gui != self.so['keo']:          # B78: vừa kéo về hay bỏ kéo: phiếu mới thay phiếu chưa gửi
+                        for f in cu:
+                            try:
+                                os.remove(self._hop(HOP_HOI, f))
+                            except OSError:
+                                pass
+                        self._viet('ky_nang_ds', {'dang_dung': {k: m['phien_ban'] for k, m in moi.items()}, 'keo': list(self.so['keo'])})   # bàn báo đang giữ gì, như đi mạng
+                        self._keo_gui = list(self.so['keo'])
             except LookupError as e:
                 self.loi = str(e)
                 return False
@@ -668,10 +702,10 @@ class LuatKyNang:
             # B76: mỗi mục công ty phát kèm tầng, bản, ai duyệt, lúc nào, và lúc máy này nhận bản mới; luật cứng nằm riêng ở 'luat'
             muc = lambda k, m, nguon: {'ma': k, 'ten': k.split('/')[-1], 'mo_ta': m.get('mo_ta', ''), 'nguon': nguon, 'bat': True, 'tang': ten_tang(k),   # noqa: E731
                                        'phien_ban': m.get('phien_ban', 0), 'nguoi_duyet': m.get('duyet', ''), 'luc': m.get('luc', 0), 'cap_nhat': m.get('cap_nhat', 0)}
-            dang = [muc(k, m, 'vai' if '/vai-tro/' in k else 'cong-ty') for k, m in sorted(self.so['muc'].items()) if not m.get('cung')]
+            dang = [muc(k, m, 'vai' if '/vai-tro/' in k else 'thu-vien' if k.startswith(TV) else 'cong-ty') for k, m in sorted(self.so['muc'].items()) if not m.get('cung')]
             luat = [muc(k, m, 'quy-tac') for k, m in sorted(self.so['muc'].items()) if m.get('cung')]
             dx = lambda m: {'tt': m['dx'].get('tt', ''), 'tang': ten_tang(m['dx'].get('khoa')), 'phien_ban': m['dx'].get('phien_ban', 0),   # noqa: E731
-                            'ly_do': m['dx'].get('ly_do', '')} if isinstance(m.get('dx'), dict) else None      # B78: tt gui (đang gửi qua hộp thư), loi (kèm lý do)
+                            'ly_do': m['dx'].get('ly_do', ''), **({'trung': m['dx']['trung']} if m['dx'].get('trung') else {})} if isinstance(m.get('dx'), dict) else None      # B78: tt gui (đang gửi qua hộp thư), loi (kèm lý do)
             dang += [{'ma': 'toi/' + t, 'ten': m.get('ten') or t, 'mo_ta': m.get('mo_ta', ''), 'nguon': 'toi', 'bat': bool(m.get('bat')),
                       'quet': list(m.get('quet') or [])[:30], 'de_xuat': m.get('de_xuat', ''), 'duyet': bool(m.get('quet')) and self._duyet(t, m),
                       'giai_thich': giai_thich(m.get('quet')), 'xem': {k: (m.get('xem') or {}).get(k, '') for k in ('tt', 'ly_do')} if m.get('xem') else None,
@@ -679,6 +713,10 @@ class LuatKyNang:
                      for t, m in sorted(self.so['toi'].items())]
             kho = [{'ma': g['khoa'], 'ten': g['khoa'].split('/')[-1], 'mo_ta': (self.so['muc'].get(g['khoa']) or {}).get('mo_ta', ''),
                     'ly_do': g.get('ly_do', ''), 'da_cai': g['khoa'] in self.so['muc']} for g in self.so['goi_y']]
+            co = {x['ma'] for x in kho}
+            kho += [{'ma': y['khoa'], 'ten': y['khoa'].split('/')[-1], 'mo_ta': y['mo_ta'], 'ly_do': '', 'nguoi': y['duyet'], 'phien_ban': y['phien_ban'],
+                     'thu_vien': True, 'da_cai': y['khoa'] in self.so['muc'], 'keo': y['khoa'] in self.so['keo']}      # B78: thư viện công ty, bàn chọn kéo về
+                    for y in self.so['thu_vien'] if y['khoa'] not in co]
             co_luat = sum(1 for m in self.so['muc'].values() if m.get('cung'))
             return {'dang': dang, 'kho': kho, 'luat': luat, 'tong': self.so['tong'], 'cau': self.loi if self.so['tong'] < 0 else '',
                     'duong': {'kenh': self.duong, 'luc': self.so['nhan_luc']},      # B78: mạng nội bộ hay hộp thư, lần nhận cuối
@@ -696,7 +734,7 @@ class LuatKyNang:
     def _bi_sua(self):
         return bool(self.so['bi_sua'] and self.gio() - self.so['bi_sua'] < BAO_SUA)
 
-    def lenh(self, lenh, ma, tang='', ly_do=''):
+    def lenh(self, lenh, ma, tang='', ly_do='', ds=None):
         """POST /api/ky-nang {lenh, ma}: cai (lấy ngay một kỹ năng công ty), bat, tat, xoa, de-xuat (chỉ kỹ năng của tôi).
         B78: duyet {ma, tang: moi ban | vai <mã>}, khong-duyet {ma, ly_do}: bàn sếp quyết kỹ năng bàn khác gửi; máy chủ xét lại quyền."""
         ma = str(ma or '')
@@ -712,6 +750,27 @@ class LuatKyNang:
                 except LookupError as e:
                     return {'loi': str(e)}
                 self._da_quyet.add(ma)
+                return {'ok': True, 'msg': str(r.get('msg') or '')[:300]}
+            if lenh in ('keo', 'bo-keo') or lenh == 'cai' and ma.startswith(TV):     # B78: kéo về (một hay nhiều mục thư viện), bỏ kéo
+                chon = [x for x in ([ma] if lenh != 'keo' else ds if isinstance(ds, list) else [])[:KEO_TOI_DA] if isinstance(x, str) and x.startswith(TV) and KHOA.match(x)]
+                if not chon:
+                    return {'loi': CAU['khong-co']}
+                cu = set(self.so['keo'])
+                self.so['keo'] = sorted(cu - set(chon)) if lenh == 'bo-keo' else sorted(cu | set(chon))[:KEO_TOI_DA]
+                self._luu()
+                self.dong_bo()
+                if lenh == 'bo-keo':
+                    return {'ok': True, 'msg': 'Đã bỏ kỹ năng %s khỏi máy này.' % ma.split('/')[-1]}
+                if lenh == 'cai' and ma in self.so['muc']:
+                    return {'ok': True, 'msg': 'Đã kéo về kỹ năng %s.' % ma.split('/')[-1]}
+                return {'ok': True, 'them': len(set(chon) - cu), 'msg': 'Đã gửi yêu cầu kéo về. Kỹ năng về máy trong vài phút.'}
+            if lenh == 'doi-tang':                  # B78: sếp chuyển kỹ năng thư viện sang mọi bàn hay một vai; máy chủ xét lại quyền
+                if not ma.startswith(TV) or not KHOA.match(ma):
+                    return {'loi': CAU['khong-co']}
+                try:
+                    r = self._goi('ky_nang_doi_tang', {'khoa': ma, 'tang': str(tang or '')[:60]})
+                except LookupError as e:
+                    return {'loi': str(e)}
                 return {'ok': True, 'msg': str(r.get('msg') or '')[:300]}
             if lenh == 'cai':
                 if not KHOA.match(ma) or ma.startswith('quy-tac/'):
@@ -816,7 +875,7 @@ class LuatKyNang:
                     self._de_xuat(t, m)
                     m['sha_gui'] = bam(tep)
                 except LookupError as e:
-                    m['dx'] = {'tt': 'loi', 'ly_do': str(e)[:200], 'khoa': '', 'phien_ban': 0}
+                    m['dx'] = _dx_loi(str(e)[:200])
             self._luu()
             dx_m = m.get('dx') if isinstance(m.get('dx'), dict) else None
             return {'ok': True, 'ma': 'toi/' + t, 'quet': q, 'bat': not q, 'giai_thich': giai_thich(q), 'ban': ban,

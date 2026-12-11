@@ -1071,7 +1071,7 @@ class H(http.server.BaseHTTPRequestHandler):
             if not rieng and not chuan_bi(self._tk())['du']:
                 return self._json(200, {'loi': CHUA_CHUAN_BI})
             try:
-                r = (lk.lenh(b.get('lenh'), b.get('ma'), b.get('tang'), b.get('ly_do')) if self.path == '/api/ky-nang' else
+                r = (lk.lenh(b.get('lenh'), b.get('ma'), b.get('tang'), b.get('ly_do'), b.get('ds')) if self.path == '/api/ky-nang' else
                      lk.them(b.get('ten'), b.get('tep'), gui=b.get('gui') is not False) if self.path == '/api/ky-nang-them' else
                      lk.phan_hoi(b.get('viec'), b.get('cau_sua')) if self.path == '/api/phan-hoi' else lk.ho_so(b.get('tra_loi')))
             except Exception:
