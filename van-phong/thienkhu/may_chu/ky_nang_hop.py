@@ -23,7 +23,7 @@ KH_NHIP = 60                                       # giây giữa hai lần đ�
 KH_TRA = ('ma', 'msg', 'error', 'quet', 'goi_y', 'tt')   # phần trả lời phiếu ghi vào kn-ds.json; tt: duyet, cho, chan (đề xuất)
 KH_GHI = {}                                        # (bàn, tệp) -> (khoá nội dung, lúc) của lần ghi gần nhất
 KH = {'luc': 0}
-kh_lock = threading.Lock()
+kn_hop_lock = threading.Lock()
 
 
 def _hop(ban):
@@ -107,8 +107,6 @@ def _day(so, ban, now):
     k = ban + '/'
     tra = dict(sorted(((x[len(k):], v[1]) for x, v in so.items() if x.startswith(k)), reverse=True)[:30])
     r = mc.ky_nang_tt.kenh(ban, 'ky_nang_ds', {})
-    if 'error' in r and not tra:
-        return
     ds = None if 'error' in r else r
     if ds is not None and KH_GHI.get((ban, 'muc'), (None,))[0] != ds['phien_ban_luat']:
         goi = _goi_muc(ds['ds'], ds['vai'])
@@ -119,15 +117,15 @@ def _day(so, ban, now):
         for i in range(max(len(goi), cu)):
             _ghi(ban, '%s/%d.json' % (KH_MUC, i), {'muc': goi[i] if i < len(goi) else {}}, now)
         KH_GHI[(ban, 'muc')] = (ds['phien_ban_luat'], now)
-    _ghi(ban, KH_DS, {'ds': ds, 'tra': tra}, now)
+    _ghi(ban, KH_DS, dict({'ds': ds, 'tra': tra}, **({'loi': str(r['error'])[:300]} if ds is None else {})), now)    # lập danh sách hỏng: bàn ghi rõ lý do, không im lặng
 
 
-def kh_tick(now=None):
+def kn_hop_tick(now=None):
     """Xử lý phiếu mới; đẩy thư viện cho các bàn vừa có phiếu, và cho mọi bàn mỗi KH_NHIP giây (người điều hành vừa duyệt, gán vai, hay đổi
     sơ đồ người thì bàn nhận ở lượt kế)."""
     now = time.time() if now is None else now
     cac = mc.sep_day._cac_ban()
-    with kh_lock:
+    with kn_hop_lock:
         so = _doc_so()
         moi = _xu_ly(so, cac, now)
         cu = [k for k, v in so.items() if not isinstance(v[0], (int, float)) or now - v[0] > KH_GIU]
@@ -146,11 +144,11 @@ def kh_tick(now=None):
                     logerr()
 
 
-def kh_loop():
+def kn_hop_loop():
     time.sleep(25)
     while True:
         try:
-            kh_tick()
+            kn_hop_tick()
         except Exception:
             logerr()
         time.sleep(5)
