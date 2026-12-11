@@ -14,6 +14,7 @@ bằng muc-luc.db nên luật sao lưu đang có (muc-luc.db*) không chép nó 
 Sổ học hỏng hay bận thì việc tìm vẫn chạy như chưa có phần học: mọi hàm của So nuốt lỗi SQLite, gọi `bao` rồi trả giá trị rỗng.
 """
 import json
+import os
 import re
 import sqlite3
 import time
@@ -96,6 +97,12 @@ class So:
             if self.bao:
                 self.bao()
             return mac
+
+    def cau_cua(self, ban, sau, n=200):
+        """B78: các câu một bàn đã tìm từ lúc `sau`, mới trước: gợi ý kỹ năng cho chính bàn đó. Chưa có sổ thì rỗng (không tạo sổ)."""
+        if not os.path.exists(self.db):
+            return []
+        return self._lam(lambda c: [r[0] for r in c.execute('SELECT cau FROM nk WHERE ban = ? AND luc >= ? ORDER BY id DESC LIMIT ?', (ban, sau, n))], [])
 
     # ---------- nhật ký tìm ----------
     def ghi(self, ban, kenh, hoi, bac, ids):

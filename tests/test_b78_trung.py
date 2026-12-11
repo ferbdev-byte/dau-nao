@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """B78 phần 2, lệnh chủ 11:35: mục trùng hay giống không phải lỗi đỏ. Máy chủ vẫn không nhận (trùng hết hay giống từ ngưỡng), nhưng kết quả lô kèm
 'trung': {ten, giong (phần trăm, 100 là trùng hết), o: cong-ty | cho, mo_ta}; tt giữ 'loi' cho Bàn Việc cũ (giao thức chỉ thêm). Bàn Việc ghi dx.tt
-'trung', không gửi lại; màn kết quả có nhóm riêng "Trùng, bỏ qua" màu xám và dòng tổng "Đã lên công ty A - Trùng bỏ qua B - Lỗi C".
+'trung', không gửi lại; màn kết quả có nhóm thu gọn riêng "Trùng bỏ qua" màu xám và dòng tổng "Đã lên công ty A - Trùng bỏ qua B - Lỗi C".
 Trùng trong cùng một lần thả cũng vào nhóm này; vài mục trùng không chặn cả lô."""
 import hashlib
 import time
@@ -120,29 +120,13 @@ class TrungBanViec(_NenB78Lo):
 
 @unittest.skipIf(os.environ.get('KIEM_GIAO_DIEN') == '0', 'KIEM_GIAO_DIEN=0')
 class TrungTrinhDuyet(_NenB78Lo):
-    """Trang thật: thả 10 kỹ năng, 3 trùng. Bảng kết quả cập nhật theo câu trả lời của công ty: dòng tổng "Đã lên công ty 7 - Trùng bỏ qua 3 - Lỗi 0",
-    nhóm "Trùng, bỏ qua" màu xám ghi trùng với ai, giống bao nhiêu phần trăm, và mở xem được kỹ năng đã có."""
+    """Trang thật: kết quả một lần thả là dòng tổng "Đã lên công ty A - Trùng bỏ qua B - Lỗi C" rồi các nhóm thu gọn có số đếm, không bày từng dòng.
+    Mở nhóm "Trùng bỏ qua" (xám) thì mỗi mục một dòng "tên → trùng với X" hay "giống NN% với X", mở xem được kỹ năng đã có. Bàn sếp thả thì
+    nhóm là "Đã lưu vào thư viện", không có chữ chờ sếp duyệt."""
 
-    def test_bang_ket_qua_co_nhom_trung(self):
-        import base64
-        import io
-        import zipfile
+    def mo(self, url, ban):
         import giao_dien
-        import test_giao_dien as gd
-        if not gd.TRINH_DUYET:
-            self.skipTest('không có Chrome, Chromium hay Edge trên máy này')
-        self.sep()
-        cx = os.path.join(self.tmp, 'Cho-xoa')
-        kkn.phat_hanh(self.kn, 'ky-nang/cong-ty/co-1', ky('co-1'), cx)
-        kkn.phat_hanh(self.kn, 'ky-nang/cong-ty/goc-2', dai('goc-2'), cx)
-        url = ban_viec_thu(self, 'du-man')
-        binh = lkn.LuatKyNang(self.nha('Binh'), goc=os.path.join(self.tmp, 'Binh-cong-ty'), kenh=b78.mat_mang)
-        giao_dien.S['luat_ky_nang'] = binh
-        b = io.BytesIO()
-        with zipfile.ZipFile(b, 'w', zipfile.ZIP_DEFLATED) as z:
-            for t, tep in [('n%d' % i, ky('n%d' % i)) for i in range(7)] + [('z-lap-n3', ky('n3')), ('ban-sao-co-1', ky('co-1')), ('gan-2', gan('goc-2'))]:
-                for k, v in tep.items():
-                    z.writestr('bo/%s/%s' % (t, k), v)
+        giao_dien.S['luat_ky_nang'] = ban
         td = TrinhDuyet('thuong', '1366x768')
         self.addCleanup(td.dong)
         td.den(url + '#/man/ky-nang')
@@ -152,33 +136,105 @@ class TrungTrinhDuyet(_NenB78Lo):
             self.assertLess(time.time(), het, 'màn Kỹ năng chưa mở')
             time.sleep(0.1)
         T("(function(){var x=document.querySelector('dialog.bv-hd [value=bo]');x&&x.click();return 1})()")
+        return td, T
+
+    def tha(self, T, ds):
+        import base64
+        import io
+        import zipfile
+        b = io.BytesIO()
+        with zipfile.ZipFile(b, 'w', zipfile.ZIP_DEFLATED) as z:
+            for t, tep in ds:
+                for k, v in tep.items():
+                    z.writestr('bo/%s/%s' % (t, k), v)
         T("(function(){var b=atob('%s'),u=new Uint8Array(b.length);for(var i=0;i<b.length;i++)u[i]=b.charCodeAt(i);var d=new DataTransfer();"
           "d.items.add(new File([u],'bo.zip'));var o=document.getElementById('kn-o-zip');o.files=d.files;o.dispatchEvent(new Event('change',{bubbles:true}));return 1})()"
           % base64.b64encode(b.getvalue()).decode())
-        het = time.time() + 60
-        while not T("!!document.querySelector('#kn-kq .m-kn-bang')"):
-            self.assertLess(time.time(), het, 'chưa có bảng kết quả')
+        het = time.time() + 120
+        while not T("!!document.querySelector('#kn-kq .m-kn-tong')"):
+            self.assertLess(time.time(), het, 'chưa có kết quả')
             time.sleep(0.1)
-        self.assertIn('Đã lên công ty 0 - Trùng bỏ qua 0 - Lỗi 0', T("document.getElementById('kn-kq').innerText"))
-        self.tick()
-        binh.dong_bo()
-        T("HM.api.hoiNgay().then(function(){return 1})")
-        het = time.time() + 20
-        while 'Đã lên công ty 7 - Trùng bỏ qua 3 - Lỗi 0' not in T("document.getElementById('kn-kq').innerText"):
+
+    def cho_tong(self, T, ban, chu):
+        het = time.time() + 30
+        while chu not in T("document.getElementById('kn-kq').innerText"):
             self.assertLess(time.time(), het, 'dòng tổng chưa theo câu trả lời của công ty: ' + T("document.getElementById('kn-kq').innerText"))
-            time.sleep(0.1)
-        dong = json.loads(T("JSON.stringify([].map.call(document.querySelectorAll('#kn-kq tbody tr'),function(r){var t=r.querySelector('td');"
-                            "return [r.querySelector('th').textContent,t.className,t.innerText]}).slice(0,3))"))
-        self.assertEqual([x[0] for x in dong], ['ban-sao-co-1', 'gan-2', 'z-lap-n3'])          # nhóm trùng trên nhóm đã lên
-        self.assertEqual({x[1] for x in dong}, {'bv-phu'})                                   # xám, không đỏ
-        self.assertIn('Trùng, bỏ qua: trùng với co-1', dong[0][2])
-        self.assertRegex(dong[1][2], r'Trùng, bỏ qua: giống \d\d% với goc-2')
-        self.assertIn('Xem kỹ năng đã có', dong[0][2])
-        T("document.querySelector('#kn-kq tbody tr details').open=true")
-        self.assertIn('Việc co-1.', T("document.querySelector('#kn-kq tbody tr').innerText"))
+            self.tick()
+            ban.dong_bo()
+            T("HM.api.hoiNgay().then(function(){return 1})")
+            time.sleep(0.3)
+
+    def nhom(self, T):
+        return json.loads(T("JSON.stringify([].map.call(document.querySelectorAll('#kn-kq .m-kn-mo'),function(b){return [b.textContent,b.getAttribute('aria-expanded')]}))"))
+
+    def dong(self, T):
+        return json.loads(T("JSON.stringify([].map.call(document.querySelectorAll('#kn-kq .m-kn-dong1'),function(x){return x.textContent}))"))
+
+    def test_bang_ket_qua_co_nhom_trung(self):
+        import test_giao_dien as gd
+        if not gd.TRINH_DUYET:
+            self.skipTest('không có Chrome, Chromium hay Edge trên máy này')
+        self.sep()
+        cx = os.path.join(self.tmp, 'Cho-xoa')
+        kkn.phat_hanh(self.kn, 'ky-nang/cong-ty/co-1', ky('co-1'), cx)
+        kkn.phat_hanh(self.kn, 'ky-nang/cong-ty/goc-2', dai('goc-2'), cx)
+        url = ban_viec_thu(self, 'du-man')
+        binh = lkn.LuatKyNang(self.nha('Binh'), goc=os.path.join(self.tmp, 'Binh-cong-ty'), kenh=b78.mat_mang)
+        td, T = self.mo(url, binh)
+        self.tha(T, [('n%d' % i, ky('n%d' % i)) for i in range(7)] + [('z-lap-n3', ky('n3')), ('ban-sao-co-1', ky('co-1')), ('gan-2', gan('goc-2'))])
+        self.assertIn('Đã lên công ty 0 - Trùng bỏ qua 0 - Lỗi 0', T("document.getElementById('kn-kq').innerText"))
+        self.cho_tong(T, binh, 'Đã lên công ty 7 - Trùng bỏ qua 3 - Lỗi 0')
+        self.assertEqual(self.nhom(T), [['Lỗi (0)', 'false'], ['Trùng bỏ qua (3)', 'false'], ['Đã lên công ty (7)', 'false']])
+        self.assertEqual(self.dong(T), [])
+        self.assertIn('bv-phu', T("document.querySelector('#kn-kq [data-nhom=\"kq:trung\"]').className"))      # xám, không đỏ
+        T("(function(){var b=document.querySelector('#kn-kq [data-nhom=\"kq:trung\"]');b.focus();b.click();return 1})()")
+        time.sleep(0.2)
+        d = self.dong(T)
+        self.assertEqual([x.split(' → ')[0] for x in d], ['ban-sao-co-1', 'gan-2', 'z-lap-n3'])
+        self.assertTrue(d[0].startswith('ban-sao-co-1 → trùng với co-1'), d[0])
+        self.assertRegex(d[1], r'^gan-2 → giống \d\d% với goc-2')
+        T("document.querySelector('#kn-kq .m-kn-dong1 details').open=true")
+        self.assertIn('Việc co-1.', T("document.querySelector('#kn-kq .m-kn-dong1').innerText"))
+        self.assertEqual(T("document.activeElement&&document.activeElement.dataset.nhom"), 'kq:trung')          # bấm mở nhóm không mất chỗ đứng
+
+    def test_sep_tha_100_muc_8_trung_thu_gon(self):
+        import test_giao_dien as gd
+        from test_b78_nhieu_ky_nang import _anh
+        if not gd.TRINH_DUYET:
+            self.skipTest('không có Chrome, Chromium hay Edge trên máy này')
+        self.sep('An')
+        cx = os.path.join(self.tmp, 'Cho-xoa')
+        for t in ('co-1', 'co-2'):
+            kkn.phat_hanh(self.kn, 'ky-nang/thu-vien/' + t, ky(t), cx)
+        for t in ('goc-1', 'goc-2', 'goc-3'):
+            kkn.phat_hanh(self.kn, 'ky-nang/thu-vien/' + t, dai(t), cx)
+        ds = [('m%03d' % i, ky('m%03d' % i)) for i in range(92)]
+        ds += [('ban-sao-co-1', ky('co-1')), ('ban-sao-co-2', ky('co-2')), ('z-lap-m001', ky('m001')), ('z-lap-m040', ky('m040')),
+               ('z-lap-m090', ky('m090')), ('gan-1', gan('goc-1')), ('gan-2', gan('goc-2')), ('gan-3', gan('goc-3'))]
+        url = ban_viec_thu(self, 'du-man')
+        an = lkn.LuatKyNang(self.nha('An'), goc=os.path.join(self.tmp, 'An-cong-ty'), kenh=b78.mat_mang)
+        td, T = self.mo(url, an)
+        self.tha(T, ds)
+        self.cho_tong(T, an, 'Đã lưu vào thư viện 92 - Trùng bỏ qua 8 - Lỗi 0')
+        kq = T("document.getElementById('kn-kq').innerText")
+        self.assertNotIn('chờ sếp duyệt', kq)
+        self.assertEqual(self.nhom(T), [['Lỗi (0)', 'false'], ['Trùng bỏ qua (8)', 'false'], ['Đã lưu vào thư viện (92)', 'false']])
+        self.assertEqual(self.dong(T), [])                       # thu gọn: không bày 100 dòng
         T("document.getElementById('kn-kq').scrollIntoView({block:'start'})")
         time.sleep(0.3)
         _anh(td, 'trung')
+        T("document.querySelector('#kn-kq [data-nhom=\"kq:trung\"]').click()")
+        time.sleep(0.2)
+        d = self.dong(T)
+        self.assertEqual(len(d), 8)
+        self.assertEqual(len([x for x in d if ' → trùng với ' in x]), 5)
+        self.assertEqual(len([x for x in d if ' → giống ' in x]), 3)
+        T("document.getElementById('kn-kq').scrollIntoView({block:'start'})")
+        time.sleep(0.3)
+        _anh(td, 'trung-mo')
+        T("document.querySelector('#kn-kq [data-nhom=\"kq:luu\"]').click()")
+        time.sleep(0.2)
+        self.assertEqual(len(self.dong(T)), 8 + 50)               # nhóm lớn mở ra từng 50 dòng
 
 
 if __name__ == '__main__':

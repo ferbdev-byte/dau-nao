@@ -7,7 +7,7 @@ Kênh không nhận file người dùng: chỉ chữ của kỹ năng (.md .txt 
 """
 from thienkhu.may_chu.nen import *  # noqa: F401,F403  (cấu hình, trạng thái chung, emit, logerr và các mô-đun dùng chung)
 from thienkhu import may_chu as mc  # noqa: E402
-from thienkhu import de_xuat as dx, giao_nguoi as gn, kho_ky_nang as kkn  # noqa: E402
+from thienkhu import de_xuat as dx, giao_nguoi as gn, goi_y_kn, kho_ky_nang as kkn  # noqa: E402
 from thienkhu.phong.ky_nang_host import KyNang  # noqa: E402
 
 KN_GOC = os.path.join(LOG_DIR, 'quy-tac-ky-nang')        # trong Nhat-ky: được sao lưu, không vào sổ mục lục tài liệu
@@ -56,6 +56,30 @@ def _sau_de_xuat(ban, x, now, ke=True):
 
 
 KEO_TOI_DA = 3000
+GOI_Y_NHIP, GOI_Y_NGAY = 600, 30          # B78: gợi ý kỹ năng hợp việc tính lại mỗi 10 phút; việc và câu tìm trong 30 ngày
+_GOI_Y = {}                               # bàn -> (lúc tính, gợi ý)
+
+
+def _goi_y(ban, tt, keo, now):
+    """B78 (chủ 12:26): kỹ năng thư viện hợp việc của người ngồi bàn, chỉ từ dữ liệu của chính người đó: loại việc trong sơ đồ người, việc người đó
+    được giao hay đã giao (giao-viec.json) và câu người đó tìm tài liệu (sổ học B72). Không gọi AI. Lỗi đọc thì không gợi ý, không chặn danh sách."""
+    cu = _GOI_Y.get(ban)
+    if not cu or now - cu[0] > GOI_Y_NHIP:
+        try:
+            sd = mc.giao_nguoi.so_do()
+            p = gn.nguoi_cua_ban(sd, ban, mc.ban.cung_nguoi())
+            k = gn._n(p['ten']) if p else ''
+            loai = [(x['ten'], x.get('tu') or []) for x in sd['loai_viec'] if k and k in {gn._n(t) for t in x['nguoi']}]
+            sau = now - GOI_Y_NGAY * 86400
+            viec = [str(v.get('noi_dung') or '') for v in (mc.giao_nguoi._doc().get('viec') or {}).values()
+                    if k and (v.get('luc') or 0) >= sau and k in {gn._n(t) for t in [v.get('den'), v.get('tu')] + list(v.get('phu') or [])}][-300:]
+            hoc = getattr(tai_lieu, 'HOC', None)
+            tim = hoc.cau_cua(ban, sau) if hoc else []
+            cu = _GOI_Y[ban] = (now, goi_y_kn.goi_y(kkn.danh_muc_thu_vien(KN_GOC, tt), loai, viec, tim, toi_da=60))
+        except (OSError, KeyError, TypeError, ValueError, AttributeError):
+            logerr()
+            return []
+    return [x for x in cu[1] if x['khoa'] not in keo][:goi_y_kn.TOI_DA]
 
 
 def _keo(ban, moi, now):
@@ -125,7 +149,7 @@ def kenh(ban, loai, d):
                         xem=dx.ket_qua_xem(h, nhom(ban)),                           # B63: kết quả xem kỹ năng bị chặn của bàn và bàn cùng người
                         tong=sum(1 for v in tt.values() if v['tinh'] == 'dung'),    # B76: cả thư viện đang phát bao nhiêu mục (0: công ty chưa đưa gì lên)
                         de_xuat=dx.ket_qua_de_xuat(h, nhom(ban)),
-                        thu_vien=kkn.danh_muc_thu_vien(KN_GOC, tt),                  # B78: thư viện công ty, bàn chọn kéo về (Lấy từ công ty)                   # B76: kỹ năng bàn đã đề xuất: đang chờ, đã phát vào tầng nào bản mấy, hay bị bỏ
+                        thu_vien=kkn.danh_muc_thu_vien(KN_GOC, tt), goi_y_tv=_goi_y(ban, tt, keo, now),     # B78: gợi ý hợp việc của bàn                  # B78: thư viện công ty, bàn chọn kéo về (Lấy từ công ty)                   # B76: kỹ năng bàn đã đề xuất: đang chờ, đã phát vào tầng nào bản mấy, hay bị bỏ
                         **({'cho_duyet': dx.cho_sep(h), 'vai_co': sorted(kkn.vai_co(KN_GOC))} if _la_sep(ban) else {}))   # B78: sếp duyệt trên Bàn Việc
         if loai == 'ky_nang_lay':
             x = kkn.lay_cho_ban(KN_GOC, vai, str(d.get('khoa', '')))

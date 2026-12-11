@@ -322,7 +322,7 @@ class ManThaNhieuTrinhDuyet(_NenB78Lo):
           "d.items.add(new File([u],'bo.zip'));var o=document.getElementById('kn-o-zip');o.files=d.files;o.dispatchEvent(new Event('change',{bubbles:true}));return 1})()"
           % base64.b64encode(b.getvalue()).decode())
         het, giua = time.time() + 180, False
-        while not T("!!document.querySelector('#kn-kq .m-kn-bang')"):
+        while not T("!!document.querySelector('#kn-kq .m-kn-tong')"):
             self.assertLess(time.time(), het, 'chưa xong 201 kỹ năng')
             if not giua and T("(function(){var p=document.getElementById('kn-lo-tien');return !!p&&p.value>40})()"):
                 giua = True
@@ -334,11 +334,28 @@ class ManThaNhieuTrinhDuyet(_NenB78Lo):
         kq = T("document.getElementById('kn-kq').innerText")
         self.assertIn('Đã nhận 201 kỹ năng trên máy này.', kq)
         self.assertIn('Đã lên công ty 0 - Trùng bỏ qua 0 - Lỗi 0', kq)
-        self.assertIn('Đang gửi 200. Bị chặn 1. Bỏ qua 1 thư mục không phải kỹ năng.', kq)
         self.assertIn('Đã xếp 200 kỹ năng gửi lên công ty.', kq)
-        self.assertIn('bo/anh-chup\tBỏ qua: không có tệp SKILL.md', kq)
-        self.assertEqual(json.loads(T("JSON.stringify([].map.call(document.querySelectorAll('#kn-kq tbody tr th'),function(x){return x.textContent}).slice(0,4))")),
-                         ['xoa-het', 'bo/bo/anh-chup', 'kn-000', 'kn-001'])         # bị chặn, bỏ qua lên đầu; còn lại theo tên
+        nhom = "JSON.stringify([].map.call(document.querySelectorAll('#kn-kq .m-kn-mo'),function(b){return [b.textContent,b.getAttribute('aria-expanded')]}))"
+        self.assertEqual(json.loads(T(nhom)), [['Lỗi (0)', 'false'], ['Bị chặn (1)', 'true'], ['Trùng bỏ qua (0)', 'false'], ['Đang gửi (200)', 'false'],
+                                               ['Đã lên công ty (0)', 'false'], ['Bỏ qua, không phải kỹ năng (1)', 'false']])   # chỉ nhóm cần làm gì mới tự mở
+        self.assertEqual(T("document.querySelectorAll('#kn-kq .m-kn-dong1').length"), 1)           # nhóm đóng không vẽ dòng nào
+        self.assertRegex(T("document.querySelector('#kn-kq .m-kn-dong1').textContent"), r'^xoa-het → .+')
+        T("document.querySelector('#kn-kq [data-nhom=\"kq:dang\"]').click()")
+        het = time.time() + 10
+        while T("document.querySelectorAll('#kn-kq .m-kn-dong1').length") != 51:          # mở nhóm thì từng 50 dòng
+            self.assertLess(time.time(), het, 'mở nhóm Đang gửi chưa ra 50 dòng')
+            time.sleep(0.1)
+        self.assertEqual(T("document.querySelector('#kn-kq [data-lam=them-nhom]').textContent"), 'Xem thêm 50 mục (còn 150)')
+        T("document.querySelector('#kn-kq [data-lam=them-nhom]').click()")
+        time.sleep(0.2)
+        self.assertEqual(T("document.querySelectorAll('#kn-kq .m-kn-dong1').length"), 101)
+        T("(function(){var o=document.getElementById('kn-kq-tim');o.value='kn-19';o.dispatchEvent(new Event('input',{bubbles:true}));return 1})()")
+        time.sleep(0.2)
+        self.assertEqual(json.loads(T("JSON.stringify([].map.call(document.querySelectorAll('#kn-kq .m-kn-dong1'),function(x){return x.textContent}))")),
+                         ['kn-%03d' % i for i in range(190, 200)])                                 # ô tìm trong kết quả
+        T("(function(){var o=document.getElementById('kn-kq-tim');o.value='';o.dispatchEvent(new Event('input',{bubbles:true}));return 1})()")
+        T("document.querySelector('#kn-kq [data-nhom=\"kq:dang\"]').click()")
+        time.sleep(0.2)
         T("document.getElementById('kn-kq').scrollIntoView({block:'start'})")
         _anh(td, 'ket-qua')
         for _ in range(12):           # máy chủ nhận 20 phiếu mỗi bàn mỗi lượt; 8 lô
