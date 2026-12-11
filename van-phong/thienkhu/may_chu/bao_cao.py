@@ -108,6 +108,10 @@ def attention(s):
         them = them + mien.tu_phat_hanh_can_de_y(s.get('tu_phat_hanh'))
     except Exception:
         logerr()
+    try:     # B78: bàn còn dưới bản tối thiểu của phiếu phát hành
+        them = them + mien.duoi_toi_thieu_can_de_y(s.get('staff_base'), (hop_thu.ban_phat_hanh(mc.phat_hanh.PH_DIR) or {}).get('toi_thieu'))
+    except Exception:
+        logerr()
     try:     # lần khởi động có phục hồi gần nhất (B22): hỏng thì không có mục này, các mục khác còn nguyên
         them = them + mien.phuc_hoi_can_de_y(mc.phuc_hoi.trang_thai(), now)
     except Exception:

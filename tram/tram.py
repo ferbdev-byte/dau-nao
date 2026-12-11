@@ -32,6 +32,7 @@ from xml.sax.saxutils import escape
 import ghi_an_toan as gat
 
 PHIEN_BAN = 131
+TOI_THIEU = 131      # B78: ghi vào phiếu phát hành; bàn chạy dưới số này thấy phiếu là tự cập nhật ngay (kỹ năng qua hộp thư cần bản 131)
 # Mỗi bản có gì mới, viết cho người dùng Bàn Việc đọc: màn hình cập nhật bày những dòng này trước khi họ bấm, và nhắc lại một lần sau khi lên bản mới.
 # Thêm bản mới thì thêm một mục ở đây; dong_goi.py chép các mục gần nhất vào phiếu phien-ban.json đi cùng file cài.
 THAY_DOI = {

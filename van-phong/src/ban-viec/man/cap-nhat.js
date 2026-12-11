@@ -14,6 +14,10 @@
       HM.dat(d,'<span id="bv-moi-chu">Bàn Việc tự cập nhật lên phiên bản mới'+so+' sau <b id="bv-moi-so">'+t.tu_sau+'</b> giây.</span>'
         +'<button type="button" class="dna-nut" data-lam="de-sau">Huỷ</button>');d.hidden=false;dem();return}
     clearTimeout(C.hen);
+    if(t.bat_buoc){d.classList.add('bv-moi-chan');      /* B78: dưới bản tối thiểu mà chưa thay được: dải chặn to, không có Để sau; máy tự thử lại 5 phút một lần */
+      HM.dat(d,'<span><b>Cần cập nhật Bàn Việc để dùng kỹ năng và làm việc ở mọi mạng.</b> Bàn Việc tự thử lại năm phút một lần.</span>'
+      +'<button type="button" class="dna-nut hm-nut-chinh" data-lam="cap-nhat">Cập nhật ngay</button>');d.hidden=false;return}
+    d.classList.remove('bv-moi-chan');
     if(t.ban_moi&&!t.ban_de_sau){HM.dat(d,'<span>Có phiên bản mới'+so+'.</span>'
       +'<button type="button" class="dna-nut hm-nut-chinh" data-lam="cap-nhat">Cập nhật ngay</button><button type="button" class="dna-nut" data-lam="de-sau">Để sau</button>');d.hidden=false;return}
     d.hidden=true;HM.dat(d,'');
