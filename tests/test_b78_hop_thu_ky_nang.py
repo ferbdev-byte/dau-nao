@@ -50,7 +50,7 @@ class QuaHopThu(unittest.TestCase):
         return os.path.join(self.kho, 'Nhan-vien', 'An', hop_thu.TEN, *p)
 
     def tick(self):
-        mc.ky_nang_hop.kh_tick()
+        mc.ky_nang_hop.kn_hop_tick()
 
     def phieu(self):
         """Phiếu có tác dụng còn chờ (bỏ phiếu bàn báo đang giữ gì, mỗi lượt đồng bộ một cái)."""
@@ -59,6 +59,16 @@ class QuaHopThu(unittest.TestCase):
         except OSError:
             return []
         return [f for f in ten if json.load(open(self.hop('kn-hoi', f), encoding='utf-8'))['loai'] != 'ky_nang_ds']
+
+    def test_may_chu_khong_lap_duoc_danh_sach_van_bao_ban(self):
+        """Máy chủ không lập được danh sách cho bàn (kenh trả error): vẫn ghi kn-ds.json {ds: None, loi}, bàn ghi rõ lý do, không im lặng."""
+        with mock.patch.object(mc.ky_nang_tt, 'ten_ban', return_value=['Binh']):
+            self.tick()
+        with open(self.hop('kn-ds.json'), encoding='utf-8') as f:
+            j = json.load(f)
+        self.assertEqual((j['ds'], j['loi']), (None, 'Bàn không có trong kho.'))
+        self.assertFalse(self.an.dong_bo())
+        self.assertIn('Bàn không có trong kho.', self.an.trang_thai()['cau'])
 
     def test_nhan_thu_vien_khi_mang_noi_bo_tat(self):
         self.assertFalse(self.an.dong_bo())                                        # chưa có gì: nói rõ chưa lấy được, đang thử lại
@@ -192,6 +202,38 @@ class TrangPhanHoi(unittest.TestCase):
         self.assertIn('Không thấy tệp nào trong đó.', m)
         self.assertIn('Chưa lấy được kỹ năng từ công ty. Bàn Việc đang thử lại.', m)
         self.assertIn('qua hộp thư', m)
+
+
+class TenPhanMayChuKhongTrung(unittest.TestCase):
+    """CI PR #345 (11/12): ky_nang_hop đặt kh_tick, kh_loop, kh_lock trùng tên của ke_hoach. Kiểm thử gán srv.kh_tick = ... (khung.dat thay tên ở
+    MỌI phần đang giữ tên đó) rồi trả lại bản của ke_hoach cho cả hai: vòng kỹ năng qua hộp thư chạy nhầm vòng kế hoạch, bàn không nhận được gì.
+    Hai phần máy chủ không được đặt cùng một tên công khai (trừ các tên đã trùng từ trước, xem CO_SAN)."""
+    CO_SAN = {'KN_BAT', 'kenh', 'tai_lieu', 'tinh_trang'}
+
+    def test_ten_cong_khai_khong_trung_giua_cac_phan(self):
+        import ast
+        ai = {}
+        for p in mc.PHAN:
+            if p == 'nen':
+                continue
+            with open(os.path.join(HERE, 'thienkhu', 'may_chu', p + '.py'), encoding='utf-8') as f:
+                cay = ast.parse(f.read())
+            for n in cay.body:
+                ten = [n.name] if isinstance(n, (ast.FunctionDef, ast.ClassDef)) else \
+                      [x.id for t in n.targets for x in ast.walk(t) if isinstance(x, ast.Name)] if isinstance(n, ast.Assign) else []
+                for t in ten:
+                    if not t.startswith('_'):
+                        ai.setdefault(t, set()).add(p)
+        trung = {t: sorted(v) for t, v in ai.items() if len(v) > 1 and t not in self.CO_SAN}
+        self.assertEqual(trung, {}, 'tên công khai trùng giữa các phần máy chủ: srv.<tên> = ... sẽ thay ở mọi phần. Đổi tên cho riêng một phần.')
+
+    def test_thay_va_tra_kh_tick_cua_ke_hoach_khong_dung_vong_ky_nang(self):
+        rieng = mc.ky_nang_hop.kn_hop_tick
+        cu = srv.kh_tick
+        srv.kh_tick = lambda: None
+        srv.kh_tick = cu
+        self.assertIs(mc.ky_nang_hop.kn_hop_tick, rieng)
+        self.assertIs(mc.ke_hoach.kh_tick, cu)
 
 
 if __name__ == '__main__':
