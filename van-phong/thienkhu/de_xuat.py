@@ -26,8 +26,9 @@ PHAT = ('sua-ky-nang', 'ky-nang-moi', 'dat-tay', 'nap-bo')           # duyệt l
 DOI_TANG = ('ky-nang-moi', 'nap-bo')                       # B76: lúc duyệt người điều hành chọn được tầng (mọi bàn, một vai, quy tắc)
 BO_TOI_DA = 60                                             # số mục một lần nạp bộ
 CHO, DUYET, BO = 'cho', 'duyet', 'bo'
-TOI_DA_CHO, GIU_XONG = 200, 200
-PH_TOI_DA, PH_MOI_NGAY, KN_MOI_BAN = 500, 30, 100           # phản hồi giữ lại, phản hồi mỗi bàn mỗi ngày, kỹ năng chờ duyệt mỗi bàn
+TOI_DA_CHO, GIU_XONG = 2000, 2000                          # B78: một lần thả tới 1.000 kỹ năng
+PH_TOI_DA, PH_MOI_NGAY, KN_MOI_BAN = 500, 30, 1000
+LO_TOI_DA = 50                                             # B78: mục tối đa một lô bàn gửi (ky_nang_de_xuat_lo)           # phản hồi giữ lại, phản hồi mỗi bàn mỗi ngày, kỹ năng chờ duyệt mỗi bàn
 HO_SO_TOI_DA = 4000                                        # byte JSON của một hồ sơ trạm
 _MA = re.compile(r'[0-9a-f]{6}$')
 khoa = threading.Lock()                                   # một lượt sửa tệp hàng chờ, phản hồi, hồ sơ tại một lúc (vòng của phòng và kênh)
@@ -198,6 +199,34 @@ def nhan_ky_nang(h, ban, d, vai_hop_le, now, tt=None, ung=(), nguong=kkn.GIONG_N
     return (x, '') if x else (None, 'Kỹ năng này đã được gửi rồi, hoặc hàng chờ duyệt đã đầy.')
 
 
+def _ma_lo(h, dau, now):
+    """Mã bộ 6 ký tự chưa trùng mã đề xuất hay mã bộ nào trong hàng."""
+    co, i, ma = {x['ma'] for x in h['ds']} | {x.get('lo') for x in h['ds']}, 0, ''
+    while not ma or ma in co:
+        ma = hashlib.sha1(('bo|%s|%s|%d' % (dau, now, i)).encode('utf-8')).hexdigest()[:6]
+        i += 1
+    return ma
+
+
+def nhan_lo(h, ban, d, vai_hop_le, now, tt=None, ung=(), nguong=kkn.GIONG_NGUONG):
+    """B78: một lô kỹ năng bàn gửi {'lo': mã lần quét của bàn, 'ds': [như nhan_ky_nang]} -> ([(tên, đề xuất hay None, lỗi)], mã bộ) hay
+    (None, lỗi). Mỗi mục qua đúng luật một đề xuất; mục mới đang chờ mang chung mã bộ của lần quét đó (lô sau của cùng lần quét nối vào bộ cũ)."""
+    if not isinstance(d, dict) or not isinstance(d.get('ds'), list):
+        return None, 'Lô không hợp lệ.'
+    lo_ban = str(d.get('lo') or '')[:40]
+    ra = []
+    for y in d['ds'][:LO_TOI_DA]:
+        x, loi = nhan_ky_nang(h, ban, y, vai_hop_le, now, tt, ung, nguong)
+        ra.append((_chu(y.get('ten'), 60) if isinstance(y, dict) else '', x, loi))
+    moi = [x for _, x, _ in ra if x and x.get('trang') == CHO and not x.get('lo')]
+    ma = next((x['lo'] for x in h['ds'] if lo_ban and x.get('nguon') == ban and x.get('lo_ban') == lo_ban and x.get('lo')), '')
+    if moi and not ma:
+        ma = _ma_lo(h, moi[0]['ma'], now)
+    for x in moi:
+        x.update(lo=ma, lo_ban=lo_ban)
+    return ra, ma
+
+
 def _mo_ta(tep):
     return (kkn.ky_nang._dau(str(tep.get('SKILL.md', ''))[:4000]).get('description') or '')[:240]
 
@@ -206,9 +235,19 @@ def ket_qua_de_xuat(h, nhom):
     """B76: kết quả các kỹ năng bàn trong `nhom` (một người) đã đề xuất cho công ty: [{'ma', 'kq': 'cho'|'duyet'|'bo', 'khoa', 'phien_ban'}], mới nhất
     sau cùng. 'khoa' là tầng người điều hành đã chọn lúc duyệt, 'phien_ban' là bản máy chủ phát (0 khi chưa duyệt)."""
     kq = {CHO: 'cho', DUYET: 'duyet', BO: 'bo'}
-    return [{'ma': x['ma'], 'kq': kq[x['trang']], 'khoa': str(x.get('khoa') or ''), 'phien_ban': x.get('phien_ban') if type(x.get('phien_ban')) is int else 0}
+    return [dict({'ma': x['ma'], 'kq': kq[x['trang']], 'khoa': str(x.get('khoa') or ''), 'phien_ban': x.get('phien_ban') if type(x.get('phien_ban')) is int else 0},
+                 **({'ly_do': x['ly_do_tu_choi']} if x['trang'] == BO and x.get('ly_do_tu_choi') else {}))      # B78: lý do sếp không duyệt
             for x in sorted(h['ds'], key=lambda x: x.get('xong_luc') or x.get('luc', 0))
-            if x['loai'] == 'ky-nang-moi' and x.get('nguon') in nhom and x.get('trang') in kq][-60:]
+            if x['loai'] == 'ky-nang-moi' and x.get('nguon') in nhom and x.get('trang') in kq][-1200:]
+
+
+def cho_sep(h, toi_da=30, chu=6000):
+    """B78: kỹ năng các bàn đề xuất đang chờ, cho sếp duyệt trên Bàn Việc: tên, người gửi, mục đích, kết quả quét, chữ SKILL.md (cắt ngắn), cũ trước."""
+    return [{'ma': x['ma'], 'ten': x['khoa'].split('/')[-1], 'khoa': x['khoa'], 'nguon': str(x.get('nguon') or ''), 'mo_ta': str(x.get('mo_ta') or ''),
+             'ly_do': str(x.get('chi_tiet') or '')[:600], 'quet': list(x.get('quet') or [])[:5], 'luc': x.get('luc', 0), 'lo': str(x.get('lo') or ''),
+             'so_tep': len(x['tep']), 'skill': str(x['tep'].get('SKILL.md', ''))[:chu]}
+            for x in sorted(cho_duyet(h), key=lambda x: x.get('luc', 0))
+            if x['loai'] == 'ky-nang-moi' and isinstance(x.get('tep'), dict) and isinstance(x.get('khoa'), str)][:toi_da]
 
 
 # ---------- bộ kỹ năng người điều hành nạp từ một thư mục (B76) ----------
@@ -253,10 +292,7 @@ def nhan_bo(h, files, tt, now, ung=(), nguong=kkn.GIONG_NGUONG, ep=False):
             continue
         ra['them'].append(x)
     if ra['them']:
-        co, i = {x['ma'] for x in h['ds']} | {x.get('lo') for x in h['ds']}, 0
-        while not ra['lo'] or ra['lo'] in co:
-            ra['lo'] = hashlib.sha1(('bo|%s|%s|%d' % (ra['them'][0]['ma'], now, i)).encode('utf-8')).hexdigest()[:6]
-            i += 1
+        ra['lo'] = _ma_lo(h, ra['them'][0]['ma'], now)
         for x in ra['them']:
             x['lo'] = ra['lo']
     return ra

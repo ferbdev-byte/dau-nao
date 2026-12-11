@@ -177,6 +177,8 @@ class TuTaoKyNang(unittest.TestCase):
         toi = [x for x in bv.trang_thai()['dang'] if x['ma'] == 'toi/soan-bao-gia'][0]
         self.assertEqual((toi['nguon'], toi['bat'], toi['tro_ly']), ('toi', True, True))
         self.assertNotIn('ky_nang_de_xuat', self.gui)                # không tự gửi lên công ty
+        bv.lenh('de-xuat-het', '')                                   # B78 "gửi mọi mục chưa gửi": kỹ năng trợ lý chỉ lên bằng nút Lưu lên thư viện
+        self.assertFalse({'ky_nang_de_xuat', 'ky_nang_de_xuat_lo'} & set(self.gui), self.gui)
         self.assertEqual([x['tt'] for x in self.so()['ds']], ['dung-thu'])
         self.assertTrue(bv.trang_thai()['tu_tao'][0]['da_dung'])
         self.assertEqual(self.k.kiem({}, time.time())['tu_tao']['dung_thu'], 1)
