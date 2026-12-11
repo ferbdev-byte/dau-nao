@@ -240,6 +240,12 @@ def _trong():
             'ten_chuan': {}, 'tong': -1, 'nhan_luc': 0}        # tong: số mục cả thư viện công ty đang phát; -1 là chưa hỏi được lần nào
 
 
+def _dx_moi(r):
+    """B78: trạng thái đề xuất theo câu trả lời của máy chủ (dữ liệu): duyet (bàn sếp, đã phát cho mọi bàn), chan (quét chặn, chờ sếp xem), còn lại cho."""
+    tt = r.get('tt') if r.get('tt') in ('duyet', 'chan') else 'cho'
+    return {'tt': tt, 'khoa': '', 'phien_ban': 0, 'ly_do': ' '.join(str(r.get('msg') or '').split())[:200] if tt == 'chan' else ''}
+
+
 class LuatKyNang:
     """Một mỗi tiến trình Bàn Việc. dong_bo() một lượt lấy từ máy chủ rồi ap(); ap() ghi tệp luật được quản lý; ky_nang_cc() nguồn cho
     .claude/skills; luat() chữ luật cứng cho khối quy tắc; trang_thai() khoá tram.ky_nang; lenh, them, ho_so cho ba cổng POST; van_de()."""
@@ -408,7 +414,7 @@ class LuatKyNang:
             ma = str(r.get('ma') or '')[:40]
             for m in self.so['toi'].values():
                 if p['loai'] == 'ky_nang_de_xuat' and (m.get('dx') or {}).get('phieu') == f:
-                    m['dx'] = {'tt': 'loi', 'ly_do': loi, 'khoa': '', 'phien_ban': 0} if loi else {'tt': 'cho', 'khoa': '', 'phien_ban': 0}
+                    m['dx'] = {'tt': 'loi', 'ly_do': loi, 'khoa': '', 'phien_ban': 0} if loi else _dx_moi(r)
                     m['de_xuat'] = '' if loi else ma
                 if p['loai'] == 'ky_nang_xin_xem' and (m.get('xem') or {}).get('phieu') == f:
                     m['xem'] = {'tt': 'loi', 'sha': '', 'ly_do': loi, 'ma': ''} if loi else dict(m['xem'], ma=ma, phieu='')
@@ -510,7 +516,7 @@ class LuatKyNang:
             if not (isinstance(y, dict) and isinstance(y.get('ma'), str) and y['ma'] and y.get('kq') in DX):
                 continue
             for m in self.so['toi'].values():
-                if m.get('de_xuat') == y['ma']:
+                if m.get('de_xuat') == y['ma'] and not (y['kq'] == 'cho' and (m.get('dx') or {}).get('tt') == 'chan'):
                     m['dx'] = {'tt': y['kq'], 'khoa': y['khoa'] if isinstance(y.get('khoa'), str) and KHOA.match(y['khoa']) else '',
                                'phien_ban': y['phien_ban'] if type(y.get('phien_ban')) is int else 0}
 
@@ -681,7 +687,7 @@ class LuatKyNang:
             m['de_xuat'], m['dx'] = '', {'tt': 'gui', 'khoa': '', 'phien_ban': 0, 'phieu': r['phieu']}
         else:
             m['de_xuat'] = str(r.get('ma') or '')[:40]
-            m['dx'] = {'tt': 'cho', 'khoa': '', 'phien_ban': 0}        # B76: chờ người điều hành duyệt và chọn tầng; kết quả về ở lượt hỏi kỹ năng kế
+            m['dx'] = _dx_moi(r)        # B76: chờ duyệt (hay đã phát, bị chặn: B78); kết quả về ở lượt hỏi kỹ năng kế
         return r
 
     def them(self, ten, tep):
