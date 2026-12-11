@@ -142,6 +142,12 @@ textarea.bv-o{padding:12px 14px;min-height:120px;resize:vertical}
 .m-tg-sai{text-decoration:line-through;text-decoration-color:var(--dna-loi)}
 .m-kn-tha{display:grid;justify-items:center;gap:12px;padding:24px 16px;border:1px dashed var(--dna-vien2);border-radius:var(--dna-r);color:var(--dna-chu2);transition:border-color .2s,background-color .2s}
 .m-kn-tha.tren{border-color:var(--dna-p3);background:color-mix(in srgb,var(--dna-p3) 10%,transparent)}
+.m-kn-lo{display:grid;gap:6px;padding:12px 0}.m-kn-lo p{margin:0}.m-kn-lo progress{width:100%;height:12px;accent-color:var(--dna-p3)}      /* B78: thả nhiều kỹ năng */
+.m-kn-bang-o{max-height:60vh;overflow:auto;border:1px solid var(--dna-vien);border-radius:var(--dna-r2)}
+.m-kn-bang{width:100%;border-collapse:collapse;font-size:16px}.m-kn-bang th,.m-kn-bang td{padding:8px 12px;text-align:left;vertical-align:top;border-bottom:1px solid var(--dna-vien)}
+.m-kn-bang thead th{position:sticky;top:0;background:var(--dna-the);color:var(--dna-chu2);font-weight:600}.m-kn-bang tbody th{font-weight:500;overflow-wrap:anywhere}
+.m-kn-bang td:last-child{white-space:nowrap}.m-kn-bang td .dna-nut+.dna-nut{margin-left:6px}.m-kn-bang details{font-weight:400;margin-top:4px}
+.m-kn-trang{justify-content:center;align-items:center;gap:12px;margin-top:8px;font-variant-numeric:tabular-nums}
 .m-kn .bv-ds li{flex-wrap:wrap}
 /* B76: ba bước của một kỹ năng (Bàn Việc rà, bật cho riêng bạn, cả công ty dùng), mỗi bước một ô kèm trạng thái; màn hẹp thì xếp dọc */
 .m-kn-tb{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;flex-basis:100%;margin:4px 0 0;padding:0;list-style:none;counter-reset:tb;white-space:normal}
