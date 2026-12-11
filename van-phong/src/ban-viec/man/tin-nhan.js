@@ -92,10 +92,8 @@ HM.dangKy({ten:'tin-nhan',nhan:'Tin nhắn',them:true,thu:5,dem:t=>((t&&t.tin)||
     if(TN.mo)setTimeout(()=>{const o=goc.querySelector('#tn-o');if(o)o.focus({preventScroll:true})},0)},
   unmount(){clearInterval(TN.hen);this.bo&&this.bo();TN.goc=null}
 });
-/* ở mọi màn: chấm số tin chưa đọc trên nút Thêm; có tin mới thì báo một dòng (chỉ tên người gửi), trừ khi đang mở màn Tin nhắn */
+/* ở mọi màn (chấm số trên nút Thêm ở vo.js voDem): có tin mới thì báo một dòng (chỉ tên người gửi), trừ khi đang mở màn Tin nhắn */
 let tnTruoc=null;
-HM.api.nghe(s=>{const t=(s&&s.tram&&s.tram.tin)||null,b=HM.$('bv-them');if(!t||!b)return;
-  if(t.chua)b.dataset.dem=t.chua>99?'99+':t.chua;else delete b.dataset.dem;
-  b.title=t.chua?'Có '+t.chua+' tin nhắn chưa đọc':'';
+HM.api.nghe(s=>{const t=(s&&s.tram&&s.tram.tin)||null;if(!t)return;
   const so=t.moi?t.moi.so:0;if(tnTruoc!==null&&so>tnTruoc&&HM.dh.hien()!=='tin-nhan')HM.bao(t.moi.tu+' vừa nhắn tin cho bạn. Bấm Thêm, chọn Tin nhắn để đọc.',false,9000);
   tnTruoc=Math.max(so,tnTruoc||0)});

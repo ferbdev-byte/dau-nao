@@ -26,24 +26,34 @@ Kỹ thuật: công ty chỉ trả tên tài liệu, bộ phận và người du
 - Bạn không tự duyệt yêu cầu của mình.
 - Bộ phận chưa có ai thì chỉ sếp duyệt.
 
-Màn **Bộ phận** cho xem ai ở bộ phận nào và giữ loại giấy tờ nào. Màn này chỉ để xem. Cần đổi thì nhờ người điều hành.
+Màn **Bộ phận** là một bảng, mỗi bộ phận một dòng. Bộ phận của bạn đứng đầu. Bấm tên bộ phận để xem đủ người. Màn này chỉ để xem. Cần đổi thì nhờ người điều hành.
+
+## Màn Xin tài liệu
+
+- Thẻ **Cần tôi duyệt**: yêu cầu chờ bạn duyệt, và tài liệu bạn cần chia sẻ hay gỡ chia sẻ.
+- Thẻ **Tôi đã xin**: các lần bạn đã xin.
+- Thẻ **Nhật ký**: chỉ sếp thấy, 50 dòng một trang.
+- Mỗi yêu cầu là một dòng. Bấm vào dòng để đọc lý do.
+- Bấm **Chờ duyệt**, **Đã đồng ý** hay **Từ chối** để lọc. Gõ tên vào ô tìm để tìm nhanh.
+- Nút **Thêm** có chấm số khi có việc chờ bạn.
 
 ## Khi bạn là người duyệt
 
 1. Bàn Việc báo "Có người xin tài liệu". Bấm **Thêm**, chọn **Xin tài liệu**.
-2. Đọc lý do, rồi bấm **Đồng ý** hay **Từ chối**.
-3. Từ chối thì ghi lý do. Người xin sẽ đọc lý do đó.
+2. Thẻ **Cần tôi duyệt** mở sẵn. Bấm vào dòng để đọc lý do.
+3. Bấm **Đồng ý** hay **Từ chối** ngay trên dòng.
+4. Từ chối thì ghi lý do. Người xin sẽ đọc lý do đó.
 
 ## Khi bạn là người giữ tài liệu
 
 Công ty không tự chia sẻ file của bạn. Bạn tự bấm Chia sẻ trên Drive.
 
-1. Thẻ **Bạn cần chia sẻ** hiện tài liệu đã được đồng ý.
+1. Dòng ghi **Cần chia sẻ** là tài liệu đã được đồng ý.
 2. Bấm **Mở để chia sẻ**. Drive mở file đó, Gmail người xin đã được chép sẵn.
 3. Trên Drive bấm **Chia sẻ**, dán Gmail, chọn **Người xem**.
 4. Drive cho đặt ngày hết hạn thì đặt 7 ngày.
 5. Quay lại Bàn Việc, bấm **Đã chia sẻ xong**.
 
-Hết 7 ngày, thẻ **Hết hạn, nhờ bạn gỡ chia sẻ** nhắc bạn. Bấm **Mở để gỡ**, bỏ người đó ra rồi bấm **Đã gỡ xong**.
+Hết 7 ngày, dòng ghi **Cần gỡ chia sẻ** nhắc bạn. Bấm **Mở để gỡ**, bỏ người đó ra rồi bấm **Đã gỡ xong**.
 
 Kỹ thuật: Bàn Việc không có quyền đổi chia sẻ trên Drive của bạn. Nó chỉ mở trang file trong trình duyệt và chép Gmail vào bộ nhớ tạm. File không đi qua công ty. Công ty ghi ai xin, ai duyệt, lúc nào; sếp xem được nhật ký này.

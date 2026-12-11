@@ -31,11 +31,14 @@ from xml.sax.saxutils import escape
 
 import ghi_an_toan as gat
 
-PHIEN_BAN = 136
+PHIEN_BAN = 138
 TOI_THIEU = 131      # B78: ghi vào phiếu phát hành; bàn chạy dưới số này thấy phiếu là tự cập nhật ngay (kỹ năng qua hộp thư cần bản 131)
 # Mỗi bản có gì mới, viết cho người dùng Bàn Việc đọc: màn hình cập nhật bày những dòng này trước khi họ bấm, và nhắc lại một lần sau khi lên bản mới.
 # Thêm bản mới thì thêm một mục ở đây; dong_goi.py chép các mục gần nhất vào phiếu phien-ban.json đi cùng file cài.
 THAY_DOI = {
+    138: ['Màn Xin tài liệu gọn lại: ba thẻ Cần tôi duyệt, Tôi đã xin, Nhật ký. Mỗi yêu cầu một dòng, nút bấm ngay trên dòng.',
+          'Bấm vào dòng để đọc lý do. Lọc theo trạng thái hay gõ tên để tìm nhanh.',
+          'Nút Thêm có chấm số khi có người chờ bạn duyệt. Màn Bộ phận thành một bảng vừa một màn hình.'],
     136: ['Tìm tài liệu thấy cả tài liệu ở người khác, xếp theo bộ phận. Bấm Xin xem, ghi lý do một dòng.',
           'Người cùng bộ phận hay sếp đồng ý hoặc từ chối. Ai bấm trước thì tính, người khác thấy kết quả.',
           'Được đồng ý thì người giữ mở file trên Drive, dán Gmail đã chép sẵn rồi tự bấm Chia sẻ.',
