@@ -272,6 +272,16 @@ def luu(d, nhom, ma):
     return x
 
 
+def chung(d, n=2):
+    """B81: bản nháp của cùng một kiểu việc (cùng lõi) mà từ n người trở lên đều có: [(tên, tep)], bản mới nhất mỗi kiểu. Việc riêng của một người
+    vẫn chỉ về người đó; kiểu việc nhiều người cùng làm thì hệ thống đưa vào kho công ty, chờ sếp xem."""
+    g = {}
+    for x in d.get('ds') or []:
+        if x.get('tt') in ('moi', 'dung-thu', 'luu') and isinstance(x.get('tep'), dict) and x.get('ten'):
+            g.setdefault(tuple(x.get('core') or ()), []).append(x)
+    return [(xs[-1]['ten'], xs[-1]['tep']) for _, xs in sorted(g.items()) if len({x.get('ban') for x in xs}) >= n]
+
+
 def dem(d):
     """Số đếm cho trang điều hành: không tên loại việc, không nội dung."""
     ds = [x for x in d['ds'] if x['tt'] != 'hong']

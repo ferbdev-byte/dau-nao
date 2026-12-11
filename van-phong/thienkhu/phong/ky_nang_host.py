@@ -16,7 +16,7 @@ import os
 import time
 
 from . import Phong, THAP, THU_MUC, VUA, luc_truoc
-from .. import de_xuat as dx, drive_nhac, kho_ky_nang as kkn, thoi_quen as tq
+from .. import de_xuat as dx, drive_nhac, kho_ky_nang as kkn, ky_nang_khoi_dau as kd, thoi_quen as tq
 
 TEN_DAT = 'quy-tac/cong-ty/dat-ten'                       # quy tắc đặt tên (nếu công ty soạn): đưa vào lời dặn phân loại
 MAU_HD = 'quy-tac/cong-ty/dieu-khoan-hop-dong'            # mẫu điều khoản hợp đồng (B40): chưa có thì không kiểm hợp đồng
@@ -25,6 +25,7 @@ TUAN = 7 * 86400
 MOI_LUOT_TL, MOI_LUOT_HD = 15, 3                          # tài liệu mỗi lượt phân loại, hợp đồng mỗi lượt kiểm
 GIU_LUOT = 3                                              # phân loại chừa lại chừng ấy lượt mỗi ngày cho tóm tắt, vòng học, đánh giá
 TU_TAO, SOAN_MOI_LUOT = 'tu-tao-ky-nang.json', 3        # B79: sổ đề xuất tự soạn; số bản nháp mỗi lượt ngày (mỗi người tối đa một)
+HE_THONG = 'he-thong-ky-nang.json'                      # B81: tên các kỹ năng hệ thống đã soạn vào kho (sếp bỏ rồi thì không soạn lại)
 
 
 class KyNang(Phong):
@@ -212,6 +213,7 @@ class KyNang(Phong):
         ep, self._ep = self._ep, False
         m, homnay = tt.get('moc') or {}, datetime.date.fromtimestamp(now)
         tu = ['tu-tao'] if self.tu_tao() and (ep or m.get('tu_tao') != homnay.isoformat()) else []     # B79: đo hiệu quả không cần Claude
+        tu += ['he-thong'] if m.get('he_thong') != homnay.isoformat() else []                           # B81: soạn kỹ năng hệ thống vào kho, không cần Claude
         if not tt.get('claude') or (tt.get('tran') and tt.get('luot', 0) >= tt['tran']):     # không soạn được: chỉ còn đo kỹ năng đang dùng thử
             return tu if any(x.get('tt') == 'dung-thu' for x in self._so_tu_tao()['ds']) else []
         ra = []
@@ -401,6 +403,69 @@ class KyNang(Phong):
                 n += not loi
         return n
 
+    # ---------- B81: kho kỹ năng công ty ----------
+    def _he_thong(self, now):
+        """Soạn vào kho (thư viện, chờ sếp xem) bộ khởi đầu theo vai và bản nháp B79 của kiểu việc từ hai người trở lên. Mỗi tên một lần: sếp bỏ rồi
+        thì không soạn lại. Bỏ mục trùng, giống, chủ đề cấm hay quét không sạch. Trả số mục mới."""
+        self._moc(he_thong=datetime.date.fromtimestamp(now).isoformat())
+        da = set(dx._doc(self._p(HE_THONG), {'v': 1, 'da': []}).get('da') or [])
+        tt = kkn.tinh_trang(self.goc)
+        ung = kkn.thu_vien(self.goc, tt) + dx._dang_cho(dx.doc_hang(self._p(dx.HANG)))
+        ds = kd.bo() + (tq.chung(self._so_tu_tao()) if self.tu_tao() else [])
+        n = 0
+        for ten, tep in ds:
+            khoa = '%s/%s' % (kkn.KN_THU_VIEN, ten)
+            if ten in da or not kkn.tach(khoa):
+                continue
+            da.add(ten)
+            if khoa in tt or kd.cam(tep) or kkn.kiem_tep(tep) or kkn.quet(tep) or kkn.so_trung(tep, ten, ung, self.nguong()):
+                continue
+            try:
+                kkn.phat_hanh(self.goc, khoa, tep, self.cho_xoa, now, nguoi=kkn.HE_THONG, them={'he_thong': 'cho'})
+            except (ValueError, OSError):
+                da.discard(ten)          # lỗi ghi: lượt ngày mai thử lại
+                continue
+            ung.append((ten, tep))
+            n += 1
+        dx.sua(self._p(HE_THONG), lambda d: d.update(da=sorted(da)), {'v': 1, 'da': []})
+        return n
+
+    def he_thong_quyet(self, khoa, lenh, chu, now, ai):
+        """Sếp xem một kỹ năng hệ thống soạn: giu (mọi bàn thấy trong kho), sua (thay SKILL.md bằng chữ sếp sửa rồi giữ), bo (dời vào Cho-xoa)."""
+        v = kkn.doc_so(self.goc).get(khoa) if str(khoa).startswith(kkn.KN_THU_VIEN + '/') else None
+        if not v or v.get('he_thong') != 'cho':
+            return {'error': 'Kỹ năng này không còn chờ sếp xem.'}
+        try:
+            if lenh == 'giu':
+                kkn.dat_co(self.goc, khoa, he_thong='giu')
+                return {'msg': 'Đã giữ %s. Mọi bàn thấy kỹ năng này trong kho.' % khoa.split('/')[-1]}
+            if lenh == 'bo':
+                kkn.go_muc(self.goc, khoa, self.cho_xoa, now)
+                return {'msg': 'Đã bỏ %s.' % khoa.split('/')[-1]}
+            if lenh == 'sua' and isinstance(chu, str):
+                tep = dict(kkn.doc_muc(self.goc, khoa)[0], **{'SKILL.md': chu})
+                loi = kkn.kiem_tep(tep) or kd.cam(tep) or ('Kỹ năng có chỗ đáng ngờ: ' + '; '.join(kkn.quet(tep))[:300] if kkn.quet(tep) else '')
+                if loi:
+                    return {'error': loi}
+                kkn.phat_hanh(self.goc, khoa, tep, self.cho_xoa, now, nguoi=ai, them={'he_thong': 'giu'})
+                return {'msg': 'Đã sửa và giữ %s. Mọi bàn thấy bản này trong kho.' % khoa.split('/')[-1]}
+        except ValueError as e:
+            return {'error': 'Không lưu được: %s' % e}
+        except OSError:
+            return {'error': 'Máy chủ không ghi được kho kỹ năng. Thử lại sau.'}
+        return {'error': 'Chọn Giữ, Sửa hay Bỏ.'}
+
+    def go_kho(self, khoa, now):
+        """Sếp gỡ một kỹ năng khỏi kho: không còn trong danh mục, không xoá ở máy đã kéo về (bàn đó vẫn nhận bản đang có)."""
+        v = kkn.doc_so(self.goc).get(khoa) if str(khoa).startswith(kkn.KN_THU_VIEN + '/') else None
+        if not v or v.get('an'):
+            return {'error': 'Kỹ năng này không có trong kho.'}
+        try:
+            kkn.dat_co(self.goc, khoa, an=int(now))
+        except (ValueError, OSError):
+            return {'error': 'Máy chủ không ghi được kho kỹ năng. Thử lại sau.'}
+        return {'msg': 'Đã gỡ %s khỏi kho. Máy đã kéo về vẫn giữ.' % khoa.split('/')[-1]}
+
     # ---------- lệnh ----------
     def lam(self, lenh, tt, gia_tri=''):
         now = time.time()
@@ -422,7 +487,7 @@ class KyNang(Phong):
             return self._gan_vai(gia_tri)
         if lenh == 'ten_chuan':
             return self._ten_chuan(gia_tri)
-        viec = {'phan-loai': self._phan_loai, 'tom-tat': self._tom_tat, 'hoc': self._hoc, 'danh-gia': self._danh_gia, 'tu-tao': self._tu_tao}.get(lenh)
+        viec = {'phan-loai': self._phan_loai, 'tom-tat': self._tom_tat, 'hoc': self._hoc, 'danh-gia': self._danh_gia, 'tu-tao': self._tu_tao, 'he-thong': self._he_thong}.get(lenh)
         if viec:
             return {'msg': 'Xong việc %s (%d mục).' % (lenh, viec(now) or 0)}
         return Phong.lam(self, lenh, tt)

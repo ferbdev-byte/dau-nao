@@ -422,7 +422,7 @@ class ManSepDuyetTrinhDuyet(_NenB78Lo):
         for chu in ('Chờ bạn duyệt', 'bao-cao-kho', 'Bàn Binh gửi.', 'Dùng để: Việc bao-cao-kho.', 'Bàn Việc rà không thấy gì lạ.'):
             self.assertIn(chu, the)
         self.assertEqual(json.loads(T("JSON.stringify([].map.call(document.querySelectorAll('.m-kn-duyet li select option'),function(o){return o.textContent}).slice(0,2))")),
-                         ['Thư viện (ai cần thì kéo về)', 'Mọi bàn'])
+                         ['Kho công ty (ai cần thì kéo về)', 'Mọi bàn'])
         T("document.querySelector('.m-kn-duyet details').open=true")
         T("document.querySelector('.m-kn-duyet').scrollIntoView({block:'start'})")
         time.sleep(0.3)

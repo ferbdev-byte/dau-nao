@@ -260,7 +260,7 @@ class TuTaoKyNang(unittest.TestCase):
             {'ban': 'An', 'luc': int(time.time() - 14 * NGAY), 'ngay': '', 'viec': 'Soạn báo giá cho Minh Long', 'cau_sua': 'Thiếu điều khoản.', 'gom': True}),
             {'v': 1, 'ds': []})
         self.k._moc(tu_tao='')
-        self.assertEqual(self.k.hen({'claude': False}, time.time()), ['tu-tao'])     # có kỹ năng đang dùng thử: vẫn đo dù không có Claude
+        self.assertEqual(self.k.hen({'claude': False}, time.time()), ['tu-tao', 'he-thong'])     # có kỹ năng đang dùng thử: vẫn đo dù không có Claude
         self.k.lam('tu-tao', {})
         hq =self.so()['ds'][0]['hq']
         self.assertEqual((hq['truoc'], hq['sai_truoc'], hq['sau'], hq['sai_sau'], hq['giam'], hq['tot']), (2, 1, 2, 0, 100, True))

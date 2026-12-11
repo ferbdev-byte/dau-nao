@@ -127,6 +127,7 @@ class TrungTrinhDuyet(_NenB78Lo):
     def mo(self, url, ban):
         import giao_dien
         giao_dien.S['luat_ky_nang'] = ban
+        ban.video(0, het=True)      # B81: bàn mẫu đã xem hết video bắt buộc của màn Kỹ năng
         td = TrinhDuyet('thuong', '1366x768')
         self.addCleanup(td.dong)
         td.den(url + '#/man/ky-nang')
