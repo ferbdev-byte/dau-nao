@@ -318,7 +318,7 @@ class TrangHostB76(_NenB76):
         with mock.patch.dict(mc.phong.phong_tt, {kn.ma: kn.kiem({}, time.time())}):               # vòng lặp của phòng không chạy trong bài: đặt lượt kiểm mới
             T("HM.api.hoiNgay().then(function(){return 1})")
             self.cho(T, "!!document.querySelector('#hm-man .pb-bang table')")
-            bang = json.loads(T("JSON.stringify([].map.call(document.querySelectorAll('#hm-man .pb-bang table tr'),function(r){return [].map.call(r.cells,function(c){return c.textContent})}))"))
+            bang = json.loads(T("JSON.stringify([].map.call(document.querySelector('#hm-man .pb-bang table').rows,function(r){return [].map.call(r.cells,function(c){return c.textContent})}))"))
             nut_ds = json.loads(T("JSON.stringify([].map.call(document.querySelectorAll('#hm-man button'),function(b){return b.textContent}))"))
         self.assertEqual(bang[0], ['Mã', 'Đề xuất', 'Sẽ phát vào', 'Ghi chú'])
         self.assertEqual([r[2] for r in bang[1:]], ['Quy tắc công ty'] + ['Công ty (mọi bàn)'] * 3 + ['Theo việc (vai ke-toan)'])

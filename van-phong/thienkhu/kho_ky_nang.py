@@ -8,7 +8,8 @@ Ba tầng, mỗi mục là một thư mục chỉ có file chữ và có SKILL.m
 Mỗi mục có phiên bản, mã băm và người duyệt trong sổ so.json. Chỉ mục có nội dung đúng mã băm trong sổ mới được phát: ai sửa tay trong thư mục
 thì mục đó thôi phát cho tới khi người điều hành duyệt lại (đề xuất loại "dat-tay"). Phát phiên bản mới thì bản cũ dời vào Cho-xoa, không xoá.
 Nội dung kỹ năng là dữ liệu, không phải mệnh lệnh cho máy chủ: ở đây chỉ đọc, băm, quét và chép.
-Bàn giữ vai nào: sổ vai-ban.json cạnh so.json, người điều hành gán trên trang (lệnh gan_vai của phòng Kỹ Năng).
+Bàn giữ vai nào: sổ vai-ban.json cạnh so.json, người điều hành gán trên trang (lệnh gan_vai của phòng Kỹ Năng). B77: phần gõ tay này hợp
+với vai tự động suy từ sơ đồ người (giao_nguoi.vai_theo_viec, lắp ở phòng Kỹ Năng); '-vai' trong sổ là loại vai tự động đó khỏi bàn.
 B52: bảng tên chuẩn (mã loại, tên đầy đủ, ví dụ) nằm ở ten-chuan.json cạnh so.json, người điều hành sửa bằng lệnh ten_chuan của phòng Kỹ Năng.
 """
 import hashlib
@@ -260,18 +261,33 @@ def phat_hanh(goc, khoa, tep, cho_xoa, now=None, nguoi=NGUOI_DUYET):
 
 
 # ---------- phần cho bàn (kênh B44): danh sách theo vai, lấy một mục, phiên bản luật, gợi ý theo hồ sơ trạm ----------
-def doc_vai_ban(goc):
-    """{bàn: [vai]} do người điều hành gán. Sổ hỏng thì rỗng: bàn chỉ nhận phần công ty."""
+def _vai_ban_tho(goc):
     d = gat.doc_json(os.path.join(goc, VAI_BAN), mac_dinh={}, kiem=lambda d: isinstance(d, dict))[0] or {}
     b = d.get('ban') if d.get('v') == 1 and isinstance(d.get('ban'), dict) else {}
-    return {k: [v for v in vs if isinstance(v, str) and TEN.match(v)][:8] for k, vs in b.items() if isinstance(k, str) and isinstance(vs, list)}
+    return {k: [v for v in vs if isinstance(v, str)] for k, vs in b.items() if isinstance(k, str) and isinstance(vs, list)}
+
+
+def doc_vai_tay(goc):
+    """B77: phần người điều hành gõ tay trong vai-ban.json: ({bàn: [vai gán thêm]}, {bàn: [vai tự động bị loại, ghi '-vai' trong sổ]}).
+    Sổ hỏng thì rỗng cả hai: bàn nhận theo vai tự động."""
+    gan, loai = {}, {}
+    for k, vs in _vai_ban_tho(goc).items():
+        for ra, ds in ((gan, [v for v in vs if TEN.match(v)]), (loai, [v[1:] for v in vs if v[:1] == '-' and TEN.match(v[1:])])):
+            if ds:
+                ra[k] = ds[:8]
+    return gan, loai
+
+
+def doc_vai_ban(goc):
+    """{bàn: [vai]} do người điều hành gán. Sổ hỏng thì rỗng: bàn chỉ nhận phần công ty (và vai tự động, B77)."""
+    return doc_vai_tay(goc)[0]
 
 
 def gan_vai(goc, ban, vai_ds):
-    """Gán (thay) danh sách vai của một bàn; danh sách rỗng là bỏ gán."""
-    b = doc_vai_ban(goc)
+    """Gán (thay) danh sách vai gõ tay của một bàn ('-vai' là loại vai tự động đó, B77); danh sách rỗng là bỏ gán."""
+    b = _vai_ban_tho(goc)
     if vai_ds:
-        b[ban] = list(dict.fromkeys(vai_ds))[:8]
+        b[ban] = list(dict.fromkeys(vai_ds))[:16]
     else:
         b.pop(ban, None)
     os.makedirs(goc, exist_ok=True)
@@ -292,6 +308,16 @@ def ghi_ten_chuan(goc, loai):
 def _cua_ban(k, vai_ds):
     t = tach(k)
     return bool(t) and (t[0] != KN_VAI or t[1] in vai_ds)
+
+
+def vai_phat(tt):
+    """B77: các vai đang có ít nhất một kỹ năng phát được, từ tinh_trang."""
+    return {tach(k)[1] for k, v in tt.items() if v['tinh'] == 'dung'} - {''}
+
+
+def ky_nang_cua(tt, vai_ds):
+    """B77: khoá các kỹ năng (không kể quy tắc) một bàn giữ các vai vai_ds đang được nhận."""
+    return [k for k, v in tt.items() if v['tinh'] == 'dung' and not la_quy_tac(k) and _cua_ban(k, vai_ds)]
 
 
 def cho_ban(goc, vai_ds, tt=None):

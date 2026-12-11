@@ -5,12 +5,14 @@ Claude trên máy chủ chạy bằng tài khoản đã đăng nhập trên máy
 và chỉ ĐỀ XUẤT: phân loại và tên chuẩn cho tài liệu Drive mới, kiểm hợp đồng theo mẫu điều khoản (quy tắc quy-tac/cong-ty/dieu-khoan-hop-dong),
 tóm tắt cuối ngày, gom phản hồi "Chưa đúng" của các bàn thành đề xuất sửa quy tắc hay kỹ năng (mỗi tuần), đánh giá kỹ năng một bàn gửi lên.
 Người điều hành Duyệt hay Bỏ trên thẻ (gõ mã đề xuất). Có trần lượt mỗi ngày (tran_claude_host) và nhật ký từng lượt. Không tự áp dụng gì.
+B77: vai của một bàn = vai người điều hành gõ tay (vai-ban.json, luôn thắng) hợp vai tự động theo sơ đồ người (hàm vai_tu tiêm vào), trừ vai
+đã loại bằng "-vai". Tính lại mỗi lần gọi vai_cua, nên bàn mới ghép hay sơ đồ vừa đổi có hiệu lực ngay ở lượt bàn hỏi kế tiếp.
 """
 import datetime
 import os
 import time
 
-from . import Phong, THAP, THU_MUC, VUA
+from . import Phong, THAP, THU_MUC, VUA, luc_truoc
 from .. import de_xuat as dx, drive_nhac, kho_ky_nang as kkn
 
 TEN_DAT = 'quy-tac/cong-ty/dat-ten'                       # quy tắc đặt tên (nếu công ty soạn): đưa vào lời dặn phân loại
@@ -26,17 +28,28 @@ class KyNang(Phong):
     vai_tro = 'Phòng Kỹ Năng: thư viện quy tắc và kỹ năng của công ty; trợ lý máy chủ đọc Drive và đề xuất, người điều hành duyệt'
 
     def __init__(self, goc, nhat_ky, cho_xoa, nghi=lambda loi: ('', 'Chưa nối Claude.'), co_claude=lambda: False, drive_moi=lambda sau, n, chu=True: ([], sau),
-                 loai_ds=(), ban_ds=lambda: [], tran=lambda: 40, gio_tom_tat=(17, 30)):
+                 loai_ds=(), ban_ds=lambda: [], tran=lambda: 40, gio_tom_tat=(17, 30), vai_tu=lambda ban, vai_co: None):
         self.goc, self.nk, self.cho_xoa = goc, nhat_ky, cho_xoa
         self.goi_ai, self.co_claude, self.drive_moi, self.loai_ds, self.ban_ds, self.tran, self.gio = nghi, co_claude, drive_moi, tuple(loai_ds), ban_ds, tran, gio_tom_tat
+        self.vai_tu = vai_tu        # B77: (bàn, các vai đang có kỹ năng) -> (tên người, {vai: vì sao}) theo sơ đồ người; None khi tự gán đang tắt
         self._ep = False
 
     def _p(self, ten):
         return os.path.join(self.nk, ten)
 
+    def vai_cua(self, ban, tt_kho, tay=None):
+        """B77: vai của một bàn lúc này: {'nguoi', 'bat' (tự gán đang bật), 'tu': {vai tự động: vì sao}, 'tay': vai gõ tay, 'loai': vai tự động
+        người điều hành đã loại, 'vai': danh sách bàn được nhận (gõ tay trước)}. tay: kết quả kkn.doc_vai_tay đã đọc sẵn."""
+        gan, loai = tay or kkn.doc_vai_tay(self.goc)
+        r = self.vai_tu(ban, kkn.vai_phat(tt_kho))
+        nguoi, tu = r or ('', {})
+        tu = {v: ly for v, ly in sorted(tu.items()) if v not in loai.get(ban, [])}
+        return {'nguoi': nguoi, 'bat': r is not None, 'tu': tu, 'tay': gan.get(ban, []), 'loai': loai.get(ban, []), 'vai': list(dict.fromkeys(gan.get(ban, []) + list(tu)))}
+
     # ---------- hỏi thăm ----------
     def dau(self):
-        return {'cho': [], 'so_cho': 0, 'kho': {}, 'moc': {}, 'luot': 0, 'tran': 0, 'ph_cho': 0, 'claude': False, 'mau_hd': False, 'tram': 0, 'ten_chuan': [], 'checked': 0}
+        return {'cho': [], 'so_cho': 0, 'kho': {}, 'moc': {}, 'luot': 0, 'tran': 0, 'ph_cho': 0, 'claude': False, 'mau_hd': False, 'tram': 0, 'ten_chuan': [], 'checked': 0,
+                'vai_ban': [], 'vai_doi': [], 'vai_phat': []}
 
     def kiem(self, truoc, now):
         tt = kkn.tinh_trang(self.goc)
@@ -60,7 +73,21 @@ class KyNang(Phong):
         hs = dx._doc(self._p(dx.HO_SO), {'v': 1, 'ban': {}}).get('ban') or {}
         ngay = datetime.date.fromtimestamp(now).isoformat()
         cho = dx.cho_duyet(h)
-        return {'cho': [{'ma': x['ma'], 'loai': x['loai'], 'tieu_de': x['tieu_de'], 'chi_tiet': x.get('chi_tiet', '')[:600], 'quet': (x.get('quet') or [])[:5],
+        # B77: bàn nào giữ vai nào, bàn đã báo đang giữ mấy kỹ năng trong số được nhận, và vai tự động của bàn nào vừa đổi (so với sổ mốc)
+        tay, vb = kkn.doc_vai_tay(self.goc), []
+        for ban in list(self.ban_ds())[:60]:
+            v, d = self.vai_cua(ban, tt, tay), hs.get(ban) if isinstance(hs.get(ban), dict) else {}
+            kn = kkn.ky_nang_cua(tt, v['vai'])
+            vb.append(dict(v, ban=ban, so=len(kn), giu=sum(1 for k in kn if k in (d.get('dang_dung') or {})), luc=int(d.get('dung_luc') or 0)))
+        cu = h['moc'].get('vai_tu') if isinstance(h['moc'].get('vai_tu'), dict) else {}
+        # bàn vắng khỏi danh sách (máy chủ vừa lên, chưa quét xong) giữ nguyên dòng trong sổ: không coi là đổi
+        doi = [(r['ban'], cu.get(r['ban']) or [], list(r['tu'])) for r in vb if (cu.get(r['ban']) or []) != list(r['tu'])]
+        if doi:
+            self._moc(vai_tu=dict(cu, **{b: moi for b, _, moi in doi}))
+        return {'vai_ban': vb, 'vai_phat': sorted(kkn.vai_phat(tt)),
+                'vai_doi': ['Vai tự động của bàn %s đổi: %s, %s' % (b, ('trước là ' + ', '.join(a)) if a else 'trước chưa có',
+                                                                   ('nay là ' + ', '.join(m)) if m else 'nay không còn vai nào') for b, a, m in doi],
+                'cho': [{'ma': x['ma'], 'loai': x['loai'], 'tieu_de': x['tieu_de'], 'chi_tiet': x.get('chi_tiet', '')[:600], 'quet': (x.get('quet') or [])[:5],
                          'danh_gia': x.get('danh_gia', '')[:800], 'can_danh_gia': x['loai'] == 'ky-nang-moi' and not x.get('danh_gia'),
                          'khoa': str(x.get('khoa') or ''), 'lo': str(x.get('lo') or '')} for x in cho][:60],      # B76: tầng sẽ phát vào, mã bộ
                 'so_cho': len(cho),
@@ -71,6 +98,9 @@ class KyNang(Phong):
                 'ph_cho': sum(1 for x in ph if not x.get('gom')), 'claude': bool(self.co_claude()),
                 'mau_hd': tt.get(MAU_HD, {}).get('tinh') == 'dung', 'tram': len(hs),
                 'ten_chuan': kkn.doc_ten_chuan(self.goc)['loai'], 'checked': now}      # B52: bảng tên chuẩn đang phát cho các bàn
+
+    def su_kien(self, truoc, tt, now):
+        return list(tt.get('vai_doi') or [])     # B77: kiem đã so với sổ mốc trên đĩa, nên máy chủ khởi động lại không ghi lại dòng cũ
 
     # ---------- thẻ, điều cần để ý, báo cáo ----------
     def the(self, tt, now):
@@ -85,6 +115,13 @@ class KyNang(Phong):
             [x['ma'], x['tieu_de'], kkn.ten_tang(x.get('khoa')) if x['loai'] in dx.PHAT else '',
              '\n'.join(c for c in (('Quét thấy: ' + '; '.join(x['quet'][:2]) + '. Chỉ bỏ được.') if x.get('quet') and x['loai'] in dx.PHAT else '',
                                    x.get('danh_gia'), x.get('chi_tiet')) if c)] for x in cho]}
+        # B77: mỗi bàn một dòng: người ngồi bàn, vai tự động kèm vì sao, vai gõ tay, số kỹ năng được nhận, bàn đã báo giữ mấy và lúc nào
+        bang = [bang, {'ten': 'Bàn nào giữ vai nào', 'cot': ['Bàn', 'Người', 'Vai tự động', 'Vai gán tay', 'Kỹ năng', 'Đã nhận'], 'dong': [
+            [r['ban'], r['nguoi'],
+             '\n'.join((['%s (%s)' % kv for kv in r['tu'].items()] or ['Đã tắt tự gán' if not r['bat'] else 'Không có' if r['nguoi'] else 'Chưa có trong sơ đồ người'])
+                       + (['Đã loại: ' + ', '.join(r['loai'])] if r['loai'] else [])),
+             ', '.join(r['tay']), str(r['so']), ('%d/%d, %s' % (r['giu'], r['so'], luc_truoc(r['luc'], now))) if r['luc'] else 'Chưa hỏi lần nào']
+            for r in tt.get('vai_ban') or []]}]
         detail = '\n'.join(dong + ['', 'Kho: %d quy tắc công ty, %d kỹ năng đang phát.%s' % (k.get('quy_tac', 0), k.get('ky_nang', 0),
                                     (' Thôi phát chờ duyệt lại: ' + ', '.join(k['thoi_phat'][:4])) if k.get('thoi_phat') else ''),
                                    'Trợ lý máy chủ hôm nay %d/%s lượt. %d phản hồi của các bàn chờ gom. %d trạm đã gửi hồ sơ.' % (
@@ -120,12 +157,17 @@ class KyNang(Phong):
                                  'cùng người); "Từ chối kỹ năng" kèm lý do để người dùng biết sửa gì. Mã %s.' % x['ma']) if x['loai'] == 'xem-ky-nang' else
                        ('Quét thấy: ' + '; '.join(x['quet'][:2]) + '. Không duyệt được, chỉ Bỏ.') if x['quet'] else
                        'Bấm "Duyệt đề xuất" hay "Bỏ đề xuất" trên thẻ phòng Kỹ Năng rồi gõ mã %s.' % x['ma']})
+        # B77: bàn chưa thuộc người nào thì chỉ nhận tầng Công ty. Chỉ nhắc khi thư viện đã có kỹ năng theo vai và bàn chưa có vai gõ tay
+        ra += [{'muc': THAP, 'ma': 'chua-nguoi-' + r['ban'], 'text': 'Bàn %s chưa gán vào người nào trong sơ đồ người, nên chưa có kỹ năng theo việc' % r['ban'],
+                'goi_y': 'Bấm "Sửa người" trên thẻ phòng Giao Việc, gõ tên người rồi bàn= kèm mọi bàn của người đó, có cả %s. Bàn tự nhận kỹ năng theo việc của người đó trong 15 phút.' % r['ban']}
+               for r in (tt.get('vai_ban') or []) if tt.get('vai_phat') and r['bat'] and not r['nguoi'] and not r['tay']][:5]
         return ra
 
     def lenh(self, tt):
         ra = [('chay', 'Chạy trợ lý ngay'),
               ('nap_bo', 'Nạp bộ kỹ năng', 'Chọn thư mục chứa bộ kỹ năng. Máy chủ quét từng mục rồi đưa vào hàng chờ duyệt, chưa phát gì cho tới khi bạn duyệt.', THU_MUC),
-              ('gan_vai', 'Gán vai cho bàn', 'Gõ tên bàn, dấu hai chấm, rồi các vai (ví dụ: NhanvienD: ke-toan, kho). Để trống sau dấu hai chấm là bỏ gán.'),
+              ('gan_vai', 'Gán vai cho bàn', 'Gõ tên bàn, dấu hai chấm, rồi các vai (NhanvienD: ke-toan, kho). Dấu trừ trước vai (-kho) là bỏ vai tự động đó. '
+               'Để trống sau dấu hai chấm là bỏ phần gõ tay.'),
               ('ten_chuan', 'Sửa bảng tên chuẩn', 'Gõ mã loại, dấu hai chấm, rồi tên đầy đủ (ví dụ: HD: Hợp đồng). Muốn ví dụ riêng thì thêm dấu hai chấm và tên file mẫu '
                '(HD: Hợp đồng: HD_ThepTuanPhat_2026-11-05). Để trống sau dấu hai chấm là bỏ mã đó. Các bàn nhận bảng mới trong 15 phút.')]
         if tt.get('so_cho'):
@@ -393,13 +435,15 @@ class KyNang(Phong):
         vai_ds = [v.strip().lower() for v in vai.replace(';', ',').split(',') if v.strip()]
         if not s or ban not in self.ban_ds():
             return {'error': 'Không có bàn đó. Gõ đúng tên bàn rồi dấu hai chấm.'}
-        if not all(kkn.TEN.match(v) for v in vai_ds):
-            return {'error': 'Tên vai chỉ gồm chữ thường không dấu, số, gạch ngang (ví dụ ke-toan).'}
+        if not all(kkn.TEN.match(v[1:] if v[:1] == '-' else v) for v in vai_ds):     # B77: "-vai" là loại vai tự động đó khỏi bàn này
+            return {'error': 'Tên vai chỉ gồm chữ thường không dấu, số, gạch ngang (ví dụ ke-toan). Muốn bỏ một vai tự động thì gõ dấu trừ trước vai (ví dụ -kho).'}
         try:
             kkn.gan_vai(self.goc, ban, vai_ds)
         except OSError:
             return {'error': 'Máy chủ không ghi được sổ vai của bàn.'}
-        return {'msg': ('Bàn %s giữ vai: %s.' % (ban, ', '.join(vai_ds))) if vai_ds else 'Đã bỏ gán vai cho bàn %s.' % ban, 'hoi_ngay': True}
+        gan, loai = [v for v in vai_ds if v[:1] != '-'], [v[1:] for v in vai_ds if v[:1] == '-']
+        cau = [('Bàn %s giữ vai: %s.' % (ban, ', '.join(gan))) if gan else '', ('Bàn %s thôi nhận vai tự động: %s.' % (ban, ', '.join(loai))) if loai else '']
+        return {'msg': ' '.join(c for c in cau if c) or 'Đã bỏ gán vai cho bàn %s.' % ban, 'hoi_ngay': True}
 
     def _ten_chuan(self, gia_tri):
         """B52: thêm, sửa hay bỏ một mã loại của bảng tên chuẩn. Luật ở drive_nhac.ten_chuan_sua; bàn nhận bảng mới ở lượt hỏi kỹ năng kế."""
