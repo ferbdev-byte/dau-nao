@@ -14,13 +14,13 @@ from thienkhu import giao_nguoi as gn, kho_ky_nang as kkn  # noqa: E402
 
 KH_HOI, KH_DS, KH_MUC = 'kn-hoi', 'kn-ds.json', 'kn-muc'
 KH_SO = os.path.join(LOG_DIR, 'kn-hop.json')       # {"<bàn>/<tên phiếu>": [lúc xử lý, trả lời]}
-KH_LOAI = ('ky_nang_ds', 'ky_nang_de_xuat', 'ky_nang_xin_xem', 'phan_hoi', 'ho_so', 'tu_tao_bam')   # ky_nang_lay không đi phiếu: máy chủ đẩy sẵn kn-muc
+KH_LOAI = ('ky_nang_ds', 'ky_nang_de_xuat', 'ky_nang_xin_xem', 'phan_hoi', 'ho_so', 'ky_nang_de_xuat_lo', 'ky_nang_quyet', 'ky_nang_doi_tang', 'tu_tao_bam')   # ky_nang_lay không đi phiếu: máy chủ đẩy sẵn kn-muc
 KH_GIU = 3 * 86400                                 # giữ dấu phiếu đã xử lý lâu hơn tuổi tối đa của phiếu: không làm lại
 KH_PHIEU = 1024 * 1024                             # byte tối đa một phiếu (một kỹ năng tới 400 KB chữ)
 KH_MUC_CO = 1024 * 1024                            # byte tối đa một tệp kn-muc
 KH_MOI_LUOT = 20                                   # phiếu mỗi bàn mỗi lượt
 KH_NHIP = 60                                       # giây giữa hai lần đẩy thư viện cho mọi bàn
-KH_TRA = ('ma', 'msg', 'error', 'quet', 'goi_y', 'tt')   # phần trả lời phiếu ghi vào kn-ds.json; tt: duyet, cho, chan (đề xuất)
+KH_TRA = ('ma', 'msg', 'error', 'quet', 'goi_y', 'tt', 'kq', 'lo')   # phần trả lời phiếu ghi vào kn-ds.json; tt: duyet, cho, chan (đề xuất)
 KH_GHI = {}                                        # (bàn, tệp) -> (khoá nội dung, lúc) của lần ghi gần nhất
 KH = {'luc': 0}
 kn_hop_lock = threading.Lock()
@@ -80,7 +80,8 @@ def _xu_ly(so, cac, now):
                 tra = {'error': p}
             else:
                 r = mc.ky_nang_tt.kenh(ban, p[0], p[1])
-                tra = {k: r[k] for k in KH_TRA if k in r} if isinstance(r, dict) else {'error': 'Máy chủ không trả lời được.'}
+                mc.kenh_ban.bao_tin(ban, p[0], r)       # trang máy chủ thấy tin đi hộp thư như tin đi mạng nội bộ
+                tra ={k: r[k] for k in KH_TRA if k in r} if isinstance(r, dict) else {'error': 'Máy chủ không trả lời được.'}
             so[ban + '/' + f[:-5]] = [int(now), tra]
             moi.add(ban)
     return moi
@@ -105,7 +106,12 @@ def _goi_muc(ds, vai):
 def _day(so, ban, now):
     """kn-ds.json và các tệp kn-muc cho một bàn. Chữ các mục chỉ dựng lại khi bộ luật và kỹ năng của bàn đổi (phien_ban_luat)."""
     k = ban + '/'
+    try:      # B78: giữ trả lời của mọi phiếu bàn chưa bỏ (bàn đọc xong mới bỏ phiếu), để một lần thả 1.000 mục (40 lô) không rơi trả lời nào
+        con = {f[:-5] for f in os.listdir(os.path.join(_hop(ban), KH_HOI)) if f.endswith('.json')}
+    except OSError:
+        con = set()
     tra = dict(sorted(((x[len(k):], v[1]) for x, v in so.items() if x.startswith(k)), reverse=True)[:30])
+    tra.update(sorted(((x[len(k):], v[1]) for x, v in so.items() if x.startswith(k) and x[len(k):] in con), reverse=True)[:500])
     r = mc.ky_nang_tt.kenh(ban, 'ky_nang_ds', {})
     ds = None if 'error' in r else r
     if ds is not None and KH_GHI.get((ban, 'muc'), (None,))[0] != ds['phien_ban_luat']:

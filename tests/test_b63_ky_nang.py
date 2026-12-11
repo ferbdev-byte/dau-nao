@@ -82,7 +82,8 @@ class XinXem(_NenB63):
             for lenh in ('bat', 'de-xuat'):
                 self.assertEqual(lk.lenh(lenh, 'toi/than-so-hoc')['loi'], lkn.CAU['quet'])
         self.assertEqual(lk.ky_nang_cc(), {})
-        self.assertEqual(set(lkn.LENH), {'cai', 'bat', 'tat', 'xoa', 'de-xuat', 'xin-xem'})     # không có lệnh bỏ qua
+        # không có lệnh bỏ qua. B78: gửi theo lô (de-xuat-lo, gui-lai, de-xuat-het) chỉ gửi mục sạch; duyet, khong-duyet là sếp quyết kỹ năng bàn khác gửi
+        self.assertEqual(set(lkn.LENH), {'cai', 'bat', 'tat', 'xoa', 'de-xuat', 'xin-xem', 'de-xuat-lo', 'gui-lai', 'de-xuat-het', 'duyet', 'khong-duyet', 'keo', 'bo-keo', 'doi-tang', 'bo-goi-y'})
         lk.so['toi']['than-so-hoc']['xem'] = {'tt': 'duyet', 'sha': 'x' * 64}                # sổ trên máy bị sửa tay: mã băm không khớp
         self.assertEqual(lk.lenh('bat', 'toi/than-so-hoc')['loi'], lkn.CAU['quet'])
         self.assertEqual(lk.ky_nang_cc(), {})

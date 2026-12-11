@@ -50,6 +50,8 @@ const NGAN=(i,toi,e)=>{const G=HM.gv,x=i.x;
     +(x.luc?'<h3>Lịch sử</h3><p class="bv-phu">'+(i.tt==='l'?'Trợ lý bắt đầu lúc ':i.tt==='c'?'Giao lúc ':'Xong lúc ')+e(G.gio(x.luc))+'.'+(i.lan>1?' Việc này làm '+i.lan+' lần liền nhau, đây là lần mới nhất.':'')+'</p>':'')
     +(i.tt==='l'?'<p class="bv-phu">Trợ lý đang làm việc này. Xong thì kết quả hiện ở đây.</p>':i.tt==='c'?'<p class="bv-phu">Việc này đang chờ. Trợ lý làm xong việc trước thì làm tới.</p>'
       :'<h3>Kết quả</h3><p class="m-giao-nd">'+(x.ket_qua?e(HM.loiDoc(x.ket_qua)):'Việc này không để lại kết quả bằng chữ.')+'</p><p class="bv-phu">Kết quả sai thì bấm Chưa đúng để báo công ty.</p>'
+        +((x.goi_y_kn||[]).filter(g=>g&&g.ma).map(g=>'<p class="bv-canh">Công ty có kỹ năng '+e(g.ten)+' hợp việc này. '
+          +'<button type="button" class="dna-nut" data-lam="keo-kn" data-ma="'+e(g.ma)+'">Kéo về</button></p>').join(''))      /* B78: nhắc, không tự kéo */
         +'<div class="bv-hang"><button type="button" class="dna-nut bv-sai" data-lam="chua-dung" data-viec="'+e(i.day.slice(0,200))+'">Chưa đúng</button></div>')};
 HM.dangKy({ten:'viec',nhan:'Việc của tôi',
   mount(goc,api){const M=this,e=HM.esc,$=s=>goc.querySelector(s),P=s=>'<p class="bv-phu">'+s+'</p>',UL=ds=>'<ul class="m-v-ds">'+ds.map(i=>THE(i,e)).join('')+'</ul>';
@@ -97,7 +99,8 @@ HM.dangKy({ten:'viec',nhan:'Việc của tôi',
     /* mở ngăn: kết quả trợ lý đã mở xem thì thôi là "kết quả mới"; việc người giao mở sẵn phần Lịch sử */
     const moNgan=(k,b)=>{const i=M.vc&&M.vc.tim(k);if(!i)return;dongMenu();if(!M.ngan)M.ve=b;M.ngan=k;M.moi=true;if(i.loai==='g')M.mo.add(i.v.ma+':lich');else if(i.moi)HM.bv.vcDaXem(k);ve()};
     HM.bam(goc,{'v-tab':b=>chonTab(b.dataset.k),'v-mo':b=>moNgan(b.dataset.k,b),'v-dong':dongNgan,'v-menu':b=>M.menu===b?dongMenu(true):moMenu(b),
-      'chua-dung':b=>HM.chuaDung('Việc được giao: '+b.dataset.viec,true),      /* B53: trợ lý làm chưa đúng thì báo công ty (vòng học) */
+      'chua-dung':b=>HM.chuaDung('Việc được giao: '+b.dataset.viec,true),
+      'keo-kn':async b=>{const j=await HM.lam(b,'ky-nang',{lenh:'cai',ma:b.dataset.ma});if(j)HM.bao(j.msg||'Đã gửi yêu cầu kéo về.')},      /* B53: trợ lý làm chưa đúng thì báo công ty (vòng học) */
       'dv-gui':async b=>{if(await HM.bv.lamDv(b,api))api.hoiNgay()},'dv-sua':b=>HM.bv.lamDv(b,api),
       'sd-mo':sd(api,'mo',null,'Đã mở file trên Drive. Không mở được thì bấm Nhờ sếp chia sẻ thư mục.'),
       'sd-nho':sd(api,'nho',null,'Đã nhờ sếp chia sẻ thư mục.'),
