@@ -316,5 +316,35 @@ class NghinMucKho(unittest.TestCase):
         self.assertEqual(T("document.querySelectorAll('#kn-noi .m-kn-dong').length"), 0)
 
 
+
+class VideoKyNang(unittest.TestCase):
+    """Video quay màn Kỹ năng thật (cong-cu/video-ky-nang): tệp MP4 không quá 8 MB, phục vụ ở /huong-dan-ky-nang.mp4, đóng vào exe, 12 chương khớp buoc.json."""
+    TEN = 'huong-dan-ky-nang.mp4'
+
+    def test_tep_duong_va_goi(self):
+        import re
+        import giao_dien
+        tep = os.path.join(GOC, 'van-phong', 'vendor', self.TEN)
+        with open(tep, 'rb') as f:
+            self.assertEqual(f.read(12)[4:8], b'ftyp')
+        self.assertLessEqual(os.path.getsize(tep), 8 * 1024 * 1024)
+        self.assertEqual(giao_dien.TEP['/' + self.TEN], ('vendor/' + self.TEN, 'video/mp4'))
+        with open(os.path.join(GOC, 'tram', 'dong_goi.py'), encoding='utf-8') as f:
+            self.assertRegex(f.read(), r"'vendor', '%s'\) \+ os\.pathsep \+ 'web/vendor'" % re.escape(self.TEN))
+
+    def test_chuong_khop_ban_quay(self):
+        import re
+        with open(os.path.join(GOC, 'cong-cu', 'video-ky-nang', 'buoc.json'), encoding='utf-8') as f:
+            b = json.load(f)
+        with open(os.path.join(GOC, 'van-phong', 'src', 'ban-viec', 'man', 'video.js'), encoding='utf-8') as f:
+            js = f.read()
+        ch = re.findall(r"\[([0-9.]+),'([^']+)'\]", re.search(r'const CHUONG_KN=(\[.*?\]);', js).group(1))
+        self.assertEqual(len(b['buoc']), 12)
+        self.assertEqual([(float(g), t) for g, t in ch], [(x['giay'], x['ten']) for x in b['buoc']])
+        self.assertEqual(len(b['tieng']), len(b['vong_sang']))                         # mỗi lần bấm có đúng một tiếng
+        for t, v in zip(b['tieng'], b['vong_sang']):
+            self.assertLessEqual(abs(t['giay'] * b['fps'] - v['khung']), 1)            # tiếng lệch vòng sáng không quá một khung
+
+
 if __name__ == '__main__':
     unittest.main()

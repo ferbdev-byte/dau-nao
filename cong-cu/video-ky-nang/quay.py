@@ -32,7 +32,7 @@ import luat_ky_nang as lkn  # noqa: E402
 import test_b78_hop_thu_ky_nang as b78  # noqa: E402
 from test_b81_kho_ky_nang import _NenB81, TV  # noqa: E402
 
-FPS = 10
+FPS = int(os.environ.get('QUAY_FPS', '10'))      # QUAY_FPS=2 để thử nhanh kịch bản
 W, H, DAI = 1280, 720, 64            # khung hình trang thật; dải chú thích thêm dưới hình
 BUOC = ['Mở thẻ Thêm', 'Thả thư mục nhiều kỹ năng', 'Chỉ máy tôi hay Đưa vào kho', 'Tiến độ và kết quả', 'Thẻ Của tôi', 'Chọn rồi Đưa vào kho',
         'Mục giống bị bỏ qua', 'Sếp xem Hệ thống soạn', 'Lan kéo từ kho', 'Lan đề xuất', 'Sếp duyệt', 'Gỡ khỏi kho']
@@ -42,10 +42,21 @@ VIEC = {'bao-gia': 'Soạn báo giá %s theo mẫu công ty.', 'phieu-can': 'Đ�
 MAT = ['nhom', 'sat', 'dong', 'inox', 'giay']
 
 
-def ky_that(ten, mo_ta):
-    """Kỹ năng mẫu đọc được (dữ liệu mẫu, không phải kỹ năng thật của công ty)."""
-    return {'SKILL.md': '---\nname: %s\ndescription: %s\n---\n\n# %s\n\n%s\n\n1. Đọc giấy tờ người dùng đưa.\n2. Làm theo mẫu của công ty, ghi rõ từng số.\n'
-                        '3. Chỗ nào thiếu thì ghi Cần hỏi lại, không tự đoán.\n4. Trả bản nháp để người dùng xem lại.\n' % (ten, mo_ta, ten, mo_ta)}
+LUU_Y = {'nhom': 'Nhôm lon, nhôm thanh, nhôm định hình tách riêng; trừ sơn và nhựa bám theo bảng.',
+         'sat': 'Sắt vụn, sắt đặc, sắt tôn ghi riêng; gỉ sét nặng thì trừ khối lượng theo quy định.',
+         'dong': 'Đồng cáp, đồng vàng, đồng đỏ khác giá; bóc vỏ dây trước khi cân lại.',
+         'inox': 'Inox 304 và 201 thử nam châm trước; lẫn sắt thì tách mẻ.',
+         'giay': 'Giấy carton, giấy vụn, giấy báo; ẩm ướt thì trừ phần trăm theo mắt thường.'}
+BUOC_VIEC = {'bao-gia': 'Lấy giá hôm nay trong bảng giá. Nhân khối lượng ước tính. Ghi hạn báo giá ba ngày.',
+             'phieu-can': 'So biển số xe, cân tổng, cân bì. Lệch quá năm ký thì báo người cân.',
+             'cong-no': 'Liệt kê phiếu chưa trả. Soạn tin nhắc lịch sự, nêu số phiếu và hạn.',
+             'hoa-don': 'So mã số thuế, đơn giá, thuế suất. Cộng lại từng dòng trước khi nhập.',
+             'kho-bai': 'Cộng hàng nhập, trừ hàng xuất. Ghi tồn cuối ngày theo từng bãi.'}
+
+
+def ky_that(ten, mo_ta, than=''):
+    """Kỹ năng mẫu đọc được (dữ liệu mẫu, không phải kỹ năng thật của công ty). Mỗi mục một thân riêng để công ty không coi là trùng."""
+    return {'SKILL.md': '---\nname: %s\ndescription: %s\n---\n\n# %s\n\n%s\n\n%s\n' % (ten, mo_ta, ten, mo_ta, than or mo_ta)}
 
 
 class Quay(_NenB81):
@@ -55,7 +66,7 @@ class Quay(_NenB81):
     def chuan_bi(self):
         mc.ky_nang_tt.ten_ban.return_value = ['An', 'Binh', 'Lan']
         mc.sep_day._cac_ban.return_value = ['An', 'Binh', 'Lan']
-        for t, mt in (('so-quy', 'Ghi sổ quỹ tiền mặt cuối ngày.'), ('bao-gia-dong', 'Soạn báo giá đồng phế liệu theo mẫu công ty.'),
+        for t, mt in (('so-quy', 'Ghi sổ quỹ tiền mặt cuối ngày.'), ('bao-gia-thep', 'Soạn báo giá thép phế liệu theo mẫu công ty.'),
                       ('phieu-can-xe', 'Đối chiếu phiếu cân xe với phiếu mua.')):
             mc.ky_nang_tt.kenh('An', 'ky_nang_de_xuat', {'ten': t, 'tang': 'cong-ty', 'tep': ky_that(t, mt)})
         mc.ky_nang_tt.KY_NANG._he_thong(time.time())
@@ -69,7 +80,7 @@ class Quay(_NenB81):
             for k, v in sorted(VIEC.items()):
                 for m in MAT:
                     t = '%s-%s' % (k, m)
-                    for p, c in ky_that(t, v % m).items():
+                    for p, c in ky_that(t, v % m, BUOC_VIEC[k] + '\n\n' + LUU_Y[m]).items():
                         z.writestr('ky-nang-cua-sep/%s/%s' % (t, p), c)
             for p, c in ky_that('so-quy-tien-mat', 'Ghi sổ quỹ tiền mặt cuối ngày.').items():       # gần như so-quy đã có trong kho
                 z.writestr('ky-nang-cua-sep/so-quy-tien-mat/' + p, c)
@@ -90,7 +101,7 @@ class Quay(_NenB81):
 
     def mo(self, ban, ten):
         giao_dien.S['luat_ky_nang'], giao_dien.S['ten'] = ban, ten
-        self.td.den(self.url + '#/man/ky-nang')
+        self.td.tai_lai()          # cùng địa chỉ: Page.navigate chỉ đổi # thì không có sự kiện tải trang, phải tải lại
         self.cho("!!document.getElementById('kn-t-kho')&&!!document.querySelector('#kn-duong').textContent", 'màn Kỹ năng chưa mở')
         self.T("(function(){var x=document.querySelector('dialog.bv-hd [value=bo]');x&&x.click();return 1})()")
 
@@ -98,6 +109,8 @@ class Quay(_NenB81):
         het = time.time() + giay
         while not self.T(js):
             if time.time() > het:
+                self.anh('loi')
+                print(self.T("(document.getElementById('kn-noi')||document.body).innerText").encode('ascii', 'backslashreplace').decode()[:3000], flush=True)
                 raise AssertionError(bao)
             time.sleep(0.05)
 
@@ -113,6 +126,7 @@ class Quay(_NenB81):
 
     def buoc(self, so, loi):
         self.moc.append({'buoc': so, 'ten': BUOC[so - 1], 'giay': round(len(self.khung) / FPS, 1)})
+        print('buoc', so, len(self.khung), flush=True)
         self.loi = loi
 
     def bam(self, sel, tieng='bam'):
@@ -128,18 +142,26 @@ class Quay(_NenB81):
         for k in ('mousePressed', 'mouseReleased'):
             self.td.gui('Input.dispatchMouseEvent', type=k, x=r[0], y=r[1], button='left', clickCount=1)
 
+    def mo_nhom(self, sel):
+        """Bấm mở một nhóm gập khi nó còn đóng (nhóm duy nhất thì đã tự mở)."""
+        if self.T("(function(){var b=document.querySelector(%s);return !!b&&b.getAttribute('aria-expanded')==='false'})()" % json.dumps(sel)):
+            self.bam(sel)
+            self.giu(1.0)
+
     def anh(self, ten):
         with open(os.path.join(self.ra, 'anh-%s.png' % ten), 'wb') as f:
             f.write(self.chup())
 
     def quay(self, ra):
         self.ra, self.khung, self.vong_sang, self.tieng, self.moc, self.loi = ra, [], [], [], [], ''
+        print('chuan bi', flush=True)
         self.chuan_bi()
+        print('mo trang', flush=True)
         self.url = ban_viec_thu(self, 'du-man')
         self.td = TrinhDuyet('thuong', '1280x720')
         self.addCleanup(self.td.dong)
         self.T = T = self.td.tinh
-        self.td.den(self.url)
+        self.td.den(self.url + '#/man/ky-nang')
         T("localStorage.setItem('bv-hd','1');localStorage.setItem('bv-video-bo-file','xong');1")
         self.mo(self.an, 'An')
         # 1
@@ -211,7 +233,8 @@ class Quay(_NenB81):
         self.giu(1.0)
         self.bam('#kn-noi [data-nhom="tv:sep"]')
         self.giu(1.2)
-        self.bam('#kn-noi [data-lenh=cai][data-ma="%sbao-gia-dong"]' % TV)
+        self.mo_nhom('#kn-noi [data-nhom="tv:bao-gia"]')
+        self.bam('#kn-noi [data-lenh=cai][data-ma="%sbao-gia-thep"]' % TV)
         self.giu(1.0)
         self.moi()
         self.giu(2.0)
@@ -238,6 +261,7 @@ class Quay(_NenB81):
         self.giu(0.8)
         self.bam('#kn-noi [data-nhom="tv:sep"]')
         self.giu(1.0)
+        self.mo_nhom('#kn-noi [data-nhom="tv:"]')
         self.bam('#kn-noi [data-lenh=go-kho][data-ma="%sso-quy"]' % TV)
         self.cho("!!document.querySelector('dialog.bv-hop [value=co]')", 'chưa hỏi lại trước khi gỡ')
         self.giu(1.5)

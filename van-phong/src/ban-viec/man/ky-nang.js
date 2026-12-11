@@ -116,7 +116,7 @@ HM.dangKy({ten:'ky-nang',nhan:'Kỹ năng của trợ lý',them:true,thu:30,luon
         +'<p>Một kỹ năng là một thư mục, bên trong có tệp tên SKILL.md ghi lời dặn. Kéo thư mục đó (hay tệp .zip của nó) thả vào ô dưới, hoặc bấm chọn. Thả lại thư mục cùng tên là cập nhật lên bản mới.</p>'
         +'<p>Có nhiều kỹ năng? Thả một thư mục chứa tất cả, tới 1.000 kỹ năng một lần. Bàn Việc kiểm từng cái rồi gửi lên công ty.</p>'
         +'<ol class="m-kn-tb"><li><strong>Bàn Việc rà</strong>Đọc trước từng dòng, tìm chỗ lạ.</li><li><strong>Bật cho riêng bạn</strong>Không có gì lạ thì bật ngay.</li>'
-          +'<li><strong>Cả công ty dùng</strong>Bàn Việc tự gửi lên công ty. Sếp duyệt rồi kỹ năng vào thư viện công ty, bàn nào cần thì kéo về. Mỗi lần sửa là một bản mới.</li></ol>'
+          +'<li><strong>Cả công ty dùng</strong>Bàn Việc tự gửi lên công ty. Sếp duyệt rồi kỹ năng vào kho công ty, bàn nào cần thì kéo về. Mỗi lần sửa là một bản mới.</li></ol>'
         +'<div class="m-kn-tha" id="kn-tha"><span>Thả thư mục kỹ năng vào đây</span><div class="bv-hang"><button type="button" class="dna-nut" data-lam="chon" data-o="kn-o-muc">Chọn thư mục</button><button type="button" class="dna-nut" data-lam="chon" data-o="kn-o-zip">Chọn tệp .zip</button></div>'
         +'<input type="file" id="kn-o-muc" webkitdirectory hidden><input type="file" id="kn-o-zip" accept=".zip" multiple hidden></div><div id="kn-kq" role="status"></div></section></div></div>';
     const $=id=>goc.querySelector('#'+id),e=HM.esc;
@@ -242,7 +242,7 @@ HM.dangKy({ten:'ky-nang',nhan:'Kỹ năng của trợ lý',them:true,thu:30,luon
         +(xong?nhomKhoi('keo:con','Đang về','canh',con,'',false,k=>'<li class="m-kn-dong1"><b>'+e(k.split('/').pop())+'</b>'+(M.get(k)?'':' → không còn trong thư viện')+'</li>')
           +nhomKhoi('keo:da','Đã về máy','tot',keo.ds.filter(co),'',false,k=>'<li class="m-kn-dong1"><b>'+e(k.split('/').pop())+'</b></li>'):'')+'</div>'};
     const bangTv=(K,tv,goi)=>{const la=Array.isArray(K.cho_duyet),vai=(Array.isArray(K.vai_cong_ty)?K.vai_cong_ty:[]).filter(v=>typeof v==='string'&&v),
-        c=tv.filter(LOC_TV[locTv][1]).filter(khop),G=nhomTen(tv),tim_=!!HM.bv.kd(tim),dc=tv.filter(x=>!coMay(x)&&chon.has(x.ma)).length,
+        c=tv.filter(LOC_TV[locTv][1]).filter(khop),G=nhomTen(tv.filter(x=>!x.he_thong)),tim_=!!HM.bv.kd(tim),dc=tv.filter(x=>!coMay(x)&&chon.has(x.ma)).length,
         tatCa=tv.filter(x=>chuaKeo(x)&&khop(x)).length,dang=!!keo&&keo.gui<keo.ds.length&&!keo.loi;
       const dongTv=(x,ly)=>!x.thu_vien?dongGoi(x):'<li class="m-kn-dong">'+(coMay(x)||x.cho_sep?'<span class="m-kn-o"></span>':'<input type="checkbox" class="m-kn-o" data-chon="'+e(x.ma)+'" aria-label="Chọn '+e(x.ten)+'"'+(chon.has(x.ma)?' checked':'')+'>')
         +'<span class="m-kn-ten"><b>'+e(x.ten)+'</b>'+(x.mo_ta?'<span class="m-kn-mt">'+e(tacDung(x.mo_ta))+'</span>':'')+(ly&&x.goi_y?'<span class="m-kn-ly">'+e(x.goi_y)+'</span>':'')
@@ -323,7 +323,7 @@ HM.dangKy({ten:'ky-nang',nhan:'Kỹ năng của trợ lý',them:true,thu:30,luon
     /* B78: kết quả một lần thả nhiều kỹ năng, theo câu trả lời của công ty: dòng tổng rồi các nhóm thu gọn có số đếm. Lỗi và Bị chặn tự mở
        (cần người làm gì đó). Mục trùng (xám, không phải lỗi) mỗi mục một dòng "tên → trùng với X". Nhiều mục thì có ô tìm trong kết quả. */
     const KQ={loi:['loi','Lỗi'],chan:['loi','Bị chặn'],trung:['phu','Trùng bỏ qua'],dang:['canh','Đang gửi'],luu:['tot','Đã lưu vào thư viện'],len:['tot','Đã lên công ty'],rieng:['tot','Chỉ trên máy tôi'],bo:['canh','Bỏ qua, không phải kỹ năng']},THU=Object.keys(KQ);
-    const NOI={'cong-ty':'Đã có trong thư viện công ty.',cho:'Đã gửi lên công ty, đang chờ duyệt. Có thể nằm ngay trong lần thả này.',may:'Đã có trên máy này, trong nhóm Của tôi.'};
+    const NOI={'cong-ty':'Đã có trong kho công ty.',cho:'Đã gửi lên công ty, đang chờ duyệt. Có thể nằm ngay trong lần thả này.',may:'Đã có trên máy này, trong nhóm Của tôi.'};
     const theo=(x,M,rieng)=>{if(x.kq==='co')return{ten:x.ten,kq:'trung',tr:{ten:x.ten,giong:100,o:'may'}};if(x.kq!=='bat')return x;
       const d=(M.get(x.ma)||{}).dx||{};if(rieng||(M.get(x.ma)||{}).rieng)return{ten:x.ten,kq:'rieng'};      /* lần thả Chỉ máy tôi: không chờ trạng thái mới */
       return d.tt==='trung'?{ten:x.ten,kq:'trung',tr:d.trung||{}}:d.tt==='loi'||d.tt==='bo'?{ten:x.ten,kq:'loi',ly_do:d.ly_do}:d.tt==='chan'?{ten:x.ten,kq:'chan',ly_do:d.ly_do}
@@ -338,7 +338,7 @@ HM.dangKy({ten:'ky-nang',nhan:'Kỹ năng của trợ lý',them:true,thu:30,luon
         +(g&&g.ok&&g.xep?'<p class="bv-phu">Đã xếp '+g.xep+' kỹ năng gửi lên công ty. Các nhóm dưới tự cập nhật khi công ty trả lời.</p>':g&&g.loi?'<p class="bv-loi">'+e(HM.loiDoc(g.loi))+'</p>':'')
         +(c.length>BANG?'<div class="bv-hang"><label class="vh" for="kn-kq-tim">Tìm trong kết quả</label><input class="bv-o m-kn-tim" id="kn-kq-tim" data-khoa="kn-kq-tim" type="search" placeholder="Tìm trong kết quả" autocomplete="off" value="'+e(kqTim)+'"></div>':'')
         +THU.map(k=>{const ds=c.filter(x=>x.kq===k&&(!q||HM.bv.kd(x.ten).indexOf(q)>=0)).sort((a,b)=>String(a.ten).localeCompare(String(b.ten)));
-          if(!ds.length&&k!=='loi'&&!(k==='len'&&!dem('luu'))&&!(k==='trung'))return'';
+          if(!ds.length&&k!=='loi'&&!(k==='len'&&!dem('luu')&&!l.rieng)&&!(k==='trung'))return'';      /* B81: lần thả Chỉ máy tôi không có nhóm Đã lên công ty rỗng */
           return nhomKhoi('kq:'+k,KQ[k][1],KQ[k][0],ds,'',(k==='loi'||k==='chan')&&ds.length||!!q&&ds.length,
             x=>'<li class="m-kn-dong1"><b>'+e(x.ten)+'</b>'+(x.kq==='trung'?' → '+oTrung(x.tr):x.ly_do?' → '+e(x.ly_do):'')+'</li>')}).join('')};
     const guiNhieu=async(c,noi)=>{const kq=$('kn-kq'),n=c.nhom.length,ra=[],rieng=noi==='rieng';
@@ -374,7 +374,7 @@ HM.dangKy({ten:'ky-nang',nhan:'Kỹ năng của trợ lý',them:true,thu:30,luon
       trang:b=>{trang+=+b.dataset.d;ve(api.trang());const t=goc.querySelector('.m-kn-bang');t&&t.scrollIntoView({block:'nearest'})},
       quyet:b=>{const li=b.closest('li'),t=li.querySelector('[data-tang]'),l=li.querySelector('[data-ly-do]');
         HM.lam(b,'ky-nang',b.dataset.lenh==='duyet'?{lenh:'duyet',ma:li.dataset.ma,tang:t?t.value:''}:{lenh:'khong-duyet',ma:li.dataset.ma,ly_do:l?l.value.trim():''},
-          b.dataset.lenh!=='duyet'?'Đã báo bàn gửi là không duyệt.':t&&t.value==='thu vien'?'Đã duyệt. Kỹ năng vào thư viện công ty.':'Đã duyệt. Công ty phát cho các bàn trong ít phút.')},
+          b.dataset.lenh!=='duyet'?'Đã báo bàn gửi là không duyệt.':t&&t.value==='thu vien'?'Đã duyệt. Kỹ năng vào kho công ty.':'Đã duyệt. Công ty phát cho các bàn trong ít phút.')},
       lenh:async b=>{const l=b.dataset.lenh;if(!XONG[l])return;if(l==='xoa'&&!await HM.hoi('Xoá kỹ năng này khỏi máy của bạn?','Xoá'))return;
         if(l==='go-kho'&&!await HM.hoi('Gỡ kỹ năng này khỏi kho công ty? Máy đã kéo về vẫn giữ.','Gỡ khỏi kho'))return;
         const j=await HM.lam(b,'ky-nang',l==='dua-kho'?{lenh:l,ma:'',ds:[b.dataset.ma]}:{lenh:l,ma:b.dataset.ma},l==='cai'?'':XONG[l]);if(j&&l==='cai')HM.bao(j.msg||XONG.cai)},
@@ -388,7 +388,7 @@ HM.dangKy({ten:'ky-nang',nhan:'Kỹ năng của trợ lý',them:true,thu:30,luon
       'ht-luu':b=>{const o=$('kn-ht-o');HM.lam(b,'ky-nang',{lenh:'he-thong',ma:b.dataset.ma,hanh:'sua',chu:o?o.value:''},'Đã sửa và giữ. Mọi bàn thấy bản này trong kho.').then(j=>{if(j){suaHt='';ve(api.trang())}})},
       'dua-chon':b=>{const ds=[...chonToi];if(ds.length)HM.lam(b,'ky-nang',{lenh:'dua-kho',ma:'',ds},XONG['dua-kho']).then(j=>{if(j){chonToi.clear();ve(api.trang())}})},
       'keo-goi-y':b=>keoNhieu(tvDs().filter(x=>x.goi_y&&chuaKeo(x)).map(x=>x.ma)),
-      'keo-nhom':b=>{const ds=tvDs(),G=nhomTen(ds);keoNhieu(ds.filter(x=>(G.get(x.ma)||'')===b.dataset.nhom&&chuaKeo(x)&&khop(x)&&LOC_TV[locTv][1](x)).map(x=>x.ma))},
+      'keo-nhom':b=>{const ds=tvDs(),G=nhomTen(ds.filter(x=>!x.he_thong));keoNhieu(ds.filter(x=>(G.get(x.ma)||'')===b.dataset.nhom&&chuaKeo(x)&&khop(x)&&LOC_TV[locTv][1](x)).map(x=>x.ma))},
       'keo-chon':b=>keoNhieu(tvDs().filter(x=>!coMay(x)&&chon.has(x.ma)).map(x=>x.ma)),
       'keo-het':b=>keoNhieu(tvDs().filter(x=>chuaKeo(x)&&khop(x)).map(x=>x.ma)),
       'doi-tang':async b=>{const t=b.parentNode.querySelector('[data-tang]');const j=await HM.lam(b,'ky-nang',{lenh:'doi-tang',ma:b.dataset.ma,tang:t?t.value:''});if(j)HM.bao(j.msg||'Đã đổi tầng.')}
