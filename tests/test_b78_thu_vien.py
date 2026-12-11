@@ -155,20 +155,30 @@ class ThuVienBanViec(_NenB78Lo):
 
 @unittest.skipIf(os.environ.get('KIEM_GIAO_DIEN') == '0', 'KIEM_GIAO_DIEN=0')
 class ThuVienTrinhDuyet(_NenB78Lo):
-    """Trang thật của bàn Binh: thẻ Lấy từ công ty có bảng thư viện (sếp An lưu 60 mục): tìm, chọn hai mục, Kéo về các mục đã chọn, tiến độ
-    "Đã kéo về X/Y" và bảng kết quả; Kéo về tất cả kéo phần còn lại."""
+    """Trang thật của bàn Binh (làm công nợ): thẻ Lấy từ công ty bày thư viện (sếp An lưu 64 mục) thành nhóm thu gọn, lọc mặc định "Chưa có trên
+    máy này". Nhóm đầu "Hợp với việc của bạn" mở sẵn, mỗi dòng kèm lý do, bỏ được từng gợi ý. Các nhóm sau theo tiền tố tên, đóng sẵn, có
+    "Kéo về cả nhóm". Tìm thì mở nhóm khớp; chọn hai mục, Kéo về các mục đã chọn, tiến độ "Đã kéo về X/Y"; "Kéo về tất cả chưa có" kéo phần còn lại."""
 
-    def test_tim_chon_va_keo_ve(self):
+    def test_nhom_goi_y_tim_chon_va_keo_ve(self):
         import time
+        from unittest import mock
         import giao_dien
         import test_giao_dien as gd
         from test_b78_nhieu_ky_nang import _anh
+        from test_b78_goi_y import so_do
         if not gd.TRINH_DUYET:
             self.skipTest('không có Chrome, Chromium hay Edge trên máy này')
         self.sep('An')
-        ten = ['bao-gia-%02d' % i for i in range(30)] + ['phieu-can-%02d' % i for i in range(30)]
-        for i in range(0, 60, 30):
-            mc.ky_nang_tt.kenh('An', 'ky_nang_de_xuat_lo', {'lo': 'q', 'ds': [{'ten': t, 'tang': 'cong-ty', 'tep': ky(t)} for t in ten[i:i + 30]]})
+        mo_ta = {'doi-chieu-cong-no': 'Đối chiếu công nợ khách hàng cuối tháng.', 'nhac-cong-no': 'Nhắc khách trả công nợ quá hạn.',
+                 'gsap-core': 'Animation library for the web.', 'gsap-timeline': 'Sequence animations.'}
+        ten = ['bao-gia-%02d' % i for i in range(30)] + ['phieu-can-%02d' % i for i in range(30)] + sorted(mo_ta)
+        tep = {t: {'SKILL.md': ky(t)['SKILL.md'].replace('description: Việc %s.' % t, 'description: ' + mo_ta.get(t, 'Việc %s.' % t))} for t in ten}
+        for i in range(0, len(ten), 32):
+            mc.ky_nang_tt.kenh('An', 'ky_nang_de_xuat_lo', {'lo': 'q', 'ds': [{'ten': t, 'tang': 'cong-ty', 'tep': tep[t]} for t in ten[i:i + 32]]})
+        p = mock.patch.object(mc.giao_nguoi, 'so_do', return_value=so_do(('Binh', 'thuong'), loai=[{'ma': 'cong-no', 'ten': 'Công nợ', 'tu': ['công nợ'], 'nguoi': ['Binh']}]))
+        p.start()
+        self.addCleanup(p.stop)
+        mc.ky_nang_tt._GOI_Y.clear()
         binh = lkn.LuatKyNang(self.nha('Binh'), goc=os.path.join(self.tmp, 'Binh-cong-ty'), kenh=b78.mat_mang)
         binh.dong_bo()
         self.tick()
@@ -183,19 +193,38 @@ class ThuVienTrinhDuyet(_NenB78Lo):
         def cho(js, bao, giay=20):
             het = time.time() + giay
             while not T(js):
-                self.assertLess(time.time(), het, bao)
+                self.assertLess(time.time(), het, bao + ': ' + T("(document.querySelector('.m-kn-tv')||document.body).innerText.slice(0,600)"))
                 time.sleep(0.1)
+
+        def nhom():
+            return json.loads(T("JSON.stringify([].map.call(document.querySelectorAll('.m-kn-tv .m-kn-mo'),function(b){return [b.textContent,b.getAttribute('aria-expanded')]}))"))
+
+        def chu(sel):
+            return T("(function(){var x=document.querySelector('%s');return x?x.textContent:''})()" % sel)
         cho("!!document.getElementById('kn-t-kho')&&!document.getElementById('kn-them').hidden", 'màn Kỹ năng chưa mở')
         T("(function(){var x=document.querySelector('dialog.bv-hd [value=bo]');x&&x.click();return 1})()")
         T("document.getElementById('kn-t-kho').click()")
-        cho("!!document.querySelector('.m-kn-tv tbody tr')", 'chưa có bảng thư viện')
-        self.assertIn('Kéo về tất cả (60)', T("document.querySelector('.m-kn-tv').innerText"))
-        self.assertEqual(T("document.querySelectorAll('.m-kn-tv tbody tr').length"), 50)          # mỗi trang 50 mục
+        cho("!!document.querySelector('.m-kn-tv .m-kn-mo')", 'chưa có thư viện')
+        self.assertEqual(chu('.m-kn-tv [data-loc=chua]'), 'Chưa có trên máy này (64)')
+        self.assertEqual(T("document.querySelector('.m-kn-tv [data-loc=chua]').getAttribute('aria-pressed')"), 'true')
+        self.assertEqual(nhom(), [['Hợp với việc của bạn (2)', 'true'], ['bao-gia (30)', 'false'], ['gsap (2)', 'false'],
+                                  ['phieu-can (30)', 'false'], ['Khác (2)', 'false']])
+        dong = json.loads(T("JSON.stringify([].map.call(document.querySelectorAll('.m-kn-tv .m-kn-dong'),function(x){return x.querySelector('b').textContent+'|'+x.querySelector('.m-kn-ly').textContent}))"))
+        self.assertEqual(sorted(dong), ['doi-chieu-cong-no|Vì bạn làm công nợ.', 'nhac-cong-no|Vì bạn làm công nợ.'])   # chỉ nhóm gợi ý mở: 2 dòng
+        self.assertEqual(chu('.m-kn-tv [data-lam=keo-goi-y]'), 'Kéo về tất cả gợi ý (2)')
+        self.assertEqual(chu('.m-kn-tv [data-lam=keo-het]'), 'Kéo về tất cả chưa có (64)')
+        self.assertEqual(chu('.m-kn-tv [data-lam=keo-nhom][data-nhom=bao-gia]'), 'Kéo về cả nhóm (30)')
+        T("document.querySelector('.m-kn-tv').scrollIntoView({block:'start'})")
+        time.sleep(0.3)
+        _anh(td, 'thu-vien')
+        T("document.querySelector('.m-kn-tv [data-lenh=bo-goi-y][data-ma$=nhac-cong-no]').click()")
+        cho("/Hợp với việc của bạn \\(1\\)/.test(document.querySelector('.m-kn-tv').textContent)", 'bỏ gợi ý chưa bớt một dòng')
         T("(function(){var o=document.getElementById('kn-tv-tim');o.focus();o.value='phieu can';o.dispatchEvent(new Event('input',{bubbles:true}));return 1})()")
-        cho("document.querySelectorAll('.m-kn-tv tbody tr').length===30", 'ô tìm chưa lọc còn 30 mục')
+        cho("document.querySelectorAll('.m-kn-tv .m-kn-dong').length===30", 'ô tìm chưa mở nhóm khớp với 30 mục')
         self.assertEqual(T("document.activeElement.id"), 'kn-tv-tim')                              # gõ tiếp được, không mất ô tìm
+        self.assertEqual(nhom(), [['phieu-can (30)', 'true']])
         for i in (0, 1):
-            T("(function(){var c=document.querySelectorAll('.m-kn-tv tbody [data-chon]')[%d];c.click();return 1})()" % i)
+            T("(function(){var c=document.querySelectorAll('.m-kn-tv [data-chon]')[%d];c.click();return 1})()" % i)
         cho("document.querySelector('[data-lam=keo-chon]').textContent==='Kéo về các mục đã chọn (2)'", 'chưa đếm hai mục đã chọn')
         T("document.querySelector('[data-lam=keo-chon]').click()")
         cho("document.querySelector('.m-kn-tv').innerText.indexOf('Đã kéo về 0/2. Còn 2 mục đang về')>=0", 'chưa gửi xong yêu cầu kéo về')
@@ -203,12 +232,9 @@ class ThuVienTrinhDuyet(_NenB78Lo):
         binh.dong_bo()
         T("HM.api.hoiNgay().then(function(){return 1})")
         cho("document.querySelector('.m-kn-tv').innerText.indexOf('Đã kéo về 2/2. Xong.')>=0", 'chưa về đủ hai mục')
-        kq = T("document.querySelector('.m-kn-tv .m-kn-lo').innerText")
-        self.assertIn('phieu-can-00\tĐã về máy', kq)
-        self.assertIn('Kéo về tất cả (28)', T("document.querySelector('.m-kn-tv').innerText"))
-        T("document.querySelector('.m-kn-tv').scrollIntoView({block:'start'})")
-        time.sleep(0.3)
-        _anh(td, 'thu-vien')
+        self.assertIn('Đã về máy (2)', T("document.querySelector('.m-kn-tv .m-kn-lo').textContent"))
+        self.assertEqual(chu('.m-kn-tv [data-lam=keo-het]'), 'Kéo về tất cả chưa có (28)')        # theo ô tìm; mục đã về rời lọc Chưa có
+        self.assertEqual(chu('.m-kn-tv [data-loc=da]'), 'Đã có (2)')
         T("document.querySelector('[data-lam=keo-het]').click()")
         cho("/Đã kéo về [0-9]+[/]28[.] (Còn|Xong)/.test(document.querySelector('.m-kn-tv').innerText)", 'Kéo về tất cả chưa gửi xong')
         for _ in range(3):
@@ -218,3 +244,5 @@ class ThuVienTrinhDuyet(_NenB78Lo):
         T("document.getElementById('kn-t-dang').click()")
         cho("/Kéo từ thư viện/.test(document.getElementById('kn-noi').textContent)", 'chưa có nhóm Kéo từ thư viện')
         self.assertFalse(T("!!document.querySelector('.m-kn-tv [data-lam=doi-tang]')"))           # bàn thường không đổi tầng được
+
+

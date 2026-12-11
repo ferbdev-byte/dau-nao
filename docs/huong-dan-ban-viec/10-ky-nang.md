@@ -16,13 +16,23 @@ Trợ lý dùng kỹ năng mới từ việc kế tiếp.
 
 Sếp lưu kỹ năng lên thư viện công ty. Kỹ năng trong thư viện không tự về máy bạn. Bạn cần cái nào thì kéo cái đó về.
 
-1. Bấm thẻ **Lấy từ công ty**. Bảng thư viện nằm dưới, mỗi trang 50 dòng.
-2. Gõ vào ô tìm để lọc theo tên hay việc.
-3. Bấm **Kéo về** ở một dòng. Cần nhiều cái thì đánh dấu ô vuông đầu dòng, rồi bấm **Kéo về các mục đã chọn**.
-4. Muốn lấy hết thì bấm **Kéo về tất cả**.
-5. Thanh tiến độ ghi "Đã kéo về" kèm số đã về trên tổng số. Xong thì có bảng kết quả.
+Bấm thẻ **Lấy từ công ty**. Màn chỉ bày các kỹ năng máy bạn chưa có. Muốn xem hết thì bấm **Tất cả**.
 
-Kỹ năng đã kéo về nằm ở nhóm **Kéo từ thư viện**. Không cần nữa thì bấm **Bỏ**.
+Nhóm đầu là **Hợp với việc của bạn**. Công ty chọn sẵn theo loại việc của bạn, việc bạn nhận gần đây và chữ bạn hay tìm. Mỗi dòng ghi lý do, ví dụ "Vì bạn làm công nợ."
+
+- Bấm **Kéo về tất cả gợi ý** để lấy hết nhóm này.
+- Gợi ý nào không hợp thì bấm **Bỏ gợi ý**. Bàn Việc không gợi ý lại kỹ năng đó.
+
+Các nhóm sau gom theo phần đầu tên, ví dụ bao-gia hay phieu-can. Nhóm đóng sẵn, bấm tên nhóm để mở.
+
+1. Gõ vào ô tìm để lọc theo tên hay việc. Nhóm có mục khớp tự mở.
+2. Bấm **Kéo về** ở một dòng. Cần nhiều cái thì đánh dấu ô vuông đầu dòng, rồi bấm **Kéo về các mục đã chọn**.
+3. Cần cả nhóm thì bấm **Kéo về cả nhóm**. Cần hết thì bấm **Kéo về tất cả chưa có**.
+4. Thanh tiến độ ghi "Đã kéo về" kèm số đã về trên tổng số.
+
+Kỹ năng đã kéo về nằm ở nhóm **Kéo từ thư viện** của thẻ **Đang dùng**. Không cần nữa thì bấm **Bỏ**.
+
+Có khi thư viện có kỹ năng hợp với việc trợ lý vừa làm. Khi đó màn Việc của tôi ghi thêm một dòng nêu tên kỹ năng, kèm nút **Kéo về**. Bàn Việc không tự kéo.
 
 ## Xem trợ lý đang có kỹ năng nào
 
@@ -73,12 +83,12 @@ Bạn có nhiều kỹ năng thì thả cả thư mục chứa chúng, tới 1.0
 1. Bấm **Chọn thư mục** và chọn thư mục lớn. Có tệp .zip thì bấm **Chọn tệp .zip**, chọn được nhiều tệp.
 2. Mỗi thư mục có tệp SKILL.md là một kỹ năng. Thư mục không có tệp đó thì Bàn Việc ghi bỏ qua.
 3. Thanh tiến độ ghi "Đã nhận" kèm số đã xong trên tổng số.
-4. Xong thì màn bày bảng kết quả. Mục lỗi và mục bị chặn nằm trên cùng.
-5. Bàn Việc tự gửi các kỹ năng đã bật lên công ty. Bảng kết quả tự cập nhật khi công ty trả lời.
+4. Xong thì có dòng tổng, như "Đã lên công ty 92 - Trùng bỏ qua 8 - Lỗi 0".
+5. Bàn Việc tự gửi các kỹ năng đã bật lên công ty. Số trên màn tự cập nhật khi công ty trả lời.
 
-Dòng tổng ghi ba số, ví dụ "Đã lên công ty 92 - Trùng bỏ qua 8 - Lỗi 0".
+Dưới dòng tổng là các nhóm đóng sẵn, mỗi nhóm có số mục: Lỗi, Trùng bỏ qua, Đang gửi, Đã lên công ty. Bấm tên nhóm để mở. Nhóm Lỗi và nhóm Bị chặn có mục thì tự mở. Nhóm dài mở ra từng 50 dòng, bấm **Xem thêm** để xem tiếp. Thả nhiều kỹ năng thì có ô tìm trong kết quả.
 
-Mục trùng không phải lỗi. Công ty đã có kỹ năng đó, hay kỹ năng giống nó từ 85% trở lên. Mục trùng nằm ở nhóm "Trùng, bỏ qua", chữ màu xám. Dòng đó ghi trùng với kỹ năng nào, hay giống bao nhiêu phần trăm.
+Mục trùng không phải lỗi. Công ty đã có kỹ năng đó, hay kỹ năng giống nó từ 85% trở lên. Mục trùng nằm ở nhóm Trùng bỏ qua, chữ màu xám. Mỗi mục một dòng, ví dụ "gan-2 → giống 90% với goc-2".
 
 Mở "Xem kỹ năng đã có" để đọc kỹ năng công ty đã có. Hai kỹ năng giống nhau trong cùng một lần thả thì công ty giữ cái đầu.
 
@@ -124,7 +134,7 @@ Người điều hành đồng ý thì kỹ năng tự bật. Không đồng ý 
 3. Sếp duyệt và chọn tầng: cho mọi người, hay cho người làm đúng loại việc đó.
 4. Duyệt xong, ô đó ghi công ty đã phát bản mấy, ở tầng nào. Các máy khác tự nhận.
 
-Máy của sếp gửi lên thì công ty lưu ngay vào thư viện, không phát cho ai. Ô đó ghi "Đã lưu lên công ty". Bàn nào cần thì kéo về.
+Máy của sếp gửi lên thì công ty lưu ngay vào thư viện, không phát cho ai. Ô đó ghi "Đã lưu lên công ty". Thả nhiều kỹ năng thì nhóm tên là "Đã lưu vào thư viện". Bàn nào cần thì kéo về.
 
 Kỹ năng trùng hay quá giống một kỹ năng công ty đã có thì công ty bỏ qua. Ô đó ghi "Công ty đã có kỹ năng này nên bỏ qua" kèm tên kỹ năng giống nó.
 
@@ -157,8 +167,8 @@ Kỹ năng bị chặn thì chỉ bấm được **Không duyệt**.
 
 Kỹ năng sếp gửi lên nằm trong thư viện. Muốn mọi bàn hay bàn theo một vai đều có nó, sếp đổi tầng.
 
-1. Bấm thẻ **Lấy từ công ty**.
-2. Ở dòng kỹ năng đó, chọn mọi bàn hay bàn theo một vai.
-3. Bấm **Đổi tầng**. Các bàn đó tự nhận trong 15 phút.
+1. Bấm thẻ **Lấy từ công ty**, mở nhóm có kỹ năng đó.
+2. Ở dòng kỹ năng đó, bấm **Đổi tầng**, rồi chọn mọi bàn hay bàn theo một vai.
+3. Bấm **Đổi**. Các bàn đó tự nhận trong 15 phút.
 
 Quy tắc công ty và kỹ năng đã duyệt trước đây giữ nguyên tầng cũ.
