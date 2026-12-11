@@ -55,6 +55,14 @@
 .bv-moi[hidden]{display:none}
 .bv-moi>span{flex:1 1 280px}
 .bv-moi.bv-moi-chan{padding:16px clamp(12px,2vw,24px);font-size:1.1em;border-bottom:2px solid var(--dna-loi);background:color-mix(in srgb,var(--dna-loi) 12%,var(--dna-nen))}
+.bv-cap{position:fixed;inset:0;z-index:200;display:grid;place-items:center;padding:24px;background:color-mix(in srgb,var(--dna-nen) 92%,transparent)}
+.bv-cap-hop{max-width:520px;width:100%;padding:24px;border:1px solid var(--dna-vien);border-radius:var(--dna-r);background:var(--dna-the);font-size:16px;color:var(--dna-chu)}
+.bv-cap-hop h2{margin:0 0 16px;font-size:1.4em}
+.bv-cap-hop p{margin:12px 0 0}
+.bv-cap-thanh{height:8px;border-radius:999px;background:var(--dna-the2);overflow:hidden}
+.bv-cap-thanh i{display:block;width:40%;height:100%;border-radius:inherit;background:var(--dna-ok);animation:bv-cap-chay 1.4s ease-in-out infinite}
+@keyframes bv-cap-chay{from{transform:translateX(-100%)}to{transform:translateX(250%)}}
+@media (prefers-reduced-motion:reduce){.bv-cap-thanh i{animation:none;width:100%;opacity:.6}}
 .bv-lau{padding:12px 24px;border-bottom:1px solid var(--dna-vien);background:color-mix(in srgb,var(--dna-cho) 12%,var(--dna-nen))}
 .bv-cho{padding:40px 24px;text-align:center}
 /* nút: viền mảnh, cao 44 px, chữ 16 px; rê chuột thì sáng theo màu nhóm, nhấn thì lún rồi nảy lại. Nút chính: viền màu, nền nhuộm nhẹ, hào quang */

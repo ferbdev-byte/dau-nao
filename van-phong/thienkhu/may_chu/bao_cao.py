@@ -109,7 +109,8 @@ def attention(s):
     except Exception:
         logerr()
     try:     # B78: bàn còn dưới bản tối thiểu của phiếu phát hành
-        them = them + mien.duoi_toi_thieu_can_de_y(s.get('staff_base'), (hop_thu.ban_phat_hanh(mc.phat_hanh.PH_DIR) or {}).get('toi_thieu'))
+        ph = hop_thu.ban_phat_hanh(mc.phat_hanh.PH_DIR) or {}      # B83: bản vừa ra chưa đủ 10 phút thì chỉ báo bàn thay hỏng nhiều lần
+        them = them + mien.duoi_toi_thieu_can_de_y(s.get('staff_base'), ph.get('toi_thieu'), now - (ph.get('luc') or 0) < 600)
     except Exception:
         logerr()
     try:     # lần khởi động có phục hồi gần nhất (B22): hỏng thì không có mục này, các mục khác còn nguyên

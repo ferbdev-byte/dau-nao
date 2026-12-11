@@ -53,4 +53,4 @@ Xem mục [Thêm kỹ năng cho trợ lý](#/man/huong-dan/ky-nang), phần Kỹ
 
 ## Trên cùng hiện dải "Có phiên bản mới"
 
-Đây không phải lỗi. Bấm **Cập nhật ngay** và chờ chừng 10 giây. Đang bận thì bấm **Để sau**.
+Đây không phải lỗi. Bàn Việc đếm 60 giây rồi tự cập nhật. Chờ chừng 10 giây, trang tự mở lại.

@@ -709,6 +709,19 @@ def dang_lam_viec(thu_muc):
     return False
 
 
+def viec_dang_lam(thu_muc):
+    """B83: tên việc trợ lý đang làm dở (tệp .md đầu tiên trong dang-lam\\*), để màn Đang cập nhật ghi "chờ việc X xong"; không có thì rỗng."""
+    d = os.path.join(thu_muc, tram.HOP_THU, 'dang-lam')
+    try:
+        for x in sorted(os.listdir(d)):
+            md = sorted(f for f in os.listdir(os.path.join(d, x)) if f.endswith('.md')) if os.path.isdir(os.path.join(d, x)) else []
+            if md:
+                return re.sub(r'[\x00-\x1f]+', ' ', md[0][:-3])[:80]
+    except OSError:
+        pass
+    return ''
+
+
 # ---------- B27: lượt thay bản có đường lui (contracts/tep-lenh-thay-ban.md; data-model mục 0-4) ----------
 # Bản trước (<TEN>.truoc.exe) là người canh: đổi tệp, mở bản mới, chờ dấu "đã lên"; bản mới không lên trong 120 giây thì dừng đúng nó và đặt lại bản trước.
 LUOT, LUOT_HONG, LUOT_HET, LUOT_KHONG_LUI = 'luot-thay.json', 'luot-hong.json', 'luot-het.json', 'luot-khong-lui.json'
@@ -1323,6 +1336,11 @@ def buoc_dung(thu_muc, giu, han=600, nhip=2):
         if not co_dv and _giu_drive(dv):
             co_dv = True
             giu.append(lambda: _tha_drive(dv))
+        dc = giao_dien.S.get('dang_cap')
+        if isinstance(dc, dict):        # B83: màn Đang cập nhật ghi đang chờ gì
+            dc['cho'] = ('việc “%s”' % (viec_dang_lam(thu_muc) or 'trợ lý đang làm')) if dl else '' if co_dv else 'lượt lấy file từ Drive'
+            if not dc['cho'] and hg and hg.khoa.locked():
+                dc['cho'] = 'lượt gửi file'
         # lan > 0: trợ lý vừa qua chỗ xét cờ trước khi cờ bật kịp chuyển việc vào dang-lam sau một nhịp
         if lan and not dl and co_dv and (not hg or hg.khoa.acquire(blocking=False)):
             if hg:
@@ -1352,12 +1370,17 @@ def lam_cap_nhat(tim, thu_muc, han=600, nhip=2, may=None, lai=1800):
     try:
         p = None if os.path.exists(_o(LUOT)) else tim()     # còn tệp lượt (bản mới chưa có dấu): không bắt đầu, không đụng cờ ngừng nhận
         if p:
+            dc = giao_dien.S['dang_cap'] = {'so': ban_moi_so(p), 'cho': '', 'buoc': 'cho'}     # B83: trang khoá thao tác, hiện màn Đang cập nhật
             try:
-                l.ket_qua = buoc_dung(thu_muc, giu, han, nhip) and cap_nhat(p, True, may)
+                if buoc_dung(thu_muc, giu, han, nhip):
+                    dc.update(buoc='thay', cho='')
+                    l.ket_qua = cap_nhat(p, True, may)
             except Exception as e:
                 ghi_tram_log('cap-nhat: lỗi %s' % type(e).__name__)
             if not l.ket_qua:
                 _nha(giu)
+                giao_dien.S.pop('dang_cap', None)
+                giao_dien.S['hong'] = giao_dien.S.get('hong', 0) + 1          # B83: kể về máy chủ; 3 lần hỏng thì thôi khoá, nửa giờ sau mới thử
                 giao_dien.S.update(ban_moi=False, ban_moi_tu=time.time() + lai)
                 ghi_tram_log('cap-nhat: chưa thay được, trợ lý nhận việc lại, %d phút sau mời lại' % (lai // 60))
     finally:
@@ -1386,9 +1409,16 @@ def tu_cap_nhat(p, thu_muc):
     phút sau xét lại (CHK026). Không ai mở cửa sổ quá 30 giây thì thay ngay; cửa sổ đang mở (B60) thì chỉ khi duoc_tu_khi_mo, và báo trước
     một phút (dem_tu: trang đếm ngược, có nút Huỷ); phút sau vẫn được mới thay."""
     S, now = giao_dien.S, time.time()
-    if p and ban_bat_buoc(p):          # B78: dưới mức tối thiểu thì lên ngay; bước dừng vẫn chờ việc đang chạy xong
+    if p and ban_bat_buoc(p):          # B78, B83: phiếu ghi toi_thieu = số bản vừa phát, nên mọi bản mới đều lên ngay; bước dừng vẫn chờ việc đang chạy xong
+        if now < S.get('ban_moi_tu', 0):
+            S['dem_tu'] = 0
+            return False
+        if now - S.get('xem_luc', 0) <= 30 and now - S.get('mo_luc', 0) > 90:     # cửa sổ mở từ trước khi bản mới tới: đếm ngược 60 giây, không có Để sau
+            S['dem_tu'] = S.get('dem_tu') or now
+            if now - S['dem_tu'] < 60:
+                return False
         S['dem_tu'] = 0
-        return now >= S.get('ban_moi_tu', 0) and lam_cap_nhat(lambda: p, thu_muc, lai=300)
+        return lam_cap_nhat(lambda: p, thu_muc, lai=60 if S.get('hong', 0) < 2 else 1800)     # hỏng thì thử lại sau 1 phút; lần hỏng thứ ba thì nửa giờ
     if not (p and now >= S.get('ban_moi_tu', 0) and da_ranh(thu_muc)):
         S['dem_tu'] = 0
         return False
@@ -1405,6 +1435,33 @@ def tu_cap_nhat(p, thu_muc):
         return False
     S['dem_tu'] = 0
     return lam_cap_nhat(lambda: p, thu_muc)
+
+
+TAI_KHOA = 600      # B83: bản mới đang tải về thì khoá trang tối đa chừng này giây, quá thì cho dùng tiếp
+
+
+def xet_ban(S, dem, now):
+    """B83: lượt này có xét bản mới không: mỗi phút một lần; ngay khi cửa sổ vừa mở (xet_ngay); khi đếm ngược 60 giây đã hết;
+    và 10 giây một lần khi biết có bản mới đang tải về."""
+    return bool(dem % 60 == 20 or S.pop('xet_ngay', False) or (S.get('dem_tu') and now - S['dem_tu'] >= 60) or (S.get('dang_tai') and dem % 10 == 0))
+
+
+def dang_tai(S, p, moi, now):
+    """B83: máy chủ kể (qua kênh) đã phát bản moi mà bản đó chưa về trọn máy này: ghi S['dang_tai'] = số bản, S['tai_tu'] = lúc bắt đầu thấy."""
+    so = moi if type(moi) is int and moi > tram.PHIEN_BAN and not p else 0
+    S['tai_tu'] = (S.get('tai_tu') or now) if so else 0
+    S['dang_tai'] = so
+
+
+def ly_chua_len(S):
+    """B83: bàn chưa lên bản mới vì sao, kể về máy chủ trong may-nay.json: {'ly', 'hong', 'moi'} hay None khi không có bản mới nào đang chờ."""
+    moi = S.get('ban_moi_so') or S.get('dang_tai') or 0
+    if not moi:
+        return None
+    dc = S.get('dang_cap') or {}
+    ly = (('cho-viec' if dc.get('cho') else 'dang-thay') if dc else 'dang-tai' if S.get('dang_tai') else 'dem-nguoc' if S.get('dem_tu')
+          else 'hong' if S.get('hong') else 'cho-xet')
+    return {'ly': ly, 'hong': S.get('hong', 0), 'moi': moi}
 
 
 DA_XEM = os.path.join(GOC, 'ban-da-xem.json')
@@ -1789,7 +1846,7 @@ def chay_ca(c, nen=False, vua_cai=False, luot=None):
             os._exit(0)
         khay.bat('Bàn Việc ' + (giao_dien.S.get('ten') or ''), lambda man='': giao_dien.mo_cua_so(cong, man), bao_nen=bool(nen), thoat=thoat)
         giao_dien.S['tat_khay'] = khay.tat
-    dem, d_cu, ke_cu, tt_khay = 0, None, None, 'thuong'
+    dem, d_cu, ke_cu, tt_khay, noi_cu = 0, None, None, 'thuong', True
     try:
         while True:
             time.sleep(1)
@@ -1853,19 +1910,25 @@ def chay_ca(c, nen=False, vua_cai=False, luot=None):
                         d['quay_ve'] = qv
                     if giao_dien.S.get('ban_moi_so') and time.time() - giao_dien.S.get('xem_luc', 0) <= 30:
                         d['cho_cap_nhat'] = True     # B60: có bản mới mà cửa sổ đang mở: kể để phòng phát hành thử nói "chờ cập nhật vì đang mở"
+                    cn = ly_chua_len(giao_dien.S)
+                    if cn:          # B83: chưa lên bản mới vì sao, cho thẻ bàn và mục Cần để ý ở trang điều hành
+                        d['cap_nhat'] = cn
                     d_cu = dict(d, **({} if d['thay'] else {'canh': chung_gan(c['thu_muc'])[:200], 'nha': [p[:200] for p in chung_trong_nha()]}))
                     may_nay = ghi_may_nay(c['thu_muc'], may_nay_gon(dict(d_cu, **({'claude': ke} if ke is not None else {}))), may_nay)
                 except Exception:
                     pass
-            if dem % 60 == 20:   # mỗi phút xem một lần có bản mới chưa (ở thư mục Chung, hoặc trong hộp thư của chính bàn này)
+            noi = bool(kenh.KT.get('noi'))
+            if xet_ban(giao_dien.S, dem, time.time()) or (noi and not noi_cu):   # B83: cửa sổ vừa mở hay vừa nối lại công ty thì xét ngay
                 p = ban_moi(giao_dien.S.get('chung') or chung, c['thu_muc'])
                 giao_dien.S['ban_moi'] = bool(p) and time.time() >= giao_dien.S.get('ban_moi_tu', 0)
                 giao_dien.S['ban_moi_gi'] = ban_moi_gi(p) if p else []
                 giao_dien.S['ban_moi_so'] = ban_moi_so(p) if p else 0
                 giao_dien.S['bat_buoc'] = bool(p) and ban_bat_buoc(p)
+                dang_tai(giao_dien.S, p, kenh.KT.get('ban_moi'), time.time())
                 # không ai mở cửa sổ và đã rảnh: tự thay qua bước dừng. Cửa sổ đang mở thì trang hiện dải Cập nhật ngay / Để sau (B60, tu_cap_nhat)
                 if p:
                     tu_cap_nhat(p, c['thu_muc'])
+            noi_cu = noi
     except KeyboardInterrupt:
         print('Bàn Việc dừng.')
     return 0
