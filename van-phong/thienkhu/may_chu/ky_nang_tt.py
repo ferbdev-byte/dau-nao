@@ -178,7 +178,8 @@ def kenh(ban, loai, d):
             if 'dang_dung' in d:
                 dx.sua(_p(dx.HO_SO), lambda h: dx.ghi_dang_dung(h.setdefault('ban', {}), ban, d['dang_dung'], now), {'v': 1, 'ban': {}})
             h = dx.doc_hang(_p(dx.HANG))
-            return dict(chung, ds=bo['ds'], video_xem=_video(ban, d.get('video'), now),      # B81: bàn đã xem hết video Kỹ năng bản nào ten_chuan=kkn.doc_ten_chuan(KN_GOC),      # B52: bảng tên chuẩn đi cùng danh sách luật và kỹ năng
+            return dict(chung, ds=bo['ds'], ten_chuan=kkn.doc_ten_chuan(KN_GOC),      # B52: bảng tên chuẩn đi cùng danh sách luật và kỹ năng
+                        video_xem=_video(ban, d.get('video'), now),                 # B81: bàn đã xem hết video Kỹ năng bản nào
                         xem=dx.ket_qua_xem(h, nhom(ban)),                           # B63: kết quả xem kỹ năng bị chặn của bàn và bàn cùng người
                         tong=sum(1 for v in tt.values() if v['tinh'] == 'dung'),    # B76: cả thư viện đang phát bao nhiêu mục (0: công ty chưa đưa gì lên)
                         de_xuat=dx.ket_qua_de_xuat(h, nhom(ban)),

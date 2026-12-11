@@ -320,7 +320,7 @@ class NghinMucKho(unittest.TestCase):
 
 
 class VideoKyNang(unittest.TestCase):
-    """Video quay màn Kỹ năng thật (cong-cu/video-ky-nang): tệp MP4 không quá 8 MB, phục vụ ở /huong-dan-ky-nang.mp4, đóng vào exe, 12 chương khớp buoc.json."""
+    """Video màn Kỹ năng (cong-cu/video-ky-nang): tệp MP4 không quá 8 MB, phục vụ ở /huong-dan-ky-nang.mp4, đóng vào exe, chương khớp phim nguồn."""
     TEN = 'huong-dan-ky-nang.mp4'
 
     def test_tep_duong_va_goi(self):
@@ -334,19 +334,43 @@ class VideoKyNang(unittest.TestCase):
         with open(os.path.join(GOC, 'tram', 'dong_goi.py'), encoding='utf-8') as f:
             self.assertRegex(f.read(), r"'vendor', '%s'\) \+ os\.pathsep \+ 'web/vendor'" % re.escape(self.TEN))
 
-    def test_chuong_khop_ban_quay(self):
-        import re
-        with open(os.path.join(GOC, 'cong-cu', 'video-ky-nang', 'buoc.json'), encoding='utf-8') as f:
-            b = json.load(f)
-        with open(os.path.join(GOC, 'van-phong', 'src', 'ban-viec', 'man', 'video.js'), encoding='utf-8') as f:
-            js = f.read()
-        ch = re.findall(r"\[([0-9.]+),'([^']+)'\]", re.search(r'const CHUONG_KN=(\[.*?\]);', js).group(1))
-        self.assertEqual(len(b['buoc']), 12)
-        self.assertEqual([(float(g), t) for g, t in ch], [(x['giay'], x['ten']) for x in b['buoc']])
-        self.assertEqual(len(b['tieng']), len(b['vong_sang']))                         # mỗi lần bấm có đúng một tiếng
-        for t, v in zip(b['tieng'], b['vong_sang']):
-            self.assertLessEqual(abs(t['giay'] * b['fps'] - v['khung']), 1)            # tiếng lệch vòng sáng không quá một khung
+    def _doc(self, *duong):
+        with open(os.path.join(GOC, *duong), encoding='utf-8') as f:
+            return f.read()
 
+    def test_chuong_khop_phim_nguon(self):
+        """Chủ 16:37 và 16:39: phim dựng cùng cách video bỏ file (B74), bảy chương bấm được; chương 7 chỉ cho người duyệt."""
+        import re
+        bat_dau, t = {}, 0
+        for c in json.loads(self._doc('cong-cu', 'video-ky-nang', 'src', 'scenes.json'))['scenes']:
+            bat_dau[c['id']] = t
+            t += c['dur']
+        js = self._doc('van-phong', 'src', 'ban-viec', 'man', 'video.js')
+        ch = re.findall(r"\[(\d+),'([^']+)'\]", re.search(r'const CHUONG_KN=(\[.*?\]);', js).group(1))
+        self.assertEqual([int(g) for g, _ in ch], [bat_dau[i] for i in ('mo', 'the', 'tha', 'noi', 'kho', 'loi', 'sep')])
+        self.assertEqual([x for _, x in ch], ['Kỹ năng là gì', 'Năm thẻ trên màn Kỹ năng', 'Cách thả kỹ năng', 'Chỉ máy tôi hay Đưa vào kho',
+                                              'Kho kỹ năng công ty', 'Lỗi hay gặp', 'Dành cho người duyệt'])
+        het = int(re.search(r'const HET_KN=(\d+);', js).group(1))
+        self.assertEqual(het, bat_dau['sep'])          # người không duyệt dừng đúng trước đoạn của người duyệt
+        self.assertTrue(150 <= t <= 185, t)            # cả phim chừng 2,5 tới 3 phút
+        self.assertTrue(20 <= t - het <= 30, t - het)
+
+    def test_tieng_bam_khop_giay_bam_cua_hinh(self):
+        """Tiếng bấm trong score.js khớp từng lần con trỏ bấm (mảng bấm của W.tro trong mỗi cảnh), không thừa không thiếu."""
+        import re
+        bam = json.loads(re.sub(r'(\w+):', r'"\1":', re.search(r'const BAM = (\{.*?\});', self._doc('cong-cu', 'video-ky-nang', 'src', 'score.js')).group(1)))
+        hinh = {}
+        for ten in os.listdir(os.path.join(GOC, 'cong-cu', 'video-ky-nang', 'src')):
+            m = re.match(r'scene-(\w+)\.js$', ten)
+            giay = [float(x) for g in re.findall(r'\]\], \[([\d., ]+)\]\);', self._doc('cong-cu', 'video-ky-nang', 'src', ten)) for x in g.split(',')] if m else []
+            if giay:
+                hinh[m.group(1)] = sorted(giay)
+        self.assertEqual(bam, hinh)
+
+    def test_bo_ban_quay_man(self):
+        """Chủ 16:37: bỏ bản quay màn (quay.py), chỉ còn nguồn phim trong src/."""
+        for ten in ('quay.py', 'buoc.json'):
+            self.assertFalse(os.path.exists(os.path.join(GOC, 'cong-cu', 'video-ky-nang', ten)), ten)
 
 
 class VideoBatBuoc(_NenB81):

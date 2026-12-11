@@ -10,18 +10,19 @@ const KHOA='bv-video-bo-file',TIENG='bv-video-tieng',HET=126;
 /* mốc chương theo giây: khớp tổng dur các cảnh trong cong-cu/video-bo-file/src/scenes.json (tests/test_b74_video.py giữ) */
 const CHUONG=[[0,'Drive là gì'],[16,'Ba thư mục'],[51,'Cách bỏ file'],[85,'Sau khi bỏ file'],[99,'Lỗi hay gặp'],[126,'Dành cho người duyệt']];
 const laSep=t=>!!(t&&t.sep_day&&t.sep_day.sep);
-/* B81: #/man/xem-video/ky-nang phát video quay màn Kỹ năng thật (van-phong/vendor/huong-dan-ky-nang.mp4, chỉ tiếng bấm, chữ chú thích ở đáy hình;
-   cách quay ở cong-cu/video-ky-nang/README.md). Mốc chương theo giây khớp tệp buoc.json của bản quay (tests/test_b81_kho_ky_nang.py giữ) */
-const CHUONG_KN=[[0.0,'Mở thẻ Thêm'],[3.3,'Thả thư mục nhiều kỹ năng'],[5.7,'Chỉ máy tôi hay Đưa vào kho'],[8.8,'Tiến độ và kết quả'],[12.4,'Thẻ Của tôi'],[15.5,'Chọn rồi Đưa vào kho'],[21.2,'Mục giống bị bỏ qua'],[25.8,'Sếp xem Hệ thống soạn'],[32.6,'NhanvienD kéo từ kho'],[42.2,'NhanvienD đề xuất'],[47.7,'Sếp duyệt'],[51.8,'Gỡ khỏi kho']];
-const HET_KN=0;      /* giây hết phần cho mọi người của video Kỹ năng (sau đó là đoạn cho sếp); 0: không có đoạn riêng */
+/* B81: #/man/xem-video/ky-nang phát video màn Kỹ năng (van-phong/vendor/huong-dan-ky-nang.mp4), dựng cùng cách với video bỏ file: nhạc nền nhẹ và tiếng bấm
+   tự tổng hợp, chữ nằm sẵn trong hình, nguồn và cách dựng lại ở cong-cu/video-ky-nang/README.md. Mốc chương khớp tổng dur các cảnh trong
+   cong-cu/video-ky-nang/src/scenes.json (tests/test_b81_kho_ky_nang.py giữ). Từ giây HET_KN là đoạn cho người duyệt. */
+const CHUONG_KN=[[0,'Kỹ năng là gì'],[18,'Năm thẻ trên màn Kỹ năng'],[42,'Cách thả kỹ năng'],[68,'Chỉ máy tôi hay Đưa vào kho'],[92,'Kho kỹ năng công ty'],[118,'Lỗi hay gặp'],[149,'Dành cho người duyệt']];
+const HET_KN=149;
 /* B81: chế độ bắt buộc (bb = {vi_tri, luu(giây), het()}): màn Kỹ năng gắn màn này lên trên chính nó ở lần đầu. Phát tiếp từ vi_tri, tạm dừng và tua lui
    được, không tua tới quá chỗ đã xem, không xem nhanh. Lưu chỗ đang xem mỗi 5 giây và khi tạm dừng; xem tới hết phần của mình thì gọi het(). */
 HM.dangKy({ten:'xem-video',nhan:'Video hướng dẫn',luon:true,
   mount(goc,api,dh,tham,bb){const sep=laSep((api.trang()||{}).tram),kn=tham==='ky-nang';
     goc.innerHTML='<div class="bv-cot m-video"><section class="dna-the bd-pb" style="--mau:var(--dna-p2)"><span class="bd-pb-dau"><i class="dna-cham" aria-hidden="true"></i><h2 class="dna-nhan">'+(kn?'Kỹ năng của trợ lý':'Bỏ file vào Drive')+'</h2></span>'
       +'<div class="bv-hang"><button type="button" class="dna-nut hm-nut-chinh" data-lam="v-tieng">Bật tiếng</button></div>'
-      +(kn?'<div class="m-video-khung"><video controls muted playsinline preload="metadata" src="/huong-dan-ky-nang.mp4" aria-label="Video hướng dẫn màn Kỹ năng, quay từ màn thật. Có tiếng bấm chuột, chữ chú thích ở đáy hình."></video></div>'
-          +'<p class="bv-phu">Video quay từ màn Kỹ năng thật. Chỉ có tiếng bấm chuột. Chữ chú thích nằm ở đáy hình. Bấm tên một đoạn để nhảy tới đoạn đó.</p>'
+      +(kn?'<div class="m-video-khung"><video controls muted playsinline preload="metadata" src="/huong-dan-ky-nang.mp4" aria-label="Video hướng dẫn màn Kỹ năng. Có nhạc nền nhẹ, chữ nằm sẵn trong hình."></video></div>'
+          +'<p class="bv-phu">Video có nhạc nền nhẹ. Chữ nằm sẵn trong hình nên tắt tiếng vẫn xem được. Bấm tên một đoạn để nhảy tới đoạn đó.</p>'
         :'<div class="m-video-khung"><video controls muted playsinline preload="metadata" src="/huong-dan-bo-file.mp4" aria-label="Video hướng dẫn bỏ file vào Drive. Có nhạc nền nhẹ, chữ nằm sẵn trong hình."></video></div>'
           +'<p class="bv-phu">Video có nhạc nền nhẹ. Chữ nằm sẵn trong hình nên tắt tiếng vẫn xem được. Bấm vào hình để dừng hay phát tiếp. Bấm tên một đoạn để nhảy tới đoạn đó.</p>')
       +'<ol class="m-video-ch">'+(kn?CHUONG_KN.filter(c=>sep||!HET_KN||c[0]<HET_KN):CHUONG.filter(c=>sep||c[0]<HET)).map(c=>'<li><button type="button" class="dna-nut" data-lam="v-nhay" data-t="'+c[0]+'">'+HM.esc(c[1])+'</button></li>').join('')+'</ol></section></div>';

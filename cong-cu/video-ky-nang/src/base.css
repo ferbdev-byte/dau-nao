@@ -1,0 +1,28 @@
+#stage { --ground:#0b0b0e; --main:#ff9f43; --second:#f3f2ef; --accent:#3ddc97; color:var(--second); font-family:var(--sans, system-ui, sans-serif);
+  --the:color-mix(in srgb, var(--second) 7%, var(--ground)); --the2:color-mix(in srgb, var(--second) 12%, var(--ground)); --vien:color-mix(in srgb, var(--second) 18%, transparent); --mo:color-mix(in srgb, var(--second) 70%, var(--ground)); --n1:var(--main); --n2:#a78bfa; --n3:var(--accent) }
+.ground { position:absolute; inset:0; background:var(--ground) }
+.luoi { position:absolute; inset:0; opacity:.3; background-image:linear-gradient(var(--vien) 1px, transparent 1px), linear-gradient(90deg, var(--vien) 1px, transparent 1px); background-size:96px 96px }
+.dau { position:absolute; left:60px; right:60px; top:24px; height:64px; display:flex; align-items:center; justify-content:space-between }
+.chuong { display:flex; align-items:center; gap:18px; font-size:36px; font-weight:700 }
+.chuong b { display:grid; place-items:center; width:58px; height:58px; border-radius:50%; background:var(--main); color:var(--ground); font-size:34px }
+.moc { display:flex; gap:12px } .moc i { width:52px; height:10px; border-radius:5px; background:var(--vien) } .moc i.qua { background:color-mix(in srgb, var(--main) 50%, var(--ground)) } .moc i.dang { background:var(--main) }
+.cua { position:absolute; left:60px; top:110px; width:1800px; height:770px; border-radius:22px; overflow:hidden; background:var(--the); box-shadow:0 0 0 2px var(--vien), 0 30px 80px rgba(0,0,0,.5) }
+.may { position:absolute; left:0; top:0; width:1920px; height:1080px; transform-origin:0 0 }
+.tam { position:absolute; left:0; top:0; width:1920px; height:1080px; display:block }
+.soi { position:absolute; border-radius:16px; opacity:0; box-shadow:0 0 0 4000px color-mix(in srgb, var(--ground) 66%, transparent), 0 0 0 4px var(--main), 0 0 44px 8px color-mix(in srgb, var(--main) 55%, transparent) }
+.phu { position:absolute; left:0; right:0; top:900px; height:180px; background:color-mix(in srgb, var(--second) 6%, var(--ground)); border-top:2px solid var(--vien) }
+.phu p { position:absolute; left:110px; right:110px; top:0; height:180px; margin:0; display:flex; align-items:center; justify-content:center; text-align:center; font-size:52px; line-height:1.24; font-weight:600; text-wrap:balance; opacity:0 }
+.nhan { position:absolute; margin:0; padding:12px 26px; border-radius:999px; background:var(--main); color:var(--ground); font-size:34px; font-weight:700; opacity:0; box-shadow:0 10px 30px rgba(0,0,0,.45) }
+.tro { position:absolute; left:0; top:0; width:0; height:0; opacity:0 } .tro svg { position:absolute; left:-6px; top:-3px; width:64px; height:64px; overflow:visible; transform-origin:6px 3px }
+.tro-vong { position:absolute; left:-46px; top:-46px; width:92px; height:92px; border-radius:50%; border:5px solid var(--main); box-sizing:border-box; opacity:0 }
+.tep { position:absolute; display:flex; align-items:center; gap:16px; padding:16px 28px 16px 20px; border-radius:16px; background:var(--the2); border:2px solid var(--vien); font-size:38px; font-weight:600; white-space:nowrap }
+.tep svg { width:38px; height:46px; flex:none }
+.ngan { position:absolute; width:540px; box-sizing:border-box; padding:30px 32px 32px; border-radius:22px; background:var(--the); border:3px solid var(--vien); display:flex; flex-direction:column; gap:8px }
+.ngan svg { width:132px; height:106px; display:block; margin-bottom:8px }
+.ngan b { font-family:var(--mono, ui-monospace, monospace); font-size:50px; font-weight:700; color:var(--m) }
+.ngan i { font-style:normal; font-size:36px; color:var(--mo) }
+.ngan.nho { width:430px; padding:14px 20px; flex-direction:row; align-items:center; gap:18px; border-radius:16px } .ngan.nho svg { width:70px; height:56px; margin:0; flex:none } .ngan.nho b { font-size:38px } .ngan.nho i { display:none }
+.dai { position:absolute; left:0; right:0; bottom:0; height:120px; background:linear-gradient(transparent, color-mix(in srgb, var(--ground) 94%, transparent) 45%); opacity:0 }
+.o-ve { position:absolute; box-sizing:border-box; border-radius:24px; background:color-mix(in srgb, var(--ground) 86%, var(--second)); border:3px solid var(--vien); box-shadow:0 24px 60px rgba(0,0,0,.55); opacity:0 }
+.o-ve h3 { margin:26px 0 0 40px; font-size:36px; font-weight:600; color:var(--mo) }
+.tep.bay { left:0; top:0; opacity:0; border-color:var(--main); box-shadow:0 14px 36px rgba(0,0,0,.5) }
