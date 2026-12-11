@@ -161,6 +161,84 @@ class BanGuiLo(_NenB78Lo):
         print('\nB78 1000 muc: luu %.1fs, xep lo %.2fs (%d lo), may chu %.1fs (%d luot), ban nhan ket qua %.2fs' % (t1 - t0, t2 - t1, r['lo'], t3 - t2, n, t4 - t3))
 
 
+class SepDuyetTrenBanViec(_NenB78Lo):
+    """Sếp (bàn nguoi_duyet) duyệt kỹ năng người khác gửi ngay trên Bàn Việc, qua hộp thư: danh sách chờ đi kèm ky_nang_ds (chỉ bàn sếp), quyết bằng
+    phiếu ky_nang_quyet {ma, lenh: duyet | bo, tang, ly_do}. Không duyệt thì lý do về tới bàn đã gửi."""
+
+    def setUp(self):
+        _NenB78Lo.setUp(self)
+        self.sep('An')
+        self.binh = lkn.LuatKyNang(self.nha('Binh'), goc=os.path.join(self.tmp, 'Binh-cong-ty'), kenh=b78.mat_mang)
+
+    def gui(self, *ten):
+        for t in ten:
+            if t == 'xoa-het':
+                self.lo('Binh', [(t, CHAN)], lo='chan')       # Bàn Việc không gửi mục bị chặn; bàn cũ hay bàn khác vẫn có thể gửi: máy chủ giữ ở hàng chờ
+            else:
+                self.binh.them(t, ky(t), gui=False)
+        self.binh.lenh('de-xuat-lo', '')
+        self.tick()
+        self.binh.dong_bo()
+        self.an.dong_bo()
+        return {x['ten']: x for x in self.an.trang_thai()['cho_duyet']}
+
+    def ve(self):
+        self.tick()
+        self.binh.dong_bo()
+        self.an.dong_bo()
+        return {x['ten']: x['dx'] for x in self.binh.trang_thai()['dang'] if x['nguon'] == 'toi'}
+
+    def test_sep_thay_ten_nguoi_gui_muc_dich_quet_va_chu(self):
+        cho = self.gui('bao-cao-kho', 'xoa-het')
+        x = cho['bao-cao-kho']
+        self.assertEqual((x['nguon'], x['mo_ta'], x['quet']), ('Binh', 'Việc bao-cao-kho.', []))
+        self.assertIn('Làm từng bước', x['skill'])
+        self.assertTrue(cho['xoa-het']['quet'])
+        self.assertIsNone(self.binh.trang_thai()['cho_duyet'])                 # bàn thường không thấy hàng chờ của người khác
+
+    def test_duyet_cho_moi_ban(self):
+        x = self.gui('bao-cao-kho')['bao-cao-kho']
+        r = self.an.lenh('duyet', x['ma'], tang='moi ban')
+        self.assertTrue(r['ok'], r)
+        dx_ = self.ve()['bao-cao-kho']
+        self.assertEqual((dx_['tt'], dx_['tang']), ('duyet', lkn.ten_tang('ky-nang/cong-ty/bao-cao-kho')))
+        self.assertIn('ky-nang/cong-ty/bao-cao-kho', kkn.tinh_trang(self.kn))
+        self.assertEqual(self.an.trang_thai()['cho_duyet'], [])
+
+    def test_duyet_theo_vai(self):
+        kkn.phat_hanh(self.kn, 'ky-nang/vai-tro/ke-toan/so-quy', ky('so-quy'), os.path.join(self.tmp, 'Cho-xoa'))
+        x = self.gui('bao-cao-kho')['bao-cao-kho']
+        self.assertIn('ke-toan', self.an.trang_thai()['vai_cong_ty'])
+        self.assertTrue(self.an.lenh('duyet', x['ma'], tang='vai ke-toan')['ok'])
+        self.ve()
+        self.assertIn('ky-nang/vai-tro/ke-toan/bao-cao-kho', kkn.tinh_trang(self.kn))
+
+    def test_khong_duyet_thi_ly_do_ve_nguoi_gui(self):
+        x = self.gui('bao-cao-kho')['bao-cao-kho']
+        self.assertTrue(self.an.lenh('khong-duyet', x['ma'], ly_do='Trùng việc với bao-gia.')['ok'])
+        dx_ = self.ve()['bao-cao-kho']
+        self.assertEqual((dx_['tt'], dx_['ly_do']), ('bo', 'Trùng việc với bao-gia.'))
+        self.assertNotIn('ky-nang/cong-ty/bao-cao-kho', kkn.tinh_trang(self.kn))
+
+    def test_muc_bi_chan_khong_duyet_duoc(self):
+        x = self.gui('xoa-het')['xoa-het']
+        r = mc.ky_nang_tt.kenh('An', 'ky_nang_quyet', {'ma': x['ma'], 'lenh': 'duyet', 'tang': 'moi ban'})
+        self.assertIn('error', r)
+
+    def test_ban_thuong_khong_quyet_duoc(self):
+        x = self.gui('bao-cao-kho')['bao-cao-kho']
+        r = mc.ky_nang_tt.kenh('Binh', 'ky_nang_quyet', {'ma': x['ma'], 'lenh': 'duyet', 'tang': 'moi ban'})
+        self.assertIn('người duyệt', r['error'])
+        self.assertIn('loi', self.binh.lenh('duyet', x['ma'], tang='moi ban'))
+        self.assertEqual(len(self.cho()), 1)
+
+    def test_sai_tang_hay_sai_lenh(self):
+        x = self.gui('bao-cao-kho')['bao-cao-kho']
+        self.assertIn('error', mc.ky_nang_tt.kenh('An', 'ky_nang_quyet', {'ma': x['ma'], 'lenh': 'duyet', 'tang': 'quy tac'}))
+        self.assertIn('error', mc.ky_nang_tt.kenh('An', 'ky_nang_quyet', {'ma': x['ma'], 'lenh': 'xoa'}))
+        self.assertEqual(len(self.cho()), 1)
+
+
 class ManChiaThuMuc(unittest.TestCase):
     """Màn Kỹ năng (ky-nang.js, chia): một lần thả nhiều thư mục và zip thành từng kỹ năng; thư mục không có SKILL.md ghi bỏ qua."""
 
@@ -285,6 +363,65 @@ class ManThaNhieuTrinhDuyet(_NenB78Lo):
         T("document.querySelector('#kn-noi .m-kn-bang').closest('section').scrollIntoView({block:'start'})")
         time.sleep(0.3)
         _anh(td, 'bang-cua-toi')
+
+
+class ManSepDuyetTrinhDuyet(_NenB78Lo):
+    """Trang thật của bàn sếp (An): thẻ "Chờ bạn duyệt" kể tên, bàn gửi, mục đích, kết quả rà và chữ SKILL.md; chọn tầng rồi Duyệt, hay gõ lý do rồi
+    Không duyệt. Lý do về tới bàn Binh."""
+
+    def test_sep_duyet_va_khong_duyet(self):
+        import giao_dien
+        import test_giao_dien as gd
+        if not gd.TRINH_DUYET:
+            self.skipTest('không có Chrome, Chromium hay Edge trên máy này')
+        self.sep('An')
+        kkn.phat_hanh(self.kn, 'ky-nang/vai-tro/ke-toan/so-quy', ky('so-quy'), os.path.join(self.tmp, 'Cho-xoa'))
+        binh = lkn.LuatKyNang(self.nha('Binh'), goc=os.path.join(self.tmp, 'Binh-cong-ty'), kenh=b78.mat_mang)
+        for t in ('bao-cao-kho', 'nhac-cong-no'):
+            binh.them(t, ky(t), gui=False)
+        binh.lenh('de-xuat-lo', '')
+        self.tick()
+        binh.dong_bo()
+        self.an.dong_bo()
+        url = ban_viec_thu(self, 'du-man')
+        giao_dien.S['luat_ky_nang'] = self.an
+        td = TrinhDuyet('thuong', '1366x768')
+        self.addCleanup(td.dong)
+        td.den(url + '#/man/ky-nang')
+        T = td.tinh
+        het = time.time() + 20
+        while not T("!!document.querySelector('.m-kn-duyet li[data-ma]')"):
+            self.assertLess(time.time(), het, 'chưa có thẻ Chờ bạn duyệt')
+            time.sleep(0.1)
+        T("(function(){var x=document.querySelector('dialog.bv-hd [value=bo]');x&&x.click();return 1})()")
+        the = T("document.querySelector('.m-kn-duyet').textContent")
+        for chu in ('Chờ bạn duyệt', 'bao-cao-kho', 'Bàn Binh gửi.', 'Dùng để: Việc bao-cao-kho.', 'Bàn Việc rà không thấy gì lạ.'):
+            self.assertIn(chu, the)
+        self.assertEqual(json.loads(T("JSON.stringify([].map.call(document.querySelectorAll('.m-kn-duyet li select option'),function(o){return o.textContent}).slice(0,2))")),
+                         ['Mọi bàn', 'Bàn theo vai ke-toan'])
+        T("document.querySelector('.m-kn-duyet details').open=true")
+        T("document.querySelector('.m-kn-duyet').scrollIntoView({block:'start'})")
+        time.sleep(0.3)
+        _anh(td, 'sep-duyet')
+        T("(function(){var li=document.querySelectorAll('.m-kn-duyet li[data-ma]')[1];li.querySelector('[data-ly-do]').value='Trùng việc với bao-gia.';"
+          "li.querySelector('[data-lenh=khong-duyet]').click();return 1})()")
+        T("(function(){var li=document.querySelectorAll('.m-kn-duyet li[data-ma]')[0];li.querySelector('select').value='vai ke-toan';"
+          "li.querySelector('[data-lenh=duyet]').click();return 1})()")
+        het = time.time() + 20
+        while len([p for _, p in self.an._phieu() if p['loai'] == 'ky_nang_quyet']) < 2:
+            self.assertLess(time.time(), het, 'Bàn Việc chưa ghi hai phiếu quyết')
+            time.sleep(0.1)
+        self.tick()
+        binh.dong_bo()
+        self.an.dong_bo()
+        self.assertIn('ky-nang/vai-tro/ke-toan/bao-cao-kho', kkn.tinh_trang(self.kn))
+        dx_ = {x['ten']: x['dx'] for x in binh.trang_thai()['dang'] if x['nguon'] == 'toi'}
+        self.assertEqual((dx_['bao-cao-kho']['tt'], dx_['nhac-cong-no']['tt'], dx_['nhac-cong-no']['ly_do']), ('duyet', 'bo', 'Trùng việc với bao-gia.'))
+        T("HM.api.hoiNgay().then(function(){return 1})")
+        het = time.time() + 20
+        while 'Không có kỹ năng nào chờ bạn duyệt.' not in T("document.querySelector('.m-kn-duyet').innerText"):
+            self.assertLess(time.time(), het, 'thẻ Chờ bạn duyệt chưa trống')
+            time.sleep(0.1)
 
 
 if __name__ == '__main__':

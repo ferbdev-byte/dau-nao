@@ -38,7 +38,7 @@ CHAY = ('.py', '.pyw', '.ps1', '.bat', '.cmd', '.exe', '.com', '.scr', '.msi', '
 TOI_DA_FILE, TOI_DA_BYTE, TOI_DA_MOT = 40, 400000, 200000
 TOI_DA_TOI = 2000                                        # kỹ năng của tôi trên một máy (B78: thả một lần tới 1.000 mục)
 LO_GUI, LO_BYTE = 25, 900000                             # B78: mục và byte tối đa một lô gửi công ty (ky_nang_de_xuat_lo)
-LENH = ('cai', 'bat', 'tat', 'xoa', 'de-xuat', 'xin-xem', 'de-xuat-lo', 'gui-lai', 'de-xuat-het')
+LENH = ('cai', 'bat', 'tat', 'xoa', 'de-xuat', 'xin-xem', 'de-xuat-lo', 'gui-lai', 'de-xuat-het', 'duyet', 'khong-duyet')
 TEP_LUAT = os.path.join('.claude', 'quy-tac-cong-ty.md')
 LUAT_RIENG = 'LUAT-CUA-TOI.md'                           # luật cá nhân của người dùng, trong thư mục làm việc
 DONG_BO = 900                                            # lượt đồng bộ định kỳ: 15 phút
@@ -56,7 +56,7 @@ CAU = {
     'chua-lay': 'Chưa lấy được kỹ năng từ công ty. Bàn Việc đang thử lại.',
 }
 HOP, HOP_HOI, HOP_DS, HOP_MUC = '_hop-thu', 'kn-hoi', 'kn-ds.json', 'kn-muc'      # B78: đường hộp thư
-HOP_GHI = ('ky_nang_ds', 'ky_nang_de_xuat', 'ky_nang_xin_xem', 'phan_hoi', 'ho_so', 'ky_nang_de_xuat_lo')
+HOP_GHI = ('ky_nang_ds', 'ky_nang_de_xuat', 'ky_nang_xin_xem', 'phan_hoi', 'ho_so', 'ky_nang_de_xuat_lo', 'ky_nang_quyet')
 HOP_CO = 3000000                                         # byte: tệp máy chủ đẩy về lớn hơn thì bỏ
 _PHIEU = re.compile(r'^(\d{13})-([A-Za-z0-9_-]{1,40})\.json$')
 XEM = ('cho', 'duyet', 'tu-choi')                        # B63: kết quả người điều hành xem một kỹ năng bị chặn
@@ -263,6 +263,9 @@ class LuatKyNang:
         self.duong = 'chua-noi'                   # B78: đường lần cuối nói được với máy chủ: lan | hop-thu | chua-noi
         self._muc_hop = None                      # B78: chữ các mục đọc từ kn-muc trong một lượt đồng bộ
         self._ms = 0
+        self.cho_duyet = None                     # B78: bàn sếp: kỹ năng các bàn khác gửi đang chờ duyệt (máy chủ gửi kèm ky_nang_ds); None: bàn thường
+        self.vai_co = []
+        self._da_quyet = set()                    # mã sếp vừa bấm, chờ máy chủ làm (đi hộp thư): không hiện lại
 
     # ---- sổ trên máy
 
@@ -526,6 +529,7 @@ class LuatKyNang:
                     shutil.rmtree(self._thu('muc', k), ignore_errors=True)
                 self._nhan_xem(r.get('xem'))
                 self._nhan_de_xuat(r.get('de_xuat'))
+                self._nhan_cho_duyet(r)
                 self.so.update(muc=moi, phien_ban_luat=str(r.get('phien_ban_luat') or '')[:16],
                                tong=r['tong'] if type(r.get('tong')) is int and r['tong'] >= 0 else self.so['tong'],      # máy chủ bản cũ không gửi: giữ số đang có
                                vai=[v for v in r.get('vai') or [] if isinstance(v, str) and TEN.match(v)][:10],
@@ -569,7 +573,22 @@ class LuatKyNang:
             for m in self.so['toi'].values():
                 if m.get('de_xuat') == y['ma'] and not (y['kq'] == 'cho' and (m.get('dx') or {}).get('tt') == 'chan'):
                     m['dx'] = {'tt': y['kq'], 'khoa': y['khoa'] if isinstance(y.get('khoa'), str) and KHOA.match(y['khoa']) else '',
-                               'phien_ban': y['phien_ban'] if type(y.get('phien_ban')) is int else 0}
+                               'phien_ban': y['phien_ban'] if type(y.get('phien_ban')) is int else 0,
+                               'ly_do': ' '.join(str(y.get('ly_do') or '').split())[:200] if y['kq'] == 'bo' else ''}     # B78: lý do sếp không duyệt
+
+    def _nhan_cho_duyet(self, r):
+        """B78: hàng chờ sếp duyệt (chỉ máy chủ gửi cho bàn sếp; dữ liệu do bàn khác viết, trang chỉ hiện như chữ)."""
+        ds = r.get('cho_duyet')
+        if not isinstance(ds, list):
+            self.cho_duyet, self.vai_co = None, []
+            return
+        chu = lambda v, n: str(v if isinstance(v, (str, int)) else '')[:n]     # noqa: E731
+        self.cho_duyet = [{'ma': chu(y.get('ma'), 40), 'ten': chu(y.get('ten'), 60), 'nguon': chu(y.get('nguon'), 80), 'mo_ta': chu(y.get('mo_ta'), 240),
+                           'ly_do': chu(y.get('ly_do'), 600), 'quet': [chu(q, 300) for q in y.get('quet') or [] if isinstance(q, str)][:5],
+                           'luc': y['luc'] if type(y.get('luc')) is int else 0, 'so_tep': y['so_tep'] if type(y.get('so_tep')) is int else 0,
+                           'skill': chu(y.get('skill'), 6000)} for y in ds[:30] if isinstance(y, dict) and isinstance(y.get('ma'), str) and y['ma']]
+        self.vai_co = [v for v in r.get('vai_co') or [] if isinstance(v, str) and TEN.match(v)][:100]
+        self._da_quyet &= {y['ma'] for y in self.cho_duyet}
 
     def _duyet(self, t, m):
         """Kỹ năng của tôi bị chặn mà người điều hành đã cho bật, và nội dung trên máy vẫn đúng bản đã gửi xem (sửa sau đó là phải xin lại)."""
@@ -663,6 +682,8 @@ class LuatKyNang:
             co_luat = sum(1 for m in self.so['muc'].values() if m.get('cung'))
             return {'dang': dang, 'kho': kho, 'luat': luat, 'tong': self.so['tong'], 'cau': self.loi if self.so['tong'] < 0 else '',
                     'duong': {'kenh': self.duong, 'luc': self.so['nhan_luc']},      # B78: mạng nội bộ hay hộp thư, lần nhận cuối
+                    'cho_duyet': None if self.cho_duyet is None else [y for y in self.cho_duyet if y['ma'] not in self._da_quyet],   # B78: chỉ bàn sếp
+                    'vai_cong_ty': list(self.vai_co),
                     'vai': list(self.so['vai']),      # B77: các vai công ty đang chọn cho bàn này (gõ tay hay tự gán theo việc), màn Kỹ năng ghi ra
                     'quy_tac': {'phien_ban': self.so['phien_ban_luat'], 'so_luat': co_luat, 'bi_sua': self._bi_sua()},
                     'hoc_hoi': {'can': self.so['ho_so'] is None, 'cau_hoi': [{'ma': m, 'cau': c} for m, c in CAU_HOI]}}
@@ -675,12 +696,23 @@ class LuatKyNang:
     def _bi_sua(self):
         return bool(self.so['bi_sua'] and self.gio() - self.so['bi_sua'] < BAO_SUA)
 
-    def lenh(self, lenh, ma):
-        """POST /api/ky-nang {lenh, ma}: cai (lấy ngay một kỹ năng công ty), bat, tat, xoa, de-xuat (chỉ kỹ năng của tôi)."""
+    def lenh(self, lenh, ma, tang='', ly_do=''):
+        """POST /api/ky-nang {lenh, ma}: cai (lấy ngay một kỹ năng công ty), bat, tat, xoa, de-xuat (chỉ kỹ năng của tôi).
+        B78: duyet {ma, tang: moi ban | vai <mã>}, khong-duyet {ma, ly_do}: bàn sếp quyết kỹ năng bàn khác gửi; máy chủ xét lại quyền."""
         ma = str(ma or '')
         if lenh not in LENH:
             return {'loi': 'Lệnh không đúng.'}
         with self._khoa:
+            if lenh in ('duyet', 'khong-duyet'):
+                if not any(y['ma'] == ma for y in self.cho_duyet or []):
+                    return {'loi': 'Kỹ năng này không còn chờ duyệt, hoặc bàn này không có quyền duyệt.'}
+                d = {'ma': ma, 'lenh': 'duyet', 'tang': str(tang or '')[:60]} if lenh == 'duyet' else {'ma': ma, 'lenh': 'bo', 'ly_do': str(ly_do or '')[:200]}
+                try:
+                    r = self._goi('ky_nang_quyet', d)
+                except LookupError as e:
+                    return {'loi': str(e)}
+                self._da_quyet.add(ma)
+                return {'ok': True, 'msg': str(r.get('msg') or '')[:300]}
             if lenh == 'cai':
                 if not KHOA.match(ma) or ma.startswith('quy-tac/'):
                     return {'loi': CAU['khong-co']}

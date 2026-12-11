@@ -400,11 +400,13 @@ class KyNang(Phong):
 
     def _quyet_mot(self, h, x, lenh, now, ly_do, tang):
         """Quyết một đề xuất đang chờ trong hàng `h` (đang giữ khoá). Trả {'msg'} hay {'error'}."""
-        if ly_do is not None and x['loai'] != 'xem-ky-nang':
-            return {'error': 'Từ chối kèm lý do chỉ dùng cho kỹ năng bàn xin xem; đề xuất khác thì bấm Bỏ đề xuất.'}
+        if ly_do is not None and x['loai'] not in ('xem-ky-nang', 'ky-nang-moi'):
+            return {'error': 'Từ chối kèm lý do chỉ dùng cho kỹ năng bàn xin xem hay bàn đề xuất; đề xuất khác thì bấm Bỏ đề xuất.'}
         if lenh == 'bo':
             if x['loai'] == 'xem-ky-nang':      # B63: lý do là dữ liệu cho người dùng đọc: một dòng chữ thường, cắt ngắn
                 x['ly_do_tu_choi'] = dx._chu(ly_do, 200) or 'Người điều hành chưa cho bật kỹ năng này.'
+            elif x['loai'] == 'ky-nang-moi' and ly_do is not None:      # B78: sếp không duyệt trên Bàn Việc: lý do về bàn đã gửi
+                x['ly_do_tu_choi'] = dx._chu(ly_do, 200) or 'Sếp chưa duyệt kỹ năng này.'
             dx.quyet(h, x, dx.BO, now)
             return {'msg': 'Đã %s %s.' % (('từ chối kỹ năng ' + x['ten'] + ' của bàn ' + x['nguon']) if x['loai'] == 'xem-ky-nang' else 'bỏ đề xuất', x['ma'])}
         khoa = x.get('khoa')

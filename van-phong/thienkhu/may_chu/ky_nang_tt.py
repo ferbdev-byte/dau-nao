@@ -103,7 +103,8 @@ def kenh(ban, loai, d):
             return dict(chung, ds=bo['ds'], ten_chuan=kkn.doc_ten_chuan(KN_GOC),      # B52: bảng tên chuẩn đi cùng danh sách luật và kỹ năng
                         xem=dx.ket_qua_xem(h, nhom(ban)),                           # B63: kết quả xem kỹ năng bị chặn của bàn và bàn cùng người
                         tong=sum(1 for v in tt.values() if v['tinh'] == 'dung'),    # B76: cả thư viện đang phát bao nhiêu mục (0: công ty chưa đưa gì lên)
-                        de_xuat=dx.ket_qua_de_xuat(h, nhom(ban)))                   # B76: kỹ năng bàn đã đề xuất: đang chờ, đã phát vào tầng nào bản mấy, hay bị bỏ
+                        de_xuat=dx.ket_qua_de_xuat(h, nhom(ban)),                   # B76: kỹ năng bàn đã đề xuất: đang chờ, đã phát vào tầng nào bản mấy, hay bị bỏ
+                        **({'cho_duyet': dx.cho_sep(h), 'vai_co': sorted(kkn.vai_co(KN_GOC))} if _la_sep(ban) else {}))   # B78: sếp duyệt trên Bàn Việc
         if loai == 'ky_nang_lay':
             x = kkn.lay_cho_ban(KN_GOC, vai, str(d.get('khoa', '')))
             return dict(chung, **x) if x else dict(chung, error='Không có mục đó cho bàn này, hoặc mục đang chờ duyệt lại.')
@@ -138,6 +139,25 @@ def kenh(ban, loai, d):
             emit('phong', 'Bàn %s xin bật kỹ năng riêng %s (quét chặn)' % (ban, x['ten']), phong=KyNang.ma)
             mc.phong.hoi_ngay(KyNang.ma)
             return dict(chung, msg='Đã gửi người điều hành xem (mã %s).' % x['ma'], ma=x['ma'])
+        if loai == 'ky_nang_quyet':              # B78: sếp duyệt (chọn tầng mọi bàn hay một vai) hay không duyệt (kèm lý do) trên Bàn Việc
+            if not _la_sep(ban):
+                return dict(chung, error='Chỉ bàn của người duyệt mới duyệt được kỹ năng.')
+            x = dx.tim(dx.doc_hang(_p(dx.HANG)), d.get('ma'))
+            if not x or x['loai'] != 'ky-nang-moi' or x['trang'] != dx.CHO:
+                return dict(chung, error='Kỹ năng này không còn chờ duyệt.')
+            tang = ' '.join(kkn.khong_dau(str(d.get('tang') or '')).split())
+            if d.get('lenh') == 'duyet' and (tang in ('moi ban', 'cong ty') or re.fullmatch(r'vai [a-z0-9][a-z0-9\-]{0,39}', tang)):
+                if tang.startswith('vai ') and tang[4:] not in kkn.vai_co(KN_GOC):
+                    return dict(chung, error='Công ty chưa có vai %s.' % tang[4:])
+                r = KY_NANG._quyet('duyet', x['ma'], now, tang=tang)
+            elif d.get('lenh') == 'bo':
+                r = KY_NANG._quyet('bo', x['ma'], now, ly_do=str(d.get('ly_do') or ''))
+            else:
+                return dict(chung, error='Chọn Duyệt (mọi bàn hay một vai) hoặc Không duyệt.')
+            if 'msg' in r:
+                emit('phong', 'Bàn %s (người duyệt) %s kỹ năng %s của bàn %s' % (ban, 'duyệt' if d['lenh'] == 'duyet' else 'không duyệt', x['khoa'], x.get('nguon')),
+                     phong=KyNang.ma)
+            return dict(chung, **{k: r[k] for k in ('msg', 'error') if k in r})
         if loai == 'ho_so':
             loi = dx.sua(_p(dx.HO_SO), lambda h: dx.ghi_ho_so(h.setdefault('ban', {}), ban, d.get('ho_so'), now), {'v': 1, 'ban': {}})
             return dict(chung, error=loi) if loi else dict(chung, goi_y=kkn.goi_y(bo['ds'], d.get('ho_so')))
