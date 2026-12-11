@@ -35,7 +35,9 @@ HM.dangKy({ten:'xem-video',nhan:'Video hướng dẫn',luon:true,
     if(kn&&!sep&&HET_KN)v.addEventListener('timeupdate',()=>{if(v.currentTime>HET_KN-.4){v.pause();v.currentTime=HET_KN-.5;if(bb)xong()}});
     let xa=0,luuLuc=0,da=false;
     const xong=()=>{if(da)return;da=true;bb.het()};
-    const moCh=()=>goc.querySelectorAll('[data-lam=v-nhay]').forEach(b=>{b.disabled=+b.dataset.t>xa+1});      /* lần đầu: chỉ nhảy tới đoạn đã xem */
+    const ds=(kn?CHUONG_KN.filter(c=>sep||!HET_KN||c[0]<HET_KN):CHUONG.filter(c=>sep||c[0]<HET)),cuoi=i=>i+1<ds.length?ds[i+1][0]:(sep?(v.duration||1e9):kn?HET_KN:HET);
+    const doan=()=>{if(bb&&bb.doan)bb.doan(ds.filter((c,i)=>cuoi(i)<=xa+1).length,ds.length)};      /* B83: "Đã xem x/y đoạn" trên lớp video bắt buộc */
+    const moCh=()=>{goc.querySelectorAll('[data-lam=v-nhay]').forEach(b=>{b.disabled=+b.dataset.t>xa+1});doan()};      /* lần đầu: chỉ nhảy tới đoạn đã xem */
     if(bb){xa=Math.max(0,+bb.vi_tri||0);luuLuc=xa;
       v.addEventListener('loadedmetadata',()=>{if(xa>0&&xa<v.duration-1)v.currentTime=xa},{once:true});
       v.addEventListener('seeking',()=>{if(v.currentTime>xa+1){v.currentTime=xa;HM.bao('Lần đầu chưa tua tới được. Xem hết một lần rồi tua thoải mái.')}});
