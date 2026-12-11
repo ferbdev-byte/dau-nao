@@ -363,6 +363,7 @@ class ManThaNhieuTrinhDuyet(_NenB78Lo):
             binh.dong_bo()
         T("HM.api.hoiNgay().then(function(){return 1})")
         het = time.time() + 20
+        T("document.getElementById('kn-t-toi').click()")                      # thả xong màn ở thẻ Thêm; bảng Của tôi ở thẻ Của tôi
         while 'Host đã nhận, chờ duyệt' not in T("document.getElementById('kn-noi').innerText"):
             self.assertLess(time.time(), het, 'bảng Của tôi chưa ghi trạng thái trên Host')
             time.sleep(0.1)
