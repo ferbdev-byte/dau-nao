@@ -16,7 +16,10 @@ from test_b46_ky_nang_host import _NenB46, T
 SRC = os.path.join(HERE, 'src')
 
 
-def muc(ten, mo_ta='Làm một việc. Dùng khi cần.', than='Làm từng bước, không đoán.\n'):
+def muc(ten, mo_ta='Làm một việc. Dùng khi cần.', than=None):
+    """B78: mỗi tên một thân riêng (máy chủ không nhận hai kỹ năng cùng thân chỉ khác tên hay mô tả)."""
+    if than is None:
+        than = 'Làm từng bước, không đoán. %s\n' % ' '.join(hashlib.sha256(ten.encode('utf-8')).hexdigest()[i:i + 4] for i in range(0, 40, 4))
     return '---\nname: %s\ndescription: %s\n---\n\n%s' % (ten, mo_ta, than)
 
 
