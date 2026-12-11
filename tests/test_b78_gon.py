@@ -58,6 +58,9 @@ class GonNghinKyNang(unittest.TestCase):
         self.assertEqual(T("document.querySelector('#kn-noi .m-kn-mo').textContent"), 'vai-09 (1)')       # nhóm khớp tự mở
         T("document.getElementById('kn-t-them').click()")
         self.assertTrue(T("!document.getElementById('kn-p-them').hidden&&document.getElementById('kn-noi').hidden"))
+        self.assertIn('Nhận từ công ty qua mạng nội bộ, lần cuối', T("document.getElementById('kn-duong').textContent"))
+        T('window.__them.ky_nang.duong.kenh="chua-noi";HM.api.hoiNgay().then(function(){return 1})')    # B84: bàn vừa mở lại, chưa nối: không có dấu cách thừa
+        cho("document.getElementById('kn-duong').textContent.indexOf('Nhận từ công ty, lần cuối')>=0", 'còn dấu cách trước dấu phẩy')
 
 
 if __name__ == '__main__':
