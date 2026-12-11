@@ -159,7 +159,7 @@ class KyNang(Phong):
                        'Bấm "Duyệt đề xuất" hay "Bỏ đề xuất" trên thẻ phòng Kỹ Năng rồi gõ mã %s.' % x['ma']})
         # B77: bàn chưa thuộc người nào thì chỉ nhận tầng Công ty. Chỉ nhắc khi thư viện đã có kỹ năng theo vai và bàn chưa có vai gõ tay
         ra += [{'muc': THAP, 'ma': 'chua-nguoi-' + r['ban'], 'text': 'Bàn %s chưa gán vào người nào trong sơ đồ người, nên chưa có kỹ năng theo việc' % r['ban'],
-                'goi_y': 'Bấm "Sửa người" trên thẻ phòng Giao Việc, gõ tên người rồi bàn=%s. Bàn tự nhận kỹ năng theo việc của người đó trong 15 phút.' % r['ban']}
+                'goi_y': 'Bấm "Sửa người" trên thẻ phòng Giao Việc, gõ tên người rồi bàn= kèm mọi bàn của người đó, có cả %s. Bàn tự nhận kỹ năng theo việc của người đó trong 15 phút.' % r['ban']}
                for r in (tt.get('vai_ban') or []) if tt.get('vai_phat') and r['bat'] and not r['nguoi'] and not r['tay']][:5]
         return ra
 
