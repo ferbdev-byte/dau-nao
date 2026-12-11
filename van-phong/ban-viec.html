@@ -3530,7 +3530,7 @@ HM.dangKy({ten:'ky-nang',nhan:'Kỹ năng của trợ lý',them:true,thu:30,luon
       $('kn-them').hidden=!co;$('kn-p-them').hidden=the!=='them';$('kn-noi').hidden=the==='them';
       const du=co&&K.duong||{},luc=du.luc>0?new Date(du.luc*1000):null;      /* B78: đường đang dùng, lần nhận cuối */
       $('kn-duong').innerHTML=!co?'':(K.tong<0||du.kenh==='chua-noi'&&!luc?'<span class="bv-canh">Chưa lấy được kỹ năng từ công ty. Bàn Việc đang thử lại.</span>'
-        :'Trợ lý đang dùng '+(L.length+D.filter(x=>x.bat!==false).length)+' kỹ năng. Nhận từ công ty '+(du.kenh==='hop-thu'?'qua hộp thư':du.kenh==='lan'?'qua mạng nội bộ':'')
+        :'Trợ lý đang dùng '+(L.length+D.filter(x=>x.bat!==false).length)+' kỹ năng. Nhận từ công ty'+(du.kenh==='hop-thu'?' qua hộp thư':du.kenh==='lan'?' qua mạng nội bộ':'')
           +(luc?', lần cuối '+('0'+luc.getHours()).slice(-2)+':'+('0'+luc.getMinutes()).slice(-2)+' ngày '+ngay(du.luc):'')+'.');
       if(lan)HM.dat($('kn-kq'),bangKq(lan,D));      /* B78: bảng kết quả lần thả vừa rồi theo câu trả lời mới của công ty */
       if(!co)return HM.dat($('kn-noi'),'<section class="dna-the"><p class="bv-phu">Chưa có. Máy này chưa nhận được danh sách kỹ năng từ công ty.</p></section>');
