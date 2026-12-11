@@ -779,6 +779,10 @@ Bàn Việc gọi kênh bằng `kenh.gui(loai, du_lieu)` (tram/kenh.py của B44
 
 Thay Syncthing (đã bỏ ở B43) chở hộp thư `_hop-thu`, `Chung\Claude` và `Tai-lieu-nhan` giữa máy chủ và Bàn Việc trong mạng nội bộ. Ý nghĩa mọi tệp trong hộp thư giữ nguyên như các mục trên; kênh chỉ là đường chở. Kênh **không bao giờ chở file người dùng**: file của người dùng chỉ về máy chủ qua lượt kéo Google Drive (B43).
 
+- **Mọi mạng** (B78, chủ đặt 11/12/2026): mọi tính năng giữa Bàn Việc và máy chủ phải chạy ở mọi mạng. Kênh bàn chỉ là đường nhanh.
+- Tính năng mới phải có đường hộp thư. Bàn ghi phiếu vào `_hop-thu`, máy chủ đẩy tệp trả lời về (như mục 21, 23, 24).
+- Bài `tests/test_b78_moi_mang.py` giữ luật này. Mô-đun Bàn Việc hay loại tin `/ban/tin` chỉ đi mạng nội bộ thì bài hỏng.
+- Ngoại lệ phải ghi tên vào danh sách trong bài đó, kèm một dòng lý do.
 - **Bật**: tắt mặc định. Chủ đặt `"kenh_ban": "1"` trong `cau-hinh.json`, khởi động lại máy chủ, rồi tự mở tường lửa cho cổng này (TCP và UDP, chỉ mạng con). Cổng `kenh_ban_cong`, mặc định **8770** (8766-8768 là trang Bàn Việc trên một máy); máy chủ không chạy kênh nếu cổng này trùng cổng điều hành 8765. `/api/state` có `kenh_ban` = `{bat, chay, cong, ma_cc, ban, loi}` (`ma_cc` là mã băm chứng chỉ, `ban` là bàn nào nói chuyện lần cuối lúc nào).
 - **TLS**: lần đầu bật, máy chủ tự tạo khoá RSA-2048 và chứng chỉ tự ký (`%APPDATA%\TrungTam\kenh-ban.khoa`, `kenh-ban.crt`; không ai đọc, in hay chép khoá). Bàn ghim SHA-256 của chứng chỉ (dạng DER) ở lần nối đầu và so trước khi gửi bất cứ gì; chủ so mã đó với `kenh_ban.ma_cc` trong `/api/state` của máy chủ. Lệch mã thì bàn không gửi, báo "Không tìm thấy máy chủ có đúng mã chứng chỉ đã ghim".
 - **Chỉ mạng nội bộ**: địa chỉ ngoài `10/8`, `172.16/12`, `192.168/16` và máy này bị đóng trước khi bắt tay TLS. Mỗi địa chỉ tối đa 240 yêu cầu mỗi 60 giây; 5 lần vào sai trong 300 giây thì chặn tới hết cửa sổ (`mien.KENH_TOC`, `KENH_SAI`).
