@@ -1,5 +1,5 @@
 {
- "goc": "fd6b5270fa05ef37eb8925c85fb96f418e9c208b",
+ "goc": "a8d794157200d2ccf7fd20c33d693880546db86a",
  "duong": {
   "GET": [
    "/api/ke-toan",
@@ -49,7 +49,8 @@
    "/api/skill",
    "/api/tin-nhan",
    "/api/up-drive",
-   "/api/xin"
+   "/api/xin",
+   "/api/xin-tai-lieu"
   ]
  },
  "tra": {
@@ -1533,7 +1534,8 @@
        ],
        "so": "int"
       }
-     }
+     },
+     "xin": "null"
     },
     "update": {},
     "vai": [],
@@ -2841,7 +2843,8 @@
       ],
       "so": "int"
      }
-    }
+    },
+    "xin": "null"
    },
    "ma": 200
   },
