@@ -241,7 +241,7 @@ class ThuVienTrinhDuyet(_NenB78Lo):
             self.tick()
             binh.dong_bo()
         self.assertEqual(len([x for x in binh.trang_thai()['dang'] if x['nguon'] == 'thu-vien']), 30)
-        T("document.getElementById('kn-t-dang').click()")
+        T("document.getElementById('kn-t-cong-ty').click()")
         cho("/Kéo từ thư viện/.test(document.getElementById('kn-noi').textContent)", 'chưa có nhóm Kéo từ thư viện')
         self.assertFalse(T("!!document.querySelector('.m-kn-tv [data-lam=doi-tang]')"))           # bàn thường không đổi tầng được
 

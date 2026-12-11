@@ -29,13 +29,18 @@
    và bảng kết quả; mục đã kéo về nằm ở nhóm "Kéo từ thư viện" (nguon thu-vien, nút Bỏ: bo-keo). Bàn sếp đổi được tầng một mục (doi-tang).
    Mục trùng hay giống (dx.tt trung, dx.trung {ten, giong, o, mo_ta}) không phải lỗi: bảng kết quả thả nhiều có nhóm "Trùng, bỏ qua" màu xám,
    dòng tổng "Đã lên công ty A - Trùng bỏ qua B - Lỗi C", và cập nhật theo câu trả lời của công ty.
+   B78 làm gọn (chủ 12:54, màn quá dài): bỏ bản đồ đầu màn; một dòng tóm tắt và năm thẻ THE (Của tôi, Công ty, Theo việc, Gợi ý, Thêm), chỉ vẽ thẻ
+   đang chọn; mặc định Của tôi, chưa có kỹ năng của riêng mình thì Thêm; thả hay chọn tệp thì sang Thêm. Mỗi kỹ năng một dòng, bấm mở chi tiết
+   (tầng, bản, người duyệt, ba bước, nút). Công ty gom theo nguồn, Theo việc gom theo vai, nhóm gập có số đếm; ô tìm trên đầu danh sách.
    B79: thêm tu_tao: [{ma, ten, viec, n, mo_ta, tt, hq, chu, da_dung}] (kỹ năng trợ lý soạn sẵn theo việc người dùng hay làm, chỉ của riêng họ) và
-   tu_tao_tat (công tắc của riêng họ). Mục chưa dùng thì có thẻ "Trợ lý đề xuất": Dùng thử (lệnh tro-ly-dung), Sửa (ô chữ, Lưu và dùng thử gửi kèm
-   chu), Bỏ (tro-ly-bo). Dùng thử chỉ bật cho riêng bạn, vào nhóm Của tôi với nhãn "Trợ lý đề xuất" (tro_ly) và kết quả đo hq {du, tot, giam}:
-   tốt thì có nút Lưu lên thư viện công ty (lệnh de-xuat như mọi kỹ năng của tôi). Cuối nhóm Của tôi có nút tắt hay bật lại gợi ý. */
+   tu_tao_tat (công tắc của riêng họ). Đầu thẻ Của tôi là phần "Trợ lý đề xuất" cho mục chưa dùng: Dùng thử (lệnh tro-ly-dung), Sửa (ô chữ,
+   Lưu và dùng thử gửi kèm chu), Bỏ (tro-ly-bo). Có đề xuất thì thẻ mặc định là Của tôi. Dùng thử chỉ bật cho riêng bạn; dòng kỹ năng đó ghi
+   "Trợ lý đề xuất" (tro_ly) và kết quả đo hq {du, tot, giam}: tốt thì có nút Lưu lên thư viện công ty (lệnh de-xuat). Cuối thẻ Của tôi có
+   nút tắt hay bật lại gợi ý. */
 const DUOI=/\.(md|txt|csv)$/i,TRAN=300*1024,TRAN_TEP=60,TRAN_MUC=1000,TRAN_DOC=60000,BANG=8,TRANG=50;
 const NGUON={'quy-tac':['Quy tắc công ty','p8'],'cong-ty':['Của công ty','p2'],vai:['Theo việc của bạn','p6'],'thu-vien':['Kéo từ thư viện','p4'],toi:['Của tôi','p3']};
 const LO_KEO=100,THU_VIEN=/Thư viện/;
+const THE=[['toi','Của tôi'],['cong-ty','Công ty'],['vai','Theo việc'],['kho','Gợi ý'],['them','Thêm']];
 /* tệp zip thành [[đường dẫn, chữ]]: đọc mục lục ở cuối tệp, chỉ lấy tệp chữ đủ nhỏ; kiểu nén 0 (để nguyên) và 8 (deflate) */
 async function bungZip(buf,tran=TRAN_TEP){const v=new DataView(buf),u=new Uint8Array(buf),td=new TextDecoder(),ra=[];let e=buf.byteLength-22;
   while(e>=0&&v.getUint32(e,true)!==0x06054b50)e--;if(e<0)throw new Error('zip');
@@ -87,37 +92,20 @@ async function docNhom(g){const tep={};let tong=0,n=0;
   for(const x of g.ds){if(n>=TRAN_TEP)break;const c=typeof x[1]==='string'?x[1]:x[1].size>TRAN?null:await x[1].text();if(c==null)continue;tep[x[0]]=c;tong+=c.length;n++}
   if(tong>TRAN)throw new Error('Dài quá 300 KB chữ. Bỏ bớt tệp không cần rồi thử lại.');
   return{ten:g.ten,tep}}
-/* bản đồ nhỏ đầu màn, cùng bộ vẽ và cùng cảnh với trang chính: lõi là trợ lý, ba vòng là ba nguồn kỹ năng (số trong vòng là số kỹ năng),
-   mỗi kỹ năng một tia (xanh: đang bật). Cài hay bật thêm một kỹ năng thì một loạt hạt chạy từ vòng đó về trợ lý. */
-const KB={W:660,H:320,CX:330,CY:150},VT=[['cong-ty',130,110,'CÔNG TY'],['vai',530,110,'THEO VIỆC'],['toi',330,262,'CỦA TÔI']];
 HM.dangKy({ten:'ky-nang',nhan:'Kỹ năng của trợ lý',them:true,thu:30,luon:true,      /* B68 phần 2: thêm kỹ năng của tôi không chờ bước Drive */
-  mount(goc,api){let the='dang',truoc=null,loc='tat',trang=0,lan=null,tim='',keo=null,locTv='chua',kqTim='',sua='';const chon=new Set(),mo=new Set(),daDong=new Set(),them={};
-    const B={pos:VT.map(v=>[v[1],v[2]]),nut:[],tia:[],lech:[],loe:{},tieu:-1,muc:(navigator.hardwareConcurrency||4)<=2?1:3,chu:[],ban:[]};
-    const vt=i=>i<0?{x:KB.CX,y:KB.CY-38,tren:1}:{x:VT[i][1],y:VT[i][2]+30};      // tên lõi nằm trên lõi: bên dưới là đường nối xuống nút Của tôi
-    goc.innerHTML='<div class="bv-cot m-kn"><p class="bv-phu">Kỹ năng là lời dặn để trợ lý làm tốt một loại việc, ví dụ soạn báo giá.</p><p class="bv-phu" id="kn-duong" role="status"></p>'
-      +'<div id="kn-canh" hidden><div class="bd m-kn-bd"><div class="bd-sao-o"><div class="bd-zoom"><canvas class="bd-hat" aria-hidden="true"></canvas>'
-        +'<svg class="bd-sao" viewBox="0 0 '+KB.W+' '+KB.H+'" role="img" aria-label="Trợ lý ở giữa; ba vòng là kỹ năng của công ty, kỹ năng theo việc của bạn và kỹ năng của riêng bạn. Số trong vòng là số kỹ năng."></svg>'
-        +VT.map((v,i)=>'<span class="m-chinh-nhan" data-i="'+i+'" style="--mau:var(--dna-'+NGUON[v[0]][1]+')" aria-hidden="true">'+v[3]+'</span>').join('')
-        +'<span class="m-chinh-nhan tam" data-i="-1" aria-hidden="true">TRỢ LÝ</span></div></div></div></div>'
-      +'<div class="bv-hang" role="tablist" aria-label="Xem kỹ năng nào"><button type="button" class="dna-chip" role="tab" id="kn-t-dang" data-lam="the" data-the="dang"></button><button type="button" class="dna-chip" role="tab" id="kn-t-kho" data-lam="the" data-the="kho"></button></div>'
-      +'<div class="bv-cot" id="kn-noi" role="tabpanel"></div>'
+  mount(goc,api){let the=null,loc='tat',trang=0,lan=null,tim='',keo=null,locTv='chua',kqTim='',timDs='',sua='';const chon=new Set(),mo=new Set(),daDong=new Set(),them={},ctMo=new Set();
+    /* B78 làm gọn (chủ 12:54): một dòng tóm tắt, năm thẻ, chỉ hiện nội dung thẻ đang chọn; khối Thêm chỉ ở thẻ Thêm */
+    goc.innerHTML='<div class="bv-cot m-kn"><p class="bv-phu" id="kn-duong" role="status"></p>'
+      +'<div class="bv-hang m-kn-the" role="tablist" aria-label="Xem kỹ năng nào">'+THE.map(t=>'<button type="button" class="dna-chip" role="tab" id="kn-t-'+t[0]+'" data-lam="the" data-the="'+t[0]+'" aria-controls="kn-noi"></button>').join('')+'</div>'
+      +'<div class="bv-cot" id="kn-noi" role="tabpanel"></div><div id="kn-p-them" role="tabpanel" aria-labelledby="kn-t-them" hidden>'
       +'<section class="dna-the bd-pb" style="--mau:var(--dna-p3)" id="kn-them" hidden><span class="bd-pb-dau"><i class="dna-cham" aria-hidden="true"></i><h2 class="dna-nhan">Thêm kỹ năng của tôi</h2></span>'
         +'<p>Một kỹ năng là một thư mục, bên trong có tệp tên SKILL.md ghi lời dặn. Kéo thư mục đó (hay tệp .zip của nó) thả vào ô dưới, hoặc bấm chọn. Thả lại thư mục cùng tên là cập nhật lên bản mới.</p>'
         +'<p>Có nhiều kỹ năng? Thả một thư mục chứa tất cả, tới 1.000 kỹ năng một lần. Bàn Việc kiểm từng cái rồi gửi lên công ty.</p>'
         +'<ol class="m-kn-tb"><li><strong>Bàn Việc rà</strong>Đọc trước từng dòng, tìm chỗ lạ.</li><li><strong>Bật cho riêng bạn</strong>Không có gì lạ thì bật ngay.</li>'
           +'<li><strong>Cả công ty dùng</strong>Bàn Việc tự gửi lên công ty. Sếp duyệt rồi kỹ năng vào thư viện công ty, bàn nào cần thì kéo về. Mỗi lần sửa là một bản mới.</li></ol>'
         +'<div class="m-kn-tha" id="kn-tha"><span>Thả thư mục kỹ năng vào đây</span><div class="bv-hang"><button type="button" class="dna-nut" data-lam="chon" data-o="kn-o-muc">Chọn thư mục</button><button type="button" class="dna-nut" data-lam="chon" data-o="kn-o-zip">Chọn tệp .zip</button></div>'
-        +'<input type="file" id="kn-o-muc" webkitdirectory hidden><input type="file" id="kn-o-zip" accept=".zip" multiple hidden></div><div id="kn-kq" role="status"></div></section></div>';
-    const $=id=>goc.querySelector('#'+id),e=HM.esc,canh=$('kn-canh'),C=this.canh=HM.bv.canh(canh,B,KB);
-    const veBanDo=D=>{const n=VT.map(v=>D.filter(x=>x.nguon===v[0])),svg=canh.querySelector('svg');
-      let o='<defs><radialGradient id="kn-tam"><stop offset="0" stop-color="#fff" stop-opacity=".85"/><stop offset=".3" stop-color="#ffd9a8" stop-opacity=".28"/><stop offset="1" stop-color="#ff9f43" stop-opacity="0"/></radialGradient></defs>'
-        +'<g class="bd-troi"><circle cx="'+KB.CX+'" cy="'+KB.CY+'" r="56" fill="url(#kn-tam)"/>';
-      n.forEach((ds,i)=>{const v=VT[i];o+=HM.cd.svgNut({i,a:i===2?0:Math.atan2(v[2]-KB.CY,v[1]-KB.CX),x:v[1],y:v[2],cx:KB.CX,cy:KB.CY,mau:'var(--dna-'+NGUON[v[0]][1]+')',r:24,dai:.8,
-        tia:ds.slice(0,12).map(x=>({lop:x.bat===false?'tat':'ok',r:3,ten:x.ten||x.ma})),chu:String(ds.length)})});
-      if(HM.dat(svg,o+'</g>'))HM.cd.gan(B,svg);
-      const nay=n.map(ds=>ds.filter(x=>x.bat!==false).length);if(truoc)nay.forEach((x,i)=>{if(x>truoc[i])HM.cd.ban(B,i,-1,null,12)});truoc=nay;
-      HM.bv.datNhan(canh,KB,vt);C.chay()};
-    this.khiDoi=()=>{HM.bv.datNhan(canh,KB,vt);C.chay()};addEventListener('resize',this.khiDoi);
+        +'<input type="file" id="kn-o-muc" webkitdirectory hidden><input type="file" id="kn-o-zip" accept=".zip" multiple hidden></div><div id="kn-kq" role="status"></div></section></div></div>';
+    const $=id=>goc.querySelector('#'+id),e=HM.esc;
     /* B76: tác dụng một dòng là câu đầu của mô tả; ngày duyệt viết ngày/tháng/năm */
     const tacDung=t=>{t=String(t||'');const m=/^.*?[.!?](?=\s|$)/.exec(t);return m?m[0]:t};
     const ngay=s=>{const d=new Date(s*1000);return s>0&&!isNaN(d)?('0'+d.getDate()).slice(-2)+'/'+('0'+(d.getMonth()+1)).slice(-2)+'/'+d.getFullYear():''};
@@ -173,6 +161,36 @@ HM.dangKy({ten:'ky-nang',nhan:'Kỹ năng của trợ lý',them:true,thu:30,luon
               +'<label for="'+id+'-l">Lý do nếu không duyệt</label><input class="bv-o" id="'+id+'-l" data-ly-do maxlength="200" autocomplete="off">'
               +'<button type="button" class="dna-nut" data-lam="quyet" data-lenh="khong-duyet">Không duyệt</button></div></li>'}).join('')+'</ul>'
           :'<p class="bv-phu">Không có kỹ năng nào chờ bạn duyệt.</p>')+'</section>'};
+    /* B78 làm gọn: mỗi kỹ năng một dòng (tên, tác dụng một dòng, trạng thái); bấm dòng mới mở chi tiết. ctMo giữ dòng đang mở qua mỗi lần vẽ lại */
+    const dongCt=(x,tt,than)=>'<li class="m-kn-ct"><details data-ct="'+e(x.ma)+'"'+(ctMo.has(x.ma)?' open':'')+'><summary><span class="m-kn-ten"><strong>'+e(x.ten||x.ma)+'</strong>'
+      +(x.mo_ta?'<span class="m-kn-mt">'+e(tacDung(x.mo_ta))+'</span>':'')+'</span><span class="m-kn-tt bv-'+tt[0]+'">'+tt[1]+'</span></summary><div class="m-kn-ct-noi">'+than+'</div></details></li>';
+    const ttCt=x=>x.nguon==='quy-tac'?['phu','Luôn theo']:x.nguon==='thu-vien'?['tot','Đã kéo về']:x.nguon!=='toi'?['phu','Luôn bật']:chan(x)?['loi','Bị chặn']:x.bat?['tot','Đang bật']:['phu','Đang tắt'];
+    const veCt=x=>dongCt(x,ttCt(x),x.nguon==='toi'?'<div class="bv-hang m-kn-viec">'+(chan(x)?N('xoa',x.ma,'Xoá')
+        :N(x.bat?'tat':'bat',x.ma,x.bat?'Tắt':'Bật',!x.bat)+(x.duyet||x.dx&&x.dx.tt!=='loi'||x.tro_ly&&!(x.hq&&x.hq.tot)?''
+          :N('de-xuat',x.ma,x.tro_ly?'Lưu lên thư viện công ty':'Đề xuất cho công ty',!!x.tro_ly))+N('xoa',x.ma,'Xoá'))+'</div>'
+        +(x.tro_ly?'<small class="bv-canh">Trợ lý đề xuất</small><small>'+e(hieuQua(x.hq))+'</small>':'')      /* B79: kỹ năng trợ lý soạn, kết quả đo */
+        +(x.ban>1?'<small>Bản '+e(x.ban)+' của bạn.</small>':'')+(chan(x)?buoc(x):x.tro_ly&&!x.dx?'':tienDo(x))
+      :(duyetBoi(x)||'<small>Công ty phát kỹ năng này cho máy bạn.</small>')+(x.nguon==='thu-vien'?'<div class="bv-hang m-kn-viec">'+N('bo-keo',x.ma,'Bỏ')+'</div>':''));
+    const khopDs=x=>{const q=HM.bv.kd(timDs);return!q||HM.bv.kd((x.ten||x.ma)+' '+(x.mo_ta||'')).indexOf(q)>=0};
+    const oTim=()=>'<div class="bv-hang"><label class="vh" for="kn-tim">Tìm kỹ năng</label><input class="bv-o m-kn-tim" id="kn-tim" data-khoa="kn-tim" type="search" placeholder="Tìm theo tên hay việc" autocomplete="off" value="'+e(timDs)+'"></div>';
+    const the_=(mau,ten,n,noi)=>'<section class="dna-the bd-pb" style="--mau:var(--dna-'+mau+')"><span class="bd-pb-dau"><i class="dna-cham" aria-hidden="true"></i><h2 class="dna-nhan">'+ten+'</h2><em>'+n+'</em></span>'+noi+'</section>';
+    const khongKhop=()=>'<p class="bv-phu">Không có kỹ năng nào khớp “'+e(timDs)+'”.</p>';
+    /* nhóm gập có số đếm (theo nguồn hay theo vai); ít mục (tới BANG) hay đang tìm thì mở sẵn. Nhóm đóng không vẽ dòng nào: 1.000 kỹ năng vẫn nhẹ */
+    const nhomCt=(tien,nhom,tong)=>nhom.filter(g=>g[1].length).map(g=>nhomKhoi(tien+g[0],e(g[2]||g[0]),'',g[1],'',tong<=BANG||!!HM.bv.kd(timDs),veCt)).join('');
+    const veToi=(K,ds)=>{const c=ds.filter(khopDs);
+      return duyetSep(K)+the_('p3','Của tôi',ds.length,ds.length?oTim()+(c.length>BANG||ds.length>BANG?bangToi(c):c.length?'<ul class="m-kn-ds m-kn-phang">'+c.map(veCt).join('')+'</ul>':khongKhop())
+        :'<p class="bv-phu">Bạn chưa thêm kỹ năng nào của riêng mình. Bấm thẻ Thêm để thêm.</p>')
+        +(Array.isArray(K.tu_tao)?'<p class="bv-phu">'+(K.tu_tao_tat?'Đang tắt gợi ý kỹ năng theo việc bạn hay làm. '+N('tro-ly-bat','','Bật lại gợi ý')      /* B79 */
+          :'Trợ lý tự gợi ý kỹ năng theo việc bạn hay làm, chỉ bạn thấy. '+N('tro-ly-tat','','Tắt gợi ý'))+'</p>':'')};
+    const veCongTy=(L,D,rong)=>{const ds=L.concat(D).filter(x=>x.nguon==='quy-tac'||x.nguon==='cong-ty'||x.nguon==='thu-vien'),c=ds.filter(khopDs);
+      return the_('p2','Của công ty',ds.length,rong&&!ds.length?'<p>Công ty chưa đưa kỹ năng nào lên.</p><p class="bv-phu">Khi người điều hành duyệt kỹ năng đầu tiên, máy bạn tự nhận về trong 15 phút.</p>'
+        :!ds.length?'<p class="bv-phu">Máy bạn chưa có kỹ năng nào của công ty. Xem thẻ Gợi ý để kéo về.</p>'
+        :oTim()+(c.length?nhomCt('ct:',['quy-tac','cong-ty','thu-vien'].map(k=>[k,c.filter(x=>x.nguon===k),NGUON[k][0]]),c.length):khongKhop()))};
+    const veVai=(D,vai)=>{const ds=D.filter(x=>x.nguon==='vai'),c=ds.filter(khopDs),M=new Map();
+      c.forEach(x=>{const v=(/vai (.+)$/.exec(x.tang||'')||[])[1]||'Khác';if(!M.has(v))M.set(v,[]);M.get(v).push(x)});
+      return the_('p6','Theo việc của bạn',ds.length,(vai.length?'<p class="bv-phu">Công ty tự chọn theo việc bạn làm: '+e(vai.join(', '))+'.</p>':'')
+        +(!ds.length?'<p class="bv-phu">Chưa có kỹ năng nào theo việc của bạn.</p>'
+          :oTim()+(c.length?nhomCt('vai:',[...M.keys()].sort((a,b)=>(a==='Khác')-(b==='Khác')||a.localeCompare(b)).map(v=>[v,M.get(v)]),c.length):khongKhop())))};
     const N=(lenh,ma,chu,chinh)=>'<button type="button" class="dna-nut'+(chinh?' hm-nut-chinh':'')+'" data-lam="lenh" data-lenh="'+lenh+'" data-ma="'+e(ma)+'">'+chu+'</button>';
     /* B78: một nhóm thu gọn: nút mở (aria-expanded) kèm số đếm, nút việc của nhóm; mở ra thì từng TRANG dòng, "Xem thêm" cho phần còn lại.
        Hàng nghìn mục vẫn nhẹ: nhóm đóng không vẽ dòng nào. mo: nhóm người dùng mở; daDong: nhóm tự mở (Lỗi) mà người dùng đã đóng. */
@@ -228,31 +246,21 @@ HM.dangKy({ten:'ky-nang',nhan:'Kỹ năng của trợ lý',them:true,thu:30,luon
     const ve=s=>{const K=((s&&s.tram)||{}).ky_nang,co=!!K&&typeof K==='object',D=co?(K.dang||[]).filter(x=>x&&x.ma):[],kho=co?(K.kho||[]).filter(x=>x&&x.ma):[];
       const L=co?(K.luat||[]).filter(x=>x&&x.ma):[],rong=co&&K.tong===0;      /* rong: cả thư viện công ty chưa có mục nào */
       const vai=co&&Array.isArray(K.vai)?K.vai.filter(v=>typeof v==='string'&&v):[];      /* B77: các vai công ty đang chọn cho bàn này */
+      const toi=D.filter(x=>x.nguon==='toi'),cd=co&&Array.isArray(K.cho_duyet)?K.cho_duyet.length:0;
       const TT=co&&Array.isArray(K.tu_tao)?K.tu_tao.filter(x=>x&&x.ma&&x.tt==='moi'&&!x.da_dung):[];      /* B79: đề xuất chưa dùng */
       if(sua&&!TT.some(x=>x.ma===sua))sua='';
-      $('kn-t-dang').textContent='Đang dùng ('+D.length+')';$('kn-t-kho').textContent='Lấy từ công ty ('+kho.filter(x=>!x.da_cai).length+')';
-      ['dang','kho'].forEach(k=>{$('kn-t-'+k).setAttribute('aria-selected',String(the===k));$('kn-t-'+k).classList.toggle('dang',the===k)});
-      $('kn-them').hidden=!co;canh.hidden=!co;if(co)veBanDo(D);
+      if(co&&the==null)the=toi.length||cd||TT.length?'toi':'them';      /* mặc định Của tôi; máy chưa có kỹ năng nào của riêng mình thì thẻ Thêm */
+      const dem={toi:toi.length,'cong-ty':L.length+D.filter(x=>x.nguon==='cong-ty'||x.nguon==='thu-vien').length,vai:D.filter(x=>x.nguon==='vai').length,kho:kho.filter(x=>!x.da_cai&&!x.cua_toi).length};
+      THE.forEach(t=>{const b=$('kn-t-'+t[0]);b.textContent=t[1]+(t[0] in dem?' ('+dem[t[0]]+')':'')+(t[0]==='toi'&&cd?' · '+cd+' chờ duyệt':'');
+        b.setAttribute('aria-selected',String(the===t[0]));b.classList.toggle('dang',the===t[0])});
+      $('kn-them').hidden=!co;$('kn-p-them').hidden=the!=='them';$('kn-noi').hidden=the==='them';
       const du=co&&K.duong||{},luc=du.luc>0?new Date(du.luc*1000):null;      /* B78: đường đang dùng, lần nhận cuối */
-      $('kn-duong').innerHTML=!co?'':K.tong<0||du.kenh==='chua-noi'&&!luc?'<span class="bv-canh">Chưa lấy được kỹ năng từ công ty. Bàn Việc đang thử lại.</span>'
-        :'Nhận từ công ty '+(du.kenh==='hop-thu'?'qua hộp thư':du.kenh==='lan'?'qua mạng nội bộ':'')+(luc?', lần cuối '+('0'+luc.getHours()).slice(-2)+':'+('0'+luc.getMinutes()).slice(-2)+' ngày '+ngay(du.luc):'')+'.';
+      $('kn-duong').innerHTML=!co?'':(K.tong<0||du.kenh==='chua-noi'&&!luc?'<span class="bv-canh">Chưa lấy được kỹ năng từ công ty. Bàn Việc đang thử lại.</span>'
+        :'Trợ lý đang dùng '+(L.length+D.filter(x=>x.bat!==false).length)+' kỹ năng. Nhận từ công ty '+(du.kenh==='hop-thu'?'qua hộp thư':du.kenh==='lan'?'qua mạng nội bộ':'')
+          +(luc?', lần cuối '+('0'+luc.getHours()).slice(-2)+':'+('0'+luc.getMinutes()).slice(-2)+' ngày '+ngay(du.luc):'')+'.');
       if(lan)HM.dat($('kn-kq'),bangKq(lan,D));      /* B78: bảng kết quả lần thả vừa rồi theo câu trả lời mới của công ty */
       if(!co)return HM.dat($('kn-noi'),'<section class="dna-the"><p class="bv-phu">Chưa có. Máy này chưa nhận được danh sách kỹ năng từ công ty.</p></section>');
-      HM.dat($('kn-noi'),the==='kho'?veKho(K,kho,rong)
-        :deXuat(TT)+(rong?'<section class="dna-the"><p>Công ty chưa đưa kỹ năng nào lên.</p><p class="bv-phu">Khi người điều hành duyệt kỹ năng đầu tiên, máy bạn tự nhận về trong 15 phút. Bạn vẫn thêm được kỹ năng của riêng mình ở dưới.</p></section>':'')
-        +duyetSep(K)+Object.keys(NGUON).map(k=>{const ds=L.concat(D).filter(x=>x.nguon===k);if(!ds.length&&k!=='toi')return'';
-          return'<section class="dna-the bd-pb" style="--mau:var(--dna-'+NGUON[k][1]+')"><span class="bd-pb-dau"><i class="dna-cham" aria-hidden="true"></i><h2 class="dna-nhan">'+NGUON[k][0]+'</h2><em>'+ds.length+'</em></span>'
-            +(k==='vai'&&vai.length?'<p class="bv-phu">Công ty tự chọn theo việc bạn làm: '+e(vai.join(', '))+'.</p>':'')
-            +(k==='toi'&&ds.length>BANG?bangToi(ds):ds.length?'<ul class="bv-ds">'+ds.map(x=>k==='thu-vien'?dong(x,N('bo-keo',x.ma,'Bỏ'),duyetBoi(x))
-              :k!=='toi'?dong(x,'<em class="bv-phu">'+(k==='quy-tac'?'Luôn theo':'Luôn bật')+'</em>',duyetBoi(x))
-              :chan(x)?dong(x,N('xoa',x.ma,'Xoá'),buoc(x))
-              :dong(x,N(x.bat?'tat':'bat',x.ma,x.bat?'Tắt':'Bật',!x.bat)+(x.duyet||x.dx&&x.dx.tt!=='loi'||x.tro_ly&&!(x.hq&&x.hq.tot)?''
-                      :N('de-xuat',x.ma,x.tro_ly?'Lưu lên thư viện công ty':'Đề xuất cho công ty',!!x.tro_ly))+N('xoa',x.ma,'Xoá'),
-                    (x.tro_ly?'<small class="bv-canh">Trợ lý đề xuất</small><small>'+e(hieuQua(x.hq))+'</small>':'')+(x.ban>1?'<small>Bản '+e(x.ban)+' của bạn.</small>':''),
-                    x.tro_ly&&!x.dx?'':tienDo(x))).join('')+'</ul>'
-              :'<p class="bv-phu">Bạn chưa thêm kỹ năng nào của riêng mình.</p>')
-            +(k==='toi'&&Array.isArray(K.tu_tao)?'<p class="bv-phu">'+(K.tu_tao_tat?'Đang tắt gợi ý kỹ năng theo việc bạn hay làm. '+N('tro-ly-bat','','Bật lại gợi ý')
-              :'Trợ lý tự gợi ý kỹ năng theo việc bạn hay làm, chỉ bạn thấy. '+N('tro-ly-tat','','Tắt gợi ý'))+'</p>':'')+'</section>'}).join(''))};
+      HM.dat($('kn-noi'),the==='kho'?veKho(K,kho,rong):the==='toi'?deXuat(TT)+veToi(K,toi):the==='cong-ty'?veCongTy(L,D,rong):the==='vai'?veVai(D,vai):'')};
     const XONG={'tro-ly-dung':'Đã bật cho riêng bạn. Trợ lý dùng từ việc kế tiếp.','tro-ly-bo':'Đã bỏ đề xuất này.','tro-ly-tat':'Đã tắt gợi ý kỹ năng.',
       'tro-ly-bat':'Đã bật lại gợi ý kỹ năng.',cai:'Đã cài. Trợ lý dùng được từ việc kế tiếp.',bat:'Đã bật.',tat:'Đã tắt.',xoa:'Đã xoá.','de-xuat':'Đã gửi đề xuất về công ty.','xin-xem':'Đã gửi. Đang chờ người điều hành xem.',
       'de-xuat-het':'Đã xếp các kỹ năng chưa gửi để gửi lên công ty.','gui-lai':'Đã xếp các mục lỗi để gửi lại.','bo-keo':'Đã bỏ khỏi máy này.','bo-goi-y':'Đã bỏ gợi ý. Bàn Việc không gợi ý lại kỹ năng này.'};
@@ -307,7 +315,8 @@ HM.dangKy({ten:'ky-nang',nhan:'Kỹ năng của trợ lý',them:true,thu:30,luon
         $('kn-lo-tien').value=i+1;$('kn-lo-so').textContent='Đã nhận '+(i+1)+'/'+n+' ('+Math.floor((i+1)*100/n)+'%)'}
       const lo=ra.some(x=>x.kq==='bat')?await api.lam('ky-nang',{lenh:'de-xuat-lo',ma:''}):null;
       lan={ra,bo:c.bo,g:lo};kqTim='';['kq:loi','kq:chan','kq:trung','kq:dang','kq:luu','kq:len','kq:bo'].forEach(k=>{mo.delete(k);daDong.delete(k);delete them[k]});kq.__h=null;const s=api.trang(),K=((s&&s.tram)||{}).ky_nang;HM.dat(kq,bangKq(lan,(K&&K.dang||[]).filter(x=>x&&x.ma)))};
-    const nhan=async ds=>{const kq=$('kn-kq');lan=null;kq.innerHTML='<p class="bv-phu">Đang đọc thư mục…</p>';let c;
+    const sangThem=()=>{if(the!=='them'){the='them';ve(api.trang())}};
+    const nhan=async ds=>{sangThem();const kq=$('kn-kq');lan=null;kq.innerHTML='<p class="bv-phu">Đang đọc thư mục…</p>';let c;
       try{c=await chia(ds)}catch(err){c={nhom:[],bo:[]}}
       if(c.nhom.length>1||c.nhom.length===1&&c.bo.length)return guiNhieu(c);
       gui(ds)};
@@ -345,8 +354,9 @@ HM.dangKy({ten:'ky-nang',nhan:'Kỹ năng của trợ lý',them:true,thu:30,luon
       for(let i=0;i<ds.length;i+=LO_KEO){const j=await api.lam('ky-nang',{lenh:'keo',ma:'',ds:ds.slice(i,i+LO_KEO)},false,true);
         if(!j||j.loi){keo.loi=HM.loiDoc(j&&j.loi);break}keo.gui=Math.min(ds.length,i+LO_KEO);ve(api.trang())}
       chon.clear();await api.hoiNgay();ve(api.trang())};
-    goc.addEventListener('input',ev=>{const o=ev.target;if(o.id==='kn-tv-tim')tim=o.value;else if(o.id==='kn-kq-tim')kqTim=o.value;else return;ve(api.trang());
+    goc.addEventListener('input',ev=>{const o=ev.target;if(o.id==='kn-tv-tim')tim=o.value;else if(o.id==='kn-kq-tim')kqTim=o.value;else if(o.id==='kn-tim'){timDs=o.value;trang=0}else return;ve(api.trang());
       const m=$(o.id);if(m&&m!==o){m.focus();m.setSelectionRange(m.value.length,m.value.length)}});
+    goc.addEventListener('toggle',ev=>{const d=ev.target;if(!d.dataset||!d.dataset.ct)return;if(d.open)ctMo.add(d.dataset.ct);else ctMo.delete(d.dataset.ct)},true);
     goc.addEventListener('change',ev=>{const o=ev.target;
       if(o.dataset&&(o.dataset.chon||o.hasAttribute('data-chon-het'))){const ds=o.dataset.chon?[o]:[].slice.call(goc.querySelectorAll('[data-chon]'));
         ds.forEach(x=>{if(o.checked)chon.add(x.dataset.chon);else chon.delete(x.dataset.chon)});ve(api.trang());return}
@@ -357,10 +367,10 @@ HM.dangKy({ten:'ky-nang',nhan:'Kỹ năng của trợ lý',them:true,thu:30,luon
     goc.addEventListener('dragleave',ev=>{if(!goc.contains(ev.relatedTarget))tha.classList.remove('tren')});
     goc.addEventListener('drop',async ev=>{if(!coTep(ev)||$('kn-them').hidden)return;ev.preventDefault();tha.classList.remove('tren');
       const kq=$('kn-kq'),ra=[],muc=[].map.call(ev.dataTransfer.items||[],i=>i.webkitGetAsEntry&&i.webkitGetAsEntry()).filter(Boolean);
-      lan=null;kq.innerHTML='<p class="bv-phu">Đang đọc…</p>';tha.scrollIntoView({block:'nearest'});
+      sangThem();lan=null;kq.innerHTML='<p class="bv-phu">Đang đọc…</p>';tha.scrollIntoView({block:'nearest'});
       for(const en of muc)await docMuc(en,'',ra);
       if(ra.length)nhan(ra);else kq.innerHTML='<p class="bv-loi">Không thấy tệp nào trong đó. Thả thư mục kỹ năng (có tệp SKILL.md) hay tệp .zip của nó.</p>'});
     this.bo=api.nghe(ve);
   },
-  unmount(){this.bo&&this.bo();removeEventListener('resize',this.khiDoi);if(this.canh)this.canh.huy();this.canh=null}
+  unmount(){this.bo&&this.bo()}
 });
