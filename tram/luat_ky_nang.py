@@ -369,7 +369,8 @@ class LuatKyNang:
             j = self._doc_hop(HOP_DS)
             if not j or not isinstance(j.get('ds'), dict):
                 self.duong = 'chua-noi'
-                raise LookupError(CAU['chua-lay'])
+                loi = j.get('loi') if j and isinstance(j.get('loi'), str) else ''      # máy chủ nêu lý do chưa lập được danh sách (chữ của máy chủ)
+                raise LookupError(CAU['chua-lay'] + (' Công ty báo: ' + loi[:200] if loi else ''))
             self._nhan_tra(j.get('tra'))
             self.duong, self._muc_hop = 'hop-thu', None
             self.so['nhan_luc'] = j['luc'] if type(j.get('luc')) is int else int(self.gio())
