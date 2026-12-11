@@ -161,5 +161,131 @@ class BanGuiLo(_NenB78Lo):
         print('\nB78 1000 muc: luu %.1fs, xep lo %.2fs (%d lo), may chu %.1fs (%d luot), ban nhan ket qua %.2fs' % (t1 - t0, t2 - t1, r['lo'], t3 - t2, n, t4 - t3))
 
 
+class ManChiaThuMuc(unittest.TestCase):
+    """Màn Kỹ năng (ky-nang.js, chia): một lần thả nhiều thư mục và zip thành từng kỹ năng; thư mục không có SKILL.md ghi bỏ qua."""
+
+    def test_chia_nhieu_thu_muc_va_zip(self):
+        import base64
+        import io
+        import zipfile
+        from test_ban_viec_moi import doc, node
+        b = io.BytesIO()
+        with zipfile.ZipFile(b, 'w', zipfile.ZIP_DEFLATED) as z:
+            z.writestr('dat-ten/SKILL.md', 'Đặt tên.')
+            z.writestr('ghi-chu/SKILL.md', 'Ghi chú.')
+            z.writestr('anh/a.txt', 'không phải kỹ năng')
+        m = doc('man', 'ky-nang.js')
+        js = 'globalThis.window=globalThis;const HM={bv:{kd:s=>String(s).toLowerCase().replace(/[^a-z0-9]+/g," ").trim()}};' + m[m.index('const DUOI'):m.index('HM.dangKy(')] + r'''
+(async()=>{const buf=Buffer.from(process.argv[1],'base64'),ab=buf.buffer.slice(buf.byteOffset,buf.byteOffset+buf.length),T=t=>({size:t.length,text:async()=>t});
+ const c=await chia([['kho/bao-gia/SKILL.md',T('a')],['kho/bao-gia/mau/bang.csv',T('b')],['kho/bao-gia/chay.exe',T('x')],['kho/nhac-no/SKILL.md',T('c')],
+   ['kho/hinh/logo.txt',T('d')],['kho/rong/sau/x.md',T('e')],['bo.zip',{size:buf.length,arrayBuffer:async()=>ab}],['hong.zip',{size:5,arrayBuffer:async()=>new ArrayBuffer(5)}]]);
+ const k=await docNhom(c.nhom.find(g=>g.ten==='bao-gia'));
+ console.log(JSON.stringify({ten:c.nhom.map(g=>g.ten).sort(),bo:c.bo.map(x=>x[0]+': '+x[1]).sort(),tep:Object.keys(k.tep).sort()}))})()'''
+        kq = node(self, js, base64.b64encode(b.getvalue()).decode())
+        self.assertEqual(kq['ten'], ['bao-gia', 'dat-ten', 'ghi-chu', 'nhac-no'])
+        self.assertEqual(kq['bo'], ['bo/anh: không có tệp SKILL.md', 'hong.zip: không đọc được tệp zip này', 'kho/hinh: không có tệp SKILL.md',
+                                    'kho/rong: không có tệp SKILL.md'])
+        self.assertEqual(kq['tep'], ['SKILL.md', 'mau/bang.csv'])
+
+    def test_khong_con_tran_400_tep(self):
+        from test_ban_viec_moi import doc
+        m = doc('man', 'ky-nang.js')
+        self.assertNotIn('ra.length>400', m)
+        self.assertIn('TRAN_MUC=1000', m)
+
+
+def _anh(td, ten):
+    """Ảnh màn cho báo cáo: chỉ khi đặt B78_ANH (thư mục ảnh), bài thường không ghi ra ngoài thư mục tạm."""
+    d = os.environ.get('B78_ANH')
+    if d:
+        import base64
+        with open(os.path.join(d, 'b78-%s.png' % ten), 'wb') as f:
+            f.write(base64.b64decode(td.gui('Page.captureScreenshot', format='png')['data']))
+
+
+@unittest.skipIf(os.environ.get('KIEM_GIAO_DIEN') == '0', 'KIEM_GIAO_DIEN=0')
+class ManThaNhieuTrinhDuyet(_NenB78Lo):
+    """Trang thật: chọn một tệp .zip chứa 200 kỹ năng, một kỹ năng bị chặn, một thư mục không có SKILL.md. Thanh tiến độ, bảng kết quả, bàn gửi
+    theo lô qua hộp thư; máy chủ nhận thì bảng Của tôi ghi "Host đã nhận, chờ duyệt"; lọc Lỗi đưa mục bị chặn lên."""
+
+    def test_tha_zip_nhieu_ky_nang(self):
+        import base64
+        import io
+        import zipfile
+        import giao_dien
+        import test_giao_dien as gd
+        if not gd.TRINH_DUYET:
+            self.skipTest('không có Chrome, Chromium hay Edge trên máy này')
+        self.sep()
+        url = ban_viec_thu(self, 'du-man')
+        binh = lkn.LuatKyNang(self.nha('Binh'), goc=os.path.join(self.tmp, 'Binh-cong-ty'), kenh=b78.mat_mang)
+        giao_dien.S['luat_ky_nang'] = binh
+        b = io.BytesIO()
+        with zipfile.ZipFile(b, 'w', zipfile.ZIP_DEFLATED) as z:
+            for i in range(200):
+                for k, v in ky('kn-%03d' % i).items():
+                    z.writestr('bo/kn-%03d/%s' % (i, k), v)
+            for k, v in CHAN.items():
+                z.writestr('bo/xoa-het/' + k, v)
+            z.writestr('bo/anh-chup/logo.txt', 'không phải kỹ năng')
+        td = TrinhDuyet('thuong', '1366x768')
+        self.addCleanup(td.dong)
+        td.den(url + '#/man/ky-nang')
+        T = td.tinh
+        het = time.time() + 20
+        while not T("!!document.getElementById('kn-o-zip')&&!document.getElementById('kn-them').hidden"):
+            self.assertLess(time.time(), het, 'màn Kỹ năng chưa mở')
+            time.sleep(0.1)
+        T("(function(){var x=document.querySelector('dialog.bv-hd [value=bo]');x&&x.click();return 1})()")      # bỏ hướng dẫn lần đầu
+        T("(function(){var b=atob('%s'),u=new Uint8Array(b.length);for(var i=0;i<b.length;i++)u[i]=b.charCodeAt(i);var d=new DataTransfer();"
+          "d.items.add(new File([u],'bo.zip'));var o=document.getElementById('kn-o-zip');o.files=d.files;o.dispatchEvent(new Event('change',{bubbles:true}));return 1})()"
+          % base64.b64encode(b.getvalue()).decode())
+        het, giua = time.time() + 180, False
+        while not T("!!document.querySelector('#kn-kq .m-kn-bang')"):
+            self.assertLess(time.time(), het, 'chưa xong 201 kỹ năng')
+            if not giua and T("(function(){var p=document.getElementById('kn-lo-tien');return !!p&&p.value>40})()"):
+                giua = True
+                T("document.getElementById('kn-kq').scrollIntoView({block:'center'})")
+                self.assertRegex(T("document.getElementById('kn-lo-so').textContent"), r'^Đã nhận \d+/201 \(\d+%\)$')
+                self.assertRegex(T("document.getElementById('kn-lo-chu').textContent"), r'^Đang kiểm \d+/201: kn-\d{3}$|^Đang kiểm \d+/201: xoa-het$')
+                _anh(td, 'tien-do')
+            time.sleep(0.05)
+        kq = T("document.getElementById('kn-kq').innerText")
+        self.assertIn('Đã nhận 201 kỹ năng. Đã bật 200, bị chặn 1, đã có 0, lỗi 0, bỏ qua 1.', kq)
+        self.assertIn('Đã xếp 200 kỹ năng gửi lên công ty.', kq)
+        self.assertIn('bo/anh-chup\tBỏ qua: không có tệp SKILL.md', kq)
+        self.assertEqual(json.loads(T("JSON.stringify([].map.call(document.querySelectorAll('#kn-kq tbody tr th'),function(x){return x.textContent}).slice(0,4))")),
+                         ['xoa-het', 'bo/bo/anh-chup', 'kn-000', 'kn-001'])         # bị chặn, bỏ qua lên đầu; còn lại theo tên
+        T("document.getElementById('kn-kq').scrollIntoView({block:'start'})")
+        _anh(td, 'ket-qua')
+        for _ in range(12):           # máy chủ nhận 20 phiếu mỗi bàn mỗi lượt; 8 lô
+            self.tick()
+            binh.dong_bo()
+        T("HM.api.hoiNgay().then(function(){return 1})")
+        het = time.time() + 20
+        while 'Host đã nhận, chờ duyệt' not in T("document.getElementById('kn-noi').innerText"):
+            self.assertLess(time.time(), het, 'bảng Của tôi chưa ghi trạng thái trên Host')
+            time.sleep(0.1)
+        self.assertIn('Đã lên Host (200)', T("document.getElementById('kn-noi').innerText"))
+        self.assertEqual(T("document.querySelectorAll('#kn-noi .m-kn-bang tbody tr').length"), 50)        # mỗi trang 50 mục
+        self.assertIn('Trang 1/5', T("document.getElementById('kn-noi').innerText"))
+        T("document.getElementById('kn-kq').innerHTML=''")
+        T("document.querySelector('[data-lam=loc][data-loc=loi]').click()")
+        het = time.time() + 10
+        while T("document.querySelectorAll('#kn-noi .m-kn-bang tbody tr').length") != 1:
+            self.assertLess(time.time(), het, 'lọc Lỗi chưa còn một mục')
+            time.sleep(0.1)
+        dong = T("document.querySelector('#kn-noi .m-kn-bang tbody tr').innerText")
+        self.assertIn('Bị chặn', dong)
+        self.assertIn('Không gửi khi còn bị chặn', dong)
+        T("document.querySelector('#kn-noi .m-kn-bang').closest('section').scrollIntoView({block:'start'})")
+        _anh(td, 'loc-loi')
+        T("document.querySelector('[data-lam=loc][data-loc=tat]').click()")
+        time.sleep(0.2)
+        T("document.querySelector('#kn-noi .m-kn-bang').closest('section').scrollIntoView({block:'start'})")
+        time.sleep(0.3)
+        _anh(td, 'bang-cua-toi')
+
+
 if __name__ == '__main__':
     unittest.main()
