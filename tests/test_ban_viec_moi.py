@@ -817,7 +817,7 @@ class BanViecMoiTrinhDuyet(unittest.TestCase):
         self.cho("document.querySelectorAll('#kn-noi .bd-pb').length===3&&document.querySelectorAll('#kn-noi .m-kn-tb').length===3")
         chu = T("document.getElementById('kn-noi').innerText")
         for x in ('Quy tắc công ty', 'Luôn theo', 'Không bịa số.', 'Tầng: Theo việc: vai ke-toan. Bản 2, người điều hành duyệt ngày 06/12/2025.', 'Vừa cập nhật lên bản 2.',
-                  'Bản 2 của bạn.', 'Đang chờ người điều hành duyệt và chọn tầng.', 'Công ty đã phát bản 3, tầng Công ty. Các bàn tự nhận.', 'Chưa gửi. Muốn cả công ty dùng'):
+                  'Bản 2 của bạn.', 'Công ty đã nhận, chờ sếp duyệt.', 'Công ty đã nhận và đã phát bản 3, tầng Công ty. Các bàn tự nhận.', 'Chưa gửi. Muốn cả công ty dùng'):
             self.assertIn(x, chu)
         self.assertNotIn('Dùng cho mọi việc.', chu)                                 # tác dụng chỉ một dòng: câu đầu của mô tả
         self.assertEqual(json.loads(T("JSON.stringify([].map.call(document.querySelectorAll('#kn-noi button'),function(b){return b.textContent+':'+b.dataset.ma}))")),
