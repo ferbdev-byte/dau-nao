@@ -63,9 +63,9 @@ class ManKyNangTroLy(unittest.TestCase):
 
     def test_da_dung_thu_co_ket_qua_do_va_nut_luu(self):
         td = self.mo({'tong': 2, 'kho': [], 'luat': [], 'dang': [TOI], 'tu_tao': [dict(DE_XUAT, tt='dung-thu', da_dung=True)], 'tu_tao_tat': True})
-        self.cho("document.querySelector('#kn-noi .bv-ds')")
+        self.cho("document.querySelector('#kn-noi [data-ct]')")                  # B78 làm gọn: mỗi kỹ năng một dòng, chi tiết gập sẵn
         self.assertFalse(td.tinh("!!document.getElementById('kn-dx')"))          # đã dùng thử: thẻ đề xuất thôi hiện
-        chu = td.tinh("document.getElementById('kn-noi').innerText")
+        chu = td.tinh("document.getElementById('kn-noi').textContent")
         for x in ('Trợ lý đề xuất', 'Ít bị sửa hơn 40% so với trước khi dùng.', 'Đang tắt gợi ý kỹ năng'):
             self.assertIn(x, chu)
         self.assertEqual(json.loads(td.tinh(NUT)), ['Tắt:tat:toi/soan-bao-gia', 'Lưu lên thư viện công ty:de-xuat:toi/soan-bao-gia', 'Xoá:xoa:toi/soan-bao-gia',
@@ -73,7 +73,7 @@ class ManKyNangTroLy(unittest.TestCase):
         # chưa đo xong: không có nút lưu, ghi đang đo
         td.tinh('window.__them=%s;HM.api.hoiNgay().then(function(){return 1})' % json.dumps(
             {'ky_nang': {'tong': 2, 'kho': [], 'luat': [], 'dang': [dict(TOI, hq=None)], 'tu_tao': [], 'tu_tao_tat': False}}, ensure_ascii=False))
-        self.cho("document.getElementById('kn-noi').innerText.indexOf('Đang đo.')>=0")
+        self.cho("document.getElementById('kn-noi').textContent.indexOf('Đang đo.')>=0")
         self.assertEqual(json.loads(td.tinh(NUT)), ['Tắt:tat:toi/soan-bao-gia', 'Xoá:xoa:toi/soan-bao-gia', 'Tắt gợi ý:tro-ly-tat:'])
         self.assertEqual(td.loi, [], td.loi)
 
