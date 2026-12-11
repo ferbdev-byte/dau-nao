@@ -49,6 +49,9 @@ class MayChuNhanLo(_NenB78Lo):
         kn = mc.ky_nang_tt.KY_NANG
         w = [x for x in kn.can_de_y({'cho': cho}, time.time()) if r['lo'] in x['text']]
         self.assertTrue(w and 'Bàn Binh' in w[0]['text'] and '30 mục' in w[0]['text'], w)
+        the = kn.the({'cho': cho}, time.time())                                    # thẻ phòng: một dòng cho cả bộ, kể bàn gửi
+        self.assertIn('Bàn Binh gửi bộ kỹ năng [%s]: 30 mục chờ duyệt' % r['lo'], the['detail'])
+        self.assertEqual(len(the['bang'][0]['dong']), 30)
         self.assertIn('Đã duyệt và phát 30 mục', kn.lam('duyet', {}, r['lo'])['msg'])       # một mã duyệt cả bộ
 
     def test_muc_bi_chan_o_giua_va_trung_trong_lo(self):
