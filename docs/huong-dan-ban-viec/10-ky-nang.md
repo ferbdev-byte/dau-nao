@@ -47,6 +47,9 @@ Phần này dành cho người đã có sẵn một thư mục kỹ năng. Chưa
 ![Phần Thêm kỹ năng của tôi với nút Chọn thư mục](anh/ky-nang-them.webp)
 2. Chọn thư mục kỹ năng trên máy.
 3. Chờ Bàn Việc kiểm tra. Không có gì lạ thì kỹ năng bật cho riêng bạn.
+4. Bàn Việc tự gửi kỹ năng đó lên công ty. Bạn không phải bấm thêm.
+
+Thả thư mục vào chỗ nào trên màn Kỹ năng cũng được. Lần thả nào màn cũng báo kết quả.
 
 Muốn sửa kỹ năng đã thêm, bạn sửa trong thư mục rồi chọn lại thư mục đó. Bàn Việc ghi đây là bản 2 của bạn.
 
@@ -70,9 +73,19 @@ Người điều hành đồng ý thì kỹ năng tự bật. Không đồng ý 
 
 ## Đề xuất kỹ năng hay cho cả công ty
 
-1. Ở nhóm **Của tôi**, bấm **Đề xuất cho công ty** cạnh kỹ năng đó.
-2. Ô **Cả công ty dùng** ghi "Đang chờ người điều hành duyệt và chọn tầng".
+1. Kỹ năng không có gì lạ thì Bàn Việc tự gửi lên công ty khi bạn thêm.
+2. Ô **Cả công ty dùng** ghi "Đã gửi lên công ty". Sau đó ô ghi "Công ty đã nhận".
 3. Người điều hành duyệt và chọn tầng: cho mọi người, hay cho người làm đúng loại việc đó.
 4. Duyệt xong, ô đó ghi công ty đã phát bản mấy, ở tầng nào. Các máy khác tự nhận.
 
 Người điều hành chưa nhận thì ô đó báo lại. Bạn sửa rồi chọn lại thư mục để gửi bản mới.
+
+Chưa gửi được thì ô đó ghi lý do. Bấm **Đề xuất cho công ty** để gửi lại.
+
+## Dùng mạng nào cũng được
+
+Bạn không cần ngồi ở công ty. Không nối được mạng công ty thì kỹ năng đi qua hộp thư.
+
+Đầu màn Kỹ năng ghi đang nhận qua mạng nội bộ hay qua hộp thư, và lần nhận cuối.
+
+Màn ghi "Chưa lấy được kỹ năng từ công ty" thì Bàn Việc đang thử lại. Chờ vài phút.

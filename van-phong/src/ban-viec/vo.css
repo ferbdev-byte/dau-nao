@@ -54,6 +54,7 @@
 .bv-moi{position:sticky;top:64px;z-index:29;display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:8px clamp(12px,2vw,24px);border-bottom:1px solid var(--dna-vien);background:color-mix(in srgb,var(--dna-ok) 10%,var(--dna-nen))}
 .bv-moi[hidden]{display:none}
 .bv-moi>span{flex:1 1 280px}
+.bv-moi.bv-moi-chan{padding:16px clamp(12px,2vw,24px);font-size:1.1em;border-bottom:2px solid var(--dna-loi);background:color-mix(in srgb,var(--dna-loi) 12%,var(--dna-nen))}
 .bv-lau{padding:12px 24px;border-bottom:1px solid var(--dna-vien);background:color-mix(in srgb,var(--dna-cho) 12%,var(--dna-nen))}
 .bv-cho{padding:40px 24px;text-align:center}
 /* nút: viền mảnh, cao 44 px, chữ 16 px; rê chuột thì sáng theo màu nhóm, nhấn thì lún rồi nảy lại. Nút chính: viền màu, nền nhuộm nhẹ, hào quang */

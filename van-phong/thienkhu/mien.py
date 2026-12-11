@@ -799,6 +799,22 @@ def _tph_dau(d):
     return ban + ((' (commit %s)' % c) if c else '')
 
 
+def duoi_toi_thieu_can_de_y(staff, toi_thieu):
+    """B78: bàn nào còn chạy Bàn Việc dưới bản tối thiểu của phiếu phát hành (theo may_nay.ban bàn tự kể). Bàn đó tự lên ngay khi thấy bản mới;
+    còn nằm đây nghĩa là chưa thấy hay thay hỏng. Cùng hình dạng can_de_y."""
+    if type(toi_thieu) is not int or toi_thieu <= 0:
+        return []
+    W = []
+    for u in staff or []:
+        so = (u.get('may_nay') or {}).get('ban')
+        if type(so) is int and 0 < so < toi_thieu:
+            W.append({'muc': VUA, 'ma': 'duoi-toi-thieu-%s' % u['name'], 'ai': u['name'], 'do': None, 'nut': '',
+                      'text': 'Bàn %s còn chạy Bàn Việc %s, dưới mức tối thiểu %s.' % (u['name'], ban_chu(so), ban_chu(toi_thieu)),
+                      'goi_y': 'Bàn đó chưa nhận được kỹ năng qua hộp thư. Bàn Việc ở đó tự cập nhật khi thấy bản mới. '
+                               'Mục này còn sau mười phút thì nhờ người ngồi bàn đó mở Bàn Việc, bấm Cập nhật ngay.'})
+    return W
+
+
 def tu_phat_hanh_can_de_y(tt):
     """Mục Cần để ý của việc tự phát hành, cùng hình dạng can_de_y. tt là snap['tu_phat_hanh'] = {'luot': {...}, 'phat': {...}}.
     Kết quả nhóm phát hành (phat-do, bam-lech, goi-hong) chỉ dựng từ 'phat', nên còn qua các lượt sau tới khi 'phat' đổi;
@@ -1388,8 +1404,8 @@ KENH_TOC = (240, 60)             # mỗi địa chỉ: tối đa 240 yêu cầu 
 KENH_SAI = (5, 300)              # mỗi địa chỉ: tối đa 5 lần vào sai mỗi 300 giây
 KENH_GOC = ('hop', 'chung', 'nhan')      # hộp thư của bàn; Chung\Claude; Tai-lieu-nhan của bàn
 KENH_HOP_H = ('viec-moi', 'huy', 'ban-nay.json', 'tai-khoan', 'cap-nhat', 'gop-y-tra', 'ngan-hang', 'quy-trinh', 'duyet.json', 'duyet-tra',
-              'an-giang-tt.json', 'tra', 'sep-day.json', 'giao-ds.json', 'giao-ql.json', 'tin-nhan.json')                 # trong hộp thư: máy chủ ghi, bàn nhận
-KENH_HOP_B = ('dang-lam', 'viec-xong', 'trang-thai', 'may-nay.json', 'mat-khau', 'gop-y', 'giai-trinh', 'duyet-gui', 'an-giang', 'xin', 'bo-file', 'sep-day', 'giao-hoi',
+              'an-giang-tt.json', 'tra', 'sep-day.json', 'giao-ds.json', 'giao-ql.json', 'tin-nhan.json', 'kn-ds.json', 'kn-muc')                 # trong hộp thư: máy chủ ghi, bàn nhận
+KENH_HOP_B = ('dang-lam', 'viec-xong', 'trang-thai', 'may-nay.json', 'mat-khau', 'gop-y', 'giai-trinh', 'duyet-gui', 'an-giang', 'xin', 'bo-file', 'sep-day', 'giao-hoi', 'kn-hoi',
               'tin-gui', 'tim')   # bàn ghi
 KENH_HOP_HAI = ('viec-moi',)     # của máy chủ, nhưng bàn được trả việc về đây (tram.tra_lai)
 KENH_HOP_BO = ('viec-moi', 'tra')   # bàn dùng xong (nhận việc, đọc câu trả lời) thì báo, máy chủ bỏ bản của mình
