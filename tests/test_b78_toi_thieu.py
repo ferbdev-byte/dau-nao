@@ -12,7 +12,7 @@ def doc_chu(*p):
         return f.read()
 
 
-class NenS(unittest.TestCase):
+class NenB78TT(unittest.TestCase):
     def setUp(self):
         cu = dict(giao_dien.S)
         self.addCleanup(lambda: (giao_dien.S.clear(), giao_dien.S.update(cu)))
@@ -28,7 +28,7 @@ class NenS(unittest.TestCase):
         viet(os.path.join(self.d, 'phien-ban.json'), json.dumps(dict({'sha256': 'a' * 64, 'size': 1, 'phien_ban': 131}, **k)))
 
 
-class BanDuoiToiThieu(NenS):
+class BanDuoiToiThieu(NenB78TT):
     def setUp(self):
         super().setUp()
         self.goi = []
@@ -68,7 +68,7 @@ class BanDuoiToiThieu(NenS):
         self.assertEqual(len(self.goi), 1)
 
 
-class ThayHong(NenS):
+class ThayHong(NenB78TT):
     def test_lam_cap_nhat_hong_hen_lai_theo_lai(self):
         self.phieu(toi_thieu=131)
         with mock.patch.object(khoi_dong, 'buoc_dung', lambda *a: False), mock.patch.object(khoi_dong, '_nha', lambda g: None), \
@@ -95,7 +95,7 @@ class ThayHong(NenS):
             self.assertIn("'toi_thieu': tram.TOI_THIEU", doc_chu(*p), p)
 
 
-class MayChu(unittest.TestCase):
+class MayChuB78TT(unittest.TestCase):
     def setUp(self):
         self.d = tempfile.mkdtemp(prefix='b78tt-mc-', dir=TMP)
         self.addCleanup(shutil.rmtree, self.d, True)
