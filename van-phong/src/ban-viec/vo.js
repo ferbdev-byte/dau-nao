@@ -128,6 +128,10 @@ function voThanhTren(s){
   const cty=s&&s.cong_khai&&s.org?String(s.org):'';HM.$('bv-cty').textContent=cty;document.title='Bàn Việc'+(cty?' · '+cty:'');
 }
 /* ---- nút Thêm: mọi mục khác nằm trong một bảng nhỏ ---- */
+/* chấm số trên nút Thêm: cộng số của mọi màn có dem (tin nhắn chưa đọc, yêu cầu xin tài liệu chờ bạn); title kể từng mục */
+function voDem(){const b=HM.$('bv-them'),t=HM.api.ban();if(!b)return;
+  const ds=Object.values(HM.man).filter(o=>o.dem&&(!o.duoc||o.duoc(t))).map(o=>[o.nhan,+o.dem(t)||0]).filter(x=>x[1]>0),n=ds.reduce((a,x)=>a+x[1],0);
+  if(n)b.dataset.dem=n>99?'99+':n;else delete b.dataset.dem;b.title=ds.map(x=>x[0]+': '+x[1]).join(', ')}
 function voThem(mo){
   const b=HM.$('bv-them'),bang=HM.$('bv-them-bang');if(mo===!bang.hidden)return;
   if(mo){const t=HM.api.ban(),hien=HM.dh.hien();
@@ -179,7 +183,7 @@ HM.chay=()=>{
   addEventListener('dragover',e=>{if(voCoFile(e)){e.preventDefault();e.dataTransfer.dropEffect=HM.api.ban().bo_file?'copy':'none'}});
   addEventListener('drop',e=>{if(voCoFile(e)){e.preventDefault();voThaFile([].slice.call(e.dataTransfer.files||[]))}});
   addEventListener('hashchange',voDinhTuyen);
-  HM.api.nghe(s=>{voThanhTren(s);voChonGoc(s);voDaBo(s)});
+  HM.api.nghe(s=>{voThanhTren(s);voChonGoc(s);voDaBo(s);voDem()});
   HM.moiGan();
   voThanhTren(null);HM.api.chay();
 };
