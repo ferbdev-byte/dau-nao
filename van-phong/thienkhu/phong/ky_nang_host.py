@@ -94,6 +94,7 @@ class KyNang(Phong):
                 'so_cho': len(cho),
                 'kho': {'quy_tac': sum(1 for k, v in tt.items() if v['tinh'] == 'dung' and kkn.la_quy_tac(k)),
                         'ky_nang': sum(1 for k, v in tt.items() if v['tinh'] == 'dung' and not kkn.la_quy_tac(k)),
+                        'thu_vien': sum(1 for k, v in tt.items() if v['tinh'] == 'dung' and k.startswith(kkn.KN_THU_VIEN + '/')),
                         'thoi_phat': sorted(k for k, v in tt.items() if v['tinh'] in ('moi', 'lech'))[:20]},
                 'moc': h['moc'], 'luot': dx.dem_luot(self._p(dx.LUOT), ngay), 'tran': self.tran(),
                 'ph_cho': sum(1 for x in ph if not x.get('gom')), 'claude': bool(self.co_claude()),
@@ -174,9 +175,14 @@ class KyNang(Phong):
                'Để trống sau dấu hai chấm là bỏ phần gõ tay.'),
               ('ten_chuan', 'Sửa bảng tên chuẩn', 'Gõ mã loại, dấu hai chấm, rồi tên đầy đủ (ví dụ: HD: Hợp đồng). Muốn ví dụ riêng thì thêm dấu hai chấm và tên file mẫu '
                '(HD: Hợp đồng: HD_ThepTuanPhat_2026-11-05). Để trống sau dấu hai chấm là bỏ mã đó. Các bàn nhận bảng mới trong 15 phút.')]
+        # B78: đổi tầng một kỹ năng thư viện đi chung lệnh Duyệt (thẻ phòng tối đa 8 lệnh)
+        tv = ' Đổi tầng kỹ năng thư viện: gõ mã của nó, dấu hai chấm, rồi moi ban hay vai kèm mã vai (ky-nang/thu-vien/bao-gia: moi ban).'
         if tt.get('so_cho'):
-            ra = [('duyet', 'Duyệt đề xuất', 'Gõ mã đề xuất hay mã bộ (6 ký tự, có trên thẻ). Đổi tầng cho một kỹ năng: gõ mã, dấu hai chấm, rồi moi ban, quy tac hay vai ke-toan.'),
+            ra = [('duyet', 'Duyệt đề xuất', 'Gõ mã đề xuất hay mã bộ (6 ký tự, có trên thẻ). Đổi tầng cho một kỹ năng: gõ mã, dấu hai chấm, rồi moi ban, quy tac hay vai ke-toan.'
+                   + (tv if (tt.get('kho') or {}).get('thu_vien') else '')),
                   ('bo', 'Bỏ đề xuất', 'Gõ mã đề xuất hay mã bộ cần bỏ.')] + ra
+        elif (tt.get('kho') or {}).get('thu_vien'):
+            ra = [('duyet', 'Đổi tầng kỹ năng thư viện', tv.strip())] + ra
         if any(x.get('loai') == 'xem-ky-nang' for x in tt.get('cho') or []):
             ra.insert(2, ('tu_choi', 'Từ chối kỹ năng', 'Gõ mã, dấu hai chấm, rồi lý do ngắn cho người dùng (ví dụ: a1b2c3: Không cho xoá file trên máy).'))
         return ra
@@ -335,6 +341,9 @@ class KyNang(Phong):
         if lenh == 'chay':
             self._ep = True
             return {'msg': 'Trợ lý máy chủ sẽ chạy các việc còn chờ ngay bây giờ (trong trần lượt hôm nay).', 'hoi_ngay': True}
+        if lenh == 'doi_tang' or lenh == 'duyet' and '/' in str(gia_tri).partition(':')[0]:
+            khoa, _, tang = str(gia_tri).partition(':')
+            return self.doi_tang_muc(khoa.strip(), tang.strip(), now)
         if lenh in ('duyet', 'bo'):
             ma, _, tang = str(gia_tri).partition(':')
             return self._quyet(lenh, ma, now, tang=tang.strip() if lenh == 'duyet' else '')
@@ -371,7 +380,7 @@ class KyNang(Phong):
         return {'error': ' '.join(c for c in cau if c) or 'Không thấy mục nào trong thư mục đó. Mỗi mục là một thư mục có file SKILL.md, nằm trong '
                 'quy-tac/cong-ty, ky-nang/cong-ty hay ky-nang/vai-tro/(mã vai).'}
 
-    def _quyet(self, lenh, ma, now, ly_do=None, tang=''):
+    def _quyet(self, lenh, ma, now, ly_do=None, tang='', nguoi=''):
         """Duyệt hay bỏ theo mã một đề xuất, hoặc mã một bộ đã nạp (B76: mọi mục đang chờ của bộ). `tang` chỉ dùng khi duyệt từng mục."""
         kq = {}
 
@@ -379,7 +388,7 @@ class KyNang(Phong):
             m = str(ma or '').strip().lower()
             x = dx.tim(h, m)
             if x and x.get('trang') == dx.CHO:
-                kq.update(self._quyet_mot(h, x, lenh, now, ly_do, tang))
+                kq.update(self._quyet_mot(h, x, lenh, now, ly_do, tang, nguoi))
                 return
             bo = [y for y in dx.cho_duyet(h) if m and y.get('lo') == m]
             if not bo or ly_do is not None:
@@ -388,7 +397,7 @@ class KyNang(Phong):
             if tang:
                 kq['error'] = 'Muốn chọn tầng thì duyệt từng mục: gõ mã mục, dấu hai chấm, rồi tầng.'
                 return
-            kqs = [(y['ma'], self._quyet_mot(h, y, lenh, now, None, '')) for y in bo]
+            kqs = [(y['ma'], self._quyet_mot(h, y, lenh, now, None, '', nguoi)) for y in bo]
             loi = ['%s: %s' % (ma_y, r['error']) for ma_y, r in kqs if 'error' in r]
             duoc = len(kqs) - len(loi)
             cau = ('Đã duyệt và phát %d mục của bộ %s. Các bàn nhận ở lần hỏi kế tiếp.' if lenh == 'duyet' else 'Đã bỏ %d mục của bộ %s.') % (duoc, m) + (
@@ -399,7 +408,7 @@ class KyNang(Phong):
             kq['hoi_ngay'] = True
         return kq
 
-    def _quyet_mot(self, h, x, lenh, now, ly_do, tang):
+    def _quyet_mot(self, h, x, lenh, now, ly_do, tang, nguoi=''):
         """Quyết một đề xuất đang chờ trong hàng `h` (đang giữ khoá). Trả {'msg'} hay {'error'}."""
         if ly_do is not None and x['loai'] not in ('xem-ky-nang', 'ky-nang-moi'):
             return {'error': 'Từ chối kèm lý do chỉ dùng cho kỹ năng bàn xin xem hay bàn đề xuất; đề xuất khác thì bấm Bỏ đề xuất.'}
@@ -427,16 +436,32 @@ class KyNang(Phong):
             if x['loai'] == 'sua-ky-nang' and kkn.doc_so(self.goc).get(khoa, {}).get('phien_ban') != x.get('tu_ban'):
                 return {'error': '%s đã sang bản khác từ lúc đề xuất: Bỏ đề xuất này.' % khoa}
             try:
-                moi = kkn.phat_hanh(self.goc, khoa, tep, self.cho_xoa, now)
+                moi = kkn.phat_hanh(self.goc, khoa, tep, self.cho_xoa, now, nguoi=nguoi or kkn.NGUOI_DUYET)
             except ValueError as e:
                 return {'error': 'Không phát được: %s' % e}
             except OSError:
                 return {'error': 'Máy chủ không ghi được kho kỹ năng. Thử lại sau.'}
             x.update(khoa=khoa, phien_ban=moi['phien_ban'])     # B76: bàn đã đề xuất biết kỹ năng vào tầng nào, bản mấy (kênh ky_nang_ds)
             dx.quyet(h, x, dx.DUYET, now)
+            if khoa.startswith(kkn.KN_THU_VIEN + '/'):
+                return {'msg': 'Đã lưu %s bản %d vào thư viện công ty. Bàn nào cần thì kéo về.' % (khoa.split('/')[-1], moi['phien_ban'])}
             return {'msg': 'Đã duyệt và phát %s bản %d. Các bàn nhận ở lần hỏi kế tiếp.' % (khoa, moi['phien_ban'])}
         dx.quyet(h, x, dx.DUYET, now)
         return {'msg': 'Đã ghi nhận đề xuất %s. Máy chủ không tự sửa gì: người phụ trách tự làm trên Drive.' % x['ma']}
+
+    def doi_tang_muc(self, khoa, tang, now, ai='người điều hành'):
+        """B78: chuyển một mục thư viện sang mọi bàn hay một vai (trang Host, hay bàn sếp qua kênh)."""
+        t = ' '.join(kkn.khong_dau(tang).split())
+        if t.startswith('vai') and (kkn.doi_tang(khoa, t) or '/').split('/')[-2] not in kkn.vai_co(self.goc):
+            return {'error': 'Công ty chưa có vai đó. Gõ đúng mã vai đang có.'}
+        try:
+            moi = kkn.doi_tang_muc(self.goc, khoa, t, self.cho_xoa, now)
+        except ValueError as e:
+            return {'error': str(e)}
+        except OSError:
+            return {'error': 'Máy chủ không ghi được kho kỹ năng. Thử lại sau.'}
+        return {'msg': 'Đã chuyển %s sang tầng %s. Các bàn nhận ở lần hỏi kế tiếp.' % (khoa.split('/')[-1], kkn.ten_tang(moi)), 'hoi_ngay': True,
+                'khoa': moi, 'ai': ai}
 
     def _gan_vai(self, gia_tri):
         ban, s, vai = str(gia_tri).partition(':')

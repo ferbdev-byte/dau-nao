@@ -39,18 +39,35 @@ def _sau_de_xuat(ban, x, now, ke=True):
     """B78: một đề xuất vừa vào hàng. Bàn sếp và mục sạch thì tự duyệt, luôn vào tầng Công ty (mọi bàn). Trả {'tt', 'msg', 'ma', 'quet'} cho bàn.
     ke: ghi sự kiện từng mục (lô thì ghi một dòng gộp)."""
     if x['trang'] == dx.CHO and not x['quet'] and _la_sep(ban):
-        r = KY_NANG._quyet('duyet', x['ma'], now, tang='moi ban')
+        r = KY_NANG._quyet('duyet', x['ma'], now, tang='thu vien', nguoi='Bàn %s' % ban)    # mô hình 11:35: lưu thư viện, bàn nào cần thì kéo về
         x = dx.tim(dx.doc_hang(_p(dx.HANG)), x['ma']) or x
         if ke:
-            emit('phong', ('Bàn %s (người duyệt) đẩy kỹ năng %s: máy chủ tự duyệt và phát cho mọi bàn' % (ban, x['khoa'])) if 'msg' in r else
+            emit('phong', ('Bàn %s (người duyệt) đẩy kỹ năng %s: máy chủ lưu vào thư viện công ty' % (ban, x['khoa'])) if 'msg' in r else
                  'Bàn %s (người duyệt) đẩy kỹ năng %s, chưa tự duyệt được, chờ duyệt: %s' % (ban, x['khoa'], r.get('error', '')), phong=KyNang.ma)
     elif x['trang'] == dx.CHO and ke:
         emit('phong', 'Bàn %s đề xuất kỹ năng %s cho công ty%s' % (ban, x['khoa'], ', quét thấy nguy cơ' if x['quet'] else ', chờ sếp duyệt'), phong=KyNang.ma)
     if x['trang'] == dx.DUYET:
-        return {'tt': 'duyet', 'msg': 'Công ty đã nhận và đã phát cho mọi bàn.', 'ma': x['ma'], 'quet': []}
+        tv = str(x.get('khoa', '')).startswith(kkn.KN_THU_VIEN + '/')
+        return {'tt': 'duyet', 'msg': 'Đã lưu lên công ty. Bàn nào cần thì kéo về.' if tv else 'Công ty đã nhận và đã phát.', 'ma': x['ma'], 'quet': [],
+                'khoa': x.get('khoa', '')}
     if x['quet']:
         return {'tt': 'chan', 'msg': 'Bị chặn: %s. Mục đã vào hàng Chờ duyệt.' % x['quet'][0], 'ma': x['ma'], 'quet': x['quet']}
     return {'tt': 'cho', 'msg': 'Công ty đã nhận. Chờ sếp duyệt (mã %s).' % x['ma'], 'ma': x['ma'], 'quet': x['quet']}
+
+
+KEO_TOI_DA = 3000
+
+
+def _keo(ban, moi, now):
+    """B78: các mục thư viện bàn đã kéo về. Bàn gửi danh sách mới (ky_nang_ds kèm 'keo') thì ghi lại; hỏi không kèm thì dùng bản đã ghi."""
+    b = (dx._doc(_p(dx.HO_SO), {}).get('ban') or {}).get(ban) or {}
+    cu = {x for x in b.get('keo') or [] if isinstance(x, str)}
+    if isinstance(moi, list):
+        k = sorted({x for x in moi if isinstance(x, str) and x.startswith(kkn.KN_THU_VIEN + '/') and kkn.tach(x)})[:KEO_TOI_DA]
+        if set(k) != cu:          # bàn gửi lại danh sách mỗi lượt hỏi: chỉ ghi khi đổi
+            dx.sua(_p(dx.HO_SO), lambda h: h.setdefault('ban', {}).setdefault(ban, {}).update(keo=k, keo_luc=int(now)), {'v': 1, 'ban': {}})
+        return set(k)
+    return cu
 
 
 def ten_ban():
@@ -93,7 +110,11 @@ def kenh(ban, loai, d):
     now = time.time()
     tt = kkn.tinh_trang(KN_GOC)
     vai = KY_NANG.vai_cua(ban, tt)['vai']       # B77: vai gõ tay hợp vai tự động theo sơ đồ người, tính lại ở mỗi tin
-    bo = kkn.cho_ban(KN_GOC, vai, tt)
+    try:
+        keo = _keo(ban, d.get('keo') if loai == 'ky_nang_ds' else None, now)
+    except OSError:
+        keo = set()
+    bo = kkn.cho_ban(KN_GOC, vai, tt, keo)
     chung = {'vai': vai, 'phien_ban_luat': bo['phien_ban_luat']}
     try:
         if loai == 'ky_nang_ds':
@@ -103,7 +124,8 @@ def kenh(ban, loai, d):
             return dict(chung, ds=bo['ds'], ten_chuan=kkn.doc_ten_chuan(KN_GOC),      # B52: bảng tên chuẩn đi cùng danh sách luật và kỹ năng
                         xem=dx.ket_qua_xem(h, nhom(ban)),                           # B63: kết quả xem kỹ năng bị chặn của bàn và bàn cùng người
                         tong=sum(1 for v in tt.values() if v['tinh'] == 'dung'),    # B76: cả thư viện đang phát bao nhiêu mục (0: công ty chưa đưa gì lên)
-                        de_xuat=dx.ket_qua_de_xuat(h, nhom(ban)),                   # B76: kỹ năng bàn đã đề xuất: đang chờ, đã phát vào tầng nào bản mấy, hay bị bỏ
+                        de_xuat=dx.ket_qua_de_xuat(h, nhom(ban)),
+                        thu_vien=kkn.danh_muc_thu_vien(KN_GOC, tt),                  # B78: thư viện công ty, bàn chọn kéo về (Lấy từ công ty)                   # B76: kỹ năng bàn đã đề xuất: đang chờ, đã phát vào tầng nào bản mấy, hay bị bỏ
                         **({'cho_duyet': dx.cho_sep(h), 'vai_co': sorted(kkn.vai_co(KN_GOC))} if _la_sep(ban) else {}))   # B78: sếp duyệt trên Bàn Việc
         if loai == 'ky_nang_lay':
             x = kkn.lay_cho_ban(KN_GOC, vai, str(d.get('khoa', '')))
@@ -126,10 +148,23 @@ def kenh(ban, loai, d):
             ra, ma_lo = dx.sua_hang(_p(dx.HANG), lambda h: dx.nhan_lo(h, ban, d, kkn.vai_co(KN_GOC), now, tt, ung, _nguong()))
             if ra is None:
                 return dict(chung, error=ma_lo)
-            kq = [dict(_sau_de_xuat(ban, x, now, ke=False), ten=ten) if x else {'ten': ten, 'tt': 'loi', 'ly_do': loi} for ten, x, loi in ra]
-            dem = {k: sum(1 for y in kq if y['tt'] == k) for k in ('duyet', 'cho', 'chan', 'loi')}
-            emit('phong', 'Bàn %s gửi %d kỹ năng%s: %d tự phát, %d chờ sếp duyệt, %d bị chặn, %d không nhận (trùng, giống hay sai dạng)' % (
-                ban, len(kq), (' (bộ %s)' % ma_lo) if ma_lo else '', dem['duyet'], dem['cho'], dem['chan'], dem['loi']), phong=KyNang.ma)
+            # B78 (chủ 11:35): mục trùng hay giống kèm 'trung' để bàn xếp vào nhóm "Trùng, bỏ qua"; tt giữ 'loi' cho Bàn Việc cũ
+            cho = dict(dx._dang_cho(dx.doc_hang(_p(dx.HANG)))) if any(not x and kkn.trung_tu(loi) for _, x, loi in ra) else {}
+            co = dict(ung)
+
+            def _tra(ten, x, loi):
+                if x:
+                    return dict(_sau_de_xuat(ban, x, now, ke=False), ten=ten)
+                y, t = {'ten': ten, 'tt': 'loi', 'ly_do': loi}, kkn.trung_tu(loi)
+                if t:
+                    tep = co.get(t['ten']) or cho.get(t['ten'])
+                    y['trung'] = dict(t, o='cong-ty' if t['ten'] in co else 'cho', mo_ta=dx._mo_ta(tep) if isinstance(tep, dict) else '')
+                return y
+            kq = [_tra(*r) for r in ra]
+            dem = {k: sum(1 for y in kq if y['tt'] == k and 'trung' not in y) for k in ('duyet', 'cho', 'chan', 'loi')}
+            emit('phong', 'Bàn %s gửi %d kỹ năng%s: %d tự phát, %d chờ sếp duyệt, %d bị chặn, %d trùng hay giống (bỏ qua), %d không nhận (sai dạng)' % (
+                ban, len(kq), (' (bộ %s)' % ma_lo) if ma_lo else '', dem['duyet'], dem['cho'], dem['chan'], sum(1 for y in kq if 'trung' in y), dem['loi']),
+                phong=KyNang.ma)
             mc.phong.hoi_ngay(KyNang.ma)
             return dict(chung, kq=kq, lo=ma_lo)
         if loai == 'ky_nang_xin_xem':
@@ -146,10 +181,10 @@ def kenh(ban, loai, d):
             if not x or x['loai'] != 'ky-nang-moi' or x['trang'] != dx.CHO:
                 return dict(chung, error='Kỹ năng này không còn chờ duyệt.')
             tang = ' '.join(kkn.khong_dau(str(d.get('tang') or '')).split())
-            if d.get('lenh') == 'duyet' and (tang in ('moi ban', 'cong ty') or re.fullmatch(r'vai [a-z0-9][a-z0-9\-]{0,39}', tang)):
+            if d.get('lenh') == 'duyet' and (tang in ('moi ban', 'cong ty', 'thu vien') or re.fullmatch(r'vai [a-z0-9][a-z0-9\-]{0,39}', tang)):
                 if tang.startswith('vai ') and tang[4:] not in kkn.vai_co(KN_GOC):
                     return dict(chung, error='Công ty chưa có vai %s.' % tang[4:])
-                r = KY_NANG._quyet('duyet', x['ma'], now, tang=tang)
+                r = KY_NANG._quyet('duyet', x['ma'], now, tang=tang, nguoi='Bàn %s' % ban)
             elif d.get('lenh') == 'bo':
                 r = KY_NANG._quyet('bo', x['ma'], now, ly_do=str(d.get('ly_do') or ''))
             else:
@@ -157,6 +192,14 @@ def kenh(ban, loai, d):
             if 'msg' in r:
                 emit('phong', 'Bàn %s (người duyệt) %s kỹ năng %s của bàn %s' % (ban, 'duyệt' if d['lenh'] == 'duyet' else 'không duyệt', x['khoa'], x.get('nguon')),
                      phong=KyNang.ma)
+            return dict(chung, **{k: r[k] for k in ('msg', 'error') if k in r})
+        if loai == 'ky_nang_doi_tang':           # B78: sếp chuyển một kỹ năng thư viện sang mọi bàn hay một vai
+            if not _la_sep(ban):
+                return dict(chung, error='Chỉ bàn của người duyệt mới đổi tầng được.')
+            r = KY_NANG.doi_tang_muc(str(d.get('khoa') or '')[:200], str(d.get('tang') or '')[:60], now, ai='bàn ' + ban)
+            if 'msg' in r:
+                emit('phong', 'Bàn %s (người duyệt) chuyển %s sang %s' % (ban, d.get('khoa'), r['khoa']), phong=KyNang.ma)
+                mc.phong.hoi_ngay(KyNang.ma)
             return dict(chung, **{k: r[k] for k in ('msg', 'error') if k in r})
         if loai == 'ho_so':
             loi = dx.sua(_p(dx.HO_SO), lambda h: dx.ghi_ho_so(h.setdefault('ban', {}), ban, d.get('ho_so'), now), {'v': 1, 'ban': {}})

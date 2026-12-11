@@ -38,21 +38,23 @@ class DuyetVaTrung(_NenB78Duyet):
     def hang(self):
         return dx.doc_hang(os.path.join(self.nk, dx.HANG))
 
-    def test_sep_day_thi_tu_phat_cho_moi_ban(self):
+    def test_sep_day_thi_luu_vao_thu_vien(self):
+        # mô hình chủ chốt 11:35 (B78 phần 2): sếp đẩy lên là lưu thư viện công ty, không phát bắt buộc cho mọi bàn
         r = self.gui('An', 'doi-chieu', ky('doi-chieu', LOI))
         self.assertEqual(r.get('tt'), 'duyet', r)
-        self.assertIn('đã phát cho mọi bàn', r['msg'])
-        self.assertEqual(kkn.tinh_trang(self.kn)['ky-nang/cong-ty/doi-chieu']['tinh'], 'dung')
+        self.assertIn('Đã lưu lên công ty', r['msg'])
+        self.assertEqual(kkn.tinh_trang(self.kn)['ky-nang/thu-vien/doi-chieu']['tinh'], 'dung')
+        self.assertNotIn('ky-nang/cong-ty/doi-chieu', kkn.tinh_trang(self.kn))
         self.assertEqual(dx.cho_duyet(self.hang()), [])
         r2 = self.gui('An', 'doi-chieu', ky('doi-chieu', LOI))           # gửi lại đúng bản (phiếu tới hai lần): vẫn là đã phát, không lỗi
         self.assertEqual((r2.get('tt'), r2.get('ma')), ('duyet', r['ma']))
 
-    def test_sep_de_xuat_tang_vai_van_vao_cong_ty(self):
+    def test_sep_de_xuat_tang_vai_van_vao_thu_vien(self):
         r = mc.ky_nang_tt.kenh('An', 'ky_nang_de_xuat', {'ten': 'doi-chieu', 'tang': 'vai-tro', 'vai': 'ke-toan', 'tep': ky('doi-chieu', LOI)})
         if 'error' in r:          # vai chưa có trong kho thì bàn không gửi được tầng đó; đi tầng Công ty như bàn gửi thường
             r = self.gui('An', 'doi-chieu', ky('doi-chieu', LOI))
         self.assertEqual(r.get('tt'), 'duyet', r)
-        self.assertIn('ky-nang/cong-ty/doi-chieu', kkn.tinh_trang(self.kn))
+        self.assertIn('ky-nang/thu-vien/doi-chieu', kkn.tinh_trang(self.kn))
 
     def test_sep_day_muc_bi_chan_thi_cho_duyet(self):
         r = self.gui('An', 'xoa-het', CHAN)
@@ -98,8 +100,11 @@ class DuyetVaTrung(_NenB78Duyet):
         self.assertEqual(r.get('tt'), 'cho', r)
         self.assertIn('cập nhật', dx.cho_duyet(self.hang())[0]['tieu_de'])
         r = self.gui('An', 'doi-chieu', ky('doi-chieu', LOI + ' Thêm một câu.'))
+        self.assertEqual(r.get('tt'), 'duyet', r)                     # sếp đẩy: vào thư viện, bản Công ty giữ nguyên
+        self.assertEqual(kkn.doc_so(self.kn)['ky-nang/cong-ty/doi-chieu']['phien_ban'], 1)
+        r = self.gui('An', 'doi-chieu', ky('doi-chieu', LOI + ' Thêm hai câu nữa.'))
         self.assertEqual(r.get('tt'), 'duyet', r)
-        self.assertEqual(kkn.doc_so(self.kn)['ky-nang/cong-ty/doi-chieu']['phien_ban'], 2)
+        self.assertEqual(kkn.doc_so(self.kn)['ky-nang/thu-vien/doi-chieu']['phien_ban'], 2)
 
     def test_nap_bo_loc_trung_giong_ca_trong_cung_bo_va_nap_ep(self):
         kkn.phat_hanh(self.kn, 'ky-nang/cong-ty/doi-chieu', ky('doi-chieu', LOI), os.path.join(self.tmp, 'Cho-xoa'))
@@ -149,7 +154,8 @@ class BanThayKetQua(_NenB78Duyet):
         binh.dong_bo()
         dx_ = {x['ten']: x['dx'] for x in binh.trang_thai()['dang'] if x['nguon'] == 'toi'}
         self.assertEqual(dx_['doi-chieu']['tt'], 'cho')
-        self.assertEqual((dx_['ban-sao']['tt'], dx_['ban-sao']['ly_do']), ('loi', 'Trùng với kỹ năng doi-chieu đã có.'))
+        # chủ 11:35: trùng không phải lỗi; Bàn Việc ghi tt trung kèm mục đã có
+        self.assertEqual((dx_['ban-sao']['tt'], dx_['ban-sao']['ly_do'], dx_['ban-sao']['trung']['ten']), ('trung', 'Trùng với kỹ năng doi-chieu đã có.', 'doi-chieu'))
 
 
 if __name__ == '__main__':

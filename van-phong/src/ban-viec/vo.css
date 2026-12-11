@@ -150,6 +150,10 @@ textarea.bv-o{padding:12px 14px;min-height:120px;resize:vertical}
 .m-kn-trang{justify-content:center;align-items:center;gap:12px;margin-top:8px;font-variant-numeric:tabular-nums}
 .m-kn .bv-ds li{flex-wrap:wrap}
 .m-kn-quyet{display:flex;flex-wrap:wrap;align-items:center;gap:8px;width:100%}.m-kn-quyet input{flex:1 1 12em;min-width:0;width:auto}.m-kn-quyet select{width:auto}      /* B78: sếp duyệt trên Bàn Việc */
+.m-kn-tong{margin:0;font-size:18px;font-weight:600;font-variant-numeric:tabular-nums}      /* B78: dòng tổng thả nhiều; mục trùng xám, mở xem mục đã có */
+.m-kn-bang td details p{white-space:normal;margin:4px 0 0;max-width:46em}.m-kn-bang small{display:block;font-size:14px;color:var(--dna-chu2);font-weight:400}
+.m-kn-tim{flex:1 1 16em;min-width:0;width:auto}.m-kn-doi{display:inline-flex;gap:6px;margin-left:6px;align-items:center}.m-kn-doi select{width:auto}      /* B78: thư viện, kéo về */
+.m-kn-bang input[type=checkbox]{width:20px;height:20px;accent-color:var(--dna-p4)}
 .m-kn-chu{max-height:40vh;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;padding:8px;border:1px solid var(--dna-vien);border-radius:var(--dna-r2)}
 /* B76: ba bước của một kỹ năng (Bàn Việc rà, bật cho riêng bạn, cả công ty dùng), mỗi bước một ô kèm trạng thái; màn hẹp thì xếp dọc */
 .m-kn-tb{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;flex-basis:100%;margin:4px 0 0;padding:0;list-style:none;counter-reset:tb;white-space:normal}

@@ -12,15 +12,28 @@ Kỹ năng là lời dặn để trợ lý làm tốt một loại việc, ví d
 
 Trợ lý dùng kỹ năng mới từ việc kế tiếp.
 
+## Lấy kỹ năng trong thư viện công ty
+
+Sếp lưu kỹ năng lên thư viện công ty. Kỹ năng trong thư viện không tự về máy bạn. Bạn cần cái nào thì kéo cái đó về.
+
+1. Bấm thẻ **Lấy từ công ty**. Bảng thư viện nằm dưới, mỗi trang 50 dòng.
+2. Gõ vào ô tìm để lọc theo tên hay việc.
+3. Bấm **Kéo về** ở một dòng. Cần nhiều cái thì đánh dấu ô vuông đầu dòng, rồi bấm **Kéo về các mục đã chọn**.
+4. Muốn lấy hết thì bấm **Kéo về tất cả**.
+5. Thanh tiến độ ghi "Đã kéo về" kèm số đã về trên tổng số. Xong thì có bảng kết quả.
+
+Kỹ năng đã kéo về nằm ở nhóm **Kéo từ thư viện**. Không cần nữa thì bấm **Bỏ**.
+
 ## Xem trợ lý đang có kỹ năng nào
 
-Thẻ **Đang dùng** chia bốn nhóm.
+Thẻ **Đang dùng** chia năm nhóm.
 
 ![Màn Kỹ năng của trợ lý: các nhóm kỹ năng đang dùng](anh/ky-nang-man.webp)
 
 - **Quy tắc công ty:** luật chung, trợ lý luôn theo trong mọi việc.
 - **Của công ty:** công ty soạn cho mọi người, luôn bật.
 - **Theo việc của bạn:** công ty tự chọn theo việc bạn làm, luôn bật. Đầu nhóm ghi công ty đang chọn theo việc nào.
+- **Kéo từ thư viện:** bạn kéo về từ thư viện công ty. Bấm **Bỏ** khi không cần.
 - **Của tôi:** bạn tự thêm. Bạn bật, tắt, xoá được.
 
 Dưới tên mỗi kỹ năng của công ty có hai dòng. Dòng đầu nói kỹ năng làm gì. Dòng sau ghi tầng, bản thứ mấy, ai duyệt và ngày duyệt.
@@ -61,7 +74,15 @@ Bạn có nhiều kỹ năng thì thả cả thư mục chứa chúng, tới 1.0
 2. Mỗi thư mục có tệp SKILL.md là một kỹ năng. Thư mục không có tệp đó thì Bàn Việc ghi bỏ qua.
 3. Thanh tiến độ ghi "Đã nhận" kèm số đã xong trên tổng số.
 4. Xong thì màn bày bảng kết quả. Mục lỗi và mục bị chặn nằm trên cùng.
-5. Bàn Việc tự gửi các kỹ năng đã bật lên công ty.
+5. Bàn Việc tự gửi các kỹ năng đã bật lên công ty. Bảng kết quả tự cập nhật khi công ty trả lời.
+
+Dòng tổng ghi ba số, ví dụ "Đã lên công ty 92 - Trùng bỏ qua 8 - Lỗi 0".
+
+Mục trùng không phải lỗi. Công ty đã có kỹ năng đó, hay kỹ năng giống nó từ 85% trở lên. Mục trùng nằm ở nhóm "Trùng, bỏ qua", chữ màu xám. Dòng đó ghi trùng với kỹ năng nào, hay giống bao nhiêu phần trăm.
+
+Mở "Xem kỹ năng đã có" để đọc kỹ năng công ty đã có. Hai kỹ năng giống nhau trong cùng một lần thả thì công ty giữ cái đầu.
+
+Vài mục trùng không làm hỏng cả lần thả. Các mục khác vẫn lên công ty.
 
 ## Bảng Của tôi
 
@@ -70,7 +91,7 @@ Bạn có hơn tám kỹ năng thì nhóm **Của tôi** thành bảng. Mỗi d�
 - Trên máy bạn: đang bật, đang tắt hay bị chặn.
 - Ở công ty: đang gửi, đã nhận và chờ duyệt, đã duyệt, hay lỗi kèm lý do.
 
-Bấm **Lỗi** để chỉ xem các mục có lỗi. Bấm **Tất cả** để xem lại hết.
+Bấm **Lỗi** để chỉ xem các mục có lỗi. Bấm **Trùng** để xem các mục công ty đã có. Bấm **Tất cả** để xem lại hết.
 
 Mục gửi lỗi thì bấm **Gửi lại** ở dòng đó. Nhiều mục lỗi thì bấm **Gửi lại các mục lỗi**.
 
@@ -103,9 +124,9 @@ Người điều hành đồng ý thì kỹ năng tự bật. Không đồng ý 
 3. Sếp duyệt và chọn tầng: cho mọi người, hay cho người làm đúng loại việc đó.
 4. Duyệt xong, ô đó ghi công ty đã phát bản mấy, ở tầng nào. Các máy khác tự nhận.
 
-Máy của sếp gửi lên thì công ty phát ngay cho mọi người. Ô đó ghi "Công ty đã nhận và đã phát".
+Máy của sếp gửi lên thì công ty lưu ngay vào thư viện, không phát cho ai. Ô đó ghi "Đã lưu lên công ty". Bàn nào cần thì kéo về.
 
-Kỹ năng trùng hay quá giống một kỹ năng công ty đã có thì công ty không nhận. Ô đó ghi "Công ty không nhận" kèm tên kỹ năng giống nó.
+Kỹ năng trùng hay quá giống một kỹ năng công ty đã có thì công ty bỏ qua. Ô đó ghi "Công ty đã có kỹ năng này nên bỏ qua" kèm tên kỹ năng giống nó.
 
 Quét thấy điều lạ thì ô ghi "Bị chặn" kèm lý do. Sếp xem rồi quyết.
 
@@ -126,8 +147,18 @@ Màn ghi "Chưa lấy được kỹ năng từ công ty" thì Bàn Việc đang 
 Máy của sếp có thêm thẻ "Chờ bạn duyệt" ở đầu thẻ **Đang dùng**. Mỗi kỹ năng ghi tên, ai gửi, dùng để làm gì và kết quả rà.
 
 1. Mở "Xem tệp SKILL.md" để đọc lời dặn trong kỹ năng.
-2. Muốn duyệt thì chọn "Phát cho": mọi bàn, hay bàn theo một vai.
-3. Bấm **Duyệt**. Công ty phát cho các bàn trong ít phút.
+2. Muốn duyệt thì chọn "Phát cho". Thư viện là mặc định: bàn nào cần thì kéo về. Chọn mọi bàn hay bàn theo một vai thì các bàn đó tự nhận.
+3. Bấm **Duyệt**.
 4. Không duyệt thì gõ lý do vào ô, rồi bấm **Không duyệt**. Người gửi thấy lý do đó.
 
 Kỹ năng bị chặn thì chỉ bấm được **Không duyệt**.
+
+## Tôi là sếp: đưa một kỹ năng thư viện cho mọi bàn
+
+Kỹ năng sếp gửi lên nằm trong thư viện. Muốn mọi bàn hay bàn theo một vai đều có nó, sếp đổi tầng.
+
+1. Bấm thẻ **Lấy từ công ty**.
+2. Ở dòng kỹ năng đó, chọn mọi bàn hay bàn theo một vai.
+3. Bấm **Đổi tầng**. Các bàn đó tự nhận trong 15 phút.
+
+Quy tắc công ty và kỹ năng đã duyệt trước đây giữ nguyên tầng cũ.
