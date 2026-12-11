@@ -794,7 +794,7 @@ class BanViecMoiTrinhDuyet(unittest.TestCase):
         T("location.hash='#/man/ky-nang'")
         self.cho("document.querySelectorAll('#kn-noi details[data-ct]').length===1")
         THE = "JSON.stringify([].map.call(document.querySelectorAll('.m-kn-the [role=tab]'),function(b){return b.textContent}))"
-        self.assertEqual(json.loads(T(THE)), ['Của tôi (1)', 'Công ty (1)', 'Theo việc (1)', 'Gợi ý (1)', 'Thêm'])
+        self.assertEqual(json.loads(T(THE)), ['Của tôi (1)', 'Kho kỹ năng công ty (1)', 'Công ty (1)', 'Theo việc (1)', 'Thêm'])
         self.assertEqual(T("document.querySelector('.m-kn-the [aria-selected=true]').id"), 'kn-t-toi')          # mặc định Của tôi
         self.assertTrue(T("document.getElementById('kn-p-them').hidden&&!document.getElementById('kn-them').hidden"))   # khối Thêm chỉ ở thẻ Thêm
         self.assertEqual(T("document.querySelectorAll('#kn-canh').length"), 0)                                 # bỏ bản đồ đầu màn
@@ -811,7 +811,9 @@ class BanViecMoiTrinhDuyet(unittest.TestCase):
         T("document.getElementById('kn-t-vai').click()")
         self.assertIn('Đối chiếu phiếu cân', T("document.getElementById('kn-noi').innerText"))
         T("document.getElementById('kn-t-kho').click()")
-        self.assertEqual(json.loads(T(BTN)), ['Cài:ra-hop-dong'])
+        T("document.querySelector('#kn-noi [data-nhom=\"tv:goi-y\"]').click()")        # B81: gợi ý theo vai nằm trong nhóm Hợp với việc của bạn, gập sẵn
+        self.assertEqual([b for b in json.loads(T(BTN)) if b.startswith('Cài')], ['Cài:ra-hop-dong'])
+        self.assertIn('Hợp với bạn vì: bạn hay làm hợp đồng', T("document.getElementById('kn-noi').innerText"))
         T("document.getElementById('kn-t-them').click()")
         self.assertTrue(T("!document.getElementById('kn-p-them').hidden&&document.getElementById('kn-noi').hidden"))
         self.assertIn('Thả thư mục kỹ năng vào đây', T("document.getElementById('kn-p-them').innerText"))
@@ -852,7 +854,7 @@ class BanViecMoiTrinhDuyet(unittest.TestCase):
         T("document.getElementById('kn-t-cong-ty').click()")
         self.cho("document.querySelector('#kn-noi p').textContent==='Công ty chưa đưa kỹ năng nào lên.'&&!document.getElementById('kn-them').hidden")
         T("document.getElementById('kn-t-kho').click()")
-        self.assertIn('Công ty chưa đưa kỹ năng nào lên.', T("document.getElementById('kn-noi').innerText"))
+        self.assertIn('Kho chưa có kỹ năng nào. Cách thêm:', T("document.getElementById('kn-noi').innerText"))
         self.do('#hm-man', 'Kỹ năng B76, thư viện rỗng')
 
         # --- tắt hiệu ứng trong nút Thêm: trang đứng yên; bật lại thì chạy ---

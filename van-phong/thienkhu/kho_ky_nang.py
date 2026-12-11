@@ -28,6 +28,7 @@ KN_THU_VIEN = 'ky-nang/thu-vien'               # B78: thư viện công ty, khô
 TEN = ky_nang.TEN_HOP_LE                      # tên mục, tên vai: chữ thường không dấu, số, gạch ngang
 TOI_DA_FILE, TOI_DA_BYTE, TOI_DA_MOT = 40, 400000, 200000
 GIU_LICH_SU = 20
+HE_THONG = 'Hệ thống soạn'                     # B81: người "duyệt" của mục hệ thống soạn (bộ khởi đầu, bản nháp B79 chung)
 NGUOI_DUYET = 'người điều hành'               # trang điều hành chỉ có một mật khẩu: không có tên người riêng
 _THIET_BI = re.compile(r'(con|prn|aux|nul|com\d|lpt\d)(\..*)?$', re.I)   # tên thiết bị của Windows, kể cả có đuôi: ghi vào là mất chữ
 
@@ -164,7 +165,7 @@ def trung_tu(loi):
 
 def thu_vien(goc, tt):
     """[(tên, tep)] của mọi mục đang phát. shortcut: đọc lại đĩa mỗi lần gọi; thư viện tới vài nghìn mục thì giữ sẵn theo sha_dia."""
-    return [(k.split('/')[-1], doc_muc(goc, k)[0]) for k, v in sorted((tt or {}).items()) if v.get('tinh') == 'dung']
+    return [(k.split('/')[-1], doc_muc(goc, k)[0]) for k, v in sorted((tt or {}).items()) if v.get('tinh') == 'dung' and not v.get('an')]   # B81: mục đã gỡ khỏi kho không tính trùng
 
 
 def kiem_tep(tep):
@@ -296,7 +297,7 @@ def tinh_trang(goc):
     return ra
 
 
-def phat_hanh(goc, khoa, tep, cho_xoa, now=None, nguoi=NGUOI_DUYET):
+def phat_hanh(goc, khoa, tep, cho_xoa, now=None, nguoi=NGUOI_DUYET, them=None):
     """Ghi phiên bản mới của một mục và ghi sổ. Nội dung phải hợp lệ và quét sạch: không có đường nào phát một kỹ năng bẩn.
     Bản cũ (nếu có) dời nguyên thư mục vào cho_xoa. Trả về dòng sổ mới. Hỏng thì ValueError (chữ cho người đọc) hay OSError."""
     if not tach(khoa):
@@ -330,10 +331,28 @@ def phat_hanh(goc, khoa, tep, cho_xoa, now=None, nguoi=NGUOI_DUYET):
         shutil.rmtree(tam, ignore_errors=True)
         raise
     lich = ([{k: cu[k] for k in ('phien_ban', 'sha', 'duyet', 'luc') if k in cu}] if cu else []) + list(cu.get('lich_su') or [])
-    moi = {'phien_ban': pb, 'sha': bam(tep), 'duyet': nguoi, 'luc': int(now), 'lich_su': lich[:GIU_LICH_SU]}
+    moi = dict({'phien_ban': pb, 'sha': bam(tep), 'duyet': nguoi, 'luc': int(now), 'lich_su': lich[:GIU_LICH_SU]}, **(them or {}))   # B81: them he_thong
     muc[khoa] = moi
     gat.ghi_json(so_p, {'v': 1, 'muc': muc}, bak=True, ma_hoa='utf-8', ensure_ascii=False)
     return moi
+
+
+def dat_co(goc, khoa, **co):
+    """B81: đặt (None là bỏ) cờ của một dòng sổ: an (lúc gỡ khỏi kho: không còn trong danh mục, máy đã kéo về vẫn nhận), he_thong ('cho': hệ thống
+    soạn, chờ sếp xem, chưa phát cho ai; 'giu': sếp đã giữ). Không có dòng đó thì ValueError."""
+    so_p = os.path.join(goc, SO)
+    d = gat.doc_json(so_p, mac_dinh={}, kiem=lambda d: isinstance(d, dict))[0] or {}
+    muc = dict(d.get('muc') or {}) if d.get('v') == 1 and isinstance(d.get('muc'), dict) else {}
+    if not isinstance(muc.get(khoa), dict):
+        raise ValueError('Không có kỹ năng %s.' % khoa.split('/')[-1])
+    dong = dict(muc[khoa])
+    for k, v in co.items():
+        if v is None:
+            dong.pop(k, None)
+        else:
+            dong[k] = v
+    muc[khoa] = dong
+    gat.ghi_json(so_p, {'v': 1, 'muc': muc}, bak=True, ma_hoa='utf-8', ensure_ascii=False)
 
 
 # ---------- phần cho bàn (kênh B44): danh sách theo vai, lấy một mục, phiên bản luật, gợi ý theo hồ sơ trạm ----------
@@ -404,7 +423,7 @@ def cho_ban(goc, vai_ds, tt=None, keo=()):
     ds = []
     for k in sorted(tt, key=lambda k: (not la_quy_tac(k), k)):
         v = tt[k]
-        if v['tinh'] == 'dung' and _cua_ban(k, vai_ds, keo):
+        if v['tinh'] == 'dung' and _cua_ban(k, vai_ds, keo) and v.get('he_thong') != 'cho':      # B81: hệ thống soạn chưa được sếp giữ: chưa phát
             tep, _ = doc_muc(goc, k)
             ds.append({'khoa': k, 'phien_ban': v['phien_ban'], 'sha': v['sha'], 'cung': la_quy_tac(k), 'duyet': v.get('duyet', ''), 'luc': v.get('luc', 0),
                        'mo_ta': (ky_nang._dau(tep.get('SKILL.md', '')[:4000]).get('description') or '')[:240]})
@@ -418,7 +437,7 @@ def lay_cho_ban(goc, vai_ds, khoa):
         return None
     s = doc_so(goc).get(khoa)
     tep, la = doc_muc(goc, khoa)
-    if not s or not tep or la or bam(tep) != s['sha']:
+    if not s or not tep or la or bam(tep) != s['sha'] or s.get('he_thong') == 'cho':
         return None
     return {'khoa': khoa, 'phien_ban': s['phien_ban'], 'sha': s['sha'], 'cung': la_quy_tac(khoa), 'tep': tep}
 
@@ -426,16 +445,21 @@ def lay_cho_ban(goc, vai_ds, khoa):
 _MO_TA = {}                                  # sha -> mô tả: danh mục thư viện hỏi mỗi phút cho mỗi bàn, không đọc lại SKILL.md
 
 
-def danh_muc_thu_vien(goc, tt, toi_da=3000):
-    """B78: các mục thư viện đang phát cho trang Lấy từ công ty: [{khoa, ten, mo_ta, phien_ban, duyet, luc}]."""
+def danh_muc_thu_vien(goc, tt, toi_da=3000, sep=False):
+    """B78: các mục thư viện đang phát cho trang Lấy từ công ty: [{khoa, ten, mo_ta, phien_ban, duyet, luc}].
+    B81: bỏ mục đã gỡ khỏi kho (an); mục hệ thống soạn kèm he_thong ('cho' chỉ có khi sep, kèm skill là chữ SKILL.md để sếp xem và sửa)."""
     ra = []
-    for k in sorted(k for k, v in tt.items() if v['tinh'] == 'dung' and k.startswith(KN_THU_VIEN + '/'))[:toi_da]:
+    for k in sorted(k for k, v in tt.items() if v['tinh'] == 'dung' and k.startswith(KN_THU_VIEN + '/') and not v.get('an')
+                    and (sep or v.get('he_thong') != 'cho'))[:toi_da]:
         v = tt[k]
         if v['sha'] not in _MO_TA:
             if len(_MO_TA) > 10000:
                 _MO_TA.clear()
             _MO_TA[v['sha']] = (ky_nang._dau(doc_muc(goc, k)[0].get('SKILL.md', '')[:4000]).get('description') or '')[:240]
-        ra.append({'khoa': k, 'ten': k.split('/')[-1], 'mo_ta': _MO_TA[v['sha']], 'phien_ban': v['phien_ban'], 'duyet': v.get('duyet', ''), 'luc': v.get('luc', 0)})
+        ra.append({'khoa': k, 'ten': k.split('/')[-1], 'mo_ta': _MO_TA[v['sha']], 'phien_ban': v['phien_ban'], 'duyet': v.get('duyet', ''), 'luc': v.get('luc', 0),
+                   **({'he_thong': v['he_thong']} if v.get('he_thong') in ('cho', 'giu') else {})})
+        if v.get('he_thong') == 'cho':
+            ra[-1]['skill'] = doc_muc(goc, k)[0].get('SKILL.md', '')[:6000]
     return ra
 
 

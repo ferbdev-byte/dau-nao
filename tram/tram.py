@@ -31,11 +31,15 @@ from xml.sax.saxutils import escape
 
 import ghi_an_toan as gat
 
-PHIEN_BAN = 138
+PHIEN_BAN = 139
 TOI_THIEU = 131      # B78: ghi vào phiếu phát hành; bàn chạy dưới số này thấy phiếu là tự cập nhật ngay (kỹ năng qua hộp thư cần bản 131)
 # Mỗi bản có gì mới, viết cho người dùng Bàn Việc đọc: màn hình cập nhật bày những dòng này trước khi họ bấm, và nhắc lại một lần sau khi lên bản mới.
 # Thêm bản mới thì thêm một mục ở đây; dong_goi.py chép các mục gần nhất vào phiếu phien-ban.json đi cùng file cài.
 THAY_DOI = {
+    139: ['Màn Kỹ năng có thẻ Kho kỹ năng công ty, ngay sau thẻ Của tôi. Kho chia ba nhóm: Hợp với việc của bạn, Hệ thống soạn, Sếp đưa lên.',
+          'Sếp thả kỹ năng thì chọn Chỉ máy tôi hay Đưa vào kho công ty. Sau đó đưa vào kho hay gỡ khỏi kho lúc nào cũng được.',
+          'Công ty soạn sẵn kỹ năng cho các việc hay gặp. Sếp xem rồi Giữ, Sửa hay Bỏ.',
+          'Lần đầu mở màn Kỹ năng, bạn xem hết video hướng dẫn rồi mới dùng được. Xem lại bằng nút Xem video hướng dẫn.'],
     138: ['Màn Xin tài liệu gọn lại: ba thẻ Cần tôi duyệt, Tôi đã xin, Nhật ký. Mỗi yêu cầu một dòng, nút bấm ngay trên dòng.',
           'Bấm vào dòng để đọc lý do. Lọc theo trạng thái hay gõ tên để tìm nhanh.',
           'Nút Thêm có chấm số khi có người chờ bạn duyệt. Màn Bộ phận thành một bảng vừa một màn hình.'],
@@ -1659,7 +1663,7 @@ def mot_viec(thu_muc, ten, claude, het_gio=900, ghi=print, doi=True, chung=None,
 
 def dong_goi_y(ds):
     """B78: một dòng nhắc kỹ năng thư viện hợp việc vừa làm mà bàn chưa kéo về (không tự kéo)."""
-    return ('Công ty có kỹ năng %s hợp việc này. Muốn dùng thì vào màn Kỹ năng, thẻ Gợi ý, bấm Kéo về.' % ', '.join(x['ten'] for x in ds)) if ds else ''
+    return ('Công ty có kỹ năng %s hợp việc này. Muốn dùng thì vào màn Kỹ năng, thẻ Kho kỹ năng công ty, bấm Kéo về.' % ', '.join(x['ten'] for x in ds)) if ds else ''
 
 
 def tra_lai(p, hop, ten):

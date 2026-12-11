@@ -24,6 +24,7 @@ ma = subprocess.call([sys.executable, '-m', 'PyInstaller', '--onefile', '--windo
                           '--add-data', os.path.join(VP, 'ban-viec.html') + os.pathsep + 'web',     # trang Bàn Việc, giao diện duy nhất (B24)
                           '--add-data', os.path.join(VP, 'vendor', 'an-giang.json') + os.pathsep + 'web/vendor',   # danh sách và bản đồ 105 xã An Giang
                           '--add-data', os.path.join(VP, 'vendor', 'huong-dan-bo-file.mp4') + os.pathsep + 'web/vendor',   # B74: video hướng dẫn bỏ file vào Drive
+                          '--add-data', os.path.join(VP, 'vendor', 'huong-dan-ky-nang.mp4') + os.pathsep + 'web/vendor',   # B81: video hướng dẫn màn Kỹ năng
                           *[x for t in ('ban-viec.ico', 'khay-lam.ico', 'khay-mat.ico', 'khay-moi.ico')       # biểu tượng khay theo trạng thái (B54, tram/khay.py)
                             for x in ('--add-data', os.path.join(VP, 'vendor', t) + os.pathsep + 'web/vendor')],
                           '--distpath', RA, '--workpath', TAM, '--specpath', TAM, '--paths', GOC, os.path.join(GOC, 'khoi_dong.py')])

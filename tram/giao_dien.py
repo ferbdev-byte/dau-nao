@@ -183,6 +183,7 @@ S = {'thu_muc': '', 'chung': '', 'tac_nhan': [], 'luong': [], 'bat_dau': time.ti
 TRANG = 'ban-viec.html'                   # trang duy nhất của Bàn Việc (B24-7): giao diện mới cho mọi ca, không đường về trang cũ
 TEP = {'/': (TRANG, 'text/html; charset=utf-8'), '/index.html': (TRANG, 'text/html; charset=utf-8'),
        '/an-giang.json': ('vendor/an-giang.json', 'application/json; charset=utf-8'),   # danh sách xã nằm trong thư mục vendor cạnh trang; trang không còn cảnh 3D (B45)
+       '/huong-dan-ky-nang.mp4': ('vendor/huong-dan-ky-nang.mp4', 'video/mp4'),        # B81: video quay màn Kỹ năng thật, màn xem-video/ky-nang phát
        '/huong-dan-bo-file.mp4': ('vendor/huong-dan-bo-file.mp4', 'video/mp4')}        # B74: video hướng dẫn bỏ file, màn xem-video phát; nhạc và tiếng bấm tự tổng hợp, không dữ liệu thật
 DAU_TRANG = b'name="ban-viec-giao-dien"'   # dấu build_b24 đặt trong <head> của trang mới (P4)
 
@@ -1082,8 +1083,9 @@ class H(http.server.BaseHTTPRequestHandler):
             try:
                 l = str(b.get('lenh') or '')
                 r = (lk.tu_tao(l[len('tro-ly-'):], b.get('ma'), b.get('chu')) if self.path == '/api/ky-nang' and l.startswith('tro-ly-') else   # B79: đề xuất của trợ lý
-                     lk.lenh(l, b.get('ma'), b.get('tang'), b.get('ly_do'), b.get('ds')) if self.path == '/api/ky-nang' else
-                     lk.them(b.get('ten'), b.get('tep'), gui=b.get('gui') is not False) if self.path == '/api/ky-nang-them' else
+                     lk.video(b.get('vi_tri'), b.get('het') is True) if self.path == '/api/ky-nang' and l == 'video' else      # B81: video bắt buộc màn Kỹ năng
+                     lk.lenh(l, b.get('ma'), b.get('tang'), b.get('ly_do'), b.get('ds'), b.get('hanh'), b.get('chu')) if self.path == '/api/ky-nang' else
+                     lk.them(b.get('ten'), b.get('tep'), gui=b.get('gui') is not False, rieng=b.get('rieng') is True) if self.path == '/api/ky-nang-them' else
                      lk.phan_hoi(b.get('viec'), b.get('cau_sua')) if self.path == '/api/phan-hoi' else lk.ho_so(b.get('tra_loi')))
             except Exception:
                 r = {'loi': 'Chưa làm được. Bấm lại sau ít phút.'}

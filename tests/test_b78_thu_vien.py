@@ -156,7 +156,7 @@ class ThuVienBanViec(_NenB78Lo):
 @unittest.skipIf(os.environ.get('KIEM_GIAO_DIEN') == '0', 'KIEM_GIAO_DIEN=0')
 class ThuVienTrinhDuyet(_NenB78Lo):
     """Trang thật của bàn Binh (làm công nợ): thẻ Lấy từ công ty bày thư viện (sếp An lưu 64 mục) thành nhóm thu gọn, lọc mặc định "Chưa có trên
-    máy này". Nhóm đầu "Hợp với việc của bạn" mở sẵn, mỗi dòng kèm lý do, bỏ được từng gợi ý. Các nhóm sau theo tiền tố tên, đóng sẵn, có
+    máy này". B81: các nhóm gập sẵn; "Hợp với việc của bạn" mỗi dòng kèm lý do, bỏ được từng gợi ý. "Sếp đưa lên" chứa nhóm theo tiền tố tên, có
     "Kéo về cả nhóm". Tìm thì mở nhóm khớp; chọn hai mục, Kéo về các mục đã chọn, tiến độ "Đã kéo về X/Y"; "Kéo về tất cả chưa có" kéo phần còn lại."""
 
     def test_nhom_goi_y_tim_chon_va_keo_ve(self):
@@ -185,6 +185,7 @@ class ThuVienTrinhDuyet(_NenB78Lo):
         binh.dong_bo()
         url = ban_viec_thu(self, 'du-man')
         giao_dien.S['luat_ky_nang'] = binh
+        binh.video(0, het=True)      # B81: bàn mẫu đã xem hết video bắt buộc của màn Kỹ năng
         td = TrinhDuyet('thuong', '1366x768')
         self.addCleanup(td.dong)
         td.den(url + '#/man/ky-nang')
@@ -207,12 +208,17 @@ class ThuVienTrinhDuyet(_NenB78Lo):
         cho("!!document.querySelector('.m-kn-tv .m-kn-mo')", 'chưa có thư viện')
         self.assertEqual(chu('.m-kn-tv [data-loc=chua]'), 'Chưa có trên máy này (64)')
         self.assertEqual(T("document.querySelector('.m-kn-tv [data-loc=chua]').getAttribute('aria-pressed')"), 'true')
-        self.assertEqual(nhom(), [['Hợp với việc của bạn (2)', 'true'], ['bao-gia (30)', 'false'], ['gsap (2)', 'false'],
-                                  ['phieu-can (30)', 'false'], ['Khác (2)', 'false']])
+        self.assertEqual(nhom(), [['Hợp với việc của bạn (2)', 'false'], ['Sếp đưa lên (64)', 'false']])     # B81: các nhóm gập sẵn, nhóm rỗng không hiện
+        self.assertEqual(T("document.querySelectorAll('.m-kn-tv .m-kn-dong').length"), 0)
+        T("document.querySelector('.m-kn-tv [data-nhom=\"tv:goi-y\"]').click()")
+        cho("document.querySelectorAll('.m-kn-tv .m-kn-dong').length===2", 'nhóm gợi ý chưa mở')
         dong = json.loads(T("JSON.stringify([].map.call(document.querySelectorAll('.m-kn-tv .m-kn-dong'),function(x){return x.querySelector('b').textContent+'|'+x.querySelector('.m-kn-ly').textContent}))"))
         self.assertEqual(sorted(dong), ['doi-chieu-cong-no|Vì bạn làm công nợ.', 'nhac-cong-no|Vì bạn làm công nợ.'])   # chỉ nhóm gợi ý mở: 2 dòng
         self.assertEqual(chu('.m-kn-tv [data-lam=keo-goi-y]'), 'Kéo về tất cả gợi ý (2)')
         self.assertEqual(chu('.m-kn-tv [data-lam=keo-het]'), 'Kéo về tất cả chưa có (64)')
+        T("document.querySelector('.m-kn-tv [data-nhom=\"tv:sep\"]').click()")
+        self.assertEqual(nhom(), [['Hợp với việc của bạn (2)', 'true'], ['Sếp đưa lên (64)', 'true'], ['bao-gia (30)', 'false'], ['gsap (2)', 'false'],
+                                  ['phieu-can (30)', 'false'], ['Khác (2)', 'false']])
         self.assertEqual(chu('.m-kn-tv [data-lam=keo-nhom][data-nhom=bao-gia]'), 'Kéo về cả nhóm (30)')
         T("document.querySelector('.m-kn-tv').scrollIntoView({block:'start'})")
         time.sleep(0.3)
@@ -222,7 +228,7 @@ class ThuVienTrinhDuyet(_NenB78Lo):
         T("(function(){var o=document.getElementById('kn-tv-tim');o.focus();o.value='phieu can';o.dispatchEvent(new Event('input',{bubbles:true}));return 1})()")
         cho("document.querySelectorAll('.m-kn-tv .m-kn-dong').length===30", 'ô tìm chưa mở nhóm khớp với 30 mục')
         self.assertEqual(T("document.activeElement.id"), 'kn-tv-tim')                              # gõ tiếp được, không mất ô tìm
-        self.assertEqual(nhom(), [['phieu-can (30)', 'true']])
+        self.assertEqual(nhom(), [['Sếp đưa lên (30)', 'true'], ['phieu-can (30)', 'true']])
         for i in (0, 1):
             T("(function(){var c=document.querySelectorAll('.m-kn-tv [data-chon]')[%d];c.click();return 1})()" % i)
         cho("document.querySelector('[data-lam=keo-chon]').textContent==='Kéo về các mục đã chọn (2)'", 'chưa đếm hai mục đã chọn')
