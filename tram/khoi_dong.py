@@ -263,6 +263,8 @@ def vong_luat_ky_nang(lk, dat, ngu=time.sleep, gio=time.time, mot_lan=False):
     while True:
         try:
             doi = lk.ap()
+            if lk.nhan_hop():                     # B78: đi hộp thư: máy chủ vừa đẩy bộ mới thì đồng bộ ngay, không chờ 15 phút
+                lan_sau = 0
             if gio() >= lan_sau and giao_dien.chuan_bi(giao_dien.phien_hop_le())['du']:
                 lan_sau = gio() + luat_ky_nang.DONG_BO
                 doi = lk.dong_bo() or doi

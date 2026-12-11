@@ -355,8 +355,9 @@ class DongBo(_NenLuat):
         lk = self.tao(kenh=None)
         self.assertFalse(lk.dong_bo())
         t = lk.trang_thai()
-        self.assertEqual((t['dang'], t['kho'], t['cau']), ([], [], lkn.CAU['chua-kenh']))
-        self.assertEqual(lk.ho_so({'viec': 'cân hàng'}), {'loi': lkn.CAU['chua-kenh']})
+        self.assertEqual((t['dang'], t['kho'], t['cau']), ([], [], lkn.CAU['chua-lay']))       # B78: chưa có mạng, hộp thư cũng chưa có gì
+        self.assertEqual(lk.ho_so({'viec': 'cân hàng'}), {'ok': True, 'goi_y': 0})              # B78: đi hộp thư, gợi ý về sau
+        self.assertEqual(len(os.listdir(os.path.join(lk.thu_muc, '_hop-thu', 'kn-hoi'))), 1)
         self.kenh.ds.clear()
         self.assertTrue(self.lk.dong_bo())                                               # máy chủ chưa phát gì: không có tệp luật
         self.assertFalse(os.path.exists(os.path.join(self.nha, lkn.TEP_LUAT)))
@@ -410,7 +411,7 @@ class KyNangCuaToi(_NenLuat):
         self.assertTrue(d['viec'].startswith('Soạn báo giá x') and d['cau_sua'].startswith('Giá nhôm phải lấy theo bảng tháng 12. y'), d)
         self.assertEqual(self.lk.phan_hoi(None, 'Đúng ra là để ở Đã xong.'), {'ok': True})
         self.assertEqual(self.kenh.tin[-1][1]['viec'], '')
-        self.assertEqual(self.tao(kenh=None).phan_hoi('việc', 'Đúng ra là để ở Đã xong.'), {'loi': lkn.CAU['chua-kenh']})
+        self.assertEqual(self.tao(kenh=None).phan_hoi('việc', 'Đúng ra là để ở Đã xong.'), {'ok': True})      # B78: không có mạng thì đi hộp thư
 
     def test_ho_so_tram_va_goi_y(self):
         self.lk.dong_bo()

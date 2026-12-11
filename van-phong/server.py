@@ -79,7 +79,8 @@ if __name__ == '__main__':
     vong.chay('duyet', mc.duyet.dv_loop)          # B35: phiếu duyệt của bàn có quyền
     vong.chay('sep_day', mc.sep_day.sd_loop)      # B59: sếp đưa file vào kho công ty hay gửi cho bàn khác
     vong.chay('giao_nguoi', mc.giao_nguoi.gn_loop)   # B65: giao việc thông minh: nhắc việc, duyệt qua B59, file nộp đã về chưa
-    vong.chay('giao_hop', mc.giao_hop.gh_loop)       # B71: giao việc qua hộp thư đồng bộ cho bàn không nối được kênh bàn
+    vong.chay('giao_hop', mc.giao_hop.gh_loop)
+    vong.chay('ky_nang_hop', mc.ky_nang_hop.kh_loop)     # B78: luật và kỹ năng qua hộp thư đồng bộ, cùng cách B71       # B71: giao việc qua hộp thư đồng bộ cho bàn không nối được kênh bàn
     vong.chay('nhan_tin', mc.nhan_tin.nt_loop)       # B73: nhắn tin giữa các bàn qua hộp thư đồng bộ
     vong.chay('chong_pha', mc.duyet.cp_loop)      # B35: sửa xoá hàng loạt
     vong.chay('hang_ban', mc.duyet.hang_loop)     # B35: hàng chờ tệp lớn của sổ phiên bản

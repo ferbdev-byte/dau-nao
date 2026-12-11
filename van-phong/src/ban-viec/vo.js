@@ -93,8 +93,9 @@ function voDinhTuyen(){
 }
 /* ---- trang chính hay màn chặn: chọn theo trạng thái, chỉ dựng lại khi đổi ---- */
 /* B68 phần 2: file thả ở màn không có ô Bỏ file: đưa qua cùng cổng up-drive. Drive chưa sẵn sàng thì máy giữ file chờ (tt cho-drive); không nhận được thì nói vì sao */
-async function voThaFile(ds){const bf=HM.api.ban().bo_file;if(!ds.length||!bf)return;
+async function voThaFile(ds){const bf=HM.api.ban().bo_file;      /* B78: màn Kỹ năng tự nhận thả; tới đây là chưa nhận được, không im lặng */
   if(/^#\/man\/ky-nang/.test(location.hash))return HM.bao('Muốn thêm kỹ năng thì thả vào ô Thêm kỹ năng của tôi.',true);
+  if(!ds.length||!bf)return;
   if(!bf.san&&!bf.giu)return HM.bao(HM.loiDoc(bf.cau),true,true);
   if(voThaFile.dang)return HM.bao('Đang nhận file trước. Chờ một chút rồi thả tiếp.');
   voThaFile.dang=1;HM.bao('Đang nhận '+ds.length+' file…','cho');let ok=0,giu=0;const loi=[];
