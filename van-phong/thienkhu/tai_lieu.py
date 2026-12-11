@@ -535,7 +535,8 @@ def drive_thu_muc(kho):
     ds = [x.get('dich') for x in j.get('nguon') or [] if isinstance(x, dict)] if isinstance(j.get('nguon'), list) else []
     if not ds and isinstance(j.get('thu_muc'), str) and j['thu_muc'].strip('/ '):     # sổ của bản trước: một thư mục
         ds = [''.join('_' if c in '<>:"|?*' else c for c in j['thu_muc'].replace('\\', '/').strip('/ ').split('/')[-1]).rstrip('. ')[:80] or 'Drive']
-    return [d for d in ds if isinstance(d, str) and d and not d.startswith(('_', '.')) and not re.search(r'[\\/:*?"<>|]', d)]
+    # B84: hai nguồn kéo về cùng một đích (hai thư mục con của một vùng Drive) chỉ đi một lần, không thì lượt quét vấp UNIQUE(duong)
+    return list(dict.fromkeys(d for d in ds if isinstance(d, str) and d and not d.startswith(('_', '.')) and not re.search(r'[\\/:*?"<>|]', d)))
 
 
 def _gon_ten(s):
@@ -827,60 +828,62 @@ def quet(kho, db, han=None, bo=()):
     hàng nghìn file, đọc một lượt sẽ giữ chân người đang chờ lấy tài liệu. Chỉ tính giờ đọc, không tính giờ đi kho: kho 100.000 file
     đi hết đã ~20 giây, tính cả thì file nằm cuối kho không bao giờ tới lượt đọc (B33d)."""
     c = mo(db)
-    if han is not None:
-        # B72: lượt ghi nhiều làm đầy bộ đệm, SQLite đẩy trang ra đĩa giữa chừng và khoá cả người đọc tới lúc xong. Giữ trang trong bộ nhớ tới commit
-        # thì người tìm vẫn đọc được. shortcut: chỉ khi lượt có hạn giờ (lượng ghi có trần); lượt không hạn mà nghẽn thì chuyển sổ sang WAL.
-        # Đặt trước mọi lệnh ghi: SQLite chỉ nhận cài đặt này khi kết nối chưa ở trong giao dịch.
-        c.execute('PRAGMA cache_spill = 0')
-    _ghi_lai_ten_tim(c)
-    for ten, cot in CHI_MUC:
-        c.execute('CREATE INDEX IF NOT EXISTS %s ON %s' % (ten, cot))
-    cu = {r[1]: (r[0], r[2], r[3], r[4], r[5], r[6]) for r in c.execute(_CU)}
-    chu_cu = dict(c.execute("SELECT duong, chu FROM tl WHERE khu='drive'"))      # chủ của file Drive đổi theo drive_ban mà file không đổi: sửa chủ thôi
-    now = datetime.datetime.now().timestamp()
-    thay, con, doc_giay, cho = 0, set(), 0.0, 0
-    # lần đầu sau khi máy có thư viện đọc PDF, hoặc sau khi sổ có thêm cột mã băm: đọc lại một lượt
-    # user_version: 16 + các bit đã đọc (1 mã băm, 2 PDF, 4 markitdown, 8 OCR, 32 OCR đọc đúng dấu tiếng Việt, 64 OCR đọc TRANG_PDF trang của PDF scan
-    # thay vì 3). Số dưới 16 là cách ghi cũ: 1 = có mã băm, 2 = có cả PDF.
-    ban = c.execute('PRAGMA user_version').fetchone()[0]
-    da = ban - 16 if ban >= 16 else {0: 0, 1: 1}.get(ban, 3)
-    can = 1 | (2 if _co_pdf() else 0) | (4 if _mid() else 0) | (8 if ocr.co() else 0) | (32 if ocr.co() and ocr.tieng_viet() else 0) | (64 if ocr.co() else 0)
-    lai_het = not da & 1
-    lai_duoi = (('.pdf',) if can & 2 and not da & 2 else ()) + (DUOI_MID if can & 4 and not da & 4 else ()) + (
-        ocr.DUOI_ANH + ('.pdf',) if (can & 8 and not da & 8) or (can & 32 and not da & 32) else ()) + (('.pdf',) if can & 64 and not da & 64 else ())
-    drive = drive_thu_muc(kho)
-    for rel, khu, chu in _liet_ke(kho, drive or [], bo):
-        p = os.path.join(kho, rel)
-        try:
-            st = os.stat(p)
-        except OSError:
-            continue
-        con.add(rel)
-        o = cu.get(rel)
-        if st.st_size == 0:
-            con.discard(rel)                  # file rỗng không phải tài liệu
-            continue
-        giu = bool(o) and abs(o[1] - st.st_mtime) < 1 and o[2] == st.st_size       # nội dung không đổi
-        if giu and khu == 'drive' and (chu_cu.get(rel) or '') != chu:
-            c.execute('UPDATE tl SET chu=? WHERE id=?', (chu, o[0]))
-        if giu and not lai_het and not rel.lower().endswith(lai_duoi or ('\x00',)):
-            continue
-        if han is not None and not giu and doc_giay >= han:
-            cho += 1
-            continue                          # hết giờ đọc của lượt này: file mới để lượt sau đọc
-        bd = time.monotonic()
-        _doc_vao(c, kho, rel, khu, chu, st, o, now, giu)
-        doc_giay += time.monotonic() - bd
-        thay += 1
-    mat = [(v[0], d) for d, v in cu.items() if d not in con and not (drive is None and d in chu_cu)]   # sổ Drive hỏng: giữ dòng Drive
-    for i, _ in mat:
-        c.execute('DELETE FROM tim WHERE rowid=?', (i,))
-        c.execute('DELETE FROM tl WHERE id=?', (i,))
-    if ban != 16 | da | can:
-        c.execute('PRAGMA user_version = %d' % (16 | da | can))
-    c.commit()
-    tong = c.execute('SELECT COUNT(*) FROM tl').fetchone()[0]
-    c.close()
+    try:      # B84: lỗi giữa lượt mà không đóng thì kết nối giữ giao dịch dở, sổ bị khoá tới khi máy chủ khởi động lại
+        if han is not None:
+            # B72: lượt ghi nhiều làm đầy bộ đệm, SQLite đẩy trang ra đĩa giữa chừng và khoá cả người đọc tới lúc xong. Giữ trang trong bộ nhớ tới commit
+            # thì người tìm vẫn đọc được. shortcut: chỉ khi lượt có hạn giờ (lượng ghi có trần); lượt không hạn mà nghẽn thì chuyển sổ sang WAL.
+            # Đặt trước mọi lệnh ghi: SQLite chỉ nhận cài đặt này khi kết nối chưa ở trong giao dịch.
+            c.execute('PRAGMA cache_spill = 0')
+        _ghi_lai_ten_tim(c)
+        for ten, cot in CHI_MUC:
+            c.execute('CREATE INDEX IF NOT EXISTS %s ON %s' % (ten, cot))
+        cu = {r[1]: (r[0], r[2], r[3], r[4], r[5], r[6]) for r in c.execute(_CU)}
+        chu_cu = dict(c.execute("SELECT duong, chu FROM tl WHERE khu='drive'"))      # chủ của file Drive đổi theo drive_ban mà file không đổi: sửa chủ thôi
+        now = datetime.datetime.now().timestamp()
+        thay, con, doc_giay, cho = 0, set(), 0.0, 0
+        # lần đầu sau khi máy có thư viện đọc PDF, hoặc sau khi sổ có thêm cột mã băm: đọc lại một lượt
+        # user_version: 16 + các bit đã đọc (1 mã băm, 2 PDF, 4 markitdown, 8 OCR, 32 OCR đọc đúng dấu tiếng Việt, 64 OCR đọc TRANG_PDF trang của PDF scan
+        # thay vì 3). Số dưới 16 là cách ghi cũ: 1 = có mã băm, 2 = có cả PDF.
+        ban = c.execute('PRAGMA user_version').fetchone()[0]
+        da = ban - 16 if ban >= 16 else {0: 0, 1: 1}.get(ban, 3)
+        can = 1 | (2 if _co_pdf() else 0) | (4 if _mid() else 0) | (8 if ocr.co() else 0) | (32 if ocr.co() and ocr.tieng_viet() else 0) | (64 if ocr.co() else 0)
+        lai_het = not da & 1
+        lai_duoi = (('.pdf',) if can & 2 and not da & 2 else ()) + (DUOI_MID if can & 4 and not da & 4 else ()) + (
+            ocr.DUOI_ANH + ('.pdf',) if (can & 8 and not da & 8) or (can & 32 and not da & 32) else ()) + (('.pdf',) if can & 64 and not da & 64 else ())
+        drive = drive_thu_muc(kho)
+        for rel, khu, chu in _liet_ke(kho, drive or [], bo):
+            p = os.path.join(kho, rel)
+            try:
+                st = os.stat(p)
+            except OSError:
+                continue
+            con.add(rel)
+            o = cu.get(rel)
+            if st.st_size == 0:
+                con.discard(rel)                  # file rỗng không phải tài liệu
+                continue
+            giu = bool(o) and abs(o[1] - st.st_mtime) < 1 and o[2] == st.st_size       # nội dung không đổi
+            if giu and khu == 'drive' and (chu_cu.get(rel) or '') != chu:
+                c.execute('UPDATE tl SET chu=? WHERE id=?', (chu, o[0]))
+            if giu and not lai_het and not rel.lower().endswith(lai_duoi or ('\x00',)):
+                continue
+            if han is not None and not giu and doc_giay >= han:
+                cho += 1
+                continue                          # hết giờ đọc của lượt này: file mới để lượt sau đọc
+            bd = time.monotonic()
+            _doc_vao(c, kho, rel, khu, chu, st, o, now, giu)
+            doc_giay += time.monotonic() - bd
+            thay += 1
+        mat = [(v[0], d) for d, v in cu.items() if d not in con and not (drive is None and d in chu_cu)]   # sổ Drive hỏng: giữ dòng Drive
+        for i, _ in mat:
+            c.execute('DELETE FROM tim WHERE rowid=?', (i,))
+            c.execute('DELETE FROM tl WHERE id=?', (i,))
+        if ban != 16 | da | can:
+            c.execute('PRAGMA user_version = %d' % (16 | da | can))
+        c.commit()
+        tong = c.execute('SELECT COUNT(*) FROM tl').fetchone()[0]
+    finally:
+        c.close()
     return thay, len(mat), tong, cho
 
 
