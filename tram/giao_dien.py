@@ -1072,7 +1072,7 @@ class H(http.server.BaseHTTPRequestHandler):
                 return self._json(200, {'loi': CHUA_CHUAN_BI})
             try:
                 r = (lk.lenh(b.get('lenh'), b.get('ma')) if self.path == '/api/ky-nang' else
-                     lk.them(b.get('ten'), b.get('tep')) if self.path == '/api/ky-nang-them' else
+                     lk.them(b.get('ten'), b.get('tep'), gui=b.get('gui') is not False) if self.path == '/api/ky-nang-them' else
                      lk.phan_hoi(b.get('viec'), b.get('cau_sua')) if self.path == '/api/phan-hoi' else lk.ho_so(b.get('tra_loi')))
             except Exception:
                 r = {'loi': 'Chưa làm được. Bấm lại sau ít phút.'}

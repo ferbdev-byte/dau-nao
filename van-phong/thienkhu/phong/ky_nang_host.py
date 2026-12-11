@@ -139,18 +139,19 @@ class KyNang(Phong):
 
     @staticmethod
     def _bo(cho):
-        """{mã bộ: số mục đang chờ} của các bộ kỹ năng đã nạp (B76)."""
+        """{mã bộ: (số mục đang chờ, nguồn)} của các bộ kỹ năng đã nạp (B76) hay một bàn gửi một lần (B78)."""
         bo = {}
         for x in cho:
             if x.get('lo'):
-                bo[x['lo']] = bo.get(x['lo'], 0) + 1
+                bo[x['lo']] = (bo.get(x['lo'], (0,))[0] + 1, x.get('nguon') or '')
         return bo
 
     def can_de_y(self, tt, now):
         cho = tt.get('cho') or []
-        ra = [{'muc': VUA, 'ma': 'bo-' + lo, 'text': 'Bộ kỹ năng [%s] chờ duyệt: %d mục' % (lo, n),
+        ra = [{'muc': VUA, 'ma': 'bo-' + lo, 'text': (('Bàn %s gửi bộ kỹ năng [%s] chờ duyệt: %d mục' % (ng, lo, n)) if ng and ng != 'người điều hành'
+                                                    else 'Bộ kỹ năng [%s] chờ duyệt: %d mục' % (lo, n)),
                'goi_y': 'Xem từng mục và tầng ở bảng trên thẻ phòng Kỹ Năng. Bấm "Duyệt đề xuất" rồi gõ mã %s để duyệt cả bộ, hoặc gõ mã từng mục.' % lo}
-              for lo, n in self._bo(cho).items()]
+              for lo, (n, ng) in self._bo(cho).items()]
         for x in [x for x in cho if not x.get('lo')][:max(0, 5 - len(ra))]:
             ra.append({'muc': VUA if x['loai'] in dx.PHAT else THAP, 'ma': 'de-xuat-' + x['ma'],
                        'text': '%s chờ duyệt [%s]: %s' % (dx.LOAI[x['loai']], x['ma'], x['tieu_de']),
