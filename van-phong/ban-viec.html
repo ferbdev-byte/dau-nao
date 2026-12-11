@@ -300,6 +300,7 @@ button.hm-the:focus-visible{outline:2px solid var(--mau,var(--dna-chu));outline-
 .bv-moi{position:sticky;top:64px;z-index:29;display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:8px clamp(12px,2vw,24px);border-bottom:1px solid var(--dna-vien);background:color-mix(in srgb,var(--dna-ok) 10%,var(--dna-nen))}
 .bv-moi[hidden]{display:none}
 .bv-moi>span{flex:1 1 280px}
+.bv-moi.bv-moi-chan{padding:16px clamp(12px,2vw,24px);font-size:1.1em;border-bottom:2px solid var(--dna-loi);background:color-mix(in srgb,var(--dna-loi) 12%,var(--dna-nen))}
 .bv-lau{padding:12px 24px;border-bottom:1px solid var(--dna-vien);background:color-mix(in srgb,var(--dna-cho) 12%,var(--dna-nen))}
 .bv-cho{padding:40px 24px;text-align:center}
 /* nút: viền mảnh, cao 44 px, chữ 16 px; rê chuột thì sáng theo màu nhóm, nhấn thì lún rồi nảy lại. Nút chính: viền màu, nền nhuộm nhẹ, hào quang */
@@ -2093,6 +2094,10 @@ HM.dangKy({ten:'cai-dat',nhan:'Chuẩn bị máy',uu:3,
       HM.dat(d,'<span id="bv-moi-chu">Bàn Việc tự cập nhật lên phiên bản mới'+so+' sau <b id="bv-moi-so">'+t.tu_sau+'</b> giây.</span>'
         +'<button type="button" class="dna-nut" data-lam="de-sau">Huỷ</button>');d.hidden=false;dem();return}
     clearTimeout(C.hen);
+    if(t.bat_buoc){d.classList.add('bv-moi-chan');      /* B78: dưới bản tối thiểu mà chưa thay được: dải chặn to, không có Để sau; máy tự thử lại 5 phút một lần */
+      HM.dat(d,'<span><b>Cần cập nhật Bàn Việc để dùng kỹ năng và làm việc ở mọi mạng.</b> Bàn Việc tự thử lại năm phút một lần.</span>'
+      +'<button type="button" class="dna-nut hm-nut-chinh" data-lam="cap-nhat">Cập nhật ngay</button>');d.hidden=false;return}
+    d.classList.remove('bv-moi-chan');
     if(t.ban_moi&&!t.ban_de_sau){HM.dat(d,'<span>Có phiên bản mới'+so+'.</span>'
       +'<button type="button" class="dna-nut hm-nut-chinh" data-lam="cap-nhat">Cập nhật ngay</button><button type="button" class="dna-nut" data-lam="de-sau">Để sau</button>');d.hidden=false;return}
     d.hidden=true;HM.dat(d,'');

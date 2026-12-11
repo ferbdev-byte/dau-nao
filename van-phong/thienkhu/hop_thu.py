@@ -303,8 +303,9 @@ def ban_phat_hanh(thu_muc):
         so, bam = j.get('phien_ban'), str(j.get('sha256', '')).lower()
         if not isinstance(so, int) or isinstance(so, bool) or so <= 0 or len(bam) != 64 or os.path.getsize(os.path.join(thu_muc, 'Tram.exe')) != int(j.get('size', -1)):
             return None
-        td = j.get('thay_doi')
+        td, tt = j.get('thay_doi'), j.get('toi_thieu')
         return {'sha256': bam, 'size': int(j['size']), 'luc': float(j.get('luc') or 0), 'phien_ban': so,
+                'toi_thieu': tt if type(tt) is int and 0 < tt <= so else 0,          # B78: bàn dưới số này phải lên ngay
                 'thay_doi': td if isinstance(td, dict) and len(json.dumps(td)) < 8000 else {}}       # bản mới có gì, để Bàn Việc bày cho người dùng trước khi họ bấm cập nhật
     except (OSError, ValueError, TypeError, AttributeError):
         return None
@@ -313,10 +314,13 @@ def ban_phat_hanh(thu_muc):
 def can_bu(agents, phat_hanh, now, thay=None, ban_ke=0):
     """Bàn này có cần máy chủ đặt bản mới vào hộp thư không: có Bàn Việc đang trực, chạy bản cũ hơn bản phát hành, và bản phát hành đã ra đủ lâu
     để nó tự cập nhật qua thư mục Chung mà vẫn chưa. Bàn không trực thì thôi: mở lên nó tự cập nhật theo đường chính trước."""
-    if not phat_hanh or (thay is not False and now - phat_hanh['luc'] < CHO_TU_CAP_NHAT):     # bàn tự kể là chưa thấy thư mục Chung (thay là False) thì khỏi chờ: đường chính không tới được nó
+    if not phat_hanh:
         return False
     ban = [a.get('tram') or 0 for a in agents or [] if a.get('active')] or ([ban_ke] if isinstance(ban_ke, int) and ban_ke > 0 else [])   # bàn không có trợ lý (máy chưa có Claude Code) thì theo số bản Bàn Việc tự kể
-    return bool(ban) and 0 < max(ban) < phat_hanh['phien_ban']
+    if not ban or not 0 < max(ban) < phat_hanh['phien_ban']:
+        return False
+    # bàn tự kể là chưa thấy thư mục Chung (thay là False), hay đang dưới mức tối thiểu (B78), thì khỏi chờ đường chính
+    return thay is False or max(ban) < phat_hanh.get('toi_thieu', 0) or now - phat_hanh['luc'] >= CHO_TU_CAP_NHAT
 
 
 def dat_ban_moi(kho, nguoi, thu_muc, phat_hanh):
@@ -337,7 +341,7 @@ def dat_ban_moi(kho, nguoi, thu_muc, phat_hanh):
         pass
     gat.chep(os.path.join(thu_muc, 'Tram.exe'), dich)
     gat.ghi_json(phieu, {'sha256': phat_hanh['sha256'], 'size': phat_hanh['size'], 'luc': phat_hanh['luc'], 'phien_ban': phat_hanh['phien_ban'],
-                         'thay_doi': phat_hanh.get('thay_doi') or {}}, ma_hoa='utf-8', xuong_dong='\n', ensure_ascii=False)
+                         'toi_thieu': phat_hanh.get('toi_thieu', 0), 'thay_doi': phat_hanh.get('thay_doi') or {}}, ma_hoa='utf-8', xuong_dong='\n', ensure_ascii=False)
     return True
 
 

@@ -657,6 +657,16 @@ def ban_moi(chung, thu_muc=''):
     return max(ung, key=lambda x: x[1])[0] if ung else None
 
 
+def ban_bat_buoc(p):
+    """B78: phiếu nằm cạnh bản mới ở p ghi 'toi_thieu' lớn hơn bản đang chạy: bàn này phải lên ngay, không chờ cửa sổ rảnh."""
+    try:
+        with open(os.path.join(os.path.dirname(p), 'phien-ban.json'), encoding='utf-8') as f:
+            tt = json.load(f).get('toi_thieu')
+    except (OSError, ValueError, AttributeError, TypeError):
+        return False
+    return type(tt) is int and tt > tram.PHIEN_BAN
+
+
 def ban_moi_gi(p):
     """Bản mới có gì so với bản đang chạy: những dòng trong phiếu nằm cạnh file cài mới. Không đọc được thì danh sách rỗng."""
     try:
@@ -1325,10 +1335,10 @@ def buoc_dung(thu_muc, giu, han=600, nhip=2):
     return False
 
 
-def lam_cap_nhat(tim, thu_muc, han=600, nhip=2, may=None):
+def lam_cap_nhat(tim, thu_muc, han=600, nhip=2, may=None, lai=1800):
     """Một lượt cập nhật của bản đang chạy (bấm Cập nhật, tự cập nhật): tim() trả bản mới hợp lệ → bước dừng → cap_nhat.
     Đang có lượt thì nhập lượt đó, trả cùng kết quả (FR-012). Không có bản mới thì không tạm ngừng gì (CHK020).
-    Hỏng sau bước dừng: nhả cả ba, mời lại sau 30 phút, ghi tram.log (CHK023)."""
+    Hỏng sau bước dừng: nhả cả ba, mời lại sau lai giây (30 phút; bản bắt buộc B78 thì 5 phút), ghi tram.log (CHK023)."""
     with _DUNG_KHOA:
         l, moi = _DUNG[0], _DUNG[0] is None
         if moi:
@@ -1346,8 +1356,8 @@ def lam_cap_nhat(tim, thu_muc, han=600, nhip=2, may=None):
                 ghi_tram_log('cap-nhat: lỗi %s' % type(e).__name__)
             if not l.ket_qua:
                 _nha(giu)
-                giao_dien.S.update(ban_moi=False, ban_moi_tu=time.time() + 1800)
-                ghi_tram_log('cap-nhat: chưa thay được, trợ lý nhận việc lại, nửa giờ sau mời lại')
+                giao_dien.S.update(ban_moi=False, ban_moi_tu=time.time() + lai)
+                ghi_tram_log('cap-nhat: chưa thay được, trợ lý nhận việc lại, %d phút sau mời lại' % (lai // 60))
     finally:
         if not l.ket_qua:               # đã thay thì giữ lượt tới khi tiến trình thoát: lần bấm sau cũng nhận True
             with _DUNG_KHOA:
@@ -1374,6 +1384,9 @@ def tu_cap_nhat(p, thu_muc):
     phút sau xét lại (CHK026). Không ai mở cửa sổ quá 30 giây thì thay ngay; cửa sổ đang mở (B60) thì chỉ khi duoc_tu_khi_mo, và báo trước
     một phút (dem_tu: trang đếm ngược, có nút Huỷ); phút sau vẫn được mới thay."""
     S, now = giao_dien.S, time.time()
+    if p and ban_bat_buoc(p):          # B78: dưới mức tối thiểu thì lên ngay; bước dừng vẫn chờ việc đang chạy xong
+        S['dem_tu'] = 0
+        return now >= S.get('ban_moi_tu', 0) and lam_cap_nhat(lambda: p, thu_muc, lai=300)
     if not (p and now >= S.get('ban_moi_tu', 0) and da_ranh(thu_muc)):
         S['dem_tu'] = 0
         return False
@@ -1842,6 +1855,7 @@ def chay_ca(c, nen=False, vua_cai=False, luot=None):
                 giao_dien.S['ban_moi'] = bool(p) and time.time() >= giao_dien.S.get('ban_moi_tu', 0)
                 giao_dien.S['ban_moi_gi'] = ban_moi_gi(p) if p else []
                 giao_dien.S['ban_moi_so'] = ban_moi_so(p) if p else 0
+                giao_dien.S['bat_buoc'] = bool(p) and ban_bat_buoc(p)
                 # không ai mở cửa sổ và đã rảnh: tự thay qua bước dừng. Cửa sổ đang mở thì trang hiện dải Cập nhật ngay / Để sau (B60, tu_cap_nhat)
                 if p:
                     tu_cap_nhat(p, c['thu_muc'])

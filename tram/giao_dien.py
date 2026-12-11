@@ -531,7 +531,7 @@ def trang_thai_chung(tk=None, doi=False):
     else:
         rong = {'so': 0, 'ds': []}
         t = {'thu_muc': '', 'ten': S.get('ten') or os.path.basename(S['thu_muc'].rstrip('\\/')), 'phien_ban': tram.PHIEN_BAN, 'now': time.time(), 'bat_dau': S['bat_dau'],
-             'song': sum(1 for th in S['luong'] if th.is_alive()), 'ban_moi': bool(S.get('ban_moi')), 'ban_moi_gi': list(S.get('ban_moi_gi') or []), 'ban_moi_so': S.get('ban_moi_so') or 0, 'thay_doi': tram.thay_doi_gan(), 'ban_da_xem': S.get('ban_da_xem') or tram.PHIEN_BAN, 'tac_nhan': [], 'viec': {'cho': rong, 'lam': rong, 'xong': rong},
+             'song': sum(1 for th in S['luong'] if th.is_alive()), 'ban_moi': bool(S.get('ban_moi')), 'bat_buoc': bool(S.get('bat_buoc')), 'ban_moi_gi': list(S.get('ban_moi_gi') or []), 'ban_moi_so': S.get('ban_moi_so') or 0, 'thay_doi': tram.thay_doi_gan(), 'ban_da_xem': S.get('ban_da_xem') or tram.PHIEN_BAN, 'tac_nhan': [], 'viec': {'cho': rong, 'lam': rong, 'xong': rong},
              'nhan': [], 'so_nhan': 0, 'gui': [], 'so_gui': 0, 'nhat_ky': [], 'may': os.environ.get('COMPUTERNAME', '')[:40], 'khoa': dict(khoa.tinh_trang(S['thu_muc']), can=True, doi=bool(doi)),
              'claude': _claude(None)}     # màn khoá: chỉ tiến trình cài và thanh nhắc (bản rút gọn, không nút)
     may = os.environ.get('COMPUTERNAME', '').lower()   # tên nhân viên là tên máy chủ đặt cho thư mục của máy này, không phải tên thư mục trên máy
@@ -712,7 +712,7 @@ def trang_thai():
             ghi('tram', 'Đã lấy lại file đã xoá: ' + '/'.join(x for x in (v['cho'], v['ten']) if x))
     bn = doc_ban_nay(S['thu_muc'])
     return {'thu_muc': S['thu_muc'], 'ten': S.get('ten') or os.path.basename(S['thu_muc'].rstrip('\\/')), 'phien_ban': tram.PHIEN_BAN, 'now': time.time(),
-            'bat_dau': S['bat_dau'], 'song': song, 'gop_y': gop_y.xem(S['thu_muc']), 'an_giang': an_giang.xem(S['thu_muc']), 'lay_lai': ll, 'drive': S['drive'].xem() if S.get('drive') else None, 'hop_gui': S['hop_gui'].xem() if S.get('hop_gui') else None, 'van_de': S.get('van_de') or [], 'chung': thu_muc_chung.tom(S['thu_muc']), 'tro_ly': S.get('tro_ly') is not False, 'ban_moi': bool(S.get('ban_moi')),
+            'bat_dau': S['bat_dau'], 'song': song, 'gop_y': gop_y.xem(S['thu_muc']), 'an_giang': an_giang.xem(S['thu_muc']), 'lay_lai': ll, 'drive': S['drive'].xem() if S.get('drive') else None, 'hop_gui': S['hop_gui'].xem() if S.get('hop_gui') else None, 'van_de': S.get('van_de') or [], 'chung': thu_muc_chung.tom(S['thu_muc']), 'tro_ly': S.get('tro_ly') is not False, 'ban_moi': bool(S.get('ban_moi')), 'bat_buoc': bool(S.get('bat_buoc')),
             'ban_moi_gi': list(S.get('ban_moi_gi') or []), 'ban_moi_so': S.get('ban_moi_so') or 0, 'thay_doi': tram.thay_doi_gan(), 'ban_da_xem': S.get('ban_da_xem') or tram.PHIEN_BAN,
             'tac_nhan': [dict(t, viec=VIEC.get(t['ten'], 'Đang chờ việc'), vai_ten=ten_vai(S['chung'], t.get('vai')))
                          for t in S['tac_nhan']],
@@ -1375,8 +1375,8 @@ class H(http.server.BaseHTTPRequestHandler):
             f = S.get('cap_nhat')
             if f and f():
                 return self._json(200, {'ok': True})
-            S.update(ban_moi=False, ban_moi_tu=time.time() + 1800)   # không thay được (file bị giữ, thư mục không cho ghi): mở lại cho dùng tiếp, nửa giờ sau mời lại
-            return self._json(200, {'loi': 'Chưa cập nhật được: bản mới chưa về trọn, hoặc Bàn Việc không ghi được vào thư mục của nó. Bạn dùng tiếp được; nửa giờ nữa Bàn Việc mời lại.'})
+            S.update(ban_moi=False, ban_moi_tu=time.time() + (1800 if not S.get('bat_buoc') else 300))   # không thay được (file bị giữ, thư mục không cho ghi): mở lại cho dùng tiếp, nửa giờ sau mời lại
+            return self._json(200, {'loi': 'Chưa cập nhật được: bản mới chưa về trọn, hoặc Bàn Việc không ghi được vào thư mục của nó. Bạn dùng tiếp được; %s nữa Bàn Việc mời lại.' % ('năm phút' if S.get('bat_buoc') else 'nửa giờ')})
         if self.path == '/api/da-hieu':          # người dùng đã đọc bảng "bản mới có gì": từ giờ không nhắc lại bản này nữa
             if callable(S.get('da_hieu')):
                 S['da_hieu']()
