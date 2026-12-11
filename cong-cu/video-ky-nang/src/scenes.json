@@ -1,0 +1,12 @@
+{"v":1,"stage":"final","look":"Ban do Ban Viec nhu video bo file (B74): nen toi co luoi, man Ky nang that trong mot khung cua so, phu de to tren dai duoi. Plain.",
+ "palettes":[["#0b0b0e","#ff9f43","#f3f2ef","#3ddc97"]],"theirs":1,
+ "width":1920,"height":1080,"fps":30,"background":"#0b0b0e",
+ "scenes":[
+  {"id":"mo","name":"Kỹ năng là gì","dur":18,"desc":"Tên video, rồi một thư mục kỹ năng có tệp SKILL.md đi tới trợ lý; trợ lý làm việc theo lời dặn."},
+  {"id":"the","name":"Năm thẻ","dur":24,"desc":"Màn Kỹ năng thật: dòng tóm tắt, rồi năm thẻ Của tôi, Kho kỹ năng công ty, Công ty, Theo việc, Thêm lần lượt sáng lên; bấm Thêm."},
+  {"id":"tha","name":"Cách thả kỹ năng","dur":26,"desc":"Thẻ Thêm thật: thư mục bay vào ô thả, nút Chọn thư mục và Chọn tệp .zip, thanh tiến độ Đã nhận, dòng tổng kết quả."},
+  {"id":"noi","name":"Chỉ máy tôi hay Đưa vào kho","dur":24,"desc":"Kỹ năng của nhân viên bật ngay và tự lên công ty; máy sếp hỏi Chỉ máy tôi hay Đưa vào kho công ty; đưa sau bằng Đưa các mục đã chọn vào kho."},
+  {"id":"kho","name":"Kho kỹ năng công ty","dur":26,"desc":"Thẻ Kho kỹ năng công ty: ba nhóm gập, mở Hợp với việc của bạn, bấm Kéo về; kỹ năng về thẻ Công ty, nhóm Kéo từ thư viện."},
+  {"id":"loi","name":"Lỗi hay gặp","dur":24,"desc":"Kết quả một lần thả: Bị chặn (xoá file), Trùng bỏ qua (giống 94%), thư mục không có SKILL.md bị bỏ qua."},
+  {"id":"ket","name":"Nhớ một câu","dur":7,"desc":"Câu chốt: kỹ năng mới thì thả vào thẻ Thêm, và chỗ xem lại video."},
+  {"id":"sep","name":"Người duyệt","dur":30,"desc":"Máy sếp: Chờ bạn duyệt với Duyệt và Không duyệt; nhóm Hệ thống soạn với Giữ, Sửa, Bỏ; Gỡ khỏi kho và hộp hỏi lại."}]}
