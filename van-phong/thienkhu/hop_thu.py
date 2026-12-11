@@ -173,6 +173,26 @@ def than_xong(kho, nguoi, ma):
     return None
 
 
+def viec_xong(kho, nguoi, sau):
+    """B79: việc trợ lý đã làm xong của một người, sửa lần cuối từ lúc `sau`: [{ma, tieu_de, loi, ket, luc}], mới nhất trước, tối đa TOI_DA_VIEC.
+    Chỉ đọc hộp thư; việc trung tâm rút lại (kết quả "Đã huỷ") không tính."""
+    goc, ra = os.path.join(kho, 'Nhan-vien', nguoi, TEN, 'viec-xong'), []
+    for root, _, files in os.walk(goc):
+        for f in files:
+            p = os.path.join(root, f)
+            try:
+                mt = os.path.getmtime(p)
+                if not f.lower().endswith('.md') or mt < sau:
+                    continue
+                with open(p, encoding='utf-8-sig', errors='replace') as fh:
+                    loi, _can, ket = _tach(fh.read(TOI_DA_FILE))
+            except OSError:
+                continue
+            if loi and not ket.startswith('Đã huỷ'):
+                ra.append({'ma': f[:-3][:60], 'tieu_de': next(x.strip() for x in loi.split('\n') if x.strip())[:200], 'loi': loi, 'ket': ket, 'luc': mt})
+    return sorted(ra, key=lambda x: -x['luc'])[:TOI_DA_VIEC]
+
+
 VAN_DE = mien.VAN_DE     # mã vấn đề Bàn Việc tự kể; lời và gợi ý nằm ở mien
 
 
