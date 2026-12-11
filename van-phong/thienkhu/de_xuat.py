@@ -27,7 +27,7 @@ DOI_TANG = ('ky-nang-moi', 'nap-bo')                       # B76: lúc duyệt n
 BO_TOI_DA = 60                                             # số mục một lần nạp bộ
 CHO, DUYET, BO = 'cho', 'duyet', 'bo'
 TOI_DA_CHO, GIU_XONG = 200, 200
-PH_TOI_DA, PH_MOI_NGAY, KN_MOI_BAN = 500, 30, 5            # phản hồi giữ lại, phản hồi mỗi bàn mỗi ngày, kỹ năng chờ duyệt mỗi bàn
+PH_TOI_DA, PH_MOI_NGAY, KN_MOI_BAN = 500, 30, 100           # phản hồi giữ lại, phản hồi mỗi bàn mỗi ngày, kỹ năng chờ duyệt mỗi bàn
 HO_SO_TOI_DA = 4000                                        # byte JSON của một hồ sơ trạm
 _MA = re.compile(r'[0-9a-f]{6}$')
 khoa = threading.Lock()                                   # một lượt sửa tệp hàng chờ, phản hồi, hồ sơ tại một lúc (vòng của phòng và kênh)
@@ -169,11 +169,17 @@ def nhan_ky_nang(h, ban, d, vai_hop_le, now, tt=None):
     loi = kkn.kiem_tep(tep)
     if loi:
         return None, loi
+    khoa_kn = '%s/%s' % (kkn.KN_CONG_TY, ten) if tang == 'cong-ty' else '%s/%s/%s' % (kkn.KN_VAI, vai, ten)
+    sha = kkn.bam(tep)
+    # B78: bàn gửi lại đúng bản đã gửi (bấm lại, phiếu hộp thư tới hai lần): trả đề xuất cũ, không thêm mục
+    cu = next((x for x in h['ds'] if x.get('dau') == 'kn:%s:%s' % (khoa_kn, sha) and x.get('nguon') == ban and x.get('trang') in (CHO, DUYET)), None)
+    if cu:
+        return cu, ''
     if sum(1 for x in cho_duyet(h) if x['loai'] == 'ky-nang-moi' and x.get('nguon') == ban) >= KN_MOI_BAN:
         return None, 'Bàn này đã có %d kỹ năng chờ duyệt.' % KN_MOI_BAN
-    khoa_kn = '%s/%s' % (kkn.KN_CONG_TY, ten) if tang == 'cong-ty' else '%s/%s/%s' % (kkn.KN_VAI, vai, ten)
+    # B78: bản mới của kỹ năng cùng tên bàn này đang chờ: bỏ bản chờ cũ (không còn đúng), bản mới vào hàng
+    h['ds'] = [x for x in h['ds'] if not (x.get('trang') == CHO and x['loai'] == 'ky-nang-moi' and x.get('nguon') == ban and x.get('khoa') == khoa_kn)]
     q = kkn.quet(tep)
-    sha = kkn.bam(tep)
     pb, luu_y = _so_voi_kho(tt, khoa_kn)
     x = them(h, 'ky-nang-moi', ('Bàn %s đề xuất cập nhật kỹ năng %s (đang là bản %d)' % (ban, khoa_kn, pb)) if pb else 'Bàn %s đề xuất kỹ năng %s' % (ban, khoa_kn),
              '\n'.join(c for c in (_chu(d.get('ly_do'), 600), luu_y) if c), now, dau='kn:%s:%s' % (khoa_kn, sha),
