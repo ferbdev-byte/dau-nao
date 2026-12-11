@@ -19,26 +19,27 @@ Việc hằng ngày:
 
 5. [Tôi muốn gửi file cho công ty](huong-dan-ban-viec/04-bo-file.md)
 6. [Tôi muốn tìm lại một file](huong-dan-ban-viec/05-tim.md)
-7. [Tôi muốn gửi file cho sếp duyệt](huong-dan-ban-viec/06-gui-duyet.md)
-8. [Tôi muốn xem việc trợ lý đang làm và kết quả](huong-dan-ban-viec/07-viec.md)
-9. [Tôi muốn nhận và làm việc sếp giao](huong-dan-ban-viec/08-nhan-viec.md)
-10. [Tôi muốn hỏi trợ lý](huong-dan-ban-viec/09-hoi-tro-ly.md)
-11. [Tôi muốn nhắn tin cho đồng nghiệp](huong-dan-ban-viec/09-nhan-tin.md)
-12. [Tôi muốn thêm kỹ năng cho trợ lý](huong-dan-ban-viec/10-ky-nang.md)
-13. [Tôi muốn đặt tên file cho đúng](huong-dan-ban-viec/11-ten-chuan.md)
+7. [Tôi cần xem tài liệu đang ở người khác](huong-dan-ban-viec/05-xin-tai-lieu.md)
+8. [Tôi muốn gửi file cho sếp duyệt](huong-dan-ban-viec/06-gui-duyet.md)
+9. [Tôi muốn xem việc trợ lý đang làm và kết quả](huong-dan-ban-viec/07-viec.md)
+10. [Tôi muốn nhận và làm việc sếp giao](huong-dan-ban-viec/08-nhan-viec.md)
+11. [Tôi muốn hỏi trợ lý](huong-dan-ban-viec/09-hoi-tro-ly.md)
+12. [Tôi muốn nhắn tin cho đồng nghiệp](huong-dan-ban-viec/09-nhan-tin.md)
+13. [Tôi muốn thêm kỹ năng cho trợ lý](huong-dan-ban-viec/10-ky-nang.md)
+14. [Tôi muốn đặt tên file cho đúng](huong-dan-ban-viec/11-ten-chuan.md)
 
 Khi gặp trục trặc:
 
-14. [Máy báo lỗi, tôi phải làm gì?](huong-dan-ban-viec/12-bao-loi.md)
-15. [Mất mạng, làm ở nhà, máy chậm thì sao?](huong-dan-ban-viec/13-mat-mang.md)
-16. [Câu hỏi hay gặp](huong-dan-ban-viec/14-hoi-dap.md)
+15. [Máy báo lỗi, tôi phải làm gì?](huong-dan-ban-viec/12-bao-loi.md)
+16. [Mất mạng, làm ở nhà, máy chậm thì sao?](huong-dan-ban-viec/13-mat-mang.md)
+17. [Câu hỏi hay gặp](huong-dan-ban-viec/14-hoi-dap.md)
 
 Mới dùng và tìm hiểu thêm:
 
-17. [Bàn Việc là gì?](huong-dan-ban-viec/15-la-gi.md)
-18. [Tôi muốn chuẩn bị máy lần đầu](huong-dan-ban-viec/16-lan-dau.md)
-19. [Công ty thấy gì ở máy tôi? Dữ liệu của tôi đi đâu?](huong-dan-ban-viec/17-bao-mat.md)
-20. [Các từ hay gặp nghĩa là gì?](huong-dan-ban-viec/18-tu-ngu.md)
+18. [Bàn Việc là gì?](huong-dan-ban-viec/15-la-gi.md)
+19. [Tôi muốn chuẩn bị máy lần đầu](huong-dan-ban-viec/16-lan-dau.md)
+20. [Công ty thấy gì ở máy tôi? Dữ liệu của tôi đi đâu?](huong-dan-ban-viec/17-bao-mat.md)
+21. [Các từ hay gặp nghĩa là gì?](huong-dan-ban-viec/18-tu-ngu.md)
 
 Phần còn lại của trang này chỉ nói việc cài và nối máy lần đầu.
 

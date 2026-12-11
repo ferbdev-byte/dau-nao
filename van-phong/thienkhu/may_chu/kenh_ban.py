@@ -200,6 +200,8 @@ def tin(ban, d):
         return 200, mc.giao_nguoi.kenh(ban, loai, d.get('d'))
     if loai.startswith('tin_'):           # B73: nhắn tin giữa các bàn (mục 24)
         return 200, mc.nhan_tin.kenh(ban, loai, d.get('d'))
+    if loai.startswith('xin_'):           # B80: xin xem tài liệu của bộ phận khác (mục 26)
+        return 200, mc.xin_tai_lieu.kenh(ban, loai, d.get('d'))
     ra = mc.ky_nang_tt.kenh(ban, loai, d.get('d'))
     bao_tin(ban, loai, ra)
     return 200, ra
