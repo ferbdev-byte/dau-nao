@@ -31,11 +31,15 @@ from xml.sax.saxutils import escape
 
 import ghi_an_toan as gat
 
-PHIEN_BAN = 139
-TOI_THIEU = 131      # B78: ghi vào phiếu phát hành; bàn chạy dưới số này thấy phiếu là tự cập nhật ngay (kỹ năng qua hộp thư cần bản 131)
+PHIEN_BAN = 140
+# B83: phiếu phát hành ghi toi_thieu = PHIEN_BAN (dong_goi.py, cong-cu/phat-hanh.py): bàn nào chạy bản thấp hơn bản vừa phát đều phải lên ngay
 # Mỗi bản có gì mới, viết cho người dùng Bàn Việc đọc: màn hình cập nhật bày những dòng này trước khi họ bấm, và nhắc lại một lần sau khi lên bản mới.
 # Thêm bản mới thì thêm một mục ở đây; dong_goi.py chép các mục gần nhất vào phiếu phien-ban.json đi cùng file cài.
 THAY_DOI = {
+    140: ['Mở Bàn Việc là lên bản mới nhất. Đang cập nhật thì màn hình chờ, xong tự mở lại.',
+          'Trợ lý đang làm dở một việc thì Bàn Việc chờ việc đó xong rồi mới cập nhật.',
+          'Có bản mới lúc đang mở thì Bàn Việc đếm 60 giây rồi tự cập nhật.',
+          'Mất kết nối với công ty thì bạn vẫn dùng bản đang có.'],
     139: ['Màn Kỹ năng có thẻ Kho kỹ năng công ty, ngay sau thẻ Của tôi. Kho chia ba nhóm: Hợp với việc của bạn, Hệ thống soạn, Sếp đưa lên.',
           'Sếp thả kỹ năng thì chọn Chỉ máy tôi hay Đưa vào kho công ty. Sau đó đưa vào kho hay gỡ khỏi kho lúc nào cũng được.',
           'Công ty soạn sẵn kỹ năng cho các việc hay gặp. Sếp xem rồi Giữ, Sửa hay Bỏ.',

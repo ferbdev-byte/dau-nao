@@ -36,7 +36,7 @@ HOP_BO = ('viec-moi', 'tra')
 TEP_B = 512 * 1024
 SO = 'kenh.json'             # trong _hop-thu, chỉ ở máy này: máy chủ đã biết, thẻ máy (DPAPI), tệp đã nhận
 _TEN_CAM = {'CON', 'PRN', 'AUX', 'NUL'} | {'COM%d' % i for i in range(1, 10)} | {'LPT%d' % i for i in range(1, 10)}
-KT = {'noi': False, 'luc': 0, 'loi': '', 'may_chu': '', 'ma_cc': ''}      # cho giao diện
+KT = {'noi': False, 'luc': 0, 'loi': '', 'may_chu': '', 'ma_cc': '', 'ban_moi': 0}      # cho giao diện; ban_moi: bản mới nhất máy chủ kể (B83)
 _DANH = threading.Event()
 _lk = threading.Lock()
 
@@ -301,6 +301,8 @@ class Kenh:
         code, d = self._goi('/ban/gui', {'co': co, 'bo': self.s.get('bo', [])})
         if code != 200:
             raise LoiKenh(str(d.get('error') or 'Máy chủ không nhận.'))
+        bm = d.get('ban_moi')          # B83: bản Bàn Việc mới nhất máy chủ đang phát; về tới máy chưa thì khoi_dong.dang_tai xét
+        KT['ban_moi'] = bm if type(bm) is int and 0 < bm < 100000 else 0
         self.s['bo'] = []
         goi_ds, co_goi = {}, 0
         for dd in d.get('can', []):

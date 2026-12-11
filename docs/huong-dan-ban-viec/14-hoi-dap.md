@@ -54,12 +54,13 @@ File đã ở trên Drive thì không mất.
 
 ## Có phiên bản mới thì làm gì?
 
-Trên cùng cửa sổ hiện dải **Có phiên bản mới**. Dải không che màn hình, bạn cứ làm tiếp.
+Không cần làm gì. Bàn Việc tự lên bản mới.
 
-- Bấm **Cập nhật ngay**: chờ chừng 10 giây. Bàn Việc tự mở lại đúng chỗ bạn đang xem.
-- Bấm **Để sau**: dải ẩn đi. Bàn Việc tự cập nhật khi bạn rời máy hơn 10 phút, hay sau giờ làm.
-- Trước khi tự cập nhật, dải báo trước một phút. Đang bận thì bấm **Huỷ**.
-- Bạn đang bỏ file hay đang gõ dở thì Bàn Việc không tự cập nhật.
+- Mở Bàn Việc mà có bản mới: màn hình ghi "Đang cập nhật lên bản". Chờ chừng 10 giây, trang tự mở lại.
+- Bản mới tới lúc đang mở: Bàn Việc đếm 60 giây rồi tự cập nhật.
+- Trợ lý đang làm dở một việc thì Bàn Việc chờ việc đó xong.
+- Mất kết nối với công ty thì bạn vẫn dùng bản đang có. Nối lại là Bàn Việc kiểm ngay.
+- Cập nhật chưa được thì Bàn Việc thử lại sau một phút.
 
 ## Tôi cần file của người khác?
 

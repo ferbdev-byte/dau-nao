@@ -227,7 +227,7 @@ def phat(exe, kho, dat_ngay, nguon='phat-tay'):
             raise ChuaGoPhieu('Tram.exe đang bị giữ (%s): giữ bản đang phát hành, thử lại lượt sau' % type(e).__name__) from e
     if bam(dich) != goc:
         raise RuntimeError('Tram.exe đã đặt lệch mã băm với bản vừa dựng: không ghi phiếu')
-    gat.ghi_json(phieu, {'sha256': goc, 'size': os.path.getsize(exe), 'luc': time.time(), 'phien_ban': tram.PHIEN_BAN, 'toi_thieu': tram.TOI_THIEU, 'thay_doi': tram.thay_doi_gan()},
+    gat.ghi_json(phieu, {'sha256': goc, 'size': os.path.getsize(exe), 'luc': time.time(), 'phien_ban': tram.PHIEN_BAN, 'toi_thieu': tram.PHIEN_BAN, 'thay_doi': tram.thay_doi_gan()},
                  ma_hoa='utf-8', ensure_ascii=False)
     _xoa(giu)
     try:                                # sổ riêng sau phiếu: hỏng thì máy chủ thấy Chung lệch sổ và không chạy, không chép bản đó
@@ -383,7 +383,7 @@ def giu_thu(kho, exe):
     """--tu-dong --giu-thu, sau khi dựng và thử đạt: chép bản vừa dựng vào chỗ giữ kèm phiếu cùng dạng phiếu Chung, so mã băm. Mã 0, 18."""
     import tram
     from thienkhu import so_phat_hanh
-    ph = {'sha256': bam(exe), 'size': os.path.getsize(exe), 'luc': time.time(), 'phien_ban': tram.PHIEN_BAN, 'toi_thieu': tram.TOI_THIEU, 'thay_doi': tram.thay_doi_gan()}
+    ph = {'sha256': bam(exe), 'size': os.path.getsize(exe), 'luc': time.time(), 'phien_ban': tram.PHIEN_BAN, 'toi_thieu': tram.PHIEN_BAN, 'thay_doi': tram.thay_doi_gan()}
     try:
         so_phat_hanh.giu(kho, exe, ph)
     except (OSError, ValueError) as e:

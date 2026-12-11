@@ -55,6 +55,14 @@
 .bv-moi[hidden]{display:none}
 .bv-moi>span{flex:1 1 280px}
 .bv-moi.bv-moi-chan{padding:16px clamp(12px,2vw,24px);font-size:1.1em;border-bottom:2px solid var(--dna-loi);background:color-mix(in srgb,var(--dna-loi) 12%,var(--dna-nen))}
+.bv-cap{position:fixed;inset:0;z-index:200;display:grid;place-items:center;padding:24px;background:color-mix(in srgb,var(--dna-nen) 92%,transparent)}
+.bv-cap-hop{max-width:520px;width:100%;padding:24px;border:1px solid var(--dna-vien);border-radius:var(--dna-r);background:var(--dna-the);font-size:16px;color:var(--dna-chu)}
+.bv-cap-hop h2{margin:0 0 16px;font-size:1.4em}
+.bv-cap-hop p{margin:12px 0 0}
+.bv-cap-thanh{height:8px;border-radius:999px;background:var(--dna-the2);overflow:hidden}
+.bv-cap-thanh i{display:block;width:40%;height:100%;border-radius:inherit;background:var(--dna-ok);animation:bv-cap-chay 1.4s ease-in-out infinite}
+@keyframes bv-cap-chay{from{transform:translateX(-100%)}to{transform:translateX(250%)}}
+@media (prefers-reduced-motion:reduce){.bv-cap-thanh i{animation:none;width:100%;opacity:.6}}
 .bv-lau{padding:12px 24px;border-bottom:1px solid var(--dna-vien);background:color-mix(in srgb,var(--dna-cho) 12%,var(--dna-nen))}
 .bv-cho{padding:40px 24px;text-align:center}
 /* nút: viền mảnh, cao 44 px, chữ 16 px; rê chuột thì sáng theo màu nhóm, nhấn thì lún rồi nảy lại. Nút chính: viền màu, nền nhuộm nhẹ, hào quang */
@@ -157,7 +165,7 @@ textarea.bv-o{padding:12px 14px;min-height:120px;resize:vertical}
 .m-kn-bang input[type=checkbox]{width:20px;height:20px;accent-color:var(--dna-p4)}
 .m-kn .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}      /* B78: nhóm thu gọn có số đếm, dòng gọn một hàng */
 .m-kn-nhom-con{padding-left:20px}.m-kn-dau{justify-content:space-between;align-items:center}.m-kn-dau p{margin:0;flex:1 1 20em}      /* B81: Sếp đưa lên chứa nhóm con; dòng tóm tắt và nút Hướng dẫn */
-.m-kn[inert]{opacity:.4}.m-kn-bat{margin-bottom:20px}.m-kn-bat-dau{margin:0 0 12px}.m-kn-bat-dau b{display:block;font-size:20px;margin-bottom:4px}      /* B81: video bắt buộc lần đầu */
+.m-kn[inert]{opacity:.4}.m-kn-bat{margin-bottom:20px}.m-kn-bat-dau{margin:0 0 12px}.m-kn-bat-dau b{display:block;font-size:22px;margin-bottom:8px;padding:10px 14px;border-left:4px solid var(--dna-cho);background:color-mix(in srgb,var(--dna-cho) 12%,var(--dna-the))}.m-kn-doan{display:block;font-size:18px;font-weight:600;margin-bottom:4px;font-variant-numeric:tabular-nums}      /* B81: video bắt buộc lần đầu */
 .m-kn-hoi h2{margin:0 0 8px;font-size:20px}.m-kn-hoi p{margin:0 0 8px}.m-kn-hoi .bv-hang{justify-content:flex-end;margin-top:12px}      /* B81: hộp hỏi khi sếp thả kỹ năng */
 .m-kn-nhom{border-top:1px solid var(--dna-vien)}.m-kn-nhom-dau{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:4px 0}
 .m-kn-mo{display:inline-flex;align-items:center;gap:10px;min-height:44px;padding:6px 10px 6px 4px;border:0;border-radius:var(--dna-r2);background:none;font:inherit;font-weight:600;color:var(--dna-chu);cursor:pointer}
@@ -211,3 +219,4 @@ textarea.bv-o{padding:12px 14px;min-height:120px;resize:vertical}
 .bv.tinh *,.bv.tinh *::before,.bv.tinh *::after{animation:none!important;transition:none!important}
 @media (prefers-reduced-motion:reduce){.bv:not(.tinh) .chay{animation:dna-chop var(--dna-cham) ease-in-out infinite!important}.bv:not(.tinh) .hm-man.vao{animation:hm-vao .45s var(--dna-em) both}}
 @media (forced-colors:active){.bv-noi .dna-cham{border:2px solid CanvasText}.bv-noi .dna-cham.ok{background:Highlight}}
+.bv-ghi{display:block;font-size:16px;font-weight:400;color:var(--dna-cho)}      /* B83: ghi chú nhỏ ở lối vào một màn */
