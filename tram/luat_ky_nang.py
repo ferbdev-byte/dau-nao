@@ -57,6 +57,7 @@ CAU = {
 }
 HOP, HOP_HOI, HOP_DS, HOP_MUC = '_hop-thu', 'kn-hoi', 'kn-ds.json', 'kn-muc'      # B78: đường hộp thư
 HOP_GHI = ('ky_nang_ds', 'ky_nang_de_xuat', 'ky_nang_xin_xem', 'phan_hoi', 'ho_so', 'ky_nang_de_xuat_lo', 'ky_nang_quyet', 'ky_nang_doi_tang', 'tu_tao_bam', 'ky_nang_he_thong', 'ky_nang_go_kho')
+VIDEO_BAN = 1                                             # B81: số bản video hướng dẫn màn Kỹ năng; nội dung video đổi thì tăng, mọi bàn phải xem hết lại một lần
 HOP_CO = 3000000                                         # byte: tệp máy chủ đẩy về lớn hơn thì bỏ
 _PHIEU = re.compile(r'^(\d{13})-([A-Za-z0-9_-]{1,40})\.json$')
 XEM = ('cho', 'duyet', 'tu-choi')                        # B63: kết quả người điều hành xem một kỹ năng bị chặn
@@ -241,7 +242,8 @@ def _trong():
             'ten_chuan': {}, 'tong': -1, 'nhan_luc': 0,        # tong: số mục cả thư viện công ty đang phát; -1 là chưa hỏi được lần nào
             'keo': [], 'thu_vien': [],                         # B78: mục thư viện bàn đã kéo về; danh mục thư viện công ty (Lấy từ công ty)
             'goi_y_tv': [], 'bo_goi_y': [],                    # B78: gợi ý hợp việc máy chủ tính cho bàn; gợi ý người dùng đã bỏ (không hiện lại)
-            'tu_tao': [], 'tu_tao_tat': False}                  # B79: kỹ năng trợ lý soạn sẵn cho riêng người này, công tắc của họ
+            'tu_tao': [], 'tu_tao_tat': False,                  # B79: kỹ năng trợ lý soạn sẵn cho riêng người này, công tắc của họ
+            'video': {'xong': 0, 'ban': 0, 'vi_tri': 0}}         # B81: bản video Kỹ năng đã xem hết; bản đang xem dở và giây đang xem
 
 
 TV = 'ky-nang/thu-vien/'
@@ -560,7 +562,8 @@ class LuatKyNang:
         """Một lượt: hỏi danh sách theo vai, lấy mục nào đổi mã băm, kiểm lại mã băm, bỏ mục máy chủ thôi phát, rồi ap(). True khi xong."""
         with self._khoa:
             try:
-                r = self._goi('ky_nang_ds', {'dang_dung': {k: m['phien_ban'] for k, m in self.so['muc'].items()}, 'keo': list(self.so['keo'])})
+                r = self._goi('ky_nang_ds', {'dang_dung': {k: m['phien_ban'] for k, m in self.so['muc'].items()}, 'keo': list(self.so['keo']),
+                                             'video': self._video_xong()})
                 ds = [x for x in r.get('ds') or [] if isinstance(x, dict) and isinstance(x.get('khoa'), str) and KHOA.match(x['khoa'])
                       and isinstance(x.get('sha'), str) and re.fullmatch(r'[0-9a-f]{64}', x['sha']) and type(x.get('phien_ban')) is int][:2000]
                 moi = {}
@@ -595,6 +598,8 @@ class LuatKyNang:
                                             **({'skill': y['skill'][:6000]} if y.get('he_thong') == 'cho' and isinstance(y.get('skill'), str) else {})}
                                            for y in r['thu_vien'][:KEO_TOI_DA] if isinstance(y, dict) and isinstance(y.get('khoa'), str)
                                            and y['khoa'].startswith(TV) and KHOA.match(y['khoa'])]
+                if type(r.get('video_xem')) is int and r['video_xem'] > self._video_xong():     # B81: cài lại máy: công ty nhớ bàn đã xem hết video bản nào
+                    self.so['video']['xong'] = min(r['video_xem'], VIDEO_BAN)
                 if isinstance(r.get('goi_y_tv'), list):       # B78: gợi ý hợp việc (dữ liệu của máy chủ): khoá thư viện và một câu lý do
                     self.so['goi_y_tv'] = [{'khoa': y['khoa'], 'ly_do': ' '.join(str(y.get('ly_do') or '').split())[:200]} for y in r['goi_y_tv'][:60]
                                            if isinstance(y, dict) and isinstance(y.get('khoa'), str) and y['khoa'].startswith(TV) and KHOA.match(y['khoa'])]
@@ -611,7 +616,8 @@ class LuatKyNang:
                                 os.remove(self._hop(HOP_HOI, f))
                             except OSError:
                                 pass
-                        self._viet('ky_nang_ds', {'dang_dung': {k: m['phien_ban'] for k, m in moi.items()}, 'keo': list(self.so['keo'])})   # bàn báo đang giữ gì, như đi mạng
+                        self._viet('ky_nang_ds', {'dang_dung': {k: m['phien_ban'] for k, m in moi.items()}, 'keo': list(self.so['keo']),   # bàn báo đang giữ gì, như đi mạng
+                                                  'video': self._video_xong()})
                         self._keo_gui = list(self.so['keo'])
             except LookupError as e:
                 self.loi = str(e)
@@ -777,7 +783,33 @@ class LuatKyNang:
                     'vai_cong_ty': list(self.vai_co),
                     'vai': list(self.so['vai']),      # B77: các vai công ty đang chọn cho bàn này (gõ tay hay tự gán theo việc), màn Kỹ năng ghi ra
                     'quy_tac': {'phien_ban': self.so['phien_ban_luat'], 'so_luat': co_luat, 'bi_sua': self._bi_sua()},
-                    'hoc_hoi': {'can': self.so['ho_so'] is None, 'cau_hoi': [{'ma': m, 'cau': c} for m, c in CAU_HOI]}}
+                    'hoc_hoi': {'can': self.so['ho_so'] is None, 'cau_hoi': [{'ma': m, 'cau': c} for m, c in CAU_HOI]},
+                    'video': self._video_tt()}      # B81: lần đầu phải xem hết video mới dùng được màn Kỹ năng
+
+    # ---- B81: video hướng dẫn màn Kỹ năng bắt buộc xem hết một lần mỗi bản
+
+    def _video_xong(self):
+        v = self.so['video'].get('xong')
+        return v if type(v) is int and v >= 0 else 0
+
+    def _video_tt(self):
+        v = self.so['video']
+        dang = v.get('ban') == VIDEO_BAN and isinstance(v.get('vi_tri'), (int, float))
+        return {'ban': VIDEO_BAN, 'xong': self._video_xong() >= VIDEO_BAN, 'vi_tri': float(v['vi_tri']) if dang else 0.0}
+
+    def video(self, vi_tri, het=False):
+        """POST /api/ky-nang {lenh: video, vi_tri, het}: ghi giây đang xem (lần sau mở xem tiếp từ đó), hay đã xem hết bản VIDEO_BAN.
+        Công ty biết ở lượt hỏi danh sách sau (khoá video của ky_nang_ds), nên cài lại Bàn Việc không phải xem lại."""
+        with self._khoa:
+            if het:
+                self.so['video'] = {'xong': max(VIDEO_BAN, self._video_xong()), 'ban': VIDEO_BAN, 'vi_tri': 0}
+                self._luu()
+                return {'ok': True, 'msg': 'Đã xem hết video. Màn Kỹ năng đã mở.'}
+            if isinstance(vi_tri, bool) or not isinstance(vi_tri, (int, float)) or not 0 <= vi_tri <= 36000:
+                return {'loi': 'Giây đang xem không đúng.'}
+            self.so['video'] = dict(self.so['video'], ban=VIDEO_BAN, vi_tri=round(float(vi_tri), 1))
+            self._luu()
+            return {'luu': True}
 
     def ten_chuan(self):
         """Khoá tram.ten_chuan (B52): bảng tên chuẩn của công ty; None khi chưa lấy được lần nào."""

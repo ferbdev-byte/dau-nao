@@ -1083,6 +1083,7 @@ class H(http.server.BaseHTTPRequestHandler):
             try:
                 l = str(b.get('lenh') or '')
                 r = (lk.tu_tao(l[len('tro-ly-'):], b.get('ma'), b.get('chu')) if self.path == '/api/ky-nang' and l.startswith('tro-ly-') else   # B79: đề xuất của trợ lý
+                     lk.video(b.get('vi_tri'), b.get('het') is True) if self.path == '/api/ky-nang' and l == 'video' else      # B81: video bắt buộc màn Kỹ năng
                      lk.lenh(l, b.get('ma'), b.get('tang'), b.get('ly_do'), b.get('ds'), b.get('hanh'), b.get('chu')) if self.path == '/api/ky-nang' else
                      lk.them(b.get('ten'), b.get('tep'), gui=b.get('gui') is not False, rieng=b.get('rieng') is True) if self.path == '/api/ky-nang-them' else
                      lk.phan_hoi(b.get('viec'), b.get('cau_sua')) if self.path == '/api/phan-hoi' else lk.ho_so(b.get('tra_loi')))

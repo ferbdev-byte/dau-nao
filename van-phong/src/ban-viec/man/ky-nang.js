@@ -109,7 +109,7 @@ async function docNhom(g){const tep={};let tong=0,n=0;
 HM.dangKy({ten:'ky-nang',nhan:'Kỹ năng của trợ lý',them:true,thu:30,luon:true,      /* B68 phần 2: thêm kỹ năng của tôi không chờ bước Drive */
   mount(goc,api){let the=null,loc='tat',trang=0,lan=null,tim='',keo=null,locTv='chua',kqTim='',timDs='',sua='',suaHt='',sep=false;const chon=new Set(),chonToi=new Set(),mo=new Set(),daDong=new Set(),them={},ctMo=new Set();
     /* B78 làm gọn (chủ 12:54): một dòng tóm tắt, năm thẻ, chỉ hiện nội dung thẻ đang chọn; khối Thêm chỉ ở thẻ Thêm */
-    goc.innerHTML='<div class="bv-cot m-kn"><div class="bv-hang m-kn-dau"><p class="bv-phu" id="kn-duong" role="status"></p><a class="dna-nut" id="kn-video" href="#/man/xem-video/ky-nang">Hướng dẫn</a></div>'
+    goc.innerHTML='<div class="bv-cot m-kn"><div class="bv-hang m-kn-dau"><p class="bv-phu" id="kn-duong" role="status"></p><a class="dna-nut m-chinh-video" id="kn-video" style="--mau:var(--dna-p2)" href="#/man/xem-video/ky-nang">Xem video hướng dẫn</a></div>'
       +'<div class="bv-hang m-kn-the" role="tablist" aria-label="Xem kỹ năng nào">'+THE.map(t=>'<button type="button" class="dna-chip" role="tab" id="kn-t-'+t[0]+'" data-lam="the" data-the="'+t[0]+'" aria-controls="kn-noi"></button>').join('')+'</div>'
       +'<div class="bv-cot" id="kn-noi" role="tabpanel"></div><div id="kn-p-them" role="tabpanel" aria-labelledby="kn-t-them" hidden>'
       +'<section class="dna-the bd-pb" style="--mau:var(--dna-p3)" id="kn-them" hidden><span class="bd-pb-dau"><i class="dna-cham" aria-hidden="true"></i><h2 class="dna-nhan">Thêm kỹ năng của tôi</h2></span>'
@@ -120,6 +120,17 @@ HM.dangKy({ten:'ky-nang',nhan:'Kỹ năng của trợ lý',them:true,thu:30,luon
         +'<div class="m-kn-tha" id="kn-tha"><span>Thả thư mục kỹ năng vào đây</span><div class="bv-hang"><button type="button" class="dna-nut" data-lam="chon" data-o="kn-o-muc">Chọn thư mục</button><button type="button" class="dna-nut" data-lam="chon" data-o="kn-o-zip">Chọn tệp .zip</button></div>'
         +'<input type="file" id="kn-o-muc" webkitdirectory hidden><input type="file" id="kn-o-zip" accept=".zip" multiple hidden></div><div id="kn-kq" role="status"></div></section></div></div>';
     const $=id=>goc.querySelector('#'+id),e=HM.esc;
+    /* B81 (chủ 16:34): lần đầu (và mỗi khi video đổi bản) màn xem-video nằm trên đầu màn này, phần dưới khoá (inert) tới khi xem hết phần của mình */
+    let khoa=null;const V=()=>HM.man['xem-video'],man=goc.querySelector('.m-kn');
+    const moKhoa=()=>{if(!khoa)return;V().unmount();khoa.remove();khoa=null;man.inert=false};
+    const luuVt=x=>api.lam('ky-nang',{lenh:'video',vi_tri:Math.round(x*10)/10},false,true);
+    const batXem=vd=>{if(khoa||!V())return;
+      khoa=document.createElement('div');khoa.className='m-kn-bat';khoa.setAttribute('role','region');khoa.setAttribute('aria-labelledby','kn-bat-t');
+      khoa.innerHTML='<p class="m-kn-bat-dau"><b id="kn-bat-t">Xem hết video này rồi mới dùng màn Kỹ năng</b><span class="bv-phu">Tạm dừng được. Đóng giữa chừng thì lần sau xem tiếp từ chỗ đó.</span></p><div></div>';
+      man.inert=true;goc.prepend(khoa);
+      V().mount(khoa.lastChild,api,HM.dh,'ky-nang',{vi_tri:+vd.vi_tri||0,luu:luuVt,loi:moKhoa,
+        het:async()=>{const j=await api.lam('ky-nang',{lenh:'video',het:true});if(j&&j.ok){moKhoa();HM.bao(j.msg)}else HM.bao((j&&j.loi)||'Chưa ghi được. Mở lại màn Kỹ năng giúp em.',true)}})};
+    this.thoi=()=>{if(!khoa)return;const x=V().xa&&V().xa();if(x)luuVt(x);V().unmount();khoa=null};
     /* B76: tác dụng một dòng là câu đầu của mô tả; ngày duyệt viết ngày/tháng/năm */
     const tacDung=t=>{t=String(t||'');const m=/^.*?[.!?](?=\s|$)/.exec(t);return m?m[0]:t};
     const ngay=s=>{const d=new Date(s*1000);return s>0&&!isNaN(d)?('0'+d.getDate()).slice(-2)+'/'+('0'+(d.getMonth()+1)).slice(-2)+'/'+d.getFullYear():''};
@@ -279,6 +290,7 @@ HM.dangKy({ten:'ky-nang',nhan:'Kỹ năng của trợ lý',them:true,thu:30,luon
       const vai=co&&Array.isArray(K.vai)?K.vai.filter(v=>typeof v==='string'&&v):[];      /* B77: các vai công ty đang chọn cho bàn này */
       const toi=D.filter(x=>x.nguon==='toi'),cd=co&&Array.isArray(K.cho_duyet)?K.cho_duyet.length:0;sep=co&&Array.isArray(K.cho_duyet);
       const TT=co&&Array.isArray(K.tu_tao)?K.tu_tao.filter(x=>x&&x.ma&&x.tt==='moi'&&!x.da_dung):[];      /* B79: đề xuất chưa dùng */
+      const vd=co&&K.video&&typeof K.video==='object'?K.video:null;if(vd&&vd.xong===false)batXem(vd);else if(vd)moKhoa();
       if(sua&&!TT.some(x=>x.ma===sua))sua='';if(suaHt&&!kho.some(x=>x.ma===suaHt&&x.cho_sep))suaHt='';
       chonToi.forEach(m=>{if(!toi.some(x=>x.ma===m&&x.rieng))chonToi.delete(m)});
       if(co&&the==null)the=toi.length||cd||TT.length?'toi':'them';      /* mặc định Của tôi; máy chưa có kỹ năng nào của riêng mình thì thẻ Thêm */
@@ -409,14 +421,14 @@ HM.dangKy({ten:'ky-nang',nhan:'Kỹ năng của trợ lý',them:true,thu:30,luon
       if(o.type!=='file'||!o.files.length)return;nhan([].map.call(o.files,f=>[f.webkitRelativePath||f.name,f]));o.value=''});
     const tha=$('kn-tha'),coTep=ev=>ev.dataTransfer&&[].indexOf.call(ev.dataTransfer.types||[],'Files')>=0;
     /* B78: cả màn nhận thả (trước chỉ ô nhỏ; thả lệch ra ngoài thì trang chung bắt mà không báo gì) */
-    ['dragenter','dragover'].forEach(k=>goc.addEventListener(k,ev=>{if(!coTep(ev)||$('kn-them').hidden)return;ev.preventDefault();tha.classList.add('tren')}));
+    ['dragenter','dragover'].forEach(k=>goc.addEventListener(k,ev=>{if(khoa)return ev.preventDefault();if(!coTep(ev)||$('kn-them').hidden)return;ev.preventDefault();tha.classList.add('tren')}));
     goc.addEventListener('dragleave',ev=>{if(!goc.contains(ev.relatedTarget))tha.classList.remove('tren')});
-    goc.addEventListener('drop',async ev=>{if(!coTep(ev)||$('kn-them').hidden)return;ev.preventDefault();tha.classList.remove('tren');
+    goc.addEventListener('drop',async ev=>{if(khoa)return ev.preventDefault();if(!coTep(ev)||$('kn-them').hidden)return;ev.preventDefault();tha.classList.remove('tren');
       const kq=$('kn-kq'),ra=[],muc=[].map.call(ev.dataTransfer.items||[],i=>i.webkitGetAsEntry&&i.webkitGetAsEntry()).filter(Boolean);
       sangThem();lan=null;kq.innerHTML='<p class="bv-phu">Đang đọc…</p>';tha.scrollIntoView({block:'nearest'});
       for(const en of muc)await docMuc(en,'',ra);
       if(ra.length)nhan(ra);else kq.innerHTML='<p class="bv-loi">Không thấy tệp nào trong đó. Thả thư mục kỹ năng (có tệp SKILL.md) hay tệp .zip của nó.</p>'});
     this.bo=api.nghe(ve);
   },
-  unmount(){this.bo&&this.bo()}
+  unmount(){this.bo&&this.bo();this.thoi&&this.thoi()}
 });

@@ -109,6 +109,16 @@ def _keo(ban, moi, now):
     return cu
 
 
+def _video(ban, moi, now):
+    """B81: bản video hướng dẫn màn Kỹ năng bàn đã xem hết (số lớn nhất bàn từng báo). Cài lại Bàn Việc thì bàn hỏi danh sách là lấy lại được."""
+    b = (dx._doc(_p(dx.HO_SO), {}).get('ban') or {}).get(ban) or {}
+    cu = b.get('video') if type(b.get('video')) is int else 0
+    if type(moi) is int and cu < moi <= 1000:
+        dx.sua(_p(dx.HO_SO), lambda h: h.setdefault('ban', {}).setdefault(ban, {}).update(video=moi, video_luc=int(now)), {'v': 1, 'ban': {}})
+        return moi
+    return cu
+
+
 def ten_ban():
     with lock:
         return [u['name'] for u in snap['staff_base']]
@@ -168,7 +178,7 @@ def kenh(ban, loai, d):
             if 'dang_dung' in d:
                 dx.sua(_p(dx.HO_SO), lambda h: dx.ghi_dang_dung(h.setdefault('ban', {}), ban, d['dang_dung'], now), {'v': 1, 'ban': {}})
             h = dx.doc_hang(_p(dx.HANG))
-            return dict(chung, ds=bo['ds'], ten_chuan=kkn.doc_ten_chuan(KN_GOC),      # B52: bảng tên chuẩn đi cùng danh sách luật và kỹ năng
+            return dict(chung, ds=bo['ds'], video_xem=_video(ban, d.get('video'), now),      # B81: bàn đã xem hết video Kỹ năng bản nào ten_chuan=kkn.doc_ten_chuan(KN_GOC),      # B52: bảng tên chuẩn đi cùng danh sách luật và kỹ năng
                         xem=dx.ket_qua_xem(h, nhom(ban)),                           # B63: kết quả xem kỹ năng bị chặn của bàn và bàn cùng người
                         tong=sum(1 for v in tt.values() if v['tinh'] == 'dung'),    # B76: cả thư viện đang phát bao nhiêu mục (0: công ty chưa đưa gì lên)
                         de_xuat=dx.ket_qua_de_xuat(h, nhom(ban)),
