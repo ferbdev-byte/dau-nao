@@ -80,7 +80,8 @@ def _xu_ly(so, cac, now):
                 tra = {'error': p}
             else:
                 r = mc.ky_nang_tt.kenh(ban, p[0], p[1])
-                tra = {k: r[k] for k in KH_TRA if k in r} if isinstance(r, dict) else {'error': 'Máy chủ không trả lời được.'}
+                mc.kenh_ban.bao_tin(ban, p[0], r)       # trang máy chủ thấy tin đi hộp thư như tin đi mạng nội bộ
+                tra ={k: r[k] for k in KH_TRA if k in r} if isinstance(r, dict) else {'error': 'Máy chủ không trả lời được.'}
             so[ban + '/' + f[:-5]] = [int(now), tra]
             moi.add(ban)
     return moi

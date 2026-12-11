@@ -144,6 +144,17 @@ class QuaHopThu(unittest.TestCase):
         self.an.dong_bo()
         self.assertEqual(self.phieu(), [])
 
+    def test_phieu_hop_thu_co_su_kien_tram_nhu_mang_noi_bo(self):
+        self.tick()
+        self.an.dong_bo()
+        self.an.phan_hoi('Soạn báo giá', 'Thiếu đơn giá vận chuyển.')
+        self.an.them('Báo giá riêng', SACH)
+        with mock.patch.object(mc.su_kien_tram, 'phat') as phat:
+            self.tick()
+        sk = mc.kenh_ban.SU_KIEN_TIN
+        self.assertEqual(sorted(c.args for c in phat.call_args_list),
+                         sorted((sk[x][0], 'An') + sk[x][1:] for x in ('phan_hoi', 'ky_nang_de_xuat')))   # phiếu ky_nang_ds không báo gì
+
     def test_phieu_hong_qua_han_va_ban_khac(self):
         os.makedirs(self.hop('kn-hoi'))
         cu = int(time.time()) - 3 * 86400
