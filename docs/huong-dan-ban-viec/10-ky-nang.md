@@ -74,9 +74,15 @@ Người điều hành đồng ý thì kỹ năng tự bật. Không đồng ý 
 ## Đề xuất kỹ năng hay cho cả công ty
 
 1. Kỹ năng không có gì lạ thì Bàn Việc tự gửi lên công ty khi bạn thêm.
-2. Ô **Cả công ty dùng** ghi "Đã gửi lên công ty". Sau đó ô ghi "Công ty đã nhận".
-3. Người điều hành duyệt và chọn tầng: cho mọi người, hay cho người làm đúng loại việc đó.
+2. Ô **Cả công ty dùng** ghi "Đã gửi lên công ty". Sau đó ô ghi "Công ty đã nhận, chờ sếp duyệt".
+3. Sếp duyệt và chọn tầng: cho mọi người, hay cho người làm đúng loại việc đó.
 4. Duyệt xong, ô đó ghi công ty đã phát bản mấy, ở tầng nào. Các máy khác tự nhận.
+
+Máy của sếp gửi lên thì công ty phát ngay cho mọi người. Ô đó ghi "Công ty đã nhận và đã phát".
+
+Kỹ năng trùng hay quá giống một kỹ năng công ty đã có thì công ty không nhận. Ô đó ghi "Công ty không nhận" kèm tên kỹ năng giống nó.
+
+Quét thấy điều lạ thì ô ghi "Bị chặn" kèm lý do. Sếp xem rồi quyết.
 
 Người điều hành chưa nhận thì ô đó báo lại. Bạn sửa rồi chọn lại thư mục để gửi bản mới.
 

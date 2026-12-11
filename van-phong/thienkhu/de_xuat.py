@@ -156,10 +156,17 @@ def _so_voi_kho(tt, khoa):
                 ', '.join('%s (bản %d)' % kv for kv in trung[:3]), kkn.go_tang(trung[0][0]))) if trung else '')
 
 
-def nhan_ky_nang(h, ban, d, vai_hop_le, now, tt=None):
+def _dang_cho(h, ban='', khoa=''):
+    """B78: [(tên, tep)] các mục phát được đang chờ duyệt, trừ bản chờ cũ của chính kỹ năng này từ chính bàn này (bản mới sẽ thay nó)."""
+    return [(x['khoa'].split('/')[-1], x['tep']) for x in cho_duyet(h) if x['loai'] in PHAT and isinstance(x.get('tep'), dict)
+            and isinstance(x.get('khoa'), str) and not (x.get('nguon') == ban and x.get('khoa') == khoa)]
+
+
+def nhan_ky_nang(h, ban, d, vai_hop_le, now, tt=None, ung=(), nguong=kkn.GIONG_NGUONG):
     """{'ten', 'tang': 'cong-ty'|'vai-tro', 'vai', 'tep': {đường dẫn: chữ}, 'ly_do'} -> đề xuất 'ky-nang-moi' kèm kết quả quét tĩnh.
     Trả về (đề xuất, '') hay (None, lý do). Quét bẩn vẫn vào hàng để người điều hành thấy, nhưng không duyệt được.
-    B76: `tt` là tình trạng kho; kỹ năng cùng khoá đang phát thì đề xuất là một bản cập nhật, cùng tên ở tầng khác thì kèm lưu ý."""
+    B76: `tt` là tình trạng kho; kỹ năng cùng khoá đang phát thì đề xuất là một bản cập nhật, cùng tên ở tầng khác thì kèm lưu ý.
+    B78: `ung` là [(tên, tep)] thư viện đang phát; trùng hết hay giống từ `nguong` với một mục đang có hay đang chờ thì không nhận."""
     if not isinstance(d, dict):
         return None, 'Đề xuất không hợp lệ.'
     ten, tang, vai = str(d.get('ten') or ''), d.get('tang'), str(d.get('vai') or '')
@@ -175,6 +182,9 @@ def nhan_ky_nang(h, ban, d, vai_hop_le, now, tt=None):
     cu = next((x for x in h['ds'] if x.get('dau') == 'kn:%s:%s' % (khoa_kn, sha) and x.get('nguon') == ban and x.get('trang') in (CHO, DUYET)), None)
     if cu:
         return cu, ''
+    loi = kkn.so_trung(tep, khoa_kn.split('/')[-1], list(ung) + _dang_cho(h, ban, khoa_kn), nguong)
+    if loi:
+        return None, loi
     if sum(1 for x in cho_duyet(h) if x['loai'] == 'ky-nang-moi' and x.get('nguon') == ban) >= KN_MOI_BAN:
         return None, 'Bàn này đã có %d kỹ năng chờ duyệt.' % KN_MOI_BAN
     # B78: bản mới của kỹ năng cùng tên bàn này đang chờ: bỏ bản chờ cũ (không còn đúng), bản mới vào hàng
@@ -202,17 +212,19 @@ def ket_qua_de_xuat(h, nhom):
 
 
 # ---------- bộ kỹ năng người điều hành nạp từ một thư mục (B76) ----------
-def nhan_bo(h, files, tt, now):
+def nhan_bo(h, files, tt, now, ung=(), nguong=kkn.GIONG_NGUONG, ep=False):
     """`files`: [{'path', 'text'}] trang gửi sau khi người điều hành chọn thư mục (dữ liệu từ ngoài). Mỗi mục thành một đề xuất 'nap-bo' mang chung
     mã bộ `lo`; duyệt vẫn là việc của người điều hành (gõ mã mục hay mã bộ). Mục đúng bản đang phát hay đang chờ sẵn thì bỏ qua; mục sai dạng thì
     kể lý do; mục quét bẩn vẫn vào hàng để người điều hành thấy, nhưng không duyệt được.
-    Trả {'lo', 'them': [đề xuất], 'da_co': số mục đúng bản đang phát, 'dang_cho': số mục đang chờ sẵn, 'hong': [(khoá, lý do)], 'ngoai': số file ngoài mọi mục}."""
+    B78: mục trùng hay giống một kỹ năng đang có, đang chờ, hay mục đứng trước trong cùng bộ thì không nhận ('trung'), trừ khi nạp ép (`ep`).
+    Trả {'lo', 'them': [đề xuất], 'da_co': số mục đúng bản đang phát, 'dang_cho': số mục đang chờ sẵn, 'hong': [(khoá, lý do)], 'trung': [(khoá, lý do)],
+    'ngoai': số file ngoài mọi mục}."""
     tep = {}
     for f in (files if isinstance(files, list) else [])[:kkn.TOI_DA_FILE * BO_TOI_DA]:
         if isinstance(f, dict) and isinstance(f.get('path'), str) and isinstance(f.get('text'), str) and len(f['path']) <= 400:
             tep[f['path']] = f['text'].replace('\r\n', '\n')
     muc, ngoai = kkn.tach_bo(tep)
-    ra = {'lo': '', 'them': [], 'da_co': 0, 'dang_cho': 0, 'hong': [], 'ngoai': ngoai}
+    ra = {'lo': '', 'them': [], 'da_co': 0, 'dang_cho': 0, 'hong': [], 'trung': [], 'ngoai': ngoai}
     for k in sorted(muc, key=lambda k: (not kkn.la_quy_tac(k), k))[:BO_TOI_DA]:
         t = muc[k]
         if 'SKILL.md' not in t and len([r for r in t if r.lower() == 'skill.md']) == 1:
@@ -228,6 +240,10 @@ def nhan_bo(h, files, tt, now):
             continue
         if any(x.get('khoa') == k and x.get('sha') == sha for x in cho_duyet(h)):
             ra['dang_cho'] += 1
+            continue
+        loi = '' if ep else kkn.so_trung(t, k.split('/')[-1], list(ung) + _dang_cho(h), nguong)     # mục đã nhận trước trong bộ đã nằm trong hàng
+        if loi:
+            ra['trung'].append((k, loi))
             continue
         mo_ta = _mo_ta(t)
         x = them(h, 'nap-bo', '%s: %s (%s)' % (kkn.ten_tang(k), k.split('/')[-1], ('cập nhật, đang là bản %d' % pb) if pb else 'mới'),

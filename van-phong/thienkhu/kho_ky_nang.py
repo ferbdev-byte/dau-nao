@@ -12,6 +12,7 @@ Bàn giữ vai nào: sổ vai-ban.json cạnh so.json, người điều hành g�
 với vai tự động suy từ sơ đồ người (giao_nguoi.vai_theo_viec, lắp ở phòng Kỹ Năng); '-vai' trong sổ là loại vai tự động đó khỏi bàn.
 B52: bảng tên chuẩn (mã loại, tên đầy đủ, ví dụ) nằm ở ten-chuan.json cạnh so.json, người điều hành sửa bằng lệnh ten_chuan của phòng Kỹ Năng.
 """
+import difflib
 import hashlib
 import os
 import re
@@ -89,6 +90,69 @@ def bam(tep):
     for rel in sorted(tep):
         h.update(rel.encode('utf-8') + b'\0' + tep[rel].encode('utf-8') + b'\0')
     return h.hexdigest()
+
+
+GIONG_NGUONG = 0.85                          # B78: giống từ mức này (so chữ chuẩn hoá theo từ, _giong) là cùng một kỹ năng
+_DAU_TEN = re.compile(r'^\s*(name|description)\s*:.*$', re.M | re.I)
+_VAN = {}                                    # bam(tep) -> (mã băm chữ chuẩn hoá, danh sách từ, tập từ)
+
+
+def _chuan(tep):
+    """Chữ để so trùng: bỏ dòng name, description ở phần đầu SKILL.md, chữ thường, gộp khoảng trắng; các tệp xếp theo nội dung nên đổi tên tệp
+    kèm hay đổi tên kỹ năng không lách được."""
+    ra = []
+    for rel, s in tep.items():
+        s = str(s).replace('\r\n', '\n')
+        m = re.match(r'---\n(.*?)\n---\n', s, re.S) if rel.lower() == 'skill.md' else None
+        if m:
+            s = _DAU_TEN.sub('', m.group(1)) + '\n' + s[m.end():]
+        ra.append(' '.join(s.lower().split()))
+    return '\n'.join(sorted(ra))
+
+
+def _van(tep):
+    k = bam(tep)
+    if k not in _VAN:
+        if len(_VAN) > 5000:
+            _VAN.clear()
+        c = _chuan(tep)
+        w = c.split()
+        _VAN[k] = (hashlib.sha256(c.encode('utf-8')).hexdigest(), w, set(w))
+    return _VAN[k]
+
+
+def _giong(a, b):
+    """a, b là _van(...). Lọc nhanh bằng Jaccard trên tập từ (16 kỹ năng thật khác nhau: cao nhất 0,40); từ 0,5 trở lên mới so kỹ bằng difflib theo
+    thứ tự từ (16 kỹ năng thật: cao nhất 0,26; bản sửa 5% số từ: thấp nhất 0,89). Dưới 0,5 trả số Jaccard, không bao giờ tới ngưỡng."""
+    x, y = a[2], b[2]
+    j = len(x & y) / len(x | y) if x | y else 1.0
+    return j if j < 0.5 else difflib.SequenceMatcher(None, a[1], b[1], autojunk=False).ratio()
+
+
+def giong(a, b):
+    """Tỷ lệ giống chữ của hai mục, 0..1."""
+    return _giong(_van(a), _van(b))
+
+
+def so_trung(tep, ten, ung, nguong=GIONG_NGUONG):
+    """B78: câu không nhận khi `tep` trùng hết (chữ chuẩn hoá cùng mã băm) với một mục trong `ung` ([(tên, tep)]), hay giống từ `nguong` trở lên với
+    một mục khác tên; '' khi nhận. Cùng tên mà khác nội dung là bản cập nhật của chính nó, không so giống."""
+    v = _van(tep)
+    trung, tot = '', (0, '')
+    for t, tp in ung:
+        v2 = _van(tp)
+        if v2[0] == v[0]:
+            trung = trung or t
+        elif t != ten:
+            r = _giong(v, v2)
+            if r >= nguong and r > tot[0]:
+                tot = (r, t)
+    return ('Trùng với kỹ năng %s đã có.' % trung) if trung else ('Giống %d%% với kỹ năng %s.' % (int(tot[0] * 100), tot[1])) if tot[1] else ''
+
+
+def thu_vien(goc, tt):
+    """[(tên, tep)] của mọi mục đang phát. shortcut: đọc lại đĩa mỗi lần gọi; thư viện tới vài nghìn mục thì giữ sẵn theo sha_dia."""
+    return [(k.split('/')[-1], doc_muc(goc, k)[0]) for k, v in sorted((tt or {}).items()) if v.get('tinh') == 'dung']
 
 
 def kiem_tep(tep):
