@@ -1010,11 +1010,11 @@ class H(http.server.BaseHTTPRequestHandler):
                 self._bo_than()
                 return self._json(403, KHONG_KT)
             return self._gui(os.path.join(ke_toan.THU_MUC, time.strftime('%Y-%m-%d')), 'Bỏ vào sổ sách kế toán: ')
-        tran = {'/api/ky-nang-them': 1200000, '/api/giao-viec': 60000, '/api/tin-nhan': 16000, '/api/xin-tai-lieu': 4000}.get(self.path, 4000)    # kỹ năng: chữ tới 400 KB; giao việc: đoạn chữ tới 2000 ký tự, JSON thoát chữ có dấu
+        tran = {'/api/ky-nang-them': 1200000, '/api/ky-nang': 1200000, '/api/giao-viec': 60000, '/api/tin-nhan': 16000, '/api/xin-tai-lieu': 4000}.get(self.path, 4000)    # kỹ năng: chữ tới 400 KB; giao việc: đoạn chữ tới 2000 ký tự, JSON thoát chữ có dấu
         try:
             if int(self.headers.get('Content-Length') or 0) > tran > 4000:
                 self._bo_than()
-                return self._json(413, {'loi': 'Kỹ năng quá lớn.' if self.path == '/api/ky-nang-them' else 'Đoạn chữ quá dài.'})
+                return self._json(413, {'loi': 'Kỹ năng quá lớn.' if self.path in ('/api/ky-nang-them', '/api/ky-nang') else 'Đoạn chữ quá dài.'})
             b = json.loads(self.rfile.read(min(int(self.headers.get('Content-Length') or 0), tran)).decode('utf-8') or '{}')
         except ValueError:
             return self._json(400, {'loi': 'Yêu cầu không đọc được.'})
@@ -1080,7 +1080,9 @@ class H(http.server.BaseHTTPRequestHandler):
             if not rieng and not chuan_bi(self._tk())['du']:
                 return self._json(200, {'loi': CHUA_CHUAN_BI})
             try:
-                r = (lk.lenh(b.get('lenh'), b.get('ma'), b.get('tang'), b.get('ly_do'), b.get('ds')) if self.path == '/api/ky-nang' else
+                l = str(b.get('lenh') or '')
+                r = (lk.tu_tao(l[len('tro-ly-'):], b.get('ma'), b.get('chu')) if self.path == '/api/ky-nang' and l.startswith('tro-ly-') else   # B79: đề xuất của trợ lý
+                     lk.lenh(l, b.get('ma'), b.get('tang'), b.get('ly_do'), b.get('ds')) if self.path == '/api/ky-nang' else
                      lk.them(b.get('ten'), b.get('tep'), gui=b.get('gui') is not False) if self.path == '/api/ky-nang-them' else
                      lk.phan_hoi(b.get('viec'), b.get('cau_sua')) if self.path == '/api/phan-hoi' else lk.ho_so(b.get('tra_loi')))
             except Exception:
