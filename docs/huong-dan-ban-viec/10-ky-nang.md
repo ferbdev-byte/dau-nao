@@ -3,7 +3,9 @@ nhom: Việc hằng ngày
 
 Kỹ năng là lời dặn để trợ lý làm tốt một loại việc, ví dụ soạn báo giá. Kỹ năng của công ty luôn bật sẵn, bạn không phải làm gì.
 
-Muốn xem bằng hình thì bấm [Xem video hướng dẫn](#/man/xem-video/ky-nang). Trên màn Kỹ năng cũng có nút **Hướng dẫn** mở video này.
+Lần đầu mở màn Kỹ năng, video hướng dẫn hiện ở đầu màn. Phải xem hết mới dùng được màn. Tạm dừng được, tua lui được, chưa tua tới được. Đóng giữa chừng thì lần sau xem tiếp từ chỗ đó. Khi video có bản mới, bạn xem lại một lần.
+
+Xem lại lúc nào cũng được: bấm [Xem video hướng dẫn](#/man/xem-video/ky-nang), hay nút **Xem video hướng dẫn** ở đầu màn Kỹ năng. Xem lại thì tua thoải mái.
 
 1. Bấm **Thêm** ở góc trên bên phải.
 2. Bấm **Kỹ năng của trợ lý**.

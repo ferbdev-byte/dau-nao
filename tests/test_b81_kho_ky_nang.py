@@ -6,6 +6,7 @@
 - Hệ thống soạn: bộ khởi đầu theo 6 vai và việc mua phế liệu, cộng bản nháp B79 trùng kiểu việc của từ hai người, vào kho ở trạng thái chờ sếp
   xem. Sếp Giữ, Sửa hay Bỏ trên Bàn Việc; chỉ mục sếp Giữ mới hiện cho bàn khác."""
 import time
+from unittest import mock
 
 from khung import *  # noqa: F401,F403
 import luat_ky_nang as lkn
@@ -208,6 +209,7 @@ class ManKhoTrinhDuyet(_NenB81):
         self.vong()
         url = ban_viec_thu(self, 'du-man')
         giao_dien.S['luat_ky_nang'] = self.an
+        self.an.video(0, het=True)      # B81: bàn mẫu đã xem hết video bắt buộc của màn Kỹ năng
         b = _io.BytesIO()
         ten = ['bao-gia-%d' % i for i in range(3)]
         with zipfile.ZipFile(b, 'w', zipfile.ZIP_DEFLATED) as z:
@@ -344,6 +346,99 @@ class VideoKyNang(unittest.TestCase):
         self.assertEqual(len(b['tieng']), len(b['vong_sang']))                         # mỗi lần bấm có đúng một tiếng
         for t, v in zip(b['tieng'], b['vong_sang']):
             self.assertLessEqual(abs(t['giay'] * b['fps'] - v['khung']), 1)            # tiếng lệch vòng sáng không quá một khung
+
+
+
+class VideoBatBuoc(_NenB81):
+    """Chủ 16:34: lần đầu phải xem hết video màn Kỹ năng. Bàn nhớ chỗ đang xem; xem hết thì ghi theo số bản video, công ty nhớ theo bàn (cài lại
+    không phải xem lại); video đổi bản thì phải xem lại một lần."""
+
+    def test_nho_cho_dang_xem_roi_xem_het(self):
+        self.assertEqual(self.binh.trang_thai()['video'], {'ban': lkn.VIDEO_BAN, 'xong': False, 'vi_tri': 0.0})
+        self.assertEqual(self.binh.video(42.36), {'luu': True})
+        self.assertEqual(self.binh.trang_thai()['video']['vi_tri'], 42.4)
+        for sai in ('12', None, -1, 10 ** 6, True):
+            self.assertIn('loi', self.binh.video(sai))
+        lai = lkn.LuatKyNang(self.nha('Binh'), goc=os.path.join(self.tmp, 'Binh-cong-ty'), kenh=b78.mat_mang)     # tắt Bàn Việc mở lại
+        self.assertEqual(lai.trang_thai()['video']['vi_tri'], 42.4)
+        self.assertTrue(lai.video(0, het=True)['ok'])
+        self.assertEqual(lai.trang_thai()['video'], {'ban': lkn.VIDEO_BAN, 'xong': True, 'vi_tri': 0.0})
+
+    def test_doi_ban_video_phai_xem_lai(self):
+        self.binh.video(0, het=True)
+        with mock.patch.object(lkn, 'VIDEO_BAN', lkn.VIDEO_BAN + 1):
+            self.assertFalse(self.binh.trang_thai()['video']['xong'])
+            self.binh.video(0, het=True)
+            self.assertTrue(self.binh.trang_thai()['video']['xong'])
+
+    def test_cai_lai_lay_lai_tu_cong_ty_qua_hop_thu(self):
+        self.binh.video(0, het=True)
+        self.vong()
+        self.assertTrue(any('"video": %d' % lkn.VIDEO_BAN in x for x in self.thu))           # phiếu hỏi danh sách mang bản đã xem
+        self.assertEqual(self.ds('Binh')['video_xem'], lkn.VIDEO_BAN)
+        self.assertEqual(self.ds('Binh', {'video': 0})['video_xem'], lkn.VIDEO_BAN)          # bàn báo nhỏ hơn: công ty giữ số lớn nhất
+        self.assertEqual(self.ds('An')['video_xem'], 0)                                       # theo từng bàn
+        moi = lkn.LuatKyNang(self.nha('Binh'), goc=os.path.join(self.tmp, 'Binh-cai-lai'), kenh=b78.mat_mang)
+        self.assertFalse(moi.trang_thai()['video']['xong'])
+        self.tick()
+        moi.dong_bo()
+        self.assertTrue(moi.trang_thai()['video']['xong'])
+
+
+@unittest.skipIf(os.environ.get('KIEM_GIAO_DIEN') == '0', 'KIEM_GIAO_DIEN=0')
+class VideoBatBuocTrenTrang(_NenB81):
+    """Trang thật của bàn Binh chưa xem video: màn xem-video nằm trên màn Kỹ năng, màn dưới khoá (bấm chuột thật không đổi thẻ), xem tiếp từ chỗ đã
+    lưu, không tua tới được, đoạn chưa xem không bấm được; xem hết thì mở khoá và ghi đã xem; xem lại thì tua thoải mái."""
+
+    def test_khoa_den_khi_xem_het(self):
+        import giao_dien
+        import test_giao_dien as gd
+        if not gd.TRINH_DUYET:
+            self.skipTest('không có Chrome, Chromium hay Edge trên máy này')
+        url = ban_viec_thu(self, 'du-man')
+        web = os.path.join(os.environ['TRAM_WEB'], 'vendor', VideoKyNang.TEN)       # thư mục trang thử chỉ chép vài tệp vendor
+        if not os.path.exists(web):
+            shutil.copyfile(os.path.join(GOC, 'van-phong', 'vendor', VideoKyNang.TEN), web)
+        giao_dien.S['luat_ky_nang'] = self.binh
+        self.binh.video(20)
+        td = TrinhDuyet('thuong', '1366x768')
+        self.addCleanup(td.dong)
+        td.den(url + '#/man/ky-nang')
+        T = td.tinh
+
+        def cho(js, bao, giay=20):
+            het = time.time() + giay
+            while not T(js):
+                self.assertLess(time.time(), het, bao)
+                time.sleep(0.1)
+        cho("!!document.querySelector('.m-kn-bat video')", 'video bắt buộc chưa hiện trên màn Kỹ năng')
+        self.assertTrue(T("document.querySelector('.m-kn').inert"))
+        chon = "(document.querySelector('.m-kn-the [aria-selected=true]')||{}).id"
+        truoc = T(chon)
+        r = json.loads(T("JSON.stringify(document.getElementById('kn-t-kho').getBoundingClientRect())"))
+        for k in ('mousePressed', 'mouseReleased'):
+            td.gui('Input.dispatchMouseEvent', type=k, x=r['x'] + r['width'] / 2, y=r['y'] + r['height'] / 2, button='left', clickCount=1)
+        time.sleep(0.5)
+        self.assertEqual(T(chon), truoc, 'màn Kỹ năng chưa xem video mà vẫn bấm được')
+        V = "document.querySelector('.m-kn-bat video')"
+        cho(V + ".readyState>=1||!document.querySelector('.m-kn-bat')", 'video chưa nạp')
+        if T("!!document.querySelector('.m-kn-bat')"):
+            self.assertEqual(round(T(V + '.currentTime')), 20)                         # xem tiếp từ chỗ đã lưu
+            ch = json.loads(T("JSON.stringify([].map.call(document.querySelectorAll('.m-kn-bat [data-lam=v-nhay]'),function(b){return [+b.dataset.t,b.disabled]}))"))
+            self.assertGreater(len(ch), 2)
+            self.assertEqual([d for _, d in ch], [g > 21 for g, _ in ch])                 # đoạn chưa xem không bấm được
+            T(V + '.currentTime=50')
+            cho(V + '.currentTime<22&&!' + V + '.seeking', 'tua tới lần đầu chưa bị chặn')
+            T(V + ".dispatchEvent(new Event('ended'))")
+        cho("!document.querySelector('.m-kn-bat')&&!document.querySelector('.m-kn').inert", 'xem hết mà màn chưa mở khoá')
+        if T("!!document.querySelector('.m-kn-the')"):
+            self.assertTrue(self.binh.trang_thai()['video']['xong'])
+        T("location.hash='#/man/xem-video/ky-nang'")
+        cho("!!document.querySelector('.m-video video')&&document.querySelector('.m-video video').readyState>=1", 'màn xem lại chưa mở')
+        self.assertFalse(T("[].some.call(document.querySelectorAll('[data-lam=v-nhay]'),function(b){return b.disabled})"))
+        T("document.querySelector('.m-video video').currentTime=50")
+        cho("!document.querySelector('.m-video video').seeking", 'chưa tua xong')
+        self.assertGreater(T("document.querySelector('.m-video video').currentTime"), 45)    # xem lại thì tua thoải mái
 
 
 if __name__ == '__main__':

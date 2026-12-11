@@ -185,6 +185,7 @@ class ThuVienTrinhDuyet(_NenB78Lo):
         binh.dong_bo()
         url = ban_viec_thu(self, 'du-man')
         giao_dien.S['luat_ky_nang'] = binh
+        binh.video(0, het=True)      # B81: bàn mẫu đã xem hết video bắt buộc của màn Kỹ năng
         td = TrinhDuyet('thuong', '1366x768')
         self.addCleanup(td.dong)
         td.den(url + '#/man/ky-nang')

@@ -39,7 +39,7 @@ THAY_DOI = {
     137: ['Màn Kỹ năng có thẻ Kho kỹ năng công ty, ngay sau thẻ Của tôi. Kho chia ba nhóm: Hợp với việc của bạn, Hệ thống soạn, Sếp đưa lên.',
           'Sếp thả kỹ năng thì chọn Chỉ máy tôi hay Đưa vào kho công ty. Sau đó đưa vào kho hay gỡ khỏi kho lúc nào cũng được.',
           'Công ty soạn sẵn kỹ năng cho các việc hay gặp. Sếp xem rồi Giữ, Sửa hay Bỏ.',
-          'Màn Kỹ năng có nút Hướng dẫn mở video.'],
+          'Lần đầu mở màn Kỹ năng, bạn xem hết video hướng dẫn rồi mới dùng được. Xem lại bằng nút Xem video hướng dẫn.'],
     136: ['Tìm tài liệu thấy cả tài liệu ở người khác, xếp theo bộ phận. Bấm Xin xem, ghi lý do một dòng.',
           'Người cùng bộ phận hay sếp đồng ý hoặc từ chối. Ai bấm trước thì tính, người khác thấy kết quả.',
           'Được đồng ý thì người giữ mở file trên Drive, dán Gmail đã chép sẵn rồi tự bấm Chia sẻ.',
