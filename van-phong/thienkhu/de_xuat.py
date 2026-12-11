@@ -235,9 +235,19 @@ def ket_qua_de_xuat(h, nhom):
     """B76: kết quả các kỹ năng bàn trong `nhom` (một người) đã đề xuất cho công ty: [{'ma', 'kq': 'cho'|'duyet'|'bo', 'khoa', 'phien_ban'}], mới nhất
     sau cùng. 'khoa' là tầng người điều hành đã chọn lúc duyệt, 'phien_ban' là bản máy chủ phát (0 khi chưa duyệt)."""
     kq = {CHO: 'cho', DUYET: 'duyet', BO: 'bo'}
-    return [{'ma': x['ma'], 'kq': kq[x['trang']], 'khoa': str(x.get('khoa') or ''), 'phien_ban': x.get('phien_ban') if type(x.get('phien_ban')) is int else 0}
+    return [dict({'ma': x['ma'], 'kq': kq[x['trang']], 'khoa': str(x.get('khoa') or ''), 'phien_ban': x.get('phien_ban') if type(x.get('phien_ban')) is int else 0},
+                 **({'ly_do': x['ly_do_tu_choi']} if x['trang'] == BO and x.get('ly_do_tu_choi') else {}))      # B78: lý do sếp không duyệt
             for x in sorted(h['ds'], key=lambda x: x.get('xong_luc') or x.get('luc', 0))
             if x['loai'] == 'ky-nang-moi' and x.get('nguon') in nhom and x.get('trang') in kq][-1200:]
+
+
+def cho_sep(h, toi_da=30, chu=6000):
+    """B78: kỹ năng các bàn đề xuất đang chờ, cho sếp duyệt trên Bàn Việc: tên, người gửi, mục đích, kết quả quét, chữ SKILL.md (cắt ngắn), cũ trước."""
+    return [{'ma': x['ma'], 'ten': x['khoa'].split('/')[-1], 'khoa': x['khoa'], 'nguon': str(x.get('nguon') or ''), 'mo_ta': str(x.get('mo_ta') or ''),
+             'ly_do': str(x.get('chi_tiet') or '')[:600], 'quet': list(x.get('quet') or [])[:5], 'luc': x.get('luc', 0), 'lo': str(x.get('lo') or ''),
+             'so_tep': len(x['tep']), 'skill': str(x['tep'].get('SKILL.md', ''))[:chu]}
+            for x in sorted(cho_duyet(h), key=lambda x: x.get('luc', 0))
+            if x['loai'] == 'ky-nang-moi' and isinstance(x.get('tep'), dict) and isinstance(x.get('khoa'), str)][:toi_da]
 
 
 # ---------- bộ kỹ năng người điều hành nạp từ một thư mục (B76) ----------

@@ -53,6 +53,31 @@ Thả thư mục vào chỗ nào trên màn Kỹ năng cũng được. Lần th�
 
 Muốn sửa kỹ năng đã thêm, bạn sửa trong thư mục rồi chọn lại thư mục đó. Bàn Việc ghi đây là bản 2 của bạn.
 
+## Thêm nhiều kỹ năng một lần
+
+Bạn có nhiều kỹ năng thì thả cả thư mục chứa chúng, tới 1.000 kỹ năng một lần.
+
+1. Bấm **Chọn thư mục** và chọn thư mục lớn. Có tệp .zip thì bấm **Chọn tệp .zip**, chọn được nhiều tệp.
+2. Mỗi thư mục có tệp SKILL.md là một kỹ năng. Thư mục không có tệp đó thì Bàn Việc ghi bỏ qua.
+3. Thanh tiến độ ghi "Đã nhận" kèm số đã xong trên tổng số.
+4. Xong thì màn bày bảng kết quả. Mục lỗi và mục bị chặn nằm trên cùng.
+5. Bàn Việc tự gửi các kỹ năng đã bật lên công ty.
+
+## Bảng Của tôi
+
+Bạn có hơn tám kỹ năng thì nhóm **Của tôi** thành bảng. Mỗi dòng ghi hai trạng thái.
+
+- Trên máy bạn: đang bật, đang tắt hay bị chặn.
+- Ở công ty: đang gửi, đã nhận và chờ duyệt, đã duyệt, hay lỗi kèm lý do.
+
+Bấm **Lỗi** để chỉ xem các mục có lỗi. Bấm **Tất cả** để xem lại hết.
+
+Mục gửi lỗi thì bấm **Gửi lại** ở dòng đó. Nhiều mục lỗi thì bấm **Gửi lại các mục lỗi**.
+
+Còn kỹ năng chưa gửi thì bấm **Đề xuất tất cả cho công ty**.
+
+Mỗi trang 50 dòng. Bấm **Trang sau** để xem tiếp.
+
 ## Ba bước trên thẻ kỹ năng của tôi
 
 Mỗi kỹ năng bạn thêm có ba ô, cho biết kỹ năng đang ở bước nào.
@@ -84,7 +109,7 @@ Kỹ năng trùng hay quá giống một kỹ năng công ty đã có thì công
 
 Quét thấy điều lạ thì ô ghi "Bị chặn" kèm lý do. Sếp xem rồi quyết.
 
-Người điều hành chưa nhận thì ô đó báo lại. Bạn sửa rồi chọn lại thư mục để gửi bản mới.
+Sếp không duyệt thì ô đó ghi lý do sếp gõ. Bạn sửa rồi chọn lại thư mục để gửi bản mới.
 
 Chưa gửi được thì ô đó ghi lý do. Bấm **Đề xuất cho công ty** để gửi lại.
 
@@ -95,3 +120,14 @@ Bạn không cần ngồi ở công ty. Không nối được mạng công ty th
 Đầu màn Kỹ năng ghi đang nhận qua mạng nội bộ hay qua hộp thư, và lần nhận cuối.
 
 Màn ghi "Chưa lấy được kỹ năng từ công ty" thì Bàn Việc đang thử lại. Chờ vài phút.
+
+## Tôi là sếp: duyệt kỹ năng người khác gửi
+
+Máy của sếp có thêm thẻ "Chờ bạn duyệt" ở đầu thẻ **Đang dùng**. Mỗi kỹ năng ghi tên, ai gửi, dùng để làm gì và kết quả rà.
+
+1. Mở "Xem tệp SKILL.md" để đọc lời dặn trong kỹ năng.
+2. Muốn duyệt thì chọn "Phát cho": mọi bàn, hay bàn theo một vai.
+3. Bấm **Duyệt**. Công ty phát cho các bàn trong ít phút.
+4. Không duyệt thì gõ lý do vào ô, rồi bấm **Không duyệt**. Người gửi thấy lý do đó.
+
+Kỹ năng bị chặn thì chỉ bấm được **Không duyệt**.
