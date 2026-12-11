@@ -789,22 +789,34 @@ class BanViecMoiTrinhDuyet(unittest.TestCase):
         self.dat({'ten_chuan': TEN_CHUAN, 'ten_chuan_hien': False})                 # B56: công ty tắt tên chuẩn thì mục này thôi hiện, dù bảng còn trên máy
         self.cho("!document.querySelector('#hd-ml [data-ma=ten-chuan]')&&" + CHI % 'bo-file')
 
-        # --- màn Kỹ năng: của công ty và theo việc thì luôn bật (không nút); của tôi thì bật, tắt, xoá, đề xuất; thư viện có nút Cài ---
+        # --- màn Kỹ năng (B78 làm gọn): một dòng tóm tắt, năm thẻ, chỉ thẻ đang chọn; mỗi kỹ năng một dòng, bấm mở chi tiết ---
         self.dat({'ky_nang': KY_NANG})
         T("location.hash='#/man/ky-nang'")
-        self.cho("document.querySelectorAll('#kn-noi .bd-pb').length===3")
-        kq = json.loads(T(r"""JSON.stringify([].map.call(document.querySelectorAll('#kn-noi .bd-pb'),function(k){return[k.querySelector('h2').textContent,[].map.call(k.querySelectorAll('button'),function(b){return b.textContent})]}))"""))
-        self.assertEqual(kq, [['Của công ty', []], ['Theo việc của bạn', []], ['Của tôi', ['Tắt', 'Đề xuất cho công ty', 'Xoá']]], kq)
-        self.assertEqual(T("document.querySelectorAll('#kn-noi b').length"), 0)     # tên kỹ năng là dữ liệu, không thành thẻ HTML
-        self.assertFalse(T("document.getElementById('kn-them').hidden"))
-        # bản đồ nhỏ của màn: ba vòng nguồn kỹ năng, số trong vòng là số kỹ năng; cùng cảnh với trang chính (không lặp id của bản đồ chính)
-        self.assertEqual(json.loads(T("JSON.stringify([].map.call(document.querySelectorAll('#kn-canh .bd-nut .bd-so-nut'),function(x){return x.textContent}))")), ['1', '1', '1'])
+        self.cho("document.querySelectorAll('#kn-noi details[data-ct]').length===1")
+        THE = "JSON.stringify([].map.call(document.querySelectorAll('.m-kn-the [role=tab]'),function(b){return b.textContent}))"
+        self.assertEqual(json.loads(T(THE)), ['Của tôi (1)', 'Công ty (1)', 'Theo việc (1)', 'Gợi ý (1)', 'Thêm'])
+        self.assertEqual(T("document.querySelector('.m-kn-the [aria-selected=true]').id"), 'kn-t-toi')          # mặc định Của tôi
+        self.assertTrue(T("document.getElementById('kn-p-them').hidden&&!document.getElementById('kn-them').hidden"))   # khối Thêm chỉ ở thẻ Thêm
+        self.assertEqual(T("document.querySelectorAll('#kn-canh').length"), 0)                                 # bỏ bản đồ đầu màn
         self.assertEqual((T("document.querySelectorAll('#bd-sao').length"), T("document.querySelectorAll('#bd-hat').length")), (1, 1))
-        T("document.getElementById('kn-t-kho').click()")
-        self.assertEqual(json.loads(T("JSON.stringify([].map.call(document.querySelectorAll('#kn-noi button'),function(b){return b.textContent+':'+b.dataset.ma}))")), ['Cài:ra-hop-dong'])
+        self.assertEqual(T("document.querySelector('#kn-noi details[data-ct] summary').innerText.replace(/\\s+/g,' ')"), 'Viết thư nhắc nợ <b> Đang bật')
+        T("document.querySelector('#kn-noi details[data-ct] summary').click()")
+        BTN = "JSON.stringify([].map.call(document.querySelectorAll('#kn-noi button'),function(b){return b.textContent+':'+b.dataset.ma}))"
+        self.assertEqual(json.loads(T(BTN)), ['Tắt:nhac-no', 'Đề xuất cho công ty:nhac-no', 'Xoá:nhac-no'])
+        self.assertEqual(T("document.querySelectorAll('#kn-noi b').length"), 0)     # tên kỹ năng là dữ liệu, không thành thẻ HTML
         self.do('#hm-man', 'Kỹ năng có dữ liệu')
+        T("document.getElementById('kn-t-cong-ty').click()")
+        self.assertIn('Soạn báo giá', T("document.querySelector('#kn-noi .m-kn-ct summary').innerText"))        # ít mục thì nhóm mở sẵn
+        self.assertIn('Luôn bật', T("document.querySelector('#kn-noi .m-kn-ct summary').innerText"))
+        T("document.getElementById('kn-t-vai').click()")
+        self.assertIn('Đối chiếu phiếu cân', T("document.getElementById('kn-noi').innerText"))
+        T("document.getElementById('kn-t-kho').click()")
+        self.assertEqual(json.loads(T(BTN)), ['Cài:ra-hop-dong'])
+        T("document.getElementById('kn-t-them').click()")
+        self.assertTrue(T("!document.getElementById('kn-p-them').hidden&&document.getElementById('kn-noi').hidden"))
+        self.assertIn('Thả thư mục kỹ năng vào đây', T("document.getElementById('kn-p-them').innerText"))
 
-        # --- B76: quy tắc công ty đứng đầu; mỗi mục ghi tác dụng, tầng, bản, ai duyệt; kỹ năng của tôi có ba bước kèm trạng thái; thư viện rỗng thì nói rõ ---
+        # --- B76: quy tắc công ty đứng đầu thẻ Công ty; mỗi mục ghi tác dụng, tầng, bản, ai duyệt; kỹ năng của tôi có ba bước kèm trạng thái; thư viện rỗng thì nói rõ ---
         self.dat({'ky_nang': {'tong': 3, 'kho': [], 'luat': [
             {'ma': 'q', 'ten': 'Trung thực số liệu', 'mo_ta': 'Không bịa số. Dùng cho mọi việc.', 'nguon': 'quy-tac', 'bat': True, 'tang': 'Quy tắc công ty', 'phien_ban': 1,
              'nguoi_duyet': 'người điều hành', 'luc': 1765000000, 'cap_nhat': 0}], 'dang': [
@@ -813,19 +825,31 @@ class BanViecMoiTrinhDuyet(unittest.TestCase):
             {'ma': 'toi/a', 'ten': 'Nhắc nợ', 'mo_ta': '', 'nguon': 'toi', 'bat': True, 'ban': 2, 'dx': {'tt': 'cho', 'tang': '', 'phien_ban': 0}},
             {'ma': 'toi/b', 'ten': 'Báo giá <b>', 'mo_ta': '', 'nguon': 'toi', 'bat': False, 'ban': 1, 'dx': {'tt': 'duyet', 'tang': 'Công ty', 'phien_ban': 3}},
             {'ma': 'toi/c', 'ten': 'Ghi chú', 'mo_ta': '', 'nguon': 'toi', 'bat': True, 'ban': 1, 'dx': None}]}})
-        T("document.getElementById('kn-t-dang').click()")
-        self.cho("document.querySelectorAll('#kn-noi .bd-pb').length===3&&document.querySelectorAll('#kn-noi .m-kn-tb').length===3")
+        T("document.getElementById('kn-t-toi').click()")
+        self.cho("document.querySelectorAll('#kn-noi details[data-ct]').length===3")
+        MO = "document.querySelectorAll('#kn-noi details[data-ct]').forEach(function(d){d.open=true})"
+        T(MO)
         chu = T("document.getElementById('kn-noi').innerText")
-        for x in ('Quy tắc công ty', 'Luôn theo', 'Không bịa số.', 'Tầng: Theo việc: vai ke-toan. Bản 2, người điều hành duyệt ngày 06/12/2025.', 'Vừa cập nhật lên bản 2.',
-                  'Bản 2 của bạn.', 'Công ty đã nhận, chờ sếp duyệt.', 'Công ty đã nhận và đã phát bản 3, tầng Công ty. Các bàn tự nhận.', 'Chưa gửi. Muốn cả công ty dùng'):
+        for x in ('Bản 2 của bạn.', 'Công ty đã nhận, chờ sếp duyệt.', 'Công ty đã nhận và đã phát bản 3, tầng Công ty. Các bàn tự nhận.', 'Chưa gửi. Muốn cả công ty dùng'):
             self.assertIn(x, chu)
-        self.assertNotIn('Dùng cho mọi việc.', chu)                                 # tác dụng chỉ một dòng: câu đầu của mô tả
-        self.assertEqual(json.loads(T("JSON.stringify([].map.call(document.querySelectorAll('#kn-noi button'),function(b){return b.textContent+':'+b.dataset.ma}))")),
-                         ['Tắt:toi/a', 'Xoá:toi/a', 'Bật:toi/b', 'Xoá:toi/b', 'Tắt:toi/c', 'Đề xuất cho công ty:toi/c', 'Xoá:toi/c'])       # đã gửi rồi thì thôi nút đề xuất
+        self.assertEqual(json.loads(T(BTN)), ['Tắt:toi/a', 'Xoá:toi/a', 'Bật:toi/b', 'Xoá:toi/b', 'Tắt:toi/c', 'Đề xuất cho công ty:toi/c', 'Xoá:toi/c'])   # đã gửi rồi thì thôi nút đề xuất
         self.assertEqual(json.loads(T("JSON.stringify([].map.call(document.querySelectorAll('#kn-noi .m-kn-tb li:last-child'),function(x){return x.className}))")), ['cho', 'xong', ''])
         self.assertEqual(T("document.querySelectorAll('#kn-noi b').length"), 0)
         self.do('#hm-man', 'Kỹ năng B76')
+        T("document.getElementById('kn-t-cong-ty').click()")
+        T(MO)
+        chu = T("document.getElementById('kn-noi').innerText")
+        for x in ('Quy tắc công ty', 'Luôn theo', 'Không bịa số.', 'Tầng: Quy tắc công ty. Bản 1, người điều hành duyệt'):
+            self.assertIn(x, chu)
+        self.assertNotIn('Dùng cho mọi việc.', chu)                                 # tác dụng chỉ một dòng: câu đầu của mô tả
+        T("document.getElementById('kn-t-vai').click()")
+        self.assertIn('ke-toan', T("document.querySelector('#kn-noi .m-kn-mo').textContent"))     # nhóm theo vai
+        T(MO)
+        chu = T("document.getElementById('kn-noi').innerText")
+        for x in ('Tầng: Theo việc: vai ke-toan. Bản 2, người điều hành duyệt ngày 06/12/2025.', 'Vừa cập nhật lên bản 2.'):
+            self.assertIn(x, chu)
         self.dat({'ky_nang': {'dang': [], 'kho': [], 'luat': [], 'tong': 0}})
+        T("document.getElementById('kn-t-cong-ty').click()")
         self.cho("document.querySelector('#kn-noi p').textContent==='Công ty chưa đưa kỹ năng nào lên.'&&!document.getElementById('kn-them').hidden")
         T("document.getElementById('kn-t-kho').click()")
         self.assertIn('Công ty chưa đưa kỹ năng nào lên.', T("document.getElementById('kn-noi').innerText"))

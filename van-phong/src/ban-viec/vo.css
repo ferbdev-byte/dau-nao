@@ -156,17 +156,24 @@ textarea.bv-o{padding:12px 14px;min-height:120px;resize:vertical}
 .m-kn-bang input[type=checkbox]{width:20px;height:20px;accent-color:var(--dna-p4)}
 .m-kn .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}      /* B78: nhóm thu gọn có số đếm, dòng gọn một hàng */
 .m-kn-nhom{border-top:1px solid var(--dna-vien)}.m-kn-nhom-dau{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:4px 0}
-.m-kn-mo{display:inline-flex;align-items:center;gap:10px;min-height:40px;padding:6px 10px 6px 4px;border:0;border-radius:var(--dna-r2);background:none;font:inherit;font-weight:600;color:var(--dna-chu);cursor:pointer}
+.m-kn-mo{display:inline-flex;align-items:center;gap:10px;min-height:44px;padding:6px 10px 6px 4px;border:0;border-radius:var(--dna-r2);background:none;font:inherit;font-weight:600;color:var(--dna-chu);cursor:pointer}
 .m-kn-mo::before{content:"";width:7px;height:7px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(-45deg);transition:transform .15s}
 .m-kn-mo[aria-expanded="true"]::before{transform:rotate(45deg)}.m-kn-mo:hover{background:var(--dna-the2)}.m-kn-mo em{font-style:normal;font-weight:500;color:var(--dna-chu2);font-variant-numeric:tabular-nums}
 .m-kn-ds{display:grid;margin:0 0 8px;padding:0 0 0 22px;list-style:none}
 .m-kn-dong1{padding:6px 0;border-bottom:1px solid var(--dna-vien);font-size:16px;overflow-wrap:anywhere}
 .m-kn-dong{display:grid;grid-template-columns:20px minmax(0,1fr) auto auto;align-items:center;gap:12px;padding:6px 0;border-bottom:1px solid var(--dna-vien)}
 .m-kn-o{width:20px;height:20px;accent-color:var(--dna-p4)}.m-kn-ten{display:flex;flex-direction:column;min-width:0}.m-kn-ten b{overflow-wrap:anywhere}
-.m-kn-mt{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:14px;color:var(--dna-chu2)}.m-kn-ly{font-size:14px;color:var(--dna-ok)}
-.m-kn-tt{font-size:14px;white-space:nowrap}.m-kn-viec{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:6px}
-.m-kn-xem{display:inline;margin-left:8px}.m-kn-xem summary{display:inline;cursor:pointer;font-size:14px;color:var(--dna-chu2)}.m-kn-xem span{display:block;max-width:46em;margin-top:4px;font-size:14px;color:var(--dna-chu2)}
-.m-kn-doi summary{cursor:pointer;font-size:14px;color:var(--dna-chu2)}.m-kn-them{margin:0 0 8px 22px}
+.m-kn-mt{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:16px;color:var(--dna-chu2)}.m-kn-ly{font-size:16px;color:var(--dna-ok)}
+.m-kn-tt{font-size:16px;white-space:nowrap}.m-kn-viec{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:6px}
+.m-kn-xem{display:inline;margin-left:8px}.m-kn-xem summary{display:inline-flex;align-items:center;min-height:44px;cursor:pointer;font-size:16px;color:var(--dna-chu2)}.m-kn-xem span{display:block;max-width:46em;margin-top:4px;font-size:16px;color:var(--dna-chu2)}
+.m-kn-doi summary{display:inline-flex;align-items:center;min-height:44px;cursor:pointer;font-size:16px;color:var(--dna-chu2)}.m-kn-them{margin:0 0 8px 22px}
+.m-kn-ct{border-bottom:1px solid var(--dna-vien)}.m-kn-phang{padding-left:0}      /* B78 làm gọn: mỗi kỹ năng một dòng, bấm mở chi tiết */
+.m-kn-ct summary{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px;min-height:44px;padding:6px 0 6px 22px;position:relative;cursor:pointer;list-style:none;text-decoration:none;color:var(--dna-chu)}
+.m-kn-ct summary::-webkit-details-marker{display:none}
+.m-kn-ct summary::before{content:"";position:absolute;left:4px;top:50%;width:7px;height:7px;margin-top:-5px;border-right:2px solid var(--dna-chu2);border-bottom:2px solid var(--dna-chu2);transform:rotate(-45deg);transition:transform .15s}
+.m-kn-ct details[open]>summary::before{transform:rotate(45deg)}.m-kn-ct summary:hover{background:var(--dna-the2)}
+.m-kn-ct-noi{display:grid;gap:8px;padding:4px 0 12px 22px}.m-kn-ct-noi small{display:block;font-size:16px;color:var(--dna-chu2)}.m-kn-ct-noi .m-kn-viec{justify-content:flex-start}
+.m-kn-the{gap:8px}
 .bv.nho .m-kn-dong{grid-template-columns:20px minmax(0,1fr)}.bv.nho .m-kn-tt,.bv.nho .m-kn-viec{grid-column:2;justify-content:flex-start}
 .m-kn-chu{max-height:40vh;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;padding:8px;border:1px solid var(--dna-vien);border-radius:var(--dna-r2)}
 /* B76: ba bước của một kỹ năng (Bàn Việc rà, bật cho riêng bạn, cả công ty dùng), mỗi bước một ô kèm trạng thái; màn hẹp thì xếp dọc */
