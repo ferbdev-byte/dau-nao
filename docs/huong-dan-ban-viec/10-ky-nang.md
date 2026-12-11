@@ -6,7 +6,7 @@ Kỹ năng là lời dặn để trợ lý làm tốt một loại việc, ví d
 1. Bấm **Thêm** ở góc trên bên phải.
 2. Bấm **Kỹ năng của trợ lý**.
 ![Bảng Thêm, dòng Kỹ năng của trợ lý](anh/them-ky-nang.webp)
-3. Bấm thẻ **Gợi ý**.
+3. Bấm thẻ **Thư viện**.
 4. Bấm **Cài** ở kỹ năng bạn cần.
 ![Thư viện của công ty, mỗi kỹ năng có nút Cài](anh/ky-nang-lay.webp)
 
@@ -16,7 +16,7 @@ Trợ lý dùng kỹ năng mới từ việc kế tiếp.
 
 Sếp lưu kỹ năng lên thư viện công ty. Kỹ năng trong thư viện không tự về máy bạn. Bạn cần cái nào thì kéo cái đó về.
 
-Bấm thẻ **Gợi ý**. Màn chỉ bày các kỹ năng máy bạn chưa có. Muốn xem hết thì bấm **Tất cả**.
+Bấm thẻ **Thư viện**, ngay sau thẻ **Của tôi**. Màn chỉ bày các kỹ năng máy bạn chưa có. Muốn xem hết thì bấm **Tất cả**.
 
 Nhóm đầu là **Hợp với việc của bạn**. Công ty chọn sẵn theo loại việc của bạn, việc bạn nhận gần đây và chữ bạn hay tìm. Mỗi dòng ghi lý do, ví dụ "Vì bạn làm công nợ."
 
@@ -41,9 +41,9 @@ Có khi thư viện có kỹ năng hợp với việc trợ lý vừa làm. Khi 
 ![Màn Kỹ năng của trợ lý: dòng tóm tắt, năm thẻ, mỗi kỹ năng một dòng](anh/ky-nang-man.webp)
 
 - **Của tôi:** kỹ năng bạn tự thêm. Bạn bật, tắt, xoá được. Màn mở sẵn thẻ này.
+- **Thư viện:** thư viện công ty. Kéo về kỹ năng bạn cần.
 - **Công ty:** quy tắc công ty, kỹ năng của công ty và kỹ năng bạn kéo từ thư viện. Trợ lý luôn theo quy tắc. Kỹ năng của công ty luôn bật.
 - **Theo việc:** công ty tự chọn theo việc bạn làm, luôn bật. Kỹ năng gom theo vai, ví dụ ke-toan hay hop-dong. Bấm tên vai để mở.
-- **Gợi ý:** thư viện công ty. Kéo về kỹ năng bạn cần.
 - **Thêm:** thêm kỹ năng của riêng bạn.
 
 Mỗi kỹ năng nằm trên một dòng: tên, việc nó làm và trạng thái, như Đang bật hay Luôn bật. Bấm vào dòng để xem chi tiết: tầng, bản thứ mấy, ai duyệt, ngày duyệt. Kỹ năng của tôi còn có các nút **Tắt**, **Xoá**.
@@ -53,6 +53,8 @@ Có nhiều kỹ năng thì gõ tên vào ô tìm trên đầu danh sách.
 Tầng là chỗ công ty đặt kỹ năng: cho mọi người, hay cho người làm một loại việc.
 
 Màn ghi "Công ty chưa đưa kỹ năng nào lên" nghĩa là thư viện công ty còn trống. Bạn chờ người điều hành duyệt, không cần làm gì.
+
+Thẻ **Thư viện** ghi "Thư viện chưa có kỹ năng nào" nghĩa là sếp chưa lưu kỹ năng nào lên. Sếp thả thư mục kỹ năng vào thẻ **Thêm** là kỹ năng lên thư viện.
 
 ## Công ty sửa một kỹ năng
 
@@ -189,7 +191,7 @@ Kỹ năng bị chặn thì chỉ bấm được **Không duyệt**.
 
 Kỹ năng sếp gửi lên nằm trong thư viện. Muốn mọi bàn hay bàn theo một vai đều có nó, sếp đổi tầng.
 
-1. Bấm thẻ **Gợi ý**, mở nhóm có kỹ năng đó.
+1. Bấm thẻ **Thư viện**, mở nhóm có kỹ năng đó.
 2. Ở dòng kỹ năng đó, bấm **Đổi tầng**, rồi chọn mọi bàn hay bàn theo một vai.
 3. Bấm **Đổi**. Các bàn đó tự nhận trong 15 phút.
 
