@@ -31,10 +31,13 @@ from xml.sax.saxutils import escape
 
 import ghi_an_toan as gat
 
-PHIEN_BAN = 130
+PHIEN_BAN = 131
+TOI_THIEU = 131      # B78: ghi vào phiếu phát hành; bàn chạy dưới số này thấy phiếu là tự cập nhật ngay (kỹ năng qua hộp thư cần bản 131)
 # Mỗi bản có gì mới, viết cho người dùng Bàn Việc đọc: màn hình cập nhật bày những dòng này trước khi họ bấm, và nhắc lại một lần sau khi lên bản mới.
 # Thêm bản mới thì thêm một mục ở đây; dong_goi.py chép các mục gần nhất vào phiếu phien-ban.json đi cùng file cài.
 THAY_DOI = {
+    131: ['Kỹ năng của công ty về được máy bạn dù bạn dùng mạng nào: không nối được mạng công ty thì đi qua hộp thư.',
+          'Thêm một kỹ năng không có chỗ đáng ngờ là máy tự bật cho bạn và tự gửi lên công ty. Màn Kỹ năng ghi đã gửi, rồi công ty đã nhận.'],
     130: ['Bạn làm việc nào thì công ty tự đưa kỹ năng của việc đó về máy. Màn Kỹ năng ghi rõ công ty đang chọn theo việc nào.'],
     129: ['Màn Việc của tôi xếp việc cần bạn làm lên trên cùng: việc trễ hạn đứng đầu, mỗi việc một nút chính.',
           'Bấm vào một việc để đọc lời dặn và kết quả ở ngăn bên phải. Trả lại, hỏi lại người giao nằm trong nút ba chấm.'],
