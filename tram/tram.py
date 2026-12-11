@@ -31,15 +31,17 @@ from xml.sax.saxutils import escape
 
 import ghi_an_toan as gat
 
-PHIEN_BAN = 133
+PHIEN_BAN = 134
 TOI_THIEU = 131      # B78: ghi vào phiếu phát hành; bàn chạy dưới số này thấy phiếu là tự cập nhật ngay (kỹ năng qua hộp thư cần bản 131)
 # Mỗi bản có gì mới, viết cho người dùng Bàn Việc đọc: màn hình cập nhật bày những dòng này trước khi họ bấm, và nhắc lại một lần sau khi lên bản mới.
 # Thêm bản mới thì thêm một mục ở đây; dong_goi.py chép các mục gần nhất vào phiếu phien-ban.json đi cùng file cài.
 THAY_DOI = {
+    134: ['Màn Kỹ năng gọn lại: đầu màn một dòng tóm tắt và năm thẻ Của tôi, Công ty, Theo việc, Gợi ý, Thêm. Bấm thẻ nào thì chỉ hiện thẻ đó.',
+          'Mỗi kỹ năng một dòng. Bấm vào dòng để xem chi tiết và các nút. Kỹ năng theo việc gom theo vai, có ô tìm.'],
     133: ['Thả một thư mục có nhiều kỹ năng, tới 1.000 cái một lần. Màn Kỹ năng đếm từng cái rồi ghi cái nào bật, cái nào bị chặn.',
           'Bảng Của tôi ghi mỗi kỹ năng đã lên công ty chưa. Lọc các mục lỗi rồi bấm Gửi lại.',
           'Máy của sếp có thêm thẻ Chờ bạn duyệt: đọc kỹ năng người khác gửi, duyệt vào thư viện, cho mọi bàn hay theo vai, hoặc ghi lý do không duyệt.',
-          'Sếp gửi kỹ năng lên thì công ty lưu vào thư viện. Ai cần thì vào Lấy từ công ty, mở nhóm rồi bấm Kéo về hay Kéo về cả nhóm.',
+          'Sếp gửi kỹ năng lên thì công ty lưu vào thư viện. Ai cần thì vào thẻ Gợi ý, mở nhóm rồi bấm Kéo về hay Kéo về cả nhóm.',
           'Thả nhiều kỹ năng thì màn chỉ ghi dòng tổng và các nhóm thu gọn có số đếm. Mục trùng nằm ở nhóm Trùng bỏ qua, chữ xám.',
           'Thư viện có nhóm Hợp với việc của bạn, ghi lý do từng kỹ năng. Trợ lý làm xong việc thì nhắc nếu thư viện có kỹ năng hợp việc đó.'],
     132: ['Máy của sếp gửi kỹ năng lên thì công ty phát ngay. Máy khác gửi lên thì chờ sếp duyệt.',
@@ -1648,7 +1650,7 @@ def mot_viec(thu_muc, ten, claude, het_gio=900, ghi=print, doi=True, chung=None,
 
 def dong_goi_y(ds):
     """B78: một dòng nhắc kỹ năng thư viện hợp việc vừa làm mà bàn chưa kéo về (không tự kéo)."""
-    return ('Công ty có kỹ năng %s hợp việc này. Muốn dùng thì vào màn Kỹ năng, thẻ Lấy từ công ty, bấm Kéo về.' % ', '.join(x['ten'] for x in ds)) if ds else ''
+    return ('Công ty có kỹ năng %s hợp việc này. Muốn dùng thì vào màn Kỹ năng, thẻ Gợi ý, bấm Kéo về.' % ', '.join(x['ten'] for x in ds)) if ds else ''
 
 
 def tra_lai(p, hop, ten):
