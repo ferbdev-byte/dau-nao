@@ -36,7 +36,10 @@ TOI_THIEU = 131      # B78: ghi vào phiếu phát hành; bàn chạy dưới s�
 # Mỗi bản có gì mới, viết cho người dùng Bàn Việc đọc: màn hình cập nhật bày những dòng này trước khi họ bấm, và nhắc lại một lần sau khi lên bản mới.
 # Thêm bản mới thì thêm một mục ở đây; dong_goi.py chép các mục gần nhất vào phiếu phien-ban.json đi cùng file cài.
 THAY_DOI = {
-    137: ['Thẻ Gợi ý ở màn Kỹ năng đổi tên thành Thư viện, nằm ngay sau thẻ Của tôi.'],
+    137: ['Màn Kỹ năng có thẻ Kho kỹ năng công ty, ngay sau thẻ Của tôi. Kho chia ba nhóm: Hợp với việc của bạn, Hệ thống soạn, Sếp đưa lên.',
+          'Sếp thả kỹ năng thì chọn Chỉ máy tôi hay Đưa vào kho công ty. Sau đó đưa vào kho hay gỡ khỏi kho lúc nào cũng được.',
+          'Công ty soạn sẵn kỹ năng cho các việc hay gặp. Sếp xem rồi Giữ, Sửa hay Bỏ.',
+          'Màn Kỹ năng có nút Hướng dẫn mở video.'],
     135: ['Bạn hay làm một việc thì trợ lý soạn sẵn kỹ năng cho việc đó. Chỉ bạn thấy lời mời này.',
           'Bấm Dùng thử thì kỹ năng mới bật, và chỉ bật cho riêng bạn. Sau bảy ngày, màn Kỹ năng ghi bạn ít bị sửa hơn bao nhiêu.'],
     134: ['Màn Kỹ năng gọn lại: đầu màn một dòng tóm tắt và năm thẻ Của tôi, Công ty, Theo việc, Gợi ý, Thêm. Bấm thẻ nào thì chỉ hiện thẻ đó.',
