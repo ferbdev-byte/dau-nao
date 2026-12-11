@@ -635,7 +635,7 @@ class QuaKenh(unittest.TestCase):
         self.assertEqual(len(thang), 1)
         thua = ({'NhanvienD', 'NhanvienB'} - set(thang)).pop()
         ten = {'NhanvienD': 'NhanvienD', 'NhanvienB': 'Nhân viên B'}[thang[0]]
-        self.assertEqual(kq[thua]['error'], '%s đã nhận trước lúc %s.' % (ten, time.strftime('%H:%M')))
+        self.assertRegex(kq[thua]['error'], r'^%s đã nhận trước lúc \d\d:\d\d\.$' % re.escape(ten))     # giờ phút do máy chủ ghi: chạy qua ranh phút thì lệch với đồng hồ của bài
         v = mc.giao_nguoi._doc()['viec'][ma]
         self.assertEqual((v['den'], list(v['nhan'])), (ten, [ten]))
         x = next(x for x in self.k(thua, 'giao_ds')['cua_toi'] if x['ma'] == ma)
