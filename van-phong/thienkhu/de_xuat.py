@@ -359,15 +359,18 @@ def ghi_dang_dung(ds, ban, dang_dung, now):
 
 
 # ---------- lượt gọi Claude ----------
-def ghi_luot(p, viec, ok, giay, chu_vao, chu_ra, now):
-    """Mỗi lượt một dòng: lúc nào, việc gì, được không, bao lâu, bao nhiêu chữ vào ra (ước token = chữ/4). Không bao giờ ghi nội dung."""
+def ghi_luot(p, viec, ok, giay, chu_vao, chu_ra, now, nguon='', loi=''):
+    """Mỗi lượt một dòng: lúc nào, việc gì, được không, bao lâu, bao nhiêu chữ vào ra (ước token = chữ/4). Không bao giờ ghi nội dung.
+    B85: nguon 'tro-ly' là lượt của trợ lý máy chủ (hỏi đáp, kế hoạch, đặt tên...), không tính vào trần của phòng Kỹ Năng; loi: mã loại lỗi."""
     os.makedirs(os.path.dirname(p), exist_ok=True)
-    gat.noi_dong(p, json.dumps({'luc': int(now), 'ngay': datetime.date.fromtimestamp(now).isoformat(), 'viec': viec, 'ok': bool(ok), 'giay': round(giay, 1),
-                                'chu_vao': int(chu_vao), 'chu_ra': int(chu_ra)}, ensure_ascii=False), ma_hoa='utf-8')
+    d = {'luc': int(now), 'ngay': datetime.date.fromtimestamp(now).isoformat(), 'viec': viec, 'ok': bool(ok), 'giay': round(giay, 1),
+         'chu_vao': int(chu_vao), 'chu_ra': int(chu_ra)}
+    d.update({k: v for k, v in (('nguon', nguon), ('loi', loi)) if v})
+    gat.noi_dong(p, json.dumps(d, ensure_ascii=False), ma_hoa='utf-8')
 
 
 def dem_luot(p, ngay):
-    """Số lượt đã gọi trong ngày `ngay` (YYYY-MM-DD). Chỉ đọc 400 KB cuối tệp."""
+    """Số lượt phòng Kỹ Năng đã gọi trong ngày `ngay` (YYYY-MM-DD). Chỉ đọc 400 KB cuối tệp."""
     try:
         with open(p, 'rb') as f:
             f.seek(0, 2)
@@ -375,7 +378,7 @@ def dem_luot(p, ngay):
             dong = f.read().decode('utf-8', 'replace').split('\n')
     except OSError:
         return 0
-    return sum(1 for d in dong if ('"ngay": "%s"' % ngay) in d)
+    return sum(1 for d in dong if ('"ngay": "%s"' % ngay) in d and '"nguon": "tro-ly"' not in d)     # B85: lượt của trợ lý không ăn trần phòng Kỹ Năng
 
 
 # ---------- lời dặn cho Claude và đọc câu trả lời ----------

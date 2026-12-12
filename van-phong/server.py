@@ -52,6 +52,7 @@ if __name__ == '__main__':
     nap('cs_nap', mc.chia_se.cs_nap)
     nap('ag_nap', mc.an_giang.ag_nap)
     nap('ai_nap', mc.tro_ly.ai_nap)
+    nap('ch_nap', mc.suc_khoe.ch_nap)         # B85: sổ Claude của máy chủ (hỏng liền, % gói)
     nap('lich_nap', mc.lich.lich_nap)
     nap('ql_nap', mc.quan_ly.ql_nap)
     nap('cp_nap', mc.duyet.cp_nap)            # B35: đợt sửa xoá hàng loạt đã báo khẩn, để khởi động lại không báo lại
@@ -88,6 +89,7 @@ if __name__ == '__main__':
     vong.chay('ql', mc.quan_ly.ql_loop)
     vong.chay('hoc', mc.quan_ly.hoc_loop)
     vong.chay('may', mc.ban.may_loop)
+    vong.chay('suc_khoe', mc.suc_khoe.sk_loop)    # B85: số máy host mỗi phút cho màn Sức khoẻ
     vong.chay('lich', mc.lich.lich_loop)
     nap('doi_may_nap', mc.doi_may.doi_may_nap)
     vong.chay('doi_may', mc.doi_may.doi_may_loop)
