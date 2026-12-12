@@ -26,7 +26,7 @@ Kỹ thuật: máy chủ công ty lấy file từ Drive theo lượt đặt sẵ
 - "Chờ lượt lấy file từ Drive kế tiếp": công ty chưa tới lượt lấy. Muốn nhanh thì bấm **Kéo ngay**.
 - "Chờ người điều hành duyệt": file nhạy cảm như bảng lương, chấm công. Người điều hành xem rồi mới cho tìm.
 - "Bản nháp hay tệp tạm, không vào mục lục": tệp tạm của Word hay Excel. Bạn không cần làm gì.
-- "Bản nháp - không ai tìm thấy": tên file có chữ NHAP hay nháp. Chỉ bạn thấy file này ở đây. Bỏ chữ đó khỏi tên là mọi người tìm được.
+- "Bản nháp - không ai tìm thấy": tên file có chữ NHAP hay nháp. Chỉ bạn thấy file này ở đây. Bỏ chữ đó khỏi tên thì người khác mới tìm được.
 - "Trợ lý của công ty đang lỗi": việc đặt tên tạm dừng. Có lại thì công ty tự làm tiếp.
 
 ## Nút Kéo ngay
