@@ -95,5 +95,5 @@ HM.dangKy({ten:'tin-nhan',nhan:'Tin nhắn',them:true,thu:5,dem:t=>((t&&t.tin)||
 /* ở mọi màn (chấm số trên nút Thêm ở vo.js voDem): có tin mới thì báo một dòng (chỉ tên người gửi), trừ khi đang mở màn Tin nhắn */
 let tnTruoc=null;
 HM.api.nghe(s=>{const t=(s&&s.tram&&s.tram.tin)||null;if(!t)return;
-  const so=t.moi?t.moi.so:0;if(tnTruoc!==null&&so>tnTruoc&&HM.dh.hien()!=='tin-nhan')HM.bao(t.moi.tu+' vừa nhắn tin cho bạn. Bấm Thêm, chọn Tin nhắn để đọc.',false,9000);
+  const so=t.moi?t.moi.so:0;if(tnTruoc!==null&&so>tnTruoc&&HM.dh.hien()!=='tin-nhan')HM.bao(t.moi.tu+' vừa nhắn tin cho bạn. Bấm Thêm, chọn Việc, rồi thẻ Tin nhắn để đọc.',false,9000);
   tnTruoc=Math.max(so,tnTruoc||0)});

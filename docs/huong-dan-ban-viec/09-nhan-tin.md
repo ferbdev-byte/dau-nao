@@ -4,7 +4,7 @@ moi: 2026-12-10
 
 Bạn nhắn cho từng người ngay trong Bàn Việc. Tin đi qua công ty, nên dùng mạng nào cũng nhắn được.
 
-1. Bấm nút **Thêm** ở góc phải, chọn **Tin nhắn**.
+1. Bấm nút **Thêm** ở góc phải, chọn **Việc**, rồi bấm thẻ **Tin nhắn**.
 ![Bảng Thêm: mục Tin nhắn đứng đầu, bên phải là số tin chưa đọc](anh/tn-them.webp)
 2. Bấm tên người bạn muốn nhắn ở danh sách bên trái.
 ![Danh sách người: dưới mỗi tên ghi Đang mở, Đang tắt hay Chưa có Bàn Việc](anh/tn-ds.webp)

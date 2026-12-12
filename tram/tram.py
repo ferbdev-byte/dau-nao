@@ -38,6 +38,8 @@ PHIEN_BAN = 144
 THAY_DOI = {
     144: ['Màn Tài liệu của tôi ghi lịch công ty lấy file: 15 phút một lần trong giờ làm, 60 phút ngoài giờ.',
           'File có chữ NHAP hay nháp trong tên là bản nháp. Không ai tìm thấy, chỉ bạn thấy ở màn này.'],
+    143: ['Nút Thêm gọn lại còn năm khu: Việc, Tài liệu, Kỹ năng, Máy & bản, Hướng dẫn. Số việc chờ hiện ngay ở khu.',
+          'Mở một khu thì các phần của khu là các thẻ ở đầu màn, bấm để chuyển.'],
     142: ['Màn mới Tài liệu của tôi: xem file của bạn công ty đã nhận, tới bước nào, chờ gì.',
           'Thẻ Lịch sử xếp file theo ngày và theo lần gửi. Lọc được, tìm được theo tên.',
           'Thẻ Bỏ file vào Drive gọn lại: chỉ một dòng về lần gửi mới nhất và lối Xem lịch sử.',
