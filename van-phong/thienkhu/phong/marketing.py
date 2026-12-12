@@ -29,11 +29,14 @@ class Marketing(Phong):
         co = [self._co(d) for d in self.kn_dirs]
         kn = list(v.get('skills') or []) if v else []
         d = self.doi() or {}
+        truc = self.vai in (d.get('vai') or [])
         return {'vai': bool(v), 'kn': kn, 'thieu': [k for k in kn if not any(k in c for c in co)], 'kho': len(co[0]) if co else 0,
-                'doi': bool(d.get('bat')), 'truc': self.vai in (d.get('vai') or []), 'nguoi': str(d.get('nguoi') or '')[:40]}
+                'doi': bool(d.get('bat')), 'truc': truc, 'nguoi': str(d.get('nguoi') or '')[:40],
+                'da_truc': truc or bool((truoc or {}).get('da_truc'))}     # B91: đã trực ít nhất một lần từ lúc máy chủ lên
 
     def su_kien(self, truoc, tt, now):
-        if truoc and truoc.get('vai') and tt.get('truc') != truoc.get('truc'):
+        # B91: máy chủ vừa lên thì đội mở lại trợ lý sau vài giây; lần vào ca đó không phải tin mới (trước đây mỗi lần khởi động một dòng)
+        if truoc and truoc.get('vai') and tt.get('truc') != truoc.get('truc') and (truoc.get('da_truc') or not truoc.get('doi')):
             return ['Trợ lý marketing vào ca' if tt.get('truc') else 'Trợ lý marketing rời ca']
         return []
 

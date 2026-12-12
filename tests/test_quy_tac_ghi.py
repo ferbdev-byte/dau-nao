@@ -155,6 +155,8 @@ DUOC = (
     ('van-phong/thienkhu/tai_lieu.py', 'sua', 'os.replace(nguon, dich)', 1, 'xếp tài liệu vào mục: đổi tên một bước (C)'),
     ('van-phong/thienkhu/vong.py', '_xoay', "os.replace(cu, '%s.%d' % (duong, i + 1))", 1, 'server.log xoay vòng (L)'),
     ('van-phong/thienkhu/vong.py', '_xoay', "os.replace(duong, duong + '.1')", 1, 'server.log xoay vòng (L)'),
+    ('van-phong/server.py', '<mo-dun>', "open(os.path.join(mc.nen.HERE, 'server.log.sap'), 'a')", 1,
+     'faulthandler ghi thêm dấu vết lúc máy chủ chết cứng, chỉ là nhật ký (L)'),
     ('cong-cu/phat-hanh.py', 'lay_syncthing', "open(dich, 'wb')", 1, 'bung zip Syncthing vào tệp tạm ten_tam rồi thay_tam'),   # B49: trở lại
     ('cong-cu/phat-hanh.py', 'phat', 'shutil.copyfile(exe, tam)', 1, 'chép Tram.exe vào tệp tạm, so mã băm, fsync'),
     ('cong-cu/phat-hanh.py', 'phat', "open(tam, 'r+b')", 1, 'mở để fsync bản chép tạm'),

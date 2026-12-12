@@ -12,6 +12,7 @@ File này chỉ lắp ráp: nạp các phần của máy chủ trong thienkhu/ma
 import time
 T0 = time.monotonic()   # lúc tiến trình bắt đầu chạy mã: đo thời gian từ đây tới lúc phục vụ trang (giay_san_sang)
 
+import faulthandler  # noqa: E402
 import importlib  # noqa: E402
 import os  # noqa: E402
 import sys  # noqa: E402
@@ -39,6 +40,10 @@ if __name__ == '__main__':
         sys.exit(0)  # da co ban khac dang chay
     mc.phuc_hoi.bat_dau(T0)   # ngay sau khi giữ cổng: đặt chỗ tệp tạm (.dang-ghi), ghi dấu chạy; trước mọi bước nạp
     vong.dat_log(os.path.join(mc.nen.HERE, 'server.log'))
+    try:      # B91: pythonw không có stderr; máy chủ chết cứng (lỗi C, hết bộ nhớ) thì dấu vết vào server.log.sap (git bỏ qua server.log.*)
+        faulthandler.enable(open(os.path.join(mc.nen.HERE, 'server.log.sap'), 'a'))
+    except OSError:
+        pass
     nap = mc.phuc_hoi.nap_buoc   # mỗi bước nạp lỗi thì ghi lại và máy chủ vẫn lên
     nap('khoi_dong', mc.phuc_hoi.khoi_dong)   # dọn tệp tạm, lấy lại sổ hỏng: xong trước mọi bước nạp
     nap('tph_nap', mc.phat_hanh.nap)          # sổ tự phát hành đọc lại qua doc_json sau bước phục hồi
@@ -99,4 +104,8 @@ if __name__ == '__main__':
     for ph in mc.phong.PHONG + mc.phong.co_san():          # mọi phòng ban, kể cả các toà có sẵn, chạy cùng một vòng lặp
         vong.chay('phong-' + ph.ma, mc.phong.phong_loop, ph)
     nap('xong_khoi_dong', mc.phuc_hoi.xong_khoi_dong)   # giờ sẵn sàng; có phục hồi thì ghi phuc-hoi.json, báo một lần
-    srv.serve_forever()
+    try:
+        srv.serve_forever()
+    except BaseException:
+        mc.nen.logerr()      # B91: luồng chính văng lỗi thì máy chủ tắt; ghi lại để biết lần "tắt không sạch" do mã hay do bị tắt từ ngoài
+        raise
