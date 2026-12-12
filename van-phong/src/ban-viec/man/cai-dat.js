@@ -50,6 +50,8 @@ const buoc=t=>{const d=t.lo_drive,c=t.claude,xd=xongDrive(d),xc=xongTL(c),dong=d
         +'<div class="bv-hang">'+nut('lo-drive',b.nut,true)+'</div>':CHUA}))(t.thu_bo)]};
 HM.bv.cai={
   xong:t=>xongDrive(t.lo_drive)&&xongTL(t.claude)&&xongThu(t.thu_bo),
+  /* B88: ba bước thành một thanh tiến trình ngang (màn Máy này); bước máy chưa báo thì để xám */
+  tien:t=>HM.tp.buoc(buoc(t).map((b,i)=>({chu:['Google Drive','Trợ lý','Thử bỏ file'][i],tt:!b.co?'':b.xong?'xong':'dang',phu:!b.co?'Máy chưa báo':b.xong?'Đã xong':'Chưa xong'})),'Ba bước chuẩn bị máy'),
   /* hai khối xếp dọc (màn Máy này): chỉ bước máy có báo */
   ve:t=>buoc(t).filter(b=>b.co).map(b=>'<section class="dna-the bd-pb" style="--mau:var(--dna-'+(b.xong?'ok':'cho')+')">'+dau(b.xong,b.ten)+b.trong+'</section>').join('')
     ||'<p class="hm-rong">Máy này chưa báo tình trạng Drive và trợ lý: chưa có gì phải làm.</p>',
