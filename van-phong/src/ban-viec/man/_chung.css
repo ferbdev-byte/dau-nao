@@ -1,0 +1,61 @@
+/* ================= man/_chung.css: thành phần chung của các màn phụ (B88, HM.tp trong man/_chung.js) =================
+   Lấy theo trang chính: thẻ bd-pb vạch màu trái, chấm sáng, nhãn chữ hoa nhỏ, quầng sáng theo --mau, hiện dần khi vào. Chữ từ 16 px (trừ nhãn
+   chữ hoa và chữ trong hình), chỗ bấm từ 44 px. Người dùng tắt chuyển động thì .bv.tinh dừng hết (vo.css). */
+@keyframes tp-vao{from{opacity:0;transform:translateY(10px)}}
+.tp-dau{display:flex;align-items:center;gap:14px}
+.tp-dau-ic{flex:none;width:44px;height:44px;padding:11px;box-sizing:border-box;border-radius:50%;color:var(--mau,var(--dna-p2));
+  border:1px solid color-mix(in srgb,var(--mau,var(--dna-p2)) 55%,transparent);background:color-mix(in srgb,var(--mau,var(--dna-p2)) 12%,transparent);box-shadow:0 0 22px -6px var(--mau,var(--dna-p2))}
+.tp-dau p{margin:0;display:flex;flex-direction:column;gap:2px;font-size:16px;line-height:1.4}
+.tp-dau b{font-size:18px;font-weight:600;color:var(--dna-chu)}
+.tp-dau b b{color:var(--mau,var(--dna-p2))}
+.tp-dau span{color:var(--dna-chu2)}
+/* thẻ */
+.bv .tp-the{font-size:16px;gap:10px;padding:16px 18px;cursor:default;animation:tp-vao .45s var(--dna-em) both}
+.tp-the .bd-pb-dau{gap:10px}
+.tp-the .bd-pb-dau .dna-cham{width:10px;height:10px;box-shadow:0 0 10px var(--mau)}
+.tp-the .bd-pb-dau .dna-nhan{margin:0;font-size:14px;color:var(--dna-chu);white-space:normal;overflow:visible}
+.tp-the .bd-pb-dau em{font-style:normal;font-size:16px;color:var(--dna-chu2)}
+.tp-the p{margin:0}
+.tp-song{animation:dna-chop 2.8s ease-in-out infinite}
+.tp-luoi>*:nth-child(2){animation-delay:.05s}.tp-luoi>*:nth-child(3){animation-delay:.1s}.tp-luoi>*:nth-child(4){animation-delay:.15s}
+.tp-luoi>*:nth-child(5){animation-delay:.2s}.tp-luoi>*:nth-child(n+6){animation-delay:.25s}
+/* chip trạng thái */
+.tp-tt{justify-self:start;font-style:normal;font-size:16px;display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;border:1px solid var(--dna-vien2);color:var(--dna-chu2);white-space:nowrap;line-height:1.3}
+.tp-tt::before{content:"";flex:none;width:7px;height:7px;border-radius:50%;background:var(--dna-tat)}
+.tp-tt.cho{color:var(--dna-cho);border-color:color-mix(in srgb,var(--dna-cho) 45%,transparent);background:color-mix(in srgb,var(--dna-cho) 8%,transparent)}
+.tp-tt.ok{color:var(--dna-ok);border-color:color-mix(in srgb,var(--dna-ok) 40%,transparent);background:color-mix(in srgb,var(--dna-ok) 8%,transparent)}
+.tp-tt.loi{color:var(--dna-loi);border-color:color-mix(in srgb,var(--dna-loi) 40%,transparent);background:color-mix(in srgb,var(--dna-loi) 8%,transparent)}
+.tp-tt.moi{color:var(--dna-p3);border-color:color-mix(in srgb,var(--dna-p3) 45%,transparent);background:color-mix(in srgb,var(--dna-p3) 8%,transparent)}
+.tp-tt.cho::before{background:var(--dna-cho);box-shadow:0 0 6px var(--dna-cho)}.tp-tt.ok::before{background:var(--dna-ok);box-shadow:0 0 6px var(--dna-ok)}
+.tp-tt.loi::before{background:var(--dna-loi)}.tp-tt.moi::before{background:var(--dna-p3);box-shadow:0 0 6px var(--dna-p3)}
+/* hàng bước: vòng số nối nhau bằng đường; bước xong sáng xanh, bước đang làm vàng thở */
+.tp-buoc{list-style:none;margin:0;padding:4px 0 0;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
+.tp-buoc>li{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;padding:0 8px;font-size:16px;color:var(--dna-chu2)}
+.tp-buoc>li::before{content:"";position:absolute;top:19px;left:calc(-50% + 24px);right:calc(50% + 24px);height:2px;border-radius:2px;background:var(--dna-vien2)}
+.tp-buoc>li:first-child::before{display:none}
+.tp-buoc>li.xong+li::before{background:linear-gradient(90deg,var(--dna-ok),color-mix(in srgb,var(--dna-ok) 40%,var(--dna-vien2)))}
+.tp-buoc>li.xong+li.xong::before{background:var(--dna-ok);box-shadow:0 0 8px -1px var(--dna-ok)}
+.tp-buoc>li>i{width:40px;height:40px;box-sizing:border-box;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:700;font-size:16px;
+  border:2px solid var(--dna-vien2);background:var(--dna-nen2);color:var(--dna-chu2);transition:border-color .3s,box-shadow .3s}
+.tp-buoc>li.xong>i{border-color:var(--dna-ok);color:var(--dna-ok);background:color-mix(in srgb,var(--dna-ok) 12%,var(--dna-nen2));box-shadow:0 0 16px -4px var(--dna-ok)}
+.tp-buoc>li.dang>i{border-color:var(--dna-cho);color:var(--dna-cho);box-shadow:0 0 16px -4px var(--dna-cho);animation:dna-chop 2.4s ease-in-out infinite}
+.tp-buoc>li.loi>i{border-color:var(--dna-loi);color:var(--dna-loi)}
+.tp-buoc>li>span{color:var(--dna-chu);font-weight:600}
+.tp-buoc>li>small{font-size:16px;line-height:1.35}
+/* trang rỗng */
+.tp-rong{display:flex;flex-direction:column;align-items:center;gap:10px;padding:28px 16px;text-align:center;color:var(--dna-chu2);font-size:16px}
+.tp-rong p{margin:0;max-width:44ch}
+.tp-rong-ic{width:48px;height:48px;padding:12px;box-sizing:border-box;border-radius:50%;border:1px dashed var(--dna-vien2);color:var(--dna-mo)}
+/* biểu tượng loại tệp */
+.tp-loai{flex:none;width:30px;height:36px;--l:var(--dna-chu2)}
+.tp-loai.doc{--l:var(--dna-p6)}.tp-loai.xls{--l:var(--dna-p8)}.tp-loai.pdf{--l:var(--dna-p1)}.tp-loai.anh{--l:var(--dna-p3)}
+.tp-loai .g{fill:var(--dna-the2);stroke:var(--dna-vien2);stroke-width:1.5;stroke-linejoin:round}
+.tp-loai .d{fill:var(--l)}
+.tp-loai text{font:700 8px var(--dna-font);fill:#0b0b0e;letter-spacing:.02em}
+/* vòng chữ cái đầu */
+.tp-vong{display:inline-flex;align-items:center}
+.tp-vong>i{width:32px;height:32px;box-sizing:border-box;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:700;font-size:16px;
+  color:var(--mau);background:color-mix(in srgb,var(--mau) 16%,var(--dna-the));border:2px solid var(--dna-the);box-shadow:0 0 0 1px color-mix(in srgb,var(--mau) 55%,transparent)}
+.tp-vong>i+i{margin-left:-8px}
+.tp-vong>i.them{--mau:var(--dna-chu2)}
+@media (prefers-reduced-motion:reduce){.bv:not(.tinh) .tp-the{animation:tp-vao .45s var(--dna-em) both}}
