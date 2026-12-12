@@ -723,6 +723,17 @@ button.bv-lien:focus-visible{outline:2px solid var(--dna-chu);outline-offset:2px
 .m-duyet .m-duyet-loat{align-items:center;flex-wrap:wrap}
 .m-duyet .m-duyet-loat .bv-phu{flex:1 1 200px}
 .m-duyet .m-duyet-goi{display:flex;flex-wrap:wrap;gap:8px}
+/* B88: biểu tượng loại tệp, chip trạng thái, tiêu đề ngày; Bỏ khỏi kho chỉ hiện khi rê chuột hay khi dòng có tiêu điểm (máy cảm ứng thì luôn hiện) */
+.m-duyet .bv-ds li>.tp-loai{align-self:flex-start;margin-top:2px}
+.m-duyet .bv-ds .tp-tt{margin-top:6px;align-self:flex-start}
+.m-duyet .bv-ds li>span{display:flex;flex-direction:column;align-items:flex-start}
+.m-duyet .m-duyet-tts{display:flex;flex-wrap:wrap;gap:6px}
+.m-duyet .m-duyet-tts .tp-tt{margin-top:0}
+.m-duyet .bv-ds li.m-duyet-ngay{padding:10px 0 2px;border:0;min-height:0}
+.m-duyet .m-duyet-ngay h3{margin:0}
+.m-duyet .bv-ds li.m-duyet-rong{display:block;border:0}
+@media (hover:hover){.m-duyet .m-duyet-an{opacity:0;transition:opacity .15s var(--dna-em)}
+  .m-duyet li:hover>.m-duyet-an,.m-duyet li:focus-within>.m-duyet-an{opacity:1}}
 /* B65: màn Giao việc và thẻ việc được giao (man/giao.js, man/viec.js) */
 .m-giao-ds>li{flex-wrap:wrap;align-items:flex-start}
 .m-giao-ds>li>span:first-child{flex:1 1 320px;min-width:0}
@@ -2782,12 +2793,12 @@ const GOI_LY=['Thiếu chữ ký','Thiếu trang hay phụ lục','Sai số li�
 const lucPhieu=ma=>{const m=/^dv-\d{4}(\d\d)(\d\d)-(\d\d)(\d\d)/.exec(ma||'');return m?'Lần bấm lúc '+m[3]+':'+m[4]+' ngày '+m[2]+'/'+m[1]:'Một lần bấm trước'};
 const TT_SD=x=>x.lam?'đã làm xong ✓':x.nho?'nhờ chia sẻ thư mục':x.xem?'đã xem':'chưa xem';
 const SD=(sd,now)=>{const gui=(sd.gui||[]).filter(x=>!x.thu),kho=(sd.kho||[]).filter(x=>!x.thu),tra=Object.keys(sd.tra||{}).filter(k=>sd.tra[k].tt!=='nhan').sort().reverse().slice(0,3);
-  return gui.map(x=>'<li><span>'+E(x.ten)+'<small>'+E('Gửi cho '+x.den.join(', ')+' '+HM.truoc(x.luc,now)+(x.han?', hạn '+x.han.slice(8,10)+'/'+x.han.slice(5,7):''))+'</small>'
+  return gui.map(x=>'<li>'+HM.tp.loai(x.ten)+'<span>'+E(x.ten)+'<small>'+E('Gửi cho '+x.den.join(', ')+' '+HM.truoc(x.luc,now)+(x.han?', hạn '+x.han.slice(8,10)+'/'+x.han.slice(5,7):''))+'</small>'
       +(x.viec?'<small>'+E('Việc: '+x.viec)+'</small>':'')
-      +'<small>'+x.tt.map(t=>'<b class="'+(t.lam?'bv-tot':t.nho?'bv-canh':'')+'">'+E(t.ban+': '+TT_SD(t))+'</b>').join(' · ')+'</small></span>'
+      +'<small class="m-duyet-tts">'+x.tt.map(t=>HM.tp.tt(t.lam?'ok':t.nho?'cho':t.xem?'moi':'',t.ban+': '+TT_SD(t))).join('')+'</small></span>'
       +'<button type="button" class="dna-nut" data-lam="sd-thu" data-ma="'+E(x.ma)+'" data-khoa="sd-thu:'+E(x.ma)+'" aria-label="'+E('Thu hồi '+x.ten)+'">Thu hồi</button></li>')
-    .concat(kho.map(x=>'<li><span>'+E(x.ten)+'<small class="bv-tot">'+E('Đã duyệt, trong kho công ty từ '+HM.ngay(x.luc))+'</small></span>'
-      +'<button type="button" class="dna-nut" data-lam="sd-thu" data-ma="'+E(x.ma)+'" data-khoa="sd-thu:'+E(x.ma)+'" aria-label="'+E('Bỏ khỏi kho '+x.ten)+'">Bỏ khỏi kho</button></li>'))
+    .concat(kho.map(x=>'<li>'+HM.tp.loai(x.ten)+'<span>'+E(x.ten)+'<small class="bv-tot">'+E('Đã duyệt, trong kho công ty từ '+HM.ngay(x.luc))+'</small></span>'
+      +'<button type="button" class="dna-nut m-duyet-an" data-lam="sd-thu" data-ma="'+E(x.ma)+'" data-khoa="sd-thu:'+E(x.ma)+'" aria-label="'+E('Bỏ khỏi kho '+x.ten)+'">Bỏ khỏi kho</button></li>'))
     .concat(tra.map(k=>{const m=/^sd-\d{4}(\d\d)(\d\d)-(\d\d)(\d\d)/.exec(k),luc=m?'Lần bỏ file lúc '+m[3]+':'+m[4]+' ngày '+m[2]+'/'+m[1]:'Một lần bỏ file';
       return'<li><span class="'+(sd.tra[k].tt==='cho'?'bv-canh':'bv-loi')+'">'+E(luc+': '+(sd.tra[k].tt==='cho'?'đang chờ file về công ty.':HM.loiDoc(sd.tra[k].loi)))+'</span></li>'})).join('')};
 const NUT=(lam,x,chu,them)=>'<button type="button" class="dna-nut" data-lam="'+lam+'" data-khoa="'+lam+':'+E(x.tep)+'" data-tep="'+E(x.tep)+'" aria-label="'+E(chu+' '+x.ten)+'"'+(them||'')+'>'+chu+'</button>';
@@ -2797,13 +2808,13 @@ const XEM=x=>'<div class="m-duyet-xem">'
 HM.dangKy({ten:'duyet',nhan:'Duyệt tài liệu',them:true,duoc:t=>!!t.duyet,
   mount(goc,api){
     goc.innerHTML='<div class="m-duyet bv-cot"><p class="bv-phu" id="d-dan"></p><div class="bv-cot" id="d-co" hidden>'
-      +'<section class="dna-the" aria-labelledby="d-cho-t"><h2 class="bv-t" id="d-cho-t">Chờ bạn duyệt</h2>'
+      +'<section class="dna-the bd-pb tp-the" style="--mau:var(--dna-cho)" aria-labelledby="d-cho-t"><span class="bd-pb-dau"><i class="dna-cham" aria-hidden="true"></i><h2 class="dna-nhan" id="d-cho-t">Chờ bạn duyệt</h2></span>'
         +'<div class="bv-hang m-duyet-loat" id="d-loat" hidden><span class="bv-phu" id="d-loat-so" aria-live="polite"></span><button type="button" class="dna-nut" data-lam="chon-het">Chọn hết</button>'
         +'<button type="button" class="dna-nut hm-nut-chinh" data-lam="duyet-loat" data-khoa="duyet-loat">Duyệt các file đã chọn</button></div><ul class="bv-ds" id="d-ds"></ul></section>'
-      +'<section class="dna-the" id="d-xet-o" aria-labelledby="d-xet-t" hidden><h2 class="bv-t" id="d-xet-t">Đã xét, file vẫn ở Chờ duyệt</h2><ul class="bv-ds" id="d-xet"></ul></section>'
-      +'<section class="dna-the" id="d-sd-o" aria-labelledby="d-sd-t" hidden><h2 class="bv-t" id="d-sd-t">Bạn đã gửi</h2><ul class="bv-ds" id="d-sd" aria-live="polite"></ul></section>'
-      +'<section class="dna-the" id="d-tra-o" aria-labelledby="d-tra-t" hidden><h2 class="bv-t" id="d-tra-t">Các lần bạn vừa bấm</h2><ul class="bv-ds" id="d-tra" aria-live="polite"></ul></section>'
-      +'<section class="dna-the" id="d-so-o" aria-labelledby="d-so-t" hidden><h2 class="bv-t" id="d-so-t">Ai đã lấy tài liệu</h2>'
+      +'<section class="dna-the bd-pb tp-the" style="--mau:var(--dna-p6)" id="d-xet-o" aria-labelledby="d-xet-t" hidden><span class="bd-pb-dau"><i class="dna-cham" aria-hidden="true"></i><h2 class="dna-nhan" id="d-xet-t">Đã xét, file vẫn ở Chờ duyệt</h2></span><ul class="bv-ds" id="d-xet"></ul></section>'
+      +'<section class="dna-the bd-pb tp-the" style="--mau:var(--dna-p2)" id="d-sd-o" aria-labelledby="d-sd-t" hidden><span class="bd-pb-dau"><i class="dna-cham" aria-hidden="true"></i><h2 class="dna-nhan" id="d-sd-t">Bạn đã gửi</h2></span><ul class="bv-ds" id="d-sd" aria-live="polite"></ul></section>'
+      +'<section class="dna-the bd-pb tp-the" style="--mau:var(--dna-p3)" id="d-tra-o" aria-labelledby="d-tra-t" hidden><span class="bd-pb-dau"><i class="dna-cham" aria-hidden="true"></i><h2 class="dna-nhan" id="d-tra-t">Các lần bạn vừa bấm</h2></span><ul class="bv-ds" id="d-tra" aria-live="polite"></ul></section>'
+      +'<section class="dna-the bd-pb tp-the" style="--mau:var(--dna-p4)" id="d-so-o" aria-labelledby="d-so-t" hidden><span class="bd-pb-dau"><i class="dna-cham" aria-hidden="true"></i><h2 class="dna-nhan" id="d-so-t">Ai đã lấy tài liệu</h2></span>'
         +'<input class="bv-o" id="d-loc" type="text" autocomplete="off" maxlength="200" aria-label="Tìm trong danh sách ai đã lấy tài liệu" placeholder="Gõ tên file hoặc tên người, không dấu cũng được">'
         +'<ul class="bv-ds" id="d-so"></ul></section></div></div>';
     const $=id=>goc.querySelector('#'+id),ds=$('d-ds'),oLoc=$('d-loc'),xet=$('d-xet');
@@ -2817,14 +2828,18 @@ HM.dangKy({ten:'duyet',nhan:'Duyệt tài liệu',them:true,duoc:t=>!!t.duyet,
     const tim=tep=>((D&&D.tat)||[]).find(x=>x.tep===tep),dongCua=tep=>[...ds.children,...xet.children].find(l=>l.dataset.tep===tep);
     const dong=x=>{const cho=GUI.find(g=>g.tep===x.tep&&g.sha===x.sha&&!g.kq),mo=xem===x.tep,k=x.kq;
       const o=!k&&!cho?'<label class="m-duyet-chon-o"><input type="checkbox" class="m-duyet-chon" data-tep="'+E(x.tep)+'"'+(CHON.has(x.tep)?' checked':'')+' aria-label="'+E('Chọn '+x.ten+' để duyệt cùng lúc')+'"></label>':'';
-      return'<li data-tep="'+E(x.tep)+'">'+o+'<span>'+E(x.ten)+'<small>'+E(['Của '+x.ban,'bản '+x.n,x.tu?'chờ từ '+HM.ngay(x.tu):''].join(', ').replace(/, $/,''))+'</small>'
-        +(k?'<small class="'+(k.q==='duyet'?'bv-tot':'bv-canh')+'">'+E((k.q==='duyet'?'Đã duyệt':'Đã trả lại')+(k.ai?' ('+k.ai+')':''))+'</small>':'')
-        +(cho?'<small class="bv-canh">Bạn đã bấm '+(cho.tra?'Trả lại':'Duyệt')+'. Đang chờ ghi nhận.</small>':'')+'</span>'
+      return'<li data-tep="'+E(x.tep)+'">'+o+HM.tp.loai(x.ten)+'<span>'+E(x.ten)+'<small>'+E(['Của '+x.ban,'bản '+x.n,x.tu?'chờ từ '+HM.ngay(x.tu):''].join(', ').replace(/, $/,''))+'</small>'
+        +(k?HM.tp.tt(k.q==='duyet'?'ok':'loi',(k.q==='duyet'?'Đã duyệt':'Đã trả lại')+(k.ai?' ('+k.ai+')':''))
+          :cho?HM.tp.tt('cho','Bạn đã bấm '+(cho.tra?'Trả lại':'Duyệt')+'. Đang chờ ghi nhận.'):HM.tp.tt('moi','Chờ bạn xét'))+'</span>'
         +NUT('xem',x,mo?'Đóng xem':'Xem',' aria-expanded="'+mo+'"')+(cho?'':NUT('tra',x,'Trả lại')+NUT('duyet',x,'Duyệt'))+(mo?XEM(x):'')+'</li>'};
+    /* B88: nhóm theo ngày gửi (giữ thứ tự sẵn có): mỗi lần đổi ngày một dòng tiêu đề nhỏ */
+    const tenNgay=t=>{if(!t)return'Chưa rõ ngày';const d=new Date(t*1000).toDateString(),h=new Date();if(d===h.toDateString())return'Hôm nay';
+        h.setDate(h.getDate()-1);return d===h.toDateString()?'Hôm qua':'Ngày '+HM.ngay(t)},
+      theoNgay=ds=>{let tr=null;return ds.map(x=>{const n=tenNgay(x.tu),h=n!==tr?'<li class="m-duyet-ngay"><h3 class="dna-nhan">'+n+'</h3></li>':'';tr=n;return h+dong(x)}).join('')};
     const veLoat=()=>{const n=D.ds.filter(x=>CHON.has(x.tep)&&!GUI.some(g=>g.tep===x.tep&&g.sha===x.sha&&!g.kq)).length;
       $('d-loat').hidden=D.ds.length<2;$('d-loat-so').textContent=n?'Đã chọn '+n+' file.':'Chọn nhiều file rồi duyệt một lần.';$('d-loat').querySelector('[data-lam="duyet-loat"]').disabled=!n};
     const veDs=()=>{[...CHON].forEach(t=>{if(!D.ds.some(x=>x.tep===t))CHON.delete(t)});veLoat();
-      const h=(D.ds.length?D.ds.map(dong).join(''):'<li><span class="bv-phu">Không có tài liệu nào chờ bạn duyệt.</span></li>')+'\u0000'+D.xet.map(dong).join('');
+      const h=(D.ds.length?theoNgay(D.ds):'<li class="m-duyet-rong">'+HM.tp.rong('tep','Không có tài liệu nào chờ bạn duyệt.')+'</li>')+'\u0000'+theoNgay(D.xet);
       if(h===dsH)return;dsH=h;
       const go=ly.contains(document.activeElement);ly.remove();const p=h.split('\u0000');HM.dat(ds,p[0]);HM.dat(xet,p[1]);$('d-xet-o').hidden=!D.xet.length;
       const li=traTep?dongCua(traTep):null;
@@ -2838,7 +2853,7 @@ HM.dangKy({ten:'duyet',nhan:'Duyệt tài liệu',them:true,duoc:t=>!!t.duyet,
       $('d-tra-o').hidden=!(cho.length+xong.length);HM.dat($('d-tra'),cho.concat(xong).join(''))};
     const veSo=()=>{const tat=(D&&D.so_lay)||[],q=boDau(oLoc.value.trim()),ra=q?tat.filter(x=>boDau(x.ten+' '+x.ban).indexOf(q)>=0):tat;
       $('d-so-o').hidden=!tat.length;
-      HM.dat($('d-so'),ra.length?ra.slice(0,soN).map(x=>'<li><span>'+E(x.ten)+'<small>'+E([x.ban,x.luc?HM.gio(x.luc)+' ngày '+HM.ngay(x.luc):'',CACH[x.cach]||x.cach].filter(Boolean).join(', '))+'</small></span></li>').join('')
+      HM.dat($('d-so'),ra.length?ra.slice(0,soN).map(x=>'<li>'+HM.tp.loai(x.ten)+'<span>'+E(x.ten)+'<small>'+E([x.ban,x.luc?HM.gio(x.luc)+' ngày '+HM.ngay(x.luc):'',CACH[x.cach]||x.cach].filter(Boolean).join(', '))+'</small></span></li>').join('')
         +(ra.length>soN?'<li><span class="bv-phu">Còn '+(ra.length-soN)+' dòng nữa.</span><button type="button" class="dna-nut" data-lam="them" data-khoa="them">Xem thêm</button></li>':'')
         :'<li><span class="bv-phu">Không có dòng nào khớp.</span></li>')};
     const ve=s=>{const d=((s&&s.tram)||{}).duyet||null,tat=d?d.ds||[]:[];D=d&&{tat,ds:tat.filter(x=>!x.kq),xet:tat.filter(x=>x.kq),so_lay:d.so_lay||[]};
