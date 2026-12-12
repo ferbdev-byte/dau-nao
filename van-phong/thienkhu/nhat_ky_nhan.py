@@ -21,11 +21,11 @@ NHIEU_TEP, NHIEU_BYTE = 500, 2 * 1024 ** 3      # một người đẩy hơn ch�
 MOI_TRANG = 50
 # trạng thái của một tệp, theo thứ tự bốn bước: nhận → mục lục → đặt tên và xếp loại → tìm được
 TT = {'nhan': 'Đã nhận', 'ml': 'Đã vào mục lục', 'ten': 'Đã đặt tên', 'tim': 'Tìm được', 'cho_duyet': 'Chờ duyệt', 'chan': 'Bị chặn',
-      'bo': 'Không vào mục lục', 'loi': 'Không đọc được', 'mat': 'Đã chuyển hay xoá', 'phat': 'Đã phát', 'trung': 'Trùng'}
-BUOC = {'nhan': 1, 'ml': 2, 'ten': 3, 'tim': 4, 'cho_duyet': 2, 'bo': 1, 'chan': 1, 'loi': 2, 'mat': 1}   # số bước đã xong
+      'bo': 'Không vào mục lục', 'loi': 'Không đọc được', 'mat': 'Đã chuyển hay xoá', 'phat': 'Đã phát', 'trung': 'Trùng', 'nhap': 'Bản nháp'}
+BUOC = {'nhan': 1, 'ml': 2, 'ten': 3, 'tim': 4, 'cho_duyet': 2, 'bo': 1, 'chan': 1, 'loi': 2, 'mat': 1, 'nhap': 2}   # số bước đã xong
 DANG = ('nhan', 'ml', 'ten')       # đang xử lý
 HONG = ('chan', 'loi')             # lỗi hay bị chặn
-XONG = ('tim', 'cho_duyet', 'bo', 'chan', 'loi', 'mat')   # máy chủ không làm gì thêm (chờ người hay đã xong)
+XONG = ('tim', 'cho_duyet', 'bo', 'chan', 'loi', 'mat', 'nhap')   # máy chủ không làm gì thêm (chờ người hay đã xong)
 CHUNG = 'Drive chung'              # người của tệp nằm ngoài thư mục bàn nào
 
 
@@ -166,6 +166,8 @@ def trang_thai(r, row, ctx):
             return 'mat', 'Đã chuyển chỗ hay xoá trên Drive'
         n = ctx.get('cho_doc') or 0
         return 'nhan', ('Chờ vào mục lục, máy chủ còn %d tệp phải đọc trước' % n) if n else 'Chờ lượt đọc kế tiếp (khoảng 1 phút)'
+    if tai_lieu.la_nhap(r):       # B90: đã vào mục lục nhưng tìm, xin hay trợ lý đều không thấy
+        return 'nhap', 'Bản nháp - không ai tìm thấy'
     if row.get('gan') == 2:
         return 'loi', 'Không đọc được chữ trong tệp. Người điều hành đặt tên tay ở màn Tài liệu'
     if tai_lieu.la_kin(row) and not row.get('sua'):
@@ -311,19 +313,33 @@ def csv_ngay(ds):
     return '﻿' + f.getvalue()
 
 
-def lan_keo_toi(now, lan, lap, gio, gio_lam):
-    """Lúc máy chủ kéo Drive lần kế (theo nhịp của phòng Tài Liệu Drive): trong giờ làm mỗi `lap` giây sau lần trước, ngoài giờ thì lúc `gio`
-    mỗi ngày. lan: lúc kéo lần trước (0: chưa kéo). gio, gio_lam: (giờ, phút) và ((giờ, phút), (giờ, phút)). Lượt kiểm chạy mỗi phút: cộng 60 giây."""
+NGAY_LAM = range(6)        # thứ Hai tới thứ Bảy (tm_wday 0..5)
+
+
+def nhip_keo(now, lap, lap_ngoai, gio_lam):
+    """B90: số giây giữa hai lượt kéo Drive ở thời điểm `now`: `lap` trong giờ làm (thứ Hai tới thứ Bảy, gio_lam), `lap_ngoai` ngoài giờ. 0: không kéo theo nhịp."""
+    lt = time.localtime(now)
+    trong = lt.tm_wday in NGAY_LAM and tuple(gio_lam[0]) <= (lt.tm_hour, lt.tm_min) < tuple(gio_lam[1])
+    return lap if trong else lap_ngoai
+
+
+def lan_keo_toi(now, lan, lap, gio, gio_lam, lap_ngoai=0, lui=0):
+    """Lúc máy chủ kéo Drive lần kế (theo nhịp của phòng Tài Liệu Drive): kéo khi đã qua nhip_keo() + lui giây sau lần trước (lui: đang lùi vì Google
+    báo quá tải), và lúc `gio` mỗi ngày nếu hôm đó chưa kéo. lan: lúc kéo lần trước (0: chưa kéo). gio, gio_lam: (giờ, phút) và ((giờ, phút), (giờ, phút)).
+    Lượt kiểm chạy mỗi phút: cộng 60 giây."""
     def luc(ngay_lt, hm):
         return time.mktime((ngay_lt.tm_year, ngay_lt.tm_mon, ngay_lt.tm_mday, hm[0], hm[1], 0, 0, 0, -1))
     lt, mai = time.localtime(now), time.localtime(now + 86400)
     ung = [luc(mai, gio)]
     if not lan or ngay_cua(lan) != ngay_cua(now):        # phòng Drive kéo lúc `gio` khi hôm nay chưa kéo lần nào
         ung.append(max(now, luc(lt, gio)))
-    if lap:
-        bd, kt = luc(lt, gio_lam[0]), luc(lt, gio_lam[1])
-        t = max(now, (lan or 0) + lap, bd)
-        if t < kt:
-            ung.append(t)
-        ung.append(luc(mai, gio_lam[0]))
+    if lap or lap_ngoai:
+        a = lan or 0        # lưới từng phút tính từ lần trước: kết quả không trôi theo giây của now (theo-doi.json chỉ ghi khi đổi)
+        t, het = a + -(-(now - a) // 60) * 60, min(ung)
+        while t < het:      # điều kiện đạt muộn nhất sau max(lap, lap_ngoai) + lui giây
+            n = nhip_keo(t, lap, lap_ngoai, gio_lam)
+            if n and t - (lan or 0) >= n + lui:
+                ung.append(t)
+                break
+            t += 60
     return int(min(ung) + 60)

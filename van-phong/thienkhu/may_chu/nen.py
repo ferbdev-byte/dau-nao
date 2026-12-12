@@ -84,6 +84,10 @@ try:
     DRIVE_LAP = max(0, min(720, int(conf('drive_lap_phut', 'THIENKHU_DRIVE_LAP', 15)))) * 60     # trong gio lam keo lai moi chung nay phut; 0 thi chi keo moi dem
 except (TypeError, ValueError):
     DRIVE_LAP = 15 * 60
+try:
+    DRIVE_LAP_NGOAI = max(0, min(720, int(conf('drive_lap_ngoai_phut', 'THIENKHU_DRIVE_LAP_NGOAI', 60)))) * 60     # B90: ngoai gio lam va Chu nhat keo moi chung nay phut; 0 thi chi keo moi dem
+except (TypeError, ValueError):
+    DRIVE_LAP_NGOAI = 60 * 60
 DRIVE_GIO_LAM = (hhmm('drive_gio_lam_tu', '07:00'), hhmm('drive_gio_lam_den', '19:00'))
 AO = os.path.join(os.environ.get('LOCALAPPDATA', ''), 'Programs', 'agent-orchestrator', 'resources', 'daemon', 'ao.exe')
 AO_PROJECT = str(conf('du_an_ao', 'THIENKHU_AO_PROJECT', 'dau-nao'))

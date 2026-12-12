@@ -152,7 +152,7 @@ Máy host hiện chỉ có một ổ C 1TB. Kho 5 đến 20TB sẽ cần thêm �
 
 ## Kéo tài liệu Google Docs của công ty về kho
 
-Google Docs, Sheets, Slides chỉ là đường link, không phải file trên máy: không bỏ vào thư mục để đồng bộ được, và ai có quyền trên Drive cũng xoá hay sửa được. Toà **Tài Liệu Drive** kéo các thư mục Drive của công ty về máy chủ thành file thật: Docs thành `.docx`, Sheets thành `.xlsx`, Slides thành `.pptx`. Trong giờ làm (7:00 đến 19:00) máy kéo lại mỗi 15 phút, chỉ tải file mới hoặc vừa sửa; ngoài giờ thì kéo lúc 21:30. Đổi được trong `cau-hinh.json`: `drive_lap_phut` (0 là chỉ kéo mỗi đêm), `drive_gio_lam_tu`, `drive_gio_lam_den`, `gio_keo_drive`.
+Google Docs, Sheets, Slides chỉ là đường link, không phải file trên máy: không bỏ vào thư mục để đồng bộ được, và ai có quyền trên Drive cũng xoá hay sửa được. Toà **Tài Liệu Drive** kéo các thư mục Drive của công ty về máy chủ thành file thật: Docs thành `.docx`, Sheets thành `.xlsx`, Slides thành `.pptx`. Trong giờ làm (7:00 đến 19:00, thứ Hai tới thứ Bảy) máy kéo lại mỗi 15 phút, chỉ tải file mới hoặc vừa sửa. Ngoài giờ và Chủ nhật thì kéo mỗi 60 phút, thêm một lượt lúc 21:30. Google báo quá tải thì lượt kế lùi lại, gấp đôi mỗi lần, tối đa 4 giờ. Đổi được trong `cau-hinh.json`: `drive_lap_phut`, `drive_lap_ngoai_phut` (0 là ngoài giờ chỉ kéo lúc 21:30), `drive_gio_lam_tu`, `drive_gio_lam_den`, `gio_keo_drive`.
 
 Người điều hành làm hai việc, một lần, ngay trên toà đó:
 

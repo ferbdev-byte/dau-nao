@@ -71,6 +71,7 @@ import unicodedata
 
 from . import THAP, VUA, Phong
 from .. import drive_nhac, ghi_an_toan as gat, phien_ban
+from ..nhat_ky_nhan import nhip_keo
 from ..tai_lieu import DRIVE_GOC, DRIVE_MA, DRIVE_SO, DUOI_CHAY, _gon_ten, chuan
 
 GOC, CU, SO, MA = DRIVE_GOC, '_Drive-cu', DRIVE_SO, DRIVE_MA
@@ -97,6 +98,8 @@ CHU_UNG_DUNG = {     # lời trên thẻ theo tình trạng ứng dụng Google 
 RUT_TOI_THIEU = 20           # một lượt định rút từ chừng này file ...
 RUT_TI_LE = 0.2              # ... và chiếm từ chừng này phần số file đang giữ của thư mục đó: dừng, chờ người điều hành
 GIU_TOI_DA = 5000            # giữ mã khi rút chưa chạy: tối đa chừng này mã mỗi thư mục, cả trong bảng mã lẫn sổ giu_ma; mã vượt trần ra khỏi bảng mã như trước khi có sổ giữ
+QUA_TAI = re.compile(r'(?i)ratelimitexceeded|quotaexceeded|error 429|too many requests')      # rclone ghi vào nhật ký khi Drive API từ chối vì quá tải
+LUI_DAU, LUI_TOI_DA = 15 * 60, 4 * 3600
 BO_CHAY = ['--exclude', '*.{%s}' % ','.join(DUOI_CHAY), '--ignore-case']      # file chạy được: không kéo, không liệt kê
 _TEN_BAN = re.compile(r'[^\\/*?\[\]{}:"<>|!#\x00-\x1f]{1,80}')    # tên thư mục bàn viết thành luật lọc rclone được (không ký tự đặc biệt của luật lọc)
 TOI_DA_BAN = 64              # thư mục bàn theo mã giữ trong sổ (lấy theo bảng điều khiển nhân sự); các nguồn khác vẫn tối đa TOI_DA_NGUON
@@ -227,7 +230,7 @@ class TaiLieuDrive(Phong):
     icon = 'tep'
 
     def __init__(self, kho, rclone=lambda: None, co_remote=lambda: False, remote='tailieu', chay=None, chay_noi=None, chay_ra=None, gio=(21, 30), lap=0,
-                 gio_lam=((7, 0), (19, 0)), mo=None, nhat_ky='', bao_loi=None, xong=lambda: False, oauth=None, thu_muc_sao_luu='', sau_keo=None,
+                 gio_lam=((7, 0), (19, 0)), lap_ngoai=0, mo=None, nhat_ky='', bao_loi=None, xong=lambda: False, oauth=None, thu_muc_sao_luu='', sau_keo=None,
                  chi_ban=lambda: (), bang_nhan_su=lambda: None, da_duyet=lambda: (), chan=lambda: ()):
         # chi_ban(): các thư mục bàn được kéo trong 01_LamViec_NhanSu (thí điểm; rỗng: mọi bàn), đọc lại từ cau-hinh.json mỗi lượt
         # da_duyet(): B36, tên các bàn có máy đã duyệt trên máy chủ; bàn nào vừa có trong đó vừa có dòng ĐỦ đúng mã trên bảng thì vào trần
@@ -257,6 +260,8 @@ class TaiLieuDrive(Phong):
         # lap: số giây giữa hai lượt kéo trong giờ làm (0: chỉ kéo mỗi đêm); gio_lam: ((giờ, phút) bắt đầu, (giờ, phút) kết thúc)
         self.kho, self.rclone, self.co_remote, self.remote, self.chay, self.chay_noi, self.chay_ra = kho, rclone, co_remote, remote, chay, chay_noi, chay_ra
         self.gio, self.lap, self.gio_lam, self.mo, self.nhat_ky, self.bao_loi = gio, int(lap or 0), gio_lam, mo, nhat_ky, bao_loi or (lambda: None)
+        # lap_ngoai (B90): số giây giữa hai lượt kéo ngoài giờ làm và ngày Chủ nhật (0: ngoài giờ chỉ kéo lúc gio)
+        self.lap_ngoai, self._lui, self._goi = int(lap_ngoai or 0), 0, {'ngay': '', 'so': 0}
         self.xong = xong          # xong(): đã chuyển trọn Drive lên máy chủ thì thôi kéo, link chỉ giao bản đã có
         self.goc, self.cu, self.rut = os.path.join(kho, 'Luu-tru', GOC), os.path.join(kho, 'Luu-tru', CU), os.path.join(kho, 'Luu-tru', RUT)
         self._rut_duoc = False      # người điều hành vừa bấm Rút theo Drive: lượt kéo kế rút cả khi nhiều
@@ -723,7 +728,12 @@ class TaiLieuDrive(Phong):
         """Hỏi Drive xem thư mục có ở đó không: mã thoát 0 là có, 3 là không thấy."""
         return [rc, 'lsf', self._o(ng), '--dirs-only', '--max-depth', '1'] + self._co(ng)
 
+    def _dem_goi(self):
+        nay = time.strftime('%Y-%m-%d')
+        self._goi = {'ngay': nay, 'so': (self._goi['so'] if self._goi['ngay'] == nay else 0) + 1}
+
     def _chay(self, lenh, het_gio):
+        self._dem_goi()
         try:
             return self.chay(lenh, het_gio)
         except Exception as e:
@@ -735,6 +745,7 @@ class TaiLieuDrive(Phong):
     def _chay_ra(self, lenh, het_gio):
         if not self.chay_ra:
             return -1, b''
+        self._dem_goi()
         try:
             return self.chay_ra(lenh, het_gio)
         except Exception as e:
@@ -982,7 +993,25 @@ class TaiLieuDrive(Phong):
             self.bao_loi()
             return False
 
+    def _co_lo(self):
+        try:
+            return os.path.getsize(self.nhat_ky) if self.nhat_ky else -1
+        except OSError:
+            return 0
+
+    def _qua_tai(self, tu):
+        """B90: lượt vừa rồi Google có báo quá tải không (429, rateLimitExceeded, 403 quota): đọc phần nhật ký rclone ghi thêm từ byte `tu`."""
+        if tu < 0:
+            return False
+        try:
+            with open(self.nhat_ky, 'rb') as f:
+                f.seek(tu if tu <= os.path.getsize(self.nhat_ky) else 0)
+                return bool(QUA_TAI.search(f.read(4 << 20).decode('utf-8', 'replace')))
+        except OSError:
+            return False
+
     def _lam_keo(self, rc, nguon, now):
+        tu = self._co_lo()
         try:
             cf = self.cau_hinh_bang()
             if cf:                                  # thư mục bàn theo bảng điều khiển nhân sự: đọc bảng trước, kéo theo danh sách mới
@@ -990,6 +1019,8 @@ class TaiLieuDrive(Phong):
                 nguon = list(self._doc_so()['nguon'])
             if nguon:
                 self._keo_het(rc, nguon, now)
+            # Google báo quá tải: lượt theo nhịp kế lùi thêm, gấp đôi mỗi lần, tối đa LUI_TOI_DA; lượt sạch thì về nhịp thường. Kéo ngay không bị lùi.
+            self._lui = min(LUI_TOI_DA, max(LUI_DAU, self._lui * 2)) if self._qua_tai(tu) else 0
         except Exception:
             self.bao_loi()
         finally:
@@ -1010,7 +1041,8 @@ class TaiLieuDrive(Phong):
         lt = time.localtime(now)
         nay, hm = time.strftime('%Y-%m-%d', lt), (lt.tm_hour, lt.tm_min)
         den_gio = hm >= tuple(self.gio) and so['lan']['ngay'] != nay
-        trong_gio = bool(self.lap) and tuple(self.gio_lam[0]) <= hm < tuple(self.gio_lam[1]) and now - (so['lan']['luc'] or 0) >= self.lap
+        nhip = nhip_keo(now, self.lap, self.lap_ngoai, self.gio_lam)
+        trong_gio = bool(nhip) and now - (so['lan']['luc'] or 0) >= nhip + self._lui      # B90: 15 phút trong giờ làm, 60 phút ngoài giờ; lùi thêm khi Google báo quá tải
         cf = self.cau_hinh_bang()
         can = bool(so['nguon']) or (bool(cf) and (self._xin_keo or now - self._bang_thu >= BANG_NHIP))     # chưa có nguồn: vẫn đọc bảng, thưa
         keo = co and can and (self._xin_keo or den_gio or trong_gio) and self.chay and not self.xong()
@@ -1035,7 +1067,7 @@ class TaiLieuDrive(Phong):
                 'co_dich': self._dem[0] > 0, 'kiem': now, 'doi_ten': len(self.doi_ten()), 'rut_cho': len(so['rut_cho']),
                 'rut_luc': so['rut_lan']['luc'], 'rut_so': so['rut_lan']['so'],
                 'tu': (truoc or {}).get('tu') or now if (co and so['nguon']) else 0,      # tu: đủ điều kiện để kéo từ lúc nào, để biết đã trễ bao lâu
-                'chi_ban': self.ds_chi_ban(),
+                'chi_ban': self.ds_chi_ban(), 'lui': self._lui, 'goi': self._goi['so'] if self._goi['ngay'] == nay else 0,
                 'bang': (dict(self._bang_tt, ban=list(self._bang_tt['ban'])) if cf else ('hong' if cf is False else None))}
 
     def xin_keo(self):
@@ -1151,9 +1183,13 @@ class TaiLieuDrive(Phong):
     # ---------- chữ cho trang ----------
     def _nhip(self):
         gio = '%02d:%02d' % tuple(self.gio)
-        if not self.lap:
+        if not self.lap and not self.lap_ngoai:
             return 'Mỗi đêm lúc %s máy tự kéo.' % gio
-        return 'Trong giờ làm (%02d:%02d đến %02d:%02d) máy kéo lại mỗi %d phút, ngoài giờ thì kéo lúc %s.' % (tuple(self.gio_lam[0]) + tuple(self.gio_lam[1]) + (max(1, self.lap // 60), gio))
+        lam = '%02d:%02d đến %02d:%02d' % (tuple(self.gio_lam[0]) + tuple(self.gio_lam[1]))
+        trong = ('máy chủ kéo mỗi %d phút' % max(1, self.lap // 60)) if self.lap else 'máy chủ không kéo theo nhịp'
+        ngoai = ('mỗi %d phút' % max(1, self.lap_ngoai // 60)) if self.lap_ngoai else 'lúc %s mỗi đêm' % gio
+        lui = (' Google vừa báo quá tải nên lượt kế lùi thêm %d phút.' % (self._lui // 60)) if self._lui else ''
+        return 'Giờ làm từ %s, thứ Hai tới thứ Bảy: %s. Ngoài giờ: %s.%s' % (lam, trong, ngoai, lui)
 
     def the(self, tt, now):
         gio = '%02d:%02d' % tuple(self.gio)
