@@ -17,3 +17,14 @@
 .m-duyet .m-duyet-loat{align-items:center;flex-wrap:wrap}
 .m-duyet .m-duyet-loat .bv-phu{flex:1 1 200px}
 .m-duyet .m-duyet-goi{display:flex;flex-wrap:wrap;gap:8px}
+/* B88: biểu tượng loại tệp, chip trạng thái, tiêu đề ngày; Bỏ khỏi kho chỉ hiện khi rê chuột hay khi dòng có tiêu điểm (máy cảm ứng thì luôn hiện) */
+.m-duyet .bv-ds li>.tp-loai{align-self:flex-start;margin-top:2px}
+.m-duyet .bv-ds .tp-tt{margin-top:6px;align-self:flex-start}
+.m-duyet .bv-ds li>span{display:flex;flex-direction:column;align-items:flex-start}
+.m-duyet .m-duyet-tts{display:flex;flex-wrap:wrap;gap:6px}
+.m-duyet .m-duyet-tts .tp-tt{margin-top:0}
+.m-duyet .bv-ds li.m-duyet-ngay{padding:10px 0 2px;border:0;min-height:0}
+.m-duyet .m-duyet-ngay h3{margin:0}
+.m-duyet .bv-ds li.m-duyet-rong{display:block;border:0}
+@media (hover:hover){.m-duyet .m-duyet-an{opacity:0;transition:opacity .15s var(--dna-em)}
+  .m-duyet li:hover>.m-duyet-an,.m-duyet li:focus-within>.m-duyet-an{opacity:1}}

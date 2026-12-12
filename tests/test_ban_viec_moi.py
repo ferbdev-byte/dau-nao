@@ -20,7 +20,8 @@ CU = ('canh.js', 'hop.js', 'kieu.css', 'than.html', 'man/hom-nay.js', 'man/gui.j
 KY_THUAT = ('Syncthing', 'Claude', 'máy chủ', 'Máy chủ')      # B61, B66: tên công cụ chỉ ở dòng Kỹ thuật (thu gọn sẵn) và bảng từ ngữ; "máy chủ công ty" chỉ ở mục bảo mật và từ ngữ
 CAM = ('Gửi giấy tờ lên', 'Chờ gửi', 'Thả file vào đây', 'Ctrl', 'Syncthing', 'Claude', 'Opus', 'Sonnet', 'C:\\', 'máy chủ', 'Máy chủ', 'đồng bộ')
 CAM_HD = tuple(x for x in CAM if x not in KY_THUAT)      # màn Hướng dẫn: mục bảo mật và từ ngữ có tên công cụ; mục khác vẫn xét đủ CAM riêng
-THEM = ['Máy này', 'Kỹ năng của trợ lý', 'Phiên bản', 'Hướng dẫn']       # mục ai cũng thấy trong nút Thêm, đúng thứ tự
+THEM = ['Việc', 'Tài liệu', 'Kỹ năng', 'Máy & bản', 'Hướng dẫn']       # B88: năm khu ai cũng thấy trong nút Thêm, đúng thứ tự
+TIEU = ['Máy này', 'Kỹ năng của trợ lý', 'Phiên bản', 'Hướng dẫn']       # tên màn (tiêu đề) khi mở thẳng địa chỉ cũ
 # B66: các mục của màn Hướng dẫn xếp theo việc, đúng thứ tự: việc của người duyệt, việc hằng ngày, khi trục trặc, tìm hiểu thêm (hệ thống và bảo mật ở cuối)
 HD_MUC = ['duyet', 'sep-gui', 'giao-viec', 'quan-ly', 'bo-file', 'tai-lieu-cua-toi', 'tim', 'xin-tai-lieu', 'gui-duyet', 'viec', 'nhan-viec', 'hoi-tro-ly', 'nhan-tin', 'ky-nang', 'ten-chuan', 'bao-loi', 'mat-mang',
           'hoi-dap', 'la-gi', 'lan-dau', 'bao-mat', 'tu-ngu']
@@ -373,7 +374,7 @@ class BanViecMoiTrinhDuyet(unittest.TestCase):
         # --- trang chính: bản đồ của bàn. Lõi, ba nút tròn lớn và nút Công ty, ba thẻ bên; không thanh bên, không băng đỏ ---
         kq = json.loads(T(r"""JSON.stringify({nut:document.querySelectorAll('#bd-sao .bd-nut').length,the:document.querySelectorAll('.m-chinh .bd-cot li[data-i]').length,
           nhan:[].map.call(document.querySelectorAll('.m-chinh-nhan'),function(e){return e.textContent.replace(/\s*\(\d+\)/,'')}),chao:document.getElementById('c-chao').textContent,
-          noi:document.getElementById('bv-noi-chu').textContent,lau:document.getElementById('bv-lau').hidden,ben:document.querySelectorAll('aside:not(#c-tra),nav:not(#bv-them-bang),#ben').length,
+          noi:document.getElementById('bv-noi-chu').textContent,lau:document.getElementById('bv-lau').hidden,ben:document.querySelectorAll('aside:not(#c-tra),nav:not(#bv-them-bang):not(#bv-khu),#ben').length,
           loi:document.getElementById('hm-loi').hidden,can:document.querySelectorAll('#c-can>*').length,cho:document.getElementById('bv-hoi-o').placeholder,
           cd:document.querySelector('#hm-chinh>div').dataset.chuyenDong,nutChinh:[].map.call(document.querySelectorAll('.m-chinh .dna-the'),function(e){return e.querySelectorAll('.hm-nut-chinh').length})})"""))
         self.assertEqual((kq['nut'], kq['the'], kq['ben']), (4, 3, 0), kq)
@@ -608,21 +609,28 @@ class BanViecMoiTrinhDuyet(unittest.TestCase):
 
         # --- nút Thêm: đủ mục, đúng thứ tự; mỗi màn mở được, chữ đủ lớn, chỗ bấm đủ cao ---
         T("document.getElementById('bv-them').click()")
-        muc = json.loads(T("JSON.stringify([].map.call(document.querySelectorAll('#bv-them-bang a,#bv-them-bang button'),function(e){return e.textContent}))"))
+        muc = json.loads(T("JSON.stringify([].map.call(document.querySelectorAll('#bv-them-bang a,#bv-them-bang button'),function(e){var b=e.querySelector('b');return b&&e.classList.contains('bv-khu-vao')?b.textContent:e.textContent}))"))
         self.assertEqual([m for m in muc if m in THEM], THEM, muc)
         self.assertEqual(muc[-4:], ['Chữ to hơn', 'Tắt hiệu ứng chuyển động', 'Đăng xuất', 'Thoát Bàn Việc'], muc)
         self.assertEqual(T("document.querySelector('#bv-them-bang a[href=\"#/man/huong-dan/bao-mat\"]').textContent"), 'Bảo mật & dữ liệu')    # B61
         for x in ('Sổ sách', 'An Giang', 'Hồ sơ', 'Gửi lên', 'File đã xoá', 'chia sẻ'):                       # bàn không có quyền thì không thấy mục theo quyền; mục đã bỏ thì không còn
             self.assertFalse([m for m in muc if x in m], muc)
         self.do('#bv-them-bang', 'bảng Thêm')
+        vao = json.loads(T("JSON.stringify([].map.call(document.querySelectorAll('#bv-them-bang a.bv-khu-vao'),function(a){return a.getAttribute('href')}))"))
+        self.assertEqual(len(vao), len(THEM), vao)                                           # B88: mỗi khu một lối vào, tới một màn của khu
         ML = "[].map.call(document.querySelectorAll('#hd-ml .m-hd-nhom li[data-ma]'),function(s){return s.dataset.ma})"       # các thẻ bài trong các nhóm của màn Hướng dẫn (B75: dựng theo vai, bài ẩn thì không có thẻ)
         DS = "!document.getElementById('hd-trang').hidden&&document.getElementById('hd-bai').hidden"                      # đang ở trang đầu (danh sách)
         BAI = "document.getElementById('hd-trang').hidden&&!document.getElementById('hd-bai').hidden"                     # đang ở trang một bài
         MUC = "[].map.call(document.querySelectorAll('.m-hd-muc:not([hidden])'),function(s){return s.dataset.ma})"      # các mục đang mở
         CHI = "!document.getElementById('hm-man').hidden&&" + MUC + ".join()==='%s'"                                      # đang mở đúng một mục
-        for ten, nhan in zip(('may-nay', 'ky-nang', 'phien-ban', 'huong-dan'), THEM):
+        for ten, nhan in zip(('may-nay', 'ky-nang', 'phien-ban', 'huong-dan'), TIEU):
             T("location.hash='#/man/%s'" % ten)
             self.cho("!document.getElementById('hm-man').hidden&&document.getElementById('hm-man-t').textContent===%s" % json.dumps(nhan))
+            the = json.loads(T("JSON.stringify(document.getElementById('bv-khu').hidden?null:[].map.call(document.querySelectorAll('#bv-khu a'),function(a){return [a.getAttribute('href'),a.getAttribute('aria-current')]}))"))
+            if ten == 'ky-nang':
+                self.assertIsNone(the)                                                       # khu một thẻ: không có hàng thẻ
+            else:
+                self.assertIn(['#/man/%s' % ten, 'page'], the)                               # địa chỉ cũ vào đúng khu, đúng thẻ
             chu = self.do('#hm-man', nhan, () if ten == 'phien-ban' else CAM_HD if ten == 'huong-dan' else CAM)      # lời kể các bản cũ là dữ liệu của Bàn Việc trên máy, viết từ trước
             if ten == 'ky-nang':
                 self.assertIn('Chưa có', chu)                                       # bàn mẫu chưa kể kỹ năng: ghi "chưa có", không bịa

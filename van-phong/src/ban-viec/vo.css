@@ -84,7 +84,7 @@
 .bv-hang{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
 /* bảng của nút Thêm và các câu gợi ý: mỗi dòng một chỗ bấm 44 px */
 .bv-them-o{position:relative}
-.bv-them-bang{right:0;width:min(320px,calc(100vw - 32px));transform-origin:100% 0}
+.bv-them-bang{right:0;width:min(380px,calc(100vw - 32px));transform-origin:100% 0}
 .bv-them-bang a,.bv-them-bang button,.bv-goi button,.bv-goi a{all:unset;box-sizing:border-box;display:flex;align-items:center;min-height:44px;padding:0 14px;border-radius:var(--dna-r2);cursor:pointer}
 .bv-them-bang a:hover,.bv-them-bang button:hover,.bv-them-bang a[aria-current],.bv-goi button:hover,.bv-goi a:hover{background:var(--dna-the2);box-shadow:inset 2px 0 0 var(--dna-p2)}
 .bv-them-bang a:focus-visible,.bv-them-bang button:focus-visible,.bv-goi button:focus-visible,.bv-goi a:focus-visible{outline:2px solid var(--dna-chu);outline-offset:-2px}
@@ -104,6 +104,17 @@
 .bv .hm-man-dau,.bv .hm-man-noi{max-width:1040px;margin-left:auto;margin-right:auto}
 .bv .hm-man-dau{margin-bottom:20px;flex-wrap:wrap}
 .bv .hm-man-dau h1{font-size:24px;font-weight:650;outline:none}
+/* B88: hàng thẻ của khu (Việc, Tài liệu, Máy & bản, Hướng dẫn): nhãn khu chữ hoa nhỏ, mỗi màn một chip; thẻ đang mở sáng viền */
+.bv .bv-khu{max-width:1040px;margin:-8px auto 20px;display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.bv .bv-khu[hidden]{display:none}
+.bv-them-bang a.bv-khu-vao{padding:8px 14px}
+.bv-khu-vao>span{display:flex;flex-direction:column;gap:2px;min-width:0}
+.bv-khu-vao b{font-weight:600}
+.bv-khu-vao small{font-size:16px;line-height:1.35;color:var(--dna-chu2)}
+.bv .bv-khu .dna-nhan{margin-right:6px}
+.bv .bv-khu .dna-chip{min-height:44px;font-size:16px;text-decoration:none;transition:border-color .2s,background-color .2s}
+.bv .bv-khu .dna-chip:hover{background:var(--dna-the2);border-color:var(--dna-vien2)}
+.bv .bv-khu .dna-chip[aria-current]{border-color:var(--dna-chu);background:var(--dna-the2);box-shadow:0 0 18px -8px var(--dna-p2)}
 .bv .hm-rong,.bv .hm-mo{font-size:16px;color:var(--dna-chu2)}      /* B53: cả dòng "Chưa có việc nào được giao." (người mới ngày đầu thấy trước tiên) cũng 16 px, đủ tương phản */
 /* thẻ, tiêu đề, chữ phụ, danh sách "một câu, một nút" */
 .bv .dna-the{padding:18px 20px}

@@ -10,7 +10,7 @@ mo-ta: Tìm thấy tài liệu ở người khác thì bấm Xin xem. Người g
 3. Bấm **Xin xem** ở tài liệu bạn cần.
 4. Ghi lý do một dòng rồi bấm **Gửi**.
 5. Chờ người duyệt trả lời. Bàn Việc báo khi có kết quả.
-6. Được đồng ý thì bấm **Thêm**, chọn **Xin tài liệu**, rồi bấm **Mở trên Drive**.
+6. Được đồng ý thì bấm **Thêm**, chọn **Tài liệu**, rồi bấm **Mở trên Drive**.
 
 Hỏi trợ lý kiểu "hợp đồng Tuấn Phát ở đâu" cũng được. Trợ lý nói tài liệu thuộc bộ phận nào và ai duyệt.
 
@@ -39,7 +39,7 @@ Màn **Bộ phận** là một bảng, mỗi bộ phận một dòng. Bộ phậ
 
 ## Khi bạn là người duyệt
 
-1. Bàn Việc báo "Có người xin tài liệu". Bấm **Thêm**, chọn **Xin tài liệu**.
+1. Bàn Việc báo "Có người xin tài liệu". Bấm **Thêm**, chọn **Tài liệu**. Màn mở sẵn thẻ **Xin tài liệu**.
 2. Thẻ **Cần tôi duyệt** mở sẵn. Bấm vào dòng để đọc lý do.
 3. Bấm **Đồng ý** hay **Từ chối** ngay trên dòng.
 4. Từ chối thì ghi lý do. Người xin sẽ đọc lý do đó.
