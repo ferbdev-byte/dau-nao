@@ -77,7 +77,7 @@ class HaiManNhomD(unittest.TestCase):
         self.assertEqual(kq['link'], 'http://127.0.0.1:53682/auth?state=abc-123', kq)   # link đăng nhập rclone đúng khuôn máy chủ thì có nút mở lại
         self.assertIn('mo-kho', kq['nut'], kq)
         self.assertIn('sao-luu', kq['nut'], kq)
-        self.assertEqual(kq['act'], [{'do': 'open', 'target': 'kho'}], kq)          # bấm Mở kho: đúng một lệnh có sẵn, không tham số tự do
+        self.assertEqual([a for a in kq['act'] if a != {'do': 'nkn_xem'}], [{'do': 'open', 'target': 'kho'}], kq)      # B89: nút Nhật ký nhận ở thanh trên tự hỏi nkn_xem (chỉ đọc)          # bấm Mở kho: đúng một lệnh có sẵn, không tham số tự do
         self.assertEqual(kq['kq'], 'Bài kiểm đã nhận lệnh.', kq)                    # lời máy chủ hiện trong dòng kết quả của màn
         self.assertIn('Sao lưu ngay', kq['lenh'], kq)                               # bảng lệnh Ctrl K có việc hay làm
         self.assertIn('/api/state', kq['goi'], kq)
