@@ -45,6 +45,7 @@ HM.dangKy({
   - `api.mat()`: cho biết đang mất kết nối hay không.
   - `api.taiKyNang({ten, files})`: tải kỹ năng chung lên `/api/skill` (chỉ file chữ), trả `{msg}` hay `{error}` như `lam`. Thân `{phong, lenh, files}` thì gửi thư mục người điều hành chọn tới một lệnh phòng khai kiểu `thu-muc` (màn Phòng ban dùng, ví dụ nạp cả bộ kỹ năng vào hàng chờ duyệt).
   - `api.ngheTram(f)`: nghe sự kiện trạm tương tác `{loai: 'tram-gui'|'host-gui', ban, viec, nhan, luc}` từ dòng `GET /api/su-kien-tram` (SSE); trả hàm bỏ nghe. Bản đồ dùng nó để nút của nhóm có bàn đó lóe sáng, hạt chạy về đầu não (trạm gửi) hay ra nút (máy chủ gửi) và một dòng chữ ngắn nổi lên rồi mờ. Sự kiện là dữ liệu từ ngoài: sai khuôn thì bỏ, chữ ghi bằng `textContent`. Máy chủ chưa có cổng này thì không có gì xảy ra. `api.baoTram(e)` đưa một sự kiện vào cùng đường đó (bản mô phỏng dùng).
+  - `api.sucKhoe()`: GET `/api/suc-khoe` (B85, màn Sức khoẻ máy chủ), trả JSON hay `{error}`, không ném lỗi; bản mô phỏng không gửi.
   - `api.goi(url, body)`: POST tới `/api/ask` (hỏi đáp) hay `/api/tai-lieu` (AI tài liệu), trả JSON hay `{error}`, không ném lỗi. Cổng khác bị từ chối ngay ở trang.
 - **`dh`:**
   - `dh.mo(ten, tham)`: mở một màn khác.
@@ -67,6 +68,7 @@ HM.dangKy({
 | B (b171982b) | `tong-quan`, `bao-cao`, `an-giang`, `ke-toan` |
 | C (da68a377) | `phong-ban` (tham số: mã phòng), `ban-lam-viec` (tham số: tên bàn), `quan-ly`, `dinh-ky`, `nhat-ky` |
 | D (B38-3D) | `may-chu` (ô Máy chủ của dải Đầu vào: Claude, sao lưu và Drive, tín hiệu sống, mã máy chủ, đồng bộ, kho, thông báo), `mo-phong` |
+| B85 | `suc-khoe` (Sức khoẻ máy chủ: Claude của máy chủ, máy host, mạng, hệ thống; lối vào ở hàng màn khác của bản đồ, ô Claude đỏ khi Claude máy chủ hỏng liền) |
 
 ## Bản mô phỏng
 
