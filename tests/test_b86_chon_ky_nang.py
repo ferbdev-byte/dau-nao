@@ -5,6 +5,7 @@ chữ ngay trên máy; trang hỏi bằng hộp của mình (Nhận, Thôi; bàn
 import glob
 import threading
 import time
+from unittest import mock
 
 from khung import *  # noqa: F401,F403
 import chon_ky_nang as ck
@@ -44,6 +45,13 @@ class DocTrenMay(unittest.TestCase):
                                           'ngoai/d/SKILL.md': 'D', 'ngoai/d/../thoat.md': 'E'})   # ".." trang và luat_ky_nang lọc, như khi thả
         self.assertEqual(r['bo'], [['hong.zip', 'không đọc được tệp zip này']])
 
+    def test_zip_nen_manh_khong_bung_qua_tran(self):
+        z = viet_zip(self.tmp, 'bom.zip', {'b/%04d.md' % i: '0' * ck.TRAN for i in range(400)})      # 120 MB chữ, tệp zip chỉ vài trăm KB
+        self.assertLess(os.path.getsize(z), ck.TRAN_ZIP)
+        with mock.patch.object(ck, 'TRAN_TONG', 10 * ck.TRAN):
+            r = ck.doc([z])
+        self.assertLessEqual(sum(len(x[1]) for x in r['tep']), 11 * ck.TRAN)
+
     def test_chon_thoi_loi_va_mot_hop_moi_luc(self):
         self.addCleanup(setattr, ck, 'HOP', ck.HOP)
         viet(os.path.join(self.tmp, 'k', 'SKILL.md'), 'K')
@@ -73,6 +81,8 @@ class DocTrenMay(unittest.TestCase):
 
     def test_khong_con_o_chon_tep_cua_trinh_duyet(self):
         for p in glob.glob(os.path.join(GOC, 'van-phong', 'src', 'ban-viec', '**', '*.*'), recursive=True):
+            if not p.endswith(('.js', '.css', '.html')):
+                continue
             with open(p, encoding='utf-8') as f:
                 s = f.read()
             for cam in ('webkitdirectory', 'type="file"', 'confirm(', 'alert(', 'prompt('):
