@@ -530,6 +530,11 @@ textarea.bv-o{padding:12px 14px;min-height:120px;resize:vertical}
 .tp-buoc>li.loi>i{border-color:var(--dna-loi);color:var(--dna-loi)}
 .tp-buoc>li>span{color:var(--dna-chu);font-weight:600}
 .tp-buoc>li>small{font-size:16px;line-height:1.35}
+/* thông số gọn: mỗi ô một nhãn chữ hoa nhỏ và một giá trị */
+.tp-so{display:flex;flex-wrap:wrap;gap:8px;margin:0}
+.tp-so>div{display:flex;flex-direction:column;gap:2px;padding:8px 14px;border-radius:12px;border:1px solid var(--dna-vien2);background:color-mix(in srgb,var(--mau,var(--dna-chu2)) 5%,var(--dna-nen2))}
+.tp-so dt{margin:0;font-size:12px}
+.tp-so dd{margin:0;font-size:16px;color:var(--dna-chu);font-weight:600}
 /* trang rỗng */
 .tp-rong{display:flex;flex-direction:column;align-items:center;gap:10px;padding:28px 16px;text-align:center;color:var(--dna-chu2);font-size:16px}
 .tp-rong p{margin:0;max-width:44ch}
@@ -547,6 +552,8 @@ textarea.bv-o{padding:12px 14px;min-height:120px;resize:vertical}
 .tp-vong>i+i{margin-left:-8px}
 .tp-vong>i.them{--mau:var(--dna-chu2)}
 @media (prefers-reduced-motion:reduce){.bv:not(.tinh) .tp-the{animation:tp-vao .45s var(--dna-em) both}}
+/* khối còn trống (chưa có chuyện cần xem...) không chiếm khoảng cách của cột */
+#hm-man .bv-cot>div:empty{display:none}
 /* ---------- màn An Giang: ô tìm và mấy con số ở trên, danh sách ở dưới; phần sửa mở ngay tại dòng ---------- */
 .m-an-giang .dna-the{display:grid;gap:12px}
 .m-an-giang #ag-them:empty{display:none}
@@ -2229,6 +2236,8 @@ const buoc=t=>{const d=t.lo_drive,c=t.claude,xd=xongDrive(d),xc=xongTL(c),dong=d
         +'<div class="bv-hang">'+nut('lo-drive',b.nut,true)+'</div>':CHUA}))(t.thu_bo)]};
 HM.bv.cai={
   xong:t=>xongDrive(t.lo_drive)&&xongTL(t.claude)&&xongThu(t.thu_bo),
+  /* B88: ba bước thành một thanh tiến trình ngang (màn Máy này); bước máy chưa báo thì để xám */
+  tien:t=>HM.tp.buoc(buoc(t).map((b,i)=>({chu:['Google Drive','Trợ lý','Thử bỏ file'][i],tt:!b.co?'':b.xong?'xong':'dang',phu:!b.co?'Máy chưa báo':b.xong?'Đã xong':'Chưa xong'})),'Ba bước chuẩn bị máy'),
   /* hai khối xếp dọc (màn Máy này): chỉ bước máy có báo */
   ve:t=>buoc(t).filter(b=>b.co).map(b=>'<section class="dna-the bd-pb" style="--mau:var(--dna-'+(b.xong?'ok':'cho')+')">'+dau(b.xong,b.ten)+b.trong+'</section>').join('')
     ||'<p class="hm-rong">Máy này chưa báo tình trạng Drive và trợ lý: chưa có gì phải làm.</p>',
@@ -3844,16 +3853,20 @@ HM.dangKy({ten:'ky-nang',nhan:'Kỹ năng của trợ lý',them:true,thu:30,luon
    (HM.bv.cai), để xem lại hay làm lại một bước mà không bị chặn. */
 HM.dangKy({ten:'may-nay',nhan:'Máy này',them:true,thu:10,
   mount(goc,api){
-    goc.innerHTML='<div class="bv-cot"><div id="mn-noi"></div><div id="mn-vd"></div><div class="bv-cot" id="mn-cai"></div><div class="bv-hang"><button type="button" class="dna-nut" data-lam="kiem-lai">Kiểm tra lại</button></div></div>';
+    goc.innerHTML='<div class="bv-cot"><div id="mn-noi"></div><div id="mn-vd"></div><div id="mn-tien"></div><div class="bv-cot" id="mn-cai"></div><div class="bv-hang"><button type="button" class="dna-nut" data-lam="kiem-lai">Kiểm tra lại</button></div></div>';
     const $=id=>goc.querySelector('#'+id),e=HM.esc;
     HM.bam(goc,HM.bv.cai.lam);
     this.bo=api.nghe(s=>{const t=(s&&s.tram)||{},noi=HM.daNoi(s),vd=(t.van_de||[]).filter(x=>x&&x.text);
-      HM.dat($('mn-noi'),'<section class="dna-the bd-pb" style="--mau:var(--dna-'+(noi?'ok':'tat')+')"><span class="bd-pb-dau"><i class="dna-cham" aria-hidden="true"></i><h2 class="dna-nhan">Kết nối</h2><em>'+(noi?'Đã kết nối':HM.chuaNoi(s)?'Chưa kết nối được máy chủ':'Đang kết nối lại…')+'</em></span>'
-        +'<p>'+(noi?'Máy này đang nối với công ty. Mọi thứ chạy bình thường.':HM.chuaNoi(s)?'Máy này chưa tìm thấy máy chủ trong mạng nội bộ. Kiểm tra máy đang nối mạng của công ty; vẫn vậy thì báo người điều hành.'
+      /* B88: thẻ Kết nối có chấm thở khi đang nối, thông số gọn thành từng ô (tên, máy, bản, đường nối) */
+      const so=[['Tên của bạn',t.nguoi_dung||t.ten],['Máy tính',t.may],['Bàn Việc',t.phien_ban?HM.banHien(t.phien_ban):''],
+        ['Đường nối',(t.noi||{}).tt==='noi'?'Mạng nội bộ':t.tuoi!=null?'Hộp thư':'']].filter(x=>x[1]);
+      HM.dat($('mn-noi'),HM.tp.the('var(--dna-'+(noi?'ok':'tat')+')','Kết nối','<p>'+(noi?'Máy này đang nối với công ty. Mọi thứ chạy bình thường.':HM.chuaNoi(s)?'Máy này chưa tìm thấy máy chủ trong mạng nội bộ. Kiểm tra máy đang nối mạng của công ty; vẫn vậy thì báo người điều hành.'
           :'Máy này đang kết nối lại với công ty. Bạn cứ làm việc; em tự nối lại, bạn không cần làm gì.')+'</p>'
-        +'<p class="bv-phu">'+e([t.nguoi_dung||t.ten?'Tên của bạn: '+(t.nguoi_dung||t.ten):'',t.may?'Máy tính: '+t.may:'',t.phien_ban?'Bàn Việc '+HM.banHien(t.phien_ban):''].filter(Boolean).join(' · '))+'</p></section>');
+        +(so.length?'<dl class="tp-so">'+so.map(x=>'<div><dt class="dna-nhan">'+x[0]+'</dt><dd>'+e(x[1])+'</dd></div>').join('')+'</dl>':''),
+        {song:noi,phai:noi?'Đã kết nối':HM.chuaNoi(s)?'Chưa kết nối được máy chủ':'Đang kết nối lại…'}));
       HM.dat($('mn-vd'),vd.length?'<section class="dna-the bd-pb" style="--mau:var(--dna-cho)"><span class="bd-pb-dau"><i class="dna-cham" aria-hidden="true"></i><h2 class="dna-nhan">Chuyện cần xem</h2><em>'+vd.length+'</em></span><ul class="bv-ds">'
         +vd.map(x=>'<li><span>'+e(HM.loiDoc(x.text))+(x.lam?'<small>'+e(HM.loiDoc(x.lam))+'</small>':'')+'</span></li>').join('')+'</ul></section>':'');
+      HM.dat($('mn-tien'),HM.tp.the('var(--dna-'+(HM.bv.cai.xong(t)?'ok':'cho')+')','Chuẩn bị máy',HM.bv.cai.tien(t),{lop:'m-mn-tien',phai:HM.bv.cai.xong(t)?'Đã xong':'Còn bước chưa xong'}));
       HM.dat($('mn-cai'),HM.bv.cai.ve(t))});
   },
   unmount(){this.bo&&this.bo()}
