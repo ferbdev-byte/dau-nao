@@ -69,6 +69,7 @@ HM.dangKy({
 | C (da68a377) | `phong-ban` (tham số: mã phòng), `ban-lam-viec` (tham số: tên bàn), `quan-ly`, `dinh-ky`, `nhat-ky` |
 | D (B38-3D) | `may-chu` (ô Máy chủ của dải Đầu vào: Claude, sao lưu và Drive, tín hiệu sống, mã máy chủ, đồng bộ, kho, thông báo), `mo-phong` |
 | B85 | `suc-khoe` (Sức khoẻ máy chủ: Claude của máy chủ, máy host, mạng, hệ thống; lối vào ở hàng màn khác của bản đồ, ô Claude đỏ khi Claude máy chủ hỏng liền) |
+| B87 | `nhat-ky-nhan` (ai đẩy gì lên trong ngày: tài liệu kéo từ Drive, kỹ năng các bàn gửi; máy chủ chia trang qua lệnh `nkn_xem`, xuất CSV `nkn_csv`; lối vào: ô Nhật ký nhận ở dải đầu vào của bản đồ) |
 
 ## Bản mô phỏng
 

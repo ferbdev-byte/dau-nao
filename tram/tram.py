@@ -31,11 +31,15 @@ from xml.sax.saxutils import escape
 
 import ghi_an_toan as gat
 
-PHIEN_BAN = 141
+PHIEN_BAN = 142
 # B83: phiếu phát hành ghi toi_thieu = PHIEN_BAN (dong_goi.py, cong-cu/phat-hanh.py): bàn nào chạy bản thấp hơn bản vừa phát đều phải lên ngay
 # Mỗi bản có gì mới, viết cho người dùng Bàn Việc đọc: màn hình cập nhật bày những dòng này trước khi họ bấm, và nhắc lại một lần sau khi lên bản mới.
 # Thêm bản mới thì thêm một mục ở đây; dong_goi.py chép các mục gần nhất vào phiếu phien-ban.json đi cùng file cài.
 THAY_DOI = {
+    142: ['Màn mới Tài liệu của tôi: xem file của bạn công ty đã nhận, tới bước nào, chờ gì.',
+          'Thẻ Lịch sử xếp file theo ngày và theo lần gửi. Lọc được, tìm được theo tên.',
+          'Thẻ Bỏ file vào Drive gọn lại: chỉ một dòng về lần gửi mới nhất và lối Xem lịch sử.',
+          'Nút Kéo ngay nhờ công ty lấy file của bạn ngay, hai phút bấm được một lần.'],
     141: ['Bấm Chọn thư mục ở màn Kỹ năng là mở hộp chọn của Windows. Chọn được nhiều thư mục một lần.',
           'Không còn hộp xám hỏi "Tải lên trang web này?". Bàn Việc hỏi lại bằng hộp của mình: Nhận hay Thôi.',
           'Máy của sếp chọn luôn trong hộp đó: Chỉ máy tôi hay Đưa vào kho công ty.',

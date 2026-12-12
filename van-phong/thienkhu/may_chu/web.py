@@ -127,6 +127,8 @@ def act(b):
                         'ban_sao': d.get('ban_sao', 0)} for d in ds]}
     if do in ('dn_them', 'dn_duyet', 'dn_xoa'):      # B72: bảng từ cùng nghĩa của ô tìm
         return mc.tai_lieu.hoc_act(do, b)
+    if do in ('nkn_xem', 'nkn_csv'):                 # B87: màn Nhật ký nhận (ai đẩy gì lên trong ngày)
+        return mc.nhat_ky_nhan.nkn_act(do, b)
     if do == 'gy_xem':
         try:
             co = gop_y.da_xem(KHO, str(b.get('ban', '')), str(b.get('ma', '')), str(b.get('ten', ''))[:gop_y.DAI_TRA + 10], time.time())

@@ -227,7 +227,7 @@ def ngan_xem(now):
     try:
         mt = os.path.getmtime(os.path.join(goc, '_ma.json'))
     except OSError:
-        NGAN.update(mt=None, luc=now, ban={}, ke=[])
+        NGAN.update(mt=None, luc=now, ban={}, ke=[], ma={}, thay={})
         return NGAN['ban'], NGAN['ke']
     if mt == NGAN['mt'] and now - NGAN['luc'] < 3600:
         return NGAN['ban'], NGAN['ke']
@@ -250,8 +250,13 @@ def ngan_xem(now):
             _tt_viet(os.path.join(goc, '_nhac.json'), so)
         except OSError:
             logerr()
-    ban, ke = drive_nhac.cua_ban(ma, so, vd, tai_lieu.chu_drive(KHO), tai_lieu.drive_chung, int(now))
-    NGAN.update(mt=mt, luc=now, ban=ban, ke=ke)
+    chu = tai_lieu.chu_drive(KHO)
+    ban, ke = drive_nhac.cua_ban(ma, so, vd, chu, tai_lieu.drive_chung, int(now))
+    try:
+        mc.nhat_ky_nhan.ghi_drive(ma, so, chu, now)         # B87: tệp máy chủ vừa thấy vào Nhật ký nhận
+    except Exception:
+        logerr()
+    NGAN.update(mt=mt, luc=now, ban=ban, ke=ke, ma=ma, thay=so.get('thay') or {})     # B87: mã -> chỗ, để theo dõi từng tệp
     return ban, ke
 
 
