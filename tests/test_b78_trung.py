@@ -133,24 +133,16 @@ class TrungTrinhDuyet(_NenB78Lo):
         td.den(url + '#/man/ky-nang')
         T = td.tinh
         het = time.time() + 20
-        while not T("!!document.getElementById('kn-o-zip')&&!document.getElementById('kn-them').hidden"):
+        while not T("!!document.querySelector('#kn-tha [data-kieu=zip]')&&!document.getElementById('kn-them').hidden"):
             self.assertLess(time.time(), het, 'màn Kỹ năng chưa mở')
             time.sleep(0.1)
         T("(function(){var x=document.querySelector('dialog.bv-hd [value=bo]');x&&x.click();return 1})()")
         return td, T
 
     def tha(self, T, ds):
-        import base64
-        import io
-        import zipfile
-        b = io.BytesIO()
-        with zipfile.ZipFile(b, 'w', zipfile.ZIP_DEFLATED) as z:
-            for t, tep in ds:
-                for k, v in tep.items():
-                    z.writestr('bo/%s/%s' % (t, k), v)
-        T("(function(){var b=atob('%s'),u=new Uint8Array(b.length);for(var i=0;i<b.length;i++)u[i]=b.charCodeAt(i);var d=new DataTransfer();"
-          "d.items.add(new File([u],'bo.zip'));var o=document.getElementById('kn-o-zip');o.files=d.files;o.dispatchEvent(new Event('change',{bubbles:true}));return 1})()"
-          % base64.b64encode(b.getvalue()).decode())
+        """B86: bấm Chọn tệp .zip (hộp chọn của Windows giả trả một tệp bo.zip) rồi bấm Nhận trong hộp của Bàn Việc."""
+        zp = viet_zip(self.tmp, 'bo.zip', {'bo/%s/%s' % (t, k): v for t, tep in ds for k, v in tep.items()})
+        chon_ky_nang_gia(self, T, [zp])
         het = time.time() + 120
         while not T("!!document.querySelector('#kn-kq .m-kn-tong')"):
             self.assertLess(time.time(), het, 'chưa có kết quả')

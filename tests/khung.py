@@ -601,3 +601,37 @@ class TrinhDuyet:
             self.tt.kill()
             self.tt.wait(10)
         shutil.rmtree(self.ho_so, ignore_errors=True)
+
+
+def chon_ky_nang_gia(tc, T, ds, kieu='zip', nhan='nhan', cho=30):
+    """B86: bấm Chọn tệp .zip (kieu 'zip') hay Chọn thư mục ('muc') của màn Kỹ năng với hộp chọn của Windows giả: chon_ky_nang.HOP trả ds
+    (đường dẫn trên máy) thay vì mở hộp thật. nhan: nút bấm trong hộp của Bàn Việc khi hộp hiện ('nhan', 'thoi'; 'rieng' hay 'kho' thì chọn ô
+    đó trước rồi bấm Nhận); None thì để hộp mở cho bài tự xem."""
+    import chon_ky_nang
+    cu, goi = chon_ky_nang.HOP, []
+    chon_ky_nang.HOP = lambda k, cha=None: goi.append(k) or list(ds)
+    tc.addCleanup(setattr, chon_ky_nang, 'HOP', cu)
+    T("document.querySelector('#kn-tha [data-kieu=%s]').click()" % kieu)
+    het = time.time() + cho
+    while not goi:
+        tc.assertLess(time.time(), het, 'nút chọn chưa gọi Bàn Việc trên máy')
+        time.sleep(0.05)
+    tc.assertEqual(goi, [kieu])
+    if nhan is None:
+        return
+    while not T("!!document.querySelector('dialog.m-kn-hoi[open]')"):
+        tc.assertLess(time.time(), het, 'chưa có hộp Nhận của Bàn Việc: ' + str(T("document.getElementById('kn-kq').innerText")))
+        time.sleep(0.05)
+    if nhan in ('rieng', 'kho'):
+        T("document.querySelector('dialog.m-kn-hoi [name=kn-noi][value=%s]').click()" % nhan)
+    T("document.querySelector('dialog.m-kn-hoi [value=\"%s\"]').click()" % ('' if nhan == 'thoi' else 'nhan'))
+
+
+def viet_zip(thu_muc, ten, tep):
+    """Viết một tệp .zip {đường trong zip: chữ} vào thu_muc; trả đường dẫn."""
+    os.makedirs(thu_muc, exist_ok=True)
+    p = os.path.join(thu_muc, ten)
+    with zipfile.ZipFile(p, 'w', zipfile.ZIP_DEFLATED) as z:
+        for k, v in tep.items():
+            z.writestr(k, v)
+    return p

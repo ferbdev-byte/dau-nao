@@ -2,7 +2,7 @@ const { seg } = kit;
 // Chương 4: kỹ năng đi đâu. Nhân viên (Mai): bật ngay, tự lên công ty chờ sếp duyệt. Sếp (An): hộp hỏi Chỉ máy tôi hay Đưa vào kho công ty;
 // muốn đưa lên sau thì đánh dấu rồi bấm Đưa các mục đã chọn vào kho.
 const NOI_LOI = [[0.3, 'Bạn là nhân viên: kỹ năng thả vào là bật ngay cho bạn.'], [4.2, 'Bàn Việc tự gửi nó lên công ty. Sếp duyệt rồi mới vào kho.'],
-  [8.6, 'Máy của sếp thì hỏi một lần: Chỉ máy tôi hay Đưa vào kho công ty.'], [13.6, 'Chỉ máy tôi: kỹ năng chỉ ở máy sếp, không gửi lên công ty.'],
+  [8.6, 'Máy của sếp thì hỏi một lần: Chỉ máy tôi hay Đưa vào kho công ty.'], [13.6, 'Chỉ máy tôi chọn sẵn: kỹ năng chỉ ở máy sếp. Bấm Nhận.'],
   [18.4, 'Muốn đưa lên sau: đánh dấu rồi bấm Đưa các mục đã chọn vào kho.']];
 kit.scene('noi', {
   init(kit) {
@@ -24,6 +24,6 @@ kit.scene('noi', {
     W.hien(kit, this.mai, t, 0.6, 8.4); W.hien(kit, this.an, t, 8.9, 23.8);
     W.soi(kit, this.soi, t, [[4.8, 8.2, J.ket.len], [9.0, 13.3, J.hoi.hop], [13.8, 17.8, J.hoi.rieng], [18.8, 20.6, [J['sep-toi'].o1[0], J['sep-toi'].o1[1], 30, J['sep-toi'].o2[1] + 30 - J['sep-toi'].o1[1]]],
       [20.8, 23.8, J['sep-toi'].dua]]);
-    this.tro(t, c, [[13.6, 1400, 760], [14.6, ...g(J.hoi.rieng)], [16.4, ...g(J.hoi.rieng)], [19.0, ...g(J['sep-toi'].o2)], [20.6, ...g(J['sep-toi'].dua)], [22.6, ...g(J['sep-toi'].dua)]], [15.4, 21.6]);
+    this.tro(t, c, [[13.6, 1400, 760], [14.6, ...g(J.hoi.nhan)], [16.4, ...g(J.hoi.nhan)], [19.0, ...g(J['sep-toi'].o2)], [20.6, ...g(J['sep-toi'].dua)], [22.6, ...g(J['sep-toi'].dua)]], [15.4, 21.6]);
   },
 });
