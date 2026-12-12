@@ -306,7 +306,17 @@ class KeToan(unittest.TestCase):
         doi.update(vai=['marketing'])
         t1 = ph.kiem(t0, 2.0)
         self.assertEqual((the()['st'], the()['text']), ('ready', 'Trợ lý marketing đang trực, 2 kỹ năng'))
-        self.assertEqual(ph.su_kien(t0, t1, 2.0), ['Trợ lý marketing vào ca'])
+        self.assertEqual(ph.su_kien(t0, t1, 2.0), [])             # B91: đội đã bật lúc máy chủ lên, trợ lý vào ca lần đầu: không ghi sự kiện
+        doi.update(vai=[])
+        t2 = ph.kiem(t1, 3.0)
+        self.assertEqual(ph.su_kien(t1, t2, 3.0), ['Trợ lý marketing rời ca'])
+        doi.update(vai=['marketing'])
+        t3 = ph.kiem(t2, 4.0)
+        self.assertEqual(ph.su_kien(t2, t3, 4.0), ['Trợ lý marketing vào ca'])
+        doi.update(bat=False, vai=[])
+        t4 = ph.kiem(None, 5.0)
+        doi.update(bat=True, vai=['marketing'])
+        self.assertEqual(ph.su_kien(t4, ph.kiem(t4, 6.0), 6.0), ['Trợ lý marketing vào ca'])   # người điều hành vừa bật đội
         self.assertEqual(ph.lenh(t1), [])                                              # phòng không nhận lệnh nào từ trang
 
     def test_mot_phong_ban_hong_khong_keo_sap_trang_va_bao_cao(self):

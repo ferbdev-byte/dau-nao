@@ -465,20 +465,24 @@ def mo(db):
     if not os.path.exists(db) and os.path.isfile(anh):     # vừa khôi phục kho từ bản sao lưu: sổ đang mở không được chép, dựng lại từ bản chụp
         gat.chep(anh, db)
     c = sqlite3.connect(db, timeout=20)
-    c.execute('CREATE TABLE IF NOT EXISTS tl(id INTEGER PRIMARY KEY, duong TEXT UNIQUE, ten TEXT, thu_muc TEXT, chu TEXT, khu TEXT, mtime REAL, size INTEGER, '
-              "nhan TEXT DEFAULT '', loai TEXT DEFAULT '', tom TEXT DEFAULT '', gan INTEGER DEFAULT 0, gan_luc REAL DEFAULT 0)")
-    c.execute('CREATE VIRTUAL TABLE IF NOT EXISTS tim USING fts5(ten, duong, chu, nhan)')
-    cot = [r[1] for r in c.execute('PRAGMA table_info(tl)')]
-    if 'bam' not in cot:
-        c.execute("ALTER TABLE tl ADD COLUMN bam TEXT DEFAULT ''")      # mã băm nội dung, để nhận ra hai file giống hệt nhau
-    if 'them' not in cot:
-        c.execute('ALTER TABLE tl ADD COLUMN them REAL DEFAULT 0')      # lúc tài liệu vào sổ lần đầu: để chốt ngày biết hôm nay nhận gì
-    if 'sua' not in cot:
-        c.execute('ALTER TABLE tl ADD COLUMN sua INTEGER DEFAULT 0')    # 1: người điều hành đã tự tay xếp
-    c.execute('CREATE TABLE IF NOT EXISTS mau(id INTEGER PRIMARY KEY, bam TEXT, loai TEXT, nhan TEXT, ten TEXT, chu TEXT, tu TEXT, luc REAL)')
-    # nguồn của mỗi bản trong Luu-tru (bản 59): chép từ file nào của bàn nào, lúc nào, mã băm lúc chép. Rút lại chỉ thu hồi bản chép từ đúng lần gửi đó,
-    # không thu hồi bản của người khác dù nội dung giống hệt
-    c.execute('CREATE TABLE IF NOT EXISTS nguon(dich TEXT PRIMARY KEY, nguon TEXT, bam TEXT, luc REAL)')
+    try:      # B91: dựng bảng lỗi giữa chừng (sổ đang bị khoá quá 20 giây...) thì đóng kết nối, không để lại cho bộ dọn rác
+        c.execute('CREATE TABLE IF NOT EXISTS tl(id INTEGER PRIMARY KEY, duong TEXT UNIQUE, ten TEXT, thu_muc TEXT, chu TEXT, khu TEXT, mtime REAL, size INTEGER, '
+                  "nhan TEXT DEFAULT '', loai TEXT DEFAULT '', tom TEXT DEFAULT '', gan INTEGER DEFAULT 0, gan_luc REAL DEFAULT 0)")
+        c.execute('CREATE VIRTUAL TABLE IF NOT EXISTS tim USING fts5(ten, duong, chu, nhan)')
+        cot = [r[1] for r in c.execute('PRAGMA table_info(tl)')]
+        if 'bam' not in cot:
+            c.execute("ALTER TABLE tl ADD COLUMN bam TEXT DEFAULT ''")      # mã băm nội dung, để nhận ra hai file giống hệt nhau
+        if 'them' not in cot:
+            c.execute('ALTER TABLE tl ADD COLUMN them REAL DEFAULT 0')      # lúc tài liệu vào sổ lần đầu: để chốt ngày biết hôm nay nhận gì
+        if 'sua' not in cot:
+            c.execute('ALTER TABLE tl ADD COLUMN sua INTEGER DEFAULT 0')    # 1: người điều hành đã tự tay xếp
+        c.execute('CREATE TABLE IF NOT EXISTS mau(id INTEGER PRIMARY KEY, bam TEXT, loai TEXT, nhan TEXT, ten TEXT, chu TEXT, tu TEXT, luc REAL)')
+        # nguồn của mỗi bản trong Luu-tru (bản 59): chép từ file nào của bàn nào, lúc nào, mã băm lúc chép. Rút lại chỉ thu hồi bản chép từ đúng lần gửi đó,
+        # không thu hồi bản của người khác dù nội dung giống hệt
+        c.execute('CREATE TABLE IF NOT EXISTS nguon(dich TEXT PRIMARY KEY, nguon TEXT, bam TEXT, luc REAL)')
+    except BaseException:
+        c.close()
+        raise
     return c
 
 
@@ -891,7 +895,13 @@ def quet(kho, db, han=None, bo=()):
                 cho += 1
                 continue                          # hết giờ đọc của lượt này: file mới để lượt sau đọc
             bd = time.monotonic()
-            _doc_vao(c, kho, rel, khu, chu, st, o, now, giu)
+            try:
+                _doc_vao(c, kho, rel, khu, chu, st, o, now, giu)
+            except sqlite3.IntegrityError as e:
+                # B91: quet_mot (bàn vừa dán link) đã đọc file này vào sổ sau lúc lượt này đọc `cu`; lệnh INSERT là lệnh ghi đầu của file mới nên bỏ qua là đủ
+                if o or 'tl.duong' not in str(e):
+                    raise
+                continue
             doc_giay += time.monotonic() - bd
             thay += 1
         mat = [(v[0], d) for d, v in cu.items() if d not in con and not (drive is None and d in chu_cu)]   # sổ Drive hỏng: giữ dòng Drive
