@@ -428,11 +428,13 @@ def chay(thu_muc, dung=None, ghi=None, k=None):
             k.luot()
             bao(True, '', k)
             nghi = NHIP
-        except (LoiKenh, OSError, ssl.SSLError, http.client.HTTPException, ValueError) as e:
+        except Exception as e:      # B91: lỗi lạ (dạng trả về lạ, lỗi mã) không được giết luồng: bàn mất kênh khác mạng tới khi mở lại
+            la = not isinstance(e, (LoiKenh, OSError, ssl.SSLError, http.client.HTTPException, ValueError))
+            chu = ('%s: %s' % (type(e).__name__, e) if la else str(e))[:200]
             k.dia_chi, k.phien = '', ''
-            bao(False, str(e)[:200], k)
+            bao(False, chu, k)
             if ghi:
-                ghi('kenh: %s' % str(e)[:200])
+                ghi('kenh: %s' % chu)
             nghi = min(NGHI_TOI_DA, nghi * 2)
         _DANH.wait(nghi)
         _DANH.clear()

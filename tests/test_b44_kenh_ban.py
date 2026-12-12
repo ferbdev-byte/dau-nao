@@ -246,6 +246,26 @@ class KenhCho(_NenKenh):
         self.assertFalse(kenh.KT['noi'])
         self.assertTrue(kenh.KT['loi'])
 
+    def test_vong_song_qua_loi_la(self):
+        """B91: lỗi ngoài danh sách bắt (máy chủ trả JSON lạ, lỗi mã) từng làm luồng kênh chết hẳn: bàn mất kênh khác mạng tới khi mở lại."""
+        k = self.kenh(ma='1' * 64)
+        lan, ghi, dung = [], [], threading.Event()
+
+        def luot():
+            lan.append(1)
+            if len(lan) == 1:
+                raise TypeError('máy chủ trả dạng lạ')
+
+        def cho(t):
+            if len(lan) >= 2:
+                dung.set()
+        k.luot = luot
+        with mock.patch.object(kenh._DANH, 'wait', cho):
+            kenh.chay(self.tm, dung=dung, k=k, ghi=ghi.append)
+        self.assertEqual(len(lan), 2)                  # lượt sau vẫn chạy
+        self.assertTrue(kenh.KT['noi'])
+        self.assertTrue(any('TypeError' in x for x in ghi), ghi)
+
 
 class KenhKhac(unittest.TestCase):
     def test_bang_ben_duoc_ghi_khop_hai_ben(self):
