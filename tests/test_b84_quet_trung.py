@@ -43,6 +43,26 @@ class QuetNguonTrungDich(unittest.TestCase):
         self.tl._doc_vao = cu
         self.assertEqual(self.tl.quet(self.kho, self.db)[2], 2)
 
+    def test_quet_mot_chen_giua_luot_quet(self):
+        """B91: bàn dán link một file vừa kéo về (quet_mot, kết nối khác) trong lúc lượt quét đang đọc file đó: lượt quét chèn trùng,
+        vấp UNIQUE(duong) và bỏ cả lượt (server.log 10-11/12)."""
+        from unittest import mock
+        self.tl.quet(self.kho, self.db)
+        rel = os.path.join(self.tl.LUU_TRU, self.tl.DRIVE_GOC, 'Vung', 'An', 'Bien ban.txt')
+        viet(os.path.join(self.kho, rel), 'biên bản giao hàng ' * 20)
+        doc, da = self.tl.doc_chu, []
+
+        def chen(p):
+            if p.endswith('Bien ban.txt') and not da:
+                da.append(1)
+                self.assertIsNotNone(self.tl.quet_mot(self.kho, self.db, rel))
+            return doc(p)
+        with mock.patch.object(self.tl, 'doc_chu', chen):
+            them, gach, tong, cho = self.tl.quet(self.kho, self.db)
+        self.assertEqual(da, [1])
+        self.assertEqual((gach, tong, cho), (0, 3, 0))
+        self.assertEqual(self.tl.quet(self.kho, self.db)[2], 3)
+
 
 if __name__ == '__main__':
     unittest.main()
