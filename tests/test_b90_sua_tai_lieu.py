@@ -210,3 +210,12 @@ class TheoDoiB90(t87._NenB87):
         with mock.patch.object(s.ph, 'chi_ban', lambda: ['An']), \
                 mock.patch.dict(NK.snap, {'staff_base': [{'name': 'An'}, {'name': 'Admin'}, {'name': mc.doi_may.DOI_NGUOI}]}):
             self.assertEqual(NK.nkn_act('nkn_xem', {})['bo_qua'], ['Admin'])
+
+    def test_ban_phu_dung_chung_thu_muc_ban_chinh(self):
+        """Admin là máy thứ hai của NhanvienA (cung_nguoi): thẻ Tài Liệu Drive nói rõ vì sao Admin không có dòng riêng."""
+        s = self.s
+        tt = dict(s.ph.kiem(None, s.t), bang={'luc': int(s.t), 'ban': ['An'], 'ngoai': 0, 'loi': ''})
+        with mock.patch.object(s.ph, 'cung_nguoi', lambda: {'Maylai': 'An', 'Khac': 'Binh'}):
+            ct = s.ph.the(tt, s.t)['detail']
+        self.assertIn('đang kéo 1 bàn (An). Bàn Maylai dùng chung thư mục của An (một người hai máy), nên không có dòng riêng.', ct)
+        self.assertNotIn('Khac', ct)

@@ -231,11 +231,12 @@ class TaiLieuDrive(Phong):
 
     def __init__(self, kho, rclone=lambda: None, co_remote=lambda: False, remote='tailieu', chay=None, chay_noi=None, chay_ra=None, gio=(21, 30), lap=0,
                  gio_lam=((7, 0), (19, 0)), lap_ngoai=0, mo=None, nhat_ky='', bao_loi=None, xong=lambda: False, oauth=None, thu_muc_sao_luu='', sau_keo=None,
-                 chi_ban=lambda: (), bang_nhan_su=lambda: None, da_duyet=lambda: (), chan=lambda: ()):
+                 chi_ban=lambda: (), bang_nhan_su=lambda: None, da_duyet=lambda: (), chan=lambda: (), cung_nguoi=lambda: {}):
         # chi_ban(): các thư mục bàn được kéo trong 01_LamViec_NhanSu (thí điểm; rỗng: mọi bàn), đọc lại từ cau-hinh.json mỗi lượt
         # da_duyet(): B36, tên các bàn có máy đã duyệt trên máy chủ; bàn nào vừa có trong đó vừa có dòng ĐỦ đúng mã trên bảng thì vào trần
         # chan(): B36, bàn tự đăng ký chưa xác minh Gmail hay đang khoá: không bao giờ kéo, kể cả khi trần không giới hạn
         self.chi_ban, self.da_duyet, self.chan = chi_ban, da_duyet, chan
+        self.cung_nguoi = cung_nguoi        # B90: {bàn phụ: bàn chính} (một người hai máy): bàn phụ dùng chung thư mục Drive của bàn chính
         self._bang_ma = {}                                  # B36: {bàn: mã thư mục} mọi dòng ĐỦ đúng mã của lần đọc bảng thành công gần nhất
         # bang_nhan_su(): drive_bang_nhan_su trong cau-hinh.json ({'bang', 'ten', 'thu_muc'}) hay None: thư mục bàn lấy theo bảng điều khiển nhân sự
         self.bang_nhan_su = bang_nhan_su
@@ -1206,6 +1207,12 @@ class TaiLieuDrive(Phong):
             else:
                 chung += ' Thư mục bàn lấy theo bảng điều khiển nhân sự: đang kéo %s.' % (
                     ('%d bàn (%s)' % (len(bang['ban']), ', '.join(bang['ban']))) if bang.get('ban') else 'không bàn nào')
+                try:
+                    phu = sorted((p, c) for p, c in (self.cung_nguoi() or {}).items() if c in bang.get('ban') or ())
+                except Exception:
+                    self.bao_loi()
+                    phu = []
+                chung += ''.join(' Bàn %s dùng chung thư mục của %s (một người hai máy), nên không có dòng riêng.' % pc for pc in phu)
                 if bang.get('ngoai'):
                     chung += ' %d bàn khác trong bảng chưa kéo vì ngoài drive_chi_ban.' % bang['ngoai']
                 if bang.get('loi'):

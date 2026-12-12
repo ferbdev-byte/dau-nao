@@ -34,7 +34,7 @@ PHONG = phong.hop_le([
                  chi_ban=lambda: dict(load_conf(CONF_KHO), **load_conf()).get('drive_chi_ban') or [],      # thí điểm: chỉ kéo các thư mục bàn này
                  bang_nhan_su=lambda: dict(load_conf(CONF_KHO), **load_conf()).get('drive_bang_nhan_su'),      # thư mục bàn theo bảng điều khiển nhân sự
                  da_duyet=lambda: mc.ban.ban_da_duyet(),
-                 chan=lambda: mc.ban.tdk_chan()),     # B36: bàn tự đăng ký chưa xác minh không vào phạm vi kéo, kể cả khi trần không giới hạn     # B36: bàn đã duyệt máy có dòng ĐỦ trên bảng thì vào trần, không sửa cau-hinh.json
+                 chan=lambda: mc.ban.tdk_chan(), cung_nguoi=lambda: mc.ban.cung_nguoi()),     # B36: bàn tự đăng ký chưa xác minh không vào phạm vi kéo, kể cả khi trần không giới hạn     # B36: bàn đã duyệt máy có dòng ĐỦ trên bảng thì vào trần, không sửa cau-hinh.json
     ban_thu_moi(),
     mc.ky_nang_tt.KY_NANG,     # B46: thư viện quy tắc, kỹ năng và hàng chờ duyệt của trợ lý máy chủ
     GiaoViec(mc.giao_nguoi.tinh_trang, mc.giao_nguoi.sua),     # B65: sơ đồ người, bảng năng lực, giao việc thông minh
