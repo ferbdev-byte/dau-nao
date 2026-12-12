@@ -1,0 +1,23 @@
+/* ================= man/phien-ban.css: dòng thời gian các bản của màn Phiên bản (B88) ================= */
+.m-pb-truc{list-style:none;margin:0;padding:0 0 0 30px;position:relative;display:flex;flex-direction:column;gap:18px}
+.m-pb-truc::before{content:"";position:absolute;left:9px;top:10px;bottom:10px;width:2px;border-radius:2px;background:linear-gradient(var(--dna-p6),var(--dna-vien2) 60%)}
+.m-pb-ban{position:relative;display:flex;flex-direction:column;gap:8px}
+.m-pb-ban::before{content:"";position:absolute;left:-27px;top:6px;width:14px;height:14px;box-sizing:border-box;border-radius:50%;border:2px solid var(--dna-vien2);background:var(--dna-nen2)}
+.m-pb-ban.dang::before{border-color:var(--dna-ok);background:var(--dna-ok);box-shadow:0 0 0 4px color-mix(in srgb,var(--dna-ok) 18%,transparent),0 0 14px var(--dna-ok)}
+.m-pb-ten{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin:0}
+.m-pb-ten b{font-size:18px;color:var(--dna-chu)}
+.m-pb-ban:not(.dang) .m-pb-ten b{color:var(--dna-chu2)}
+.m-pb-ban>ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.m-pb-ban>ul>li{display:flex;align-items:flex-start;gap:10px;font-size:16px;line-height:1.45;color:var(--dna-chu2)}
+.m-pb-ban.dang>ul>li{color:var(--dna-chu)}
+.m-pb-ic{flex:none;width:28px;height:28px;padding:5px;box-sizing:border-box;border-radius:8px;--l:var(--dna-p3);color:var(--l);
+  background:color-mix(in srgb,var(--l) 12%,transparent);border:1px solid color-mix(in srgb,var(--l) 35%,transparent)}
+.sua>.m-pb-ic{--l:var(--dna-p6)}.nhanh>.m-pb-ic{--l:var(--dna-cho)}
+.m-pb-cu{margin-top:14px}
+.m-pb-cu>summary{min-height:44px;display:flex;align-items:center;gap:8px;cursor:pointer;font-size:16px;color:var(--dna-chu2);list-style:none}
+.m-pb-cu>summary::-webkit-details-marker{display:none}
+.m-pb-cu>summary::before{content:"›";font-size:20px;transition:transform .2s var(--dna-em)}
+.m-pb-cu[open]>summary::before{transform:rotate(90deg)}
+.m-pb-cu>summary:hover{color:var(--dna-chu)}
+.m-pb-cu>summary:focus-visible{outline:2px solid var(--dna-p6);outline-offset:2px;border-radius:8px}
+.m-pb-cu>.m-pb-truc{margin-top:8px}
