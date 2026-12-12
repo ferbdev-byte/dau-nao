@@ -36,6 +36,7 @@
    "/api/ke-toan/giai-trinh",
    "/api/ke-toan/gui",
    "/api/ke-toan/so",
+   "/api/keo-ngay",
    "/api/ky-nang",
    "/api/ky-nang-them",
    "/api/lay-chung",
@@ -1486,6 +1487,7 @@
        ]
       ]
      },
+     "theo_doi": "null",
      "thu_bo": {
       "cau": "str",
       "chang": "str",

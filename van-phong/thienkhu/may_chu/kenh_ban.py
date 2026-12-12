@@ -192,6 +192,10 @@ def bao_tin(ban, loai, ra):
     """Sự kiện trạm cho một tin kỹ năng máy chủ đã nhận, đi mạng nội bộ hay hộp thư (B78, ky_nang_hop) đều như nhau."""
     if loai in SU_KIEN_TIN and isinstance(ra, dict) and not ra.get('error'):
         mc.su_kien_tram.phat(SU_KIEN_TIN[loai][0], ban, *SU_KIEN_TIN[loai][1:])
+    try:
+        mc.nhat_ky_nhan.ghi_kn(ban, loai, ra)         # B87: lần gửi kỹ năng vào Nhật ký nhận (chỉ số đếm)
+    except Exception:
+        logerr()
 
 
 def tin(ban, d):
