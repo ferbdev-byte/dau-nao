@@ -55,6 +55,20 @@ function bdThe(s,g,i,kb){
     +(g.mo_ta?'<span class="bd-pb-mo">'+HM.esc(HM.ngan(g.mo_ta,64))+'</span>':'')+'<span class="bd-pb-ds">'+ds+'</span><span class="bd-pb-mo">'+HM.esc(duoi)+'</span></button>'
     +'<span class="bd-ten" aria-hidden="true"><i></i><b>'+HM.esc(String(g.ten).toUpperCase())+'</b></span></li>';
 }
+/* B89: thẻ Hôm nay nhận, đầu cột trái: tài liệu và kỹ năng hôm nay, thanh tiến trình cả ngày (xong, đang xử lý), dự kiến xong, ba người gửi nhiều nhất.
+   Số do man/nhan.js đọc bằng nkn_xem và giữ ở HM.nhanHomNay; chưa có thì ghi đang đọc. Chấm vàng khi có mục chờ duyệt, đỏ khi có lỗi. */
+function bdNhan(){
+  const t=HM.nhanHomNay,co=t&&t.tl!=null,so=v=>HM.so(v).toLocaleString('vi-VN'),p=co&&t.tien||{},n=p.nhan||0,pt=v=>n?(Math.max(0,Math.min(v,n))/n*100).toFixed(1)+'%':'0%';
+  let noi='<span class="bd-pb-mo">'+HM.esc(!t?'Đang đọc nhật ký nhận…':t.moPhong?'Bản mô phỏng không có nhật ký nhận: chỉ có số thật trên máy chủ.':'Chưa đọc được: '+t.loi)+'</span>';
+  if(co){const dang=Math.max(0,Math.max(p.ml||0,p.ten||0)-(p.xong||0));
+    noi='<span class="bd-nhan-so"><span><b>'+so(t.tl)+'</b><small>tài liệu</small></span><span><b>'+so(t.kn)+'</b><small>kỹ năng</small></span></span>'
+      +'<span class="bd-nhan-thanh" role="img" aria-label="'+HM.esc('Xong '+so(p.xong)+' trên '+so(n)+' tệp')+'"><i style="width:'+pt(p.xong)+'"></i><i class="dang" style="width:'+pt(dang)+'"></i></span>'
+      +'<span class="bd-pb-mo bd-nhan-tien">'+HM.esc(!n?'Chưa có tệp nào hôm nay':p.con?'Đang xử lý: xong '+so(p.xong)+'/'+so(n)+(p.du_kien?', dự kiến xong '+HM.gio(p.du_kien):', chưa đo được tốc độ'):'Đã xử lý xong '+so(n)+' tệp')+(p.keo?' · đang kéo thêm':'')+'</span>'
+      +(t.top.length?'<span class="bd-pb-ds">'+t.top.map(y=>'<span>'+HM.icon('tep')+HM.esc(y.nguoi)+'<em>'+so(y.so)+'</em></span>').join('')+'</span>':'')
+      +(t.cho||t.hong?'<span class="bd-nhan-bao">'+(t.cho?'<span class="cho">'+so(t.cho)+' chờ duyệt</span>':'')+(t.hong?'<span class="loi">'+so(t.hong)+' lỗi hay bị chặn</span>':'')+'</span>':'')}
+  return'<li class="bd-nhan-o"><section class="dna-the bd-nhan" aria-labelledby="bd-nhan-t"><span class="bd-pb-dau"><i class="dna-cham'+(co&&t.tt?' '+t.tt:'')+'" aria-hidden="true"></i><span class="dna-nhan" id="bd-nhan-t">Hôm nay nhận</span>'
+    +(co?'<em>'+HM.gio(t.luc)+'</em>':'')+'</span>'+noi+HM.ui.nut('Xem nhật ký',{icon:'tep',du:{'bd-mo':'nhat-ky-nhan'}})+'</section></li>';
+}
 /* ---------- vẽ cả màn từ một trạng thái ---------- */
 function bdVeTrang(s){
   const goc=BD.goc;if(!goc||!s)return;
@@ -80,7 +94,7 @@ function bdVeTrang(s){
   HM.dat('bd-sao',bdSao(s,G));bdGan();
   const the=G.map((x,i)=>bdThe(s,x,i,false)).concat([bdThe(s,{ma:'kb',ten:'Kho tri thức',mo_ta:'',tl:[],ky:[],ban:[],viec:[]},G.length,true)]);
   const ben=t=>the.map((x,i)=>[x,BD.pos[i]]).filter(x=>(x[1][0]<BD_CX-1)===t).sort((a,b)=>a[1][1]-b[1][1]).map(x=>x[0]).join('');      /* thẻ nằm cùng phía và cùng thứ tự từ trên xuống với nút của nó */
-  HM.dat('bd-trai',ben(true));HM.dat('bd-phai',ben(false));
+  HM.dat('bd-trai',bdNhan()+ben(true));HM.dat('bd-phai',ben(false));
   /* bảng điểm: số đổi thì đếm lên trong vòng vẽ */
   const so=[['Tệp trong kho',HM.so(k.files),'hôm nay thêm '+HM.so(k.today),'tep','tai-lieu'],['Việc đang chạy',lam,cho+' việc chờ nhận','viec','giao-viec'],
     ['Lượt AI hôm nay',HM.so(g.so),g.tran?'trần '+HM.so(g.tran):'không đặt trần','claude','quan-ly'],['Tài liệu trong mục lục',HM.so(ml.tong),ml.quet?'quét '+HM.truoc(ml.quet,now):'chưa quét','sach','tai-lieu'],

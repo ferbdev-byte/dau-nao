@@ -656,6 +656,34 @@ button.hm-the:focus-visible{outline:2px solid var(--mau,var(--dna-chu));outline-
 .cv-nhan .nkn-tat{color:var(--dna-mo);border-style:dashed}
 .cv-nhan .nkn-trang{justify-content:flex-end;margin-top:10px}
 @media (prefers-reduced-motion:reduce){.cv-nhan .nkn-thanh i{transition:none}}
+/* B89: nút Nhật ký nhận ở thanh trên (vo.html) và thẻ Hôm nay nhận đầu cột trái bản đồ (ban-do.js, bdNhan). Đặt ở đây, không ở vo.css hay ban-do.css,
+   vì trang Bàn Việc ghép lại hai tệp đó; nút và thẻ chỉ có trên Host. */
+.hm-nhan{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:8px;height:34px;padding:0 13px;border:1px solid var(--dna-vien);border-radius:999px;color:var(--dna-chu2);font-size:12.5px;white-space:nowrap;cursor:pointer;transition:border-color .2s}
+.hm-nhan:hover{border-color:var(--dna-vien2);color:var(--dna-chu)}
+.hm-nhan:focus-visible{outline:2px solid var(--dna-chu);outline-offset:2px}
+.hm-nhan small{font:600 12px var(--dna-mono);color:var(--dna-chu)}
+.hm-nhan small:empty,.hm-nhan .dna-cham:not(.cho):not(.loi){display:none}
+.hm-nhan .dna-cham.cho{box-shadow:0 0 8px var(--dna-cho)}
+.hm-nhan.cao{border-color:color-mix(in srgb,var(--dna-loi) 55%,transparent)}
+.hm-nhan.cao .dna-cham{box-shadow:0 0 8px var(--dna-loi)}
+@media (max-width:1180px){.hm-nhan-ten{display:none}}
+@media (max-width:760px){.hm-nhan small{display:none}}
+.bd-giua.co-tieu .bd-cot>li.bd-nhan-o{opacity:1}      /* không mờ khi bản đồ soi một nhóm */
+.bd-nhan{--mau:var(--dna-p6);flex:0 0 100%;display:flex;flex-direction:column;gap:7px;padding:10px 11px;border-left:3px solid var(--mau);min-width:0;box-sizing:border-box;box-shadow:0 0 26px -14px var(--mau)}
+.bd-nhan .bd-pb-dau .dna-cham.cho{background:var(--dna-cho);box-shadow:0 0 8px var(--dna-cho)}
+.bd-nhan .bd-pb-dau .dna-cham.loi{background:var(--dna-loi);box-shadow:0 0 8px var(--dna-loi)}
+.bd-nhan-so{display:flex;gap:18px}
+.bd-nhan-so>span{display:flex;align-items:baseline;gap:5px}
+.bd-nhan-so b{font:700 24px/1 var(--dna-mono);letter-spacing:-.02em;color:var(--dna-chu)}
+.bd-nhan-so small{font-size:11.5px;color:var(--dna-chu2)}
+.bd-nhan-thanh{display:flex;height:4px;border-radius:999px;background:var(--dna-vien2);overflow:hidden}
+.bd-nhan-thanh i{display:block;height:100%;background:var(--mau);box-shadow:0 0 6px var(--mau);transition:width .6s var(--dna-em)}
+.bd-nhan-thanh i.dang{background:color-mix(in srgb,var(--mau) 40%,transparent);box-shadow:none}
+.bd-nhan-tien{color:var(--dna-chu2)}
+.bd-nhan-bao{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:11.5px}
+.bd-nhan-bao .cho{color:var(--dna-cho)}.bd-nhan-bao .loi{color:var(--dna-loi)}
+.bd-nhan .dna-nut{align-self:flex-start;min-height:28px;padding:3px 10px;font-size:12px}
+@media (prefers-reduced-motion:reduce){.bd:not(.bat-tay) .bd-nhan-thanh i{transition:none}}
 /* màn Sức khoẻ máy chủ (B85): theo màn nhóm C (.m-c, cong-ty.css): thẻ viền màu khối có quầng, vòng % sáng, đường 24 giờ mảnh sáng, hàng chip.
    Chỉ token --dna-*. Vừa 1366x768 không kéo ngang. */
 .m-suc-khoe .m-dau .sk-tt{margin:0;flex-basis:100%;color:var(--dna-chu2);font-size:13.5px}
@@ -739,6 +767,7 @@ button.hm-the:focus-visible{outline:2px solid var(--mau,var(--dna-chu));outline-
     <a class="hm-logo" href="#/" aria-label="Về bản đồ công ty"><i class="hm-dau" aria-hidden="true"></i><span><b id="hm-cty">Toà Điều hành</b><small>Bản đồ công ty</small></span></a>
     <button type="button" class="hm-tim" id="hm-tim" aria-haspopup="dialog" aria-keyshortcuts="Control+K /"><svg class="dna-ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M8.5 3.5a5 5 0 1 1 0 10 5 5 0 0 1 0-10zM12.2 12.2L16.5 16.5"/></svg><span>Tìm màn, bàn, phòng ban hoặc ra lệnh</span><kbd>Ctrl K</kbd></button>
     <div class="hm-phai">
+      <button type="button" class="hm-nhan" id="hm-nhan" aria-label="Nhật ký nhận"><svg class="dna-ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 11l2.5-6.5h9L17 11v5.5H3zM3 11h4l1 2h4l1-2h4"/></svg><span class="hm-nhan-ten">Nhật ký nhận</span><small id="hm-nhan-so"></small><i class="dna-cham" id="hm-nhan-cham" aria-hidden="true"></i></button>
       <button type="button" class="hm-chuong" id="hm-chuong" aria-label="Cần để ý"><svg class="dna-ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M5.5 14V9a4.5 4.5 0 0 1 9 0v5l1.5 1.5h-12zM8.5 17.5h3"/></svg><b id="hm-chuong-so" hidden></b></button>
       <p class="hm-gio"><span id="hm-ngay"></span><b id="hm-gio"></b></p>
       <a class="hm-tk" href="/dang-nhap" aria-label="Tài khoản và mật khẩu trang"><svg class="dna-ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3.5a3.2 3.2 0 1 1 0 6.4 3.2 3.2 0 0 1 0-6.4zM3.5 17c1-3.3 3.6-5 6.5-5s5.5 1.7 6.5 5"/></svg></a>
@@ -1096,6 +1125,20 @@ function bdThe(s,g,i,kb){
     +(g.mo_ta?'<span class="bd-pb-mo">'+HM.esc(HM.ngan(g.mo_ta,64))+'</span>':'')+'<span class="bd-pb-ds">'+ds+'</span><span class="bd-pb-mo">'+HM.esc(duoi)+'</span></button>'
     +'<span class="bd-ten" aria-hidden="true"><i></i><b>'+HM.esc(String(g.ten).toUpperCase())+'</b></span></li>';
 }
+/* B89: thẻ Hôm nay nhận, đầu cột trái: tài liệu và kỹ năng hôm nay, thanh tiến trình cả ngày (xong, đang xử lý), dự kiến xong, ba người gửi nhiều nhất.
+   Số do man/nhan.js đọc bằng nkn_xem và giữ ở HM.nhanHomNay; chưa có thì ghi đang đọc. Chấm vàng khi có mục chờ duyệt, đỏ khi có lỗi. */
+function bdNhan(){
+  const t=HM.nhanHomNay,co=t&&t.tl!=null,so=v=>HM.so(v).toLocaleString('vi-VN'),p=co&&t.tien||{},n=p.nhan||0,pt=v=>n?(Math.max(0,Math.min(v,n))/n*100).toFixed(1)+'%':'0%';
+  let noi='<span class="bd-pb-mo">'+HM.esc(!t?'Đang đọc nhật ký nhận…':t.moPhong?'Bản mô phỏng không có nhật ký nhận: chỉ có số thật trên máy chủ.':'Chưa đọc được: '+t.loi)+'</span>';
+  if(co){const dang=Math.max(0,Math.max(p.ml||0,p.ten||0)-(p.xong||0));
+    noi='<span class="bd-nhan-so"><span><b>'+so(t.tl)+'</b><small>tài liệu</small></span><span><b>'+so(t.kn)+'</b><small>kỹ năng</small></span></span>'
+      +'<span class="bd-nhan-thanh" role="img" aria-label="'+HM.esc('Xong '+so(p.xong)+' trên '+so(n)+' tệp')+'"><i style="width:'+pt(p.xong)+'"></i><i class="dang" style="width:'+pt(dang)+'"></i></span>'
+      +'<span class="bd-pb-mo bd-nhan-tien">'+HM.esc(!n?'Chưa có tệp nào hôm nay':p.con?'Đang xử lý: xong '+so(p.xong)+'/'+so(n)+(p.du_kien?', dự kiến xong '+HM.gio(p.du_kien):', chưa đo được tốc độ'):'Đã xử lý xong '+so(n)+' tệp')+(p.keo?' · đang kéo thêm':'')+'</span>'
+      +(t.top.length?'<span class="bd-pb-ds">'+t.top.map(y=>'<span>'+HM.icon('tep')+HM.esc(y.nguoi)+'<em>'+so(y.so)+'</em></span>').join('')+'</span>':'')
+      +(t.cho||t.hong?'<span class="bd-nhan-bao">'+(t.cho?'<span class="cho">'+so(t.cho)+' chờ duyệt</span>':'')+(t.hong?'<span class="loi">'+so(t.hong)+' lỗi hay bị chặn</span>':'')+'</span>':'')}
+  return'<li class="bd-nhan-o"><section class="dna-the bd-nhan" aria-labelledby="bd-nhan-t"><span class="bd-pb-dau"><i class="dna-cham'+(co&&t.tt?' '+t.tt:'')+'" aria-hidden="true"></i><span class="dna-nhan" id="bd-nhan-t">Hôm nay nhận</span>'
+    +(co?'<em>'+HM.gio(t.luc)+'</em>':'')+'</span>'+noi+HM.ui.nut('Xem nhật ký',{icon:'tep',du:{'bd-mo':'nhat-ky-nhan'}})+'</section></li>';
+}
 /* ---------- vẽ cả màn từ một trạng thái ---------- */
 function bdVeTrang(s){
   const goc=BD.goc;if(!goc||!s)return;
@@ -1121,7 +1164,7 @@ function bdVeTrang(s){
   HM.dat('bd-sao',bdSao(s,G));bdGan();
   const the=G.map((x,i)=>bdThe(s,x,i,false)).concat([bdThe(s,{ma:'kb',ten:'Kho tri thức',mo_ta:'',tl:[],ky:[],ban:[],viec:[]},G.length,true)]);
   const ben=t=>the.map((x,i)=>[x,BD.pos[i]]).filter(x=>(x[1][0]<BD_CX-1)===t).sort((a,b)=>a[1][1]-b[1][1]).map(x=>x[0]).join('');      /* thẻ nằm cùng phía và cùng thứ tự từ trên xuống với nút của nó */
-  HM.dat('bd-trai',ben(true));HM.dat('bd-phai',ben(false));
+  HM.dat('bd-trai',bdNhan()+ben(true));HM.dat('bd-phai',ben(false));
   /* bảng điểm: số đổi thì đếm lên trong vòng vẽ */
   const so=[['Tệp trong kho',HM.so(k.files),'hôm nay thêm '+HM.so(k.today),'tep','tai-lieu'],['Việc đang chạy',lam,cho+' việc chờ nhận','viec','giao-viec'],
     ['Lượt AI hôm nay',HM.so(g.so),g.tran?'trần '+HM.so(g.tran):'không đặt trần','claude','quan-ly'],['Tài liệu trong mục lục',HM.so(ml.tong),ml.quet?'quét '+HM.truoc(ml.quet,now):'chưa quét','sach','tai-lieu'],
@@ -2559,6 +2602,22 @@ function ve(loi){
   o.trang.replaceChildren(...(j.so_trang>1?[h('button.dna-nut',{type:'button',disabled:j.trang<=1,onclick:()=>dat({trang:j.trang-1})},'Trang trước'),
     h('span.cv-giai','Trang '+j.trang+' / '+j.so_trang),h('button.dna-nut',{type:'button',disabled:j.trang>=j.so_trang,onclick:()=>dat({trang:j.trang+1})},'Trang sau')]:[]));
 }
+/* B89: số hôm nay cho nút Nhật ký nhận ở thanh trên và thẻ Hôm nay nhận của bản đồ (ban-do.js đọc HM.nhanHomNay mỗi lần vẽ).
+   Hỏi nkn_xem (ngày hôm nay) 30 giây một lần, 90 giây khi trang ẩn. Bản mô phỏng không hỏi. */
+function tomTat(j){
+  const t={tl:0,kn:0,cho:0,hong:0,tien:j.tien||{},luc:Date.now()/1000,top:(j.tong||[]).slice(0,3).map(y=>({nguoi:String(y.nguoi),so:(y.tl||0)+(y.kn||0)}))};
+  (j.tong||[]).forEach(y=>{t.tl+=y.tl||0;t.kn+=y.kn||0;t.cho+=y.cho_duyet||0;t.hong+=y.hong||0});
+  t.tt=t.hong?'loi':t.cho?'cho':'';return t}
+function veNut(){
+  const t=HM.nhanHomNay,b=HM.$('hm-nhan');if(!b)return;const co=t&&t.tl!=null;
+  const chu=co?so(t.tl)+' tệp'+(t.kn?' · '+so(t.kn)+' kỹ năng':'')+(t.cho?' · '+so(t.cho)+' chờ duyệt':'')+(t.hong?' · '+so(t.hong)+' lỗi':''):'';
+  HM.$('hm-nhan-so').textContent=chu;HM.$('hm-nhan-cham').className='dna-cham'+(co&&t.tt?' '+t.tt:'');b.classList.toggle('cao',!!co&&t.tt==='loi');
+  b.setAttribute('aria-label','Nhật ký nhận'+(chu?', hôm nay '+chu:''));b.title=b.getAttribute('aria-label')}
+async function hoiTom(){
+  if(HM.moPhong&&HM.moPhong.bat)HM.nhanHomNay={moPhong:true};
+  else{const j=await HM.api.lam({do:'nkn_xem'});if(j&&Array.isArray(j.tong))HM.nhanHomNay=tomTat(j);else if(!HM.nhanHomNay)HM.nhanHomNay={loi:j&&j.error||'Máy chủ không trả lời.'}}
+  veNut();setTimeout(hoiTom,document.hidden?90000:30000)}
+const boDau=HM.api.nghe(()=>{boDau();HM.$('hm-nhan').addEventListener('click',()=>HM.dh.mo('nhat-ky-nhan'));hoiTom()});      /* lần đầu máy chủ trả lời: vỏ đã chạy */
 CV.dang({ten:'nhat-ky-nhan',nhan:'Nhật ký nhận',nhom:'Đầu vào',tu:'nhat ky nhan tai lieu ky nang ai day len drive tien trinh lo csv hom nay',mount,unmount,
   lenh:()=>[{nhan:'Xem ai đẩy gì lên hôm nay',phu:'Nhật ký nhận: tài liệu và kỹ năng theo người',tu:'nhat ky nhan',chay:()=>CV.mo(HM.dh,'nhat-ky-nhan')}]});
 })();
