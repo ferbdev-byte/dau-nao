@@ -260,7 +260,7 @@ def bat_luat_ky_nang(thu_muc, dat, vong=True, **k):
     return lk
 
 
-def vong_luat_ky_nang(lk, dat, ngu=time.sleep, gio=time.time, mot_lan=False):
+def vong_luat_ky_nang(lk, dat, gio=time.time, mot_lan=False):
     lan_sau = 0
     while True:
         try:
@@ -277,7 +277,24 @@ def vong_luat_ky_nang(lk, dat, ngu=time.sleep, gio=time.time, mot_lan=False):
             pass
         if mot_lan:
             return
-        ngu(60)
+        cho_tra(lk, gio() + 60, gio)
+
+
+def cho_tra(lk, het, gio=time.time):
+    """B86: chờ tới lượt kế (het). Còn phiếu chờ trả lời (đi hộp thư) thì xem kn-ds.json mỗi NHIP_HOP giây, đọc khi tệp đổi; vừa ghi phiếu
+    (lk.thuc) thì thức ngay. Trước đây chờ cả phút: một kỹ năng gửi qua hộp thư phải đợi tới một phút mới thấy công ty trả lời."""
+    dau = None
+    while gio() < het:
+        lk.thuc.wait(luat_ky_nang.NHIP_HOP if lk.con_cho() else max(0.0, het - gio()))
+        lk.thuc.clear()
+        d = lk.con_cho()
+        if d and d != dau:
+            dau = d
+            try:
+                if lk.nhan_hop():                 # máy chủ vừa đẩy bộ mới: về vòng chính đồng bộ ngay
+                    return
+            except Exception:
+                pass
 
 
 def mo_lai():

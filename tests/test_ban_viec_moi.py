@@ -516,7 +516,7 @@ class BanViecMoiTrinhDuyet(unittest.TestCase):
         T("var o=document.getElementById('c-tim-o');o.value='phieu can 0457';o.form.requestSubmit()")   # B57: tìm đúng file vừa bỏ: nói đang tới, không "không thấy"
         self.assertIn('đang chờ công ty nhận (thường dưới 5 phút)', T("document.getElementById('c-tra').innerText"))
         self.assertNotIn('Không thấy file nào', T("document.getElementById('c-tra').innerText"))
-        self.assertRegex(T("document.getElementById('c-nhan').innerText"), r'Lần gửi \d\d:\d\d: 2 tệp · 0 tìm được, 2 đang xử lý\nXem lịch sử')   # B87: thẻ Bỏ file chỉ còn một dòng tóm tắt
+        self.assertRegex(T("document.getElementById('c-nhan').innerText"), r'Lần gửi \d\d:\d\d: (\d+) tệp · 0 tìm được, \1 đang xử lý\nXem lịch sử')   # B87: thẻ Bỏ file chỉ còn một dòng tóm tắt
         self.assertIn('✓ Đã lên Drive', T("HM.td.dong(HM.api.ban()).map(function(x){return(x.buoc>=1?'✓ ':'')+'Đã lên Drive '+x.ten}).join('|')"))   # B57: chặng từng file ở màn Tài liệu của tôi
         T("document.getElementById('c-tim-o').value='';document.querySelector('#c-tra [data-lam=dong-tra]').click()")
         # bỏ file tên chưa chuẩn vào Drive: trang gợi ý tên chuẩn và hỏi; bấm "Dùng tên này" mới đổi, "Giữ tên cũ" thì giữ; tên đã chuẩn hay không đoán được thì không hỏi
@@ -817,7 +817,7 @@ class BanViecMoiTrinhDuyet(unittest.TestCase):
         self.assertIn('Hợp với bạn vì: bạn hay làm hợp đồng', T("document.getElementById('kn-noi').innerText"))
         T("document.getElementById('kn-t-them').click()")
         self.assertTrue(T("!document.getElementById('kn-p-them').hidden&&document.getElementById('kn-noi').hidden"))
-        self.assertIn('Thả thư mục kỹ năng vào đây', T("document.getElementById('kn-p-them').innerText"))
+        self.assertIn('Thả một thư mục chứa nhiều kỹ năng, hoặc chọn nhiều thư mục cùng lúc. Không cần nén zip.', T("document.getElementById('kn-p-them').innerText"))
 
         # --- B76: quy tắc công ty đứng đầu thẻ Công ty; mỗi mục ghi tác dụng, tầng, bản, ai duyệt; kỹ năng của tôi có ba bước kèm trạng thái; thư viện rỗng thì nói rõ ---
         self.dat({'ky_nang': {'tong': 3, 'kho': [], 'luat': [

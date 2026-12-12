@@ -6,7 +6,7 @@ HM.api=(()=>{
   let S=null,lan=0,mat=false,hen=0,truoc=null,nhip=5000,gui=0;const nghe=new Set();
   /* cổng ghi (POST) và cổng đọc (GET) mà trang được gọi; cổng khác bị từ chối ngay ở trang */
   const CONG=['dang-nhap','doi-mat-khau','dang-xuat','dung','cap-nhat','da-hieu','lo-drive','mo-drive','claude','ho-so','gop-y','mo','duyet',
-    'ke-toan/giai-trinh','ke-toan/so','an-giang/sua','ky-nang','ky-nang-them','phan-hoi','mo-thung-rac','gui-duyet','sep-day','giao-viec','xin-tai-lieu','keo-ngay'];
+    'ke-toan/giai-trinh','ke-toan/so','an-giang/sua','ky-nang','ky-nang-them','chon-ky-nang','phan-hoi','mo-thung-rac','gui-duyet','sep-day','giao-viec','xin-tai-lieu','keo-ngay'];
   const LAI=['da-hieu','lo-drive','mo-drive','claude','ho-so','mo','mo-thung-rac'];      /* B53: cổng được tự thử lại khi máy chưa trả lời */
   const DOC=['ke-toan','ke-toan/huong-dan','an-giang'];
   const TINH={'an-giang':'/an-giang.json'};      /* danh sách xã là tệp đặt sẵn cạnh trang, không phải cổng /api */

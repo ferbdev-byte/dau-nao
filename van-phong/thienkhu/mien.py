@@ -1519,3 +1519,187 @@ SO_NGUONG = {'tong': 100000, 'so_mb': 150, 'tre': 600}     # số tài liệu; c
 def so_qua_nguong(tl):
     """Những số của sổ mục lục đã vượt mức đã đo, theo thứ tự của SO_NGUONG. Số chưa đo được (thiếu, None) thì không tính."""
     return [k for k, n in SO_NGUONG.items() if (tl.get(k) or 0) > n]
+
+
+# ---------- B85: bảng sức khoẻ Host (màn Sức khoẻ của trang điều hành) ----------
+LOI_CLAUDE = {   # loại lỗi khi máy chủ gọi Claude -> lời cho người điều hành
+    'qua-gio': 'Claude trả lời quá lâu nên máy chủ dừng lượt đó',
+    'het-luot': 'gói Claude của máy chủ đã chạm giới hạn dùng',
+    'dang-nhap': 'phiên đăng nhập Claude trên máy chủ hết hạn hay chưa đăng nhập',
+    'mang': 'máy chủ không nối được tới Claude (mạng)',
+    'khong-chay': 'không chạy được Claude trên máy chủ',
+    'khac': 'Claude dừng giữa chừng',
+}
+_LOI_MAU = (('qua-gio', re.compile(r'quá lâu|nghĩ quá|quá \d+ phút', re.I)),
+            ('het-luot', re.compile(r'usage limit|rate.?limit|limit reached|quota|\b429\b', re.I)),
+            ('dang-nhap', re.compile(r'log ?in|auth|oauth|token|credential|api key|\b40[13]\b|unauthori|đăng nhập', re.I)),
+            ('mang', re.compile(r'network|econn|enotfound|eai_again|connection|socket|dns|timed? ?out|offline|mạng', re.I)),
+            ('khong-chay', re.compile(r'không chạy được|không tìm thấy claude', re.I)))
+GIAN_GOI = (0, 0, 0, 900, 3600)   # B85: hỏng liền 0, 1, 2 lần: gọi theo nhịp thường (5 phút); 3 lần: chờ 15 phút; từ 4 lần: chờ 60 phút
+
+
+def loai_loi_claude(chu):
+    """Lời báo lỗi khi gọi Claude -> một mã trong LOI_CLAUDE. Không lưu nguyên văn lời báo."""
+    for ma, m in _LOI_MAU:
+        if m.search(chu or ''):
+            return ma
+    return 'khac'
+
+
+def gian_goi_lai(lien_hong):
+    """Giây phải chờ từ lần hỏng gần nhất tới lượt gọi Claude tự động kế tiếp."""
+    return GIAN_GOI[min(max(0, int(lien_hong)), len(GIAN_GOI) - 1)]
+
+
+def _cua_so(w):
+    """Một cửa sổ giới hạn trong rate_limit_info -> {'pt': % đã dùng, 'reset': lúc làm mới, 'tt': trạng thái}; sai dạng thì None."""
+    if not isinstance(w, dict):
+        return None
+    u, r = w.get('utilization'), w.get('resetsAt')
+    ra = {'reset': int(r) if type(r) in (int, float) else 0, 'tt': str(w.get('status') or '')[:20]}
+    if type(u) in (int, float):
+        ra['pt'] = round(u * 100 if u <= 1.5 else u, 1)   # shortcut: Claude Code ghi phần (0-1); số lớn hơn 1,5 coi là đã ra %, đổi khi Claude Code ghi rõ thang
+    return ra
+
+
+def doc_gioi_han(info):
+    """rate_limit_info của Claude Code (sự kiện rate_limit_event, đọc từ đầu trả lời của chính lượt gọi) -> {'five_hour': ..., 'seven_day': ...}.
+    Cửa sổ nào lượt đó không kèm thì không có khoá đó (trang ghi chưa đọc được %)."""
+    ra = {}
+    if not isinstance(info, dict):
+        return ra
+    for k, w in (info.get('unifiedWindows') or {}).items() if isinstance(info.get('unifiedWindows'), dict) else ():
+        if k in ('five_hour', 'seven_day') and _cua_so(w):
+            ra[k] = _cua_so(w)
+    k = info.get('rateLimitType')
+    if k in ('five_hour', 'seven_day') and k not in ra and _cua_so(info):
+        ra[k] = _cua_so(info)
+    return ra
+
+
+def doc_sj(chu):
+    """Đầu ra 'claude -p --output-format stream-json --verbose' -> (chữ trả lời, thông tin). Thông tin: 'loi' (lời báo khi Claude tự báo hỏng),
+    'gioi_han' (doc_gioi_han), 'het_han' (lúc phiên đăng nhập hết hạn, chữ ISO), 'nguon_khoa' (apiKeySource: Claude Code đăng nhập bằng gì).
+    Không dòng nào là JSON (Claude Code cũ in chữ thường) thì chữ trả lời là nguyên đầu ra."""
+    tt, ra, co = {}, None, False
+    for d in (chu or '').splitlines():
+        if not d.startswith('{'):
+            continue
+        try:
+            j = json.loads(d)
+        except ValueError:
+            continue
+        if not isinstance(j, dict):
+            continue
+        co = True
+        k = j.get('type')
+        if k == 'system' and j.get('subtype') == 'init' and isinstance(j.get('apiKeySource'), str):
+            tt['nguon_khoa'] = j['apiKeySource'][:40]
+        elif k == 'rate_limit_event':
+            tt['gioi_han'] = dict(tt.get('gioi_han') or {}, **doc_gioi_han(j.get('rate_limit_info')))
+        elif k == 'result':
+            ra = j.get('result') if isinstance(j.get('result'), str) else ''
+            if j.get('is_error'):
+                tt['loi'] = (ra or str(j.get('subtype') or ''))[:300]
+            if isinstance(j.get('credential_expires_at'), str):
+                tt['het_han'] = j['credential_expires_at'][:40]
+    return (ra if ra is not None else ('' if co else (chu or ''))), tt
+
+
+def gop_gioi_han(cu, moi, now):
+    """Gộp % vừa đọc vào bản đã lưu, từng cửa sổ một, kèm lúc đọc ('luc'): lượt chỉ kèm cửa sổ tuần thì giữ số 5 giờ cũ cùng lúc đọc của nó."""
+    ra = {k: dict(v) for k, v in (cu or {}).items() if k in ('five_hour', 'seven_day') and isinstance(v, dict)}
+    for k, v in (moi or {}).items():
+        ra[k] = dict(v, luc=int(now))
+    return ra
+
+
+def thong_ke_luot(dong, now, hom_nay):
+    """Các dòng của claude-host-luot.jsonl -> {'hom_nay': ..., 'tuan': ...}, mỗi phần: tong, ok, hong, chu_vao, chu_ra, viec {việc: [được, hỏng]}.
+    Hôm nay theo ngày ghi trong dòng (hom_nay: YYYY-MM-DD); tuần là 7 ngày tính tới now."""
+    def rong():
+        return {'tong': 0, 'ok': 0, 'hong': 0, 'chu_vao': 0, 'chu_ra': 0, 'viec': {}}
+    ra = {'hom_nay': rong(), 'tuan': rong()}
+    for d in dong:
+        if not isinstance(d, dict) or type(d.get('luc')) not in (int, float):
+            continue
+        for k, vao in (('hom_nay', d.get('ngay') == hom_nay), ('tuan', d['luc'] >= now - 7 * 86400)):
+            if not vao:
+                continue
+            x, ok = ra[k], bool(d.get('ok'))
+            x['tong'] += 1
+            x['ok' if ok else 'hong'] += 1
+            x['chu_vao'] += int(d.get('chu_vao') or 0)
+            x['chu_ra'] += int(d.get('chu_ra') or 0)
+            v = x['viec'].setdefault(str(d.get('viec') or 'khac')[:30], [0, 0])
+            v[0 if ok else 1] += 1
+    return ra
+
+
+def gpu_pt(ds):
+    """Bộ đếm GPU Engine(*engtype_3D): [(tên phiên bản, %)] -> % GPU như Task Manager: cộng các tiến trình trên cùng một engine, lấy engine bận nhất.
+    Không có số nào thì None."""
+    eng = {}
+    for ten, v in ds:
+        k = ten.split('_luid_', 1)[-1]
+        eng[k] = eng.get(k, 0.0) + v
+    return round(min(100.0, max(eng.values())), 1) if eng else None
+
+
+_SU_KIEN = re.compile(r"<Event[ >].*?</Event>", re.S)
+_GIO_SK = re.compile(r"SystemTime=['\"](\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d)")
+
+
+def su_kien_xml(chu, can=''):
+    """Đầu ra 'wevtutil qe ... /f:xml' -> các mốc giây (UTC) của sự kiện; can: chỉ lấy sự kiện có chữ này (ví dụ pythonw.exe)."""
+    ra = []
+    for e in _SU_KIEN.findall(chu or ''):
+        m = _GIO_SK.search(e)
+        if m and (not can or can.lower() in e.lower()):
+            ra.append(datetime.datetime.strptime(m.group(1), '%Y-%m-%dT%H:%M:%S').replace(tzinfo=datetime.timezone.utc).timestamp())
+    return sorted(ra)
+
+
+def canh_bat_lai(dong):
+    """Các dòng canh-gac.log -> các mốc giây (giờ máy) lính canh phải bật lại hay dừng rồi bật lại máy chủ."""
+    ra = []
+    for d in dong:
+        if 'khoi dong lai' not in d:
+            continue
+        try:
+            ra.append(datetime.datetime.strptime(d[:19], '%Y-%m-%d %H:%M:%S').timestamp())
+        except ValueError:
+            pass
+    return sorted(ra)
+
+
+def dem_moc(ds, now):
+    """Mốc giây -> {'ngay': số trong 24 giờ, 'tuan': số trong 7 ngày, 'cuoi': mốc gần nhất hay None}."""
+    return {'ngay': sum(1 for t in ds if t >= now - 86400), 'tuan': sum(1 for t in ds if t >= now - 7 * 86400), 'cuoi': max(ds) if ds else None}
+
+
+def ci_tom(runs, jobs):
+    """gh run list (mới trước) và jobs của lượt xong gần nhất -> {'tt': 'chay-duoc' | 'khong-chay' | 'hong' | 'chua-co', 'luc', 'nhanh'}.
+    'khong-chay': lượt hỏng mà job không chạy bước nào (GitHub không cấp máy: hết phút, chưa trả tiền) nên đang kiểm trên máy host."""
+    xong = [r for r in runs or [] if isinstance(r, dict) and r.get('status') == 'completed']
+    if not xong:
+        return {'tt': 'chua-co', 'luc': '', 'nhanh': ''}
+    r = xong[0]
+    if r.get('conclusion') == 'success':
+        tt = 'chay-duoc'
+    elif jobs and all(isinstance(j, dict) and not j.get('steps') for j in jobs):
+        tt = 'khong-chay'
+    else:
+        tt = 'hong'
+    return {'tt': tt, 'luc': str(r.get('createdAt') or '')[:20], 'nhanh': str(r.get('headBranch') or '')[:80]}
+
+
+def can_de_y_claude_host(lien_hong, loi, thu_lai):
+    """B85: Claude trên máy chủ hỏng từ ba lần liền thì một mục đỏ, chỉ trên trang điều hành của Host (không vào báo cáo, không xuống bàn).
+    Gọi lại được (lien_hong về 0) thì tự hết."""
+    if lien_hong < 3:
+        return []
+    return [{'muc': CAO, 'ma': 'claude-host-hong', 'text': 'Claude trên máy chủ hỏng %d lần liền: %s.' % (lien_hong, LOI_CLAUDE.get(loi, LOI_CLAUDE['khac'])),
+             'goi_y': 'Trên máy host mở cửa sổ cmd, chạy claude auth login (hay claude setup-token để có mã đăng nhập dài hạn). '
+                      'Máy chủ tự gọi lại lúc %s; gọi được là mục này tự hết.' % datetime.datetime.fromtimestamp(thu_lai).strftime('%H:%M'),
+             'do': None, 'nut': '', 'ai': ''}]

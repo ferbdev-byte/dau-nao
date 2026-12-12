@@ -656,6 +656,68 @@ button.hm-the:focus-visible{outline:2px solid var(--mau,var(--dna-chu));outline-
 .cv-nhan .nkn-tat{color:var(--dna-mo);border-style:dashed}
 .cv-nhan .nkn-trang{justify-content:flex-end;margin-top:10px}
 @media (prefers-reduced-motion:reduce){.cv-nhan .nkn-thanh i{transition:none}}
+/* màn Sức khoẻ máy chủ (B85): theo màn nhóm C (.m-c, cong-ty.css): thẻ viền màu khối có quầng, vòng % sáng, đường 24 giờ mảnh sáng, hàng chip.
+   Chỉ token --dna-*. Vừa 1366x768 không kéo ngang. */
+.m-suc-khoe .m-dau .sk-tt{margin:0;flex-basis:100%;color:var(--dna-chu2);font-size:13.5px}
+.m-suc-khoe .m-dau .sk-tt.loi{color:var(--dna-loi)}
+.m-suc-khoe .sk-ds{display:flex;flex-direction:column;gap:var(--dna-k3)}
+.m-suc-khoe .sk-the{gap:14px;border-left:2px solid var(--mau,var(--dna-vien));box-shadow:0 0 30px -16px var(--mau,transparent)}
+.m-suc-khoe .sk-the.tt-loi{border-left-color:var(--dna-loi);box-shadow:0 0 34px -14px var(--dna-loi)}   /* thẻ hỏng: chỉ viền đỏ; vòng và đường giữ màu khối */
+.m-suc-khoe .sk-the>.hm-mo{font-size:13px;color:var(--dna-chu2)}
+.m-suc-khoe .sk-bao{border-color:color-mix(in srgb,var(--dna-loi) 55%,transparent);box-shadow:0 0 40px -12px var(--dna-loi)}
+.m-suc-khoe .sk-chu{margin:0;font-size:14px;color:var(--dna-chu)}
+.m-suc-khoe .hm-mo{margin:0}
+/* hàng trên của thẻ: các vòng rồi các cột số */
+.m-suc-khoe .sk-hang{display:flex;flex-wrap:wrap;align-items:center;gap:var(--dna-k3) 32px}
+.m-suc-khoe .sk-vongs{display:flex;flex-wrap:wrap;gap:var(--dna-k3)}
+.m-suc-khoe .sk-cot{flex:0 1 220px;min-width:160px;display:flex;flex-direction:column;gap:12px}
+.m-suc-khoe .sk-cot:last-child{flex:1 1 260px;max-width:460px}
+/* vòng %: cung theo màu khối, có quầng như nút đang chạy trên bản đồ */
+.m-suc-khoe .sk-vong{--c:var(--mau);margin:0;width:108px;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center}
+.m-suc-khoe .sk-vong.cho{--c:var(--dna-cho)}.m-suc-khoe .sk-vong.loi{--c:var(--dna-loi)}
+.m-suc-khoe .sk-vong-o{position:relative;width:92px;height:92px}
+.m-suc-khoe .sk-vong svg{width:100%;height:100%;transform:rotate(-90deg);overflow:visible}
+.m-suc-khoe .sk-vong circle{fill:none;stroke-width:5}
+.m-suc-khoe .sk-vong .nen{stroke:var(--dna-vien2)}
+.m-suc-khoe .sk-vong .cung{stroke:var(--c);stroke-linecap:round;filter:drop-shadow(0 0 5px var(--c))}
+.m-suc-khoe .sk-vong b{position:absolute;inset:0;display:grid;place-items:center;font:700 20px var(--dna-mono);letter-spacing:-.02em;color:var(--dna-chu)}
+.m-suc-khoe .sk-vong figcaption{font-size:12px;color:var(--dna-chu2);line-height:1.3}
+.m-suc-khoe .sk-vong figcaption small{display:block;font-size:11px;color:var(--dna-mo)}
+/* số lớn đơn cách, như ô số của bản đồ */
+.m-suc-khoe .sk-lon{display:flex;flex-direction:column;gap:2px;min-width:0}
+.m-suc-khoe .sk-lon small{font-size:11px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--dna-mo)}
+.m-suc-khoe .sk-lon b{font:700 22px/1.15 var(--dna-mono);letter-spacing:-.02em;color:var(--dna-chu);overflow-wrap:anywhere}
+.m-suc-khoe .sk-lon em{font-style:normal;font-size:12px;color:var(--dna-chu2);overflow-wrap:anywhere}
+.m-suc-khoe .sk-lon.cho b{color:var(--dna-cho)}.m-suc-khoe .sk-lon.loi b{color:var(--dna-loi)}
+/* hàng chip chỉ để đọc */
+.m-suc-khoe .sk-chips{display:flex;flex-wrap:wrap;gap:8px}
+.m-suc-khoe .sk-chip{white-space:normal;min-height:30px;padding:5px 11px;background:var(--dna-nen2);max-width:100%}
+.m-suc-khoe .sk-chip small{color:var(--dna-mo)}
+/* biểu đồ 24 giờ: đường mảnh sáng trên lưới như bản đồ */
+.m-suc-khoe .sk-bds{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:var(--dna-k2)}
+.m-suc-khoe .sk-bd{margin:0;padding:10px 12px;border:1px solid var(--dna-vien);border-radius:var(--dna-r2);display:flex;flex-direction:column;gap:6px;min-width:0;
+  background-color:var(--dna-nen2);background-image:linear-gradient(90deg,var(--dna-vien) 1px,transparent 1px);background-size:25% 100%;background-position:-1px 0}
+.m-suc-khoe .sk-bd figcaption{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:var(--dna-chu2)}
+.m-suc-khoe .sk-bd figcaption b{font:600 12px var(--dna-mono);color:var(--dna-chu);white-space:nowrap}
+.m-suc-khoe .sk-bd svg{width:100%;height:56px;display:block;overflow:visible}
+.m-suc-khoe .sk-bd line{stroke:var(--dna-vien2);stroke-width:1;vector-effect:non-scaling-stroke}
+.m-suc-khoe .sk-bd polyline{fill:none;stroke:var(--mau);stroke-width:1.5;vector-effect:non-scaling-stroke;filter:drop-shadow(0 0 3px var(--mau))}
+.m-suc-khoe .sk-bd .vung{fill:var(--mau);opacity:.1}
+.m-suc-khoe .sk-bd rect{fill:var(--mau);filter:drop-shadow(0 0 2px var(--mau))}
+/* hệ thống: danh sách hai cột, chấm trạng thái đầu dòng */
+.m-suc-khoe .sk-ht{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(420px,100%),1fr));gap:0 var(--dna-k4)}
+.m-suc-khoe .sk-ht li{display:grid;grid-template-columns:8px 150px minmax(0,1fr);align-items:baseline;gap:10px;padding:9px 0;border-top:1px solid var(--dna-vien);font-size:13px}
+.m-suc-khoe .sk-ht li .dna-cham{align-self:center}
+.m-suc-khoe .sk-ht li span{color:var(--dna-mo)}
+.m-suc-khoe .sk-ht li b{font-weight:500;color:var(--dna-chu);overflow-wrap:anywhere}
+.m-suc-khoe .sk-ht li b.cho{color:var(--dna-cho)}.m-suc-khoe .sk-ht li b.loi{color:var(--dna-loi);font-weight:600}
+/* vào màn lần đầu: cung và đường vẽ ra; người dùng xin bớt chuyển động thì đứng yên */
+.m-suc-khoe.sk-vao .sk-vong .cung{animation:sk-cung 1s var(--dna-em) both}
+.m-suc-khoe.sk-vao .sk-bd polyline{stroke-dasharray:1200;animation:sk-duong 1.2s var(--dna-em) both}
+@keyframes sk-cung{from{stroke-dasharray:0 100}}
+@keyframes sk-duong{from{stroke-dashoffset:1200}to{stroke-dashoffset:0}}
+@media (prefers-reduced-motion:reduce){.m-suc-khoe.sk-vao .sk-vong .cung,.m-suc-khoe.sk-vao .sk-bd polyline{animation:none}}
+@media (max-width:640px){.m-suc-khoe .sk-ht li{grid-template-columns:8px minmax(0,1fr)}.m-suc-khoe .sk-ht li b{grid-column:2}}
 /* màn Tổng quan (B38-3 nhóm B): bốn số liệu trên, bốn khối dưới; chỉ token --dna-* */
 .m-tong-quan{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--dna-k3)}
 .m-tong-quan .tq-so{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:var(--dna-k3)}
@@ -888,6 +950,11 @@ HM.api=(()=>{
       try{const r=await fetch('/api/skill',{method:'POST',headers:{'Content-Type':'application/json','X-DauNao':'1'},body:JSON.stringify(body)});
         const j=await r.json().catch(()=>({error:'Máy chủ trả lời không đọc được (mã '+r.status+').'}));A.hoiNgay();return j}
       catch(e){return{error:'Không gọi được máy chủ.'}}},
+    /* B85: số đo của màn Sức khoẻ, GET /api/suc-khoe (cần vào được trang điều hành); trả JSON hay {error}, không ném lỗi; mô phỏng không gửi */
+    async sucKhoe(){if(HM.moPhong&&HM.moPhong.bat)return{error:'Bản mô phỏng: màn Sức khoẻ chỉ có số đo thật ở chế độ trực tiếp, không gửi gì tới máy chủ.'};
+      try{const r=await fetch('/api/suc-khoe',{cache:'no-store'});
+        return r.ok?await r.json().catch(()=>({error:'Máy chủ trả lời không đọc được.'})):{error:r.status===401?'Phiên đăng nhập đã hết. Tải lại trang để đăng nhập.':'Máy chủ không trả số đo (mã '+r.status+').'}}
+      catch(e){return{error:'Không gọi được máy chủ.'}}},
     /* hỏi đáp và AI tài liệu (B38-3A): chỉ hai cổng POST này, trả JSON hay {error}, không ném lỗi; máy chủ xét quyền ở mỗi lần gọi */
     async goi(url,body){if(url!=='/api/ask'&&url!=='/api/tai-lieu')return{error:'Cổng không được phép.'};
       if(HM.moPhong&&HM.moPhong.bat)return{error:'Bản mô phỏng: hỏi đáp và AI tài liệu chỉ có ở chế độ trực tiếp, không gửi gì tới máy chủ.'};
@@ -1037,9 +1104,11 @@ function bdVeTrang(s){
   const staff=s.staff||[],banTruc=staff.filter(u=>bdBan(u)==='ready').length;
   /* đầu vào: máy chủ (thay ô Máy chủ ở thanh bên cũ), Bàn Việc, Claude, rồi mọi toà và phòng máy chủ khai, màu và chữ đầu do phòng tự khai */
   const ph=(s.tu_phat_hanh||{}).luot||{},pb=ph.dang||(s.tai_ban_viec&&s.tai_ban_viec.phien_ban)||0;
+  const clHong=W.some(w=>w&&w.ma==='claude-host-hong');
   const vao=[HM.ui.chip({ten:'Máy chủ',phu:'chạy '+HM.dai(now-(s.started||now)),tt:HM.api.mat()?'loi':'ready',icon:'may',dang:!HM.api.mat(),khoa:'v-may',du:{'bd-mo':'may-chu'}}),
     HM.ui.chip({ten:'Bàn Việc',phu:banTruc+'/'+staff.length+' bàn trực'+(pb?' · '+HM.banMa(pb).toLowerCase():''),tt:banTruc?'ready':'wait',icon:'ban',dang:banTruc>0,khoa:'v-ban',du:{'bd-mo':'ban-lam-viec'}}),
     HM.ui.chip({ten:'Nhật ký nhận',phu:'ai đẩy gì lên hôm nay',tt:'ready',icon:'tep',khoa:'v-nhan',du:{'bd-mo':'nhat-ky-nhan'}}),      /* B87 */
+    clHong?HM.ui.chip({ten:'Claude',phu:'hỏng nhiều lần liền',tt:'loi',icon:'claude',khoa:'v-claude',du:{'bd-mo':'suc-khoe'}}):      /* B85: Claude máy chủ hỏng liền thì ô đỏ, mở màn Sức khoẻ */
     HM.ui.chip({ten:'Claude',phu:!b.cli?'chưa cài':g.tran?HM.so(g.so)+'/'+HM.so(g.tran)+' lượt hôm nay':b.busy?'đang trả lời':'chờ lệnh',tt:!b.cli?'off':g.tran&&g.so>=g.tran?'loi':'ready',icon:'claude',dang:!!(b.busy||b.active),khoa:'v-claude',du:{'bd-mo':'quan-ly'}})]
     .concat((s.toa||[]).concat(s.phong||[]).filter(d=>d&&/^[a-z][a-z0-9-]{1,23}$/.test(d.ma)&&d.ten).map(d=>{const mau=/^#[0-9a-f]{6}$/i.test(d.mau||'')?d.mau:'';
       const c=HM.ui.chip({ten:d.ten,phu:d.pill||d.text||'',tt:d.st||'',icon:d.icon||'',mau,dang:vuaCo(d.ma)||d.st==='ready'&&!d.off,khoa:'v-'+d.ma,du:{'bd-mo':'phong-ban','bd-tham':d.ma}});      /* sáng viền: phòng đang chạy hay vừa có sự kiện */
@@ -1172,7 +1241,7 @@ const BD_KHUNG='<div class="bd" id="bd">'
   +'<section class="dna-the" aria-labelledby="bd-qt-t">'+HM.ui.nhan('Quy trình viết sẵn','kỹ năng theo vai','bd-qt-t')+'<ul class="bd-qt" id="bd-qt"></ul>'+HM.ui.nut('Mở kho tài liệu',{du:{'bd-mo':'tai-lieu'}})+'</section></div>'
   /* màn không có ô riêng trên bản đồ: lối vào ở hàng này, chỉ màn đã đăng ký mới hiện */
   +'<p class="bd-mo-them" id="bd-mo-them"></p></div>';
-const BD_THEM=[['tong-quan','Tổng quan'],['bao-cao','Báo cáo điều hành'],['an-giang','An Giang'],['ke-toan','Kế toán'],['dinh-ky','Việc định kỳ'],['ai-tai-lieu','AI tài liệu']];
+const BD_THEM=[['tong-quan','Tổng quan'],['bao-cao','Báo cáo điều hành'],['an-giang','An Giang'],['ke-toan','Kế toán'],['dinh-ky','Việc định kỳ'],['ai-tai-lieu','AI tài liệu'],['suc-khoe','Sức khoẻ máy chủ']];
 HM.dangKy({ten:'ban-do',nhan:'Bản đồ công ty',goc:true,
   mount(goc,api,dh){BD.goc=goc;BD.dh=dh;goc.innerHTML=BD_KHUNG;const bd=goc.firstElementChild;
     HM.$('bd-mo-them').innerHTML=BD_THEM.filter(x=>HM.man[x[0]]).map(x=>HM.ui.nut(x[1],{du:{'bd-mo':x[0]}})).join('');   /* lúc mount mọi màn đã đăng ký */
@@ -2693,6 +2762,139 @@ HM.dangKy({ten:'quan-ly',nhan:'Quản lý',nhom:'Điều hành',tu:'quan ly quye
   unmount(){this.bo&&this.bo();this.ac&&this.ac.abort()},
   lenh(s,api,dh){const n=((s.quan_ly||{}).qd||[]).length;return n?[{nhan:'Xem quyết định của quản lý',phu:n+' quyết định gần đây',chay:()=>dh.mo('quan-ly')}]:[]}
 });
+}
+{
+/* ================= host-moi/man/suc-khoe.js: màn Sức khoẻ máy chủ (B85) =================
+   Chỉ trên trang điều hành Host: Claude của máy chủ (% gói 5 giờ và tuần, lượt gọi, đăng nhập, báo đỏ khi hỏng ba lần liền), máy host (CPU, RAM,
+   ổ đĩa, GPU, nhiệt độ, thời gian chạy, màn hình xanh, máy chủ sập, lính canh bật lại, mạng, biểu đồ 24 giờ) và hệ thống.
+   Số máy và Claude lấy qua api.sucKhoe() (máy chủ thu mỗi phút, thienkhu/may_chu/suc_khoe.py), lấy lại mỗi phút khi màn đang mở; mạng và hệ thống
+   lấy từ /api/state. Chỉ bày số đo thật; không đọc được thì ghi rõ. Không có lệnh nào.
+   Giao diện theo màn nhóm C (lớp chung .m-c, man/cong-ty.css): mỗi khối là một thẻ như thẻ phòng, chấm trạng thái và một dòng tóm tắt; số % là vòng
+   sáng, biểu đồ 24 giờ là đường mảnh sáng như bản đồ. Đỏ, vàng chỉ cho thứ cần để ý. */
+(()=>{
+  let w=null,api=null,bo=null,hen=0,R=null,loi='',dau=true;
+  const E=HM.esc;
+  const VIEC={'phan-loai':'Phân loại tài liệu Drive','hop-dong':'Kiểm hợp đồng','tom-tat':'Tóm tắt cuối ngày','hoc':'Học từ phản hồi','danh-gia':'Đánh giá kỹ năng',
+    'tu-tao':'Tự soạn kỹ năng','tro-ly':'Trợ lý (kế hoạch, quản lý, AI tài liệu)','dat-ten':'Đặt tên tài liệu','hoi-he-thong':'Hỏi hệ thống'};
+  const MAU={claude:'var(--dna-p3)',may:'var(--dna-p4)',ht:'var(--dna-p6)'};
+  const TT={ok:'Ổn',cho:'Cần để ý',loi:'Có sự cố','':'Chưa có số'};
+  const luc=t=>t?HM.gio(t)+' '+HM.ngay(t):'';
+  const iso=s=>{const t=Date.parse(s||'');return isNaN(t)?0:t/1000};
+  const gb=b=>(HM.so(b)/1073741824).toFixed(1).replace('.',',')+' GB';
+  const so=(v,dv)=>v==null?null:String(v).replace('.',',')+(dv||'');
+  const xau=(...ds)=>ds.includes('loi')?'loi':ds.includes('cho')?'cho':'ok';
+  /* chấm + tên + số nhỏ; chip chỉ để đọc (span), không phải nút */
+  const chip=(ten,gia,tt)=>'<span class="dna-chip sk-chip"><i class="dna-cham '+(tt||'')+'" aria-hidden="true"></i>'+E(ten)+(gia!=null&&gia!==''?'<small>'+E(gia)+'</small>':'')+'</span>';
+  /* vòng %: pt null là không đọc được (vòng trống, ghi rõ); muc 'cho' | 'loi' đổi màu cung */
+  const vong=(nhan,pt,chu,phu,muc)=>'<figure class="sk-vong'+(muc?' '+muc:'')+'"><div class="sk-vong-o"><svg viewBox="0 0 100 100" aria-hidden="true"><circle class="nen" cx="50" cy="50" r="42"/>'
+    +(pt!=null?'<circle class="cung" cx="50" cy="50" r="42" pathLength="100" stroke-dasharray="'+Math.max(.5,Math.min(100,pt)).toFixed(1)+' 100"/>':'')+'</svg><b>'+E(pt==null?'—':chu)+'</b></div>'
+    +'<figcaption>'+E(nhan)+'<small>'+E(pt==null?'chưa đọc được %':phu||'')+'</small></figcaption></figure>';
+  const lon=(nhan,gia,phu,muc)=>'<div class="sk-lon'+(muc?' '+muc:'')+'"><small>'+E(nhan)+'</small><b>'+E(gia)+'</b>'+(phu?'<em>'+E(phu)+'</em>':'')+'</div>';
+  const the=(tieu,tt,tom,noi,mau)=>HM.ui.the({tieu,phai:TT[tt],phu:tom,mau,noi,lop:'sk-the tt-'+(tt||'tat')});
+  const demTt=d=>!d?'':d.ngay>0?'loi':d.tuan>0?'cho':'ok';
+
+  function bao(c){if(!(c.lien_hong>=3))return'';
+    return HM.ui.the({tieu:'Claude trên máy chủ hỏng '+c.lien_hong+' lần liền',phai:'Cần sửa',mau:'var(--dna-loi)',lop:'sk-the sk-bao m-noi tt-loi',
+      noi:'<p class="sk-chu">'+E('Lý do: '+(c.loi_chu||'không rõ')+'.')+'</p>'
+        +'<p class="sk-chu">'+E('Cách sửa: trên máy host mở cửa sổ cmd, chạy claude auth login. Muốn ít phải đăng nhập lại thì chạy claude setup-token.')+'</p>'
+        +'<p class="hm-mo">'+E('Máy chủ tạm giãn các lượt tự động. Lượt kế tiếp lúc '+luc(c.thu_lai)+'. Gọi được thì thẻ này tự tắt.')+'</p>'})}
+
+  function cua(x,nhan,now){if(!x||x.pt==null)return vong(nhan,null);
+    return vong(nhan,x.pt,so(Math.round(x.pt),'%'),x.reset&&x.reset<now?'đã làm mới, chờ lượt sau':'làm mới '+luc(x.reset),x.pt>=90?'loi':x.pt>=75?'cho':'')}
+
+  function claude(c,now){const g=c.gioi_han||{},L=c.luot||{},h=L.hom_nay||{},t=L.tuan||{},dn=c.dang_nhap,het=iso(c.het_han)||iso(dn&&dn.het_han),ga=c.goi_ai||{};
+    const tt=c.lien_hong>=3?'loi':c.lien_hong||h.hong>0?'cho':c.ok_luc||h.ok?'ok':'';
+    const lan=c.lien_hong?'Hỏng':c.ok_luc?'Gọi được':'Chưa gọi';
+    const phu=c.lien_hong?(c.loi_chu||'không rõ vì sao')+', lúc '+luc(c.hong_luc):dn&&!dn.co?'Claude Code báo chưa đăng nhập':c.ok_luc?'lúc '+luc(c.ok_luc):'';
+    const tuan=(g.seven_day||{}).pt;
+    const tom=(tuan!=null?'Gói tuần đã dùng '+Math.round(tuan)+'%. ':'')+'Hôm nay '+(h.tong||0)+' lượt'+(h.hong?', hỏng '+h.hong:'')+'.'+(c.lien_hong?' Lần gần nhất hỏng.':'');
+    const viec=Object.keys(Object.assign({},t.viec||{},h.viec||{})).sort();
+    const chips=viec.map(v=>{const a=(h.viec||{})[v]||[0,0],b=(t.viec||{})[v]||[0,0];
+      return chip(VIEC[v]||v,'hôm nay '+a[0]+' được, '+a[1]+' hỏng · 7 ngày '+b[0]+' được, '+b[1]+' hỏng',b[1]>b[0]?'loi':a[1]||b[1]?'cho':'ok')}).join('');
+    const dnChu=(dn?(dn.co?'Đăng nhập bằng '+(dn.cach||'không rõ')+(dn.goi?', gói '+dn.goi:''):'Chưa đăng nhập'):'Chưa đọc được trạng thái đăng nhập')
+      +(het?'. Phiên hết hạn '+luc(het):'')+'. Mã đăng nhập dài hạn (CLAUDE_CODE_OAUTH_TOKEN): '+(c.ma_dai_han?'có':'không có')+'.';
+    return the('Claude trên máy chủ',tt,tom,
+      '<div class="sk-hang"><div class="sk-vongs">'+cua(g.five_hour,'Giới hạn 5 giờ',now)+cua(g.seven_day,'Giới hạn tuần',now)+'</div>'
+        +'<div class="sk-cot">'+lon('Lượt gọi hôm nay',String(h.tong||0),'được '+(h.ok||0)+' · hỏng '+(h.hong||0),h.hong>0?'cho':'')
+          +lon('7 ngày',String(t.tong||0),'được '+(t.ok||0)+' · hỏng '+(t.hong||0))+'</div>'
+        +'<div class="sk-cot">'+lon('Lần gọi gần nhất',lan,phu,c.lien_hong>=3?'loi':c.lien_hong?'cho':'')+'<p class="hm-mo">'+E(dnChu)+'</p></div></div>'
+      +(chips?'<div class="sk-chips" aria-label="Lượt gọi theo việc">'+chips+'</div>':HM.ui.rong('Chưa có lượt nào trong 7 ngày.'))
+      +'<p class="hm-mo sk-ghi">'+E('Chữ vào '+(t.chu_vao||0)+', chữ ra '+(t.chu_ra||0)+' trong 7 ngày (chừng 4 chữ một token). Trần gọi AI hôm nay: '+(ga.so||0)+' / '+(ga.tran||'không đặt')
+        +'. Số % đọc từ lượt máy chủ gọi Claude gần nhất, không tốn thêm lượt; các phiên Claude khác trên máy này dùng chung gói nên % thật có thể cao hơn.')+'</p>',MAU.claude)}
+
+  /* biểu đồ 24 giờ: đường mảnh sáng (CPU, RAM) hay vạch (lượt Claude); i = cột trong mẫu [lúc, CPU %, RAM %, lượt Claude]; chỉ số, không chữ từ ngoài trong SVG */
+  function bd(mau,i,ten,dv,max,now){const W=300,H=56,ds=mau.filter(x=>typeof x[i]==='number'),m=max||Math.max(1,...ds.map(x=>x[i]));
+    const X=t=>((t-(now-86400))/86400*W).toFixed(1),Y=v=>(H-2-v/m*(H-6)).toFixed(1);
+    const diem=ds.map(x=>X(x[0])+','+Y(x[i])).join(' ');
+    const ve=i===3?ds.filter(x=>x[i]>0).map(x=>'<rect x="'+X(x[0])+'" y="'+Y(x[i])+'" width="1.6" height="'+(H-2-Y(x[i])).toFixed(1)+'"/>').join('')
+      :ds.length?'<polygon class="vung" points="'+X(ds[0][0])+','+(H-2)+' '+diem+' '+X(ds[ds.length-1][0])+','+(H-2)+'"/><polyline points="'+diem+'"/>':'';
+    const cuoi=ds.length?ds[ds.length-1][i]:null,dinh=ds.length?Math.max(...ds.map(x=>x[i])):null;
+    const chu=i===3?ds.reduce((a,x)=>a+x[i],0)+' lượt':cuoi==null?'chưa có mẫu':'lúc này '+so(cuoi,dv)+' · cao nhất '+so(dinh,dv);
+    return'<figure class="sk-bd"><figcaption><span>'+E(ten+' 24 giờ')+'</span><b>'+E(chu)+'</b></figcaption><svg viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none" aria-hidden="true">'
+      +'<line x1="0" y1="'+(H-2)+'" x2="'+W+'" y2="'+(H-2)+'"/>'+ve+'</svg></figure>'}
+
+  function may(j,s){const m=j.may||{},ram=m.ram,od=(m.o||[]).filter((d,i,a)=>a.findIndex(x=>x.o===d.o)===i),sk=j.su_kien,now=j.luc,kho=((s.conf||{}).kho||'').slice(0,2).toUpperCase();
+    const kb=s.kenh_ban||{},st=s.staff||[],kenh=u=>((u.may_nay||{}).giao||{}).kenh;
+    const ramPt=ram&&ram[1]?Math.round(ram[0]*1000/ram[1])/10:null;
+    const ttCpu=m.cpu5>=90?'cho':'',ttRam=ramPt>=90?'cho':'';
+    const ttO=od.map(d=>d.trong<d.tong*.1?'loi':d.trong<d.tong*.2?'cho':'');
+    const vo=od.map((d,i)=>{const dung=d.tong?100-d.trong*100/d.tong:null;
+      return vong('Ổ '+d.o+(kho===String(d.o).toUpperCase()?' (Kho)':''),dung,dung==null?'':Math.round(dung)+'%','trống '+gb(d.trong),ttO[i])});
+    const tXanh=demTt(sk&&sk.xanh),tSap=demTt(sk&&sk.sap),tCanh=!j.canh?'':j.canh.tuan>0?'cho':'ok';
+    const dem=(d,ten,t)=>chip(ten,d?d.ngay+' trong 24 giờ · '+d.tuan+' trong 7 ngày'+(d.cuoi?' · gần nhất '+luc(d.cuoi):''):'chưa đọc được sổ sự kiện',t);
+    const tt=xau(tXanh,tSap,tCanh,ttCpu,ttRam,...ttO,j.internet===false?'loi':'');
+    const tom='CPU '+(m.cpu==null?'không đọc được':so(m.cpu,'%'))+' · RAM '+(ramPt==null?'không đọc được':so(ramPt,'%'))
+      +(sk?' · '+(sk.xanh.tuan?sk.xanh.tuan+' lần màn hình xanh':'không lần màn hình xanh nào')+', '+(sk.sap.tuan?sk.sap.tuan+' lần máy chủ sập':'không lần sập nào')+' trong 7 ngày':'')+'.';
+    const mau=j.mau||[];
+    return the('Máy host',tt,tom,
+      '<div class="sk-hang"><div class="sk-vongs">'+vong('CPU',m.cpu,so(Math.round(m.cpu),'%'),m.cpu5==null?'':'5 phút: '+so(m.cpu5,'%'),ttCpu)
+          +vong('RAM',ramPt,so(Math.round(ramPt),'%'),ram?gb(ram[0])+' / '+gb(ram[1]):'',ttRam)+vo.join('')+'</div>'
+        +'<div class="sk-cot">'+lon('GPU',m.gpu==null?'Không đọc được':so(m.gpu,'%'),'')
+          +lon('Nhiệt độ',m.nhiet==null?'Không đọc được':so(m.nhiet,' °C'),'vùng nhiệt Windows báo')
+          +lon('Chạy liền',m.chay==null?'Không đọc được':Math.floor(m.chay/86400)+' ngày '+Math.floor(m.chay%86400/3600)+' giờ',m.bat_luc?'khởi động '+luc(m.bat_luc):'')+'</div></div>'
+      +'<div class="sk-chips">'+dem(sk&&sk.xanh,'Màn hình xanh',tXanh)+dem(sk&&sk.sap,'Máy chủ sập',tSap)+dem(j.canh,'Lính canh bật lại máy chủ',tCanh)+'</div>'
+      +'<div class="sk-chips">'+chip('Internet',j.internet==null?'chưa đo':j.internet?'có':'không',j.internet==null?'':j.internet?'ok':'loi')
+        +chip('Kênh bàn, cổng '+(kb.cong||8770),kb.chay?'đang mở':kb.bat?'không chạy':'đang tắt',kb.chay?'ok':kb.bat?'loi':'')
+        +chip('Bàn nối kênh',String(st.filter(u=>kenh(u)==='lan').length),'')+chip('Bàn đi hộp thư',String(st.filter(u=>kenh(u)==='hop-thu').length),'')+'</div>'
+      +'<div class="sk-bds">'+bd(mau,1,'CPU','%',100,now)+bd(mau,2,'RAM','%',100,now)+bd(mau,3,'Lượt Claude','',0,now)+'</div>',MAU.may)}
+
+  function heThong(j,s){const ht=j.he_thong||{},tb=s.tai_ban_viec||{},bk=s.backup||{},up=s.update||{},ml=s.muc_luc||{},dr=ht.drive||{},ki=ht.kiem||{},ci=ht.ci;
+    const dong=(ten,chu,t)=>'<li><i class="dna-cham '+(t||'')+'" aria-hidden="true"></i><span>'+E(ten)+'</span><b class="'+(t==='loi'||t==='cho'?t:'')+'">'+E(chu)+'</b></li>';
+    const tDr=!dr.xong||dr.keo>dr.xong?'cho':'ok',tBk=!bk.installed||!bk.last?'loi':'ok',tUp=ki.hong?'loi':'ok',tCi=!ci?'':ci.tt==='chay-duoc'?'ok':'cho',tQl=ht.quet_loi?'cho':'ok';
+    const can=[tBk==='loi'&&(!bk.installed?'sao lưu chưa cài':'chưa sao lưu lần nào'),tUp==='loi'&&'lượt kiểm tự cập nhật hỏng',tDr==='cho'&&'kéo Drive chưa xong',
+      tQl==='cho'&&'có lỗi quét',tCi==='cho'&&'CI GitHub không chạy'].filter(Boolean);
+    const ban=(s.staff||[]).map(u=>{const mn=u.may_nay||{};return chip('Bàn '+u.name,(u.ban_viec||'chưa rõ bản')+(mn.luc?' · nối '+luc(mn.luc):' · chưa nối'),mn.luc?'ok':'')}).join('');
+    return the('Hệ thống',xau(tDr,tBk,tUp,tCi,tQl),can.length?'Cần để ý: '+can.join(', ')+'.':'Các phần của máy chủ đang chạy bình thường.',
+      '<ul class="sk-ht">'
+        +dong('Bàn Việc đang phát',tb.phien_ban?HM.banMa(tb.phien_ban):'chưa có','')
+        +dong('Kéo Google Drive',dr.xong?'xong lúc '+luc(dr.xong)+(dr.keo>dr.xong?'; lượt '+luc(dr.keo)+' không xong':''):'chưa có lượt nào xong',tDr)
+        +dong('Mục lục tài liệu',(ml.tong||0)+' tài liệu'+(ml.quet?', quét '+luc(ml.quet):''),'')
+        +dong('Lỗi quét gần nhất',ht.quet_loi?luc(ht.quet_loi.luc)+': '+ht.quet_loi.chu:'không có',tQl)
+        +dong('Sao lưu',!bk.installed?'CHƯA CÀI':bk.last?'lần cuối '+luc(bk.last):'CHƯA SAO LƯU LẦN NÀO',tBk)
+        +dong('Tự cập nhật','bản '+(up.head||'chưa rõ')+(up.checked?', kiểm '+luc(up.checked):'')+(ki.luc?'; kiểm thử '+luc(ki.luc)+(ki.hong?' HỎNG':' đạt'):''),tUp)
+        +dong('CI GitHub',!ci?'chưa đọc được':ci.tt==='chay-duoc'?'chạy được':ci.tt==='khong-chay'?'không chạy (hết phút), đang kiểm trên máy host':ci.tt==='hong'?'lượt gần nhất hỏng':'chưa có lượt nào',tCi)
+      +'</ul>'+(ban?'<div class="sk-chips" aria-label="Các bàn">'+ban+'</div>':''),MAU.ht)}
+
+  function ve(){if(!w)return;const s=api.trang(),tt=w.querySelector('.sk-tt');
+    HM.dat(tt,E(loi||(R?'Số đo lúc '+HM.gio(R.luc)+' '+HM.ngay(R.luc)+'. Máy chủ thu mỗi phút; màn lấy lại mỗi phút khi đang mở.':'Đang lấy số đo từ máy chủ…')));
+    tt.classList.toggle('loi',!!loi);
+    if(!R||!s)return;
+    const kq=[claude(R.claude,R.luc),may(R,s),heThong(R,s)];
+    const chung=kq.some(h=>h.includes(' tt-loi'))?'loi':kq.some(h=>h.includes(' tt-cho'))?'cho':'ok';
+    w.querySelector('.m-dau').style.setProperty('--mau',chung==='loi'?'var(--dna-loi)':chung==='cho'?'var(--dna-cho)':'var(--dna-ok)');
+    HM.dat(w.querySelector('.sk-dau-tt'),chip(chung==='loi'?'Có sự cố':chung==='cho'?'Có phần cần để ý':'Mọi phần ổn','',chung));
+    if(HM.dat(w.querySelector('.sk-ds'),bao(R.claude)+kq.join(''))&&dau){dau=false;w.classList.add('sk-vao');setTimeout(()=>w&&w.classList.remove('sk-vao'),1400)}}
+  async function nap(){clearTimeout(hen);const j=await api.sucKhoe();if(!w)return;
+    if(j.error)loi=j.error;else{loi='';R=j}ve();hen=setTimeout(nap,60000)}
+
+  HM.dangKy({ten:'suc-khoe',nhan:'Sức khoẻ máy chủ',nhom:'Điều hành',tu:'suc khoe claude phan tram gioi han cpu ram o dia gpu nhiet do man hinh xanh sap mang ci',
+    mount(noi,a){api=a;dau=true;w=document.createElement('div');w.className='m-c m-suc-khoe';
+      w.innerHTML='<header class="m-dau"><i class="dna-cham" aria-hidden="true"></i><h3>Sức khoẻ máy chủ</h3><span class="sk-dau-tt"></span>'
+        +'<p class="sk-tt" role="status"></p></header><div class="sk-ds"></div>';noi.append(w);
+      bo=a.nghe(ve);nap()},
+    unmount(){clearTimeout(hen);bo&&bo();bo=null;w=null}
+  });
+})();
 }
 {
 /* ================= App Host mới (B38-3A): màn Tài liệu (kho tài liệu và sổ ai lấy tài liệu nào) =================

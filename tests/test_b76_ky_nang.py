@@ -215,7 +215,7 @@ class BanThayTangB76(_NenB76):
         an.them('Báo giá', {'SKILL.md': muc('bao-gia', 'Soạn báo giá thu mua. Dùng khi khách hỏi giá.')})
         self.assertTrue(an.lenh('de-xuat', 'toi/bao-gia')['ok'])
         toi = an.trang_thai()['dang'][0]
-        self.assertEqual((toi['ban'], toi['dx']), (1, {'tt': 'cho', 'tang': '', 'phien_ban': 0, 'ly_do': ''}))
+        self.assertEqual((toi['ban'], toi['dx']), (1, {'tt': 'cho', 'tang': '', 'phien_ban': 0, 'khoa': '', 'ly_do': ''}))
         x = dx.cho_duyet(self.hang())[0]
         self.assertIn('msg', self.host('duyet', '%s: vai ke-toan' % x['ma']))                     # người điều hành duyệt và chọn tầng
         self.assertIn('msg', self.host('gan_vai', 'An: ke-toan'))
@@ -224,7 +224,7 @@ class BanThayTangB76(_NenB76):
         self.assertTrue(an.dong_bo())
         t = an.trang_thai()
         self.assertEqual(t['tong'], 4)
-        self.assertEqual(t['dang'][-1]['dx'], {'tt': 'duyet', 'tang': 'Theo việc: vai ke-toan', 'phien_ban': 1, 'ly_do': ''})
+        self.assertEqual(t['dang'][-1]['dx'], {'tt': 'duyet', 'tang': 'Theo việc: vai ke-toan', 'phien_ban': 1, 'khoa': 'ky-nang/vai-tro/ke-toan/bao-gia', 'ly_do': ''})
         cty = {d['ma']: d for d in t['dang'] if d['nguon'] != 'toi'}
         self.assertEqual(sorted(cty), ['ky-nang/cong-ty/tom-tat', 'ky-nang/vai-tro/ke-toan/bao-gia', 'ky-nang/vai-tro/ke-toan/kiem-phieu'])
         m = cty['ky-nang/vai-tro/ke-toan/bao-gia']
@@ -257,7 +257,7 @@ class BanThayTangB76(_NenB76):
         an.them('Báo giá', {'SKILL.md': muc('bao-gia')})
         an.so['toi']['bao-gia']['de_xuat'] = 'abc123'
         an._nhan_de_xuat([{'ma': 'abc123', 'kq': 'duyet', 'khoa': '../../x', 'phien_ban': 'ba'}, {'ma': 'abc123', 'kq': 'la'}, 'x', {'ma': '', 'kq': 'cho'}])
-        self.assertEqual(an.trang_thai()['dang'][0]['dx'], {'tt': 'duyet', 'tang': '', 'phien_ban': 0, 'ly_do': ''})
+        self.assertEqual(an.trang_thai()['dang'][0]['dx'], {'tt': 'duyet', 'tang': '', 'phien_ban': 0, 'khoa': '', 'ly_do': ''})
         an._nhan_de_xuat('không phải danh sách')
         self.assertEqual([lkn.ten_tang(k) for k in ('quy-tac/cong-ty/a', 'ky-nang/cong-ty/a', 'ky-nang/vai-tro/kho/a', '../x', '')],
                          ['Quy tắc công ty', 'Công ty', 'Theo việc: vai kho', '', ''])

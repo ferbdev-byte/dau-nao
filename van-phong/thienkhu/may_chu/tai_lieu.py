@@ -378,7 +378,7 @@ def tl_gan():
     ds = tai_lieu.can_gan(TL_DB, tai_lieu.GAN_MOI_LAN, uu=sorted(TL_UU, key=TL_UU.get, reverse=True))
     if not ds:
         TL_DOT.update(xong=0, giay=0.0)            # hàng chờ hết: đợt sau đếm lại từ đầu
-    if not ds or not os.path.exists(CLAUDE):
+    if not ds or not os.path.exists(CLAUDE) or mc.suc_khoe.cho(time.time()):     # B85: Claude đang hỏng liền thì giãn lượt gọi lại
         return 0
     mau = {i: tai_lieu.mau_giong(TL_DB, chu) for i, _d, _t, chu in ds}
     ds, loi = tai_lieu.lo_gan(ds, mau)

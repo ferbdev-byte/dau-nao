@@ -353,6 +353,7 @@ def snapshot(since):
         tasks += u.pop('tasks', [])
     s['staff'] = staff
     s['watch'] += [w for u in staff for w in mien.can_de_y_claude(u['name'], u['claude']['tt'], u['claude']['da_cap'], u['claude']['gmail_khop'], u['claude']['canh_bao'])]
+    s['watch'] = mc.suc_khoe.sk_can_de_y() + s['watch']       # B85: Claude trên máy chủ hỏng liền: chỉ trang điều hành Host, không vào báo cáo
     mo = sorted((t for t in tasks if t['state'] != mien.XONG), key=lambda t: t['created'])[:100]
     xong = sorted((t for t in tasks if t['state'] == mien.XONG), key=lambda t: t['updated'], reverse=True)[:15]
     s['tasks'] = mo + xong
@@ -417,6 +418,14 @@ class H(http.server.BaseHTTPRequestHandler):
             return self._send(303, b'', 'text/plain', [('Location', '/dang-nhap')])
         if u.path == '/api/su-kien-tram':
             return self._su_kien_tram()
+        if u.path == '/api/suc-khoe':                                        # B85: màn Sức khoẻ, chỉ cho người vào được trang điều hành
+            if not mc.dang_nhap.duoc_vao(self.headers.get('Cookie', '')):
+                return self._send(401, b'', 'text/plain', [('X-Can-Dang-Nhap', '1')])
+            try:
+                return self._json(200, mc.suc_khoe.api())
+            except Exception:
+                logerr()
+                return self._json(200, {'error': 'Máy host gặp lỗi khi đọc số sức khoẻ.'})
         if u.path == '/api/state':
             try:
                 since = int(urllib.parse.parse_qs(u.query).get('since', ['0'])[0])
