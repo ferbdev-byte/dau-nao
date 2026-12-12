@@ -486,6 +486,67 @@ textarea.bv-o{padding:12px 14px;min-height:120px;resize:vertical}
 @media (prefers-reduced-motion:reduce){.bv:not(.tinh) .chay{animation:dna-chop var(--dna-cham) ease-in-out infinite!important}.bv:not(.tinh) .hm-man.vao{animation:hm-vao .45s var(--dna-em) both}}
 @media (forced-colors:active){.bv-noi .dna-cham{border:2px solid CanvasText}.bv-noi .dna-cham.ok{background:Highlight}}
 .bv-ghi{display:block;font-size:16px;font-weight:400;color:var(--dna-cho)}      /* B83: ghi chú nhỏ ở lối vào một màn */
+/* ================= man/_chung.css: thành phần chung của các màn phụ (B88, HM.tp trong man/_chung.js) =================
+   Lấy theo trang chính: thẻ bd-pb vạch màu trái, chấm sáng, nhãn chữ hoa nhỏ, quầng sáng theo --mau, hiện dần khi vào. Chữ từ 16 px (trừ nhãn
+   chữ hoa và chữ trong hình), chỗ bấm từ 44 px. Người dùng tắt chuyển động thì .bv.tinh dừng hết (vo.css). */
+@keyframes tp-vao{from{opacity:0;transform:translateY(10px)}}
+.tp-dau{display:flex;align-items:center;gap:14px}
+.tp-dau-ic{flex:none;width:44px;height:44px;padding:11px;box-sizing:border-box;border-radius:50%;color:var(--mau,var(--dna-p2));
+  border:1px solid color-mix(in srgb,var(--mau,var(--dna-p2)) 55%,transparent);background:color-mix(in srgb,var(--mau,var(--dna-p2)) 12%,transparent);box-shadow:0 0 22px -6px var(--mau,var(--dna-p2))}
+.tp-dau p{margin:0;display:flex;flex-direction:column;gap:2px;font-size:16px;line-height:1.4}
+.tp-dau b{font-size:18px;font-weight:600;color:var(--dna-chu)}
+.tp-dau b b{color:var(--mau,var(--dna-p2))}
+.tp-dau span{color:var(--dna-chu2)}
+/* thẻ */
+.bv .tp-the{font-size:16px;gap:10px;padding:16px 18px;cursor:default;animation:tp-vao .45s var(--dna-em) both}
+.tp-the .bd-pb-dau{gap:10px}
+.tp-the .bd-pb-dau .dna-cham{width:10px;height:10px;box-shadow:0 0 10px var(--mau)}
+.tp-the .bd-pb-dau .dna-nhan{margin:0;font-size:14px;color:var(--dna-chu);white-space:normal;overflow:visible}
+.tp-the .bd-pb-dau em{font-style:normal;font-size:16px;color:var(--dna-chu2)}
+.tp-the p{margin:0}
+.tp-song{animation:dna-chop 2.8s ease-in-out infinite}
+.tp-luoi>*:nth-child(2){animation-delay:.05s}.tp-luoi>*:nth-child(3){animation-delay:.1s}.tp-luoi>*:nth-child(4){animation-delay:.15s}
+.tp-luoi>*:nth-child(5){animation-delay:.2s}.tp-luoi>*:nth-child(n+6){animation-delay:.25s}
+/* chip trạng thái */
+.tp-tt{justify-self:start;font-style:normal;font-size:16px;display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;border:1px solid var(--dna-vien2);color:var(--dna-chu2);white-space:nowrap;line-height:1.3}
+.tp-tt::before{content:"";flex:none;width:7px;height:7px;border-radius:50%;background:var(--dna-tat)}
+.tp-tt.cho{color:var(--dna-cho);border-color:color-mix(in srgb,var(--dna-cho) 45%,transparent);background:color-mix(in srgb,var(--dna-cho) 8%,transparent)}
+.tp-tt.ok{color:var(--dna-ok);border-color:color-mix(in srgb,var(--dna-ok) 40%,transparent);background:color-mix(in srgb,var(--dna-ok) 8%,transparent)}
+.tp-tt.loi{color:var(--dna-loi);border-color:color-mix(in srgb,var(--dna-loi) 40%,transparent);background:color-mix(in srgb,var(--dna-loi) 8%,transparent)}
+.tp-tt.moi{color:var(--dna-p3);border-color:color-mix(in srgb,var(--dna-p3) 45%,transparent);background:color-mix(in srgb,var(--dna-p3) 8%,transparent)}
+.tp-tt.cho::before{background:var(--dna-cho);box-shadow:0 0 6px var(--dna-cho)}.tp-tt.ok::before{background:var(--dna-ok);box-shadow:0 0 6px var(--dna-ok)}
+.tp-tt.loi::before{background:var(--dna-loi)}.tp-tt.moi::before{background:var(--dna-p3);box-shadow:0 0 6px var(--dna-p3)}
+/* hàng bước: vòng số nối nhau bằng đường; bước xong sáng xanh, bước đang làm vàng thở */
+.tp-buoc{list-style:none;margin:0;padding:4px 0 0;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
+.tp-buoc>li{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;padding:0 8px;font-size:16px;color:var(--dna-chu2)}
+.tp-buoc>li::before{content:"";position:absolute;top:19px;left:calc(-50% + 24px);right:calc(50% + 24px);height:2px;border-radius:2px;background:var(--dna-vien2)}
+.tp-buoc>li:first-child::before{display:none}
+.tp-buoc>li.xong+li::before{background:linear-gradient(90deg,var(--dna-ok),color-mix(in srgb,var(--dna-ok) 40%,var(--dna-vien2)))}
+.tp-buoc>li.xong+li.xong::before{background:var(--dna-ok);box-shadow:0 0 8px -1px var(--dna-ok)}
+.tp-buoc>li>i{width:40px;height:40px;box-sizing:border-box;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:700;font-size:16px;
+  border:2px solid var(--dna-vien2);background:var(--dna-nen2);color:var(--dna-chu2);transition:border-color .3s,box-shadow .3s}
+.tp-buoc>li.xong>i{border-color:var(--dna-ok);color:var(--dna-ok);background:color-mix(in srgb,var(--dna-ok) 12%,var(--dna-nen2));box-shadow:0 0 16px -4px var(--dna-ok)}
+.tp-buoc>li.dang>i{border-color:var(--dna-cho);color:var(--dna-cho);box-shadow:0 0 16px -4px var(--dna-cho);animation:dna-chop 2.4s ease-in-out infinite}
+.tp-buoc>li.loi>i{border-color:var(--dna-loi);color:var(--dna-loi)}
+.tp-buoc>li>span{color:var(--dna-chu);font-weight:600}
+.tp-buoc>li>small{font-size:16px;line-height:1.35}
+/* trang rỗng */
+.tp-rong{display:flex;flex-direction:column;align-items:center;gap:10px;padding:28px 16px;text-align:center;color:var(--dna-chu2);font-size:16px}
+.tp-rong p{margin:0;max-width:44ch}
+.tp-rong-ic{width:48px;height:48px;padding:12px;box-sizing:border-box;border-radius:50%;border:1px dashed var(--dna-vien2);color:var(--dna-mo)}
+/* biểu tượng loại tệp */
+.tp-loai{flex:none;width:30px;height:36px;--l:var(--dna-chu2)}
+.tp-loai.doc{--l:var(--dna-p6)}.tp-loai.xls{--l:var(--dna-p8)}.tp-loai.pdf{--l:var(--dna-p1)}.tp-loai.anh{--l:var(--dna-p3)}
+.tp-loai .g{fill:var(--dna-the2);stroke:var(--dna-vien2);stroke-width:1.5;stroke-linejoin:round}
+.tp-loai .d{fill:var(--l)}
+.tp-loai text{font:700 8px var(--dna-font);fill:#0b0b0e;letter-spacing:.02em}
+/* vòng chữ cái đầu */
+.tp-vong{display:inline-flex;align-items:center}
+.tp-vong>i{width:32px;height:32px;box-sizing:border-box;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:700;font-size:16px;
+  color:var(--mau);background:color-mix(in srgb,var(--mau) 16%,var(--dna-the));border:2px solid var(--dna-the);box-shadow:0 0 0 1px color-mix(in srgb,var(--mau) 55%,transparent)}
+.tp-vong>i+i{margin-left:-8px}
+.tp-vong>i.them{--mau:var(--dna-chu2)}
+@media (prefers-reduced-motion:reduce){.bv:not(.tinh) .tp-the{animation:tp-vao .45s var(--dna-em) both}}
 /* ---------- màn An Giang: ô tìm và mấy con số ở trên, danh sách ở dưới; phần sửa mở ngay tại dòng ---------- */
 .m-an-giang .dna-the{display:grid;gap:12px}
 .m-an-giang #ag-them:empty{display:none}
@@ -1352,49 +1413,50 @@ div.m-viec{--mau:var(--dna-p4);position:relative;display:flex;flex-direction:col
    Xin tài liệu: hàng thẻ có số đếm, hàng lọc và ô tìm, rồi danh sách mỗi yêu cầu một dòng (tên, người, bộ phận, lúc, chip trạng thái, nút).
    Bộ phận: một bảng, mỗi bộ phận một dòng. Chữ từ 16 px, chỗ bấm từ 44 px, chữ dài thì xuống dòng (không cắt bằng dấu ba chấm). */
 .m-xin-the{gap:8px}
-.m-xin-the [aria-selected="true"]{border-color:var(--dna-chu);background:var(--dna-the2)}
+.m-xin-the [aria-selected="true"]{border-color:var(--dna-chu);background:var(--dna-the2);box-shadow:0 0 18px -8px var(--dna-p2)}
+.m-xin-the .dna-chip b{min-width:24px;height:24px;padding:0 6px;box-sizing:border-box;border-radius:12px;display:inline-grid;place-items:center;font-variant-numeric:tabular-nums;background:var(--dna-the2);border:1px solid var(--dna-vien2)}
 .m-xin-loc{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px}
 .m-xin-loc .bv-hang{gap:8px}
 .m-xin-q{flex:1 1 240px;width:auto;max-width:420px}
-.m-xin-ds{list-style:none;margin:0;padding:0;border:1px solid var(--dna-vien);border-radius:var(--dna-r);background:var(--dna-the)}
+.m-xin-ds{list-style:none;margin:0;padding:4px 0;border:1px solid var(--dna-vien);border-left:3px solid var(--mau,var(--dna-p6));border-radius:var(--dna-r);background:var(--dna-the);
+  box-shadow:0 0 30px -18px var(--mau,var(--dna-p6));animation:tp-vao .4s var(--dna-em) both}
 .m-xin-dong{display:grid;grid-template-columns:minmax(0,1fr) 172px 312px;align-items:center;gap:4px 12px;padding:6px 12px;border-top:1px solid var(--dna-vien)}
 .m-xin-dong:first-child{border-top:0}
-.m-xin-tom{all:unset;box-sizing:border-box;min-height:44px;display:grid;grid-template-columns:minmax(0,2.2fr) minmax(0,1fr) minmax(0,1.2fr) auto;gap:4px 12px;align-items:center;cursor:pointer;font-size:16px;color:var(--dna-chu2);border-radius:var(--dna-r2);padding:0 4px}
+.m-xin-tom{all:unset;box-sizing:border-box;min-height:44px;display:grid;grid-template-columns:auto minmax(0,2.2fr) minmax(0,1fr) minmax(0,1.2fr) auto;gap:4px 12px;align-items:center;cursor:pointer;font-size:16px;color:var(--dna-chu2);border-radius:var(--dna-r2);padding:0 4px}
 .m-xin-tom b{color:var(--dna-chu);font-weight:600;overflow-wrap:anywhere}
 .m-xin-tom span{overflow-wrap:anywhere}
 .m-xin-tom span:last-child{font-variant-numeric:tabular-nums;white-space:nowrap}
 .m-xin-tom:focus-visible{outline:2px solid var(--dna-chu);outline-offset:2px}
 @media (hover:hover){.m-xin-tom:hover{background:var(--dna-the2)}}
-.m-xin-tt{justify-self:start;font-style:normal;font-size:16px;display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;border:1px solid var(--dna-vien2);color:var(--dna-chu2);white-space:nowrap}
-.m-xin-tt::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--dna-tat)}
-.m-xin-tt.cho,.m-xin-tt.chia,.m-xin-tt.go{color:var(--dna-cho);border-color:color-mix(in srgb,var(--dna-cho) 45%,transparent)}
-.m-xin-tt.cho::before,.m-xin-tt.chia::before,.m-xin-tt.go::before{background:var(--dna-cho)}
-.m-xin-tt.dong-y{color:var(--dna-ok);border-color:color-mix(in srgb,var(--dna-ok) 40%,transparent)}
-.m-xin-tt.dong-y::before{background:var(--dna-ok)}
-.m-xin-tt.tu-choi{color:var(--dna-loi);border-color:color-mix(in srgb,var(--dna-loi) 40%,transparent)}
-.m-xin-tt.tu-choi::before{background:var(--dna-loi)}
+.m-xin-tt{align-self:center}
 .m-xin-nut{display:flex;gap:8px;justify-content:flex-end}
 .m-xin-nut:empty{visibility:hidden}
 .m-xin-ct,.m-xin-tc{grid-column:1/-1;padding:4px 4px 8px;font-size:16px;color:var(--dna-chu2)}
 .m-xin-ct p{margin:2px 0}
 .m-xin-trang{align-items:center;gap:12px;font-size:16px;color:var(--dna-chu2)}
-.bv.hep .m-xin-dong{grid-template-columns:minmax(0,1fr) auto}.bv.hep .m-xin-nut{grid-column:1/-1;justify-content:flex-start}.bv.nho .m-xin-dong{grid-template-columns:minmax(0,1fr)}.bv.nho .m-xin-tom{grid-template-columns:minmax(0,1fr)}.bv.nho .m-xin-nut{justify-content:flex-start}
-/* ---- Bộ phận ---- */
-.m-bp-bang{width:100%;border-collapse:collapse;font-size:16px;border:1px solid var(--dna-vien);background:var(--dna-the)}
-.m-bp-bang th,.m-bp-bang td{padding:6px 12px;text-align:left;vertical-align:middle;border-top:1px solid var(--dna-vien)}
-.m-bp-bang thead th{font-weight:600;color:var(--dna-chu2);border-top:0}
-.m-bp-bang tbody th{font-weight:400}
-.m-bp-dong.cua .m-bp-mo{font-weight:700}
-.m-bp-mo{all:unset;box-sizing:border-box;min-height:44px;display:inline-flex;align-items:center;gap:8px;cursor:pointer;color:var(--dna-chu)}
-.m-bp-mo::before{content:"";width:7px;height:7px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(-45deg);transition:transform .15s}
-.m-bp-mo[aria-expanded="true"]::before{transform:rotate(45deg)}
-.m-bp-mo:focus-visible{outline:2px solid var(--dna-chu);outline-offset:2px}
-.m-bp-vang{font-style:normal;font-size:16px;padding:2px 10px;border-radius:999px;white-space:nowrap;color:var(--dna-cho);border:1px solid color-mix(in srgb,var(--dna-cho) 45%,transparent)}
-.m-bp-them{color:var(--dna-chu2)}
+.bv.hep .m-xin-dong{grid-template-columns:minmax(0,1fr) auto}.bv.hep .m-xin-nut{grid-column:1/-1;justify-content:flex-start}.bv.nho .m-xin-dong{grid-template-columns:minmax(0,1fr)}.bv.nho .m-xin-tom{grid-template-columns:auto minmax(0,1fr)}.bv.nho .m-xin-nut{justify-content:flex-start}
+/* ---- Bộ phận (B88): lưới thẻ hai cột, thẻ bấm được, chi tiết trượt ra trong thẻ ---- */
+.m-bp-luoi{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}
+.bv.hep .m-bp-luoi{grid-template-columns:minmax(0,1fr)}
+.bv .m-bp-the{padding:0;gap:0;transition:border-color .2s,box-shadow .3s,background-color .2s}
+.m-bp-the:hover{background:var(--dna-the2)}
+.m-bp-the.cua{border-color:color-mix(in srgb,var(--mau) 60%,var(--dna-vien2));box-shadow:0 0 0 1px color-mix(in srgb,var(--mau) 45%,transparent),0 0 28px -8px var(--mau)}
+.m-bp-mo{all:unset;box-sizing:border-box;display:flex;flex-direction:column;gap:10px;width:100%;padding:16px 18px;cursor:pointer;border-radius:inherit}
+.m-bp-mo:focus-visible{outline:2px solid var(--dna-chu);outline-offset:-2px}
+.m-bp-ten{display:flex;align-items:center;gap:10px;min-width:0}
+.m-bp-ten .dna-cham{width:10px;height:10px;background:var(--mau);box-shadow:0 0 10px var(--mau)}
+.m-bp-ten b{font-size:21px;font-weight:650;letter-spacing:-.01em;overflow-wrap:anywhere}
+.m-bp-cua{padding:3px 8px;border-radius:999px;color:var(--mau);border:1px solid color-mix(in srgb,var(--mau) 50%,transparent);background:color-mix(in srgb,var(--mau) 10%,transparent);white-space:nowrap}
+.m-bp-mui{margin-left:auto;flex:none;width:8px;height:8px;border-right:2px solid var(--dna-chu2);border-bottom:2px solid var(--dna-chu2);transform:rotate(45deg);transition:transform .2s}
+.m-bp-the.mo .m-bp-mui{transform:rotate(-135deg)}
+.m-bp-so{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:32px;font-size:16px;color:var(--dna-chu2)}
 .m-bp-loai{display:flex;flex-wrap:wrap;gap:6px}
-.m-bp-loai i{font-style:normal;padding:2px 10px;border-radius:999px;border:1px solid var(--dna-vien2);white-space:nowrap}
-.m-bp-ct td{border-top:0;padding-top:0;color:var(--dna-chu2)}
-.m-bp-ct p{margin:2px 0 6px 15px}
+.m-bp-loai i{font-style:normal;font-size:16px;padding:2px 10px;border-radius:999px;border:1px solid var(--dna-vien2);background:var(--dna-nen2);white-space:nowrap}
+.m-bp-ct{padding:0 18px 16px 38px;display:grid;gap:8px;font-size:16px;color:var(--dna-chu2);animation:m-bp-truot .3s var(--dna-em) both}
+.m-bp-ct p{margin:0;border-top:1px solid var(--dna-vien);padding-top:8px}
+.m-bp-ct b{display:block;font-weight:600;color:var(--dna-chu)}
+@keyframes m-bp-truot{from{opacity:0;transform:translateY(-6px)}}
+.m-bp.da .tp-the,.m-bp.da .tp-luoi>*{animation:none}
 </style></head><body>
 <div class="hm dna bv" id="bv">
   <header class="hm-tren">
@@ -1996,6 +2058,35 @@ HM.bv={
   datNhan(goc,k,vt){const z=goc&&goc.querySelector('.bd-zoom');if(!z||!z.clientWidth)return;const K=HM.cd.vua(z.clientWidth,z.clientHeight,k.W,k.H);
     z.style.setProperty('--bd-k',K.k.toFixed(3));      /* B62: hình co bao nhiêu thì cỡ chữ của nhãn co theo (CSS, không dưới 13 px) */
     z.querySelectorAll('.m-chinh-nhan').forEach(e=>{const p=vt(+e.dataset.i);e.classList.toggle('tren',!!p.tren);e.style.left=(K.ox+p.x*K.k).toFixed(1)+'px';e.style.top=(K.oy+p.y*K.k).toFixed(1)+'px'})}
+};
+/* ---- B88: thành phần giao diện chung của các màn phụ, theo kiểu trang chính: thẻ vạch màu có chấm và nhãn chữ hoa (bd-pb), chip trạng thái màu,
+   hàng bước nối nhau, biểu tượng loại tệp, vòng chữ cái đầu tên, trang rỗng. Kiểu ở man/_chung.css (lớp tp-). Chữ truyền vào là chữ thường,
+   hàm tự thoát; riêng dau() và the() nhận HTML đã dựng (người gọi tự thoát dữ liệu). ---- */
+HM.tp={
+  MAU:['var(--dna-p6)','var(--dna-p4)','var(--dna-p2)','var(--dna-p3)','var(--dna-p7)','var(--dna-p8)','var(--dna-p5)','var(--dna-p1)'],
+  /* màu cố định theo một chuỗi (tên người): cùng tên luôn cùng màu */
+  mau(s){let h=0;for(const c of String(s||''))h=(h*31+c.charCodeAt(0))>>>0;return HM.tp.MAU[h%HM.tp.MAU.length]},
+  /* dòng mở đầu màn: biểu tượng trong vòng sáng, một câu chính, một dòng phụ */
+  dau:(ic,chu,phu,mau)=>'<div class="tp-dau"'+(mau?' style="--mau:'+mau+'"':'')+'>'+HM.icon(ic,'tp-dau-ic')+'<p><b>'+chu+'</b>'+(phu?'<span>'+phu+'</span>':'')+'</p></div>',
+  /* thẻ: vạch màu trái, chấm (song: chấm thở), nhãn chữ hoa, phai: chữ bên phải nhãn */
+  the:(mau,nhan,than,o)=>{o=o||{};return'<section class="dna-the bd-pb tp-the'+(o.lop?' '+o.lop:'')+'" style="--mau:'+mau+'"'+(o.id?' id="'+o.id+'"':'')+'>'
+    +'<span class="bd-pb-dau"><i class="dna-cham'+(o.song?' tp-song':'')+'" aria-hidden="true"></i><h2 class="dna-nhan">'+HM.esc(nhan)+'</h2>'+(o.phai?'<em>'+o.phai+'</em>':'')+'</span>'+than+'</section>'},
+  /* chip trạng thái: lop ok | cho | loi | moi | '' (xám) */
+  tt:(lop,chu)=>'<i class="tp-tt '+(lop||'')+'">'+HM.esc(chu)+'</i>',
+  /* hàng bước nối nhau: [{chu, phu, tt: xong | dang | loi | ''}]; bước xong sáng màu, đường nối tới bước sau cũng sáng */
+  buoc:(ds,nhan)=>'<ol class="tp-buoc"'+(nhan?' aria-label="'+HM.esc(nhan)+'"':'')+'>'+ds.map((b,i)=>'<li class="'+(b.tt||'')+'"><i aria-hidden="true">'+(b.tt==='xong'?'✓':b.tt==='loi'?'!':i+1)+'</i>'
+    +'<span>'+HM.esc(b.chu)+'<span class="vh bv-vh">'+({xong:': xong',dang:': đang làm',loi:': cần xem'}[b.tt]||': chưa tới')+'</span></span>'+(b.phu?'<small>'+HM.esc(b.phu)+'</small>':'')+'</li>').join('')+'</ol>',
+  rong:(ic,chu)=>'<div class="tp-rong">'+HM.icon(ic,'tp-rong-ic')+'<p>'+HM.esc(chu)+'</p></div>',
+  /* biểu tượng loại tệp theo đuôi tên: tờ giấy có dải màu và chữ DOC, XLS, PDF... (vẽ bằng SVG, chỉ để nhìn) */
+  loai(ten){const d=(/\.([a-z0-9]{1,5})$/i.exec(String(ten||''))||['',''])[1].toLowerCase(),
+      k=/^(docx?|odt|rtf|txt|md)$/.test(d)?'doc':/^(xlsx?|csv|ods)$/.test(d)?'xls':d==='pdf'?'pdf':/^(jpe?g|png|webp|heic|gif)$/.test(d)?'anh':'khac',
+      chu={doc:'DOC',xls:'XLS',pdf:'PDF',anh:'ẢNH'}[k]||(d?d.slice(0,4).toUpperCase():'TỆP');
+    return'<svg class="tp-loai '+k+'" viewBox="0 0 32 38" aria-hidden="true"><path class="g" d="M4 2h17l7 7v27H4z"/><path class="g" d="M21 2v7h7"/><rect class="d" x="1" y="20" width="27" height="11" rx="2"/>'
+      +'<text x="14.5" y="28.6" text-anchor="middle">'+HM.esc(chu)+'</text></svg>'},
+  /* vòng chữ cái đầu: n người đầu, còn lại "+n"; tên đầy đủ đọc được qua dòng ẩn */
+  chuDau:t=>{const w=String(t||'').trim().split(/\s+/);return(w[w.length-1]||'?').charAt(0).toUpperCase()},
+  vong(ds,n,nhan){ds=ds||[];n=n||2;if(!ds.length)return'';return'<span class="tp-vong" title="'+HM.esc(ds.join(', '))+'"><span class="vh bv-vh">'+HM.esc((nhan?nhan+': ':'')+ds.join(', '))+'</span>'
+    +ds.slice(0,n).map(t=>'<i aria-hidden="true" style="--mau:'+HM.tp.mau(t)+'">'+HM.esc(HM.tp.chuDau(t))+'</i>').join('')+(ds.length>n?'<i class="them" aria-hidden="true">+'+(ds.length-n)+'</i>':'')+'</span>'}
 };
 }
 {
@@ -4512,7 +4603,7 @@ HM.xin={
    Thẻ "Cần tôi duyệt": việc người giữ cần chia sẻ hay gỡ chia sẻ, rồi yêu cầu bộ phận bạn được xin. Khung (thẻ, lọc, ô tìm) dựng một lần;
    lần lấy lại 6 giây một lần chỉ vẽ lại danh sách, nên chữ đang gõ trong ô tìm không mất. */
 const XM={goc:null,hen:0,tc:'',the:'',loc:'',q:'',mo:'',trang:0};
-const XVIEC={chia:'Cần chia sẻ',go:'Cần gỡ chia sẻ'},XLOC=[['','Tất cả'],['cho','Chờ duyệt'],['dong-y','Đã đồng ý'],['tu-choi','Từ chối']],XTRANG=50;
+const XVIEC={chia:'Cần chia sẻ',go:'Cần gỡ chia sẻ'},XLOP={cho:'cho',chia:'cho',go:'cho','dong-y':'ok','tu-choi':'loi'},XMAU={duyet:'var(--dna-p2)',cua:'var(--dna-p6)',nk:'var(--dna-p3)'},XLOC=[['','Tất cả'],['cho','Chờ duyệt'],['dong-y','Đã đồng ý'],['tu-choi','Từ chối']],XTRANG=50;
 const xKd=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/đ/gi,'d').toLowerCase();
 function xNut(chu,lam,ma,chinh){return'<button type="button" class="dna-nut'+(chinh?' hm-nut-chinh':'')+'" data-lam="'+lam+'" data-ma="'+XE(ma)+'">'+chu+'</button>'}
 function xCacThe(d){const duyet=(d.can_chia||[]).length+(d.can_go||[]).length+(d.can_duyet||[]).filter(v=>v.tt==='cho').length;
@@ -4540,27 +4631,27 @@ function xChiTiet(the,v,d){const c=[];
 function xMotDong(the,v,d){const k=(v.viec||'')+v.ma,mo=XM.mo===k,id='xm-ct-'+XE(k);
   const tt=v.viec||v.tt,ai=the==='cua'?(v.giu||''):v.nguoi;
   return'<li class="m-xin-dong'+(mo?' mo':'')+'"><button type="button" class="m-xin-tom" data-lam="xm-dong" data-k="'+XE(k)+'" aria-expanded="'+mo+'"'+(mo?' aria-controls="'+id+'"':'')+'>'
-    +'<b>'+(v.ten?XE(v.ten):'Tài liệu kín')+'</b><span>'+XE(ai||'')+'</span><span>'+XE(v.bp_ten||'')+'</span><span>'+xLuc(v.luc)+'</span></button>'
-    +'<i class="m-xin-tt '+XE(tt)+'">'+XE(XVIEC[v.viec]||xTT[v.tt]||'')+'</i><div class="m-xin-nut">'+xNutDong(the,v)+'</div>'
+    +HM.tp.loai(v.ten)+'<b>'+(v.ten?XE(v.ten):'Tài liệu kín')+'</b><span>'+XE(ai||'')+'</span><span>'+XE(v.bp_ten||'')+'</span><span>'+xLuc(v.luc)+'</span></button>'
+    +'<i class="tp-tt m-xin-tt '+(XLOP[tt]||'')+'">'+XE(XVIEC[v.viec]||xTT[v.tt]||'')+'</i><div class="m-xin-nut">'+xNutDong(the,v)+'</div>'
     +(mo?'<div class="m-xin-ct" id="'+id+'">'+xChiTiet(the,v,d)+'</div>':'')
     +(XM.tc===v.ma&&the==='duyet'&&!v.viec?'<form class="m-xin-tc" data-ma="'+XE(v.ma)+'"><label class="bv-nhan" for="xin-tc">Lý do không đồng ý</label><input class="bv-o" id="xin-tc" name="ly" maxlength="200" required data-go>'
       +'<div class="bv-hang"><button type="submit" class="dna-nut hm-nut-chinh">Gửi</button><button type="button" class="dna-nut" data-lam="xm-thoi">Thôi</button></div></form>':'')+'</li>'}
 const XRONG={duyet:'Chưa ai xin tài liệu của bộ phận bạn.',cua:'Bạn chưa xin tài liệu nào. Tìm ở ô Tìm tài liệu rồi bấm Xin xem.',nk:'Chưa có ai xin tài liệu.'};
 function xVe(){const g=XM.goc,d=XT.ds;if(!g)return;
-  if(!d||!d.ten){delete g.dataset.khung;return HM.dat(g,'<p class="bv-phu">'+(d?'Máy này chưa gắn với ai trong danh sách người của công ty. Nhờ người điều hành thêm.':'Đang lấy danh sách từ công ty…')+'</p>')}
+  if(!d||!d.ten){delete g.dataset.khung;return HM.dat(g,HM.tp.rong('nguoi',d?'Máy này chưa gắn với ai trong danh sách người của công ty. Nhờ người điều hành thêm.':'Đang lấy danh sách từ công ty…'))}
   const the=xCacThe(d);if(!the.some(t=>t[0]===XM.the))XM.the=the[0][2]>0?'duyet':'cua';
   if(g.dataset.khung!==the.map(t=>t[0]).join()){g.dataset.khung=the.map(t=>t[0]).join();
-    HM.dat(g,'<div class="bv-cot m-xin"><div class="bv-hang m-xin-the" role="tablist" aria-label="Xem phần nào">'+the.map(t=>'<button type="button" class="dna-chip" role="tab" id="xm-t-'+t[0]+'" data-lam="xm-the" data-the="'+t[0]+'" aria-controls="xm-noi"></button>').join('')+'</div>'
+    HM.dat(g,'<div class="bv-cot m-xin">'+HM.tp.dau('tep','Xin xem tài liệu của bộ phận khác','File chỉ đi qua Google Drive. Người giữ tự bấm Chia sẻ, công ty không chép file hộ ai.','var(--dna-p6)')+'<div class="bv-hang m-xin-the" role="tablist" aria-label="Xem phần nào">'+the.map(t=>'<button type="button" class="dna-chip" role="tab" id="xm-t-'+t[0]+'" data-lam="xm-the" data-the="'+t[0]+'" aria-controls="xm-noi"></button>').join('')+'</div>'
       +'<div class="m-xin-loc"><div class="bv-hang" role="group" aria-label="Lọc theo trạng thái">'+XLOC.map(l=>'<button type="button" class="dna-chip" data-lam="xm-loc" data-loc="'+l[0]+'">'+l[1]+'</button>').join('')+'</div>'
       +'<label class="vh bv-vh" for="xm-q">Tìm theo tên tài liệu hay tên người</label><input class="bv-o m-xin-q" id="xm-q" type="search" placeholder="Tìm tên tài liệu, tên người" autocomplete="off" maxlength="80"></div>'
       +'<div id="xm-noi" role="tabpanel"></div></div>');
     g.querySelector('#xm-q').value=XM.q}
   the.forEach(t=>{const b=g.querySelector('#xm-t-'+t[0]);b.innerHTML=XE(t[1])+(t[2]>=0?'<b>'+t[2]+'</b>':'');b.setAttribute('aria-selected',String(XM.the===t[0]));b.classList.toggle('dang',XM.the===t[0])});
   g.querySelectorAll('[data-lam="xm-loc"]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.loc===XM.loc)));
-  const p=g.querySelector('#xm-noi');p.setAttribute('aria-labelledby','xm-t-'+XM.the);
+  const p=g.querySelector('#xm-noi');p.setAttribute('aria-labelledby','xm-t-'+XM.the);p.style.setProperty('--mau',XMAU[XM.the]);
   const ds=xLocDong(xDong(XM.the,d)),nk=XM.the==='nk',so=Math.max(1,Math.ceil(ds.length/XTRANG));if(XM.trang>=so)XM.trang=so-1;
   const hien=nk?ds.slice(XM.trang*XTRANG,(XM.trang+1)*XTRANG):ds;
-  HM.dat(p,!ds.length?'<p class="bv-phu">'+(XM.loc||XM.q?'Không có yêu cầu nào khớp.':XRONG[XM.the])+'</p>'
+  HM.dat(p,!ds.length?HM.tp.rong(XM.loc||XM.q?'tim':'tep',XM.loc||XM.q?'Không có yêu cầu nào khớp.':XRONG[XM.the])
     :'<ul class="m-xin-ds">'+hien.map(v=>xMotDong(XM.the,v,d)).join('')+'</ul>'
       +(nk&&so>1?'<div class="bv-hang m-xin-trang"><button type="button" class="dna-nut" data-lam="xm-trang" data-b="-1"'+(XM.trang?'':' disabled')+'>Trang trước</button><span>'
         +(XM.trang*XTRANG+1)+' tới '+Math.min(ds.length,(XM.trang+1)*XTRANG)+' trong '+ds.length+'</span><button type="button" class="dna-nut" data-lam="xm-trang" data-b="1"'+(XM.trang<so-1?'':' disabled')+'>Trang sau</button></div>':''))}
@@ -4587,22 +4678,24 @@ HM.dangKy({ten:'xin-tai-lieu',nhan:'Xin tài liệu',them:true,thu:6,dem:t=>{con
     goc.addEventListener('submit',async e=>{const f=e.target.closest('.m-xin-tc');if(!f)return;e.preventDefault();const ly=f.elements.ly.value.trim();
       if(ly.length<3)return HM.bao('Ghi lý do không đồng ý, ít nhất 3 chữ.',true);if(await xBam(f,'tu-choi',ly)){XM.tc='';xVe();HM.bao('Đã báo người xin kèm lý do.')}})},
   unmount(){clearInterval(XM.hen);XM.goc=null;XM.tc='';XM.mo=''}});
-/* ---------- màn Bộ phận (chỉ đọc, B82 gọn): một bảng, mỗi bộ phận một dòng, bộ phận của bạn đứng đầu; bấm tên bộ phận mở danh sách người ---------- */
+/* ---------- màn Bộ phận (chỉ đọc; B88: lưới thẻ theo kiểu trang chính): mỗi bộ phận một thẻ có màu riêng (vạch, chấm), tên lớn, dòng "X người · Y người
+   duyệt", vòng chữ cái đầu của người duyệt, loại tài liệu dạng chip; bộ phận của bạn đứng đầu, viền sáng, nhãn "Bộ phận của bạn". Bấm thẻ thì danh
+   sách người đầy đủ trượt ra ngay trong thẻ. Hai cột ở 1366 px, một cột khi hẹp. ---------- */
 const XB={goc:null,mo:''};
-const xHai=a=>!a.length?'':XE(a.slice(0,2).join(', '))+(a.length>2?' <span class="m-bp-them">+'+(a.length-2)+'</span>':'');
+function xbThe(b,i,cua){const mo=XB.mo===b.ma,id='bp-ct-'+XE(b.ma),n=b.nguoi.length,dy=b.duyet||[];
+  return'<li class="dna-the bd-pb tp-the m-bp-the'+(cua?' cua':'')+(mo?' mo':'')+'" style="--mau:'+HM.tp.MAU[i%HM.tp.MAU.length]+'">'
+    +'<button type="button" class="m-bp-mo" data-lam="bp-mo" data-ma="'+XE(b.ma)+'" aria-expanded="'+mo+'"'+(mo?' aria-controls="'+id+'"':'')+'>'
+    +'<span class="m-bp-ten"><i class="dna-cham" aria-hidden="true"></i><b>'+XE(b.ten)+'</b>'+(cua?'<span class="dna-nhan m-bp-cua">Bộ phận của bạn</span>':'')+'<i class="m-bp-mui" aria-hidden="true"></i></span>'
+    +'<span class="m-bp-so">'+(n?'<span>'+n+' người · '+(dy.length?dy.length+' người duyệt':'sếp duyệt')+'</span>':HM.tp.tt('cho','Chưa có ai: chỉ sếp duyệt'))+HM.tp.vong(dy,2,'Người duyệt')+'</span>'
+    +'<span class="m-bp-loai">'+(b.loai.length?b.loai.map(l=>'<i>'+XE(l)+'</i>').join(''):'<span class="bv-phu">Chưa có loại tài liệu nào</span>')+'</span></button>'
+    +(mo?'<div class="m-bp-ct" id="'+id+'"><p><b>Người trong bộ phận</b>'+XE(b.nguoi.join(', ')||'chưa có ai')+'</p><p><b>Người duyệt khi có ai xin xem</b>'+XE(xDs(b.duyet))+'</p></div>':'')+'</li>'}
 function xbVe(){const g=XB.goc,d=XT.ds;if(!g)return;
-  if(!d||!d.bo_phan||!d.bo_phan.length)return HM.dat(g,'<p class="bv-phu">Đang lấy danh sách bộ phận từ công ty…</p>');
-  const cua=d.bo_phan.find(b=>b.ma===d.bp),ds=(cua?[cua]:[]).concat(d.bo_phan.filter(b=>b!==cua));
-  HM.dat(g,'<div class="bv-cot m-bp"><p class="bv-phu">'+(cua?'Bạn thuộc bộ phận <b>'+XE(cua.ten)+'</b>.':'Bạn chưa thuộc bộ phận nào. Người điều hành sẽ gán.')+' Cần tài liệu bộ phận khác thì tìm rồi bấm Xin xem.</p>'
-    +'<table class="m-bp-bang"><thead><tr><th scope="col">Bộ phận</th><th scope="col">Số người</th><th scope="col">Người duyệt</th><th scope="col">Loại tài liệu</th></tr></thead><tbody>'
-    +ds.map(b=>{const mo=XB.mo===b.ma,id='bp-ct-'+XE(b.ma);
-      return'<tr class="m-bp-dong'+(b===cua?' cua':'')+'"><th scope="row"><button type="button" class="m-bp-mo" data-lam="bp-mo" data-ma="'+XE(b.ma)+'" aria-expanded="'+mo+'"'+(mo?' aria-controls="'+id+'"':'')+'>'+XE(b.ten)+'</button></th>'
-        +'<td>'+(b.nguoi.length?b.nguoi.length:'<i class="m-bp-vang">Chưa có ai: chỉ sếp duyệt</i>')+'</td><td>'+(xHai(b.duyet||[])||'sếp')+'</td>'
-        +'<td>'+(b.loai.length?'<span class="m-bp-loai">'+b.loai.map(l=>'<i>'+XE(l)+'</i>').join('')+'</span>':'<span class="bv-phu">Chưa có loại nào</span>')+'</td></tr>'
-        +(mo?'<tr class="m-bp-ct" id="'+id+'"><td colspan="4"><p>Người trong bộ phận: '+XE(b.nguoi.join(', ')||'chưa có ai')+'</p><p>Người duyệt khi có ai xin xem: '+XE(xDs(b.duyet))+'</p></td></tr>':'')}).join('')
-    +'</tbody></table></div>')}
+  if(!d||!d.bo_phan||!d.bo_phan.length)return HM.dat(g,HM.tp.rong('nguoi','Đang lấy danh sách bộ phận từ công ty…'));
+  const cua=d.bo_phan.find(b=>b.ma===d.bp),ds=d.bo_phan.map((b,i)=>[b,i]),xep=(cua?ds.filter(x=>x[0]===cua):[]).concat(ds.filter(x=>x[0]!==cua));
+  HM.dat(g,'<div class="bv-cot m-bp'+(XB.da?' da':'')+'">'+HM.tp.dau('nguoi',cua?'Bạn thuộc bộ phận <b>'+XE(cua.ten)+'</b>.':'Bạn chưa thuộc bộ phận nào. Người điều hành sẽ gán.','Cần tài liệu bộ phận khác thì tìm rồi bấm Xin xem. Bấm một thẻ để xem đủ tên người.',cua?HM.tp.MAU[d.bo_phan.indexOf(cua)%HM.tp.MAU.length]:'')
+    +'<ul class="m-bp-luoi tp-luoi">'+xep.map(([b,i])=>xbThe(b,i,b===cua)).join('')+'</ul></div>');XB.da=1}
 HM.dangKy({ten:'bo-phan',nhan:'Bộ phận',them:true,thu:7,
-  mount(goc){XB.goc=goc;xbVe();HM.xin.goi('ds').then(xbVe);HM.bam(goc,{'bp-mo':b=>{XB.mo=XB.mo===b.dataset.ma?'':b.dataset.ma;xbVe()}})},unmount(){XB.goc=null;XB.mo=''}});
+  mount(goc){XB.goc=goc;xbVe();HM.xin.goi('ds').then(xbVe);HM.bam(goc,{'bp-mo':b=>{XB.mo=XB.mo===b.dataset.ma?'':b.dataset.ma;xbVe()}})},unmount(){XB.goc=null;XB.mo='';XB.da=0}});
 /* ở mọi màn: có người xin tài liệu của bộ phận bạn, hay yêu cầu của bạn vừa có kết quả: báo một dòng */
 let xTruoc=null;
 HM.api.nghe(s=>{const x=(s&&s.tram&&s.tram.xin)||null;if(!x)return;const n=(x.duyet||0)+(x.chia||0)+(x.go||0),kq={};(x.cua||[]).forEach(([m,t])=>{kq[m]=t});

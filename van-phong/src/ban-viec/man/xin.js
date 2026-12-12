@@ -53,7 +53,7 @@ HM.xin={
    Thẻ "Cần tôi duyệt": việc người giữ cần chia sẻ hay gỡ chia sẻ, rồi yêu cầu bộ phận bạn được xin. Khung (thẻ, lọc, ô tìm) dựng một lần;
    lần lấy lại 6 giây một lần chỉ vẽ lại danh sách, nên chữ đang gõ trong ô tìm không mất. */
 const XM={goc:null,hen:0,tc:'',the:'',loc:'',q:'',mo:'',trang:0};
-const XVIEC={chia:'Cần chia sẻ',go:'Cần gỡ chia sẻ'},XLOC=[['','Tất cả'],['cho','Chờ duyệt'],['dong-y','Đã đồng ý'],['tu-choi','Từ chối']],XTRANG=50;
+const XVIEC={chia:'Cần chia sẻ',go:'Cần gỡ chia sẻ'},XLOP={cho:'cho',chia:'cho',go:'cho','dong-y':'ok','tu-choi':'loi'},XMAU={duyet:'var(--dna-p2)',cua:'var(--dna-p6)',nk:'var(--dna-p3)'},XLOC=[['','Tất cả'],['cho','Chờ duyệt'],['dong-y','Đã đồng ý'],['tu-choi','Từ chối']],XTRANG=50;
 const xKd=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/đ/gi,'d').toLowerCase();
 function xNut(chu,lam,ma,chinh){return'<button type="button" class="dna-nut'+(chinh?' hm-nut-chinh':'')+'" data-lam="'+lam+'" data-ma="'+XE(ma)+'">'+chu+'</button>'}
 function xCacThe(d){const duyet=(d.can_chia||[]).length+(d.can_go||[]).length+(d.can_duyet||[]).filter(v=>v.tt==='cho').length;
@@ -81,27 +81,27 @@ function xChiTiet(the,v,d){const c=[];
 function xMotDong(the,v,d){const k=(v.viec||'')+v.ma,mo=XM.mo===k,id='xm-ct-'+XE(k);
   const tt=v.viec||v.tt,ai=the==='cua'?(v.giu||''):v.nguoi;
   return'<li class="m-xin-dong'+(mo?' mo':'')+'"><button type="button" class="m-xin-tom" data-lam="xm-dong" data-k="'+XE(k)+'" aria-expanded="'+mo+'"'+(mo?' aria-controls="'+id+'"':'')+'>'
-    +'<b>'+(v.ten?XE(v.ten):'Tài liệu kín')+'</b><span>'+XE(ai||'')+'</span><span>'+XE(v.bp_ten||'')+'</span><span>'+xLuc(v.luc)+'</span></button>'
-    +'<i class="m-xin-tt '+XE(tt)+'">'+XE(XVIEC[v.viec]||xTT[v.tt]||'')+'</i><div class="m-xin-nut">'+xNutDong(the,v)+'</div>'
+    +HM.tp.loai(v.ten)+'<b>'+(v.ten?XE(v.ten):'Tài liệu kín')+'</b><span>'+XE(ai||'')+'</span><span>'+XE(v.bp_ten||'')+'</span><span>'+xLuc(v.luc)+'</span></button>'
+    +'<i class="tp-tt m-xin-tt '+(XLOP[tt]||'')+'">'+XE(XVIEC[v.viec]||xTT[v.tt]||'')+'</i><div class="m-xin-nut">'+xNutDong(the,v)+'</div>'
     +(mo?'<div class="m-xin-ct" id="'+id+'">'+xChiTiet(the,v,d)+'</div>':'')
     +(XM.tc===v.ma&&the==='duyet'&&!v.viec?'<form class="m-xin-tc" data-ma="'+XE(v.ma)+'"><label class="bv-nhan" for="xin-tc">Lý do không đồng ý</label><input class="bv-o" id="xin-tc" name="ly" maxlength="200" required data-go>'
       +'<div class="bv-hang"><button type="submit" class="dna-nut hm-nut-chinh">Gửi</button><button type="button" class="dna-nut" data-lam="xm-thoi">Thôi</button></div></form>':'')+'</li>'}
 const XRONG={duyet:'Chưa ai xin tài liệu của bộ phận bạn.',cua:'Bạn chưa xin tài liệu nào. Tìm ở ô Tìm tài liệu rồi bấm Xin xem.',nk:'Chưa có ai xin tài liệu.'};
 function xVe(){const g=XM.goc,d=XT.ds;if(!g)return;
-  if(!d||!d.ten){delete g.dataset.khung;return HM.dat(g,'<p class="bv-phu">'+(d?'Máy này chưa gắn với ai trong danh sách người của công ty. Nhờ người điều hành thêm.':'Đang lấy danh sách từ công ty…')+'</p>')}
+  if(!d||!d.ten){delete g.dataset.khung;return HM.dat(g,HM.tp.rong('nguoi',d?'Máy này chưa gắn với ai trong danh sách người của công ty. Nhờ người điều hành thêm.':'Đang lấy danh sách từ công ty…'))}
   const the=xCacThe(d);if(!the.some(t=>t[0]===XM.the))XM.the=the[0][2]>0?'duyet':'cua';
   if(g.dataset.khung!==the.map(t=>t[0]).join()){g.dataset.khung=the.map(t=>t[0]).join();
-    HM.dat(g,'<div class="bv-cot m-xin"><div class="bv-hang m-xin-the" role="tablist" aria-label="Xem phần nào">'+the.map(t=>'<button type="button" class="dna-chip" role="tab" id="xm-t-'+t[0]+'" data-lam="xm-the" data-the="'+t[0]+'" aria-controls="xm-noi"></button>').join('')+'</div>'
+    HM.dat(g,'<div class="bv-cot m-xin">'+HM.tp.dau('tep','Xin xem tài liệu của bộ phận khác','File chỉ đi qua Google Drive. Người giữ tự bấm Chia sẻ, công ty không chép file hộ ai.','var(--dna-p6)')+'<div class="bv-hang m-xin-the" role="tablist" aria-label="Xem phần nào">'+the.map(t=>'<button type="button" class="dna-chip" role="tab" id="xm-t-'+t[0]+'" data-lam="xm-the" data-the="'+t[0]+'" aria-controls="xm-noi"></button>').join('')+'</div>'
       +'<div class="m-xin-loc"><div class="bv-hang" role="group" aria-label="Lọc theo trạng thái">'+XLOC.map(l=>'<button type="button" class="dna-chip" data-lam="xm-loc" data-loc="'+l[0]+'">'+l[1]+'</button>').join('')+'</div>'
       +'<label class="vh bv-vh" for="xm-q">Tìm theo tên tài liệu hay tên người</label><input class="bv-o m-xin-q" id="xm-q" type="search" placeholder="Tìm tên tài liệu, tên người" autocomplete="off" maxlength="80"></div>'
       +'<div id="xm-noi" role="tabpanel"></div></div>');
     g.querySelector('#xm-q').value=XM.q}
   the.forEach(t=>{const b=g.querySelector('#xm-t-'+t[0]);b.innerHTML=XE(t[1])+(t[2]>=0?'<b>'+t[2]+'</b>':'');b.setAttribute('aria-selected',String(XM.the===t[0]));b.classList.toggle('dang',XM.the===t[0])});
   g.querySelectorAll('[data-lam="xm-loc"]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.loc===XM.loc)));
-  const p=g.querySelector('#xm-noi');p.setAttribute('aria-labelledby','xm-t-'+XM.the);
+  const p=g.querySelector('#xm-noi');p.setAttribute('aria-labelledby','xm-t-'+XM.the);p.style.setProperty('--mau',XMAU[XM.the]);
   const ds=xLocDong(xDong(XM.the,d)),nk=XM.the==='nk',so=Math.max(1,Math.ceil(ds.length/XTRANG));if(XM.trang>=so)XM.trang=so-1;
   const hien=nk?ds.slice(XM.trang*XTRANG,(XM.trang+1)*XTRANG):ds;
-  HM.dat(p,!ds.length?'<p class="bv-phu">'+(XM.loc||XM.q?'Không có yêu cầu nào khớp.':XRONG[XM.the])+'</p>'
+  HM.dat(p,!ds.length?HM.tp.rong(XM.loc||XM.q?'tim':'tep',XM.loc||XM.q?'Không có yêu cầu nào khớp.':XRONG[XM.the])
     :'<ul class="m-xin-ds">'+hien.map(v=>xMotDong(XM.the,v,d)).join('')+'</ul>'
       +(nk&&so>1?'<div class="bv-hang m-xin-trang"><button type="button" class="dna-nut" data-lam="xm-trang" data-b="-1"'+(XM.trang?'':' disabled')+'>Trang trước</button><span>'
         +(XM.trang*XTRANG+1)+' tới '+Math.min(ds.length,(XM.trang+1)*XTRANG)+' trong '+ds.length+'</span><button type="button" class="dna-nut" data-lam="xm-trang" data-b="1"'+(XM.trang<so-1?'':' disabled')+'>Trang sau</button></div>':''))}
@@ -128,22 +128,24 @@ HM.dangKy({ten:'xin-tai-lieu',nhan:'Xin tài liệu',them:true,thu:6,dem:t=>{con
     goc.addEventListener('submit',async e=>{const f=e.target.closest('.m-xin-tc');if(!f)return;e.preventDefault();const ly=f.elements.ly.value.trim();
       if(ly.length<3)return HM.bao('Ghi lý do không đồng ý, ít nhất 3 chữ.',true);if(await xBam(f,'tu-choi',ly)){XM.tc='';xVe();HM.bao('Đã báo người xin kèm lý do.')}})},
   unmount(){clearInterval(XM.hen);XM.goc=null;XM.tc='';XM.mo=''}});
-/* ---------- màn Bộ phận (chỉ đọc, B82 gọn): một bảng, mỗi bộ phận một dòng, bộ phận của bạn đứng đầu; bấm tên bộ phận mở danh sách người ---------- */
+/* ---------- màn Bộ phận (chỉ đọc; B88: lưới thẻ theo kiểu trang chính): mỗi bộ phận một thẻ có màu riêng (vạch, chấm), tên lớn, dòng "X người · Y người
+   duyệt", vòng chữ cái đầu của người duyệt, loại tài liệu dạng chip; bộ phận của bạn đứng đầu, viền sáng, nhãn "Bộ phận của bạn". Bấm thẻ thì danh
+   sách người đầy đủ trượt ra ngay trong thẻ. Hai cột ở 1366 px, một cột khi hẹp. ---------- */
 const XB={goc:null,mo:''};
-const xHai=a=>!a.length?'':XE(a.slice(0,2).join(', '))+(a.length>2?' <span class="m-bp-them">+'+(a.length-2)+'</span>':'');
+function xbThe(b,i,cua){const mo=XB.mo===b.ma,id='bp-ct-'+XE(b.ma),n=b.nguoi.length,dy=b.duyet||[];
+  return'<li class="dna-the bd-pb tp-the m-bp-the'+(cua?' cua':'')+(mo?' mo':'')+'" style="--mau:'+HM.tp.MAU[i%HM.tp.MAU.length]+'">'
+    +'<button type="button" class="m-bp-mo" data-lam="bp-mo" data-ma="'+XE(b.ma)+'" aria-expanded="'+mo+'"'+(mo?' aria-controls="'+id+'"':'')+'>'
+    +'<span class="m-bp-ten"><i class="dna-cham" aria-hidden="true"></i><b>'+XE(b.ten)+'</b>'+(cua?'<span class="dna-nhan m-bp-cua">Bộ phận của bạn</span>':'')+'<i class="m-bp-mui" aria-hidden="true"></i></span>'
+    +'<span class="m-bp-so">'+(n?'<span>'+n+' người · '+(dy.length?dy.length+' người duyệt':'sếp duyệt')+'</span>':HM.tp.tt('cho','Chưa có ai: chỉ sếp duyệt'))+HM.tp.vong(dy,2,'Người duyệt')+'</span>'
+    +'<span class="m-bp-loai">'+(b.loai.length?b.loai.map(l=>'<i>'+XE(l)+'</i>').join(''):'<span class="bv-phu">Chưa có loại tài liệu nào</span>')+'</span></button>'
+    +(mo?'<div class="m-bp-ct" id="'+id+'"><p><b>Người trong bộ phận</b>'+XE(b.nguoi.join(', ')||'chưa có ai')+'</p><p><b>Người duyệt khi có ai xin xem</b>'+XE(xDs(b.duyet))+'</p></div>':'')+'</li>'}
 function xbVe(){const g=XB.goc,d=XT.ds;if(!g)return;
-  if(!d||!d.bo_phan||!d.bo_phan.length)return HM.dat(g,'<p class="bv-phu">Đang lấy danh sách bộ phận từ công ty…</p>');
-  const cua=d.bo_phan.find(b=>b.ma===d.bp),ds=(cua?[cua]:[]).concat(d.bo_phan.filter(b=>b!==cua));
-  HM.dat(g,'<div class="bv-cot m-bp"><p class="bv-phu">'+(cua?'Bạn thuộc bộ phận <b>'+XE(cua.ten)+'</b>.':'Bạn chưa thuộc bộ phận nào. Người điều hành sẽ gán.')+' Cần tài liệu bộ phận khác thì tìm rồi bấm Xin xem.</p>'
-    +'<table class="m-bp-bang"><thead><tr><th scope="col">Bộ phận</th><th scope="col">Số người</th><th scope="col">Người duyệt</th><th scope="col">Loại tài liệu</th></tr></thead><tbody>'
-    +ds.map(b=>{const mo=XB.mo===b.ma,id='bp-ct-'+XE(b.ma);
-      return'<tr class="m-bp-dong'+(b===cua?' cua':'')+'"><th scope="row"><button type="button" class="m-bp-mo" data-lam="bp-mo" data-ma="'+XE(b.ma)+'" aria-expanded="'+mo+'"'+(mo?' aria-controls="'+id+'"':'')+'>'+XE(b.ten)+'</button></th>'
-        +'<td>'+(b.nguoi.length?b.nguoi.length:'<i class="m-bp-vang">Chưa có ai: chỉ sếp duyệt</i>')+'</td><td>'+(xHai(b.duyet||[])||'sếp')+'</td>'
-        +'<td>'+(b.loai.length?'<span class="m-bp-loai">'+b.loai.map(l=>'<i>'+XE(l)+'</i>').join('')+'</span>':'<span class="bv-phu">Chưa có loại nào</span>')+'</td></tr>'
-        +(mo?'<tr class="m-bp-ct" id="'+id+'"><td colspan="4"><p>Người trong bộ phận: '+XE(b.nguoi.join(', ')||'chưa có ai')+'</p><p>Người duyệt khi có ai xin xem: '+XE(xDs(b.duyet))+'</p></td></tr>':'')}).join('')
-    +'</tbody></table></div>')}
+  if(!d||!d.bo_phan||!d.bo_phan.length)return HM.dat(g,HM.tp.rong('nguoi','Đang lấy danh sách bộ phận từ công ty…'));
+  const cua=d.bo_phan.find(b=>b.ma===d.bp),ds=d.bo_phan.map((b,i)=>[b,i]),xep=(cua?ds.filter(x=>x[0]===cua):[]).concat(ds.filter(x=>x[0]!==cua));
+  HM.dat(g,'<div class="bv-cot m-bp'+(XB.da?' da':'')+'">'+HM.tp.dau('nguoi',cua?'Bạn thuộc bộ phận <b>'+XE(cua.ten)+'</b>.':'Bạn chưa thuộc bộ phận nào. Người điều hành sẽ gán.','Cần tài liệu bộ phận khác thì tìm rồi bấm Xin xem. Bấm một thẻ để xem đủ tên người.',cua?HM.tp.MAU[d.bo_phan.indexOf(cua)%HM.tp.MAU.length]:'')
+    +'<ul class="m-bp-luoi tp-luoi">'+xep.map(([b,i])=>xbThe(b,i,b===cua)).join('')+'</ul></div>');XB.da=1}
 HM.dangKy({ten:'bo-phan',nhan:'Bộ phận',them:true,thu:7,
-  mount(goc){XB.goc=goc;xbVe();HM.xin.goi('ds').then(xbVe);HM.bam(goc,{'bp-mo':b=>{XB.mo=XB.mo===b.dataset.ma?'':b.dataset.ma;xbVe()}})},unmount(){XB.goc=null;XB.mo=''}});
+  mount(goc){XB.goc=goc;xbVe();HM.xin.goi('ds').then(xbVe);HM.bam(goc,{'bp-mo':b=>{XB.mo=XB.mo===b.dataset.ma?'':b.dataset.ma;xbVe()}})},unmount(){XB.goc=null;XB.mo='';XB.da=0}});
 /* ở mọi màn: có người xin tài liệu của bộ phận bạn, hay yêu cầu của bạn vừa có kết quả: báo một dòng */
 let xTruoc=null;
 HM.api.nghe(s=>{const x=(s&&s.tram&&s.tram.xin)||null;if(!x)return;const n=(x.duyet||0)+(x.chia||0)+(x.go||0),kq={};(x.cua||[]).forEach(([m,t])=>{kq[m]=t});
