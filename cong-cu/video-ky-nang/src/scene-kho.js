@@ -1,6 +1,6 @@
 const { seg } = kit;
 // Chương 5: thẻ Kho kỹ năng công ty (màn thật của Mai). Ba nhóm gập; mở Hợp với việc của bạn; bấm Kéo về; kỹ năng về thẻ Công ty, nhóm Kéo từ thư viện.
-const KHO_LOI = [[0.3, 'Thẻ Kho kỹ năng công ty: kỹ năng dùng chung của công ty.'], [4.8, 'Kho có ba nhóm, đóng sẵn. Bấm tên nhóm để mở.'],
+const KHO_LOI = [[0.3, 'Thẻ Kho kỹ năng công ty: kỹ năng dùng chung của công ty.'], [4.8, 'Kho bày tất cả. Nhóm đóng sẵn, bấm tên nhóm để mở.'],
   [9.6, 'Hợp với việc của bạn: công ty chọn theo việc bạn làm, có ghi lý do.'], [14.6, 'Cần cái nào thì bấm Kéo về. Trợ lý dùng từ việc kế tiếp.'],
   [20.2, 'Kỹ năng đã kéo về nằm ở thẻ Công ty, nhóm Kéo từ thư viện.']];
 kit.scene('kho', {

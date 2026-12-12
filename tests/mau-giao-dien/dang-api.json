@@ -1,5 +1,5 @@
 {
- "goc": "7cdf262bfd5d17ce7f63e48386af12c09062e22f",
+ "goc": "fd11355deaa30aeb7ac162586261ada41e1aa69e",
  "duong": {
   "GET": [
    "/api/ke-toan",
@@ -17,6 +17,7 @@
    "/api/ask",
    "/api/cap-nhat",
    "/api/chon-chung",
+   "/api/chon-ky-nang",
    "/api/claude",
    "/api/da-hieu",
    "/api/dang-nhap",

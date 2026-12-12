@@ -112,7 +112,7 @@ def _bung(duong, ten, ra, bo, dem):
                 if i.is_dir() or not i.filename.lower().endswith(DUOI) or i.file_size > TRAN:
                     continue
                 try:
-                    with z.open(i) as f:
+                    with z.open(i, 'r') as f:
                         du = f.read(TRAN + 1)   # khai kích thước giả thì cũng không đọc quá TRAN
                 except Exception:
                     continue

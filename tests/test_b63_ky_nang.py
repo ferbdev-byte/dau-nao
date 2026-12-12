@@ -46,7 +46,11 @@ class GiaiThich(unittest.TestCase):
         self.assertIn('Mở tệp SKILL.md bằng Notepad', g['sua'])
         self.assertIn('chỉ dùng thư mục làm việc', g['sua'])
         self.assertIn('bỏ lệnh xoá file', g['sua'])
-        self.assertEqual(lkn.giai_thich([]), {'vi_sao': '', 'sua': ''})
+        self.assertEqual(g['chan'], 'Kỹ năng này bị chặn vì đụng vào ổ máy ngoài Drive và có lệnh xoá file trên máy. Bàn Việc chặn để bảo vệ dữ liệu của bạn.')
+        for cam in ('Remove-Item', 'D:', 'thư mục làm việc'):          # B86: câu đầu không có chữ kỹ thuật
+            self.assertNotIn(cam, g['chan'])
+        self.assertEqual(lkn.giai_thich(['a.exe: file chạy được'])['chan'], 'Kỹ năng này bị chặn vì có tệp chương trình chạy được. Bàn Việc chặn để bảo vệ dữ liệu của bạn.')
+        self.assertEqual(lkn.giai_thich([]), {'vi_sao': '', 'chan': '', 'sua': ''})
         self.assertIn('qua mạng (curl)', lkn.giai_thich(lkn.quet({'SKILL.md': 'Tải bằng curl'}))['vi_sao'])
 
 

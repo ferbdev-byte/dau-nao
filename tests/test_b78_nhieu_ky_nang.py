@@ -325,7 +325,8 @@ class ManThaNhieuTrinhDuyet(_NenB78Lo):
         while not T("!!document.querySelector('dialog.m-kn-hoi[open]')"):
             self.assertLess(time.time(), het, 'chưa có hộp Nhận của Bàn Việc')
             time.sleep(0.05)
-        self.assertEqual(T("document.getElementById('kn-hoi-t').textContent"), 'Đã chọn 1 tệp .zip, 201 kỹ năng.')
+        self.assertEqual(T("document.getElementById('kn-hoi-t').textContent"), 'Nhận 201 kỹ năng?')
+        self.assertIn('(từ 1 tệp .zip)', T("document.querySelector('dialog.m-kn-hoi summary').textContent"))
         self.assertFalse(T("!!document.querySelector('dialog.m-kn-hoi [name=kn-noi]')"))      # bàn thường không có chọn nơi để
         T("document.querySelector('dialog.m-kn-hoi [value=nhan]').click()")
         het, giua = time.time() + 180, False
@@ -334,19 +335,19 @@ class ManThaNhieuTrinhDuyet(_NenB78Lo):
             if not giua and T("(function(){var p=document.getElementById('kn-lo-tien');return !!p&&p.value>40})()"):
                 giua = True
                 T("document.getElementById('kn-kq').scrollIntoView({block:'center'})")
-                self.assertRegex(T("document.getElementById('kn-lo-so').textContent"), r'^Đã nhận \d+/201 \(\d+%\)$')
-                self.assertRegex(T("document.getElementById('kn-lo-chu').textContent"), r'^Đang kiểm \d+/201: kn-\d{3}$|^Đang kiểm \d+/201: xoa-het$')
+                self.assertRegex(T("document.getElementById('kn-lo-so').textContent"), r'^Đã rà \d+/201 trên máy bạn \(\d+%\)$')
+                self.assertRegex(T("document.getElementById('kn-lo-chu').textContent"), r'^Đang rà: (kn-\d{3}|xoa-het)$')
                 _anh(td, 'tien-do')
             time.sleep(0.05)
         kq = T("document.getElementById('kn-kq').innerText")
-        self.assertIn('Đã nhận 201 kỹ năng trên máy này.', kq)
+        self.assertIn('Đã rà xong 201/201 trên máy bạn, đã bật 200 kỹ năng cho bạn dùng.', kq)      # B86: dùng được ngay, không chờ công ty
         self.assertIn('Đã lên công ty 0 - Trùng bỏ qua 0 - Lỗi 0', kq)
-        self.assertIn('Đã xếp 200 kỹ năng gửi lên công ty.', kq)
+        self.assertIn('Gửi lên công ty: đang gửi… Host đã nhận 0/200.', kq)
         nhom = "JSON.stringify([].map.call(document.querySelectorAll('#kn-kq .m-kn-mo'),function(b){return [b.textContent,b.getAttribute('aria-expanded')]}))"
         self.assertEqual(json.loads(T(nhom)), [['Lỗi (0)', 'false'], ['Bị chặn (1)', 'true'], ['Trùng bỏ qua (0)', 'false'], ['Đang gửi (200)', 'false'],
                                                ['Đã lên công ty (0)', 'false'], ['Bỏ qua, không phải kỹ năng (1)', 'false']])   # chỉ nhóm cần làm gì mới tự mở
         self.assertEqual(T("document.querySelectorAll('#kn-kq .m-kn-dong1').length"), 1)           # nhóm đóng không vẽ dòng nào
-        self.assertRegex(T("document.querySelector('#kn-kq .m-kn-dong1').textContent"), r'^xoa-het → .+')
+        self.assertRegex(T("document.querySelector('#kn-kq .m-kn-dong1').textContent"), r'^xoa-het → Kỹ năng này bị chặn vì .*có lệnh xoá file trên máy\. Bàn Việc chặn để bảo vệ dữ liệu của bạn\.Xoá kỹ năng nàyNhờ người duyệt xem$')
         T("document.querySelector('#kn-kq [data-nhom=\"kq:dang\"]').click()")
         het = time.time() + 10
         while T("document.querySelectorAll('#kn-kq .m-kn-dong1').length") != 51:          # mở nhóm thì từng 50 dòng

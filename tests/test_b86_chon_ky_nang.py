@@ -137,8 +137,11 @@ class ChonTrenTrang(_NenB78Lo):
         chon_ky_nang_gia(self, T, ds[:2], kieu='muc', nhan=None)
         cho("!!document.querySelector('dialog.m-kn-hoi[open]')", 'chưa có hộp Nhận của Bàn Việc')
         hop = T("document.querySelector('dialog.m-kn-hoi').innerText")
-        self.assertIn('Đã chọn 2 thư mục, 2 kỹ năng.', hop)
-        self.assertIn('Chưa gửi đi đâu cho tới khi bạn chọn.', hop)
+        self.assertIn('Nhận 2 kỹ năng?', hop)
+        self.assertIn('Bàn Việc rà trên máy bạn trước, không gửi đi đâu cho tới khi bạn chọn.', hop)
+        self.assertIn('Xem tên 2 kỹ năng (từ 2 thư mục)', hop)
+        T("document.querySelector('dialog.m-kn-hoi details').open=true")
+        self.assertEqual(T("[].map.call(document.querySelectorAll('dialog.m-kn-hoi li'),function(x){return x.textContent}).join()"), 'ky-a,ky-b')
         self.assertFalse(T("!!document.querySelector('dialog.m-kn-hoi [name=kn-noi]')"))      # bàn thường: không chọn nơi để
         self.assertEqual(T("document.activeElement.textContent"), 'Nhận')
         time.sleep(0.4)                                                        # hộp hiện hẳn rồi mới chụp
@@ -148,7 +151,7 @@ class ChonTrenTrang(_NenB78Lo):
         self.assertEqual(toi(), [])
         chon_ky_nang_gia(self, T, ds[:2], kieu='muc')                          # lần này Nhận
         cho("!!document.querySelector('#kn-kq .m-kn-tong')", 'chưa xong hai kỹ năng', 60)
-        self.assertIn('Đã nhận 2 kỹ năng trên máy này.', T("document.getElementById('kn-kq').innerText"))
+        self.assertIn('Đã rà xong 2/2 trên máy bạn, đã bật cho bạn dùng.', T("document.getElementById('kn-kq').innerText"))
         self.assertEqual(toi(), ['ky-a', 'ky-b'])
         _anh(td, 'ket-qua')
         # kéo thả một thư mục thật lên ô thả: như cũ, bàn thường không bị hỏi

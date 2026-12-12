@@ -816,7 +816,7 @@ class BanViecMoiTrinhDuyet(unittest.TestCase):
         self.assertIn('Hợp với bạn vì: bạn hay làm hợp đồng', T("document.getElementById('kn-noi').innerText"))
         T("document.getElementById('kn-t-them').click()")
         self.assertTrue(T("!document.getElementById('kn-p-them').hidden&&document.getElementById('kn-noi').hidden"))
-        self.assertIn('Thả thư mục kỹ năng vào đây', T("document.getElementById('kn-p-them').innerText"))
+        self.assertIn('Thả một thư mục chứa nhiều kỹ năng, hoặc chọn nhiều thư mục cùng lúc. Không cần nén zip.', T("document.getElementById('kn-p-them').innerText"))
 
         # --- B76: quy tắc công ty đứng đầu thẻ Công ty; mỗi mục ghi tác dụng, tầng, bản, ai duyệt; kỹ năng của tôi có ba bước kèm trạng thái; thư viện rỗng thì nói rõ ---
         self.dat({'ky_nang': {'tong': 3, 'kho': [], 'luat': [
