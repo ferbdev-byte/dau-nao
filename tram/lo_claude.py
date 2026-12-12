@@ -746,11 +746,15 @@ class LoClaude:
             self._cua_so, self.cau_dn = None, True
 
     def vong(self):
+        cu = None
         while True:
             try:
                 self.nhip()
+                cu = None
             except Exception as e:
-                self.ghi('Claude Code: nhịp kiểm hỏng (%s).' % type(e).__name__)
+                if type(e).__name__ != cu:      # B91: cùng lỗi lặp mỗi giây chỉ ghi một lần, không đẩy trôi nhật ký 120 dòng trên màn
+                    self.ghi('Claude Code: nhịp kiểm hỏng (%s).' % type(e).__name__)
+                cu = type(e).__name__
             self.ngu(1)
 
     def bat_dau(self):
