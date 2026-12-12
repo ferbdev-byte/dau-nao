@@ -70,7 +70,7 @@ import time
 import unicodedata
 
 from . import THAP, VUA, Phong
-from .. import drive_nhac, ghi_an_toan as gat, phien_ban
+from .. import drive_nhac, ghi_an_toan as gat, phien_ban, vong
 from ..nhat_ky_nhan import nhip_keo
 from ..tai_lieu import DRIVE_GOC, DRIVE_MA, DRIVE_SO, DUOI_CHAY, _gon_ten, chuan
 
@@ -1012,6 +1012,11 @@ class TaiLieuDrive(Phong):
             return False
 
     def _lam_keo(self, rc, nguon, now):
+        if self.nhat_ky:            # B91: rclone chỉ ghi thêm, nhật ký kéo chưa bao giờ xoay (3,8 MB sau ba tuần); quá 5 MB thì thành .1, giữ 5 tệp
+            try:
+                vong._xoay(self.nhat_ky)
+            except OSError:         # một lời gọi rclone khác đang ghi tệp: để lượt sau
+                pass
         tu = self._co_lo()
         try:
             cf = self.cau_hinh_bang()

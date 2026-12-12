@@ -895,7 +895,13 @@ def quet(kho, db, han=None, bo=()):
                 cho += 1
                 continue                          # hết giờ đọc của lượt này: file mới để lượt sau đọc
             bd = time.monotonic()
-            _doc_vao(c, kho, rel, khu, chu, st, o, now, giu)
+            try:
+                _doc_vao(c, kho, rel, khu, chu, st, o, now, giu)
+            except sqlite3.IntegrityError as e:
+                # B91: quet_mot (bàn vừa dán link) đã đọc file này vào sổ sau lúc lượt này đọc `cu`; lệnh INSERT là lệnh ghi đầu của file mới nên bỏ qua là đủ
+                if o or 'tl.duong' not in str(e):
+                    raise
+                continue
             doc_giay += time.monotonic() - bd
             thay += 1
         mat = [(v[0], d) for d, v in cu.items() if d not in con and not (drive is None and d in chu_cu)]   # sổ Drive hỏng: giữ dòng Drive
