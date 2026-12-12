@@ -23,7 +23,7 @@ CAM_HD = tuple(x for x in CAM if x not in KY_THUAT)      # màn Hướng dẫn: 
 THEM = ['Việc', 'Tài liệu', 'Kỹ năng', 'Máy & bản', 'Hướng dẫn']       # B88: năm khu ai cũng thấy trong nút Thêm, đúng thứ tự
 TIEU = ['Máy này', 'Kỹ năng của trợ lý', 'Phiên bản', 'Hướng dẫn']       # tên màn (tiêu đề) khi mở thẳng địa chỉ cũ
 # B66: các mục của màn Hướng dẫn xếp theo việc, đúng thứ tự: việc của người duyệt, việc hằng ngày, khi trục trặc, tìm hiểu thêm (hệ thống và bảo mật ở cuối)
-HD_MUC = ['duyet', 'sep-gui', 'giao-viec', 'quan-ly', 'bo-file', 'tim', 'xin-tai-lieu', 'gui-duyet', 'viec', 'nhan-viec', 'hoi-tro-ly', 'nhan-tin', 'ky-nang', 'ten-chuan', 'bao-loi', 'mat-mang',
+HD_MUC = ['duyet', 'sep-gui', 'giao-viec', 'quan-ly', 'bo-file', 'tai-lieu-cua-toi', 'tim', 'xin-tai-lieu', 'gui-duyet', 'viec', 'nhan-viec', 'hoi-tro-ly', 'nhan-tin', 'ky-nang', 'ten-chuan', 'bao-loi', 'mat-mang',
           'hoi-dap', 'la-gi', 'lan-dau', 'bao-mat', 'tu-ngu']
 HD_SEP = ['duyet', 'sep-gui']                                 # chỉ bàn người duyệt thấy; 'gui-duyet' thì chỉ bàn nhân viên thấy
 HD_QL = ['giao-viec', 'quan-ly']                                         # chỉ bàn có màn Giao việc (B65: giao.ds.cao_nhat) thấy
@@ -517,7 +517,8 @@ class BanViecMoiTrinhDuyet(unittest.TestCase):
         T("var o=document.getElementById('c-tim-o');o.value='phieu can 0457';o.form.requestSubmit()")   # B57: tìm đúng file vừa bỏ: nói đang tới, không "không thấy"
         self.assertIn('đang chờ công ty nhận (thường dưới 5 phút)', T("document.getElementById('c-tra').innerText"))
         self.assertNotIn('Không thấy file nào', T("document.getElementById('c-tra').innerText"))
-        self.assertIn('✓ Đã lên Drive', T("document.getElementById('c-chang').innerText"))          # B57: chặng của file vừa bỏ ở thẻ Bỏ file
+        self.assertRegex(T("document.getElementById('c-nhan').innerText"), r'Lần gửi \d\d:\d\d: (\d+) tệp · 0 tìm được, \1 đang xử lý\nXem lịch sử')   # B87: thẻ Bỏ file chỉ còn một dòng tóm tắt
+        self.assertIn('✓ Đã lên Drive', T("HM.td.dong(HM.api.ban()).map(function(x){return(x.buoc>=1?'✓ ':'')+'Đã lên Drive '+x.ten}).join('|')"))   # B57: chặng từng file ở màn Tài liệu của tôi
         T("document.getElementById('c-tim-o').value='';document.querySelector('#c-tra [data-lam=dong-tra]').click()")
         # bỏ file tên chưa chuẩn vào Drive: trang gợi ý tên chuẩn và hỏi; bấm "Dùng tên này" mới đổi, "Giữ tên cũ" thì giữ; tên đã chuẩn hay không đoán được thì không hỏi
         T(UP_GIA + ";window.__upTra={ok:true,tt:'xong',ma:'x'}")

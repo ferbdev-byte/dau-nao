@@ -1,0 +1,32 @@
+/* ================= App Host mới (B87): màn Nhật ký nhận =================
+   Nằm dưới .cv-nhan (gốc màn, dùng khung chung .cv-man của cong-viec.css). Chỉ token --dna-*. Màn 1366x768 không cuộn ngang: bảng tự xuống dòng. */
+.cv-nhan{--cv:var(--dna-p5,var(--dna-p2))}
+.cv-nhan .nkn-loc select,.cv-nhan .nkn-loc input{min-height:34px;box-sizing:border-box;padding:6px 10px;border:1px solid var(--dna-vien);border-radius:var(--dna-r2);background:var(--dna-the);color:var(--dna-chu);font:inherit;font-size:12.5px}
+.cv-nhan .nkn-loc input{flex:1;min-width:140px;max-width:260px}
+.cv-nhan .nkn-bo{color:var(--dna-cho)}
+.cv-nhan .nkn-canh{display:flex;flex-direction:column;gap:6px}
+.cv-nhan .nkn-canh:empty{display:none}
+.cv-nhan .nkn-tien{display:flex;flex-direction:column;gap:10px}
+.cv-nhan .nkn-so{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;color:var(--dna-chu2);font-variant-numeric:tabular-nums}
+.cv-nhan .nkn-thanh{position:relative;display:flex;height:10px;min-width:90px;border-radius:999px;overflow:hidden;background:var(--dna-nen2);border:1px solid var(--dna-vien)}
+.cv-nhan .nkn-thanh i{display:block;height:100%;transition:width .6s var(--dna-em)}
+.cv-nhan .nkn-thanh i.x{background:var(--dna-ok)}
+.cv-nhan .nkn-thanh i.t{background:color-mix(in srgb,var(--dna-ok) 55%,var(--dna-the))}
+.cv-nhan .nkn-thanh i.m{background:var(--dna-cho)}
+.cv-nhan .nkn-bang td{overflow-wrap:anywhere}
+.cv-nhan .nkn-bang td.dna-so{display:table-cell;font-variant-numeric:tabular-nums;white-space:nowrap}
+.cv-nhan .nkn-bang tbody tr[data-nguoi]{cursor:pointer}
+.cv-nhan .nkn-bang tbody tr[data-nguoi]:hover,.cv-nhan .nkn-bang tbody tr.dang{background:var(--dna-the2)}
+.cv-nhan .nkn-bang tbody tr[data-nguoi]:focus-visible{outline:2px solid var(--dna-chu);outline-offset:-2px}
+.cv-nhan .nkn-bang td:last-child{min-width:110px}
+.cv-nhan .nkn-ten span{display:block;color:var(--dna-chu)}
+.cv-nhan .nkn-ten small{display:block;color:var(--dna-mo);font-size:11.5px}
+.cv-nhan .nkn-ly{color:var(--dna-chu2);max-width:340px}
+.cv-nhan .nkn-tt{display:inline-block;white-space:nowrap;padding:2px 8px;border-radius:999px;border:1px solid var(--dna-vien);font-size:11.5px}
+.cv-nhan .nkn-ok{color:var(--dna-ok);border-color:color-mix(in srgb,var(--dna-ok) 45%,transparent)}
+.cv-nhan .nkn-dang{color:var(--dna-chu)}
+.cv-nhan .nkn-cho{color:var(--dna-cho);border-color:color-mix(in srgb,var(--dna-cho) 45%,transparent)}
+.cv-nhan .nkn-loi{color:var(--dna-loi);border-color:color-mix(in srgb,var(--dna-loi) 45%,transparent)}
+.cv-nhan .nkn-tat{color:var(--dna-mo);border-style:dashed}
+.cv-nhan .nkn-trang{justify-content:flex-end;margin-top:10px}
+@media (prefers-reduced-motion:reduce){.cv-nhan .nkn-thanh i{transition:none}}
