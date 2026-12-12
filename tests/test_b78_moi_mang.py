@@ -24,8 +24,8 @@ LOAI_CHI_LAN = {}
 # Loại tin không đi phiếu: máy chủ tự đẩy sẵn tệp này vào hộp thư mọi bàn.
 DAY_SAN = {'ky_nang_lay': mc.ky_nang_hop.KH_MUC, 'giao_ds': mc.giao_hop.GH_DS, 'giao_ql': mc.giao_hop.GH_QL, 'tin_ds': mc.nhan_tin.NT_NHAN}
 PHIEU_HOP = set(mc.ky_nang_hop.KH_LOAI) | set(gn.PHIEU_LOAI) | set(nt.PHIEU_LOAI) | set(mc.xin_tai_lieu.LOAI)      # loại tin vòng hộp thư của máy chủ nhận bằng phiếu
-THU_MUC_PHIEU = {mc.ky_nang_hop.KH_HOI, mc.giao_hop.GH_HOI, mc.nhan_tin.NT_GUI, mc.xin_tai_lieu.XL_GUI}         # thư mục phiếu các vòng đó đọc
-TEP_DAY = {mc.ky_nang_hop.KH_DS, mc.giao_hop.GH_DS, mc.nhan_tin.NT_NHAN, mc.xin_tai_lieu.XL_NHAN}                # tệp trả lời các vòng đó đẩy về
+THU_MUC_PHIEU = {mc.ky_nang_hop.KH_HOI, mc.giao_hop.GH_HOI, mc.nhan_tin.NT_GUI, mc.xin_tai_lieu.XL_GUI, mc.nhat_ky_nhan.KEO_THU}         # thư mục phiếu các vòng đó đọc
+TEP_DAY = {mc.ky_nang_hop.KH_DS, mc.giao_hop.GH_DS, mc.nhan_tin.NT_NHAN, mc.xin_tai_lieu.XL_NHAN, mc.nhat_ky_nhan.TD_TEN}                # tệp trả lời các vòng đó đẩy về
 _LOAI = re.compile(r'^[a-z]+(?:_[a-z]+)+$')
 
 

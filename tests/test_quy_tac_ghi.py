@@ -143,6 +143,8 @@ DUOC = (
      'nhật ký tiến trình con của lượt phát hành, mở lại mỗi lượt (L)'),
     ('van-phong/thienkhu/may_chu/chia_se.py', '_tam_cua', 'os.link(nguon, tam)', 1, 'liên kết cứng vào tệp tạm rồi thay_tam'),
     ('van-phong/thienkhu/may_chu/chia_se.py', '_tam_cua', 'shutil.copy2(nguon, tam)', 1, 'chép vào tệp tạm rồi thay_tam'),
+    ('van-phong/thienkhu/nhat_ky_nhan.py', 'So.ghi', "open(self._p(ngay), 'a', encoding='utf-8', newline='\\n')", 1,
+     'B87: sổ nhận nối dòng JSONL mỗi ngày (N, như nhật ký); dòng cụt cuối tệp bị bỏ khi đọc'),
     ('van-phong/thienkhu/ocr.py', '_kin_hong', 'os.rename(NHO_KIN + duoi, ten + duoi)', 1, 'giữ ngăn kín hỏng dưới tên khác (C)'),
     ('van-phong/thienkhu/ocr.py', 'xep', 'os.replace(p, dich)', 1, 'dời tệp lạ khỏi ngăn nhớ, đã kiểm đích chưa có (C)'),
     ('van-phong/thienkhu/phien_ban.py', '_chep', 'shutil.copy2(p, tam)', 1, 'chép vào tệp tạm rồi so mã băm, thay_tam'),

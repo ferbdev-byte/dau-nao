@@ -66,6 +66,7 @@ function bdVeTrang(s){
   const ph=(s.tu_phat_hanh||{}).luot||{},pb=ph.dang||(s.tai_ban_viec&&s.tai_ban_viec.phien_ban)||0;
   const vao=[HM.ui.chip({ten:'Máy chủ',phu:'chạy '+HM.dai(now-(s.started||now)),tt:HM.api.mat()?'loi':'ready',icon:'may',dang:!HM.api.mat(),khoa:'v-may',du:{'bd-mo':'may-chu'}}),
     HM.ui.chip({ten:'Bàn Việc',phu:banTruc+'/'+staff.length+' bàn trực'+(pb?' · '+HM.banMa(pb).toLowerCase():''),tt:banTruc?'ready':'wait',icon:'ban',dang:banTruc>0,khoa:'v-ban',du:{'bd-mo':'ban-lam-viec'}}),
+    HM.ui.chip({ten:'Nhật ký nhận',phu:'ai đẩy gì lên hôm nay',tt:'ready',icon:'tep',khoa:'v-nhan',du:{'bd-mo':'nhat-ky-nhan'}}),      /* B87 */
     HM.ui.chip({ten:'Claude',phu:!b.cli?'chưa cài':g.tran?HM.so(g.so)+'/'+HM.so(g.tran)+' lượt hôm nay':b.busy?'đang trả lời':'chờ lệnh',tt:!b.cli?'off':g.tran&&g.so>=g.tran?'loi':'ready',icon:'claude',dang:!!(b.busy||b.active),khoa:'v-claude',du:{'bd-mo':'quan-ly'}})]
     .concat((s.toa||[]).concat(s.phong||[]).filter(d=>d&&/^[a-z][a-z0-9-]{1,23}$/.test(d.ma)&&d.ten).map(d=>{const mau=/^#[0-9a-f]{6}$/i.test(d.mau||'')?d.mau:'';
       const c=HM.ui.chip({ten:d.ten,phu:d.pill||d.text||'',tt:d.st||'',icon:d.icon||'',mau,dang:vuaCo(d.ma)||d.st==='ready'&&!d.off,khoa:'v-'+d.ma,du:{'bd-mo':'phong-ban','bd-tham':d.ma}});      /* sáng viền: phòng đang chạy hay vừa có sự kiện */

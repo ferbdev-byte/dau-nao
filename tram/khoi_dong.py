@@ -31,6 +31,7 @@ import giao_dien
 import giao_viec
 import giu_tam
 import gop_y
+import theo_doi
 import tin_nhan
 import xin_tai_lieu
 import hop as htv
@@ -1753,6 +1754,10 @@ def chay_ca(c, nen=False, vua_cai=False, luot=None):
         threading.Thread(target=xin_tai_lieu.vong, args=(xt,), daemon=True).start()
     except Exception as e:
         print('Không bật được phần xin tài liệu: %s' % e, flush=True)
+    try:                       # B87: theo dõi tài liệu đã đẩy lên Drive (máy chủ ghi theo-doi.json, bàn chỉ đọc)
+        giao_dien.S['theo_doi'] = theo_doi.TheoDoi(c['thu_muc'])
+    except Exception as e:
+        print('Không bật được phần theo dõi tài liệu: %s' % e, flush=True)
     try:   # đặt ngay khi đăng nhập, trước cả khi tác nhân vào ca: mọi trợ lý mở trên máy đều đọc quy tắc công ty trước
         if tram.dat_khoi_dau(c['thu_muc'], chung, vai_ds, nha):
             print('Đã đặt quy tắc công ty cho mọi trợ lý trên máy này (Claude, Codex, Gemini).', flush=True)
