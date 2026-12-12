@@ -4,7 +4,7 @@ vai: quan-ly
 
 Bạn gõ việc như nhắn tin. Công ty đề xuất người làm, kèm lý do. Bạn chọn người rồi bấm Giao.
 
-1. Bấm nút **Thêm** ở góc phải, chọn **Giao việc**.
+1. Bấm nút **Thêm** ở góc phải, chọn **Việc**, rồi bấm thẻ **Giao việc**.
 2. Nhìn khối **Ai nhận được việc**: ai đang mở máy, ai đang tắt, ai chưa có Bàn Việc.
 ![Khối Ai nhận được việc: mỗi người một dòng, có vai trò, mảng phụ trách và trạng thái máy](anh/giao-viec-ai.webp)
 3. Gõ việc vào ô **Việc cần giao**: việc gì, khách nào, số điện thoại, hạn.

@@ -20,7 +20,7 @@ Bấm vào vòng tròn, dòng chữ dưới vòng hay thẻ bên cạnh đều �
 - Ô **Hỏi trợ lý** ở trên cùng: bấm vào ô để chọn một trong bốn câu gợi ý. Gõ câu khác thì Bàn Việc tìm trong tên file của bạn; câu trợ lý chưa trả lời được thì hỏi người điều hành. Dưới câu trả lời có dòng **Nguồn** (trợ lý dựa vào đâu) và nút **Chưa đúng**: trợ lý trả lời sai thì bấm, viết đúng ra phải thế nào rồi bấm **Gửi cho công ty**; công ty đọc để dạy lại trợ lý.
 - Mục **Cần bạn làm** (nhiều nhất ba việc): mỗi việc một câu và một nút.
 - Góc trên bên phải ghi **Đã kết nối** (chấm xanh) là máy đang nối với công ty; ghi "Đang kết nối lại…" (chấm vàng) thì cứ làm việc tiếp, máy tự nối lại. Bấm vào dòng đó để mở **Máy này** xem kỹ hơn.
-- Nút **Thêm** ở góc trên bên phải: mọi thứ còn lại (Tin nhắn để nhắn cho đồng nghiệp, có số tin chưa đọc bên cạnh; Máy này, Kỹ năng của trợ lý, Phiên bản, Hướng dẫn; bàn được cấp quyền thì có thêm Sổ sách, Duyệt tài liệu, An Giang), nút **Chữ to hơn** (phóng cả trang, nhớ theo máy; bấm lần nữa để về cỡ thường), nút tắt hay bật chuyển động, cùng hai nút **Đăng xuất** và **Thoát Bàn Việc**.
+- Nút **Thêm** ở góc trên bên phải: năm khu: **Việc** (Việc của tôi, Giao việc, Tin nhắn có số tin chưa đọc; bàn được cấp quyền có thêm Quản lý, Sổ sách, An Giang), **Tài liệu** (Xin tài liệu, Bộ phận; người duyệt có thêm Duyệt tài liệu), **Kỹ năng**, **Máy & bản** (Máy này, Phiên bản), **Hướng dẫn**. Mở một khu thì các phần của khu là các thẻ ở đầu màn, nút **Chữ to hơn** (phóng cả trang, nhớ theo máy; bấm lần nữa để về cỡ thường), nút tắt hay bật chuyển động, cùng hai nút **Đăng xuất** và **Thoát Bàn Việc**.
 - Bấm nút nào cũng có phản hồi: nút quay một vòng nhỏ trong lúc làm, đáy trang hiện một dòng báo đã xong hay chưa làm được. Có việc mới hay trợ lý vừa làm xong thì cũng báo bằng một dòng như vậy, không bật hộp nào chặn bạn.
 
 ## Bỏ file vào Drive
@@ -46,7 +46,7 @@ File bạn xoá trên Drive nằm trong Thùng rác của Google Drive 30 ngày 
 Bàn Việc không lấy tài liệu của công ty về máy bạn. Cần tài liệu của người khác thì hỏi người điều hành.
 
 ## Sổ sách kế toán (tài khoản kế toán)
-Người điều hành cấp cho bạn tài khoản loại Kế toán thì khi bấm **Thêm** có thêm mục **Sổ sách**. Bạn vẫn làm số liệu bằng Excel hay phần mềm bạn quen dùng; Bàn Việc không tính toán gì thay bạn. Màn Sổ sách có ba phần:
+Người điều hành cấp cho bạn tài khoản loại Kế toán thì khi bấm **Thêm**, chọn **Việc** sẽ có thêm thẻ **Sổ sách**. Bạn vẫn làm số liệu bằng Excel hay phần mềm bạn quen dùng; Bàn Việc không tính toán gì thay bạn. Màn Sổ sách có ba phần:
 
 - **Bỏ sổ sách vào thư mục**: bấm "Mở thư mục sổ sách" rồi lưu file vào đó (thư mục `Ke-toan`, xếp theo ngày). Thư mục này nằm trên máy bạn; công ty không tự lấy. Sổ cần nộp thì bỏ vào thư mục Drive của bạn như mục Bỏ file vào Drive. Dải bảy ngày bên dưới cho biết ngày nào đã có file.
 - **Tiền qua ngân hàng chờ giải trình**: công ty tự ghi từng khoản vào, ra của tài khoản công ty, bạn không phải chép lại. Mỗi khoản bấm **Giải trình**, chọn nó là gì (lương, ứng lương, chi hoạt động, rút tiền mặt...), ghi chú nếu cần, rồi bấm Ghi. Máy đoán sẵn loại khi đoán được; đúng thì chỉ việc bấm Ghi. Ghi nhầm thì bấm **Sửa** ở khoản đã giải trình. Khoản quá hai ngày chưa giải trình thì người điều hành được báo.
