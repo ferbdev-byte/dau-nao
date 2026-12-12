@@ -33,7 +33,7 @@ const TA={'Dành cho người duyệt và giao việc':['Duyệt file, gửi fil
   'Khi gặp trục trặc':['Máy báo lỗi, mất mạng hay chưa biết làm sao thì xem ở đây trước.',SVG(HINH['bao-loi'])],
   'Mới dùng và tìm hiểu thêm':['Bàn Việc là gì, chuẩn bị máy, công ty thấy gì ở máy bạn.',HM.icon('sach')],
   [NH_GY]:['',SVG(HINH['gop-y'])]};
-const KHOI=(mau,ma,ten,trong)=>'<section class="m-hd-muc" style="--mau:var(--dna-'+mau+')" id="hd-'+ma+'" data-ma="'+ma+'" hidden><h2 class="bv-t" tabindex="-1">'+ten+'</h2>'+trong+'</section>';
+const KHOI=(mau,ma,ten,trong)=>'<section class="m-hd-muc" style="--mau:var(--dna-'+mau+')" id="hd-'+ma+'" data-ma="'+ma+'" hidden><h2 class="bv-t" tabindex="-1"><i class="m-hd-t-ic">'+BT(ma)+'</i>'+ten+'</h2>'+trong+'</section>';
 function BANG(dm){const B=HM.bv,e=HM.esc;
   const mau=x=>{const p=B.tach(x);return p?B.tenMau(p):e(x)},l=dm.loai[0],p=B.tach(l.vi_du),n=p&&p.ngay.split('-');
   const sai=p?[[B.kd(l.ten)+' '+B.kd(B.tachTu(p.doi)),'thiếu ngày, có dấu cách'],[l.ma+'_'+p.doi+'_'+n[2]+'-'+n[1]+'-'+n[0],'ngày viết ngược'],[l.ma+'_'+p.ngay,'thiếu tên khách']]:[];
@@ -104,12 +104,19 @@ HM.dangKy({ten:'huong-dan',nhan:'Hướng dẫn',them:true,thu:45,luon:true,
       $('hd-giup-kq').textContent=loi||(g==='co'?'Cảm ơn bạn.':g==='gui'?'Đã gửi cho người điều hành.':'')};
     const veBai=()=>{const H=hien(),i=H.findIndex(m=>m.ma===chon),m=H[i],c=CS.find(x=>x.ma===chon);if(!m)return;const ml=c.doan.length>2,gy=chon==='gop-y';
       $('hd-o-nhom').textContent=m.nhom;$('hd-bai').classList.toggle('co-mluc',ml);$('hd-mluc').hidden=!ml;
-      HM.dat($('hd-mluc'),ml?'<h3 class="dna-nhan" id="hd-mluc-t">Trong bài này</h3><ul>'+c.doan.map((d,j)=>'<li><button type="button" data-lam="toi" data-den="hd-'+chon+'-'+j+'">'+e(d.ten)+'</button></li>').join('')+'</ul>':'');
+      HM.dat($('hd-mluc'),ml?'<h3 class="dna-nhan" id="hd-mluc-t">Trong bài này</h3><ul>'+c.doan.map((d,j)=>'<li><button type="button" data-lam="toi" data-den="hd-'+chon+'-'+j+'"><i class="so" aria-hidden="true">'+(j+1)+'</i><span>'+e(d.ten)+'</span></button></li>').join('')+'</ul>':'');
+      dangDoc();
       const lq=gy?[]:[...new Set(TT[chon].lq.concat(H.filter(x=>x.nhom===m.nhom).map(x=>x.ma)))].map(x=>theo[x]).filter(x=>x&&x.ma!==chon&&x.ma!=='gop-y'&&!tat[x.ma]).slice(0,2);
       HM.dat($('hd-lq'),lq.length?'<h3 class="bv-t">Bài liên quan</h3><ul class="m-hd-luoi gon">'+lq.map(x=>THE(x)).join('')+'</ul>':'');
       const ke=(x,nhan,lop)=>x?'<a class="m-hd-ke-o '+lop+'" href="'+DC+'/'+x.ma+'"><span class="dna-nhan">'+nhan+'</span><b>'+e(ngan(x.ten))+'</b></a>':'';
       HM.dat($('hd-ke'),ke(H[i-1],'Bài trước','truoc')+ke(H[i+1],'Bài sau','sau'));
       $('hd-giup').hidden=gy;if($('hd-giup').dataset.ma!==chon){$('hd-giup').dataset.ma=chon;$('hd-giup-f').hidden=true;veGiup()}};
+    /* B88: mục lục sáng mục đang đọc: mục cuối cùng có đầu đã cuộn qua dòng 120px dưới mép trên (cuộn hết bài thì mục cuối) */
+    let hen=0;const dangDoc=()=>{hen=0;const ml=$('hd-mluc');if(!chon||ml.hidden)return;const bs=[...ml.querySelectorAll('button')],moc=P.getBoundingClientRect().top+120;let k=0;
+      bs.forEach((b,i)=>{const d=$(b.dataset.den);if(d&&d.getBoundingClientRect().top<=moc)k=i});if(P.scrollTop+P.clientHeight>=P.scrollHeight-4)k=bs.length-1;
+      bs.forEach((b,i)=>{if(i===k)b.setAttribute('aria-current','location');else b.removeAttribute('aria-current')})},
+      cuon=()=>{if(!hen)hen=requestAnimationFrame(dangDoc)};
+    P.addEventListener('scroll',cuon,{passive:true});this.boCuon=()=>{P.removeEventListener('scroll',cuon);if(hen)cancelAnimationFrame(hen)};
     /* bài cần mở theo địa chỉ: mã cũ (xoa: câu Lỡ xoá file; ten-file: cách đặt tên) vẫn tới đúng chỗ; bài đang ẩn thì về bài gần nhất còn hiện */
     const mo=()=>{let m=/^[a-z-]+$/.test(tham||'')?tham:'';m={xoa:'hoi-dap','ten-file':'ten-chuan'}[m]||m;
       if(tat[m])m={'gui-duyet':'duyet','ten-chuan':'bo-file'}[m]||'';return m&&!tat[m]&&$('hd-'+m)?m:''};
@@ -170,5 +177,5 @@ HM.dangKy({ten:'huong-dan',nhan:'Hướng dẫn',them:true,thu:45,luon:true,
       bay();if(cu!==chon)P.scrollTop=0};
     ve(api.trang());this.bo=api.nghe(ve);
   },
-  unmount(){if(this.bo)this.bo();if(this.boPhim)this.boPhim();this.doiTham=null}
+  unmount(){if(this.bo)this.bo();if(this.boPhim)this.boPhim();if(this.boCuon)this.boCuon();this.doiTham=null}
 });

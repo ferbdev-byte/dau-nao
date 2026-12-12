@@ -158,3 +158,16 @@
 .m-hd-phong::backdrop{background:rgba(0,0,0,.72)}
 .m-hd-phong img{display:block;max-width:none;height:auto;border-radius:var(--dna-r2)}
 .m-hd-phong .dna-nut{position:sticky;top:0;left:0;z-index:1;margin-bottom:10px;background:var(--dna-nen)}
+/* B88: tiêu đề bài có biểu tượng trong vòng màu nhóm; mục lục có số mục và vạch sáng ở mục đang đọc */
+.m-hd-muc>.bv-t{display:flex;align-items:center;gap:14px}
+.m-hd-t-ic{flex:none;width:44px;height:44px;display:grid;place-items:center;border-radius:12px;color:var(--mau);
+  background:color-mix(in srgb,var(--mau) 12%,transparent);border:1px solid color-mix(in srgb,var(--mau) 35%,transparent);box-shadow:0 0 18px -6px var(--mau)}
+.m-hd-t-ic .dna-ic{width:22px;height:22px}
+.m-hd-mluc li{position:relative}
+.m-hd-mluc button{gap:10px}
+.m-hd-mluc button .so{flex:none;width:28px;height:28px;display:grid;place-items:center;border-radius:50%;font-style:normal;font-size:16px;font-weight:600;
+  border:1px solid var(--dna-vien2);color:var(--dna-chu2);transition:color .2s,border-color .2s,box-shadow .2s}
+.m-hd-mluc li::before{content:"";position:absolute;left:-17px;top:8px;bottom:8px;width:3px;border-radius:3px;background:transparent;transition:background .2s,box-shadow .2s}
+.m-hd-mluc button[aria-current]{color:var(--dna-chu);background:var(--dna-the)}
+.m-hd-mluc button[aria-current] .so{color:var(--dna-p6);border-color:var(--dna-p6);box-shadow:0 0 12px -3px var(--dna-p6)}
+.m-hd-mluc li:has(>button[aria-current])::before{background:var(--dna-p6);box-shadow:0 0 10px var(--dna-p6)}
