@@ -375,7 +375,7 @@ def tl_uu(ds):
 def tl_gan():
     """Nho dau nao dat ten va xep muc cho mot lo tai lieu chua co ten (tai lieu vua duoc tim truoc, roi moi truoc). Dau nao chi doc; ma kiem ket qua
     roi moi ghi vao so. Tai lieu giong mot mau nguoi dieu hanh da tu tay xep thi duoc dan kem mau do."""
-    ds = tai_lieu.can_gan(TL_DB, tai_lieu.GAN_MOI_LAN, uu=sorted(TL_UU, key=TL_UU.get, reverse=True))
+    ds = tai_lieu.can_gan(TL_DB, tai_lieu.GAN_MOI_LAN, uu=sorted(TL_UU, key=TL_UU.get, reverse=True), kho=KHO)
     if not ds:
         TL_DOT.update(xong=0, giay=0.0)            # hàng chờ hết: đợt sau đếm lại từ đầu
     if not ds or not os.path.exists(CLAUDE) or mc.suc_khoe.cho(time.time()):     # B85: Claude đang hỏng liền thì giãn lượt gọi lại

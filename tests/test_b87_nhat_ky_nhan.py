@@ -217,7 +217,7 @@ class Ban(_NenB87):
         t = time.mktime((2026, 12, 12, 10, 0, 0, 0, 0, -1))
         g = lambda now, lan, lap: time.strftime('%d %H:%M', time.localtime(nkn.lan_keo_toi(now, lan, lap, (21, 30), ((7, 0), (19, 0)))))   # noqa: E731
         self.assertEqual(g(t, t - 300, 900), '12 10:11')               # trong giờ: 15 phút sau lần trước
-        self.assertEqual(g(t + 10 * 3600, t + 9 * 3600, 900), '13 07:01')     # 20:00, hôm nay đã kéo: sáng mai đầu giờ làm
+        self.assertEqual(g(t + 10 * 3600, t + 9 * 3600, 900), '13 21:31')     # 20:00 thứ Bảy, hôm nay đã kéo, ngoài giờ chỉ kéo đêm: mai Chủ nhật (B90)
         self.assertEqual(g(t, 0, 0), '12 21:31')                       # chỉ kéo đêm, chưa kéo hôm nay
         self.assertEqual(g(t + 12 * 3600, t + 11.6 * 3600, 0), '13 21:31')
 
