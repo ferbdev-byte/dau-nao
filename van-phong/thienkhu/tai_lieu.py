@@ -69,7 +69,7 @@ HD_KIEU = ('mb', 'kt', 'nt', 'dv', 'vc', 'tm', 'cc', 'gc')       # mua bán, kin
 HD_KIEU_DAI = ('mua ban', 'kinh te', 'nguyen tac', 'dich vu', 'van chuyen', 'thuong mai', 'cung cap', 'gia cong')
 SO_HOA_DON = re.compile(r' hd (?:so )?0[0-9]{4,} ')
 UU_TIEN = ('thanh ly hop dong', 'thanh ly hd')                  # "Biên bản thanh lý hợp đồng" thuộc hợp đồng, dù chữ biên bản đứng trước
-LUAT_TEN = 3                     # đổi luật xếp mục theo tên thì tăng số này: máy chủ xếp lại một lần các giấy tờ đã xếp theo tên (xep_lai_theo_ten)
+LUAT_TEN = 4                     # đổi luật xếp mục theo tên thì tăng số này: máy chủ xếp lại một lần các giấy tờ đã xếp theo tên (xep_lai_theo_ten)
 QUY_LOAI = (    # cụm từ (đã bỏ dấu) cho biết mục của một file theo tên; cụm đứng trước nhất trong tên thắng, bằng nhau thì mục đứng trước trong danh sách thắng
     ('Bảng lương', ('bang luong', 'phieu luong', 'luong thang', 'tien luong', 'quy luong', 'ung luong', 'luong nhan vien', 'thuong tet')),
     ('Chấm công', ('cham cong', 'bang cong')),
@@ -91,6 +91,22 @@ KIN_THU_MUC = ('mat', 'bi mat', 'rieng', 'rieng tu', 'ca nhan', 'private', 'conf
 # chữ trong file cho biết đó là bảng lương dù tên file là gì: một cụm mạnh, hoặc hai cụm yếu
 LUONG_MANH = ('luong co ban', 'thuc linh', 'thuc lanh', 'tong luong', 'luong thuc nhan', 'tam ung luong')
 LUONG_YEU = ('bhxh', 'bao hiem xa hoi', 'ngay cong', 'phu cap', 'giam tru gia canh')
+
+
+def chu_luong(chu):
+    """Chữ trong file mang dấu bảng lương: một cụm LUONG_MANH, hoặc hai cụm LUONG_YEU. Chữ "luong" của cụm phải là "lương" khi file viết có dấu:
+    "khối lượng thực nhận" của biên bản giao nhận bỏ dấu thành "luong thuc nhan" (B90). File viết không dấu thì "luong" vẫn tính."""
+    goc = re.findall(r'[^\W_]+', unicodedata.normalize('NFC', (chu or '')[:30000]).lower())
+    bo = [chuan(w) for w in goc]
+    vi_tri = {}
+    for i, w in enumerate(bo):
+        vi_tri.setdefault(w, []).append(i)
+
+    def co(cum):
+        k = cum.split()
+        return any(bo[i:i + len(k)] == k and all(g in ('lương', 'luong') for g, b in zip(goc[i:i + len(k)], k) if b == 'luong')
+                   for i in vi_tri.get(k[0], ()))
+    return any(co(x) for x in LUONG_MANH) or sum(1 for x in LUONG_YEU if co(x)) >= 2
 _LINK = re.compile(r'https?://(?:docs|drive)\.google\.com/[^\s<>"]+', re.I)
 # không bao giờ vào sổ: hộp thư, kỹ năng, thư mục máy tự tạo, tài liệu đã lấy về, và mọi thứ giống mật khẩu hay cookie
 BO_THU_MUC = ('_', '.', NHAN.lower())
@@ -501,9 +517,11 @@ def _co_pdf():
 
 def bo_trung(ds):
     """Trong một danh sách kết quả, các file giống hệt nhau chỉ giữ một: bản ở chỗ dễ lấy nhất (kho chung trước, thư mục riêng sau).
-    'ban_sao' là số bản giống hệt đã gộp vào."""
+    'ban_sao' là số bản giống hệt đã gộp vào. Bản nháp (la_nhap) bị bỏ: mọi đường tìm (tim, theo_loai) đi qua đây."""
     tot, thu_tu = {}, []
     for d in ds:
+        if la_nhap(d):
+            continue
         k = d.get('bam') or '#%s' % d['id']
         if k not in tot:
             d['ban_sao'] = 0
@@ -666,8 +684,12 @@ def _loai_ten(ten, kin_truoc=True, ma=True, tach=False):
     if t.startswith(' luong '):          # "Lương T10", "Lương nhân viên": tên bắt đầu bằng chữ lương
         return 'Bảng lương', False
     gap = []                             # (vị trí, thứ tự mục, mục, cụm)
-    tc = drive_nhac.tach_ten(ten, danh_muc()) if ma else None
+    dm = danh_muc() if ma else {}
+    tc = drive_nhac.tach_ten(ten, dm) if ma else None
     muc = _muc_cua(tc['loai']) if tc and tc['loai'] else ''
+    if ma and not muc:      # B90: mã loại viết hoa đứng sau một tiền tố ("THU_PC_0912_2026-12-03", "Scan_BG_KhachB"): mã đó vẫn nói rõ loại
+        hoa = {str(k).lower(): v for k, v in dm.items() if isinstance(v, str)}
+        muc = next((_muc_cua(hoa[p.lower()]) for p in re.split(r'[_\s]+', os.path.splitext(str(ten))[0])[1:] if p.isupper() and p.lower() in hoa), '')
     if muc:
         gap.append((-1, -2, muc, '#ma'))
     for so, (loai, cum) in enumerate(QUY_LOAI):
@@ -736,10 +758,8 @@ def drive_loai(duong, chu=''):
     loai = loai_theo_phan([os.path.splitext(ten)[0]] + thu[::-1]) or 'Khác'
     if loai == 'Khác' and chu:          # tên không nói gì (scan_0012.pdf): theo tiêu đề ở đầu chữ ("PHIẾU CÂN XE"), để bàn được giao mục đó thấy (B41)
         loai = _loai_tieu_de(chu) or 'Khác'
-    if loai not in KIN_DRIVE and chu:
-        t = _cum(chu[:30000])
-        if any(' %s ' % x in t for x in LUONG_MANH) or sum(1 for x in LUONG_YEU if ' %s ' % x in t) >= 2:
-            loai = 'Bảng lương'
+    if loai not in KIN_DRIVE and chu and chu_luong(chu):
+        loai = 'Bảng lương'
     return loai
 
 
@@ -1193,6 +1213,8 @@ def quyen(nguoi, d):
     Phân quyền theo mảng: người điều hành (phan_quyen "*") thấy tất cả. Mỗi bàn thấy file của chính mình, thư mục Chung, mục Drive mình
     được chia sẻ, và giấy tờ thuộc các mục được giao trong phan_quyen (kế toán: chứng từ; bàn làm hợp đồng: Hợp đồng). Giấy tờ mảng khác,
     kể cả nằm trong Luu-tru hay Drive công ty, bàn khác không thấy. Kho mật (Luu-tru\\Mat) chỉ người điều hành."""
+    if la_nhap(d):          # B90: bản nháp không ai lấy được qua tìm, xin theo mã hay trợ lý
+        return 'an'
     duoc = muc_duoc(nguoi)
     if duoc is None:
         return _quyen_cu(nguoi, d)
@@ -1431,8 +1453,7 @@ def nhay_cam(duong, khu='', chu=''):
     dau = _loai_ten((chu or '')[:400], kin_truoc=False)[0]          # tiêu đề ở đầu file: "BẢNG CHẤM CÔNG", "HỢP ĐỒNG LAO ĐỘNG", "Căn cước công dân"...
     if dau in KIN_DRIVE:
         return dau
-    t = _cum((chu or '')[:30000])
-    if any(' %s ' % x in t for x in LUONG_MANH) or sum(1 for x in LUONG_YEU if ' %s ' % x in t) >= 2:
+    if chu_luong(chu):
         return 'Bảng lương'
     return ''
 
@@ -1478,13 +1499,13 @@ def tu_dat(duong, khu, chu):
     return None
 
 
-def can_gan(db, n=GAN_MOI_LAN, now_ts=None, uu=()):
+def can_gan(db, n=GAN_MOI_LAN, now_ts=None, uu=(), kho=None):
     """Tài liệu chưa có tên rõ ràng để nhờ đầu não: [(id, đường dẫn, tên file, chữ đã đọc được)]. uu: mã tài liệu đang được tìm hay hỏi, lấy trước;
     còn lại thì mới trước.
     Giấy tờ nhạy cảm (nhay_cam), và ảnh hay bản scan không có chữ (không biết có nhạy cảm không) thì không đưa: xếp mục theo tên ngay ở đây,
     giữ tên file, tìm theo tên và chữ trong file vẫn được; người điều hành đặt tên tay trên trang máy chủ nếu cần. Tên file đã rõ (tu_dat) thì máy
     đặt luôn: tài liệu vào sổ trước khi có luật này vẫn còn nằm trong hàng chờ."""
-    xep_lai_theo_ten(db)
+    xep_lai_theo_ten(db, kho)
     uu = [int(x) for x in uu][:200]
     c = mo(db)
     try:
@@ -1517,10 +1538,12 @@ def can_gan(db, n=GAN_MOI_LAN, now_ts=None, uu=()):
         c.close()
 
 
-def xep_lai_theo_ten(db):
+def xep_lai_theo_ten(db, kho=None):
     """Luật xếp theo tên đổi (LUAT_TEN): xếp lại một lần các giấy tờ đã xếp theo tên (nhạy cảm, ảnh và scan không chữ, file Drive),
     và đưa về mục nhạy cảm giấy tờ nào nay mang dấu nhạy cảm dù đầu não đã đặt tên. Người điều hành đã tự tay xếp thì để nguyên.
-    Chỉ đổi mục trong sổ (quyền xem theo mục), không dời file. Trả về số dòng đã đổi mục; đã xếp theo luật này rồi thì None."""
+    Chỉ đổi mục trong sổ (quyền xem theo mục), không dời file. Trả về số dòng đã đổi mục; đã xếp theo luật này rồi thì None.
+    kho (B90): sổ giữ chữ đã bỏ dấu, nên file Drive chỉ thành Bảng lương nhờ chữ bên trong thì đọc lại file gốc (còn dấu) để chu_luong phân biệt
+    "lượng" với "lương". Không có kho hay không đọc được thì giữ cách xếp theo chữ không dấu (thà giữ lại nhầm còn hơn để lộ bảng lương)."""
     c = mo(db)
     try:
         c.execute('CREATE TABLE IF NOT EXISTS luat(k TEXT PRIMARY KEY, v INTEGER)')
@@ -1533,6 +1556,9 @@ def xep_lai_theo_ten(db):
             chu = chu or ''
             if khu == 'drive':
                 moi = drive_loai(duong, chu)
+                if moi == 'Bảng lương' and kho and drive_loai(duong, '') != moi:
+                    goc = doc_chu(os.path.join(kho, duong))
+                    moi = drive_loai(duong, goc) if goc.strip() else moi
             else:
                 kin = nhay_cam(duong, khu, chu)
                 if not nhan and not tom:                  # đã xếp theo tên, không qua đầu não
@@ -1671,6 +1697,11 @@ def ghi_gan(db, ds, tra_loi_text, now_ts):
 XEP_LOAI = tuple(x for x in LOAI if x not in LOAI_RIENG)
 NHAY = re.compile(r'(luong|cccd|cmnd|can cuoc|ho chieu|ho khau|ca nhan|tuy than)')
 NHAP = re.compile(r'(nháp|[-_ ]NHAP\.[A-Za-z0-9]+$)')   # bản nháp chưa phải hồ sơ: chưa chép vào kho
+
+
+def la_nhap(d):
+    """B90: bản nháp (tên có "-NHAP" trước đuôi hay chữ "nháp"): không ai tìm thấy, kể cả người điều hành và trợ lý; chủ chỉ thấy ở Tài liệu của tôi."""
+    return bool(NHAP.search(unicodedata.normalize('NFC', d.get('ten') or '')))
 XEP_CHO = 120   # file vừa sửa trong ngần này giây thì chưa chép: có thể còn đang đồng bộ dở
 
 
