@@ -3,7 +3,7 @@
    host-moi/README.md: HM.dangKy({ten, nhan, mount(goc, api, dh, tham), unmount}). Riêng của Bàn Việc:
      goc:true      trang chính (một màn duy nhất, không thanh bên, không bảng lệnh, không phím tắt phải nhớ)
      chan(t), uu   màn chặn: khi chan(t) đúng thì thay trang chính và đóng mọi màn khác (màn khoá, cập nhật, cài đặt máy); uu nhỏ xét trước
-     them:true     có mục trong nút Thêm ở góc phải; duoc(t) (không bắt buộc) cho biết bàn này có được thấy mục đó không
+     them:true     có mục trong nút Thêm ở góc phải (B88: màn nằm trong một khu của HM.KHU thì lối vào là lối của khu); duoc(t) (không bắt buộc) cho biết bàn này có được thấy mục đó không
      luon:true     mở được cả khi một màn chặn đang đứng (B56: màn Hướng dẫn, để người đang kẹt ở Chuẩn bị máy đọc được cách làm)
    Địa chỉ: #/ là trang chính, #/man/<ten>[/<tham>] là một màn mở phủ lên. Esc hay nút "Về trang chính" để quay lại.
    Thanh trên như app Host: tên, ô Hỏi trợ lý (thanh lệnh), chip kết nối (chấm xanh "Đã kết nối", xám "Đang kết nối lại…"), nút "? Hướng dẫn"
@@ -12,6 +12,18 @@
    Chuyển động theo app Host (host-moi/chuyen-dong.js): mặc định bật dù Windows bớt chuyển động, tắt được trong nút Thêm (lớp .tinh trên #bv). */
 HM.dangKy=o=>{if(!o||!/^[a-z][a-z0-9-]{1,30}$/.test(o.ten||'')||typeof o.mount!=='function')throw new Error('màn đăng ký sai khuôn: '+(o&&o.ten));HM.man[o.ten]=o};
 const VO={dang:null,goc:null,diem:null,lucNoi:Date.now()};
+/* B88: 5 khu. Nút Thêm chỉ còn một lối vào cho mỗi khu; trong khu, các màn là thẻ (hàng thẻ #bv-khu dưới tên màn). Màn vẫn đăng ký và mở
+   như cũ (#/man/<ten>, HM.dh.mo), nên lối tắt cũ tự vào đúng khu, đúng thẻ. Màn không có trên máy này (chưa cài, hay duoc(t) sai) thì không có thẻ. */
+HM.KHU=[{ma:'viec',nhan:'Việc',ds:['viec','giao','quan-ly','tin-nhan','so-sach','an-giang']},
+  {ma:'tai-lieu',nhan:'Tài liệu',ds:['tai-lieu-cua-toi','xin-tai-lieu','duyet','bo-phan']},
+  {ma:'ky-nang',nhan:'Kỹ năng',ds:['ky-nang']},
+  {ma:'may',nhan:'Máy & bản',ds:['may-nay','phien-ban']},
+  {ma:'huong-dan',nhan:'Hướng dẫn',ds:['huong-dan','xem-video']}];
+const voThay=(o,t)=>{try{return!!o&&(!o.duoc||!!o.duoc(t))}catch(e){return false}};
+const voKhu=ten=>HM.KHU.find(k=>k.ds.indexOf(ten)>=0);
+const voKhuDs=(k,t)=>k.ds.map(n=>HM.man[n]).filter(o=>voThay(o,t));
+const voSo=(o,t)=>{try{return o.dem?+o.dem(t)||0:0}catch(e){return 0}};
+const voDemHtml=n=>n?'<b class="bv-dem">'+(n>99?'99+':n)+'</b><span class="vh bv-vh"> chưa đọc</span>':'';
 HM.dh={
   mo:(ten,tham)=>{location.hash=!ten||ten==='chinh'?'#/':'#/man/'+ten+(tham!=null&&tham!==''?'/'+encodeURIComponent(tham):'')},
   ve:()=>{location.hash='#/'},
@@ -89,8 +101,12 @@ function voDinhTuyen(){
   document.documentElement.classList.add('hm-co-man');chinh.inert=true;
   HM.$('hm-man-t').textContent=o.nhan;HM.$('hm-ve-chu').textContent=VO.goc&&VO.goc.chan?'Quay lại':'Về trang chính';
   try{o.mount(voKhung(noi),HM.api,HM.dh,tham);VO.dang={ten:m[1],o}}catch(e){HM.baoLoi(e,o.nhan);noi.innerHTML=HM.ui.rong('Phần này đang gặp trục trặc. Bấm "Về trang chính" để dùng tiếp.')}
-  HM.$('hm-man-t').focus({preventScroll:true});
+  voKhuVe();HM.$('hm-man-t').focus({preventScroll:true});
 }
+/* hàng thẻ của khu đang mở: chỉ khi khu có từ hai thẻ trở lên trên máy này */
+function voKhuVe(){const n=HM.$('bv-khu'),ten=VO.dang&&VO.dang.ten,k=ten&&voKhu(ten),t=HM.api.ban(),ds=k?voKhuDs(k,t):[];
+  n.hidden=ds.length<2;if(n.hidden)return n.replaceChildren();n.setAttribute('aria-label','Các thẻ trong khu '+k.nhan);
+  HM.dat(n,'<span class="dna-nhan">'+HM.esc(k.nhan)+'</span>'+ds.map(o=>'<a class="dna-chip" href="#/man/'+o.ten+'"'+(o.ten===ten?' aria-current="page"':'')+'>'+HM.esc(o.nhan)+voDemHtml(voSo(o,t))+'</a>').join(''))}
 /* ---- trang chính hay màn chặn: chọn theo trạng thái, chỉ dựng lại khi đổi ---- */
 /* B68 phần 2: file thả ở màn không có ô Bỏ file: đưa qua cùng cổng up-drive. Drive chưa sẵn sàng thì máy giữ file chờ (tt cho-drive); không nhận được thì nói vì sao */
 async function voThaFile(ds){const bf=HM.api.ban().bo_file;      /* B78: màn Kỹ năng tự nhận thả; tới đây là chưa nhận được, không im lặng */
@@ -132,12 +148,19 @@ function voThanhTren(s){
 /* B83: ghi chú nhỏ của một màn ở lối vào (o.ghi(t), như "Cần xem hết video hướng dẫn"); rỗng thì không có gì */
 function voGhi(o,t){let g='';try{g=o.ghi?o.ghi(t===undefined?HM.api.ban():t):''}catch(e){}return g?'<small class="bv-ghi">'+HM.esc(g)+'</small>':''}
 function voDem(){const b=HM.$('bv-them'),t=HM.api.ban();if(!b)return;
-  const ds=Object.values(HM.man).filter(o=>o.dem&&(!o.duoc||o.duoc(t))).map(o=>[o.nhan,+o.dem(t)||0]).filter(x=>x[1]>0),n=ds.reduce((a,x)=>a+x[1],0);
-  if(n)b.dataset.dem=n>99?'99+':n;else delete b.dataset.dem;b.title=ds.map(x=>x[0]+': '+x[1]).join(', ')}
+  const ds=Object.values(HM.man).filter(o=>o.dem&&voThay(o,t)).map(o=>[o.nhan,voSo(o,t)]).filter(x=>x[1]>0),n=ds.reduce((a,x)=>a+x[1],0);
+  if(n)b.dataset.dem=n>99?'99+':n;else delete b.dataset.dem;b.title=ds.map(x=>x[0]+': '+x[1]).join(', ');if(VO.dang)voKhuVe()}
+/* mục của nút Thêm: mỗi khu một lối vào (vào thẻ có số chờ, không thì thẻ đầu), số gộp của cả khu; màn them:true chưa xếp khu thì đứng riêng như cũ */
+function voMuc(t,hien){const kh=voKhu(hien),ra=[];
+  HM.KHU.forEach(k=>{const ds=voKhuDs(k,t);if(!ds.length)return;const so=ds.reduce((a,o)=>a+voSo(o,t),0),den=ds.find(o=>voSo(o,t))||ds[0],ghi=ds.map(o=>voGhi(o,t)).find(Boolean)||'';
+    ra.push('<a class="bv-khu-vao" href="#/man/'+den.ten+'"'+(k===kh?' aria-current="page"':'')+'><span><b>'+HM.esc(k.nhan)+'</b>'+(ds.length>1?'<small>'+HM.esc(ds.map(o=>o.nhan).join(' · '))+'</small>':'')+ghi+'</span>'+voDemHtml(so)+'</a>')});
+  Object.values(HM.man).filter(o=>o.them&&!voKhu(o.ten)&&voThay(o,t)).sort((a,b)=>(a.thu||60)-(b.thu||60))
+    .forEach(o=>ra.push('<a href="#/man/'+o.ten+'"'+(o.ten===hien?' aria-current="page"':'')+'>'+HM.esc(o.nhan)+voGhi(o,t)+voDemHtml(voSo(o,t))+'</a>'));
+  return ra.join('')}
 function voThem(mo){
   const b=HM.$('bv-them'),bang=HM.$('bv-them-bang');if(mo===!bang.hidden)return;
   if(mo){const t=HM.api.ban(),hien=HM.dh.hien();
-    bang.innerHTML=Object.values(HM.man).filter(o=>o.them&&(!o.duoc||o.duoc(t))).sort((a,b)=>(a.thu||60)-(b.thu||60)).map(o=>'<a href="#/man/'+o.ten+'"'+(o.ten===hien?' aria-current="page"':'')+'>'+HM.esc(o.nhan)+voGhi(o,t)+(o.dem&&o.dem(t)?'<b class="bv-dem">'+(o.dem(t)>99?'99+':+o.dem(t))+'</b><span class="vh bv-vh"> chưa đọc</span>':'')+'</a>').join('')
+    bang.innerHTML=voMuc(t,hien)
       +'<a href="#/man/huong-dan/bao-mat">Bảo mật &amp; dữ liệu</a>'      /* B61: thẳng tới mục Hệ thống làm việc thế nào, bảo mật và dữ liệu */
       +'<hr><button type="button" data-lam="chu-to" aria-pressed="'+voChuTo()+'">'+(voChuTo()?'Chữ cỡ thường':'Chữ to hơn')+'</button>'
       +'<button type="button" data-lam="hieu-ung" aria-pressed="'+HM.cd.bat()+'">'+(HM.cd.bat()?'Tắt hiệu ứng chuyển động':'Bật hiệu ứng chuyển động')+'</button>'

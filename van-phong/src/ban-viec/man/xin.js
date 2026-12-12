@@ -47,7 +47,7 @@ HM.xin={
       const j=await HM.xin.lam('gui',{k:f.dataset.k,ly});if(nut.isConnected)nut.disabled=false;
       if(!j||j.loi)return HM.bao(HM.loiDoc(j&&j.loi),j&&j.mang?'cho':true);
       if(x){x.da=x.da||{};x.da[f.dataset.k]=1;x.mo=''}ve();
-      HM.bao(j.gop?'Bạn đã xin tài liệu này rồi, em gộp vào yêu cầu cũ.':'Đã gửi xin xem. Có kết quả em báo ngay; xem ở Thêm › Xin tài liệu.',false,7000)},true)}
+      HM.bao(j.gop?'Bạn đã xin tài liệu này rồi, em gộp vào yêu cầu cũ.':'Đã gửi xin xem. Có kết quả em báo ngay; xem ở Thêm › Tài liệu.',false,7000)},true)}
 };
 /* ---------- màn Xin tài liệu (B82 gọn): ba thẻ có số đếm, mỗi yêu cầu một dòng, lọc nhanh, nhật ký 50 dòng một trang ----------
    Thẻ "Cần tôi duyệt": việc người giữ cần chia sẻ hay gỡ chia sẻ, rồi yêu cầu bộ phận bạn được xin. Khung (thẻ, lọc, ô tìm) dựng một lần;
@@ -148,6 +148,6 @@ HM.dangKy({ten:'bo-phan',nhan:'Bộ phận',them:true,thu:7,
 let xTruoc=null;
 HM.api.nghe(s=>{const x=(s&&s.tram&&s.tram.xin)||null;if(!x)return;const n=(x.duyet||0)+(x.chia||0)+(x.go||0),kq={};(x.cua||[]).forEach(([m,t])=>{kq[m]=t});
   if(xTruoc&&HM.dh.hien()!=='xin-tai-lieu'){
-    if(n>xTruoc.n)HM.bao('Có người xin tài liệu hay cần bạn chia sẻ. Bấm Thêm, chọn Xin tài liệu.',false,9000);
-    else{const moi=Object.keys(kq).find(m=>xTruoc.kq[m]==='cho'&&kq[m]!=='cho');if(moi)HM.bao(kq[moi]==='dong-y'?'Yêu cầu xin xem của bạn đã được đồng ý. Bấm Thêm, chọn Xin tài liệu để mở.':'Yêu cầu xin xem của bạn đã có kết quả. Bấm Thêm, chọn Xin tài liệu.',false,9000)}}
+    if(n>xTruoc.n)HM.bao('Có người xin tài liệu hay cần bạn chia sẻ. Bấm Thêm, chọn Tài liệu.',false,9000);
+    else{const moi=Object.keys(kq).find(m=>xTruoc.kq[m]==='cho'&&kq[m]!=='cho');if(moi)HM.bao(kq[moi]==='dong-y'?'Yêu cầu xin xem của bạn đã được đồng ý. Bấm Thêm, chọn Tài liệu để mở.':'Yêu cầu xin xem của bạn đã có kết quả. Bấm Thêm, chọn Tài liệu.',false,9000)}}
   xTruoc={n,kq}});

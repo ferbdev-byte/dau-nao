@@ -8,8 +8,8 @@ Lần đầu mở màn Kỹ năng, video hướng dẫn hiện ở đầu màn. 
 Xem lại lúc nào cũng được: bấm [Xem video hướng dẫn](#/man/xem-video/ky-nang), hay nút **Xem video hướng dẫn** ở đầu màn Kỹ năng. Xem lại thì tua thoải mái.
 
 1. Bấm **Thêm** ở góc trên bên phải.
-2. Bấm **Kỹ năng của trợ lý**.
-![Bảng Thêm, dòng Kỹ năng của trợ lý](anh/them-ky-nang.webp)
+2. Bấm **Kỹ năng**.
+![Bảng Thêm, dòng Kỹ năng](anh/them-ky-nang.webp)
 3. Bấm thẻ **Kho kỹ năng công ty**.
 4. Mở nhóm có kỹ năng bạn cần, rồi bấm **Kéo về**.
 ![Kho của công ty, mỗi kỹ năng có nút để lấy về](anh/ky-nang-lay.webp)
