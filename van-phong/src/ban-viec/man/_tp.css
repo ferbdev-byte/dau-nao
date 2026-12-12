@@ -42,6 +42,11 @@
 .tp-buoc>li.loi>i{border-color:var(--dna-loi);color:var(--dna-loi)}
 .tp-buoc>li>span{color:var(--dna-chu);font-weight:600}
 .tp-buoc>li>small{font-size:16px;line-height:1.35}
+/* thông số gọn: mỗi ô một nhãn chữ hoa nhỏ và một giá trị */
+.tp-so{display:flex;flex-wrap:wrap;gap:8px;margin:0}
+.tp-so>div{display:flex;flex-direction:column;gap:2px;padding:8px 14px;border-radius:12px;border:1px solid var(--dna-vien2);background:color-mix(in srgb,var(--mau,var(--dna-chu2)) 5%,var(--dna-nen2))}
+.tp-so dt{margin:0;font-size:12px}
+.tp-so dd{margin:0;font-size:16px;color:var(--dna-chu);font-weight:600}
 /* trang rỗng */
 .tp-rong{display:flex;flex-direction:column;align-items:center;gap:10px;padding:28px 16px;text-align:center;color:var(--dna-chu2);font-size:16px}
 .tp-rong p{margin:0;max-width:44ch}
@@ -59,3 +64,5 @@
 .tp-vong>i+i{margin-left:-8px}
 .tp-vong>i.them{--mau:var(--dna-chu2)}
 @media (prefers-reduced-motion:reduce){.bv:not(.tinh) .tp-the{animation:tp-vao .45s var(--dna-em) both}}
+/* khối còn trống (chưa có chuyện cần xem...) không chiếm khoảng cách của cột */
+#hm-man .bv-cot>div:empty{display:none}
