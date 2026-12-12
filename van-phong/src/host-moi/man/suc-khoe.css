@@ -1,25 +1,62 @@
-/* màn Sức khoẻ máy chủ (B85): thẻ báo đỏ, lưới ô số, biểu đồ nhỏ 24 giờ, bảng hệ thống. Vừa 1366x768 không kéo ngang */
-.m-suc-khoe{display:flex;flex-direction:column;gap:var(--dna-k3);max-width:1200px}
-.m-suc-khoe .sk-tt{margin:0}
-.m-suc-khoe .sk-tt.loi{color:var(--dna-loi)}
+/* màn Sức khoẻ máy chủ (B85): theo màn nhóm C (.m-c, cong-ty.css): thẻ viền màu khối có quầng, vòng % sáng, đường 24 giờ mảnh sáng, hàng chip.
+   Chỉ token --dna-*. Vừa 1366x768 không kéo ngang. */
+.m-suc-khoe .m-dau .sk-tt{margin:0;flex-basis:100%;color:var(--dna-chu2);font-size:13.5px}
+.m-suc-khoe .m-dau .sk-tt.loi{color:var(--dna-loi)}
 .m-suc-khoe .sk-ds{display:flex;flex-direction:column;gap:var(--dna-k3)}
-.m-suc-khoe .sk-the{min-width:0;border-left:3px solid var(--dna-tat);display:flex;flex-direction:column;gap:10px}
-.m-suc-khoe .sk-the.loi,.m-suc-khoe .sk-bao{border-left-color:var(--dna-loi)}
-.m-suc-khoe .sk-bao{box-shadow:inset 0 0 0 1px var(--dna-loi)}
+.m-suc-khoe .sk-the{gap:14px;border-left:2px solid var(--mau,var(--dna-vien));box-shadow:0 0 30px -16px var(--mau,transparent)}
+.m-suc-khoe .sk-the.tt-loi{border-left-color:var(--dna-loi);box-shadow:0 0 34px -14px var(--dna-loi)}   /* thẻ hỏng: chỉ viền đỏ; vòng và đường giữ màu khối */
+.m-suc-khoe .sk-the>.hm-mo{font-size:13px;color:var(--dna-chu2)}
+.m-suc-khoe .sk-bao{border-color:color-mix(in srgb,var(--dna-loi) 55%,transparent);box-shadow:0 0 40px -12px var(--dna-loi)}
 .m-suc-khoe .sk-chu{margin:0;font-size:14px;color:var(--dna-chu)}
 .m-suc-khoe .hm-mo{margin:0}
-.m-suc-khoe .sk-luoi{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));gap:8px}
-.m-suc-khoe .sk-o{min-width:0;border-left:3px solid transparent;border-radius:var(--dna-r)}
-.m-suc-khoe .sk-o.xau{border-left-color:var(--dna-loi)}
-.m-suc-khoe .sk-o .hm-so{height:100%;box-sizing:border-box}
-.m-suc-khoe .sk-o b{overflow-wrap:anywhere}
-.m-suc-khoe .sk-bds{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:8px}
-.m-suc-khoe .sk-bd{margin:0;padding:8px 10px;background:var(--dna-the2);border-radius:var(--dna-r);display:flex;flex-direction:column;gap:6px;min-width:0}
-.m-suc-khoe .sk-bd figcaption{font-size:12.5px;color:var(--dna-chu2)}
-.m-suc-khoe .sk-bd svg{width:100%;height:44px;display:block}
-.m-suc-khoe .sk-bd polyline{fill:none;stroke:var(--dna-p4);stroke-width:1.5;vector-effect:non-scaling-stroke}
-.m-suc-khoe .sk-bd rect{fill:var(--dna-p4)}
-.m-suc-khoe .dna-bang{width:100%;font-size:12.5px}
-.m-suc-khoe .dna-bang td:first-child{white-space:nowrap;color:var(--dna-chu2)}
-.m-suc-khoe .dna-bang td{overflow-wrap:anywhere}
-.m-suc-khoe .sk-xau{color:var(--dna-loi);font-weight:600}
+/* hàng trên của thẻ: các vòng rồi các cột số */
+.m-suc-khoe .sk-hang{display:flex;flex-wrap:wrap;align-items:center;gap:var(--dna-k3) 32px}
+.m-suc-khoe .sk-vongs{display:flex;flex-wrap:wrap;gap:var(--dna-k3)}
+.m-suc-khoe .sk-cot{flex:0 1 220px;min-width:160px;display:flex;flex-direction:column;gap:12px}
+.m-suc-khoe .sk-cot:last-child{flex:1 1 260px;max-width:460px}
+/* vòng %: cung theo màu khối, có quầng như nút đang chạy trên bản đồ */
+.m-suc-khoe .sk-vong{--c:var(--mau);margin:0;width:108px;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center}
+.m-suc-khoe .sk-vong.cho{--c:var(--dna-cho)}.m-suc-khoe .sk-vong.loi{--c:var(--dna-loi)}
+.m-suc-khoe .sk-vong-o{position:relative;width:92px;height:92px}
+.m-suc-khoe .sk-vong svg{width:100%;height:100%;transform:rotate(-90deg);overflow:visible}
+.m-suc-khoe .sk-vong circle{fill:none;stroke-width:5}
+.m-suc-khoe .sk-vong .nen{stroke:var(--dna-vien2)}
+.m-suc-khoe .sk-vong .cung{stroke:var(--c);stroke-linecap:round;filter:drop-shadow(0 0 5px var(--c))}
+.m-suc-khoe .sk-vong b{position:absolute;inset:0;display:grid;place-items:center;font:700 20px var(--dna-mono);letter-spacing:-.02em;color:var(--dna-chu)}
+.m-suc-khoe .sk-vong figcaption{font-size:12px;color:var(--dna-chu2);line-height:1.3}
+.m-suc-khoe .sk-vong figcaption small{display:block;font-size:11px;color:var(--dna-mo)}
+/* số lớn đơn cách, như ô số của bản đồ */
+.m-suc-khoe .sk-lon{display:flex;flex-direction:column;gap:2px;min-width:0}
+.m-suc-khoe .sk-lon small{font-size:11px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--dna-mo)}
+.m-suc-khoe .sk-lon b{font:700 22px/1.15 var(--dna-mono);letter-spacing:-.02em;color:var(--dna-chu);overflow-wrap:anywhere}
+.m-suc-khoe .sk-lon em{font-style:normal;font-size:12px;color:var(--dna-chu2);overflow-wrap:anywhere}
+.m-suc-khoe .sk-lon.cho b{color:var(--dna-cho)}.m-suc-khoe .sk-lon.loi b{color:var(--dna-loi)}
+/* hàng chip chỉ để đọc */
+.m-suc-khoe .sk-chips{display:flex;flex-wrap:wrap;gap:8px}
+.m-suc-khoe .sk-chip{white-space:normal;min-height:30px;padding:5px 11px;background:var(--dna-nen2);max-width:100%}
+.m-suc-khoe .sk-chip small{color:var(--dna-mo)}
+/* biểu đồ 24 giờ: đường mảnh sáng trên lưới như bản đồ */
+.m-suc-khoe .sk-bds{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:var(--dna-k2)}
+.m-suc-khoe .sk-bd{margin:0;padding:10px 12px;border:1px solid var(--dna-vien);border-radius:var(--dna-r2);display:flex;flex-direction:column;gap:6px;min-width:0;
+  background-color:var(--dna-nen2);background-image:linear-gradient(90deg,var(--dna-vien) 1px,transparent 1px);background-size:25% 100%;background-position:-1px 0}
+.m-suc-khoe .sk-bd figcaption{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:var(--dna-chu2)}
+.m-suc-khoe .sk-bd figcaption b{font:600 12px var(--dna-mono);color:var(--dna-chu);white-space:nowrap}
+.m-suc-khoe .sk-bd svg{width:100%;height:56px;display:block;overflow:visible}
+.m-suc-khoe .sk-bd line{stroke:var(--dna-vien2);stroke-width:1;vector-effect:non-scaling-stroke}
+.m-suc-khoe .sk-bd polyline{fill:none;stroke:var(--mau);stroke-width:1.5;vector-effect:non-scaling-stroke;filter:drop-shadow(0 0 3px var(--mau))}
+.m-suc-khoe .sk-bd .vung{fill:var(--mau);opacity:.1}
+.m-suc-khoe .sk-bd rect{fill:var(--mau);filter:drop-shadow(0 0 2px var(--mau))}
+/* hệ thống: danh sách hai cột, chấm trạng thái đầu dòng */
+.m-suc-khoe .sk-ht{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(420px,100%),1fr));gap:0 var(--dna-k4)}
+.m-suc-khoe .sk-ht li{display:grid;grid-template-columns:8px 150px minmax(0,1fr);align-items:baseline;gap:10px;padding:9px 0;border-top:1px solid var(--dna-vien);font-size:13px}
+.m-suc-khoe .sk-ht li .dna-cham{align-self:center}
+.m-suc-khoe .sk-ht li span{color:var(--dna-mo)}
+.m-suc-khoe .sk-ht li b{font-weight:500;color:var(--dna-chu);overflow-wrap:anywhere}
+.m-suc-khoe .sk-ht li b.cho{color:var(--dna-cho)}.m-suc-khoe .sk-ht li b.loi{color:var(--dna-loi);font-weight:600}
+/* vào màn lần đầu: cung và đường vẽ ra; người dùng xin bớt chuyển động thì đứng yên */
+.m-suc-khoe.sk-vao .sk-vong .cung{animation:sk-cung 1s var(--dna-em) both}
+.m-suc-khoe.sk-vao .sk-bd polyline{stroke-dasharray:1200;animation:sk-duong 1.2s var(--dna-em) both}
+@keyframes sk-cung{from{stroke-dasharray:0 100}}
+@keyframes sk-duong{from{stroke-dashoffset:1200}to{stroke-dashoffset:0}}
+@media (prefers-reduced-motion:reduce){.m-suc-khoe.sk-vao .sk-vong .cung,.m-suc-khoe.sk-vao .sk-bd polyline{animation:none}}
+@media (max-width:640px){.m-suc-khoe .sk-ht li{grid-template-columns:8px minmax(0,1fr)}.m-suc-khoe .sk-ht li b{grid-column:2}}
