@@ -7,7 +7,10 @@
    B63: kỹ năng của tôi bị chặn (quet, chưa duyet) dẫn từng bước: 1 vì sao (giai_thich.vi_sao), 2 sửa thế nào (giai_thich.sua, nút Thêm bản
    đã sửa), 3 gửi người điều hành xem (nút xin-xem; xem.tt: cho → đang chờ, tu-choi → lý do). Không có nút Bật khi còn chặn.
    "Thêm kỹ năng của tôi": chọn hay kéo thả một thư mục (hay tệp .zip) có tệp SKILL.md. Trang chỉ đọc tệp chữ (.md .txt .csv), tự bung zip bằng
-   DecompressionStream của trình duyệt (không thư viện), gửi POST /api/ky-nang-them {ten, tep: {đường dẫn: chữ}}. Bàn Việc trên máy rà trước;
+   DecompressionStream của trình duyệt (không thư viện), gửi POST /api/ky-nang-them {ten, tep: {đường dẫn: chữ}}. B86: nút Chọn thư mục, Chọn tệp .zip
+   không dùng ô chọn tệp của trình duyệt (hộp xám "Tải lên trang web này?"): POST /api/chon-ky-nang {kieu: muc | zip}, Bàn Việc trên máy mở hộp chọn
+   của Windows (chọn nhiều), đọc tệp chữ trên máy, trả {muc, tep: [[đường dẫn, chữ]], bo} hay {thoi} (đóng hộp); trang hỏi bằng hộp của mình (hoiNhan:
+   Nhận, Thôi; bàn sếp chọn luôn Chỉ máy tôi hay Đưa vào kho) rồi đi đúng đường như khi thả. Bàn Việc trên máy rà trước;
    có chỗ đáng ngờ (quet) thì không bật và màn kể lại từng chỗ. Đây là chỗ duy nhất của trang nhận tệp: giấy tờ thì vẫn chỉ bỏ vào Drive.
    B76: thêm luat: [{...}] (quy tắc công ty, luôn theo) và tong (số mục cả thư viện công ty đang phát; 0 thì ghi "Công ty chưa đưa kỹ năng nào lên").
    Mỗi mục công ty phát kèm tang, phien_ban, nguoi_duyet, luc, cap_nhat: màn ghi tác dụng một dòng (câu đầu của mo_ta), tầng, bản, ai duyệt, ngày nào,
@@ -47,13 +50,17 @@ const DUOI=/\.(md|txt|csv)$/i,TRAN=300*1024,TRAN_TEP=60,TRAN_MUC=1000,TRAN_DOC=6
 const NGUON={'quy-tac':['Quy tắc công ty','p8'],'cong-ty':['Của công ty','p2'],vai:['Theo việc của bạn','p6'],'thu-vien':['Kéo từ thư viện','p4'],toi:['Của tôi','p3']};
 const LO_KEO=100,THU_VIEN=/Thư viện/;
 const THE=[['toi','Của tôi'],['kho','Kho kỹ năng công ty'],['cong-ty','Công ty'],['vai','Theo việc'],['them','Thêm']];      /* B81: thẻ Gợi ý đổi tên Kho kỹ năng công ty, đứng sau Của tôi (mã kho giữ) */
-/* B81: bàn sếp thả kỹ năng: hỏi một lần cho cả lần thả. Trả 'rieng' (mặc định, nút chính), 'kho', hay '' khi đóng hộp (thôi, không thêm gì) */
-const hoiNoi=n=>new Promise(xong=>{const d=document.createElement('dialog');d.className='bv-hop dna m-kn-hoi';d.setAttribute('aria-labelledby','kn-hoi-t');
-  d.innerHTML='<h2 id="kn-hoi-t">'+(n>1?n+' kỹ năng này':'Kỹ năng này')+' để ở đâu?</h2>'
-    +'<p><b>Chỉ máy tôi</b>: bật trên máy bạn, không gửi lên công ty.</p><p><b>Đưa vào kho công ty</b>: các bàn khác thấy và kéo về được.</p>'
-    +'<p class="bv-phu">Sau này vẫn đổi được ở thẻ Của tôi.</p>'
-    +'<div class="bv-hang"><button type="button" class="dna-nut" value="kho">Đưa vào kho công ty</button><button type="button" class="dna-nut hm-nut-chinh" value="rieng" autofocus>Chỉ máy tôi</button></div>';
-  d.addEventListener('click',e=>{const b=e.target.closest('button');if(b){d.returnValue=b.value;d.close()}});
+/* B86: hộp của Bàn Việc trước khi nhận, thay hộp xám "Tải lên trang web này?" của trình duyệt. chon: {so, zip} khi chọn bằng hộp của Windows, null khi thả.
+   Bàn sếp chọn luôn trong hộp này (B81, một hộp): Chỉ máy tôi (mặc định) hay Đưa vào kho công ty. Trả 'rieng', 'kho', hay '' (Thôi, Esc: không nhận gì) */
+const hoiNhan=(n,chon,sep)=>new Promise(xong=>{const d=document.createElement('dialog');d.className='bv-hop dna m-kn-hoi';d.setAttribute('aria-labelledby','kn-hoi-t');
+  d.innerHTML='<h2 id="kn-hoi-t">'+(chon?'Đã chọn '+chon.so+' '+(chon.zip?'tệp .zip':'thư mục')+', ':'Đã thả ')+n+' kỹ năng.</h2>'
+    +'<p>Bàn Việc rà nội dung trên máy bạn trước. Chưa gửi đi đâu cho tới khi bạn chọn.</p>'
+    +(sep?'<fieldset class="m-kn-noi"><legend>Để ở đâu?</legend><label><input type="radio" name="kn-noi" value="rieng" checked><span><b>Chỉ máy tôi</b>Bật trên máy bạn, không gửi lên công ty.</span></label>'
+        +'<label><input type="radio" name="kn-noi" value="kho"><span><b>Đưa vào kho công ty</b>Các bàn khác thấy và kéo về được.</span></label></fieldset>'
+        +'<p class="bv-phu">Sau này vẫn đổi được ở thẻ Của tôi.</p>'
+      :'<p class="bv-phu">Kỹ năng không có gì lạ thì bật cho bạn và gửi lên công ty.</p>')
+    +'<div class="bv-hang"><button type="button" class="dna-nut" value="">Thôi</button><button type="button" class="dna-nut hm-nut-chinh" value="nhan" autofocus>Nhận</button></div>';
+  d.addEventListener('click',e=>{const b=e.target.closest('button'),r=d.querySelector('[name=kn-noi]:checked');if(b){d.returnValue=b.value&&(r?r.value:'kho');d.close()}});
   d.addEventListener('close',()=>{d.remove();xong(d.returnValue==='kho'||d.returnValue==='rieng'?d.returnValue:'')});HM.$('bv').appendChild(d);d.showModal()});
 /* tệp zip thành [[đường dẫn, chữ]]: đọc mục lục ở cuối tệp, chỉ lấy tệp chữ đủ nhỏ; kiểu nén 0 (để nguyên) và 8 (deflate) */
 async function bungZip(buf,tran=TRAN_TEP){const v=new DataView(buf),u=new Uint8Array(buf),td=new TextDecoder(),ra=[];let e=buf.byteLength-22;
@@ -118,8 +125,7 @@ HM.dangKy({ten:'ky-nang',nhan:'Kỹ năng của trợ lý',them:true,thu:30,luon
         +'<p>Có nhiều kỹ năng? Thả một thư mục chứa tất cả, tới 1.000 kỹ năng một lần. Bàn Việc kiểm từng cái rồi gửi lên công ty.</p>'
         +'<ol class="m-kn-tb"><li><strong>Bàn Việc rà</strong>Đọc trước từng dòng, tìm chỗ lạ.</li><li><strong>Bật cho riêng bạn</strong>Không có gì lạ thì bật ngay.</li>'
           +'<li><strong>Cả công ty dùng</strong>Bàn Việc tự gửi lên công ty. Sếp duyệt rồi kỹ năng vào kho công ty, bàn nào cần thì kéo về. Mỗi lần sửa là một bản mới.</li></ol>'
-        +'<div class="m-kn-tha" id="kn-tha"><span>Thả thư mục kỹ năng vào đây</span><div class="bv-hang"><button type="button" class="dna-nut" data-lam="chon" data-o="kn-o-muc">Chọn thư mục</button><button type="button" class="dna-nut" data-lam="chon" data-o="kn-o-zip">Chọn tệp .zip</button></div>'
-        +'<input type="file" id="kn-o-muc" webkitdirectory hidden><input type="file" id="kn-o-zip" accept=".zip" multiple hidden></div><div id="kn-kq" role="status"></div></section></div></div>';
+        +'<div class="m-kn-tha" id="kn-tha"><span>Thả thư mục kỹ năng vào đây</span><div class="bv-hang"><button type="button" class="dna-nut" data-lam="chon" data-kieu="muc">Chọn thư mục</button><button type="button" class="dna-nut" data-lam="chon" data-kieu="zip">Chọn tệp .zip</button></div></div><div id="kn-kq" role="status"></div></section></div></div>';
     const $=id=>goc.querySelector('#'+id),e=HM.esc;
     /* B81 (chủ 16:34): lần đầu (và mỗi khi video đổi bản) màn xem-video nằm trên đầu màn này, phần dưới khoá (inert) tới khi xem hết phần của mình */
     let khoa=null;const V=()=>HM.man['xem-video'],man=goc.querySelector('.m-kn');
@@ -163,7 +169,7 @@ HM.dangKy({ten:'ky-nang',nhan:'Kỹ năng của trợ lý',them:true,thu:30,luon
     const buoc=x=>{const g=x.giai_thich||{},v=x.xem||{},q=(x.quet||[]).filter(y=>typeof y==='string');
       return'<ol class="m-kn-buoc"><li><b>Vì sao chưa bật</b>'+e(g.vi_sao||'Kỹ năng này có chỗ cần người điều hành xem trước.')
           +(q.length?'<details><summary>Các dòng bị chặn ('+q.length+')</summary><ul class="m-tg-ds">'+q.map(y=>'<li>'+e(y)+'</li>').join('')+'</ul></details>':'')+'</li>'
-        +'<li><b>Sửa thế nào</b>'+e(g.sua||'')+' <button type="button" class="dna-nut" data-lam="chon" data-o="kn-o-muc">Thêm bản đã sửa</button></li>'
+        +'<li><b>Sửa thế nào</b>'+e(g.sua||'')+' <button type="button" class="dna-nut" data-lam="chon" data-kieu="muc">Thêm bản đã sửa</button></li>'
         +'<li><b>Gửi người điều hành xem</b>'+(v.tt==='cho'?'<em class="bv-canh">Đang chờ người điều hành xem.</em>'
           :v.tt==='tu-choi'?'<em class="bv-loi">Người điều hành không cho bật: '+e(v.ly_do||'')+'</em> Sửa theo bước 2 rồi thêm lại.'
           :'Kỹ năng vẫn cần đúng những việc trên? Bấm nút dưới để gửi. Người điều hành đọc các dòng này rồi quyết định có cho bật không. '+N('xin-xem',x.ma,'Gửi người điều hành xem',true))+'</li></ol>'};
@@ -365,10 +371,13 @@ HM.dangKy({ten:'ky-nang',nhan:'Kỹ năng của trợ lý',them:true,thu:30,luon
       const lo=!rieng&&ra.some(x=>x.kq==='bat')?await api.lam('ky-nang',{lenh:'de-xuat-lo',ma:''}):null;
       lan={ra,bo:c.bo,g:lo,rieng};kqTim='';THU.map(k=>'kq:'+k).forEach(k=>{mo.delete(k);daDong.delete(k);delete them[k]});kq.__h=null;const s=api.trang(),K=((s&&s.tram)||{}).ky_nang;HM.dat(kq,bangKq(lan,(K&&K.dang||[]).filter(x=>x&&x.ma)))};
     const sangThem=()=>{if(the!=='them'){the='them';ve(api.trang())}};
-    const nhan=async ds=>{sangThem();const kq=$('kn-kq');lan=null;kq.innerHTML='<p class="bv-phu">Đang đọc thư mục…</p>';let c;
+    /* chon, boThem: lần chọn bằng hộp của Windows (B86) và các mục Bàn Việc đã bỏ qua khi đọc. Thả thì không có hai thứ này: chỉ bàn sếp được hỏi như trước */
+    const nhan=async(ds,chon,boThem)=>{sangThem();const kq=$('kn-kq');lan=null;kq.innerHTML='<p class="bv-phu">Đang đọc thư mục…</p>';let c;
       try{c=await chia(ds)}catch(err){c={nhom:[],bo:[]}}
-      const noi=sep?await hoiNoi(c.nhom.length||1):'kho';      /* B81: bàn sếp chọn một lần cho cả lần thả */
-      if(!noi){kq.innerHTML='<p class="bv-phu">Đã thôi. Chưa thêm kỹ năng nào.</p>';return}
+      if(boThem)c.bo=c.bo.concat(boThem);
+      if(!c.nhom.length&&boThem&&boThem.length){kq.innerHTML='<p class="bv-loi">'+e(boThem[0][0])+': '+e(boThem[0][1])+'.</p>';return}
+      const noi=c.nhom.length&&(chon||sep)?await hoiNhan(c.nhom.length,chon,sep):'kho';      /* B81: bàn sếp chọn một lần cho cả lần thả */
+      if(!noi){kq.innerHTML='<p class="bv-phu">Đã thôi. Chưa nhận kỹ năng nào.</p>';return}
       if(c.nhom.length>1||c.nhom.length===1&&c.bo.length)return guiNhieu(c,noi);
       gui(ds,noi)};
     const gui=async(ds,noi)=>{const kq=$('kn-kq'),rieng=noi==='rieng';lan=null;kq.innerHTML='<p class="bv-phu">Đang đọc…</p>';let k;
@@ -381,7 +390,14 @@ HM.dangKy({ten:'ky-nang',nhan:'Kỹ năng của trợ lý',them:true,thu:30,luon
           +(j.dx&&j.dx.tt!=='loi'?' Đã gửi lên công ty.':'')+'</p>'+tienDo({bat:true,dx:j.dx,rieng})};
     HM.bam(goc,{
       the:b=>{the=b.dataset.the;ve(api.trang())},
-      chon:b=>$(b.dataset.o).click(),
+      /* B86: hộp chọn của Windows (Bàn Việc trên máy mở và đọc), không còn ô chọn tệp của trình duyệt. Đóng hộp thì không làm gì */
+      chon:async b=>{const kieu=b.dataset.kieu==='zip'?'zip':'muc';sangThem();const kq=$('kn-kq');lan=null;b.disabled=true;
+        kq.innerHTML='<p class="bv-phu">Đang mở hộp chọn của Windows. Chọn xong thì bấm Chọn.</p>';
+        const j=await api.lam('chon-ky-nang',{kieu},false,true);b.disabled=false;
+        if(!j||j.loi){kq.innerHTML='<p class="bv-loi">'+e(HM.loiDoc(j&&j.loi))+'</p>';return}
+        if(j.thoi){kq.innerHTML='';return}
+        nhan((Array.isArray(j.tep)?j.tep:[]).filter(Array.isArray).map(x=>[String(x[0]),new Blob([String(x[1])])]),{so:+j.muc||0,zip:kieu==='zip'},
+          (Array.isArray(j.bo)?j.bo:[]).filter(Array.isArray).map(x=>[String(x[0]),String(x[1])]))},
       sua:b=>{sua=b.dataset.ma||'';ve(api.trang());const o=$('kn-sua-o');if(o)o.focus()},
       'luu-sua':b=>{const o=$('kn-sua-o');HM.lam(b,'ky-nang',{lenh:'tro-ly-dung',ma:b.dataset.ma,chu:o?o.value:''},XONG['tro-ly-dung']).then(j=>{if(j){sua='';ve(api.trang())}})},
       loc:b=>{loc=b.dataset.loc;trang=0;ve(api.trang())},
@@ -419,8 +435,7 @@ HM.dangKy({ten:'ky-nang',nhan:'Kỹ năng của trợ lý',them:true,thu:30,luon
     goc.addEventListener('change',ev=>{const o=ev.target;
       if(o.dataset&&o.dataset.chonToi){if(o.checked)chonToi.add(o.dataset.chonToi);else chonToi.delete(o.dataset.chonToi);ve(api.trang());return}
       if(o.dataset&&(o.dataset.chon||o.hasAttribute('data-chon-het'))){const ds=o.dataset.chon?[o]:[].slice.call(goc.querySelectorAll('[data-chon]'));
-        ds.forEach(x=>{if(o.checked)chon.add(x.dataset.chon);else chon.delete(x.dataset.chon)});ve(api.trang());return}
-      if(o.type!=='file'||!o.files.length)return;nhan([].map.call(o.files,f=>[f.webkitRelativePath||f.name,f]));o.value=''});
+        ds.forEach(x=>{if(o.checked)chon.add(x.dataset.chon);else chon.delete(x.dataset.chon)});ve(api.trang())}});
     const tha=$('kn-tha'),coTep=ev=>ev.dataTransfer&&[].indexOf.call(ev.dataTransfer.types||[],'Files')>=0;
     /* B78: cả màn nhận thả (trước chỉ ô nhỏ; thả lệch ra ngoài thì trang chung bắt mà không báo gì) */
     ['dragenter','dragover'].forEach(k=>goc.addEventListener(k,ev=>{if(khoa)return ev.preventDefault();if(!coTep(ev)||$('kn-them').hidden)return;ev.preventDefault();tha.classList.add('tren')}));

@@ -80,11 +80,14 @@ Phần này dành cho người đã có sẵn một thư mục kỹ năng. Chưa
 
 1. Bấm thẻ **Thêm**, rồi bấm **Chọn thư mục**.
 ![Phần Thêm kỹ năng của tôi với nút Chọn thư mục](anh/ky-nang-them.webp)
-2. Chọn thư mục kỹ năng trên máy.
-3. Chờ Bàn Việc kiểm tra. Không có gì lạ thì kỹ năng bật cho riêng bạn.
-4. Bàn Việc tự gửi kỹ năng đó lên công ty. Bạn không phải bấm thêm.
+2. Hộp chọn của Windows mở ra. Chọn thư mục kỹ năng, rồi bấm **Chọn**.
+3. Bàn Việc hỏi lại bằng hộp của mình. Bấm **Nhận**. Chọn nhầm thì bấm **Thôi**.
+4. Chờ Bàn Việc kiểm tra. Không có gì lạ thì kỹ năng bật cho riêng bạn.
+5. Bàn Việc tự gửi kỹ năng đó lên công ty. Bạn không phải bấm thêm.
 
 Thả thư mục vào chỗ nào trên màn Kỹ năng cũng được. Màn tự sang thẻ Thêm và báo kết quả.
+
+Kỹ thuật: Hộp chọn là của Windows. Bàn Việc đọc tệp chữ ngay trên máy, chưa gửi đi đâu.
 
 Muốn sửa kỹ năng đã thêm, bạn sửa trong thư mục rồi chọn lại thư mục đó. Bàn Việc ghi đây là bản 2 của bạn.
 
@@ -92,11 +95,14 @@ Muốn sửa kỹ năng đã thêm, bạn sửa trong thư mục rồi chọn l�
 
 Bạn có nhiều kỹ năng thì thả cả thư mục chứa chúng, tới 1.000 kỹ năng một lần.
 
-1. Ở thẻ **Thêm**, bấm **Chọn thư mục** và chọn thư mục lớn. Có tệp .zip thì bấm **Chọn tệp .zip**, chọn được nhiều tệp.
-2. Mỗi thư mục có tệp SKILL.md là một kỹ năng. Thư mục không có tệp đó thì Bàn Việc ghi bỏ qua.
-3. Thanh tiến độ ghi "Đã nhận" kèm số đã xong trên tổng số.
-4. Xong thì có dòng tổng, như "Đã lên công ty 92 - Trùng bỏ qua 8 - Lỗi 0".
-5. Bàn Việc tự gửi các kỹ năng đã bật lên công ty. Số trên màn tự cập nhật khi công ty trả lời.
+1. Ở thẻ **Thêm**, bấm **Chọn thư mục**. Chọn thư mục lớn, hay giữ phím Ctrl để chọn nhiều thư mục.
+2. Có tệp .zip thì bấm **Chọn tệp .zip**. Chọn được nhiều tệp một lần.
+3. Bàn Việc ghi số thư mục và số kỹ năng đã chọn. Bấm **Nhận**.
+4. Mỗi thư mục có tệp SKILL.md là một kỹ năng. Thư mục không có tệp đó thì Bàn Việc ghi bỏ qua.
+5. Thanh tiến độ ghi "Đã nhận" kèm số đã xong trên tổng số.
+6. Xong thì có dòng tổng, như "Đã lên công ty 92 - Trùng bỏ qua 8 - Lỗi 0".
+
+Bàn Việc tự gửi các kỹ năng đã bật lên công ty. Số trên màn tự cập nhật khi công ty trả lời.
 
 Dưới dòng tổng là các nhóm đóng sẵn, mỗi nhóm có số mục: Lỗi, Trùng bỏ qua, Đang gửi, Đã lên công ty. Bấm tên nhóm để mở. Nhóm Lỗi và nhóm Bị chặn có mục thì tự mở. Nhóm dài mở ra từng 50 dòng, bấm **Xem thêm** để xem tiếp. Thả nhiều kỹ năng thì có ô tìm trong kết quả.
 
@@ -207,10 +213,12 @@ Quy tắc công ty và kỹ năng đã duyệt trước đây giữ nguyên tầ
 
 ## Tôi là sếp: thả kỹ năng chỉ cho máy mình
 
-Sếp thả kỹ năng vào thẻ **Thêm** thì màn hỏi một lần cho cả lần thả. Có hai nút:
+Sếp chọn hay thả kỹ năng vào thẻ **Thêm** thì màn hỏi một lần cho cả lần đó. Hộp có hai lựa chọn:
 
-- **Chỉ máy tôi**: kỹ năng bật trên máy sếp, không gửi lên công ty. Đây là nút sẵn.
+- **Chỉ máy tôi**: kỹ năng bật trên máy sếp, không gửi lên công ty. Đây là lựa chọn sẵn.
 - **Đưa vào kho công ty**: kỹ năng vào kho, các bàn khác thấy và kéo về được.
+
+Chọn xong thì bấm **Nhận**. Bấm **Thôi** thì không nhận kỹ năng nào.
 
 Chọn **Chỉ máy tôi** thì dòng tổng ghi "Chỉ trên máy tôi" kèm số kỹ năng. Bàn Việc vẫn rà từng kỹ năng như mọi lần.
 
