@@ -84,6 +84,22 @@ function ve(loi){
   o.trang.replaceChildren(...(j.so_trang>1?[h('button.dna-nut',{type:'button',disabled:j.trang<=1,onclick:()=>dat({trang:j.trang-1})},'Trang trước'),
     h('span.cv-giai','Trang '+j.trang+' / '+j.so_trang),h('button.dna-nut',{type:'button',disabled:j.trang>=j.so_trang,onclick:()=>dat({trang:j.trang+1})},'Trang sau')]:[]));
 }
+/* B89: số hôm nay cho nút Nhật ký nhận ở thanh trên và thẻ Hôm nay nhận của bản đồ (ban-do.js đọc HM.nhanHomNay mỗi lần vẽ).
+   Hỏi nkn_xem (ngày hôm nay) 30 giây một lần, 90 giây khi trang ẩn. Bản mô phỏng không hỏi. */
+function tomTat(j){
+  const t={tl:0,kn:0,cho:0,hong:0,tien:j.tien||{},luc:Date.now()/1000,top:(j.tong||[]).slice(0,3).map(y=>({nguoi:String(y.nguoi),so:(y.tl||0)+(y.kn||0)}))};
+  (j.tong||[]).forEach(y=>{t.tl+=y.tl||0;t.kn+=y.kn||0;t.cho+=y.cho_duyet||0;t.hong+=y.hong||0});
+  t.tt=t.hong?'loi':t.cho?'cho':'';return t}
+function veNut(){
+  const t=HM.nhanHomNay,b=HM.$('hm-nhan');if(!b)return;const co=t&&t.tl!=null;
+  const chu=co?so(t.tl)+' tệp'+(t.kn?' · '+so(t.kn)+' kỹ năng':'')+(t.cho?' · '+so(t.cho)+' chờ duyệt':'')+(t.hong?' · '+so(t.hong)+' lỗi':''):'';
+  HM.$('hm-nhan-so').textContent=chu;HM.$('hm-nhan-cham').className='dna-cham'+(co&&t.tt?' '+t.tt:'');b.classList.toggle('cao',!!co&&t.tt==='loi');
+  b.setAttribute('aria-label','Nhật ký nhận'+(chu?', hôm nay '+chu:''));b.title=b.getAttribute('aria-label')}
+async function hoiTom(){
+  if(HM.moPhong&&HM.moPhong.bat)HM.nhanHomNay={moPhong:true};
+  else{const j=await HM.api.lam({do:'nkn_xem'});if(j&&Array.isArray(j.tong))HM.nhanHomNay=tomTat(j);else if(!HM.nhanHomNay)HM.nhanHomNay={loi:j&&j.error||'Máy chủ không trả lời.'}}
+  veNut();setTimeout(hoiTom,document.hidden?90000:30000)}
+const boDau=HM.api.nghe(()=>{boDau();HM.$('hm-nhan').addEventListener('click',()=>HM.dh.mo('nhat-ky-nhan'));hoiTom()});      /* lần đầu máy chủ trả lời: vỏ đã chạy */
 CV.dang({ten:'nhat-ky-nhan',nhan:'Nhật ký nhận',nhom:'Đầu vào',tu:'nhat ky nhan tai lieu ky nang ai day len drive tien trinh lo csv hom nay',mount,unmount,
   lenh:()=>[{nhan:'Xem ai đẩy gì lên hôm nay',phu:'Nhật ký nhận: tài liệu và kỹ năng theo người',tu:'nhat ky nhan',chay:()=>CV.mo(HM.dh,'nhat-ky-nhan')}]});
 })();
