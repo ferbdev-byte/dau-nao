@@ -52,11 +52,11 @@
 .tp-rong p{margin:0;max-width:44ch}
 .tp-rong-ic{width:48px;height:48px;padding:12px;box-sizing:border-box;border-radius:50%;border:1px dashed var(--dna-vien2);color:var(--dna-mo)}
 /* biểu tượng loại tệp */
-.tp-loai{flex:none;width:30px;height:36px;--l:var(--dna-chu2)}
-.tp-loai.doc{--l:var(--dna-p6)}.tp-loai.xls{--l:var(--dna-p8)}.tp-loai.pdf{--l:var(--dna-p1)}.tp-loai.anh{--l:var(--dna-p3)}
+.tp-loai{flex:none;width:30px;height:36px;--mau:var(--dna-chu2)}
+.tp-loai.doc{--mau:var(--dna-p6)}.tp-loai.xls{--mau:var(--dna-p8)}.tp-loai.pdf{--mau:var(--dna-p1)}.tp-loai.anh{--mau:var(--dna-p3)}
 .tp-loai .g{fill:var(--dna-the2);stroke:var(--dna-vien2);stroke-width:1.5;stroke-linejoin:round}
-.tp-loai .d{fill:var(--l)}
-.tp-loai text{font:700 8px var(--dna-font);fill:#0b0b0e;letter-spacing:.02em}
+.tp-loai .d{fill:var(--mau)}
+.tp-loai text{font:700 8px var(--dna-font);fill:var(--dna-nen);letter-spacing:.02em}
 /* vòng chữ cái đầu */
 .tp-vong{display:inline-flex;align-items:center}
 .tp-vong>i{width:32px;height:32px;box-sizing:border-box;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:700;font-size:16px;
