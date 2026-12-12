@@ -98,15 +98,16 @@ def _chu(du):
     return du.decode('utf-8-sig', 'replace')            # như File.text() của trình duyệt: bỏ BOM, byte hỏng thành dấu thay
 
 
-def _bung(duong, ten, ra, bo):
-    """Một tệp .zip thành các tệp chữ dưới thư mục cùng tên (bỏ .zip), như bungZip của trang."""
+def _bung(duong, ten, ra, bo, dem):
+    """Một tệp .zip thành các tệp chữ dưới thư mục cùng tên (bỏ .zip), như bungZip của trang. dem['tong']: chữ đã đọc cả lần chọn;
+    zip nén mạnh bung ra hàng GB thì dừng ở TRAN_TONG."""
     goc = ten[:-4]
     try:
         if os.path.getsize(duong) > TRAN_ZIP:
             return bo.append([ten, 'tệp zip lớn quá 20 MB'])
         with zipfile.ZipFile(duong) as z:
             for i in z.infolist():
-                if len(ra) >= TRAN_TEP:
+                if len(ra) >= TRAN_TEP or dem['tong'] > TRAN_TONG:
                     break
                 if i.is_dir() or not i.filename.lower().endswith(DUOI) or i.file_size > TRAN:
                     continue
@@ -117,32 +118,33 @@ def _bung(duong, ten, ra, bo):
                     continue
                 if len(du) <= TRAN:
                     ra.append([goc + '/' + i.filename.replace('\\', '/').lstrip('/'), _chu(du)])
+                    dem['tong'] += len(du)
     except Exception:
         bo.append([ten, 'không đọc được tệp zip này'])
 
 
 def doc(ds):
     """Đọc các thư mục và tệp .zip đã chọn: chỉ tệp chữ (.md .txt .csv) tới TRAN; .zip trong thư mục cũng bung, như khi thả vào trang."""
-    ra, bo, dem, tong = [], [], 0, 0
+    ra, bo, dem = [], [], {'tep': 0, 'tong': 0}
     for d in ds:
         d = os.path.normpath(str(d))
         ten = os.path.basename(d) or d.rstrip('\\/:')
         if os.path.isfile(d) and d.lower().endswith('.zip'):
-            _bung(d, ten, ra, bo)
+            _bung(d, ten, ra, bo, dem)
             continue
         if not os.path.isdir(d):
             continue
         for goc, thu, tep in os.walk(d):            # không theo lối tắt thư mục: không vòng lặp
             thu.sort()
             for t in sorted(tep):
-                dem += 1
-                if dem > TRAN_DUYET or len(ra) >= TRAN_TEP or tong > TRAN_TONG:
+                dem['tep'] += 1
+                if dem['tep'] > TRAN_DUYET or len(ra) >= TRAN_TEP or dem['tong'] > TRAN_TONG:
                     bo.append([ten, 'thư mục quá lớn, Bàn Việc chỉ đọc một phần. Chọn thư mục nhỏ hơn'])
                     return {'muc': len(ds), 'tep': ra, 'bo': bo}
                 p = os.path.join(goc, t)
                 tg = ten + '/' + os.path.relpath(p, d).replace('\\', '/')
                 if t.lower().endswith('.zip'):
-                    _bung(p, tg, ra, bo)
+                    _bung(p, tg, ra, bo, dem)
                     continue
                 if not t.lower().endswith(DUOI):
                     continue
@@ -155,7 +157,7 @@ def doc(ds):
                     continue
                 if len(du) <= TRAN:
                     ra.append([tg, _chu(du)])
-                    tong += len(du)
+                    dem['tong'] += len(du)
     return {'muc': len(ds), 'tep': ra, 'bo': bo}
 
 
