@@ -231,7 +231,7 @@ class ManKhoTrinhDuyet(_NenB81):
         chon_ky_nang_gia(self, T, [zp], nhan=None)                                            # B86: hộp chọn của Windows giả
         cho("!!document.querySelector('dialog.m-kn-hoi[open]')", 'chưa hỏi Chỉ máy tôi hay Đưa vào kho')
         hop = T("document.querySelector('dialog.m-kn-hoi').innerText")
-        for can in ('Đã chọn 1 tệp .zip, 3 kỹ năng.', 'Chưa gửi đi đâu cho tới khi bạn chọn.', 'Để ở đâu?', 'Chỉ máy tôi', 'Đưa vào kho công ty'):
+        for can in ('Nhận 3 kỹ năng?', 'Xem tên 3 kỹ năng (từ 1 tệp .zip)', 'không gửi đi đâu cho tới khi bạn chọn.', 'Để ở đâu?', 'Chỉ máy tôi', 'Đưa vào kho công ty'):
             self.assertIn(can, hop)                                                            # B86: một hộp, gộp luôn lựa chọn của sếp
         self.assertEqual(T("document.querySelector('dialog.m-kn-hoi [name=kn-noi]:checked').value"), 'rieng')   # mặc định Chỉ máy tôi
         self.assertEqual(T("document.activeElement.value"), 'nhan')
@@ -254,10 +254,15 @@ class ManKhoTrinhDuyet(_NenB81):
         moi()
         moi()
         self.assertEqual(sorted(k[len(TV):] for k in self.tv('Binh') if k[len(TV):].startswith('bao-gia')), ten[:2])
-        T("document.getElementById('kn-t-kho').click()")
+        cho("!!document.querySelector('#kn-noi [data-lam=xem-kho][data-ma=\"%s%s\"]')" % (TV, ten[0]), 'Của tôi chưa có nút Xem trong kho')
+        T("document.querySelector('#kn-noi [data-lam=xem-kho][data-ma=\"%s%s\"]').click()" % (TV, ten[0]))      # B86: mở thẻ Kho, cuộn tới mục
         nhom = "JSON.stringify([].map.call(document.querySelectorAll('#kn-noi .m-kn-mo'),function(b){return [b.textContent,b.getAttribute('aria-expanded')]}))"
-        cho("document.querySelectorAll('#kn-noi .m-kn-mo').length>=2", 'thẻ kho chưa có nhóm')
-        self.assertEqual(json.loads(T(nhom)), [['Hệ thống soạn (7)', 'false'], ['Sếp đưa lên (1)', 'false']])     # lọc Chưa có trên máy này: hai mục của sếp không tính
+        cho("document.querySelectorAll('#kn-noi .m-kn-mo').length>=3", 'thẻ kho chưa có nhóm')
+        self.assertEqual(T("document.getElementById('kn-t-kho').getAttribute('aria-selected')"), 'true')
+        self.assertEqual(T("document.querySelector('.m-kn-den').dataset.ma"), TV + ten[0])
+        self.assertEqual(T("document.querySelector('.m-kn-tv [data-loc=tat]').getAttribute('aria-pressed')"), 'true')      # B86: mặc định Tất cả
+        self.assertEqual(json.loads(T(nhom)), [['Bạn vừa đưa lên (2)', 'true'], ['Hệ thống soạn (7)', 'false'], ['Sếp đưa lên (1)', 'false']])     # B86: mục vừa đưa lên đứng đầu
+        self.assertEqual(T("[].map.call(document.querySelectorAll('[data-nhom=\"tv:vua\"]~* .m-kn-dong b,.m-kn-dong b'),function(b){return b.textContent}).slice(0,2).sort().join()"), ','.join(ten[:2]))
         self.assertIn('7 chờ bạn xem', T("document.getElementById('kn-noi').innerText"))
         T("document.querySelector('#kn-noi [data-nhom=\"tv:he-thong\"]').click()")
         cho("document.querySelectorAll('#kn-noi [data-lam=ht][data-hanh=giu]').length===7", 'chưa có nút Giữ')

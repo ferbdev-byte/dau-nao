@@ -20,7 +20,9 @@ Trợ lý dùng kỹ năng mới từ việc kế tiếp.
 
 Kho kỹ năng công ty là nơi để kỹ năng dùng chung. Kỹ năng trong kho không tự về máy bạn. Bạn cần cái nào thì kéo cái đó về.
 
-Bấm thẻ **Kho kỹ năng công ty**, ngay sau thẻ **Của tôi**. Màn chỉ bày các kỹ năng máy bạn chưa có. Muốn xem hết thì bấm **Tất cả**.
+Bấm thẻ **Kho kỹ năng công ty**, ngay sau thẻ **Của tôi**. Màn bày mọi kỹ năng trong kho. Muốn bớt thì bấm **Chưa có trên máy này**.
+
+Kỹ năng bạn vừa đưa lên đứng đầu, trong nhóm **Bạn vừa đưa lên**. Nhóm này giữ chúng một ngày.
 
 Kho có ba nhóm, đóng sẵn. Bấm tên nhóm để mở.
 
@@ -81,7 +83,7 @@ Phần này dành cho người đã có sẵn một thư mục kỹ năng. Chưa
 1. Bấm thẻ **Thêm**, rồi bấm **Chọn thư mục**.
 ![Phần Thêm kỹ năng của tôi với nút Chọn thư mục](anh/ky-nang-them.webp)
 2. Hộp chọn của Windows mở ra. Chọn thư mục kỹ năng, rồi bấm **Chọn**.
-3. Bàn Việc hỏi lại bằng hộp của mình. Bấm **Nhận**. Chọn nhầm thì bấm **Thôi**.
+3. Bàn Việc hỏi "Nhận 1 kỹ năng?". Bấm **Nhận**. Chọn nhầm thì bấm **Thôi**.
 4. Chờ Bàn Việc kiểm tra. Không có gì lạ thì kỹ năng bật cho riêng bạn.
 5. Bàn Việc tự gửi kỹ năng đó lên công ty. Bạn không phải bấm thêm.
 
@@ -93,22 +95,25 @@ Muốn sửa kỹ năng đã thêm, bạn sửa trong thư mục rồi chọn l�
 
 ## Thêm nhiều kỹ năng một lần
 
-Bạn có nhiều kỹ năng thì thả cả thư mục chứa chúng, tới 1.000 kỹ năng một lần.
+Bạn có nhiều kỹ năng thì thả cả thư mục chứa chúng, tới 1.000 kỹ năng một lần. Không cần nén zip.
 
 1. Ở thẻ **Thêm**, bấm **Chọn thư mục**. Chọn thư mục lớn chứa tất cả, hay chọn nhiều thư mục cùng lúc.
 2. Có tệp .zip thì bấm **Chọn tệp .zip**. Chọn được nhiều tệp một lần.
-3. Bàn Việc ghi số thư mục và số kỹ năng đã chọn. Bấm **Nhận**.
-4. Mỗi thư mục có tệp SKILL.md là một kỹ năng. Thư mục không có tệp đó thì Bàn Việc ghi bỏ qua.
-5. Thanh tiến độ ghi "Đã nhận" kèm số đã xong trên tổng số.
-6. Xong thì có dòng tổng, như "Đã lên công ty 92 - Trùng bỏ qua 8 - Lỗi 0".
+3. Bàn Việc hỏi "Nhận 100 kỹ năng?". Mở **Xem tên** để xem từng kỹ năng. Bấm **Nhận**.
+4. Thanh thứ nhất ghi "Đã rà" kèm số đã xong trên tổng số.
+5. Rà xong thì màn ghi "Đã rà xong 100/100 trên máy bạn, đã bật cho bạn dùng". Dùng được ngay, không chờ công ty.
+6. Thanh thứ hai ghi "Gửi lên công ty", kèm số kỹ năng công ty đã nhận. Xong thì có dòng tổng, như "Đã lên công ty 92 - Trùng bỏ qua 8 - Lỗi 0".
 
-Bàn Việc tự gửi các kỹ năng đã bật lên công ty. Số trên màn tự cập nhật khi công ty trả lời.
+Mỗi thư mục có tệp SKILL.md là một kỹ năng. Thư mục không có tệp đó thì Bàn Việc ghi bỏ qua.
 
 Dưới dòng tổng là các nhóm đóng sẵn, mỗi nhóm có số mục: Lỗi, Trùng bỏ qua, Đang gửi, Đã lên công ty. Bấm tên nhóm để mở. Nhóm Lỗi và nhóm Bị chặn có mục thì tự mở. Nhóm dài mở ra từng 50 dòng, bấm **Xem thêm** để xem tiếp. Thả nhiều kỹ năng thì có ô tìm trong kết quả.
 
-Mục trùng không phải lỗi. Công ty đã có kỹ năng đó, hay kỹ năng giống nó từ 85% trở lên. Mục trùng nằm ở nhóm Trùng bỏ qua, chữ màu xám. Mỗi mục một dòng, ví dụ "gan-2 → giống 90% với goc-2".
+Mục trùng không phải lỗi. Công ty đã có kỹ năng đó, hay kỹ năng giống nó từ 85% trở lên. Mục trùng nằm ở nhóm Trùng bỏ qua, chữ màu xám. Mỗi mục một câu lý do và một nút:
 
-Mở "Xem kỹ năng đã có" để đọc kỹ năng công ty đã có. Hai kỹ năng giống nhau trong cùng một lần thả thì công ty giữ cái đầu.
+- Trùng hẳn: bấm **Xoá bản của tôi**. Sếp muốn giữ thì bấm **Vẫn giữ**.
+- Giống nhiều: mở **Xem khác nhau chỗ nào** để so bản của bạn với bản đã có.
+
+Hai kỹ năng giống nhau trong cùng một lần thả thì công ty giữ cái đầu.
 
 Vài mục trùng không làm hỏng cả lần thả. Các mục khác vẫn lên công ty.
 
@@ -135,15 +140,14 @@ Mỗi kỹ năng bạn thêm có ba ô, cho biết kỹ năng đang ở bước 
 2. **Bật cho riêng bạn:** kỹ năng đang bật hay tắt trên máy bạn.
 3. **Cả công ty dùng:** bạn đã đề xuất chưa, người điều hành đã duyệt chưa.
 
-## Kỹ năng của tôi chưa bật được
+## Kỹ năng của tôi bị chặn
 
-Bàn Việc thấy trong kỹ năng có lời dặn có thể gây hại, ví dụ xoá file. Màn Kỹ năng dẫn bạn ba bước.
+Bàn Việc thấy trong kỹ năng có lời dặn có thể gây hại, ví dụ xoá file. Màn ghi một câu, ví dụ "Kỹ năng này bị chặn vì có lệnh xoá file trên máy".
 
-1. Đọc **Vì sao chưa bật** để biết dòng nào có vấn đề.
-2. Sửa theo **Sửa thế nào**, rồi bấm **Thêm bản đã sửa**.
-3. Không sửa được thì bấm **Gửi người điều hành xem**.
+- Không cần kỹ năng đó nữa thì bấm **Xoá kỹ năng này**. Đây là cách nên làm.
+- Vẫn cần thì bấm **Nhờ người duyệt xem**. Người duyệt đồng ý thì kỹ năng tự bật. Không đồng ý thì bạn thấy lý do.
 
-Người điều hành đồng ý thì kỹ năng tự bật. Không đồng ý thì bạn thấy lý do.
+Kỹ thuật: mở **Chi tiết cho người rành máy** để xem các dòng bị chặn và cách tự sửa tệp SKILL.md. Sửa xong thì bấm **Thêm bản đã sửa**.
 
 ## Đề xuất kỹ năng hay cho cả công ty
 
@@ -152,7 +156,9 @@ Người điều hành đồng ý thì kỹ năng tự bật. Không đồng ý 
 3. Sếp duyệt và chọn tầng: cho mọi người, hay cho người làm đúng loại việc đó.
 4. Duyệt xong, ô đó ghi công ty đã phát bản mấy, ở tầng nào. Các máy khác tự nhận.
 
-Máy của sếp gửi lên thì công ty lưu ngay vào kho, không phát cho ai. Ô đó ghi "Đã lưu lên công ty". Thả nhiều kỹ năng thì nhóm tên là "Đã lưu vào thư viện". Bàn nào cần thì kéo về.
+Máy của sếp gửi lên thì công ty lưu ngay vào kho, không phát cho ai. Ô đó ghi "Đã vào kho công ty". Thả nhiều kỹ năng thì nhóm tên là "Đã lưu vào thư viện". Bàn nào cần thì kéo về.
+
+Bấm **Xem trong kho** để mở thẻ kho, màn cuộn tới đúng kỹ năng đó.
 
 Kỹ năng trùng hay quá giống một kỹ năng công ty đã có thì công ty bỏ qua. Ô đó ghi "Công ty đã có kỹ năng này nên bỏ qua" kèm tên kỹ năng giống nó.
 

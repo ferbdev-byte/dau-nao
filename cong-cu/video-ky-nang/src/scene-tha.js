@@ -1,8 +1,8 @@
 const { seg, lerp } = kit;
 // Chương 3: thả kỹ năng ở thẻ Thêm (màn thật). Thư mục bay vào ô thả; hai nút chọn; thanh tiến độ; dòng tổng kết quả.
 const THA_LOI = [[0.3, 'Ở thẻ Thêm, kéo thư mục kỹ năng thả vào ô này.'], [5.0, 'Hoặc bấm Chọn thư mục. Có tệp .zip thì bấm Chọn tệp .zip.'],
-  [10.0, 'Thả một thư mục chứa nhiều kỹ năng cũng được, tới 1.000 cái một lần.'], [14.6, 'Bàn Việc kiểm từng kỹ năng. Thanh tiến độ ghi Đã nhận.'],
-  [19.6, 'Xong thì có dòng tổng, rồi các nhóm kết quả bên dưới.']];
+  [10.0, 'Thả một thư mục chứa nhiều kỹ năng, tới 1.000 cái. Không cần nén zip.'], [14.6, 'Bàn Việc rà từng kỹ năng trên máy bạn. Rà xong là dùng được ngay.'],
+  [19.6, 'Thanh thứ hai đếm số công ty đã nhận. Dưới đó là các nhóm kết quả.']];
 kit.scene('tha', {
   init(kit) {
     const J = kit.json('khung.json');
