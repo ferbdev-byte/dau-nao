@@ -5,9 +5,9 @@
 (function(){
 'use strict';
 const CV=window.HM_CV,h=CV.h;
-const LOC_TT=[['','Mọi trạng thái'],['dang','Đang xử lý'],['hong','Lỗi hay bị chặn'],['cho_duyet','Chờ duyệt'],['tim','Tìm được'],['bo','Không vào mục lục'],
+const LOC_TT=[['','Mọi trạng thái'],['dang','Đang xử lý'],['hong','Lỗi hay bị chặn'],['cho_duyet','Chờ duyệt'],['tim','Tìm được'],['bo','Không vào mục lục'],['nhap','Bản nháp'],
   ['trung','Trùng'],['mat','Đã chuyển hay xoá'],['phat','Kỹ năng đã phát']];
-const MAU={tim:'ok',phat:'ok',ten:'dang',ml:'dang',nhan:'dang',cho_duyet:'cho',chan:'loi',loi:'loi',bo:'tat',mat:'tat',trung:'tat'};
+const MAU={tim:'ok',phat:'ok',ten:'dang',ml:'dang',nhan:'dang',cho_duyet:'cho',chan:'loi',loi:'loi',bo:'tat',mat:'tat',trung:'tat',nhap:'tat'};
 const co=b=>b>=1073741824?(b/1073741824).toFixed(1)+' GB':b>=1048576?(b/1048576).toFixed(1)+' MB':b>=1024?Math.round(b/1024)+' KB':b?b+' B':'—';
 const so=n=>Number(n||0).toLocaleString('vi-VN');
 let G=null;
@@ -62,7 +62,7 @@ function ve(loi){
   o.loai.replaceChildren(...[['','Tất cả'],['tl','Tài liệu'],['kn','Kỹ năng']].map(([v,t])=>h('button.dna-chip',{type:'button','aria-pressed':String(g.q.loai===v),dataset:{loai:v}},t)));
   const k=j.keo||{};
   o.keo.textContent=(!k.noi&&!k.lan?'Máy chủ chưa nối Google Drive của công ty.':
-    'Máy chủ kéo Drive lần cuối '+(k.lan?CV.gio(k.lan)+' ('+CV.truoc(k.lan)+')':'chưa có')+(k.dang?', đang kéo.':', lần tới '+(k.toi?'khoảng '+CV.gio(k.toi):'sắp tới')+'.'))
+    'Máy chủ kéo Drive lần cuối '+(k.lan?CV.gio(k.lan)+' ('+CV.truoc(k.lan)+')':'chưa có')+(k.dang?', đang kéo.':', lần tới '+(k.toi?'khoảng '+CV.gio(k.toi):'sắp tới')+'.')+(k.lich?' '+k.lich:''))
     +(loi?' Lần hỏi vừa rồi lỗi: '+loi:'');
   o.boQua.hidden=!(j.bo_qua||[]).length;o.boQua.textContent='Bàn chưa được kéo Drive: '+(j.bo_qua||[]).join(', ')+'. Tệp các bàn này bỏ vào Drive chưa về máy chủ. Bật ở màn Máy chủ, thẻ Tài Liệu Drive.';
   o.canh.replaceChildren(...(j.canh||[]).map(c=>h('p.cv-bao.cv-xau',c)));

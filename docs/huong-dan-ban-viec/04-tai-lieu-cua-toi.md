@@ -7,6 +7,7 @@ Bỏ file xong, thẻ **Bỏ file vào Drive** ở trang chính hiện một dò
 
 1. Ở trang chính, tìm thẻ **Bỏ file vào Drive** rồi bấm **Tài liệu của tôi**.
 2. Dòng trên cùng cho biết công ty lấy file lần cuối lúc nào, lần tới khoảng mấy giờ.
+   Dòng dưới nó ghi lịch lấy file: 15 phút một lần trong giờ làm, 60 phút ngoài giờ.
 3. Thẻ **Đang xử lý** có các file công ty chưa làm xong.
 4. Thẻ **Lịch sử** xếp file theo ngày, rồi theo từng lần gửi. Bấm vào một lần gửi để mở ra.
 5. Mỗi file có năm bước: đã lên Drive, công ty đã nhận, vào mục lục, đặt tên và xếp loại, tìm được.
@@ -25,6 +26,7 @@ Kỹ thuật: máy chủ công ty lấy file từ Drive theo lượt đặt sẵ
 - "Chờ lượt lấy file từ Drive kế tiếp": công ty chưa tới lượt lấy. Muốn nhanh thì bấm **Kéo ngay**.
 - "Chờ người điều hành duyệt": file nhạy cảm như bảng lương, chấm công. Người điều hành xem rồi mới cho tìm.
 - "Bản nháp hay tệp tạm, không vào mục lục": tệp tạm của Word hay Excel. Bạn không cần làm gì.
+- "Bản nháp - không ai tìm thấy": tên file có chữ NHAP hay nháp. Chỉ bạn thấy file này ở đây. Bỏ chữ đó khỏi tên là mọi người tìm được.
 - "Trợ lý của công ty đang lỗi": việc đặt tên tạm dừng. Có lại thì công ty tự làm tiếp.
 
 ## Nút Kéo ngay

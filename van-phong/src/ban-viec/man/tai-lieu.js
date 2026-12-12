@@ -9,10 +9,10 @@ const tdGio=s=>{if(!s)return'';const d=new Date(s*1000),p=n=>String(n).padStart(
 const tdNgay=s=>{const d=new Date(s*1000),p=n=>String(n).padStart(2,'0'),h=new Date();h.setHours(0,0,0,0);const k=Math.round((h-new Date(d).setHours(0,0,0,0))/864e5);
   return k===0?'Hôm nay':k===1?'Hôm qua':p(d.getDate())+'/'+p(d.getMonth()+1)+'/'+d.getFullYear()};
 const tdDauNgay=()=>{const d=new Date();d.setHours(0,0,0,0);return d.getTime()/1000};
-const TD_TT={drive:'Chờ công ty lấy',nhan:'Công ty đã nhận',ml:'Đã vào mục lục',ten:'Đã đặt tên',tim:'Tìm được',cho_duyet:'Chờ duyệt',chan:'Không đọc',bo:'Không vào mục lục',loi:'Cần đặt tên tay',mat:'Đã rời Drive'};
-const TD_LOP={tim:'bv-tot',cho_duyet:'bv-canh',chan:'bv-loi',loi:'bv-loi',mat:'bv-canh',bo:'bv-phu'};
+const TD_TT={drive:'Chờ công ty lấy',nhan:'Công ty đã nhận',ml:'Đã vào mục lục',ten:'Đã đặt tên',tim:'Tìm được',cho_duyet:'Chờ duyệt',chan:'Không đọc',bo:'Không vào mục lục',loi:'Cần đặt tên tay',mat:'Đã rời Drive',nhap:'Bản nháp'};
+const TD_LOP={tim:'bv-tot',cho_duyet:'bv-canh',chan:'bv-loi',loi:'bv-loi',mat:'bv-canh',bo:'bv-phu',nhap:'bv-phu'};
 const TD_BUOC=['Đã lên Drive','Công ty đã nhận','Vào mục lục','Đặt tên, xếp loại','Tìm được'];
-const TD_DANG=['drive','nhan','ml','ten'],TD_DUNG=['cho_duyet','chan','bo','loi','mat'];
+const TD_DANG=['drive','nhan','ml','ten'],TD_DUNG=['cho_duyet','chan','bo','loi','mat','nhap'];
 const TD_LOC=[['','Tất cả',()=>true],['cho','Đang chờ',x=>TD_DANG.indexOf(x.tt)>=0||x.tt==='cho_duyet'],['loi','Lỗi',x=>['loi','chan','mat'].indexOf(x.tt)>=0],['duyet','Chờ duyệt',x=>x.tt==='cho_duyet']];
 const TD_TRANG=40,TD_GAP=300;      /* 40 file một trang; hai file công ty thấy cách nhau dưới 5 phút là cùng một lần gửi */
 HM.td={
@@ -76,7 +76,7 @@ function tdVe(){const g=TD.goc;if(!g)return;const t=HM.api.ban()||{},td=HM.td.la
   const now=Date.now()/1000,con=Math.max(0,Math.round((k.cach||120)-(now-Math.max(k.xin||0,TD.bam)))),dang=ds.filter(x=>TD_DANG.indexOf(x.tt)>=0);
   HM.dat($('td-tom'),!td?'<p class="bv-phu">Chưa có tin từ công ty về file của bạn. Bạn vừa bỏ file thì chờ vài phút.</p>'
     :!k.duoc?'<p class="bv-canh">'+TE(k.ly||'Công ty chưa lấy file từ Drive của bạn.')+'</p>'
-    :'<p>'+TE(HM.td.tom(td,ds))+'</p><div class="bv-hang"><button type="button" class="dna-nut hm-nut-chinh" data-lam="td-keo"'+(con||k.dang?' disabled':'')+'>Kéo ngay</button>'
+    :'<p>'+TE(HM.td.tom(td,ds))+'</p>'+(k.lich?'<p class="bv-phu m-td-lich">Lịch lấy file: '+TE(k.lich)+'</p>':'')+'<div class="bv-hang"><button type="button" class="dna-nut hm-nut-chinh" data-lam="td-keo"'+(con||k.dang?' disabled':'')+'>Kéo ngay</button>'
       +'<span class="bv-phu">'+(k.dang?'Đang lấy, chờ chút.':con?'Bấm lại được sau '+con+' giây.':'Nhờ công ty lấy file của bạn ngay, không chờ tới lượt.')+'</span></div>');
   $('td-t-dang').textContent='Đang xử lý ('+dang.length+')';
   [['td-t-dang','dang'],['td-t-ls','ls']].forEach(([i,v])=>$(i).setAttribute('aria-selected',String(TD.the===v)));

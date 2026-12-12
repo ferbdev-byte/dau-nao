@@ -81,7 +81,7 @@ def cau_tim(hoi):
 
 def duoc_doc(nguoi, d):
     """Người hỏi được đọc tài liệu này không. nguoi None: người điều hành (đọc mọi thứ). Bàn: chỉ khi sổ mục lục cho lấy thẳng."""
-    return nguoi is None or tai_lieu.quyen(nguoi, d) == 'thang'
+    return not tai_lieu.la_nhap(d) and (nguoi is None or tai_lieu.quyen(nguoi, d) == 'thang')
 
 
 def _gia(rel, row, chu):
