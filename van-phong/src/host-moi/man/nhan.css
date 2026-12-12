@@ -30,3 +30,31 @@
 .cv-nhan .nkn-tat{color:var(--dna-mo);border-style:dashed}
 .cv-nhan .nkn-trang{justify-content:flex-end;margin-top:10px}
 @media (prefers-reduced-motion:reduce){.cv-nhan .nkn-thanh i{transition:none}}
+/* B89: nút Nhật ký nhận ở thanh trên (vo.html) và thẻ Hôm nay nhận đầu cột trái bản đồ (ban-do.js, bdNhan). Đặt ở đây, không ở vo.css hay ban-do.css,
+   vì trang Bàn Việc ghép lại hai tệp đó; nút và thẻ chỉ có trên Host. */
+.hm-nhan{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:8px;height:34px;padding:0 13px;border:1px solid var(--dna-vien);border-radius:999px;color:var(--dna-chu2);font-size:12.5px;white-space:nowrap;cursor:pointer;transition:border-color .2s}
+.hm-nhan:hover{border-color:var(--dna-vien2);color:var(--dna-chu)}
+.hm-nhan:focus-visible{outline:2px solid var(--dna-chu);outline-offset:2px}
+.hm-nhan small{font:600 12px var(--dna-mono);color:var(--dna-chu)}
+.hm-nhan small:empty,.hm-nhan .dna-cham:not(.cho):not(.loi){display:none}
+.hm-nhan .dna-cham.cho{box-shadow:0 0 8px var(--dna-cho)}
+.hm-nhan.cao{border-color:color-mix(in srgb,var(--dna-loi) 55%,transparent)}
+.hm-nhan.cao .dna-cham{box-shadow:0 0 8px var(--dna-loi)}
+@media (max-width:1180px){.hm-nhan-ten{display:none}}
+@media (max-width:760px){.hm-nhan small{display:none}}
+.bd-giua.co-tieu .bd-cot>li.bd-nhan-o{opacity:1}      /* không mờ khi bản đồ soi một nhóm */
+.bd-nhan{--mau:var(--dna-p6);flex:0 0 100%;display:flex;flex-direction:column;gap:7px;padding:10px 11px;border-left:3px solid var(--mau);min-width:0;box-sizing:border-box;box-shadow:0 0 26px -14px var(--mau)}
+.bd-nhan .bd-pb-dau .dna-cham.cho{background:var(--dna-cho);box-shadow:0 0 8px var(--dna-cho)}
+.bd-nhan .bd-pb-dau .dna-cham.loi{background:var(--dna-loi);box-shadow:0 0 8px var(--dna-loi)}
+.bd-nhan-so{display:flex;gap:18px}
+.bd-nhan-so>span{display:flex;align-items:baseline;gap:5px}
+.bd-nhan-so b{font:700 24px/1 var(--dna-mono);letter-spacing:-.02em;color:var(--dna-chu)}
+.bd-nhan-so small{font-size:11.5px;color:var(--dna-chu2)}
+.bd-nhan-thanh{display:flex;height:4px;border-radius:999px;background:var(--dna-vien2);overflow:hidden}
+.bd-nhan-thanh i{display:block;height:100%;background:var(--mau);box-shadow:0 0 6px var(--mau);transition:width .6s var(--dna-em)}
+.bd-nhan-thanh i.dang{background:color-mix(in srgb,var(--mau) 40%,transparent);box-shadow:none}
+.bd-nhan-tien{color:var(--dna-chu2)}
+.bd-nhan-bao{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:11.5px}
+.bd-nhan-bao .cho{color:var(--dna-cho)}.bd-nhan-bao .loi{color:var(--dna-loi)}
+.bd-nhan .dna-nut{align-self:flex-start;min-height:28px;padding:3px 10px;font-size:12px}
+@media (prefers-reduced-motion:reduce){.bd:not(.bat-tay) .bd-nhan-thanh i{transition:none}}
