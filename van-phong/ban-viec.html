@@ -486,7 +486,7 @@ textarea.bv-o{padding:12px 14px;min-height:120px;resize:vertical}
 @media (prefers-reduced-motion:reduce){.bv:not(.tinh) .chay{animation:dna-chop var(--dna-cham) ease-in-out infinite!important}.bv:not(.tinh) .hm-man.vao{animation:hm-vao .45s var(--dna-em) both}}
 @media (forced-colors:active){.bv-noi .dna-cham{border:2px solid CanvasText}.bv-noi .dna-cham.ok{background:Highlight}}
 .bv-ghi{display:block;font-size:16px;font-weight:400;color:var(--dna-cho)}      /* B83: ghi chú nhỏ ở lối vào một màn */
-/* ================= man/_chung.css: thành phần chung của các màn phụ (B88, HM.tp trong man/_chung.js) =================
+/* ================= man/_tp.css: thành phần chung của các màn phụ (B88, HM.tp trong man/_tp.js) =================
    Lấy theo trang chính: thẻ bd-pb vạch màu trái, chấm sáng, nhãn chữ hoa nhỏ, quầng sáng theo --mau, hiện dần khi vào. Chữ từ 16 px (trừ nhãn
    chữ hoa và chữ trong hình), chỗ bấm từ 44 px. Người dùng tắt chuyển động thì .bv.tinh dừng hết (vo.css). */
 @keyframes tp-vao{from{opacity:0;transform:translateY(10px)}}
@@ -2059,8 +2059,11 @@ HM.bv={
     z.style.setProperty('--bd-k',K.k.toFixed(3));      /* B62: hình co bao nhiêu thì cỡ chữ của nhãn co theo (CSS, không dưới 13 px) */
     z.querySelectorAll('.m-chinh-nhan').forEach(e=>{const p=vt(+e.dataset.i);e.classList.toggle('tren',!!p.tren);e.style.left=(K.ox+p.x*K.k).toFixed(1)+'px';e.style.top=(K.oy+p.y*K.k).toFixed(1)+'px'})}
 };
+}
+{
+/* ================= man/_tp.js: thành phần giao diện chung của các màn phụ (B88) ================= */
 /* ---- B88: thành phần giao diện chung của các màn phụ, theo kiểu trang chính: thẻ vạch màu có chấm và nhãn chữ hoa (bd-pb), chip trạng thái màu,
-   hàng bước nối nhau, biểu tượng loại tệp, vòng chữ cái đầu tên, trang rỗng. Kiểu ở man/_chung.css (lớp tp-). Chữ truyền vào là chữ thường,
+   hàng bước nối nhau, biểu tượng loại tệp, vòng chữ cái đầu tên, trang rỗng. Kiểu ở man/_tp.css (lớp tp-). Chữ truyền vào là chữ thường,
    hàm tự thoát; riêng dau() và the() nhận HTML đã dựng (người gọi tự thoát dữ liệu). ---- */
 HM.tp={
   MAU:['var(--dna-p6)','var(--dna-p4)','var(--dna-p2)','var(--dna-p3)','var(--dna-p7)','var(--dna-p8)','var(--dna-p5)','var(--dna-p1)'],
