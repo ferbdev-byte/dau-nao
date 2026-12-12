@@ -133,24 +133,16 @@ class TrungTrinhDuyet(_NenB78Lo):
         td.den(url + '#/man/ky-nang')
         T = td.tinh
         het = time.time() + 20
-        while not T("!!document.getElementById('kn-o-zip')&&!document.getElementById('kn-them').hidden"):
+        while not T("!!document.querySelector('#kn-tha [data-kieu=zip]')&&!document.getElementById('kn-them').hidden"):
             self.assertLess(time.time(), het, 'màn Kỹ năng chưa mở')
             time.sleep(0.1)
         T("(function(){var x=document.querySelector('dialog.bv-hd [value=bo]');x&&x.click();return 1})()")
         return td, T
 
     def tha(self, T, ds):
-        import base64
-        import io
-        import zipfile
-        b = io.BytesIO()
-        with zipfile.ZipFile(b, 'w', zipfile.ZIP_DEFLATED) as z:
-            for t, tep in ds:
-                for k, v in tep.items():
-                    z.writestr('bo/%s/%s' % (t, k), v)
-        T("(function(){var b=atob('%s'),u=new Uint8Array(b.length);for(var i=0;i<b.length;i++)u[i]=b.charCodeAt(i);var d=new DataTransfer();"
-          "d.items.add(new File([u],'bo.zip'));var o=document.getElementById('kn-o-zip');o.files=d.files;o.dispatchEvent(new Event('change',{bubbles:true}));return 1})()"
-          % base64.b64encode(b.getvalue()).decode())
+        """B86: bấm Chọn tệp .zip (hộp chọn của Windows giả trả một tệp bo.zip) rồi bấm Nhận trong hộp của Bàn Việc."""
+        zp = viet_zip(self.tmp, 'bo.zip', {'bo/%s/%s' % (t, k): v for t, tep in ds for k, v in tep.items()})
+        chon_ky_nang_gia(self, T, [zp])
         het = time.time() + 120
         while not T("!!document.querySelector('#kn-kq .m-kn-tong')"):
             self.assertLess(time.time(), het, 'chưa có kết quả')
@@ -192,10 +184,16 @@ class TrungTrinhDuyet(_NenB78Lo):
         time.sleep(0.2)
         d = self.dong(T)
         self.assertEqual([x.split(' → ')[0] for x in d], ['ban-sao-co-1', 'gan-2', 'z-lap-n3'])
-        self.assertTrue(d[0].startswith('ban-sao-co-1 → trùng với co-1'), d[0])
-        self.assertRegex(d[1], r'^gan-2 → giống \d\d% với goc-2')
-        T("document.querySelector('#kn-kq .m-kn-dong1 details').open=true")
-        self.assertIn('Việc co-1.', T("document.querySelector('#kn-kq .m-kn-dong1').innerText"))
+        self.assertTrue(d[0].startswith('ban-sao-co-1 → Công ty đã có co-1, nên không gửi nữa.'), d[0])     # B86: một câu lý do, một nút nên bấm
+        self.assertIn('Xoá bản của tôi', d[0])
+        self.assertNotIn('Vẫn giữ', d[0])                                                                      # chỉ bàn sếp có Vẫn giữ
+        self.assertRegex(d[1], r'^gan-2 → Giống \d\d% với goc-2 đã có, nên công ty không nhận\.')
+        T("document.querySelectorAll('#kn-kq .m-kn-dong1')[1].querySelector('details').open=true")
+        gan2 = T("document.querySelectorAll('#kn-kq .m-kn-dong1')[1].innerText")
+        self.assertIn('Xem khác nhau chỗ nào', gan2)
+        self.assertIn('Bản của bạn: ', gan2)
+        self.assertIn('Bản đã có: ', gan2)
+
         self.assertEqual(T("document.activeElement&&document.activeElement.dataset.nhom"), 'kq:trung')          # bấm mở nhóm không mất chỗ đứng
 
     def test_sep_tha_100_muc_8_trung_thu_gon(self):
@@ -228,8 +226,15 @@ class TrungTrinhDuyet(_NenB78Lo):
         time.sleep(0.2)
         d = self.dong(T)
         self.assertEqual(len(d), 8)
-        self.assertEqual(len([x for x in d if ' → trùng với ' in x]), 5)
-        self.assertEqual(len([x for x in d if ' → giống ' in x]), 3)
+        self.assertEqual(len([x for x in d if 'nên không gửi nữa.' in x]), 5)
+        self.assertEqual(len([x for x in d if ' → Giống ' in x]), 3)
+        n = T("document.querySelectorAll('#kn-kq [data-lam=giu]').length")                    # bàn sếp: trùng hẳn với kho thì có Vẫn giữ
+        self.assertGreater(n, 0)
+        T("document.querySelector('#kn-kq [data-lam=giu]').click()")
+        het = time.time() + 10
+        while T("document.querySelectorAll('#kn-kq [data-lam=giu]').length") != n - 1:
+            self.assertLess(time.time(), het, 'Vẫn giữ chưa ẩn nút của dòng đó')
+            time.sleep(0.05)
         T("document.getElementById('kn-kq').scrollIntoView({block:'start'})")
         time.sleep(0.3)
         _anh(td, 'trung-mo')

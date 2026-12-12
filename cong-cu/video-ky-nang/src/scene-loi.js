@@ -2,7 +2,7 @@ const { seg } = kit;
 // Chương 6: lỗi hay gặp, trên kết quả thật của một lần thả (bàn Mai): Bị chặn (lời dặn xoá file), Trùng bỏ qua (giống 94% kỹ năng công ty đã có),
 // thư mục không có tệp SKILL.md bị bỏ qua.
 const LOI_LOI = [[0.3, 'Nhóm Lỗi và nhóm Bị chặn có mục thì tự mở.'], [4.4, 'Bị chặn: kỹ năng có lời dặn có thể gây hại, ví dụ xoá file.'],
-  [9.4, 'Sửa lời dặn rồi thả lại. Không sửa được thì nhờ người điều hành xem.'], [14.2, 'Trùng bỏ qua: công ty đã có kỹ năng giống từ 85% trở lên. Đây không phải lỗi.'],
+  [9.4, 'Không cần thì bấm Xoá kỹ năng này. Vẫn cần thì bấm Nhờ người duyệt xem.'], [14.2, 'Trùng bỏ qua: công ty đã có kỹ năng giống từ 85% trở lên. Đây không phải lỗi.'],
   [19.2, 'Thư mục không có tệp SKILL.md thì Bàn Việc bỏ qua.']];
 kit.scene('loi', {
   init(kit) {

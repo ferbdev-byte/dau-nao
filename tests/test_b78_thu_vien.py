@@ -207,7 +207,7 @@ class ThuVienTrinhDuyet(_NenB78Lo):
         T("document.getElementById('kn-t-kho').click()")
         cho("!!document.querySelector('.m-kn-tv .m-kn-mo')", 'chưa có thư viện')
         self.assertEqual(chu('.m-kn-tv [data-loc=chua]'), 'Chưa có trên máy này (64)')
-        self.assertEqual(T("document.querySelector('.m-kn-tv [data-loc=chua]').getAttribute('aria-pressed')"), 'true')
+        self.assertEqual(T("document.querySelector('.m-kn-tv [data-loc=tat]').getAttribute('aria-pressed')"), 'true')      # B86: mặc định Tất cả
         self.assertEqual(nhom(), [['Hợp với việc của bạn (2)', 'false'], ['Sếp đưa lên (64)', 'false']])     # B81: các nhóm gập sẵn, nhóm rỗng không hiện
         self.assertEqual(T("document.querySelectorAll('.m-kn-tv .m-kn-dong').length"), 0)
         T("document.querySelector('.m-kn-tv [data-nhom=\"tv:goi-y\"]').click()")

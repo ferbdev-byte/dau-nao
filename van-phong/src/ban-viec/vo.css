@@ -138,7 +138,11 @@ textarea.bv-o{padding:12px 14px;min-height:120px;resize:vertical}
 .bv [role=tab].dang{border-color:var(--dna-p2);box-shadow:0 0 16px -6px var(--dna-p2)}
 /* màn Hướng dẫn, màn Kỹ năng */
 .m-tg-ds{display:grid;gap:8px;padding-left:22px;list-style:revert}
-.m-kn-buoc{display:grid;gap:8px;margin:8px 0 0;padding-left:22px;list-style:decimal;white-space:normal}.m-kn-buoc b{display:block}.m-kn-buoc .dna-nut{margin-top:4px}      /* B63: kỹ năng bị chặn, dẫn từng bước */
+.m-kn-khung{display:grid;gap:10px;margin:8px 0 0;padding:14px 16px;border:1px solid var(--dna-vien);border-left:4px solid var(--dna-vien);border-radius:var(--dna-r2);white-space:normal}
+.m-kn-khung.chan,.m-kn-khung.loi{border-left-color:var(--dna-loi)}.m-kn-khung.phu{border-left-color:var(--dna-vien)}
+.m-kn-khung-cau{margin:0;font-size:1.08em;font-weight:600;line-height:1.45}.m-kn-khung .bv-hang{align-items:center}
+.m-kn-rh summary{cursor:pointer;color:var(--dna-chu2);min-height:32px}.m-kn-rh>p,.m-kn-rh>ul{margin:6px 0}.m-kn-rh .dna-nut{margin-top:4px}      /* B86: khung lời thường thay ba bước (B63) */
+.m-kn-den{outline:2px solid var(--dna-p4);outline-offset:2px;border-radius:var(--dna-r2)}
 /* B52: một tên chuẩn Loai_DoiTac_Ngay, mỗi phần một màu (trang chính và bảng hướng dẫn tô cùng kiểu) */
 .bv-tc{font-weight:600;overflow-wrap:anywhere}
 .bv-tc .l{color:var(--dna-p2)}.bv-tc .d{color:var(--dna-p6)}.bv-tc .n{color:var(--dna-p8)}
@@ -166,7 +170,12 @@ textarea.bv-o{padding:12px 14px;min-height:120px;resize:vertical}
 .m-kn .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}      /* B78: nhóm thu gọn có số đếm, dòng gọn một hàng */
 .m-kn-nhom-con{padding-left:20px}.m-kn-dau{justify-content:space-between;align-items:center}.m-kn-dau p{margin:0;flex:1 1 20em}      /* B81: Sếp đưa lên chứa nhóm con; dòng tóm tắt và nút Hướng dẫn */
 .m-kn[inert]{opacity:.4}.m-kn-bat{margin-bottom:20px}.m-kn-bat-dau{margin:0 0 12px}.m-kn-bat-dau b{display:block;font-size:22px;margin-bottom:8px;padding:10px 14px;border-left:4px solid var(--dna-cho);background:color-mix(in srgb,var(--dna-cho) 12%,var(--dna-the))}.m-kn-doan{display:block;font-size:18px;font-weight:600;margin-bottom:4px;font-variant-numeric:tabular-nums}      /* B81: video bắt buộc lần đầu */
-.m-kn-hoi h2{margin:0 0 8px;font-size:20px}.m-kn-hoi p{margin:0 0 8px}.m-kn-hoi .bv-hang{justify-content:flex-end;margin-top:12px}      /* B81: hộp hỏi khi sếp thả kỹ năng */
+.m-kn-hoi{width:min(520px,calc(100vw - 32px));border-left:3px solid var(--mau);background:var(--dna-the);box-shadow:-10px 0 40px -18px var(--mau),0 24px 80px rgba(0,0,0,.6)}      /* B86: hộp của Bàn Việc như thẻ bd-pb, không phải hộp xám */
+.m-kn-hoi-dau{display:flex;align-items:center;margin-bottom:12px}.m-kn-hoi .m-kn-hoi-dau .dna-cham{background:var(--mau)}
+.m-kn-hoi h2{margin:0 0 8px;font-size:22px}.m-kn-hoi p{margin:0 0 12px;color:var(--dna-chu2)}.m-kn-hoi .bv-hang{justify-content:flex-end;margin-top:16px}
+.m-kn-hoi-ds{margin:0 0 12px;padding:8px 12px;border:1px solid var(--dna-vien);border-radius:var(--dna-r2);background:var(--dna-the2)}.m-kn-hoi-ds summary{cursor:pointer;min-height:28px;display:flex;align-items:center}
+.m-kn-hoi-ds ul{max-height:168px;overflow:auto;margin:8px 0 0;padding-left:20px;color:var(--dna-chu2)}      /* B81, B86: hộp hỏi trước khi nhận kỹ năng */
+.m-kn-noi{display:grid;gap:8px;margin:4px 0 8px;padding:0;border:0}.m-kn-noi legend{padding:0;margin-bottom:6px;font-weight:600}.m-kn-noi label{display:flex;gap:12px;align-items:flex-start;min-height:44px;padding:10px 12px;border:1px solid var(--dna-vien);border-radius:var(--dna-r2);cursor:pointer}.m-kn-noi label:has(:checked){border-color:var(--dna-p3);background:color-mix(in srgb,var(--dna-p3) 10%,transparent)}.m-kn-noi input{width:22px;height:22px;margin:1px 0 0;accent-color:var(--dna-p3);flex:none}.m-kn-noi span{display:grid;gap:2px}.m-kn-noi b{font-weight:600}      /* B86: sếp chọn nơi để ngay trong hộp */
 .m-kn-nhom{border-top:1px solid var(--dna-vien)}.m-kn-nhom-dau{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:4px 0}
 .m-kn-mo{display:inline-flex;align-items:center;gap:10px;min-height:44px;padding:6px 10px 6px 4px;border:0;border-radius:var(--dna-r2);background:none;font:inherit;font-weight:600;color:var(--dna-chu);cursor:pointer}
 .m-kn-mo::before{content:"";width:7px;height:7px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(-45deg);transition:transform .15s}

@@ -31,11 +31,17 @@ from xml.sax.saxutils import escape
 
 import ghi_an_toan as gat
 
-PHIEN_BAN = 140
+PHIEN_BAN = 141
 # B83: phiếu phát hành ghi toi_thieu = PHIEN_BAN (dong_goi.py, cong-cu/phat-hanh.py): bàn nào chạy bản thấp hơn bản vừa phát đều phải lên ngay
 # Mỗi bản có gì mới, viết cho người dùng Bàn Việc đọc: màn hình cập nhật bày những dòng này trước khi họ bấm, và nhắc lại một lần sau khi lên bản mới.
 # Thêm bản mới thì thêm một mục ở đây; dong_goi.py chép các mục gần nhất vào phiếu phien-ban.json đi cùng file cài.
 THAY_DOI = {
+    141: ['Bấm Chọn thư mục ở màn Kỹ năng là mở hộp chọn của Windows. Chọn được nhiều thư mục một lần.',
+          'Không còn hộp xám hỏi "Tải lên trang web này?". Bàn Việc hỏi lại bằng hộp của mình: Nhận hay Thôi.',
+          'Máy của sếp chọn luôn trong hộp đó: Chỉ máy tôi hay Đưa vào kho công ty.',
+          'Thêm nhiều kỹ năng không cần nén zip. Rà xong là dùng được ngay trên máy bạn, không chờ công ty.',
+          'Kỹ năng bị chặn ghi một câu dễ hiểu, kèm nút Xoá kỹ năng này và Nhờ người duyệt xem.',
+          'Thẻ Kho kỹ năng công ty bày tất cả. Kỹ năng bạn vừa đưa lên đứng đầu.'],
     140: ['Mở Bàn Việc là lên bản mới nhất. Đang cập nhật thì màn hình chờ, xong tự mở lại.',
           'Trợ lý đang làm dở một việc thì Bàn Việc chờ việc đó xong rồi mới cập nhật.',
           'Có bản mới lúc đang mở thì Bàn Việc đếm 60 giây rồi tự cập nhật.',
