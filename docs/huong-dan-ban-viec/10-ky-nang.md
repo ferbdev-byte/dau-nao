@@ -95,7 +95,7 @@ Muốn sửa kỹ năng đã thêm, bạn sửa trong thư mục rồi chọn l�
 
 Bạn có nhiều kỹ năng thì thả cả thư mục chứa chúng, tới 1.000 kỹ năng một lần.
 
-1. Ở thẻ **Thêm**, bấm **Chọn thư mục**. Chọn thư mục lớn, hay giữ phím Ctrl để chọn nhiều thư mục.
+1. Ở thẻ **Thêm**, bấm **Chọn thư mục**. Chọn thư mục lớn chứa tất cả, hay chọn nhiều thư mục cùng lúc.
 2. Có tệp .zip thì bấm **Chọn tệp .zip**. Chọn được nhiều tệp một lần.
 3. Bàn Việc ghi số thư mục và số kỹ năng đã chọn. Bấm **Nhận**.
 4. Mỗi thư mục có tệp SKILL.md là một kỹ năng. Thư mục không có tệp đó thì Bàn Việc ghi bỏ qua.
