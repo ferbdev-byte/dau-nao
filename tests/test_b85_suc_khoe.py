@@ -215,6 +215,14 @@ class ManChiOHost(unittest.TestCase):
         self.assertIn("'suc-khoe'", js)
         self.assertIn('api.sucKhoe', js)
         self.assertNotIn('fetch(', js)                                                    # api.js là chỗ gọi máy chủ duy nhất
+        # giao diện theo màn nhóm C của Host: lớp chung .m-c, thẻ có chấm và dòng tóm tắt, vòng %, chip thay bảng; css chỉ dùng token --dna-*
+        self.assertIn("'m-c m-suc-khoe'", js)
+        for lop in ('sk-vong', 'sk-chips', 'sk-bd', 'HM.ui.the('):
+            self.assertIn(lop, js)
+        self.assertNotIn('HM.ui.bang(', js)
+        css = self.doc('van-phong', 'src', 'host-moi', 'man', 'suc-khoe.css')
+        self.assertNotRegex(css, r'#[0-9a-fA-F]{3,8}|rgba?\(')
+        self.assertIn('prefers-reduced-motion', css)
         self.assertIn("'/api/suc-khoe'", self.doc('van-phong', 'src', 'host-moi', 'api.js'))
         self.assertIn('m-suc-khoe', self.doc('van-phong', 'host-moi.html'))
         for p in (('van-phong', 'ban-viec.html'), ('van-phong', 'index.html'), ('tram', 'tram.py')):
