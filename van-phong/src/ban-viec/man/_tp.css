@@ -1,4 +1,4 @@
-/* ================= man/_chung.css: thành phần chung của các màn phụ (B88, HM.tp trong man/_chung.js) =================
+/* ================= man/_tp.css: thành phần chung của các màn phụ (B88, HM.tp trong man/_tp.js) =================
    Lấy theo trang chính: thẻ bd-pb vạch màu trái, chấm sáng, nhãn chữ hoa nhỏ, quầng sáng theo --mau, hiện dần khi vào. Chữ từ 16 px (trừ nhãn
    chữ hoa và chữ trong hình), chỗ bấm từ 44 px. Người dùng tắt chuyển động thì .bv.tinh dừng hết (vo.css). */
 @keyframes tp-vao{from{opacity:0;transform:translateY(10px)}}
