@@ -116,11 +116,11 @@ def _phong():
 def keo_tt(ph, now):
     """Lần kéo Drive gần nhất, lần tới (ước tính theo nhịp), đang kéo không. ph None: chưa có phòng Drive."""
     if not ph:
-        return {'lan': 0, 'toi': 0, 'dang': False, 'noi': False}
+        return {'lan': 0, 'toi': 0, 'dang': False, 'noi': False, 'lich': ''}
     lan = int((ph._doc_so().get('lan') or {}).get('luc') or 0)
-    toi = nkn.lan_keo_toi(now, lan, ph.lap, tuple(ph.gio), tuple(map(tuple, ph.gio_lam)))
+    toi = nkn.lan_keo_toi(now, lan, ph.lap, tuple(ph.gio), tuple(map(tuple, ph.gio_lam)), ph.lap_ngoai, ph._lui)
     return {'lan': lan, 'toi': toi if toi - now > 90 else 0, 'dang': ph._keo.locked(),      # toi 0: sắp kéo (đã tới lượt); không trôi theo giờ nên theo-doi.json không đổi mỗi lượt
-            'noi': bool(getattr(ph, '_da_noi', False))}
+            'noi': bool(getattr(ph, '_da_noi', False)), 'lich': ph._nhip()}
 
 
 def duoc_keo(ph, ban):
@@ -135,6 +135,11 @@ def duoc_keo(ph, ban):
     ds = ph.ds_chi_ban()
     nf = unicodedata.normalize('NFC', ban)
     if ds is None or (ds and nf not in {unicodedata.normalize('NFC', x) for x in ds}):
+        bd = ph.bang_dong() if ph.cau_hinh_bang() else None       # B90: theo bảng nhân sự thì nói rõ dòng của bàn thiếu hay chưa đủ
+        if bd is not None and nf not in {unicodedata.normalize('NFC', x) for x in (ph._bang_ds or ())}:
+            if tai_lieu._gon_ten(nf) not in bd['ban']:
+                return False, 'Bảng nhân sự trên Drive chưa có dòng của bàn này. Nhờ người điều hành thêm.'
+            return False, 'Dòng của bàn này trong bảng nhân sự chưa đủ: cần đúng mã thư mục bàn và trạng thái ĐỦ.'
         return False, 'Máy chủ chưa được cài để kéo Drive của bàn này. Nhờ người điều hành bật.'
     return True, ''
 
@@ -165,7 +170,7 @@ def nkn_act(do, b):
     with lock:
         names = [u['name'] for u in snap['staff_base']]
     cung = mc.ban.cung_nguoi()
-    bo_qua = [n for n in names if not duoc_keo(ph, cung.get(n, n))[0]]
+    bo_qua = [n for n in names if n != mc.doi_may.DOI_NGUOI and not duoc_keo(ph, cung.get(n, n))[0]]     # B90: bàn của đội máy chủ không có Drive
     return {'ngay': ngay, 'ngays': sorted(set(NK_SO.cac_ngay()) | {nkn.ngay_cua(now)}, reverse=True)[:nkn.GIU_NGAY], 'tong': tong, 'ds': dong,
             'so_dong': len(loc), 'trang': so, 'so_trang': so_trang, 'tien': nkn.tien_trinh(loc, now, k['dang']), 'canh': nkn.canh_bao(tong, free, tong_dia),
             'keo': k, 'bo_qua': bo_qua, 'tt_ten': nkn.TT}

@@ -12,7 +12,7 @@ import bo_file
 TEN, THU = 'theo-doi.json', 'keo-ngay'
 CACH = 120
 TOI_DA = 600000
-TT = ('nhan', 'ml', 'ten', 'tim', 'cho_duyet', 'chan', 'bo', 'loi', 'mat')
+TT = ('nhan', 'ml', 'ten', 'tim', 'cho_duyet', 'chan', 'bo', 'loi', 'mat', 'nhap')
 _CHU = {'ten': 200, 'ly': 300, 'ten_moi': 200, 'loai': 60, 'thu': 200, 'ma': 80}
 _SO = ('luc', 'buoc', 'ml_luc', 'ten_luc')
 _KEO_SO = ('lan', 'toi', 'xin', 'bo', 'cach')
@@ -67,7 +67,8 @@ class TheoDoi:
             return None
         k = j['keo']
         keo = {c: _so(k.get(c)) for c in _KEO_SO}
-        keo.update(dang=bool(k.get('dang')), noi=bool(k.get('noi')), duoc=bool(k.get('duoc')), ly=doi_chu(k['ly'][:300]) if isinstance(k.get('ly'), str) else '')
+        keo.update(dang=bool(k.get('dang')), noi=bool(k.get('noi')), duoc=bool(k.get('duoc')), ly=doi_chu(k['ly'][:300]) if isinstance(k.get('ly'), str) else '',
+                   lich=doi_chu(k['lich'][:300]) if isinstance(k.get('lich'), str) else '')
         r = {'luc': _so(j.get('luc')), 'keo': keo, 'tep': [t for t in map(_tep, j['tep'][:300]) if t]}
         self._doc = ((st.st_mtime, st.st_size), r)
         return r

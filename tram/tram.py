@@ -31,11 +31,13 @@ from xml.sax.saxutils import escape
 
 import ghi_an_toan as gat
 
-PHIEN_BAN = 143
+PHIEN_BAN = 144
 # B83: phiếu phát hành ghi toi_thieu = PHIEN_BAN (dong_goi.py, cong-cu/phat-hanh.py): bàn nào chạy bản thấp hơn bản vừa phát đều phải lên ngay
 # Mỗi bản có gì mới, viết cho người dùng Bàn Việc đọc: màn hình cập nhật bày những dòng này trước khi họ bấm, và nhắc lại một lần sau khi lên bản mới.
 # Thêm bản mới thì thêm một mục ở đây; dong_goi.py chép các mục gần nhất vào phiếu phien-ban.json đi cùng file cài.
 THAY_DOI = {
+    144: ['Màn Tài liệu của tôi ghi lịch công ty lấy file: 15 phút một lần trong giờ làm, 60 phút ngoài giờ.',
+          'File có chữ NHAP hay nháp trong tên là bản nháp. Không ai tìm thấy, chỉ bạn thấy ở màn này.'],
     143: ['Nút Thêm gọn lại còn năm khu: Việc, Tài liệu, Kỹ năng, Máy & bản, Hướng dẫn. Số việc chờ hiện ngay ở khu.',
           'Mở một khu thì các phần của khu là các thẻ ở đầu màn, bấm để chuyển.'],
     142: ['Màn mới Tài liệu của tôi: xem file của bạn công ty đã nhận, tới bước nào, chờ gì.',
