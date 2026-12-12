@@ -540,11 +540,11 @@ textarea.bv-o{padding:12px 14px;min-height:120px;resize:vertical}
 .tp-rong p{margin:0;max-width:44ch}
 .tp-rong-ic{width:48px;height:48px;padding:12px;box-sizing:border-box;border-radius:50%;border:1px dashed var(--dna-vien2);color:var(--dna-mo)}
 /* biểu tượng loại tệp */
-.tp-loai{flex:none;width:30px;height:36px;--l:var(--dna-chu2)}
-.tp-loai.doc{--l:var(--dna-p6)}.tp-loai.xls{--l:var(--dna-p8)}.tp-loai.pdf{--l:var(--dna-p1)}.tp-loai.anh{--l:var(--dna-p3)}
+.tp-loai{flex:none;width:30px;height:36px;--mau:var(--dna-chu2)}
+.tp-loai.doc{--mau:var(--dna-p6)}.tp-loai.xls{--mau:var(--dna-p8)}.tp-loai.pdf{--mau:var(--dna-p1)}.tp-loai.anh{--mau:var(--dna-p3)}
 .tp-loai .g{fill:var(--dna-the2);stroke:var(--dna-vien2);stroke-width:1.5;stroke-linejoin:round}
-.tp-loai .d{fill:var(--l)}
-.tp-loai text{font:700 8px var(--dna-font);fill:#0b0b0e;letter-spacing:.02em}
+.tp-loai .d{fill:var(--mau)}
+.tp-loai text{font:700 8px var(--dna-font);fill:var(--dna-nen);letter-spacing:.02em}
 /* vòng chữ cái đầu */
 .tp-vong{display:inline-flex;align-items:center}
 .tp-vong>i{width:32px;height:32px;box-sizing:border-box;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:700;font-size:16px;
@@ -1051,9 +1051,9 @@ button.bv-lien:focus-visible{outline:2px solid var(--dna-chu);outline-offset:2px
 .m-pb-ban>ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
 .m-pb-ban>ul>li{display:flex;align-items:flex-start;gap:10px;font-size:16px;line-height:1.45;color:var(--dna-chu2)}
 .m-pb-ban.dang>ul>li{color:var(--dna-chu)}
-.m-pb-ic{flex:none;width:28px;height:28px;padding:5px;box-sizing:border-box;border-radius:8px;--l:var(--dna-p3);color:var(--l);
-  background:color-mix(in srgb,var(--l) 12%,transparent);border:1px solid color-mix(in srgb,var(--l) 35%,transparent)}
-.sua>.m-pb-ic{--l:var(--dna-p6)}.nhanh>.m-pb-ic{--l:var(--dna-cho)}
+.m-pb-ic{flex:none;width:28px;height:28px;padding:5px;box-sizing:border-box;border-radius:8px;--mau:var(--dna-p3);color:var(--mau);
+  background:color-mix(in srgb,var(--mau) 12%,transparent);border:1px solid color-mix(in srgb,var(--mau) 35%,transparent)}
+.sua>.m-pb-ic{--mau:var(--dna-p6)}.nhanh>.m-pb-ic{--mau:var(--dna-cho)}
 .m-pb-cu{margin-top:14px}
 .m-pb-cu>summary{min-height:44px;display:flex;align-items:center;gap:8px;cursor:pointer;font-size:16px;color:var(--dna-chu2);list-style:none}
 .m-pb-cu>summary::-webkit-details-marker{display:none}
@@ -3949,7 +3949,7 @@ HM.dangKy({ten:'may-nay',nhan:'Máy này',them:true,thu:10,
     HM.bam(goc,HM.bv.cai.lam);
     this.bo=api.nghe(s=>{const t=(s&&s.tram)||{},noi=HM.daNoi(s),vd=(t.van_de||[]).filter(x=>x&&x.text);
       /* B88: thẻ Kết nối có chấm thở khi đang nối, thông số gọn thành từng ô (tên, máy, bản, đường nối) */
-      const so=[['Tên của bạn',t.nguoi_dung||t.ten],['Máy tính',t.may],['Bàn Việc',t.phien_ban?HM.banHien(t.phien_ban):''],
+      const so=[['Tên của bạn',t.nguoi_dung||t.ten],['Máy tính',t.may],['Bản đang chạy',t.phien_ban?'Bàn Việc '+HM.banHien(t.phien_ban):''],
         ['Đường nối',(t.noi||{}).tt==='noi'?'Mạng nội bộ':t.tuoi!=null?'Hộp thư':'']].filter(x=>x[1]);
       HM.dat($('mn-noi'),HM.tp.the('var(--dna-'+(noi?'ok':'tat')+')','Kết nối','<p>'+(noi?'Máy này đang nối với công ty. Mọi thứ chạy bình thường.':HM.chuaNoi(s)?'Máy này chưa tìm thấy máy chủ trong mạng nội bộ. Kiểm tra máy đang nối mạng của công ty; vẫn vậy thì báo người điều hành.'
           :'Máy này đang kết nối lại với công ty. Bạn cứ làm việc; em tự nối lại, bạn không cần làm gì.')+'</p>'
