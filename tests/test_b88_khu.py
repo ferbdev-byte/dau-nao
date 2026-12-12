@@ -49,7 +49,7 @@ CO = {'bo-phan': ('Kế toán', 'Kinh doanh', 'Bộ phận của bạn', 'Chưa 
       'xin-tai-lieu': ('Xin xem tài liệu của bộ phận khác', 'File chỉ đi qua Google Drive'),
       'may-nay': ('Kết nối', 'Chuẩn bị máy', 'Google Drive', 'Trợ lý', 'Thử bỏ file'),
       'phien-ban': ('Bản đang chạy', 'Mỗi bản đổi gì', 'Đang chạy'),
-      'duyet': ('Hop-dong-mua-ban-0457.docx', 'So-quy-thang-11.xlsx', 'Hôm nay', 'Mau-hop-dong-2026.docx', 'Bỏ khỏi kho', 'Bao-gia-thep-thang-12.pdf'),
+      'duyet': ('Hop-dong-mua-ban-0457.docx', 'So-quy-thang-11.xlsx', 'Mau-hop-dong-2026.docx', 'Bỏ khỏi kho', 'Bao-gia-thep-thang-12.pdf'),
       'huong-dan/xin-tai-lieu': ('Trong bài này',)}
 # phần tử có chữ riêng mà mép trái hay phải nằm ngoài khung nhìn (chữ bị cắt mất)
 TRAN = r"""(function(){var w=innerWidth;return JSON.stringify([].filter.call(document.querySelectorAll('#hm-man *'),function(e){
@@ -57,16 +57,29 @@ TRAN = r"""(function(){var w=innerWidth;return JSON.stringify([].filter.call(doc
   var r=e.getBoundingClientRect();return r.width>0&&(r.left<-1||r.right>w+1)}).map(function(e){return e.tagName+':'+e.textContent.trim().slice(0,24)}))})()"""
 
 
+# đồng hồ của trang lệch đi S mili giây (Date() và Date.now()): giả giờ trên máy mà không đổi đồng hồ thật
+LECH = r"""(function(){var R=Date,S=%d;function D(){if(!(this instanceof D))return new R(R.now()+S).toString();
+  return arguments.length?new (Function.prototype.bind.apply(R,[null].concat([].slice.call(arguments))))():new R(R.now()+S)}
+  D.prototype=R.prototype;D.now=function(){return R.now()+S};D.parse=R.parse;D.UTC=R.UTC;window.Date=D})()"""
+
+
+def ngay(t):
+    return time.strftime('%d/%m', time.localtime(t))
+
+
 class B88KhuGiaoDien(unittest.TestCase):
-    def test_man_phu_o_1366(self):
+    def mo(self, duyet, lech=0):
+        """Bàn Việc với dữ liệu mẫu (Xin tài liệu, Duyệt, Bạn đã gửi); lech: giây đồng hồ trang chạy trước đồng hồ thật. Trả (T, cho)."""
         url = ban_viec_thu(self, 'du-man')
         giao_dien.S['xin_tl'] = XinGia()
         cu_d, cu_s = giao_dien._duyet_xem, ho_so.doc_sep_day
-        giao_dien._duyet_xem = lambda: dict(DUYET, tra=[])
+        giao_dien._duyet_xem = lambda: dict(duyet, tra=[])
         ho_so.doc_sep_day = lambda tm: SEP
         self.addCleanup(lambda: (setattr(giao_dien, '_duyet_xem', cu_d), setattr(ho_so, 'doc_sep_day', cu_s)))
         td = TrinhDuyet('thuong', '1366x768')
         self.addCleanup(td.dong)
+        if lech:
+            td.gui('Page.addScriptToEvaluateOnNewDocument', source=LECH % int(lech * 1000))
         td.den(url + '#/')
         T = td.tinh
 
@@ -79,6 +92,25 @@ class B88KhuGiaoDien(unittest.TestCase):
         cho("!!document.querySelector('#hm-chinh .bd-pb')")
         T("(function(){var x=document.querySelector('dialog [value=bo]');x&&x.click();return 1})()")
         T("document.getElementById('bv').classList.add('tinh')")          # tắt hiệu ứng: đo đúng chỗ cuối
+        return T, cho
+
+    def tieu_de_ngay(self, T):
+        return json.loads(T("JSON.stringify([].map.call(document.querySelectorAll('#d-ds .m-duyet-ngay'),function(e){return e.textContent}))"))
+
+    def test_nhom_ngay_qua_nua_dem(self):
+        """Màn Duyệt nhóm theo ngày của đồng hồ máy: giả giờ trang là 23:59 rồi 00:01; file gửi 10 phút trước thành Hôm nay rồi Hôm qua."""
+        d = time.localtime()
+        dem = time.mktime((d.tm_year, d.tm_mon, d.tm_mday, 23, 59, 0, 0, 0, -1))
+        for gio, nhan in ((dem, 'Hôm nay'), (dem + 120, 'Hôm qua')):
+            with self.subTest(gio=time.strftime('%H:%M', time.localtime(gio))):
+                ds = [dict(DUYET['ds'][0], tu=gio - 600), dict(DUYET['ds'][1], tu=gio - 3 * 86400)]
+                T, cho = self.mo(dict(DUYET, ds=ds), gio - time.time())
+                T("location.hash='#/man/duyet'")
+                cho("document.querySelectorAll('#d-ds .m-duyet-ngay').length===2")
+                self.assertEqual(self.tieu_de_ngay(T), [nhan, 'Ngày ' + ngay(gio - 3 * 86400)])
+
+    def test_man_phu_o_1366(self):
+        T, cho = self.mo(DUYET)
         for man, chu in CO.items():
             T("location.hash='#/man/%s'" % man)
             cho("!document.getElementById('hm-man').hidden&&document.getElementById('hm-man').textContent.indexOf(%s)>=0" % json.dumps(chu[0]))
@@ -108,7 +140,9 @@ class B88KhuGiaoDien(unittest.TestCase):
                 self.assertEqual(T("document.querySelectorAll('.m-pb-ban.dang').length"), 1)
                 self.assertEqual(T("document.querySelectorAll('.m-pb-ban li>svg.m-pb-ic').length>0"), True)
             elif man == 'duyet':
-                self.assertEqual(T("document.querySelectorAll('#d-ds .m-duyet-ngay').length"), 2)
+                tieu = self.tieu_de_ngay(T)          # tên nhóm theo đồng hồ lúc chạy: file 10 phút trước là Hôm nay, hay Hôm qua nếu vừa qua nửa đêm
+                self.assertIn(tieu[0], ('Hôm nay', 'Hôm qua'))
+                self.assertEqual(tieu[1:], ['Ngày ' + ngay(DUYET['ds'][1]['tu'])])
                 self.assertEqual(T("document.querySelectorAll('#d-ds li[data-tep]>svg.tp-loai').length"), 2)
                 self.assertEqual(T("document.querySelectorAll('#d-sd .m-duyet-an').length"), 1)
             elif man.startswith('huong-dan'):     # mục đầu sáng; cuộn hết bài thì mục cuối sáng
