@@ -16,7 +16,7 @@ import os
 import time
 
 from . import Phong, THAP, THU_MUC, VUA, luc_truoc
-from .. import de_xuat as dx, drive_nhac, kho_ky_nang as kkn, ky_nang_khoi_dau as kd, thoi_quen as tq
+from .. import de_xuat as dx, drive_nhac, kho_ky_nang as kkn, ky_nang_khoi_dau as kd, mien, thoi_quen as tq
 
 TEN_DAT = 'quy-tac/cong-ty/dat-ten'                       # quy tắc đặt tên (nếu công ty soạn): đưa vào lời dặn phân loại
 MAU_HD = 'quy-tac/cong-ty/dieu-khoan-hop-dong'            # mẫu điều khoản hợp đồng (B40): chưa có thì không kiểm hợp đồng
@@ -34,7 +34,7 @@ class KyNang(Phong):
 
     def __init__(self, goc, nhat_ky, cho_xoa, nghi=lambda loi: ('', 'Chưa nối Claude.'), co_claude=lambda: False, drive_moi=lambda sau, n, chu=True: ([], sau),
                  loai_ds=(), ban_ds=lambda: [], tran=lambda: 40, gio_tom_tat=(17, 30), vai_tu=lambda ban, vai_co: None, nguong=lambda: kkn.GIONG_NGUONG,
-                 viec_cua=lambda ban, sau: [], nhom=lambda ban: {ban}, tu_tao=lambda: True, n_tu_tao=lambda: tq.N_MIN):
+                 viec_cua=lambda ban, sau: [], nhom=lambda ban: {ban}, tu_tao=lambda: True, n_tu_tao=lambda: tq.N_MIN, cho=lambda: 0):
         self.goc, self.nk, self.cho_xoa = goc, nhat_ky, cho_xoa
         self.goi_ai, self.co_claude, self.drive_moi, self.loai_ds, self.ban_ds, self.tran, self.gio = nghi, co_claude, drive_moi, tuple(loai_ds), ban_ds, tran, gio_tom_tat
         self.vai_tu = vai_tu        # B77: (bàn, các vai đang có kỹ năng) -> (tên người, {vai: vì sao}) theo sơ đồ người; None khi tự gán đang tắt
@@ -42,6 +42,7 @@ class KyNang(Phong):
         self.nguong = nguong       # B78: ngưỡng giống (kn_giong_nguong): mục giống từ mức này với kỹ năng đang có thì không nhận
         # B79: việc đã xong của một bàn từ lúc nào; các bàn cùng người; công tắc cả công ty (ky_nang_tu_tao); số việc cùng kiểu (kn_tu_tao_n)
         self.viec_cua, self.nhom, self.tu_tao, self.n_tu_tao = viec_cua, nhom, tu_tao, n_tu_tao
+        self.cho = cho              # B85: giây còn phải chờ vì Claude trên máy chủ đang hỏng liền (giãn 15 rồi 60 phút); 0 là gọi được
 
     def _p(self, ten):
         return os.path.join(self.nk, ten)
@@ -234,9 +235,11 @@ class KyNang(Phong):
         tran = self.tran()
         if tran and dx.dem_luot(self._p(dx.LUOT), ngay) >= tran:
             return None
+        if self.cho():              # B85: không gọi, không ghi lượt; vòng sau thử lại khi hết giờ chờ
+            return None
         bd = time.monotonic()
         out, hong = self.goi_ai(loi)
-        dx.ghi_luot(self._p(dx.LUOT), viec, not hong, time.monotonic() - bd, len(loi), len(out or ''), time.time())
+        dx.ghi_luot(self._p(dx.LUOT), viec, not hong, time.monotonic() - bd, len(loi), len(out or ''), time.time(), loi=mien.loai_loi_claude(hong) if hong else '')
         return None if hong else out
 
     def _moc(self, **k):

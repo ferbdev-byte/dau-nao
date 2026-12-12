@@ -11,6 +11,9 @@ from thienkhu import chi_muc  # noqa: E402  (chỉ mục tri thức: loại tài
 from thienkhu import dieu_hanh  # noqa: E402  (báo cáo điều hành: máy tự lập sau mỗi lượt đồng bộ, có nguồn; nhận xét Claude chỉ khi bấm, có lưu)
 from thienkhu import khoi_phuc  # noqa: E402  (lấy một phiên bản tài liệu Drive máy chủ đã giữ ra ngoài kho để người điều hành đưa lại lên Drive)
 from thienkhu import quyet_dinh  # noqa: E402  (hỗ trợ ra quyết định: phân tích sâu một vấn đề khi bấm, phương án tham khảo, lưu theo dữ liệu)
+from thienkhu import de_xuat as dx  # noqa: E402  (B85: nhật ký từng lượt gọi Claude của máy chủ, claude-host-luot.jsonl)
+
+SJ = ('--output-format', 'stream-json', '--verbose')   # B85: chữ trả lời lấy ở sự kiện result; % gói và lúc hết hạn đọc từ chính lượt đó, không tốn lượt
 
 
 def brain_loop():
@@ -290,12 +293,19 @@ def hoi_he_thong(q):
         with lock:
             snap['brain']['busy'] = True
         emit('ask', 'Người điều hành hỏi hệ thống: “' + q[:80] + '”')
-        r = subprocess.run([CLAUDE, '-p'] + list(HT_RAO) + list(ASK_MODEL) + ['--allowedTools', cho, '--disallowedTools', cam], input=loi_he_thong(q).encode('utf-8'),
-                           cwd=thu, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-                           timeout=240, creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
-        out = r.stdout.decode('utf-8', 'replace').strip()
-        if r.returncode != 0 or not out:      # Claude dừng với mã lỗi: chữ nó in ra là lời báo lỗi, không phải câu trả lời
-            return {'error': ' '.join(['Claude trên máy host không trả lời được câu này.', loi_cli(r) if r.returncode else ''])}
+        bd, loi = time.time(), loi_he_thong(q)
+        try:
+            r = subprocess.run([CLAUDE, '-p'] + list(HT_RAO) + list(ASK_MODEL) + ['--allowedTools', cho, '--disallowedTools', cam] + list(SJ), input=loi.encode('utf-8'),
+                               cwd=thu, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                               timeout=240, creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
+        except subprocess.TimeoutExpired:
+            ghi_goi('hoi-he-thong', bd, len(loi), 0, 'qua-gio')
+            raise
+        out, tt = mien.doc_sj(r.stdout.decode('utf-8', 'replace'))
+        out, hong = out.strip(), r.returncode != 0 or 'loi' in tt
+        ghi_goi('hoi-he-thong', bd, len(loi), len(out), mien.loai_loi_claude(tt.get('loi') or loi_cli(r)) if hong else '', tt)
+        if hong or not out:      # Claude dừng với mã lỗi: chữ nó in ra là lời báo lỗi, không phải câu trả lời
+            return {'error': ' '.join(['Claude trên máy host không trả lời được câu này.', (tt.get('loi') or loi_cli(r)) if hong else ''])}
         return {'answer': out[:2000]}
     except subprocess.TimeoutExpired:
         return {'error': 'Claude trên máy host trả lời quá lâu nên em dừng lại.'}
@@ -545,32 +555,51 @@ def viec_lam_lai(nguoi, ma, gop_y):
 def loi_cli(r):
     """Dòng cuối của lời báo lỗi Claude in ra khi dừng giữa chừng (stderr trước, không có thì stdout), cắt ngắn; không có thì ''."""
     for b in (r.stderr, r.stdout):
-        t = (b or b'').decode('utf-8', 'replace').strip()
+        t = [x.strip() for x in (b or b'').decode('utf-8', 'replace').split('\n') if x.strip() and not x.startswith('{')]   # dòng JSON của stream-json không phải lời báo
         if t:
-            return t.split('\n')[-1].strip()[:200]
+            return t[-1][:200]
     return ''
 
 
-def dau_nao_nghi(loi, quy='so', doc_kho=True, het_gio=420):
+def ghi_goi(viec, bd, chu_vao, chu_ra, loi='', tt=None):
+    """B85: một lượt Claude của máy chủ vừa xong (loi: mã loại lỗi, '' là được). Báo sức khoẻ (hỏng liền, % gói, lúc hết hạn) và, khi có viec,
+    ghi một dòng nhật ký lượt (nguồn tro-ly: phòng Kỹ Năng tự ghi lượt của mình nên gọi với viec rỗng)."""
+    try:
+        now = time.time()
+        mc.suc_khoe.sk_ghi_goi(not loi, loi, tt or {}, now)
+        if viec:
+            dx.ghi_luot(os.path.join(LOG_DIR, dx.LUOT), viec, not loi, now - bd, chu_vao, chu_ra, now, nguon='tro-ly', loi=loi)
+    except Exception:
+        logerr()
+
+
+def dau_nao_nghi(loi, quy='so', doc_kho=True, het_gio=420, viec=None):
     """Mot lan nho dau nao nghi, voi hang rao cua phien hoi dap. doc_kho=False: phien khong co cong cu nao, chi nghi tren chu dua vao.
-    Tra ve (cau tra loi, loi neu hong)."""
+    viec: ten viec ghi vao nhat ky luot (mac dinh tro-ly, dat-ten voi quy 'ten'; '' la khong ghi: phong Ky Nang tu ghi). Tra ve (cau tra loi, loi neu hong)."""
+    viec = ('dat-ten' if quy == 'ten' else 'tro-ly') if viec is None else viec
     if not ai_xin(quy, len(loi)):
         if quy == 'ten':
             return '', 'Hôm nay việc đặt tên tài liệu đã chạm trần (%s). Mai làm tiếp, hoặc nâng tran_dat_ten_token trong cau-hinh.json.' % (
                 '%d lần gọi' % TL_TRAN if TL_TRAN and ai_xem()['ten'] >= TL_TRAN else 'khoảng %d token' % TL_TRAN_TOKEN)
         return '', 'Hôm nay máy chủ đã chạm trần %d lần gọi AI. Mai làm tiếp, hoặc nâng tran_goi_ai trong cau-hinh.json.' % AI_TRAN
     rao = list(ASK_RAO) + list(ASK_MODEL) + ['--allowedTools', ASK_ALLOW, '--disallowedTools', ASK_DENY] if doc_kho else list(KHONG_CONG_CU) + list(ASK_MODEL)
+    bd = time.time()
     try:
-        r = subprocess.run([CLAUDE, '-p'] + rao, input=loi.encode('utf-8'),         # lời dặn qua stdin: dòng lệnh Windows có giới hạn độ dài
+        r = subprocess.run([CLAUDE, '-p'] + rao + list(SJ), input=loi.encode('utf-8'),         # lời dặn qua stdin: dòng lệnh Windows có giới hạn độ dài
                            cwd=KHO, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                            timeout=het_gio, creationflags=NOWIN)
     except subprocess.TimeoutExpired:
+        ghi_goi(viec, bd, len(loi), 0, 'qua-gio')
         return '', 'Đầu não nghĩ quá %d phút nên em dừng lại. Viết mục tiêu gọn hơn rồi lập lại.' % max(1, het_gio // 60)
     except OSError:
+        ghi_goi(viec, bd, len(loi), 0, 'khong-chay')
         return '', 'Không chạy được Claude trên máy chủ.'
-    out = r.stdout.decode('utf-8', 'replace')
-    if r.returncode != 0:      # như Bàn Việc: Claude dừng với mã lỗi (hết lượt, mất mạng...) thì chữ nó in ra không phải lời của đầu não
-        return '', ('Claude trên máy chủ dừng giữa chừng (mã %d). %s' % (r.returncode, loi_cli(r))).strip()
+    out, tt = mien.doc_sj(r.stdout.decode('utf-8', 'replace'))
+    if r.returncode != 0 or 'loi' in tt:      # như Bàn Việc: Claude dừng với mã lỗi (hết lượt, mất mạng...) thì chữ nó in ra không phải lời của đầu não
+        ly = tt.get('loi') or loi_cli(r)
+        ghi_goi(viec, bd, len(loi), 0, mien.loai_loi_claude(ly), tt)
+        return '', ('Claude trên máy chủ dừng giữa chừng (mã %d). %s' % (r.returncode, ly)).strip()
+    ghi_goi(viec, bd, len(loi), len(out), '', tt)
     return out, ('' if out.strip() else 'Đầu não không trả lời.')
 
 

@@ -126,7 +126,7 @@ def ten_ban():
 
 def nghi(loi):
     """Phiên không công cụ, quỹ gọi AI chung của máy chủ (tran_goi_ai) vẫn áp dụng; chữ đưa vào là bản Drive máy chủ đã đọc (chỉ đọc)."""
-    return mc.tro_ly.dau_nao_nghi(loi, doc_kho=False, het_gio=300)
+    return mc.tro_ly.dau_nao_nghi(loi, doc_kho=False, het_gio=300, viec='')     # phòng Kỹ Năng tự ghi lượt của mình
 
 
 def vai_tu(ban, vai_co):
@@ -138,7 +138,8 @@ KY_NANG = KyNang(KN_GOC, LOG_DIR, os.path.join(KHO, '_DAU-NAO', 'Cho-xoa'), nghi
                  co_claude=lambda: KN_BAT and os.path.exists(CLAUDE),
                  drive_moi=lambda sau, n, chu=True: tai_lieu.drive_moi(KHO, mc.tai_lieu.TL_DB, sau, n, chu),
                  loai_ds=tai_lieu.LOAI, ban_ds=ten_ban, tran=lambda: KN_TRAN, gio_tom_tat=hhmm('gio_tom_tat', '17:30'), nguong=lambda: _nguong(),
-                 viec_cua=lambda ban, sau: hop_thu.viec_xong(KHO, ban, sau), nhom=lambda ban: nhom(ban), tu_tao=lambda: KN_TU_TAO, n_tu_tao=_n_tu_tao)
+                 viec_cua=lambda ban, sau: hop_thu.viec_xong(KHO, ban, sau), nhom=lambda ban: nhom(ban), tu_tao=lambda: KN_TU_TAO, n_tu_tao=_n_tu_tao,
+                 cho=lambda: mc.suc_khoe.cho(time.time()))
 
 
 def _p(ten):
