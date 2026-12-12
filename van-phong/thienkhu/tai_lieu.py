@@ -1840,6 +1840,25 @@ def ma_theo_ten(db, chu, tens):
         c.close()
 
 
+def theo_duong(db, duongs):
+    """B87: {đường dẫn: dòng sổ} cho các đường dẫn (tính từ kho) đang có trong sổ: gan, loai, nhan (tên mới), them, gan_luc, sua, khu, duong,
+    n_bam (số dòng cùng nội dung). Chỉ cột trạng thái, không có chữ trong tệp. Hỏi từng khúc 500 đường dẫn."""
+    ds = list(dict.fromkeys(d for d in duongs if isinstance(d, str) and d))
+    if not ds or not os.path.exists(db):
+        return {}
+    c = mo(db)
+    try:
+        ra = {}
+        for i in range(0, len(ds), 500):
+            k = ds[i:i + 500]
+            for r in c.execute("SELECT duong, gan, loai, nhan, them, gan_luc, sua, khu, CASE WHEN bam = '' THEN 1 ELSE (SELECT COUNT(*) FROM tl t2 WHERE t2.bam = tl.bam) END "
+                               'FROM tl WHERE duong IN (%s)' % ','.join('?' * len(k)), k):
+                ra[r[0]] = dict(zip(('duong', 'gan', 'loai', 'nhan', 'them', 'gan_luc', 'sua', 'khu', 'n_bam'), r))
+        return ra
+    finally:
+        c.close()
+
+
 def thong_ke(db):
     """Số tài liệu theo mục, để trang hiện cho chủ: {'tong', 'co_ten', 'cho_ten', 'muc': {tên mục: số}, 'mau', 'so_mb'}."""
     c = mo(db)

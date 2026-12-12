@@ -38,6 +38,10 @@ PHIEN_BAN = 143
 THAY_DOI = {
     143: ['Nút Thêm gọn lại còn năm khu: Việc, Tài liệu, Kỹ năng, Máy & bản, Hướng dẫn. Số việc chờ hiện ngay ở khu.',
           'Mở một khu thì các phần của khu là các thẻ ở đầu màn, bấm để chuyển.'],
+    142: ['Màn mới Tài liệu của tôi: xem file của bạn công ty đã nhận, tới bước nào, chờ gì.',
+          'Thẻ Lịch sử xếp file theo ngày và theo lần gửi. Lọc được, tìm được theo tên.',
+          'Thẻ Bỏ file vào Drive gọn lại: chỉ một dòng về lần gửi mới nhất và lối Xem lịch sử.',
+          'Nút Kéo ngay nhờ công ty lấy file của bạn ngay, hai phút bấm được một lần.'],
     141: ['Bấm Chọn thư mục ở màn Kỹ năng là mở hộp chọn của Windows. Chọn được nhiều thư mục một lần.',
           'Không còn hộp xám hỏi "Tải lên trang web này?". Bàn Việc hỏi lại bằng hộp của mình: Nhận hay Thôi.',
           'Máy của sếp chọn luôn trong hộp đó: Chỉ máy tôi hay Đưa vào kho công ty.',

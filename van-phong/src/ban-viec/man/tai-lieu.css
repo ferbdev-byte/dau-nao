@@ -1,0 +1,37 @@
+/* ================= man/tai-lieu.css: Tài liệu của tôi (B87) và thẻ chờ công ty nhận tệp ở trang chính =================
+   Mỗi file hai hàng gọn: tên và loại, chip trạng thái; năm bước dạng chip; lý do khi có. Chữ từ 16 px, nút từ 44 px, chữ dài thì xuống dòng; 1366x768 không cuộn ngang. */
+.m-td{max-width:1100px}
+.m-td .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.m-td-tom{display:flex;flex-direction:column;gap:10px;padding:14px 16px}
+.m-td-tom p{margin:0;font-size:16px}
+.m-td-ds{list-style:none;margin:0;padding:0;border:1px solid var(--dna-vien);border-radius:var(--dna-r);background:var(--dna-the)}
+.m-td-dong{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;padding:8px 14px;border-top:1px solid var(--dna-vien);font-size:16px}
+.m-td-dong:first-child{border-top:0}
+.m-td-ten{min-width:0;overflow-wrap:anywhere}
+.m-td-ten b{color:var(--dna-chu);font-weight:600}
+.m-td-ten small{color:var(--dna-chu2);font-size:15px}
+.m-td-ten small::before{content:' · '}
+.m-td-tt{align-self:start;white-space:nowrap;padding:3px 10px;border-radius:999px;border:1px solid var(--dna-vien2);color:var(--dna-chu2)}
+.m-td-tt.bv-tot{border-color:color-mix(in srgb,var(--dna-ok) 40%,transparent)}
+.m-td-tt.bv-canh{border-color:color-mix(in srgb,var(--dna-cho) 45%,transparent)}
+.m-td-tt.bv-loi{border-color:color-mix(in srgb,var(--dna-loi) 40%,transparent)}
+.m-td-buoc{grid-column:1/-1;list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
+.m-td-buoc li{display:inline-flex;align-items:center;gap:6px;padding:2px 10px;border-radius:999px;border:1px solid var(--dna-vien);color:var(--dna-chu2);font-size:15px;font-variant-numeric:tabular-nums}
+.m-td-buoc li.xong{color:var(--dna-ok);border-color:color-mix(in srgb,var(--dna-ok) 40%,transparent)}
+.m-td-buoc li.dang{color:var(--dna-chu);border-color:var(--dna-chu2);background:var(--dna-the2)}
+.m-td-ly{grid-column:1/-1;margin:0;color:var(--dna-chu2);font-size:15px}
+.m-td-the{margin:6px 0 0;display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.m-td-quay{width:16px;height:16px;border-radius:50%;border:2px solid color-mix(in srgb,currentColor 30%,transparent);border-top-color:currentColor;animation:bv-quay .8s linear infinite}
+#bv.tinh .m-td-quay{animation:none}
+.m-td-lan{display:flex;flex-direction:column;gap:6px;margin-top:6px}
+.m-td-lan .m-td-the{margin:0}
+.m-td-thanh .dna-chip[aria-selected="true"],.m-td-loc .dna-chip[aria-pressed="true"]{border-color:var(--dna-chu);background:var(--dna-the2);color:var(--dna-chu)}
+.m-td-loc{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px}
+.m-td-q{flex:1 1 220px;width:auto;max-width:360px}
+.m-td-ngay{margin:14px 0 6px}
+.m-td-lg{margin:0 0 8px;border:1px solid var(--dna-vien);border-radius:var(--dna-r);background:var(--dna-the)}
+.m-td-lg>summary{min-height:44px;display:flex;align-items:center;padding:0 14px;cursor:pointer;font-size:16px;color:var(--dna-chu)}
+.m-td-lg>summary:focus-visible{outline:2px solid var(--dna-chu);outline-offset:-2px}
+.m-td-lg>.m-td-ds{border:0;border-top:1px solid var(--dna-vien);border-radius:0 0 var(--dna-r) var(--dna-r)}
+.m-td-dv{grid-column:1/-1;margin:0;display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
+.m-td-trang{justify-content:center;align-items:center;gap:12px;margin-top:8px}
