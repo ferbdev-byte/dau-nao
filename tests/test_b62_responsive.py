@@ -137,7 +137,7 @@ MAN_BV = (
 )
 # Màn của app Host (bản mô phỏng: số liệu ví dụ, không lệnh nào tới máy chủ)
 MAN_HOST = ('', 'ban-tin', 'giao-viec', 'can-de-y', 'tai-lieu', 'ai-tai-lieu', 'tong-quan', 'bao-cao', 'an-giang', 'ke-toan', 'phong-ban/backup', 'ban-lam-viec/B%C3%A0n%20m%E1%BA%ABu%20An',
-            'quan-ly', 'dinh-ky', 'nhat-ky', 'may-chu', 'mo-phong')
+            'quan-ly', 'dinh-ky', 'nhat-ky', 'may-chu', 'mo-phong', 'suc-khoe')
 
 
 class _Khung:
