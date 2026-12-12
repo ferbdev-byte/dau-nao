@@ -142,14 +142,16 @@ class Chup(_NenB81):
             f.write(du)
         print(ten + '.webp', len(du) // 1024, 'KB', flush=True)
 
-    def tha_zip(self, b64, ten, cham=0):
-        """Chọn tệp .zip qua ô chọn tệp (như bấm Chọn tệp .zip). cham: mỗi kỹ năng chờ thêm cham ms để chụp kịp thanh tiến độ (chỉ trong lượt chụp)."""
+    def tha_zip(self, b64, ten, cham=0, nhan='nhan'):
+        """Bấm Chọn tệp .zip với hộp chọn của Windows giả (B86: tệp viết vào thư mục tạm, chon_ky_nang.HOP trả nó), rồi bấm nhan trong hộp
+        của Bàn Việc (None: để hộp mở). cham: mỗi kỹ năng chờ thêm cham ms để chụp kịp thanh tiến độ (chỉ trong lượt chụp)."""
         if cham:
             self.T("(function(){var F=window.fetch;window.fetch=function(u){var a=arguments,s=this;if(String(u).indexOf('/api/ky-nang-them')<0)return F.apply(s,a);"
                    "return new Promise(function(r){setTimeout(r,%d)}).then(function(){return F.apply(s,a)})};return 1})()" % cham)
-        self.T("(function(){var b=atob('%s'),u=new Uint8Array(b.length);for(var i=0;i<b.length;i++)u[i]=b.charCodeAt(i);var d=new DataTransfer();"
-               "d.items.add(new File([u],'%s'));var o=document.getElementById('kn-o-zip');o.files=d.files;o.dispatchEvent(new Event('change',{bubbles:true}));return 1})()"
-               % (b64, ten))
+        p = os.path.join(self.tmp, ten)
+        with open(p, 'wb') as f:
+            f.write(base64.b64decode(b64))
+        chon_ky_nang_gia(self, self.T, [p], nhan=nhan)
 
     def chay(self, ra):
         self.ra, self.khung = ra, {}
@@ -167,7 +169,7 @@ class Chup(_NenB81):
                           'vai': '#kn-t-vai', 'them': '#kn-t-them', 'noi': '#kn-noi'})
         self.bam('#kn-t-them')
         self.cuon('#kn-tha', 'center')
-        self.chup('them', {'khoi': '#kn-them', 'tha': '#kn-tha', 'muc': '[data-o=kn-o-muc]', 'zip': '[data-o=kn-o-zip]', 'them': '#kn-t-them'})
+        self.chup('them', {'khoi': '#kn-them', 'tha': '#kn-tha', 'muc': '[data-kieu=muc]', 'zip': '[data-kieu=zip]', 'them': '#kn-t-them'})
         self.tha_zip(self.zip_mai, 'ky-nang-cua-mai.zip', cham=900)
         self.cho("!!document.getElementById('kn-lo-tien')&&+document.getElementById('kn-lo-tien').value>=3", 'chưa thấy thanh tiến độ')
         self.cuon('#kn-tha', 'start')
@@ -201,10 +203,12 @@ class Chup(_NenB81):
         self.chup('duyet', {'the': '.m-kn-duyet', 'duyet': '.m-kn-duyet [data-lam=quyet][data-lenh=duyet]', 'khong': '.m-kn-duyet [data-lam=quyet][data-lenh=khong-duyet]'})
         T("scrollTo(0,0);1")
         self.bam('#kn-t-them')
-        self.tha_zip(self.zip_sep, 'ky-nang-cua-sep.zip')
+        self.tha_zip(self.zip_sep, 'ky-nang-cua-sep.zip', nhan=None)
         self.cho("!!document.querySelector('dialog.m-kn-hoi[open]')", 'chưa có hộp hỏi')
-        self.chup('hoi', {'hop': 'dialog.m-kn-hoi', 'rieng': 'dialog.m-kn-hoi [value=rieng]', 'kho': 'dialog.m-kn-hoi [value=kho]'})
-        self.bam('dialog.m-kn-hoi [value=rieng]')
+        time.sleep(0.4)                                   # hộp hiện hẳn rồi mới chụp
+        self.chup('hoi', {'hop': 'dialog.m-kn-hoi', 'rieng': 'dialog.m-kn-hoi label:has([value=rieng])', 'kho': 'dialog.m-kn-hoi label:has([value=kho])',
+                          'nhan': 'dialog.m-kn-hoi [value=nhan]'})
+        self.bam('dialog.m-kn-hoi [value=nhan]')      # B86: Chỉ máy tôi chọn sẵn, bấm Nhận
         self.cho("!!document.querySelector('#kn-kq .m-kn-tong')", 'chưa xong lần thả của sếp', 60)
         self.moi()
         T("scrollTo(0,0);1")

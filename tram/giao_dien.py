@@ -28,6 +28,7 @@ import webbrowser
 
 import an_giang
 import bo_file
+import chon_ky_nang
 import ghi_an_toan as gat
 import giao_viec
 import ke_toan
@@ -1091,6 +1092,10 @@ class H(http.server.BaseHTTPRequestHandler):
                 ghi('tram', ld.ghi_lenh(lenh))
                 return self._json(200, {'ok': True})
             return self._json(200, {'loi': str(r.get('loi') or 'Chưa làm được.')})
+        if self.path == '/api/chon-ky-nang':     # B86: hộp chọn của Windows thay ô chọn thư mục của trình duyệt (hộp xám "Tải lên trang web này?")
+            if S.get('luat_ky_nang') is None:
+                return self._json(200, {'loi': 'Máy này chưa có phần kỹ năng của trợ lý.'})
+            return self._json(200, chon_ky_nang.chon(b.get('kieu'), tim_cua_so()))
         if self.path in ('/api/ky-nang', '/api/ky-nang-them', '/api/ho-so-tram', '/api/phan-hoi'):    # B46 phần B: kỹ năng, hồ sơ trạm, phản hồi "Chưa đúng" (B53); chỉ khi đủ Chuẩn bị máy
             lk = S.get('luat_ky_nang')
             if lk is None:

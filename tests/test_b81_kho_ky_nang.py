@@ -197,9 +197,6 @@ class ManKhoTrinhDuyet(_NenB81):
     lên công ty; thẻ Của tôi chọn hai mục, Đưa các mục đã chọn vào kho; thẻ Kho kỹ năng công ty ba nhóm gập, Giữ một mục hệ thống soạn, Gỡ khỏi kho."""
 
     def test_sep_tha_chi_may_toi_roi_dua_vao_kho(self):
-        import base64
-        import io as _io
-        import zipfile
         import giao_dien
         import test_giao_dien as gd
         if not gd.TRINH_DUYET:
@@ -210,12 +207,8 @@ class ManKhoTrinhDuyet(_NenB81):
         url = ban_viec_thu(self, 'du-man')
         giao_dien.S['luat_ky_nang'] = self.an
         self.an.video(0, het=True)      # B81: bàn mẫu đã xem hết video bắt buộc của màn Kỹ năng
-        b = _io.BytesIO()
         ten = ['bao-gia-%d' % i for i in range(3)]
-        with zipfile.ZipFile(b, 'w', zipfile.ZIP_DEFLATED) as z:
-            for t in ten:
-                for k, v in ky(t).items():
-                    z.writestr('bo/%s/%s' % (t, k), v)
+        zp = viet_zip(self.tmp, 'bo.zip', {'bo/%s/%s' % (t, k): v for t in ten for k, v in ky(t).items()})
         td = TrinhDuyet('thuong', '1366x768')
         self.addCleanup(td.dong)
         td.den(url + '#/man/ky-nang')
@@ -230,19 +223,20 @@ class ManKhoTrinhDuyet(_NenB81):
         def moi():
             self.vong()
             T("HM.api.hoiNgay().then(function(){return 1})")
-        cho("!!document.getElementById('kn-o-zip')&&!document.getElementById('kn-them').hidden", 'màn Kỹ năng chưa mở')
+        cho("!!document.querySelector('#kn-tha [data-kieu=zip]')&&!document.getElementById('kn-them').hidden", 'màn Kỹ năng chưa mở')
         T("(function(){var x=document.querySelector('dialog.bv-hd [value=bo]');x&&x.click();return 1})()")
         self.assertEqual(T("document.getElementById('kn-video').getAttribute('href')"), '#/man/xem-video/ky-nang')
         self.assertEqual(T("document.getElementById('kn-t-kho').textContent").split(' (')[0], 'Kho kỹ năng công ty')
         self.assertEqual(T("document.querySelector('.m-kn-the [role=tab]:nth-child(2)').id"), 'kn-t-kho')       # ngay sau Của tôi
-        T("(function(){var b=atob('%s'),u=new Uint8Array(b.length);for(var i=0;i<b.length;i++)u[i]=b.charCodeAt(i);var d=new DataTransfer();"
-          "d.items.add(new File([u],'bo.zip'));var o=document.getElementById('kn-o-zip');o.files=d.files;o.dispatchEvent(new Event('change',{bubbles:true}));return 1})()"
-          % base64.b64encode(b.getvalue()).decode())
+        chon_ky_nang_gia(self, T, [zp], nhan=None)                                            # B86: hộp chọn của Windows giả
         cho("!!document.querySelector('dialog.m-kn-hoi[open]')", 'chưa hỏi Chỉ máy tôi hay Đưa vào kho')
-        self.assertIn('3 kỹ năng này để ở đâu?', T("document.querySelector('dialog.m-kn-hoi').innerText"))
-        self.assertEqual(T("document.activeElement.value"), 'rieng')                          # mặc định Chỉ máy tôi
+        hop = T("document.querySelector('dialog.m-kn-hoi').innerText")
+        for can in ('Nhận 3 kỹ năng?', 'Xem tên 3 kỹ năng (từ 1 tệp .zip)', 'không gửi đi đâu cho tới khi bạn chọn.', 'Để ở đâu?', 'Chỉ máy tôi', 'Đưa vào kho công ty'):
+            self.assertIn(can, hop)                                                            # B86: một hộp, gộp luôn lựa chọn của sếp
+        self.assertEqual(T("document.querySelector('dialog.m-kn-hoi [name=kn-noi]:checked').value"), 'rieng')   # mặc định Chỉ máy tôi
+        self.assertEqual(T("document.activeElement.value"), 'nhan')
         _anh(td, 'hoi-sep')
-        T("document.querySelector('dialog.m-kn-hoi [value=rieng]').click()")
+        T("document.querySelector('dialog.m-kn-hoi [value=nhan]').click()")
         cho("!!document.querySelector('#kn-kq .m-kn-tong')", 'chưa xong lần thả')
         self.assertIn('Chỉ trên máy tôi 3 - Trùng bỏ qua 0 - Lỗi 0', T("document.getElementById('kn-kq').innerText"))
         self.assertNotIn('Đã xếp', T("document.getElementById('kn-kq').innerText"))
@@ -260,10 +254,15 @@ class ManKhoTrinhDuyet(_NenB81):
         moi()
         moi()
         self.assertEqual(sorted(k[len(TV):] for k in self.tv('Binh') if k[len(TV):].startswith('bao-gia')), ten[:2])
-        T("document.getElementById('kn-t-kho').click()")
+        cho("!!document.querySelector('#kn-noi [data-lam=xem-kho][data-ma=\"%s%s\"]')" % (TV, ten[0]), 'Của tôi chưa có nút Xem trong kho')
+        T("document.querySelector('#kn-noi [data-lam=xem-kho][data-ma=\"%s%s\"]').click()" % (TV, ten[0]))      # B86: mở thẻ Kho, cuộn tới mục
         nhom = "JSON.stringify([].map.call(document.querySelectorAll('#kn-noi .m-kn-mo'),function(b){return [b.textContent,b.getAttribute('aria-expanded')]}))"
-        cho("document.querySelectorAll('#kn-noi .m-kn-mo').length>=2", 'thẻ kho chưa có nhóm')
-        self.assertEqual(json.loads(T(nhom)), [['Hệ thống soạn (7)', 'false'], ['Sếp đưa lên (1)', 'false']])     # lọc Chưa có trên máy này: hai mục của sếp không tính
+        cho("document.querySelectorAll('#kn-noi .m-kn-mo').length>=3", 'thẻ kho chưa có nhóm')
+        self.assertEqual(T("document.getElementById('kn-t-kho').getAttribute('aria-selected')"), 'true')
+        self.assertEqual(T("document.querySelector('.m-kn-den').dataset.ma"), TV + ten[0])
+        self.assertEqual(T("document.querySelector('.m-kn-tv [data-loc=tat]').getAttribute('aria-pressed')"), 'true')      # B86: mặc định Tất cả
+        self.assertEqual(json.loads(T(nhom)), [['Bạn vừa đưa lên (2)', 'true'], ['Hệ thống soạn (7)', 'false'], ['Sếp đưa lên (1)', 'false']])     # B86: mục vừa đưa lên đứng đầu
+        self.assertEqual(T("[].map.call(document.querySelectorAll('[data-nhom=\"tv:vua\"]~* .m-kn-dong b,.m-kn-dong b'),function(b){return b.textContent}).slice(0,2).sort().join()"), ','.join(ten[:2]))
         self.assertIn('7 chờ bạn xem', T("document.getElementById('kn-noi').innerText"))
         T("document.querySelector('#kn-noi [data-nhom=\"tv:he-thong\"]').click()")
         cho("document.querySelectorAll('#kn-noi [data-lam=ht][data-hanh=giu]').length===7", 'chưa có nút Giữ')
