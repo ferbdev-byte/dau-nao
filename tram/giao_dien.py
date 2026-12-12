@@ -541,6 +541,7 @@ def trang_thai_chung(tk=None, doi=False):
                                       (lambda ten: any(os.path.exists(os.path.join(d, ten)) for d in (lam, os.path.join(os.path.dirname(lam), gui_duyet.CHO))))
                                       if lam and os.path.isdir(lam) else None)      # B59: file gửi duyệt luôn nằm ở Chờ duyệt, không phải đã mất
         t['ten_chuan'] = _ten_chuan()
+        t['theo_doi'] = S['theo_doi'].xem() if S.get('theo_doi') else None     # B87: tệp của bàn này máy chủ đã nhận, tới bước nào
         for ten in gui_duyet.da_sua():          # B59: file bị trả lại vừa được sửa và lưu: báo máy chủ kéo ngay để người duyệt thấy bản mới
             bo_file.bao(S['thu_muc'], ten)
     else:
@@ -1203,6 +1204,14 @@ class H(http.server.BaseHTTPRequestHandler):
                 return self._json(200, {'loi': str(r['error'])[:300]} if r.get('error') else dict(r, ok=True))
             except ConnectionError:              # trang hỏi 3 giây một lần: người dùng rời màn giữa lượt thì trình duyệt bỏ ngang, không phải lỗi
                 return
+        if self.path == '/api/keo-ngay':         # B87: nhờ máy chủ kéo Drive ngay, hai phút một lần
+            td = S.get('theo_doi')
+            if not td:
+                return self._json(200, {'loi': 'Phần theo dõi tài liệu chưa chạy trên máy này. Mở lại Bàn Việc giúp em.'})
+            r = td.keo(time.time())
+            if r.get('ok'):
+                ghi('tram', 'Nhờ máy chủ kéo Drive ngay')
+            return self._json(200, r)
         if self.path == '/api/xin-tai-lieu':     # B80: xin xem tài liệu thuộc bộ phận khác; bàn chỉ chở, máy chủ quyết ai duyệt, ai thấy tên gì
             xt = S.get('xin_tl')
             if not xt:

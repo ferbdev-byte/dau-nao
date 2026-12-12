@@ -62,9 +62,6 @@ select.bv-o{appearance:auto;color-scheme:dark}
 /* B50: bỏ file vào Drive ngay trong thẻ: dòng trạng thái và thanh tiến trình nhỏ (đang gửi: phần đã gửi thật; Drive đang đẩy: vạch chạy qua lại) */
 .m-chinh-up{display:flex;flex-direction:column;gap:8px;overflow-wrap:anywhere}
 .m-chinh-up:empty{display:none}
-.m-chinh-chang{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;overflow-wrap:anywhere}
-.m-chinh-chang:empty{display:none}
-.m-chinh-chang>li{display:flex;flex-direction:column;gap:2px}
 .m-chinh-buoc{display:flex;flex-wrap:wrap;gap:0 4px}
 .m-chinh-tt{height:6px;border-radius:3px;background:var(--dna-vien2);overflow:hidden}
 .m-chinh-tt>i{display:block;width:0;height:100%;border-radius:3px;background:var(--mau);transition:width .2s linear}
@@ -112,7 +109,6 @@ button.bv-lien:focus-visible{outline:2px solid var(--dna-chu);outline-offset:2px
 .m-chinh-luon{display:flex;align-items:center;gap:10px;min-height:44px;font-size:16px;cursor:pointer}
 .m-chinh-luon input{width:22px;height:22px;margin:0;accent-color:var(--mau);cursor:pointer}
 .m-chinh-luon[hidden],.m-chinh-dv[hidden]{display:none}
-.m-chinh-dvd{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
 /* B59: thẻ Chờ duyệt của người duyệt: có file mới chưa xem thì viền và chấm nhấp sáng (tắt hiệu ứng thì chỉ sáng, không nhấp) */
 .m-chinh-dv>section{flex:0 0 100%;min-width:0}
 .m-chinh-dv .dna-nhan{font-size:14px}
