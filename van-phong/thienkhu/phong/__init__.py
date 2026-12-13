@@ -26,7 +26,7 @@ MAU_HOP_LE = re.compile(r'#[0-9a-fA-F]{6}$')
 ICON_HOP_LE = re.compile(r'[a-z_]{1,16}$')
 # mã của những toà có sẵn trên trang: một phòng ban không được đội lốt chúng
 DANH_RIENG = frozenset(('me', 'brain', 'sync', 'backup', 'report', 'vault', 'cloud', 'kho', 'sys'))
-TOI_DA = 8          # trang chỉ có tám lô đất cho phòng ban
+TOI_DA = 9          # cảnh 3D cũ có hai lô riêng (Kế toán, Tự Động) và tám lô trống (canh-3d.js, TRONG); B94 thêm phòng thứ chín
 THU_MUC = 'thu-muc'  # kiểu lệnh nhận một thư mục file chữ người điều hành chọn trên trang (phần tử thứ tư của một lệnh trong `lenh`)
 
 
