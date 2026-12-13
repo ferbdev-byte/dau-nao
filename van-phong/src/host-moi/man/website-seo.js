@@ -5,6 +5,8 @@
    Chưa nối cổng ghi: bài chỉ lên site khi chủ đăng trong trang quản trị; sitemap có bài thì máy chủ tự ghi "Đã lên site".
    B97: nối được cổng ghi thì bài nháp tự đăng sau 24 giờ trên màn (Đăng ngay, Nhờ viết lại, Bỏ vẫn bấm được trước giờ đó); thẻ Tự đăng blog có
    Tạm dừng, ba bước nối khoá và lối mở trang Render; bài đã đăng có Ẩn bài hay Hiện lại.
+   B98: thẻ Search Console có nút Nối Search Console (Chrome trên máy host mở trang đồng ý của Google) và bảng vị trí 7/28 ngày theo bộ từ khoá
+   và theo trang; thẻ Hồ sơ Google có thông tin soạn sẵn từ website, mỗi mục một nút Chép.
    Chữ của bài là dữ liệu do Claude viết: mọi chữ đều qua HM.esc, bài hiện dạng chữ thường (không dựng HTML từ Markdown). */
 (()=>{
   let w=null,api=null,hen=0,D=null,loi='',sua='';
@@ -14,9 +16,30 @@
   const luc=t=>t?HM.gio(t)+' '+HM.ngay(t):'';
   const an=u=>/^https:\/\/[^\s"'<>]+$/.test(u||'');
 
-  function gsc(g){return HM.ui.the({tieu:'Theo dõi thứ hạng (Google Search Console)',phai:g&&g.noi?'Đã nối':'Chưa nối',lop:'ws-the',mau:'var(--dna-cho)',
-    phu:'Chưa có số liệu thứ hạng. Máy chủ không tự tạo khoá hay đăng nhập thay chủ.',
-    noi:'<ol class="ws-buoc">'+((g&&g.buoc)||[]).map(b=>'<li>'+E(b)+'</li>').join('')+'</ol>'})}
+  const COT=['Vị trí 7 ngày','Vị trí 28 ngày','Xu hướng','Hiển thị 28 ngày','Nhấp 28 ngày'];
+  /* B98: nối bằng ứng dụng Google sẵn có của công ty; bấm Nối thì Chrome trên máy host mở trang đồng ý của Google */
+  function gsc(g){if(!g)return'';const ok=g.tt==='ok',b=g.bang||{},nut=g.co_nut&&g.ung_dung;
+    const phu=ok?(b.tu_khoa?'Lấy mỗi ngày một lần, lần cuối '+luc(g.luc_keo)+'. Vị trí là thứ hạng trung bình trên Google: số càng nhỏ càng đứng cao.':'Đã nối. Máy chủ đang lấy số liệu lần đầu.')
+      :g.tt==='dang-cho'?'Đang chờ bấm Cho phép trên Chrome của máy host. Google báo chưa xác minh ứng dụng thì bấm Nâng cao rồi Tiếp tục.'
+      :g.tt==='loi'?g.ly
+      :nut?'Bấm Nối Search Console. Chrome trên máy host mở trang của Google: chọn tài khoản công ty rồi bấm Cho phép. Máy chủ chỉ xin quyền xem số liệu.'
+      :'Máy host chưa có ứng dụng Google của công ty nên chưa nối được.';
+    const bang=ok&&b.tu_khoa?'<h4 class="ws-nhom">'+E('Từ khoá, '+(g.tu||'')+' đến '+(g.den||'')+(g.site?' · '+g.site:''))+'</h4>'
+      +HM.ui.bang(['Cụm tìm kiếm'].concat(COT),b.tu_khoa.map(r=>r.map(E)))
+      +'<h4 class="ws-nhom">Trang</h4>'+HM.ui.bang(['Trang'].concat(COT),(b.trang||[]).map(r=>r.map(E)),'Chưa có trang nào hiện trên Google.'):'';
+    return HM.ui.the({tieu:'Theo dõi thứ hạng (Google Search Console)',phai:g.chu||'Chưa nối',lop:'ws-the',mau:g.tt==='loi'?'var(--dna-loi)':'var(--dna-cho)',phu,
+      noi:(nut?'':'<ol class="ws-buoc">'+(g.buoc||[]).map(x=>'<li>'+E(x)+'</li>').join('')+'</ol>')+bang
+        +'<div class="ws-nut">'+(nut&&(!ok||g.tt==='loi')?HM.ui.nut('Nối Search Console',{loai:'chinh',du:{ws:'gsc-noi'}}):'')
+        +(g.co_ma?HM.ui.nut('Lấy số liệu ngay',{du:{ws:'gsc-keo'}}):'')
+        +(g.tt==='loi'&&an(g.link)?'<a class="dna-nut" href="'+E(g.link)+'" target="_blank" rel="noopener">'+E(g.nut_link||'Mở trang')+'</a>':'')+'</div>'})}
+
+  /* B98: thông tin soạn sẵn cho hồ sơ Google, chép đúng từ website; máy chủ không tự đăng ký hay xác minh hồ sơ */
+  function hoSo(h){if(!h||!(h.muc||[]).length)return'';
+    return HM.ui.the({tieu:'Hồ sơ Google',phai:h.co?'Đã có hồ sơ':'Chưa có hồ sơ',lop:'ws-the',mau:'var(--dna-p5)',
+      phu:'Chép đúng từ website. Mở trang tạo hồ sơ, chép từng mục rồi dán vào. Máy chủ không tự đăng ký hay xác minh.'+(h.co?'':' Chưa có hồ sơ thì máy chủ nhắc mỗi tuần một lần.'),
+      noi:'<dl class="ws-gbp">'+h.muc.map((m,i)=>'<div><dt>'+E(m.ten)+'</dt><dd>'+E(m.chu)+'</dd>'+HM.ui.nut('Chép',{du:{ws:'chep-gbp',i:i}})+'</div>').join('')+'</dl>'
+        +'<div class="ws-nut">'+(an(h.tao)?'<a class="dna-nut" href="'+E(h.tao)+'" target="_blank" rel="noopener">Mở trang tạo hồ sơ</a>':'')
+        +HM.ui.nut(h.co?'Chưa có hồ sơ Google':'Đã có hồ sơ Google',{du:{ws:'gbp-co'}})+'</div>'})}
 
   function blog(b){if(!b)return'';const ok=b.noi==='ok';
     return HM.ui.the({tieu:'Tự đăng blog',phai:b.chu+(ok&&b.tam_dung?' · đang tạm dừng':''),lop:'ws-the',mau:'var(--dna-p2)',
@@ -67,7 +90,7 @@
       noi:(D.goc?'<div class="ws-nut">'+HM.ui.nut('Viết một bài nháp ngay',{du:{ws:'viet'}})+'</div>':'')
         +(cho.length?cho.map(bai).join(''):HM.ui.rong('Chưa có bài nháp nào chờ duyệt.'))
         +(xong.length?'<details class="ws-cu"'+(D.blog&&D.blog.noi==='ok'?' open':'')+'><summary>'+E('Nhật ký: bài đã đăng, đã ẩn hay đã bỏ ('+xong.length+')')+'</summary>'+xong.map(bai).join('')+'</details>':'')});
-    HM.dat(w.querySelector('.ws-ds'),blog(D.blog)+gsc(D.gsc)+nhap+tuKhoa(D.tu_khoa||[],D.ke)+ngoai(D.ngoai_site||[]))}
+    HM.dat(w.querySelector('.ws-ds'),blog(D.blog)+gsc(D.gsc)+hoSo(D.gbp)+nhap+tuKhoa(D.tu_khoa||[],D.ke)+ngoai(D.ngoai_site||[]))}
 
   async function nap(){clearTimeout(hen);const j=await lam('seo_xem');if(!w)return;
     if(j.error)loi=j.error;else{loi='';D=j.seo||null}ve();hen=setTimeout(nap,60000)}
@@ -79,12 +102,15 @@
       const chu='Tiêu đề: '+n.tieu_de+'\nMô tả: '+n.mo_ta+'\nĐường dẫn: '+n.slug+'\nẢnh: '+(n.anh||'')+'\nThẻ: '+(n.the||[]).join(', ')+'\n\n'+n.noi_dung;
       try{await navigator.clipboard.writeText(chu);loi='';HM.dat(w.querySelector('.ws-tt'),E('Đã chép bài "'+n.tieu_de+'" vào bộ nhớ tạm.'))}
       catch(_){loi='Trình duyệt không cho chép. Mở Đọc bài rồi chép tay.';ve()}return}
+    if(k==='chep-gbp'){const m=((D&&D.gbp&&D.gbp.muc)||[])[+b.dataset.i];if(!m)return;
+      try{await navigator.clipboard.writeText(m.chu);loi='';HM.dat(w.querySelector('.ws-tt'),E('Đã chép mục '+m.ten+'. Dán vào ô tương ứng trên trang hồ sơ Google.'))}
+      catch(_){loi='Trình duyệt không cho chép. Bôi đen chữ rồi chép tay.';ve()}return}
     let gia=null;
     if(k==='dang'||k==='bo'||k==='an'||k==='hien')gia=ma;
     else if(k==='sua'){const o=w.querySelector('#ws-sua-chu'),chu=(o&&o.value||'').trim();if(chu.length<4){loi='Ghi điều cần sửa trước khi gửi.';ve();return}gia=ma+': '+chu}
-    else if(k!=='viet'&&k!=='dung'&&k!=='kiem')return;
+    else if(!['viet','dung','kiem','gsc-noi','gsc-keo','gbp-co'].includes(k))return;
     b.disabled=true;if(k==='viet'||k==='sua'){loi='';HM.dat(w.querySelector('.ws-tt'),E('Claude đang viết bài, mất vài phút…'))}
-    const j=await lam({viet:'seo_viet',dang:'seo_dang',bo:'seo_bo',sua:'seo_sua',dung:'seo_tam_dung',kiem:'seo_kiem',an:'seo_an',hien:'seo_hien'}[k],gia);if(!w)return;b.disabled=false;
+    const j=await lam({viet:'seo_viet',dang:'seo_dang',bo:'seo_bo',sua:'seo_sua',dung:'seo_tam_dung',kiem:'seo_kiem',an:'seo_an',hien:'seo_hien','gsc-noi':'gsc_noi','gsc-keo':'gsc_keo','gbp-co':'gbp_co'}[k],gia);if(!w)return;b.disabled=false;
     loi=j.error||'';if(!j.error)sua='';await nap();if(!j.error&&j.msg)HM.dat(w.querySelector('.ws-tt'),E(j.msg))}
 
   HM.dangKy({ten:'website-seo',nhan:'Website & SEO',nhom:'Phòng ban',tu:'website seo blog bai viet tu khoa search console thu hang google',

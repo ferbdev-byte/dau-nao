@@ -79,14 +79,14 @@ class B92WebQuanLy(unittest.TestCase):
         self.assertEqual(the['bang']['ten'], 'Cách nối')
         buoc = ' '.join(d[1] for d in the['bang']['dong'])
         self.assertEqual(len(the['bang']['dong']), 3)
-        for chu in ('32 ký tự', 'HUB_READ_TOKEN', 'Render', 'hub-tracking-key.txt'):
+        for chu in ('Tao-khoa-ghi-blog.cmd', 'HUB_WRITE_TOKEN', 'Render', 'Hỏi lại ngay'):     # B98: một khoá ghi dùng chung, chủ không tự tạo khoá đọc
             self.assertIn(chu, buoc)
 
     def test_viec_dang_cho_theo_nhom_kem_tong_va_loi_khoa_noi_ro(self):
         v = {'ok': True, 'code': 200, 'groups': [{'id': 'A', 'title': 'Chờ duyệt', 'total': 4}, {'id': 'B', 'title': 'Công nợ', 'total': 2}], 'total': 6}
         the = phong.mo_ta(self.ph, self.luot(None, NOW, tasks=v), NOW)
         self.assertEqual(the['bang'], {'ten': 'Việc kế toán đang chờ', 'cot': ['Nhóm', 'Số việc'], 'dong': [['Chờ duyệt', '4'], ['Công nợ', '2'], ['Tổng', '6']]})
-        for code, chu in ((401, 'không giống biến HUB_READ_TOKEN'), (404, 'chưa đặt biến HUB_READ_TOKEN'), (429, 'chờ 15 phút')):
+        for code, chu in ((401, 'không giống biến trên Render'), (404, 'chưa đặt biến HUB_WRITE_TOKEN hay HUB_READ_TOKEN'), (429, 'chờ 15 phút')):
             k = self.luot(None, NOW, tasks={'ok': False, 'code': code, 'groups': [], 'total': 0})
             self.assertIn(chu, self.ph.the(k, NOW)['detail'], code)
             self.assertEqual([(w['ma'], chu in w['goi_y']) for w in phong.dieu_can_de_y(self.ph, k, NOW)], [('ke-toan-khoa', True)], code)

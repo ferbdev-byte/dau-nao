@@ -9,7 +9,10 @@
 - B97 (chủ 13/12/2026 "tự làm hết đi"): nối được cổng ghi của hệ thống quản trị (khoá hub-write-key.txt, ke_toan.bai_blog) thì bài nháp nằm trên màn
   ít nhất 24 giờ để sửa hay bỏ, không ai đụng thì tự đăng, sau cổng kiểm seo.kiem_dang. Tối đa 2 bài một tuần, nút Tạm dừng tự đăng blog, bài đã đăng
   ẩn hay hiện lại được (không xoá). Đăng xong máy chủ kiểm bài có trong sitemap và trang bài mở được, rồi đưa bài lên đầu danh sách cho phần Facebook.
-- Search Console chưa nối: thẻ "Chưa nối" và ba bước cho chủ. Máy chủ không tạo khoá hay OAuth nào.
+- B98: Search Console nối bằng ứng dụng Google sẵn có của công ty (thienkhu/search_console.py): nút Nối Search Console mở trang đồng ý của Google
+  trên Chrome của máy host, mỗi ngày kéo vị trí, lượt hiển thị, nhấp theo bộ từ khoá và theo trang. Không có ứng dụng thì vẫn là ba bước cho chủ.
+- B98: thẻ Hồ sơ Google: thông tin soạn sẵn từ JSON-LD của trang chủ, mỗi mục một nút Chép. Không tự đăng ký hay xác minh hồ sơ;
+  chưa có hồ sơ thì nhắc mỗi tuần một lần, tới khi chủ bấm Đã có hồ sơ Google.
 Sổ bài nháp: một tệp JSON trong Nhat-ky (dữ liệu chạy, được sao lưu)."""
 import json
 import re
@@ -31,6 +34,9 @@ CHO = ('nhap', 'duyet')                 # bài chưa lên site, còn sửa hay b
 TEP_KHOA_GHI = 'hub-write-key.txt'      # B97: khoá cổng ghi bài, trong %APPDATA%\\TrungTam (đọc cả vùng riêng của ứng dụng Claude)
 MA_KHOA_GHI = re.compile(r'[A-Za-z0-9_\-]{32,200}')
 RENDER = 'https://dashboard.render.com'
+TAO_GBP = 'https://business.google.com/create'
+NHAC_GBP = 7 * 86400
+GSC_CHU = {'ok': 'Đã nối', 'dang-cho': 'Đang chờ Google', 'loi': 'Cần làm thêm', 'chua-noi': 'Chưa nối'}
 NOI_CHU = {'ok': 'Đã nối', 'chua-khoa': 'Chưa nối', 'chua-dan': 'Chưa nối', 'sai-khoa': 'Khoá bị từ chối', 'mat-mang': 'Không gọi được', 'tat': 'Chưa nối'}
 
 
@@ -49,7 +55,9 @@ class Website(Phong):
     icon = 'tim'
 
     def __init__(self, tep, goc=lambda: '', nghi=lambda loi: ('', 'Chưa nối Claude.'), lay=lay_trang, ten_cong_ty=lambda: '', quan_tri=lambda: '', fb=None, nhom=None,
-                 ghi=None):
+                 ghi=None, gsc=None):
+        self.gsc = gsc          # B98: Search Console (thienkhu/search_console.py); None thì chỉ hiện ba bước cho chủ
+        self._gbp, self._gbp_luc = [], 0.0      # B98: thông tin soạn sẵn cho hồ sơ Google, đọc trang chủ mỗi ngày một lần
         self.tep, self.goc, self.nghi_ai, self.lay, self.ten_cong_ty, self.quan_tri = tep, goc, nghi, lay, ten_cong_ty, quan_tri
         # B97: ghi(phương, đường, thân) -> (mã HTTP, JSON); mã 0 khi chưa có tệp khoá, None khi không gọi được. None: chưa cấu hình hệ thống quản trị
         self.ghi = ghi
@@ -76,11 +84,13 @@ class Website(Phong):
 
     # ---------- hỏi thăm ----------
     def dau(self):
-        return dict({'goc': '', 'nhap': [], 'thu': [], 'trang': [], 'loi_site': '', 'noi': 'tat', 'tam_dung': False}, **({'fb': self.fb.dau()} if self.fb else {}),
+        return dict({'goc': '', 'nhap': [], 'thu': [], 'trang': [], 'loi_site': '', 'noi': 'tat', 'tam_dung': False, 'gsc': {}, 'gbp': []}, **({'fb': self.fb.dau()} if self.fb else {}),
                     **({'nhom': self.nhom.dau()} if self.nhom else {}))
 
     def kiem(self, truoc, now):
         tt = self._kiem_web(truoc, now)
+        if self.gsc and tt.get('goc'):
+            tt['gsc'] = self.gsc.kiem(now)
         if self.fb:
             tt['fb'] = self.fb.kiem((truoc or {}).get('fb') if truoc else None, now)
         if self.nhom:
@@ -212,12 +222,32 @@ class Website(Phong):
                     if doi:
                         self._ghi(so)
             tt['nhap'], tt['thu'], tt['tam_dung'] = so['nhap'], so['thu'], so['tam_dung']
+            tt['gbp_co'] = bool(so.get('gbp_co'))
+            if goc and not tt['gbp_co'] and now - so.get('gbp_nhac', 0) >= NHAC_GBP:     # chưa có hồ sơ Google: nhắc mỗi tuần một lần
+                so['gbp_nhac'], tt['gbp_nhac'] = now, True
+                self._ghi(so)
             self._moi = ['/blogs/' + n['slug'] for n in sorted(so['nhap'], key=lambda n: -n.get('luc_dang', 0)) if n.get('tt') == 'da-len' and n.get('luc_dang')]
+        if goc and now - self._gbp_luc >= 86400:
+            trang_chu = self.lay(goc + '/')
+            self._gbp_luc = now
+            self._gbp = seo.ho_so_google(trang_chu, goc) if trang_chu else self._gbp
+        tt['gbp'] = self._gbp
         return tt
 
     def _su_kien_web(self, truoc, tt, now):
         cu = {n['ma']: n.get('tt') for n in (truoc or {}).get('nhap') or []}
-        return ['Bài "%s" đã lên website' % n['tieu_de'][:60] for n in tt.get('nhap') or [] if n.get('tt') == 'da-len' and cu.get(n['ma']) in CHO + ('da-dang', 'khong-ro')]
+        return ['Bài "%s" đã lên website' % n['tieu_de'][:60] for n in tt.get('nhap') or [] if n.get('tt') == 'da-len' and cu.get(n['ma']) in CHO + ('da-dang', 'khong-ro')] \
+            + (['Công ty chưa có hồ sơ Google. Thông tin soạn sẵn ở thẻ Hồ sơ Google trên màn Website & SEO.'] if tt.get('gbp_nhac') else [])
+
+    @staticmethod
+    def _gsc_cau(g):
+        """Một câu về Search Console cho thẻ phòng."""
+        g = g or {}
+        b = g.get('bang') or {}
+        if g.get('tt') == 'ok' and b:
+            return 'Search Console: %d lượt hiển thị, %d lượt nhấp trong 28 ngày, %d/%d cụm từ khoá đã có lượt hiển thị.' % (
+                b.get('hien', 0), b.get('nhap', 0), b.get('co_so', 0), len(b.get('tu_khoa') or []))
+        return 'Search Console: %s.' % GSC_CHU.get(g.get('tt'), 'chưa nối').lower()
 
     def _dem(self, tt):
         ds = tt.get('nhap') or []
@@ -232,10 +262,10 @@ class Website(Phong):
         bai = sum(1 for x in tt.get('trang') or [] if x.startswith('/blogs/'))
         noi = tt.get('noi') == 'ok'
         chi_tiet = ('Website có %d trang, %d bài blog. Bài nháp: %d chờ %s, %d chờ chép sang trang quản trị, %d đã lên site. '
-                    'Mỗi thứ Hai và thứ Năm máy chủ viết một bài nháp. %s Search Console: chưa nối. Mở màn Website & SEO để đọc, sửa hay bỏ bài.'
+                    'Mỗi thứ Hai và thứ Năm máy chủ viết một bài nháp. %s %s Mở màn Website & SEO để đọc, sửa hay bỏ bài.'
                     % (n_trang, bai, cho, 'tới giờ tự đăng' if noi else 'duyệt', chep, da_len,
                        ('Tự đăng blog: %s, tối đa %d bài một tuần.' % ('đang tạm dừng' if tt.get('tam_dung') else 'đang bật', seo.BAI_TUAN)) if noi
-                       else 'Tự đăng blog: %s.' % NOI_CHU.get(tt.get('noi'), 'chưa nối').lower()))
+                       else 'Tự đăng blog: %s.' % NOI_CHU.get(tt.get('noi'), 'chưa nối').lower(), self._gsc_cau(tt.get('gsc'))))
         if tt.get('loi_site'):
             return {'st': 'wait', 'off': False, 'pill': 'Không đọc được', 'text': tt['loi_site'], 'detail': chi_tiet}
         if noi and cho and not chep:
@@ -258,6 +288,9 @@ class Website(Phong):
             elif n.get('tt') == 'khong-ro' or (n.get('tt') == 'da-dang' and now - n.get('luc_dang', now) > 6 * 3600):
                 ra.append({'muc': VUA, 'ma': 'website-chua-hien-' + n['ma'], 'text': 'Bài blog "%s" đã gửi đi nhưng chưa thấy trên site' % n['tieu_de'][:50],
                            'goi_y': 'Mở trang quản trị website xem bài có ở đó không. Máy chủ không tự đăng lại bài này.'})
+        g = tt.get('gsc') or {}
+        if g.get('tt') == 'loi' and g.get('ma_loi') != 'mat-mang':
+            ra.append({'muc': THAP, 'ma': 'website-gsc', 'text': 'Search Console chưa lấy được số liệu', 'goi_y': g.get('ly', '') + ' Xem thẻ Search Console trên màn Website & SEO.'})
         if tt.get('noi') == 'sai-khoa':
             ra.append({'muc': VUA, 'ma': 'website-khoa', 'text': 'Hệ thống quản trị từ chối khoá ghi bài blog',
                        'goi_y': 'Khoá trong hub-write-key.txt và biến HUB_WRITE_TOKEN trên Render phải giống hệt nhau. Làm lại ba bước trên thẻ Tự đăng blog.'})
@@ -286,7 +319,9 @@ class Website(Phong):
                 ('seo_sua', 'Nhờ viết lại', 'Mã bài, dấu hai chấm, rồi điều cần sửa. Ví dụ: b123456: bỏ đoạn cuối, nói thêm về Phú Quốc'),
                 ('seo_kiem', 'Kiểm lại kết nối tự đăng blog')] + (
             [('seo_tam_dung', 'Bật lại tự đăng blog' if tt.get('tam_dung') else 'Tạm dừng tự đăng blog'),
-             ('seo_an', 'Ẩn bài blog khỏi site', 'Mã bài đã đăng muốn ẩn'), ('seo_hien', 'Hiện lại bài blog', 'Mã bài đã ẩn')] if tt.get('noi') == 'ok' else [])
+             ('seo_an', 'Ẩn bài blog khỏi site', 'Mã bài đã đăng muốn ẩn'), ('seo_hien', 'Hiện lại bài blog', 'Mã bài đã ẩn')] if tt.get('noi') == 'ok' else []) + (
+            [('gsc_noi', 'Nối Search Console')] + ([('gsc_keo', 'Lấy số liệu Search Console ngay')] if (tt.get('gsc') or {}).get('co_ma') else []) if self.gsc else []) + [
+            ('gbp_co', 'Chưa có hồ sơ Google' if tt.get('gbp_co') else 'Đã có hồ sơ Google')]
 
     # ---------- gộp phần Facebook (B95) vào thẻ, mục Cần để ý, báo cáo, lịch và lệnh của phòng ----------
     def su_kien(self, truoc, tt, now):
@@ -340,6 +375,17 @@ class Website(Phong):
             return {'msg': 'Tự đăng blog: %s.' % NOI_CHU.get(noi, '').lower(), 'hoi_ngay': True}
         if lenh == 'seo_tu_dang':
             return self.dang(tt)
+        if lenh in ('gsc_noi', 'gsc_keo'):
+            if not self.gsc:
+                return {'error': 'Máy chủ này chưa nối phần Search Console.'}
+            return self.gsc.noi() if lenh == 'gsc_noi' else self.gsc.keo()
+        if lenh == 'gbp_co':
+            with self._khoa:
+                so = self._doc()
+                so['gbp_co'] = not so.get('gbp_co')
+                self._ghi(so)
+            return {'msg': 'Đã ghi: công ty đã có hồ sơ Google. Máy chủ thôi nhắc.' if so['gbp_co'] else 'Đã ghi: công ty chưa có hồ sơ Google. Máy chủ nhắc mỗi tuần một lần.',
+                    'hoi_ngay': True}
         if lenh == 'seo_tam_dung':
             with self._khoa:
                 so = self._doc()
@@ -448,7 +494,9 @@ class Website(Phong):
         return {'goc': goc, 'quan_tri': self.quan_tri(), 'trang': len(tt.get('trang') or []),
                 'bai_site': sum(1 for x in tt.get('trang') or [] if x.startswith('/blogs/')), 'loi_site': tt.get('loi_site', ''),
                 'nhap': nhap, 'tu_khoa': nhom, 'ke': (seo.chon_cum(bo, tt.get('nhap')) or {}).get('cum', ''),
-                'gsc': {'noi': False, 'buoc': list(seo.GSC_BUOC)}, 'ngoai_site': [{'ma': m, 'ten': t, 'chu': c} for m, t, c in seo.NGOAI_SITE],
+                'gsc': dict(tt.get('gsc') or {}, noi=(tt.get('gsc') or {}).get('tt') == 'ok', chu=GSC_CHU.get((tt.get('gsc') or {}).get('tt'), 'Chưa nối'),
+                            buoc=list(seo.GSC_BUOC), co_nut=bool(self.gsc)),
+                'gbp': {'muc': list(tt.get('gbp') or []), 'co': bool(tt.get('gbp_co')), 'tao': TAO_GBP}, 'ngoai_site': [{'ma': m, 'ten': t, 'chu': c} for m, t, c in seo.NGOAI_SITE],
                 'blog': {'noi': tt.get('noi', 'tat'), 'chu': NOI_CHU.get(tt.get('noi'), 'Chưa nối'), 'tam_dung': bool(tt.get('tam_dung')), 'buoc': list(seo.BUOC_NOI_BLOG),
                          'render': RENDER, 'tuan': sum(1 for n in tt.get('nhap') or [] if n.get('luc_dang', 0) >= seo.dau_tuan(time.time())), 'toi_da': seo.BAI_TUAN},
                 'lich': 'Thứ Hai và thứ Năm, từ %dh, mỗi lần một bài (tối đa %d bài một tuần).' % (seo.GIO_VIET, seo.BAI_TUAN)}
