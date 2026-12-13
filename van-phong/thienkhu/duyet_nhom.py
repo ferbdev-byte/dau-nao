@@ -144,11 +144,17 @@ def tu_lam(b):
 CUA = ' bài viết của '       # nhãn nút của Facebook (12/2026): "Phê duyệt bài viết của <tác giả>"; nút hàng loạt là "... bài viết đang chờ đã chọn"
 
 
+def ten_khop(ten, tac_gia):
+    """Tên Facebook ghi trên nút hay hộp xác nhận là một đoạn trọn chữ của tên tác giả khung bài (có khi chỉ là tên ngắn: "An" của "Nguyễn Văn An")."""
+    t = chuan(ten)
+    return bool(t) and tac_gia is not None and ' %s ' % t in ' %s ' % chuan(tac_gia)
+
+
 def nhan_dung(nhan, quyet, xac_nhan=False, tac_gia=None):
-    """Chữ trên nút khớp đúng loại nút được phép và không có chữ cấm. Nhãn dạng "<nút> bài viết của <tên>" chỉ nhận ở nút của bài,
-    và tên trong nhãn phải là một đoạn trọn chữ của tên tác giả khung bài (Facebook có khi chỉ ghi tên ngắn: "An" của "Nguyễn Văn An")."""
+    """Chữ trên nút khớp đúng loại nút được phép và không có chữ cấm. Nhãn dạng "<nút> bài viết của <tên>" (nút của bài, nút trong hộp xác nhận)
+    chỉ nhận khi tên khớp tác giả khung bài (ten_khop). Nút hàng loạt "... bài viết đang chờ đã chọn" không bao giờ khớp."""
     n, co, ten = chuan(nhan).partition(CUA)
-    if co and (xac_nhan or tac_gia is None or not ten.strip() or ' %s ' % ten.strip() not in ' %s ' % chuan(tac_gia)):
+    if co and not ten_khop(ten, tac_gia):
         return False
     return n in (NHAN_XAC_NHAN if xac_nhan else NHAN)[quyet] and not co_chu_cam(n)
 
