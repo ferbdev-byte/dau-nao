@@ -2,6 +2,7 @@
    bài đọc trong khung chữ đơn cách cuộn dọc. Chỉ token --dna-*. Vừa 1366x768 không kéo ngang. */
 .m-website-seo .m-dau .ws-tt{margin:0;flex-basis:100%;color:var(--dna-chu2);font-size:13.5px}
 .m-website-seo .m-dau .ws-tt.loi{color:var(--dna-loi)}
+.m-website-seo .m-dau a.dna-nut{text-decoration:none}
 .m-website-seo .ws-ds{display:flex;flex-direction:column;gap:var(--dna-k3)}
 .m-website-seo .ws-the{gap:12px;border-left:2px solid var(--mau,var(--dna-vien));box-shadow:0 0 30px -16px var(--mau,transparent)}
 .m-website-seo .ws-the>.hm-mo{font-size:13px;color:var(--dna-chu2)}
