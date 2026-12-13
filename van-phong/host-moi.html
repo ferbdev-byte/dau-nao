@@ -761,6 +761,32 @@ button.hm-the:focus-visible{outline:2px solid var(--mau,var(--dna-chu));outline-
 @media (prefers-reduced-motion:reduce){.m-tong-quan .tq-truc::before{animation:none}}
 @media (max-width:760px){.m-tong-quan{grid-template-columns:minmax(0,1fr)}}
 .m-tong-quan .tq-truc.mat{color:var(--dna-loi)}.m-tong-quan .tq-truc.mat::before{background:var(--dna-loi);animation:none}
+/* màn Website & SEO (B94): theo màn nhóm C (.m-c, cong-ty.css) như Sức khoẻ máy chủ: thẻ viền màu khối có quầng, mỗi bài nháp một khối,
+   bài đọc trong khung chữ đơn cách cuộn dọc. Chỉ token --dna-*. Vừa 1366x768 không kéo ngang. */
+.m-website-seo .m-dau .ws-tt{margin:0;flex-basis:100%;color:var(--dna-chu2);font-size:13.5px}
+.m-website-seo .m-dau .ws-tt.loi{color:var(--dna-loi)}
+.m-website-seo .ws-ds{display:flex;flex-direction:column;gap:var(--dna-k3)}
+.m-website-seo .ws-the{gap:12px;border-left:2px solid var(--mau,var(--dna-vien));box-shadow:0 0 30px -16px var(--mau,transparent)}
+.m-website-seo .ws-the>.hm-mo{font-size:13px;color:var(--dna-chu2)}
+.m-website-seo .hm-mo{margin:0}
+.m-website-seo .ws-buoc,.m-website-seo .ws-ngoai{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:8px;font-size:14px;color:var(--dna-chu)}
+.m-website-seo .ws-ngoai li{display:flex;flex-direction:column;gap:2px}
+.m-website-seo .ws-ngoai span{color:var(--dna-chu2);font-size:13.5px}
+.m-website-seo .ws-nut{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.m-website-seo .ws-nut a.dna-nut{text-decoration:none}
+.m-website-seo .ws-bai{display:flex;flex-direction:column;gap:8px;padding:12px 14px;border:1px solid var(--dna-vien);border-radius:var(--dna-r);background:var(--dna-the2)}
+.m-website-seo .ws-bai.tt-da-len,.m-website-seo .ws-bai.tt-bo{opacity:.78}
+.m-website-seo .ws-bai header{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:space-between}
+.m-website-seo .ws-bai h4,.m-website-seo .ws-nhom{margin:0;font-size:15px;color:var(--dna-chu);overflow-wrap:anywhere}
+.m-website-seo .ws-nhom{margin-top:6px;font-size:14px;color:var(--dna-chu2)}
+.m-website-seo .ws-mota,.m-website-seo .ws-chu{margin:0;font-size:14px;color:var(--dna-chu);overflow-wrap:anywhere}
+.m-website-seo .ws-chu{color:var(--dna-cho)}
+.m-website-seo .hm-mo{overflow-wrap:anywhere}
+.m-website-seo details>summary{cursor:pointer;font-size:13.5px;color:var(--dna-chu2);min-height:32px;display:flex;align-items:center}
+.m-website-seo .ws-pre{margin:6px 0 0;max-height:360px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.55 var(--dna-mono);color:var(--dna-chu);
+  background:var(--dna-nen2);border:1px solid var(--dna-vien);border-radius:var(--dna-r);padding:10px 12px}
+.m-website-seo .ws-sua{display:flex;flex-direction:column;gap:8px}
+.m-website-seo .ws-cu{display:flex;flex-direction:column;gap:8px}
 </style></head><body>
 <div class="hm dna" id="hm">
   <header class="hm-tren">
@@ -1285,7 +1311,7 @@ const BD_KHUNG='<div class="bd" id="bd">'
   +'<section class="dna-the" aria-labelledby="bd-qt-t">'+HM.ui.nhan('Quy trình viết sẵn','kỹ năng theo vai','bd-qt-t')+'<ul class="bd-qt" id="bd-qt"></ul>'+HM.ui.nut('Mở kho tài liệu',{du:{'bd-mo':'tai-lieu'}})+'</section></div>'
   /* màn không có ô riêng trên bản đồ: lối vào ở hàng này, chỉ màn đã đăng ký mới hiện */
   +'<p class="bd-mo-them" id="bd-mo-them"></p></div>';
-const BD_THEM=[['tong-quan','Tổng quan'],['bao-cao','Báo cáo điều hành'],['an-giang','An Giang'],['ke-toan','Kế toán'],['dinh-ky','Việc định kỳ'],['ai-tai-lieu','AI tài liệu'],['suc-khoe','Sức khoẻ máy chủ']];
+const BD_THEM=[['tong-quan','Tổng quan'],['bao-cao','Báo cáo điều hành'],['an-giang','An Giang'],['ke-toan','Kế toán'],['dinh-ky','Việc định kỳ'],['ai-tai-lieu','AI tài liệu'],['suc-khoe','Sức khoẻ máy chủ'],['website-seo','Website & SEO']];
 HM.dangKy({ten:'ban-do',nhan:'Bản đồ công ty',goc:true,
   mount(goc,api,dh){BD.goc=goc;BD.dh=dh;goc.innerHTML=BD_KHUNG;const bd=goc.firstElementChild;
     HM.$('bd-mo-them').innerHTML=BD_THEM.filter(x=>HM.man[x[0]]).map(x=>HM.ui.nut(x[1],{du:{'bd-mo':x[0]}})).join('');   /* lúc mount mọi màn đã đăng ký */
@@ -3133,6 +3159,88 @@ CV.dang({ten:'tai-lieu',nhan:'Tài liệu',nhom:'Kho tri thức',tu:'kho tai lie
       w.addEventListener('click',e=>{const b=e.target.closest('[data-tq-mo]');if(b)dh.mo(b.dataset.tqMo,b.dataset.tqTham||'')});
       bo=api.nghe(ve)},
     unmount(){if(bo)bo();bo=null;w=null;api=null}
+  });
+})();
+}
+{
+/* ================= host-moi/man/website-seo.js: màn Website & SEO (B94) =================
+   Chỉ trên trang điều hành Host. Dữ liệu lấy bằng lệnh seo_xem của phòng website (thienkhu/phong/website.py): bài nháp, bộ từ khoá khu vực,
+   Search Console, việc ngoài website. Lấy lại mỗi phút khi màn đang mở và ngay sau mỗi lần bấm.
+   Bài nháp: Duyệt đăng (bài vào hàng chờ chép sang trang quản trị website, chủ đăng ở đó), Nhờ viết lại (một lượt Claude), Bỏ.
+   Máy chủ không ghi sang website: bài chỉ lên site khi chủ đăng trong trang quản trị; sitemap có bài thì máy chủ tự ghi "Đã lên site".
+   Chữ của bài là dữ liệu do Claude viết: mọi chữ đều qua HM.esc, bài hiện dạng chữ thường (không dựng HTML từ Markdown). */
+(()=>{
+  let w=null,api=null,hen=0,D=null,loi='',sua='';
+  const E=HM.esc;
+  const TT={nhap:'wait',duyet:'wait','da-len':'ready',bo:'off'};
+  const lam=(lenh,gia)=>api.lam(Object.assign({do:'phong',ma:'website',lenh},gia!=null?{gia_tri:gia}:{}));
+  const luc=t=>t?HM.gio(t)+' '+HM.ngay(t):'';
+  const an=u=>/^https:\/\/[^\s"'<>]+$/.test(u||'');
+
+  function gsc(g){return HM.ui.the({tieu:'Theo dõi thứ hạng (Google Search Console)',phai:g&&g.noi?'Đã nối':'Chưa nối',lop:'ws-the',mau:'var(--dna-cho)',
+    phu:'Chưa có số liệu thứ hạng. Máy chủ không tự tạo khoá hay đăng nhập thay chủ.',
+    noi:'<ol class="ws-buoc">'+((g&&g.buoc)||[]).map(b=>'<li>'+E(b)+'</li>').join('')+'</ol>'})}
+
+  function bai(n){const dang=n.tt==='nhap',chep=n.tt==='duyet',con=dang||chep;
+    const nut=(dang?HM.ui.nut('Duyệt đăng',{du:{ws:'dang',ma:n.ma}}):'')
+      +(chep?HM.ui.nut('Chép bài',{du:{ws:'chep',ma:n.ma}})+(an(D.quan_tri)?'<a class="dna-nut" href="'+E(D.quan_tri)+'" target="_blank" rel="noopener">Mở trang quản trị</a>':''):'')
+      +(con&&(n.sua||0)<3?HM.ui.nut('Nhờ viết lại',{du:{ws:'mo-sua',ma:n.ma}}):'')
+      +(con?HM.ui.nut('Bỏ',{du:{ws:'bo',ma:n.ma}}):'');
+    const o=sua===n.ma?'<div class="ws-sua">'+HM.ui.o({id:'ws-sua-chu',nhan:'Cần sửa gì trong bài này?',kieu:'nhieu',dong:3,goiY:'Ví dụ: bỏ đoạn cuối, nói thêm về khu vực Phú Quốc'})
+      +HM.ui.nut('Gửi',{du:{ws:'sua',ma:n.ma}})+HM.ui.nut('Thôi',{du:{ws:'thoi'}})+'</div>':'';
+    return '<article class="ws-bai tt-'+E(n.tt)+'"><header><h4>'+E(n.tieu_de)+'</h4>'
+      +HM.ui.chip({ten:n.tt_chu||n.tt,tt:TT[n.tt]||'off'})+'</header>'
+      +'<p class="hm-mo">'+E('Cụm: '+n.cum+' · mã '+n.ma+' · viết '+luc(n.luc)+(n.sua?' · đã viết lại '+n.sua+' lần':''))+'</p>'
+      +'<p class="ws-mota"><b>Mô tả cho Google:</b> '+E(n.mo_ta)+'</p>'
+      +'<p class="hm-mo">'+E('Đường dẫn: /blogs/'+n.slug+(n.anh?' · ảnh gợi ý: '+n.anh:'')+' · liên kết nội bộ: '+((n.lien_ket||[]).join(', ')||'không có'))+'</p>'
+      +(chep?'<p class="ws-chu">'+E('Đã duyệt. Bấm Chép bài rồi mở trang quản trị website. Tạo bài mới với đúng tiêu đề, mô tả, đường dẫn, ảnh ở trên rồi đăng. Bài lên site thì máy chủ tự ghi Đã lên site.')+'</p>':'')
+      +'<details><summary>Đọc bài</summary><pre class="ws-pre">'+E(n.noi_dung)+'</pre></details>'
+      +'<details><summary>Schema Article</summary><pre class="ws-pre">'+E(n.schema||'')+'</pre></details>'
+      +(nut?'<div class="ws-nut">'+nut+'</div>':'')+o+'</article>'}
+
+  function tuKhoa(ds,ke){return HM.ui.the({tieu:'Bộ từ khoá khu vực',phai:ds.reduce((a,g)=>a+g.cum.length,0)+' cụm',lop:'ws-the',mau:'var(--dna-p4)',
+    phu:'Mỗi dịch vụ nhân với mỗi địa danh. Mỗi bài nháp nhắm một cụm.'+(ke?' Cụm kế tiếp: '+ke+'.':''),
+    noi:ds.map(g=>'<h4 class="ws-nhom">'+E(g.dich_vu)+'</h4>'+HM.ui.bang(['Cụm tìm kiếm','Địa danh','Bài đã viết'],
+      g.cum.map(c=>[E(c.cum),E(c.dia_danh+' ('+c.nhom.toLowerCase()+')'),E(String(c.bai))]))).join('')})}
+
+  function ngoai(ds){return HM.ui.the({tieu:'Việc ngoài website chủ cần làm',lop:'ws-the',mau:'var(--dna-p6)',
+    phu:'Thứ hạng ở khu vực còn tuỳ những việc này. Máy chủ chỉ nhắc, không tự đăng ký gì.',
+    noi:'<ul class="ws-ngoai">'+ds.map(x=>'<li><b>'+E(x.ten)+'</b><span>'+E(x.chu)+'</span></li>').join('')+'</ul>'})}
+
+  function ve(){if(!w)return;const tt=w.querySelector('.ws-tt');
+    if(!D){HM.dat(tt,E(loi||'Đang lấy dữ liệu từ máy chủ…'));tt.classList.toggle('loi',!!loi);return}
+    HM.dat(tt,E(loi||(D.goc?'Website '+D.goc+': '+D.trang+' trang, '+D.bai_site+' bài blog.'+(D.loi_site?' '+D.loi_site:''):'Chưa đặt địa chỉ website: thêm "website_url" vào cau-hinh.json rồi khởi động lại máy chủ.')));
+    tt.classList.toggle('loi',!!(loi||D.loi_site));
+    const cho=(D.nhap||[]).filter(n=>n.tt==='nhap'||n.tt==='duyet'),xong=(D.nhap||[]).filter(n=>n.tt==='da-len'||n.tt==='bo');
+    const nhap=HM.ui.the({tieu:'Bài blog nháp',phai:cho.length+' chờ chủ',lop:'ws-the',mau:'var(--dna-p3)',phu:D.lich||'',
+      noi:(D.goc?'<div class="ws-nut">'+HM.ui.nut('Viết một bài nháp ngay',{du:{ws:'viet'}})+'</div>':'')
+        +(cho.length?cho.map(bai).join(''):HM.ui.rong('Chưa có bài nháp nào chờ duyệt.'))
+        +(xong.length?'<details class="ws-cu"><summary>'+E('Bài đã lên site hay đã bỏ ('+xong.length+')')+'</summary>'+xong.map(bai).join('')+'</details>':'')});
+    HM.dat(w.querySelector('.ws-ds'),gsc(D.gsc)+nhap+tuKhoa(D.tu_khoa||[],D.ke)+ngoai(D.ngoai_site||[]))}
+
+  async function nap(){clearTimeout(hen);const j=await lam('seo_xem');if(!w)return;
+    if(j.error)loi=j.error;else{loi='';D=j.seo||null}ve();hen=setTimeout(nap,60000)}
+
+  async function bam(e){const b=e.target.closest('[data-ws]');if(!b||!w)return;const k=b.dataset.ws,ma=b.dataset.ma||'';
+    if(k==='mo-sua'){sua=ma;ve();const o=w.querySelector('#ws-sua-chu');o&&o.focus();return}
+    if(k==='thoi'){sua='';ve();return}
+    if(k==='chep'){const n=((D&&D.nhap)||[]).find(x=>x.ma===ma);if(!n)return;
+      const chu='Tiêu đề: '+n.tieu_de+'\nMô tả: '+n.mo_ta+'\nĐường dẫn: '+n.slug+'\nẢnh: '+(n.anh||'')+'\nThẻ: '+(n.the||[]).join(', ')+'\n\n'+n.noi_dung;
+      try{await navigator.clipboard.writeText(chu);loi='';HM.dat(w.querySelector('.ws-tt'),E('Đã chép bài "'+n.tieu_de+'" vào bộ nhớ tạm.'))}
+      catch(_){loi='Trình duyệt không cho chép. Mở Đọc bài rồi chép tay.';ve()}return}
+    let gia=null;
+    if(k==='dang'||k==='bo')gia=ma;
+    else if(k==='sua'){const o=w.querySelector('#ws-sua-chu'),chu=(o&&o.value||'').trim();if(chu.length<4){loi='Ghi điều cần sửa trước khi gửi.';ve();return}gia=ma+': '+chu}
+    else if(k!=='viet')return;
+    b.disabled=true;if(k==='viet'||k==='sua'){loi='';HM.dat(w.querySelector('.ws-tt'),E('Claude đang viết bài, mất vài phút…'))}
+    const j=await lam({viet:'seo_viet',dang:'seo_dang',bo:'seo_bo',sua:'seo_sua'}[k],gia);if(!w)return;b.disabled=false;
+    loi=j.error||'';if(!j.error)sua='';await nap();if(!j.error&&j.msg)HM.dat(w.querySelector('.ws-tt'),E(j.msg))}
+
+  HM.dangKy({ten:'website-seo',nhan:'Website & SEO',nhom:'Phòng ban',tu:'website seo blog bai viet tu khoa search console thu hang google',
+    mount(noi,a){api=a;w=document.createElement('div');w.className='m-c m-website-seo';
+      w.innerHTML='<header class="m-dau"><i class="dna-cham" aria-hidden="true"></i><h3>Website &amp; SEO</h3><p class="ws-tt" role="status"></p></header><div class="ws-ds"></div>';
+      w.addEventListener('click',bam);noi.append(w);nap()},
+    unmount(){clearTimeout(hen);w=null;D=null;sua=''}
   });
 })();
 }

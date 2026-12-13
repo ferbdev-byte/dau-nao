@@ -68,6 +68,7 @@ HM.dangKy({
 | B (b171982b) | `tong-quan`, `bao-cao`, `an-giang`, `ke-toan` |
 | C (da68a377) | `phong-ban` (tham số: mã phòng), `ban-lam-viec` (tham số: tên bàn), `quan-ly`, `dinh-ky`, `nhat-ky` |
 | D (B38-3D) | `may-chu` (ô Máy chủ của dải Đầu vào: Claude, sao lưu và Drive, tín hiệu sống, mã máy chủ, đồng bộ, kho, thông báo), `mo-phong` |
+| B94 | `website-seo` (Website & SEO: Search Console chưa nối kèm ba bước, bài blog nháp với Duyệt đăng, Chép bài, Nhờ viết lại, Bỏ; bộ từ khoá khu vực; việc ngoài website. Dữ liệu qua lệnh `seo_xem` của phòng website; mở từ bảng lệnh) |
 | B85 | `suc-khoe` (Sức khoẻ máy chủ: Claude của máy chủ, máy host, mạng, hệ thống; lối vào ở hàng màn khác của bản đồ, ô Claude đỏ khi Claude máy chủ hỏng liền) |
 | B87 | `nhat-ky-nhan` (ai đẩy gì lên trong ngày: tài liệu kéo từ Drive, kỹ năng các bàn gửi; máy chủ chia trang qua lệnh `nkn_xem`, xuất CSV `nkn_csv`; lối vào: ô Nhật ký nhận ở dải đầu vào của bản đồ) |
 | B89 | không thêm màn: `man/nhan.js` hỏi `nkn_xem` 30 giây một lần (90 giây khi trang ẩn, bản mô phỏng không hỏi), giữ số hôm nay ở `HM.nhanHomNay`, điền nút Nhật ký nhận ở thanh trên (cạnh chuông: số tệp, kỹ năng, chờ duyệt, lỗi; chấm vàng khi có mục chờ duyệt, đỏ khi có lỗi). Bản đồ đọc `HM.nhanHomNay` để vẽ thẻ Hôm nay nhận đầu cột trái (`bdNhan`). Kiểu của nút và thẻ nằm trong `man/nhan.css`, không ở `vo.css` hay `ban-do.css` vì trang Bàn Việc ghép lại hai tệp đó |
