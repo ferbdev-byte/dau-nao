@@ -121,7 +121,12 @@ class NoiSearchConsole(unittest.TestCase):
     def test_noi_loopback_state_pkce_pham_vi_va_ma_boc_lai(self):
         r = self.sc.noi()
         self.assertIn('Cho phép', r['msg'])
-        self.assertEqual(self.sc.kiem(time.time())['tt'], 'dang-cho')
+        cho = self.sc.kiem(time.time())
+        self.assertEqual((cho['tt'], cho['link'], cho['nut_link']), ('dang-cho', self.mo[0], 'Mở trang đồng ý'))     # B98 sửa 2: mở được trong tab khác
+        with open(self.tep, encoding='utf-8') as f:
+            so = json.load(f)
+        self.assertEqual(so['link'], self.mo[0])
+        self.assertNotIn(CAP[1], json.dumps(so))
         q = dict(urllib.parse.parse_qsl(urllib.parse.urlsplit(self.mo[0]).query))
         self.assertTrue(self.mo[0].startswith(sc.AUTH + '?'))
         self.assertEqual((q['scope'], q['code_challenge_method'], q['response_type'], q['access_type'], q['client_id']),
@@ -133,6 +138,7 @@ class NoiSearchConsole(unittest.TestCase):
         code, chu = self.get(q['redirect_uri'] + '?' + urllib.parse.urlencode({'state': q['state'], 'code': 'ma-mot-lan'}))
         self.assertEqual(code, 200)
         self.assertIn('Đã nối Search Console', chu)
+        self.assertEqual(self.sc.kiem(time.time())['link'], '')                  # nối xong: link đồng ý cũ không còn trên thẻ
         doi = next(c for c in self.g.goi if c[1] == sc.TOKEN and c[2]['grant_type'] == 'authorization_code')
         self.assertEqual(base64.urlsafe_b64encode(hashlib.sha256(doi[2]['code_verifier'].encode()).digest()).rstrip(b'=').decode(), q['code_challenge'])
         self.assertEqual((doi[2]['redirect_uri'], doi[2]['code'], doi[4]), (q['redirect_uri'], 'ma-mot-lan', True))
@@ -151,6 +157,18 @@ class NoiSearchConsole(unittest.TestCase):
         n = len(self.g.goi)
         self.sc.kiem(time.time() + 60)
         self.assertEqual(len(self.g.goi), n)                                  # hôm nay đã kéo: không hỏi lại
+
+    def test_khong_mo_duoc_chrome_van_co_link_dong_y(self):
+        def hong(url):
+            self.mo.append(url)
+            raise FileNotFoundError('không có Chrome')
+        self.sc.mo = hong
+        self.assertIn('Mở trang đồng ý', self.sc.noi()['msg'])
+        tt = self.sc.kiem(time.time())
+        self.assertEqual((tt['tt'], tt['link']), ('dang-cho', self.mo[0]))
+        self.assertTrue(tt['link'].startswith(sc.AUTH + '?'))
+        moi = sc.SearchConsole(self.tep, self.khoa, lambda: self.cap, self.mo.append, goc=lambda: GOC_WEB, bao_ve=bao, mo_bao_ve=mo_bao, goi=self.g)
+        self.assertEqual((moi.kiem(time.time())['tt'], moi.kiem(time.time())['link']), ('chua-noi', ''))     # máy chủ khởi động lại: link cũ hết dùng, không hiện
 
     def test_google_tu_choi_thi_dan_toi_danh_sach_nguoi_dung_thu(self):
         self.sc.noi()

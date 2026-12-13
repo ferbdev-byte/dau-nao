@@ -3511,7 +3511,7 @@ CV.dang({ten:'tai-lieu',nhan:'Tài liệu',nhom:'Kho tri thức',tu:'kho tai lie
   /* B98: nối bằng ứng dụng Google sẵn có của công ty; bấm Nối thì Chrome trên máy host mở trang đồng ý của Google */
   function gsc(g){if(!g)return'';const ok=g.tt==='ok',b=g.bang||{},nut=g.co_nut&&g.ung_dung;
     const phu=ok?(b.tu_khoa?'Lấy mỗi ngày một lần, lần cuối '+luc(g.luc_keo)+'. Vị trí là thứ hạng trung bình trên Google: số càng nhỏ càng đứng cao.':'Đã nối. Máy chủ đang lấy số liệu lần đầu.')
-      :g.tt==='dang-cho'?'Đang chờ bấm Cho phép trên Chrome của máy host. Google báo chưa xác minh ứng dụng thì bấm Nâng cao rồi Tiếp tục.'
+      :g.tt==='dang-cho'?'Đang chờ bấm Cho phép, trong 10 phút. Không thấy trang của Google thì bấm Mở trang đồng ý. Google báo chưa xác minh ứng dụng thì bấm Nâng cao rồi Tiếp tục.'
       :g.tt==='loi'?g.ly
       :nut?'Bấm Nối Search Console. Chrome trên máy host mở trang của Google: chọn tài khoản công ty rồi bấm Cho phép. Máy chủ chỉ xin quyền xem số liệu.'
       :'Máy host chưa có ứng dụng Google của công ty nên chưa nối được.';
@@ -3522,7 +3522,7 @@ CV.dang({ten:'tai-lieu',nhan:'Tài liệu',nhom:'Kho tri thức',tu:'kho tai lie
       noi:(nut?'':'<ol class="ws-buoc">'+(g.buoc||[]).map(x=>'<li>'+E(x)+'</li>').join('')+'</ol>')+bang
         +'<div class="ws-nut">'+(nut&&(!ok||g.tt==='loi')?HM.ui.nut('Nối Search Console',{loai:'chinh',du:{ws:'gsc-noi'}}):'')
         +(g.co_ma?HM.ui.nut('Lấy số liệu ngay',{du:{ws:'gsc-keo'}}):'')
-        +(g.tt==='loi'&&an(g.link)?'<a class="dna-nut" href="'+E(g.link)+'" target="_blank" rel="noopener">'+E(g.nut_link||'Mở trang')+'</a>':'')+'</div>'})}
+        +((g.tt==='loi'||g.tt==='dang-cho')&&an(g.link)?'<a class="dna-nut'+(g.tt==='dang-cho'?' hm-nut-chinh':'')+'" href="'+E(g.link)+'" target="_blank" rel="noopener">'+E(g.nut_link||'Mở trang')+'</a>':'')+'</div>'})}
 
   /* B98: thông tin soạn sẵn cho hồ sơ Google, chép đúng từ website; máy chủ không tự đăng ký hay xác minh hồ sơ */
   function hoSo(h){if(!h||!(h.muc||[]).length)return'';
