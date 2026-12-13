@@ -3,6 +3,7 @@
 
 Trung tâm chỉ hỏi hai điều: hệ thống đó có sống không, và có bao nhiêu việc kế toán đang chờ.
 Chỉ đọc. Không lấy số tiền, tên người hay nội dung hồ sơ; những thứ đó ở lại bên hệ thống kế toán.
+Ngoại lệ duy nhất (B97, chủ đồng ý 13/12/2026): bai_blog ghi bài blog của website qua cổng ghi riêng, không đụng sổ sách.
 Hợp đồng giữa hai bên nằm trong docs/KET-NOI-KE-TOAN.md.
 """
 import json
@@ -64,6 +65,31 @@ def viec(api, khoa, het_gio=30):
             nhom.append({'id': str(g['id']), 'title': ' '.join(str(g.get('title') or g['id']).split())[:80], 'total': n})
     nhom = nhom[:20]
     return {'ok': True, 'code': code, 'groups': nhom, 'total': sum(g['total'] for g in nhom)}
+
+
+CONG_BAI = re.compile(r'/posts(?:/[0-9a-f\-]{36}(?:/status)?)?')
+
+
+def bai_blog(api, khoa, phuong, duong, than=None, het_gio=75):
+    """B97 (chủ 13/12/2026 "tự làm hết đi"): lời gọi ghi DUY NHẤT sang hệ thống kế toán, và chỉ vào cổng bài blog /api/v1/hub/website
+    (khoá ghi riêng, docs/HUB_WEBSITE_GATE.md trong kho mã tracking). Không đường nào khác, không chạm sổ sách. Trả (mã HTTP, JSON hay None);
+    mã None khi không nối được. Khoá chỉ đi trong header, không vào địa chỉ, câu trả lời hay nhật ký."""
+    if phuong not in ('GET', 'POST', 'PATCH') or not CONG_BAI.fullmatch(duong or ''):
+        raise ValueError('đường gọi không được phép')
+    du = None if than is None else json.dumps(than, ensure_ascii=False).encode('utf-8')
+    h = dict(TAC_NHAN, Authorization='Bearer ' + khoa, **({'Content-Type': 'application/json'} if du else {}))
+    try:
+        with urllib.request.urlopen(urllib.request.Request(api + '/api/v1/hub/website' + duong, data=du, headers=h, method=phuong), timeout=het_gio) as r:
+            code, data = r.status, r.read(400000)
+    except urllib.error.HTTPError as e:
+        code, data = e.code, e.read(20000)
+    except Exception:
+        return None, None
+    try:
+        j = json.loads(data.decode('utf-8'))
+    except ValueError:
+        j = None
+    return code, j if isinstance(j, dict) else None
 
 
 def kiem(web, api, khoa, truoc=None, now=None):

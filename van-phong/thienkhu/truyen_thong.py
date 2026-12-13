@@ -179,7 +179,7 @@ GIONG_B = (
 )
 JSON_A = ('{"tieu_de": "Viết Hoa Từng Chữ, dưới 70 ký tự, không dấu chấm cuối", "mo_dau": "1 đến 2 câu", '
           '"muc": [{"tieu_de": "tên mục, không dấu chấm cuối", "y": [{"ten": "Tên ý", "giai_thich": "một câu"}]}], '
-          '"ket": "đoạn Giải pháp 1 đến 3 câu", "moi": "một câu mời bình luận hay nhắn tin", "doc_them": "một địa chỉ trong BÀI BLOG hay chuỗi rỗng", '
+          '"ket": "đoạn Giải pháp 1 đến 3 câu", "moi": "một câu mời bình luận hay nhắn tin", "doc_them": "một địa chỉ trong BÀI BLOG, ưu tiên địa chỉ đầu tiên (bài mới nhất), hay chuỗi rỗng", '
           '"hashtag": ["3 đến 5 hashtag viết liền, có dấu"]}')
 JSON_B = ('{"tieu_de": "một dòng mở đầu gây tò mò, dưới 70 ký tự", "doan": [["mỗi phần tử một câu; câu thoại bắt đầu bằng – và lời trong ngoặc kép"]], '
           '"nhan_nhu": ["3 đến 4 lời nhắn, mỗi lời một câu, câu cuối mời bình luận"], "hashtag": ["2 đến 4 hashtag"]}')

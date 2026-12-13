@@ -9,6 +9,7 @@ from thienkhu.phong.giao_nguoi import GiaoViec  # noqa: E402
 from thienkhu.phong.website import Website  # noqa: E402
 from thienkhu.phong import facebook  # noqa: E402
 from thienkhu.phong import nhom_fb  # noqa: E402
+from thienkhu.phong import website as phong_web  # noqa: E402
 from thienkhu import chrome_nhom  # noqa: E402
 import tempfile  # noqa: E402
 
@@ -37,9 +38,16 @@ NHOM_FB = nhom_fb.DuyetNhom(
     os.path.join(LOG_DIR, 'nhom-fb.json'), os.path.join(LOG_DIR, 'nhom-fb'), nhom=str(conf('facebook_nhom_duyet', None, '')),
     chrome=lambda: chrome_nhom.Chrome(chrome_nhom.tim_chrome(), os.path.join(os.environ.get('LOCALAPPDATA') or tempfile.gettempdir(), 'may-chu-chrome-nhom')),
     nghi=lambda loi, thu: mc.tro_ly.dau_nao_nghi(loi, doc_kho=False, het_gio=300, viec='nhom-fb', anh=thu), tai_anh=chrome_nhom.tai_fbcdn)
+def _blog_ghi(phuong, duong, than=None):
+    """B97: cổng ghi bài blog của hệ thống quản trị (ke_toan.bai_blog). Khoá chủ đặt trong hub-write-key.txt; chưa có tệp thì mã 0, không gọi ra ngoài."""
+    khoa = _khoa_fb(phong_web.TEP_KHOA_GHI, phong_web.MA_KHOA_GHI)[0]
+    return ke_toan.bai_blog(KT_API, khoa, phuong, duong, than) if khoa else (0, None)
+
+
 WEBSITE = Website(os.path.join(LOG_DIR, 'website-seo.json'), goc=lambda: WEB_URL, ten_cong_ty=lambda: TEN_CONG_TY,     # B94: mỗi bài một lượt Claude không công cụ
                   nghi=lambda loi: mc.tro_ly.dau_nao_nghi(loi, doc_kho=False, het_gio=600, viec='seo-blog'),
-                  quan_tri=lambda: KT_WEB + '/website' if KT_WEB else '', fb=TRUYEN_THONG, nhom=NHOM_FB)     # bài viết của site nằm trong trang quản trị của hệ thống tracking
+                  quan_tri=lambda: KT_WEB + '/website' if KT_WEB else '', fb=TRUYEN_THONG, nhom=NHOM_FB,     # bài viết của site nằm trong trang quản trị của hệ thống tracking
+                  ghi=_blog_ghi if KT_API else None)     # B97: tự đăng blog qua cổng ghi riêng của hệ thống đó
 
 
 def ban_thu_moi(**doi):
