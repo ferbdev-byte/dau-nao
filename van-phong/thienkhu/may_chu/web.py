@@ -9,6 +9,15 @@ from thienkhu import may_chu as mc  # noqa: E402  (phần khác của máy chủ
 
 ALLOWED_HOSTS = {'127.0.0.1:%d' % PORT, 'localhost:%d' % PORT}
 ALLOWED_ORIGINS = {'http://' + h for h in ALLOWED_HOSTS}
+
+
+def ghi_lenh(body, res=None):
+    """Lệnh trang có ghi vào nhật ký không. Lệnh phòng tên đuôi _xem, _anh chỉ lấy dữ liệu (màn hỏi lại vài giây một lần): không ghi.
+    Phòng trả khong_ghi (ô đăng nhập chuyển chữ chủ gõ): không ghi, và bỏ cờ đó khỏi trả lời."""
+    if isinstance(res, dict) and res.pop('khong_ghi', None):
+        return False
+    lenh = str(body.get('lenh') or '')
+    return not (body.get('do') == 'phong' and lenh.endswith(('_xem', '_anh')))
 STATIC = {'/': ('host-moi.html', 'text/html; charset=utf-8'), '/index.html': ('host-moi.html', 'text/html; charset=utf-8'),   # B38-4: máy chủ mở app Host mới; index.html (giao diện cũ) chỉ còn để Bàn Việc đóng gói (tram/dong_goi.py)
           '/three.min.js': ('vendor/three.min.js', 'application/javascript'), '/OrbitControls.js': ('vendor/OrbitControls.js', 'application/javascript'),
           '/gsap.min.js': ('vendor/gsap.min.js', 'application/javascript'), '/lenis.min.js': ('vendor/lenis.min.js', 'application/javascript'),
@@ -520,7 +529,7 @@ class H(http.server.BaseHTTPRequestHandler):
             try:
                 res = act(body)
                 do = str(body.get('do', ''))[:20]
-                if do in ('assign', 'task', 'task_lai', 'kn_xoa', 'tk_cap', 'tk_khoa', 'tk_quyen', 'backup', 'backup_thu', 'backup_tu_dong', 'cloud_noi', 'cloud_ngat', 'update', 'report', 'skill_share', 'phong', 'plan_ok', 'plan_drop', 'doc_ok', 'doc_no', 'tdk_khoa', 'tdk_mo', 'gdk_ok', 'mo_bang_ns'):
+                if ghi_lenh(body, res) and do in ('assign', 'task', 'task_lai', 'kn_xoa', 'tk_cap', 'tk_khoa', 'tk_quyen', 'backup', 'backup_thu', 'backup_tu_dong', 'cloud_noi', 'cloud_ngat', 'update', 'report', 'skill_share', 'phong', 'plan_ok', 'plan_drop', 'doc_ok', 'doc_no', 'tdk_khoa', 'tdk_mo', 'gdk_ok', 'mo_bang_ns'):
                     emit('act', 'Lệnh từ trang: %s → %s' % (do, str(res.get('msg') or res.get('error') or '')[:160]),
                          do=do, ok='msg' in res, staff=str(body.get('staff', ''))[:40], model=str(body.get('model', ''))[:30])
                 return self._json(200, res)

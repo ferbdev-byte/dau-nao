@@ -2,6 +2,7 @@
 """B96: duyệt bài chờ nhóm Facebook trong phòng Website & SEO. Luật cứng (lạc chủ đề, bài lặp), một lượt Claude chỉ có Read trong thư mục ảnh của bài,
 chế độ đề xuất và tự động (chỉ bật sau tuần đầu đúng từ 95%), tối đa 30 cú bấm, kiểm lại tác giả và đầu bài trước khi bấm, tạm dừng, trang đăng nhập thì dừng.
 Phần trình duyệt chạy trên một trang giả lập (tests/mau-host/nhom-fb-cho.html) phục vụ ở 127.0.0.1: không mở Facebook thật, không bấm gì trong nhóm thật."""
+import base64
 import http.server
 import struct
 import threading
@@ -49,6 +50,34 @@ class TrangGia:
         self.bam_ds.append((tac_gia, chu, quyet))
         self.ds = [x for x in self.ds if x['tac_gia'] != tac_gia]
         return 'xong'
+
+
+class ChromeGia:
+    """Chrome giả cho ô đăng nhập (giả lập DevTools): ghi mọi lệnh gửi đi, trả trạng thái trang đặt sẵn."""
+    def __init__(self, url='https://www.facebook.com/login/', mk=True):
+        self.url, self.mk, self.lenh, self.tieu_de = url, mk, [], '(3) Tài Khoản Phụ | Facebook'
+
+    def mo(self, url):
+        self.lenh.append(('mo', url))
+
+    def den(self, url):
+        self.lenh.append(('den', url))
+        self.url = url
+
+    def jj(self, js):
+        return {'url': self.url, 'mk': self.mk, 'w': 1000, 'h': 800}
+
+    def js(self, js):
+        return self.tieu_de
+
+    def gui(self, phuong, **tham):
+        self.lenh.append((phuong, tham))
+        if phuong == 'Page.navigate':
+            self.url, self.mk = tham['url'], True
+        return {'data': base64.b64encode(b'\xff\xd8\xffhinh').decode()} if phuong == 'Page.captureScreenshot' else {}
+
+    def dong(self):
+        self.lenh.append(('dong',))
 
 
 def moi(ds=(), ai=None, **kw):
@@ -224,6 +253,125 @@ class PhanDuyetNhomFB(unittest.TestCase):
         self.assertEqual(p.hen(tt, NOW), [])
 
 
+class DangNhapFacebook(unittest.TestCase):
+    """Ô Đăng nhập Facebook trên màn Host: Chrome giả lập DevTools, không mở Facebook thật."""
+
+    def test_loai_trang(self):
+        L = cn.loai_trang
+        self.assertEqual([L('https://www.facebook.com/login/?next=x', False), L('https://m.facebook.com/checkpoint/1', False),
+                          L('https://www.facebook.com/two_step_verification/two_factor/', False), L('https://www.facebook.com/', True)], ['dang-nhap'] * 4)
+        self.assertEqual(L('https://web.facebook.com/', False), 'xong')
+        for u in ('https://facebook.com.evil.example/login', 'http://www.facebook.com/login', 'https://evil.example/www.facebook.com/login',
+                  'javascript:alert(1)', 'chrome-error://chromewebdata/', ''):
+            self.assertEqual(L(u, True), 'ngoai', u)
+        self.assertEqual(L('http://127.0.0.1:5/login', True, 'http://127.0.0.1:5'), 'dang-nhap')
+
+    def test_chuyen_bam_go_phim_va_chan_trang_ngoai(self):
+        c = ChromeGia()
+        d = cn.DangNhap(c)
+        d.mo()
+        self.assertEqual(c.lenh, [('mo', 'https://www.facebook.com/login')])          # đang ở trang đăng nhập: không đi đâu
+        self.assertEqual(d.anh(), ('dang-nhap', b'\xff\xd8\xffhinh'))
+        d.bam(0.5, 0.25)
+        self.assertEqual([(t['type'], t['x'], t['y']) for m, t in c.lenh if m == 'Input.dispatchMouseEvent'],
+                         [('mouseMoved', 500, 200), ('mousePressed', 500, 200), ('mouseReleased', 500, 200)])
+        d.go(' mat khau ')
+        d.phim('Enter')
+        d.phim('Tab')
+        self.assertIn(('Input.insertText', {'text': ' mat khau '}), c.lenh)
+        phim = [t for m, t in c.lenh if m == 'Input.dispatchKeyEvent']
+        self.assertEqual([(t['type'], t['key'], t.get('text')) for t in phim],
+                         [('keyDown', 'Enter', '\r'), ('keyUp', 'Enter', None), ('rawKeyDown', 'Tab', None), ('keyUp', 'Tab', None)])
+        c.url, n = 'https://evil.example/', len(c.lenh)
+        with self.assertRaisesRegex(cn.LoiChrome, 'chỉ mở trang đăng nhập'):
+            d.go('x')
+        self.assertEqual(c.lenh[n:], [('Page.navigate', {'url': 'https://www.facebook.com/login'})])     # không gõ, đưa về trang đăng nhập
+        c.url, c.mk = 'https://www.facebook.com/', False
+        self.assertEqual(d.anh(), ('xong', None))
+        self.assertEqual(d.go('x'), 'xong')
+        self.assertEqual(d.ten(), 'Tài Khoản Phụ')
+
+    def test_mo_giu_buoc_xac_minh_dang_do(self):
+        c = ChromeGia('https://www.facebook.com/checkpoint/828281030927956/', False)
+        cn.DangNhap(c).mo()
+        self.assertEqual([x for x in c.lenh if x[0] == 'den'], [])
+        c = ChromeGia('https://www.facebook.com/groups/1/pending_posts', False)
+        cn.DangNhap(c).mo()
+        self.assertEqual([x for x in c.lenh if x[0] == 'den'], [('den', 'https://www.facebook.com/login')])
+
+    def moi_dn(self):
+        p, t, goi, d = moi([bai()])
+        c = ChromeGia()
+        p.dang_nhap = lambda chrome: cn.DangNhap(c)
+        return p, c
+
+    def test_dang_xuat_dung_lich_dang_nhap_tren_host_roi_chay_lai(self):
+        p, c = self.moi_dn()
+        p._sua(lambda so: so.update(dang_nhap=True))
+        tt = p.kiem(None, NOW)
+        self.assertEqual(p.hen(tt, NOW), [])                                 # Facebook đăng xuất: dừng lịch, không thử lại liên tục
+        w = p.can_de_y(tt, NOW)[0]
+        self.assertEqual((w['ma'], w['text']), ('nhom-fb-dang-nhap', 'Cần đăng nhập lại Facebook để duyệt nhóm'))
+        self.assertNotIn('nh_dn_go', [x[0] for x in p.lenh(tt)])
+        self.assertIn('msg', p.lam('nh_dang_nhap', tt))
+        self.assertIn('nh_dn_go', [x[0] for x in p.lenh(tt)])
+        self.assertTrue(p.xem()['dn'])
+        self.assertIn('Ô đăng nhập', p.lam('nh_luot', tt)['error'])         # ô mở thì không chạy lượt
+        r = p.lam('nh_dn_anh', tt)
+        self.assertTrue(r['anh'].startswith('data:image/jpeg;base64,') and r['khong_ghi'])
+        r = p.lam('nh_dn_go', tt, ' Mat Khau 9 ')
+        self.assertEqual(r, {'khong_ghi': True, 'msg': 'Đã chuyển.'})
+        self.assertIn(('Input.insertText', {'text': ' Mat Khau 9 '}), c.lenh)     # dấu cách giữ nguyên
+        for lenh, gt in (('nh_dn_bam', '2,0.5'), ('nh_dn_bam', '0.5'), ('nh_dn_bam', '-0,1'), ('nh_dn_phim', 'Escape'), ('nh_dn_go', ''), ('nh_dn_go', 'x' * 201)):
+            r = p.lam(lenh, tt, gt)
+            self.assertTrue('error' in r and r['khong_ghi'], (lenh, gt))
+        p.lam('nh_dn_bam', tt, '0.5,1')
+        self.assertEqual(c.lenh[-1], ('Input.dispatchMouseEvent', {'type': 'mouseReleased', 'x': 500.0, 'y': 800.0, 'button': 'left', 'clickCount': 1}))
+        c.url, c.mk = 'https://www.facebook.com/', False                     # Facebook nhận đăng nhập
+        r = p.lam('nh_dn_anh', tt)
+        self.assertTrue(r['xong'])
+        x = p.xem()
+        self.assertEqual((x['dn'], x['dang_nhap'], x['tai_khoan']), (False, False, 'Tài Khoản Phụ'))
+        self.assertIn(('dong',), c.lenh)
+        with open(p.tep, encoding='utf-8') as f:
+            self.assertNotIn('Mat Khau', f.read())                          # chữ gõ không vào sổ
+        tt = p.kiem(None, NOW)
+        self.assertEqual((p.can_de_y(tt, NOW), p.hen(tt, NOW)), ([], ['nh_luot_hen']))     # lịch chạy lại
+        self.assertNotIn('nh_dn_go', [x[0] for x in p.lenh(tt)])
+        self.assertIn('error', p.lam('nh_dn_go', tt, 'x'))
+        self.assertIn('msg', p.lam('nh_luot', tt))                          # khoá lượt đã nhả
+        for _ in range(100):
+            if not p.dang:
+                break
+            time.sleep(0.05)
+
+    def test_o_bo_khong_tu_dong_va_khong_mo_khi_dang_chay(self):
+        p, c = self.moi_dn()
+        p._chay.acquire()
+        self.assertIn('đang chạy', p.lam('nh_dang_nhap', {})['error'])
+        p._chay.release()
+        p.lam('nh_dang_nhap', {})
+        p.dn_luc -= nf.DN_HET + 1
+        p.kiem(None, NOW)
+        self.assertIsNone(p.dn)
+        self.assertIn('đã đóng', p.lam('nh_dn_go', {}, 'x')['error'])
+        self.assertTrue(p._chay.acquire(blocking=False))
+        p._chay.release()
+        p.lam('nh_dang_nhap', {})
+        self.assertIn('msg', p.lam('nh_dn_dong', {}))
+        self.assertIsNone(p.dn)
+
+    def test_nhat_ky_khong_ghi_lenh_chi_doc_va_chu_go(self):
+        su = []
+        for lenh, tra, ghi in (('nh_dn_go', {'msg': 'Đã chuyển.', 'khong_ghi': True}, 0), ('nh_xem', {'msg': 'Đã lấy dữ liệu duyệt nhóm.'}, 0),
+                               ('nh_luot', {'msg': 'Đang đọc bài chờ trong nhóm, mất vài phút.'}, 1)):
+            su.clear()
+            with mock.patch.object(mc.web, 'emit', lambda loai, chu, **k: su.append(chu)), mock.patch.object(mc.web, 'act', return_value=dict(tra)):
+                code, r = post('/api/act', {'do': 'phong', 'ma': 'website', 'lenh': lenh, 'gia_tri': 'Mat Khau 9'})
+            self.assertEqual((code, 'khong_ghi' in r, len(su)), (200, False, ghi), lenh)
+            self.assertNotIn('Mat Khau', ' '.join(su))
+
+
 class NhomTrongPhongWebsite(unittest.TestCase):
     def test_lenh_nh_qua_phong_website(self):
         p, t, goi, d = moi([bai()])
@@ -237,6 +385,13 @@ class NhomTrongPhongWebsite(unittest.TestCase):
         the = w.the(tt, NOW)
         self.assertEqual((the['st'], the['text']), ('wait', '1 bài nhóm chờ duyệt'))
         self.assertIn('Nhóm Facebook:', w.bao_cao(tt))
+
+    def test_lenh_chi_doc_khong_vao_nhat_ky(self):
+        for lenh in ('nh_xem', 'nh_anh', 'fb_xem', 'fb_anh', 'seo_xem'):     # màn hỏi lại liên tục: không ghi
+            self.assertFalse(mc.web.ghi_lenh({'do': 'phong', 'ma': 'website', 'lenh': lenh}), lenh)
+        for b in ({'do': 'phong', 'lenh': 'nh_luot'}, {'do': 'phong', 'lenh': 'nh_duyet'}, {'do': 'phong', 'lenh': 'nh_tam_dung'},
+                  {'do': 'phong', 'lenh': 'fb_anh_khac'}, {'do': 'backup'}, {'do': 'nh_xem'}):
+            self.assertTrue(mc.web.ghi_lenh(b), b)
 
     def test_lap_vao_may_chu_va_hang_rao_claude(self):
         p = next(x for x in mc.phong.PHONG if x.ma == 'website')
@@ -270,11 +425,19 @@ class NhomTrongPhongWebsite(unittest.TestCase):
             js = f.read()
         for cam in ('fetch(', 'XMLHttpRequest', 'localStorage', 'setInterval(', 'prompt(', 'confirm(', 'alert(', 'innerText'):
             self.assertNotIn(cam, js)
+        for can in ("lam('nh_dn_anh',null,true)", "gui('nh_dn_go',t)", 'role="application"', "hang='';"):      # ô đăng nhập: gửi xong là bỏ chữ gõ
+            self.assertIn(can, js)
+        self.assertNotIn('nh_mo_chrome', js)
         for tep in ('van-phong/thienkhu/duyet_nhom.py', 'van-phong/thienkhu/chrome_nhom.py', 'van-phong/thienkhu/phong/nhom_fb.py', 'van-phong/src/host-moi/man/nhom-facebook.js'):
             with open(os.path.join(GOC, tep), encoding='utf-8') as f:
                 ma = f.read()
-            for cam in ('Bảo Long', 'Bao Long', 'baolong', '3730164273926920', '--remote-debugging-address', 'insertText'):
+            for cam in ('Bảo Long', 'Bao Long', 'baolong', '3730164273926920', '--remote-debugging-address', '--headless'):
                 self.assertNotIn(cam, ma, (tep, cam))
+            if tep.endswith('chrome_nhom.py'):          # chuyển chữ gõ chỉ có ở ô đăng nhập do chủ gõ
+                self.assertEqual(ma.count('insertText'), 1)
+                self.assertGreater(ma.index('insertText'), ma.index('class DangNhap'))
+            else:
+                self.assertNotIn('insertText', ma)
 
 
 class _May(http.server.BaseHTTPRequestHandler):
@@ -287,6 +450,12 @@ class _May(http.server.BaseHTTPRequestHandler):
                 b, kieu = f.read(), 'text/html; charset=utf-8'
         elif self.path.startswith('/groups/999/pending_posts'):
             b, kieu = '<!DOCTYPE html><html><body><form><input name="email"><input type="password" name="pass"></form></body></html>'.encode(), 'text/html'
+        elif self.path.startswith('/login'):
+            b, kieu = ('<!DOCTYPE html><html><head><title>Đăng nhập</title></head><body style="margin:0"><form action="/xong" method="get">'
+                       '<input name="u" style="position:absolute;left:0;top:0;width:400px;height:100px">'
+                       '<input name="p" type="password" style="position:absolute;left:0;top:200px;width:400px;height:100px"><button style="position:absolute;top:400px">Đăng nhập</button></form></body></html>').encode(), 'text/html; charset=utf-8'
+        elif self.path.startswith('/xong') or self.path.startswith('/me'):
+            b, kieu = '<!DOCTYPE html><html><head><title>Tài Khoản Phụ | Facebook</title></head><body>ok</body></html>'.encode(), 'text/html; charset=utf-8'
         elif self.path.startswith('/anh/'):
             b, kieu = png(), 'image/png'
         else:
@@ -343,6 +512,32 @@ class TrangNhomGiaLap(unittest.TestCase):
         da = self.c.jj('JSON.stringify(window.daBam)')
         self.assertEqual(da, ['a:Phê duyệt', 'b:Từ chối', 'hop:Từ chối', 'd:Từ chối', 'Esc'])
         self.assertEqual([x['tac_gia'] for x in t.doc()], ['Trần Thị C', 'Lê Văn D'])
+
+    def test_o_dang_nhap_bam_go_that(self):
+        d = cn.DangNhap(self.c, self.goc)
+        d.mo()
+        k, anh = d.anh()
+        self.assertEqual((k, anh[:3]), ('dang-nhap', b'\xff\xd8\xff'))
+        t = self.c.jj(cn.JS_TRANG)
+        W, H = t['w'], t['h']
+        d.bam(200 / W, 50 / H)
+        d.go('abc')
+        d.bam(200 / W, 250 / H)
+        d.go('x y')
+        d.phim('Backspace')
+        d.go('z')
+        d.phim('Enter')
+        for _ in range(100):
+            if '/xong' in (self.c.jj(cn.JS_TRANG) or {}).get('url', ''):
+                break
+            time.sleep(0.05)
+        self.assertEqual(self.c.jj(cn.JS_TRANG)['url'][-17:], '/xong?u=abc&p=x+z')
+        self.assertEqual(d.anh(), ('xong', None))
+        self.assertEqual(d.ten(), 'Tài Khoản Phụ')
+        self.c.den('http://localhost:%d/login' % self.may.server_address[1])          # trang khác máy: không gõ, đưa về trang đăng nhập
+        with self.assertRaises(cn.LoiChrome):
+            d.go('q')
+        self.c.dong()
 
     def test_trang_dang_nhap(self):
         self.c.mo(self.goc + '/groups/999/pending_posts')

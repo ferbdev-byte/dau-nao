@@ -29,10 +29,11 @@ HM.api=(()=>{
     ngheTram(f){ngheT.add(f);
       if(!dong&&window.EventSource&&!/Headless/.test(navigator.userAgent)&&!(HM.moPhong&&HM.moPhong.bat)){dong=new EventSource('/api/su-kien-tram');dong.onmessage=m=>{try{A.baoTram(JSON.parse(m.data))}catch(x){}}}
       return()=>ngheT.delete(f)},
-    /* gửi lệnh: body như /api/act của máy chủ ({do:'...', ...}); trả {msg} hay {error}, không ném lỗi */
-    async lam(body){if(HM.moPhong&&HM.moPhong.bat){const j=HM.moPhong.lam(body);await A.hoiNgay();return j}
+    /* gửi lệnh: body như /api/act của máy chủ ({do:'...', ...}); trả {msg} hay {error}, không ném lỗi.
+       im=true: không hỏi lại trạng thái sau lệnh (lệnh gửi liên tục, như ô đăng nhập Facebook mỗi giây một hình) */
+    async lam(body,im){if(HM.moPhong&&HM.moPhong.bat){const j=HM.moPhong.lam(body);if(!im)await A.hoiNgay();return j}
       try{const r=await fetch('/api/act',{method:'POST',headers:{'Content-Type':'application/json','X-DauNao':'1'},body:JSON.stringify(body)});
-        const j=await r.json().catch(()=>({error:'Máy chủ trả lời không đọc được (mã '+r.status+').'}));await A.hoiNgay();return j}   /* chờ trạng thái mới: nút bật lại theo trạng thái mới */
+        const j=await r.json().catch(()=>({error:'Máy chủ trả lời không đọc được (mã '+r.status+').'}));if(!im)await A.hoiNgay();return j}   /* chờ trạng thái mới: nút bật lại theo trạng thái mới */
       catch(e){return{error:'Không gọi được máy chủ.'}}},
     /* tải kỹ năng chung lên: POST /api/skill, thân {ten, files:[{path, text}]} như trang cũ; trả {msg, ten} hay {error}, không ném lỗi; chế độ mô phỏng không gửi */
     async taiKyNang(body){if(HM.moPhong&&HM.moPhong.bat)return{error:'Tải kỹ năng lên chỉ có ở bản trực tiếp trên máy host.'};
