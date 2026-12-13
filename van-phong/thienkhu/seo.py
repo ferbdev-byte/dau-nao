@@ -18,11 +18,22 @@ BAI_TUAN = 2                 # bài nháp mỗi tuần
 NGAY_VIET = (0, 3)           # thứ Hai, thứ Năm (time.localtime().tm_wday)
 GIO_VIET = 8
 SUA_TOI_DA = 3               # mỗi bài được nhờ viết lại chừng ấy lần
-GIU_NHAP = 12                # số bài giữ trong sổ (cũ nhất đã bỏ hay đã lên site bị bỏ trước)
+GIU_NHAP = 40                # số bài giữ trong sổ (B97: cũng là nhật ký bài đã đăng; cũ nhất đã bỏ hay đã lên site bị bỏ trước)
 SLUG = re.compile(r'[a-z0-9]+(?:-[a-z0-9]+)*$')
 # giá cả và con số tiền: không có nguồn trên site thì không được viết
 GIA = re.compile(r'\d[\d.,]*\s*(?:đ|đồng|vnđ|vnd|k|nghìn|ngàn|triệu)\s*(?:/|một|mỗi)\s*(?:kg|ký|tấn|cân)|(?:giá|chỉ)\s*(?:từ\s*)?\d[\d.,]*\s*(?:đ|đồng|vnđ|vnd)\b', re.I)
 LIEN_KET = re.compile(r'\]\((/[^)\s]*)\)')
+# giấy phép, chứng nhận, xếp hạng: website không có giấy tờ nào làm nguồn (B97 đã bỏ ISO 14001, "Uy tín #1"), nên bài không được nhắc
+CHUNG_NHAN = re.compile(r'\bISO\b|giấy phép|chứng nhận|chứng chỉ|đạt chuẩn|hàng đầu|(?:#|số)\s*1\b', re.I)
+MDX_HONG = re.compile(r'[<>{}]')        # site dựng bài bằng MDX: một dấu < hay { lạc là trang bài lỗi
+# B97: tự đăng qua cổng ghi của hệ thống quản trị website. Bài nằm trên màn ít nhất CHO_DANG giây trước khi đăng; tối đa BAI_TUAN bài mỗi tuần.
+CHO_DANG = 24 * 3600
+THU_DANG = 3            # lỗi mạng khi đăng: thử lại lượt sau (cùng mã bài nên không ra bài đôi), quá chừng ấy lần thì thôi
+BUOC_NOI_BLOG = (
+    'Trên máy host, nhấp đúp tệp Tao-khoa-ghi-blog.cmd ngoài Desktop. Tệp tạo khoá, lưu vào chỗ riêng của máy chủ, chép khoá vào bộ nhớ chép và mở trang Render. Khoá không hiện ra màn hình.',
+    'Trên trang Render, chọn dịch vụ API của hệ thống quản trị, vào Environment. Thêm biến HUB_WRITE_TOKEN, bấm Ctrl+V để dán khoá, bấm Save. Chờ Render khởi động lại vài phút.',
+    'Quay lại màn này bấm Kiểm lại kết nối. Nối được thì bài nháp tự đăng sau 24 giờ trên màn. Chưa nối thì máy chủ vẫn chỉ soạn nháp như cũ.',
+)
 
 NGOAI_SITE = (
     ('gbp', 'Hồ sơ Google Business Profile', 'Mở business.google.com bằng tài khoản Google của công ty, kiểm tên, địa chỉ, số điện thoại giống hệt trên website, '
@@ -77,7 +88,9 @@ def loi_dan(cum, su_that, bai_co, anh, sua=None):
         'Bạn viết một bài blog tiếng Việt cho website của một công ty địa phương, nhắm cụm tìm kiếm: "%s".' % cum['cum'],
         'Luật bắt buộc:',
         '- Chỉ dùng dữ kiện có trong phần SỰ THẬT bên dưới (tên công ty, địa chỉ, số điện thoại, dịch vụ, cách làm, khu vực phục vụ).',
-        '- Không viết giá cả, giấy phép, chứng chỉ, số liệu, tên khách hàng hay lời hứa nào không có trong SỰ THẬT. Không chắc thì bỏ.',
+        '- Không viết giá cả, số liệu, tên khách hàng hay lời hứa nào không có trong SỰ THẬT. Không chắc thì bỏ.',
+        '- Không bao giờ nhắc giấy phép, chứng chỉ, chứng nhận, ISO, "số 1", "hàng đầu", kể cả khi SỰ THẬT có nhắc.',
+        '- Không dùng các dấu < > { } trong bài (trang của site sẽ lỗi).',
         '- Lời văn tự nhiên như người địa phương viết, câu ngắn, không nhồi từ khoá. Cụm "%s" xuất hiện trong tiêu đề, đoạn đầu và một tiêu đề phụ.' % cum['cum'],
         '- Bài dài 700 đến 1.200 chữ, chia mục bằng ## và ###, có một mục hỏi đáp ngắn, kết bằng lời mời gọi hoặc nhắn Zalo theo đúng số trong SỰ THẬT.',
         '- Chèn ít nhất hai liên kết nội bộ dạng [chữ](/đường-dẫn), chỉ chọn trong danh sách TRANG CÓ SẴN.',
@@ -127,20 +140,43 @@ def doc_bai(chu, bai_co, anh, slug_cu=()):
         return None, 'Đường dẫn bài trùng một bài đã có.'
     if not 1500 <= len(noi) <= 20000:
         return None, 'Bài dài %d ký tự, cần 1.500 đến 20.000.' % len(noi)
-    if GIA.search(noi) or GIA.search(tieu + ' ' + mo):
-        return None, 'Bài có giá tiền. Site không công bố giá nên bài không được ghi giá.'
-    hop = set(bai_co)
-    lk = LIEN_KET.findall(noi)
-    la = [x for x in lk if x.split('#')[0].rstrip('/') not in hop and x.split('#')[0] not in hop]
-    if la:
-        return None, 'Bài trỏ tới trang không có trên site: %s.' % ', '.join(la[:3])
-    if len(set(lk)) < 2:
-        return None, 'Bài cần ít nhất hai liên kết tới trang khác của site.'
     hinh = s('anh')
     if hinh not in anh:
         hinh = anh[0] if anh else ''
     the = [re.sub(r'\s+', ' ', str(x)).strip()[:40] for x in (j.get('the') if isinstance(j.get('the'), list) else [])][:5]
-    return {'tieu_de': tieu, 'mo_ta': mo, 'slug': slug, 'noi_dung': noi, 'anh': hinh, 'the': [x for x in the if x], 'lien_ket': sorted(set(lk))}, ''
+    bai = {'tieu_de': tieu, 'mo_ta': mo, 'slug': slug, 'noi_dung': noi, 'anh': hinh, 'the': [x for x in the if x], 'lien_ket': sorted(set(LIEN_KET.findall(noi)))}
+    ly = kiem_dang(bai, bai_co)
+    return (None, ly) if ly else (bai, '')
+
+
+def kiem_dang(bai, bai_co):
+    """Cổng kiểm một bài, lúc nhận bản Claude viết và lại ngay trước khi đăng (B97). Trả '' khi được đăng, hay lý do bằng lời thường.
+    Không giá tiền, không giấy phép hay chứng nhận (site không có nguồn nào), không ký tự làm hỏng MDX, mọi liên kết nội bộ trỏ tới trang
+    đang có trong bai_co (sitemap), ít nhất hai liên kết, có ảnh của site."""
+    tieu, mo, noi = bai.get('tieu_de', ''), bai.get('mo_ta', ''), bai.get('noi_dung', '')
+    if GIA.search(noi) or GIA.search(tieu + ' ' + mo):
+        return 'Bài có giá tiền. Site không công bố giá nên bài không được ghi giá.'
+    m = CHUNG_NHAN.search(tieu + ' ' + mo + ' ' + noi)
+    if m:
+        return 'Bài nhắc "%s". Site không có giấy tờ làm nguồn nên bài không được nói về giấy phép, chứng nhận hay xếp hạng.' % m.group(0)
+    if MDX_HONG.search(noi):
+        return 'Bài có dấu < > { } làm hỏng trang của site.'
+    hop = set(bai_co)
+    lk = LIEN_KET.findall(noi)
+    la = [x for x in lk if x.split('#')[0].rstrip('/') not in hop and x.split('#')[0] not in hop]
+    if la:
+        return 'Bài trỏ tới trang không có trên site: %s.' % ', '.join(la[:3])
+    if len(set(lk)) < 2:
+        return 'Bài cần ít nhất hai liên kết tới trang khác của site.'
+    if not re.match(r'/(?!/)\S+$', bai.get('anh') or ''):
+        return 'Bài chưa có ảnh nào của site.'
+    return ''
+
+
+def dau_tuan(now):
+    """Mốc 0 giờ thứ Hai của tuần chứa now (giờ máy)."""
+    t = time.localtime(now)
+    return time.mktime((t.tm_year, t.tm_mon, t.tm_mday - t.tm_wday, 0, 0, 0, 0, 0, -1))
 
 
 def schema_bai(bai, goc, ten_cong_ty):

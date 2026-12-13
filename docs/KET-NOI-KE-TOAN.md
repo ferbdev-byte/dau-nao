@@ -1,6 +1,6 @@
 # Nối trung tâm với hệ thống kế toán
 
-Sổ sách, thu chi và công nợ của công ty nằm trên một hệ thống riêng (kho mã `tracking`, có trang quản trị và máy chủ đặt ở nơi khác). Trung tâm không làm lại kế toán và không giữ bản sao sổ sách. Trung tâm chỉ nối vào theo ba cách dưới đây, cách nào cũng chỉ đọc.
+Sổ sách, thu chi và công nợ của công ty nằm trên một hệ thống riêng (kho mã `tracking`, có trang quản trị và máy chủ đặt ở nơi khác). Trung tâm không làm lại kế toán và không giữ bản sao sổ sách. Trung tâm chỉ nối vào theo ba cách dưới đây, cách nào cũng chỉ đọc. Ngoại lệ duy nhất là cổng ghi bài blog của website (mục 4, B97), không đụng sổ sách.
 
 | # | Nối gì | Trạng thái | Cần gì để chạy |
 |---|---|---|---|
@@ -80,6 +80,14 @@ Hệ thống kế toán đang chạy thật và giữ tiền của công ty. Vì
 - Việc giao từ trung tâm luôn kết thúc ở PR. Người duyệt và gộp là chủ.
 - Phiên trong AI Lab chạy ngoài hàng rào cứng (xem KIEN-TRUC.md, điểm yếu 10). Đọc PR trước khi gộp, nhất là phần đụng tới tiền, quyền và cơ sở dữ liệu.
 
+## 4. Tự đăng bài blog (B97)
+
+Bài blog của website nằm trong hệ thống này. Chủ đồng ý ngày 13/12/2026 cho máy chủ tự đăng bài blog phòng Website & SEO viết. Đây là lời gọi ghi duy nhất sang hệ thống kế toán, đi qua `ke_toan.bai_blog`, và chỉ vào cổng `/api/v1/hub/website` (hợp đồng ở `docs/HUB_WEBSITE_GATE.md` trong kho mã `tracking`).
+
+- Cổng có khoá ghi riêng: biến `HUB_WRITE_TOKEN` trên Render, cùng chuỗi đó trong `%APPDATA%\TrungTam\hub-write-key.txt` trên máy host (đọc cả bản trong vùng riêng của ứng dụng Claude). Thiếu một bên thì cổng trả 404 và máy chủ chỉ soạn nháp như cũ.
+- Cổng chỉ cho xem danh sách bài, tạo bài, sửa bài do máy chủ tạo, ẩn hay hiện lại bài. Không xoá bài, không đụng sổ sách, tiền hay người.
+- Máy chủ đăng tối đa 2 bài một tuần, sau khi bài nằm trên màn 24 giờ và qua cổng kiểm. Chủ có nút Tạm dừng tự đăng blog và Ẩn bài trên màn Website & SEO.
+
 ## Cấu hình
 
 Trong `C:\Kho\_DAU-NAO\cau-hinh.json` trên máy host (file không bí mật, nằm ngoài git):
@@ -103,7 +111,7 @@ Sửa cấu hình xong thì khởi động lại máy chủ (tắt tiến trình
 ## Trung tâm không làm gì
 
 - Không đăng nhập vào hệ thống kế toán thay ai, không giữ mật khẩu hay phiên đăng nhập của ai.
-- Không ghi, sửa, duyệt, chi hay xoá gì bên kế toán.
+- Không ghi, sửa, duyệt, chi hay xoá gì bên kế toán. Chỉ tạo, sửa, ẩn hay hiện bài blog qua cổng ở mục 4.
 - Không kéo số tiền, sổ cái, công nợ chi tiết hay bảng lương về kho.
 - Khung chat của Toà Điều hành không gọi được hệ thống kế toán: nó chỉ có quyền đọc file trong kho.
 

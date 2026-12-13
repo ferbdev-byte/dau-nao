@@ -2,12 +2,14 @@
    Chỉ trên trang điều hành Host. Dữ liệu lấy bằng lệnh seo_xem của phòng website (thienkhu/phong/website.py): bài nháp, bộ từ khoá khu vực,
    Search Console, việc ngoài website. Lấy lại mỗi phút khi màn đang mở và ngay sau mỗi lần bấm.
    Bài nháp: Duyệt đăng (bài vào hàng chờ chép sang trang quản trị website, chủ đăng ở đó), Nhờ viết lại (một lượt Claude), Bỏ.
-   Máy chủ không ghi sang website: bài chỉ lên site khi chủ đăng trong trang quản trị; sitemap có bài thì máy chủ tự ghi "Đã lên site".
+   Chưa nối cổng ghi: bài chỉ lên site khi chủ đăng trong trang quản trị; sitemap có bài thì máy chủ tự ghi "Đã lên site".
+   B97: nối được cổng ghi thì bài nháp tự đăng sau 24 giờ trên màn (Đăng ngay, Nhờ viết lại, Bỏ vẫn bấm được trước giờ đó); thẻ Tự đăng blog có
+   Tạm dừng, ba bước nối khoá và lối mở trang Render; bài đã đăng có Ẩn bài hay Hiện lại.
    Chữ của bài là dữ liệu do Claude viết: mọi chữ đều qua HM.esc, bài hiện dạng chữ thường (không dựng HTML từ Markdown). */
 (()=>{
   let w=null,api=null,hen=0,D=null,loi='',sua='';
   const E=HM.esc;
-  const TT={nhap:'wait',duyet:'wait','da-len':'ready',bo:'off'};
+  const TT={nhap:'wait',duyet:'wait','da-len':'ready',bo:'off','dang-dang':'wait','da-dang':'wait',truot:'off','khong-ro':'wait',an:'off'};
   const lam=(lenh,gia)=>api.lam(Object.assign({do:'phong',ma:'website',lenh},gia!=null?{gia_tri:gia}:{}));
   const luc=t=>t?HM.gio(t)+' '+HM.ngay(t):'';
   const an=u=>/^https:\/\/[^\s"'<>]+$/.test(u||'');
@@ -16,8 +18,20 @@
     phu:'Chưa có số liệu thứ hạng. Máy chủ không tự tạo khoá hay đăng nhập thay chủ.',
     noi:'<ol class="ws-buoc">'+((g&&g.buoc)||[]).map(b=>'<li>'+E(b)+'</li>').join('')+'</ol>'})}
 
-  function bai(n){const dang=n.tt==='nhap',chep=n.tt==='duyet',con=dang||chep;
-    const nut=(dang?HM.ui.nut('Duyệt đăng',{du:{ws:'dang',ma:n.ma}}):'')
+  function blog(b){if(!b)return'';const ok=b.noi==='ok';
+    return HM.ui.the({tieu:'Tự đăng blog',phai:b.chu+(ok&&b.tam_dung?' · đang tạm dừng':''),lop:'ws-the',mau:'var(--dna-p2)',
+      phu:ok?'Bài nháp nằm trên màn 24 giờ để sửa hay bỏ. Không ai đụng thì máy chủ tự đăng. Tuần này đã đăng '+b.tuan+'/'+b.toi_da+' bài.'
+        :'Chưa nối nên máy chủ chỉ soạn bài nháp như cũ. Làm ba bước dưới đây để máy chủ tự đăng.',
+      noi:(ok?'':'<ol class="ws-buoc">'+(b.buoc||[]).map(x=>'<li>'+E(x)+'</li>').join('')+'</ol>')
+        +'<div class="ws-nut">'+(ok?(b.tam_dung?HM.ui.nut('Bật lại tự đăng blog',{loai:'chinh',du:{ws:'dung'}}):HM.ui.nut('Tạm dừng tự đăng blog',{loai:'nguy',du:{ws:'dung'}})):
+          (an(b.render)?'<a class="dna-nut" href="'+E(b.render)+'" target="_blank" rel="noopener">Mở trang Render</a>':''))
+        +HM.ui.nut('Kiểm lại kết nối',{du:{ws:'kiem'}})+'</div>'})}
+
+  function bai(n){const noi=D.blog&&D.blog.noi==='ok',dang=n.tt==='nhap'||(noi&&n.tt==='duyet'),chep=!noi&&n.tt==='duyet',con=n.tt==='nhap'||n.tt==='duyet';
+    const da=['da-dang','da-len','khong-ro'].includes(n.tt)&&n.ma_web;
+    const nut=(dang?HM.ui.nut(noi?'Đăng ngay':'Duyệt đăng',{du:{ws:'dang',ma:n.ma}}):'')
+      +(noi&&da?HM.ui.nut('Ẩn bài',{loai:'nguy',du:{ws:'an',ma:n.ma}}):'')+(noi&&n.tt==='an'?HM.ui.nut('Hiện lại',{du:{ws:'hien',ma:n.ma}}):'')
+      +((n.tt==='da-len'||n.tt==='da-dang')&&an(D.goc)?'<a class="dna-nut" href="'+E(D.goc+'/blogs/'+n.slug)+'" target="_blank" rel="noopener">Xem trên site</a>':'')
       +(chep?HM.ui.nut('Chép bài',{du:{ws:'chep',ma:n.ma}})+(an(D.quan_tri)?'<a class="dna-nut" href="'+E(D.quan_tri)+'" target="_blank" rel="noopener">Mở trang quản trị</a>':''):'')
       +(con&&(n.sua||0)<3?HM.ui.nut('Nhờ viết lại',{du:{ws:'mo-sua',ma:n.ma}}):'')
       +(con?HM.ui.nut('Bỏ',{du:{ws:'bo',ma:n.ma}}):'');
@@ -25,7 +39,9 @@
       +HM.ui.nut('Gửi',{du:{ws:'sua',ma:n.ma}})+HM.ui.nut('Thôi',{du:{ws:'thoi'}})+'</div>':'';
     return '<article class="ws-bai tt-'+E(n.tt)+'"><header><h4>'+E(n.tieu_de)+'</h4>'
       +HM.ui.chip({ten:n.tt_chu||n.tt,tt:TT[n.tt]||'off'})+'</header>'
-      +'<p class="hm-mo">'+E('Cụm: '+n.cum+' · mã '+n.ma+' · viết '+luc(n.luc)+(n.sua?' · đã viết lại '+n.sua+' lần':''))+'</p>'
+      +'<p class="hm-mo">'+E('Cụm: '+n.cum+' · mã '+n.ma+' · viết '+luc(n.luc)+(n.sua?' · đã viết lại '+n.sua+' lần':'')
+        +(n.hen?' · tự đăng lúc '+luc(n.hen):'')+(n.luc_dang?' · đăng '+luc(n.luc_dang):''))+'</p>'
+      +(n.ly&&(n.tt==='truot'||n.tt==='khong-ro'||n.tt==='nhap')?'<p class="ws-chu">'+E(n.ly)+'</p>':'')
       +'<p class="ws-mota"><b>Mô tả cho Google:</b> '+E(n.mo_ta)+'</p>'
       +'<p class="hm-mo">'+E('Đường dẫn: /blogs/'+n.slug+(n.anh?' · ảnh gợi ý: '+n.anh:'')+' · liên kết nội bộ: '+((n.lien_ket||[]).join(', ')||'không có'))+'</p>'
       +(chep?'<p class="ws-chu">'+E('Đã duyệt. Bấm Chép bài rồi mở trang quản trị website. Tạo bài mới với đúng tiêu đề, mô tả, đường dẫn, ảnh ở trên rồi đăng. Bài lên site thì máy chủ tự ghi Đã lên site.')+'</p>':'')
@@ -46,12 +62,12 @@
     if(!D){HM.dat(tt,E(loi||'Đang lấy dữ liệu từ máy chủ…'));tt.classList.toggle('loi',!!loi);return}
     HM.dat(tt,E(loi||(D.goc?'Website '+D.goc+': '+D.trang+' trang, '+D.bai_site+' bài blog.'+(D.loi_site?' '+D.loi_site:''):'Chưa đặt địa chỉ website: thêm "website_url" vào cau-hinh.json rồi khởi động lại máy chủ.')));
     tt.classList.toggle('loi',!!(loi||D.loi_site));
-    const cho=(D.nhap||[]).filter(n=>n.tt==='nhap'||n.tt==='duyet'),xong=(D.nhap||[]).filter(n=>n.tt==='da-len'||n.tt==='bo');
+    const cho=(D.nhap||[]).filter(n=>n.tt==='nhap'||n.tt==='duyet'||n.tt==='dang-dang'),xong=(D.nhap||[]).filter(n=>!cho.includes(n));
     const nhap=HM.ui.the({tieu:'Bài blog nháp',phai:cho.length+' chờ chủ',lop:'ws-the',mau:'var(--dna-p3)',phu:D.lich||'',
       noi:(D.goc?'<div class="ws-nut">'+HM.ui.nut('Viết một bài nháp ngay',{du:{ws:'viet'}})+'</div>':'')
         +(cho.length?cho.map(bai).join(''):HM.ui.rong('Chưa có bài nháp nào chờ duyệt.'))
-        +(xong.length?'<details class="ws-cu"><summary>'+E('Bài đã lên site hay đã bỏ ('+xong.length+')')+'</summary>'+xong.map(bai).join('')+'</details>':'')});
-    HM.dat(w.querySelector('.ws-ds'),gsc(D.gsc)+nhap+tuKhoa(D.tu_khoa||[],D.ke)+ngoai(D.ngoai_site||[]))}
+        +(xong.length?'<details class="ws-cu"'+(D.blog&&D.blog.noi==='ok'?' open':'')+'><summary>'+E('Nhật ký: bài đã đăng, đã ẩn hay đã bỏ ('+xong.length+')')+'</summary>'+xong.map(bai).join('')+'</details>':'')});
+    HM.dat(w.querySelector('.ws-ds'),blog(D.blog)+gsc(D.gsc)+nhap+tuKhoa(D.tu_khoa||[],D.ke)+ngoai(D.ngoai_site||[]))}
 
   async function nap(){clearTimeout(hen);const j=await lam('seo_xem');if(!w)return;
     if(j.error)loi=j.error;else{loi='';D=j.seo||null}ve();hen=setTimeout(nap,60000)}
@@ -64,11 +80,11 @@
       try{await navigator.clipboard.writeText(chu);loi='';HM.dat(w.querySelector('.ws-tt'),E('Đã chép bài "'+n.tieu_de+'" vào bộ nhớ tạm.'))}
       catch(_){loi='Trình duyệt không cho chép. Mở Đọc bài rồi chép tay.';ve()}return}
     let gia=null;
-    if(k==='dang'||k==='bo')gia=ma;
+    if(k==='dang'||k==='bo'||k==='an'||k==='hien')gia=ma;
     else if(k==='sua'){const o=w.querySelector('#ws-sua-chu'),chu=(o&&o.value||'').trim();if(chu.length<4){loi='Ghi điều cần sửa trước khi gửi.';ve();return}gia=ma+': '+chu}
-    else if(k!=='viet')return;
+    else if(k!=='viet'&&k!=='dung'&&k!=='kiem')return;
     b.disabled=true;if(k==='viet'||k==='sua'){loi='';HM.dat(w.querySelector('.ws-tt'),E('Claude đang viết bài, mất vài phút…'))}
-    const j=await lam({viet:'seo_viet',dang:'seo_dang',bo:'seo_bo',sua:'seo_sua'}[k],gia);if(!w)return;b.disabled=false;
+    const j=await lam({viet:'seo_viet',dang:'seo_dang',bo:'seo_bo',sua:'seo_sua',dung:'seo_tam_dung',kiem:'seo_kiem',an:'seo_an',hien:'seo_hien'}[k],gia);if(!w)return;b.disabled=false;
     loi=j.error||'';if(!j.error)sua='';await nap();if(!j.error&&j.msg)HM.dat(w.querySelector('.ws-tt'),E(j.msg))}
 
   HM.dangKy({ten:'website-seo',nhan:'Website & SEO',nhom:'Phòng ban',tu:'website seo blog bai viet tu khoa search console thu hang google',
