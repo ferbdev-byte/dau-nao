@@ -1,7 +1,7 @@
 /* ================= host-moi/man/nhom-facebook.js: màn Nhóm Facebook (B96), duyệt bài chờ của nhóm, trong khu Website & SEO =================
    Chỉ trên trang điều hành Host. Dữ liệu lấy bằng lệnh nh_xem của phòng website (thienkhu/phong/nhom_fb.py); lấy lại mỗi 20 giây khi màn mở.
    Chế độ đề xuất (mặc định): máy chủ chỉ đề xuất; người bấm Làm theo đề xuất hay Duyệt/Từ chối từng bài thì máy chủ mới bấm trên Facebook.
-   Chế độ tự động chỉ bật được sau tuần đầu đúng từ 95% (máy chủ kiểm). Nhật ký: mỗi bài đã xử lý có ảnh chụp, quyết định, lý do.
+   Chế độ tự động bật được khi đã chạy 7 ngày hay khi đề xuất đúng từ 90% trên 10 bài chủ đã quyết (máy chủ kiểm). Nhật ký: mỗi bài đã xử lý có ảnh chụp, quyết định, lý do.
    Chữ bài là dữ liệu người ngoài viết: mọi chữ qua HM.esc; ảnh chỉ nhận data:image/jpeg;base64, lấy qua lệnh nh_anh khi cần.
    Ô Đăng nhập Facebook: hình trang đăng nhập trong Chrome ẩn của máy host (nh_dn_anh mỗi giây), cú bấm và phím người gõ chuyển thẳng sang Chrome
    (nh_dn_bam, nh_dn_go, nh_dn_phim) theo đúng thứ tự. Trang không giữ chữ gõ: gửi xong là bỏ. */

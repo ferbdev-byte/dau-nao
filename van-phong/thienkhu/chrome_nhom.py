@@ -414,8 +414,9 @@ class TrangNhom:
                         clip={'x': r['x'], 'y': r['y'], 'width': r['w'], 'height': r['h'], 'scale': 1})
         return base64.b64decode(kq.get('data') or '') or None
 
-    def bam(self, tac_gia, chu, quyet):
-        """Bấm một nút sau khi kiểm lại. Trả 'xong', 'mat' (bài không còn chờ, không bấm); lạ thì ném LoiChrome."""
+    def bam(self, tac_gia, chu, quyet, can_ten=False):
+        """Bấm một nút sau khi kiểm lại. Trả 'xong', 'mat' (bài không còn chờ, không bấm); lạ thì ném LoiChrome.
+        can_ten (chế độ tự động): nút phải ghi "... bài viết của <tên>" và tên khớp tác giả; nút không ghi tên thì không bấm."""
         self._dung_cho()
         tg, d40 = json.dumps(dn.chuan(tac_gia), ensure_ascii=False), json.dumps(dn.dau40(chu), ensure_ascii=False)
         if not self._den_bai(tg, d40):          # cuộn hết trang không thấy: bài thật sự không còn chờ
@@ -423,9 +424,13 @@ class TrangNhom:
         r = self.c.jj(JS_NUT % (_js_chung(), tg, d40, json.dumps(quyet)))
         if r.get('kq') == 'mat':
             return 'mat'
-        if r.get('kq') != 'ok' or not dn.nhan_dung(r.get('nhan'), quyet, tac_gia=tac_gia):
-            raise LoiChrome({'nhieu': 'Có hai bài trùng tác giả và chữ đầu, máy chủ không bấm.', 'nut': 'Không thấy đúng một nút %s trong khung bài.' % dn.CHU_QUYET[quyet],
-                             'cam': 'Nút có chữ cấm, máy chủ không bấm.', 'che': 'Nút đang bị che, máy chủ không bấm.'}.get(r.get('kq'), 'Nút không đúng chữ.'))
+        ly_do = ({'nhieu': 'Có hai bài trùng tác giả và chữ đầu, máy chủ không bấm.', 'nut': 'Không thấy đúng một nút %s trong khung bài.' % dn.CHU_QUYET[quyet],
+                  'cam': 'Nút có chữ cấm, máy chủ không bấm.', 'che': 'Nút đang bị che, máy chủ không bấm.'}.get(r.get('kq'), 'Nút không đúng chữ.') if r.get('kq') != 'ok'
+                 else 'Nút không đúng chữ hay không đúng tên người đăng, máy chủ không bấm.' if not dn.nhan_dung(r.get('nhan'), quyet, tac_gia=tac_gia)
+                 else 'Nút không ghi tên người đăng, máy chủ không tự bấm.' if can_ten and dn.CUA not in dn.chuan(r.get('nhan')) else '')
+        if ly_do:
+            self.c.jj(JS_XONG_BAM)              # JS_NUT đã bật lớp chặn: tắt trước khi dừng
+            raise LoiChrome(ly_do)
         self._bam_dau()
         xn = json.dumps(dn.NHAN_XAC_NHAN[quyet], ensure_ascii=False)
         js_sau = JS_SAU % (_js_chung(), xn, tg, d40, json.dumps(quyet))
