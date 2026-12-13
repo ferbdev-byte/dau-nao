@@ -96,11 +96,11 @@ KT_WEB = ke_toan.dia_chi(conf('ke_toan_web', 'THIENKHU_KE_TOAN_WEB', ''))
 KT_API = ke_toan.dia_chi(conf('ke_toan_api', 'THIENKHU_KE_TOAN_API', ''))
 KT_TRANG = str(conf('ke_toan_trang', None, '/accounting'))
 KT_TRANG = KT_TRANG if re.fullmatch(r'/[A-Za-z0-9_\-/]{0,80}', KT_TRANG) else ''
-KT_KHOA = os.path.join(CONF_DIR, 'ke-toan.khoa')
+KT_KHOA = os.path.join(CONF_DIR, 'hub-tracking-key.txt')   # B92: chu tu tao va tu dan, cung chuoi voi HUB_READ_TOKEN tren Render
 try:
-    KT_NHIP = max(120, min(3600, int(conf('ke_toan_nhip', 'THIENKHU_KE_TOAN_NHIP', 300))))   # giay giua hai lan hoi tham
+    KT_NHIP = max(120, min(3600, int(conf('ke_toan_nhip', 'THIENKHU_KE_TOAN_NHIP', 900))))   # giay giua hai lan hoi tham (B92: 15 phut)
 except (TypeError, ValueError):
-    KT_NHIP = 300
+    KT_NHIP = 900
 # Bien dong ngan hang doc qua SePay (thienkhu/ngan_hang.py). Khoa do nguoi dieu hanh tu dat vao file rieng ngoai kho; chua co file thi may chu khong goi ra mang.
 SEPAY_KHOA = os.path.join(CONF_DIR, 'sepay.khoa')
 NH_GOC = ngan_hang.dia_chi(conf('sepay_api', 'THIENKHU_SEPAY_API', ngan_hang.GOC))
