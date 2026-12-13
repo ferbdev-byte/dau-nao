@@ -7,7 +7,7 @@ from thienkhu import may_chu as mc  # noqa: E402  (phần khác của máy chủ
 
 # ---------- Phong Ke toan: he thong ke toan cua cong ty chay o noi khac ----------
 def kt_khoa():
-    """Khoa doc do chu may dat vao file ke-toan.khoa. May chu khong bao gio tao, ghi hay in khoa nay."""
+    """Khoa doc do chu may dat vao file hub-tracking-key.txt (B92). May chu khong bao gio tao, ghi hay in khoa nay."""
     try:
         with open(KT_KHOA, encoding='utf-8-sig') as f:
             k = f.read(400).strip()
