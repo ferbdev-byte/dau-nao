@@ -143,6 +143,17 @@ class LuatDuyetNhom(unittest.TestCase):
         self.assertTrue(dn.nhan_dung('Phê duyệt', dn.DUYET))
         self.assertTrue(dn.nhan_dung('Decline', dn.TU_CHOI))
         self.assertFalse(dn.nhan_dung('Từ chối', dn.DUYET))
+        # nhãn Facebook 12/2026: "<nút> bài viết của <tác giả>" chỉ nhận khi đúng tác giả; nút hàng loạt "đã chọn" không bao giờ nhận
+        self.assertTrue(dn.nhan_dung('Phê duyệt bài viết của Nguyễn  Văn A', dn.DUYET, tac_gia='nguyễn văn a'))
+        self.assertTrue(dn.nhan_dung('Từ chối bài viết của Lê Văn D', dn.TU_CHOI, tac_gia='Lê Văn D'))
+        self.assertTrue(dn.nhan_dung('Phê duyệt bài viết của An', dn.DUYET, tac_gia='Nguyễn Văn An'))     # Facebook có khi chỉ ghi tên ngắn
+        self.assertTrue(dn.nhan_dung('Phê duyệt bài viết của Văn An', dn.DUYET, tac_gia='Nguyễn Văn An'))
+        for nhan, tg in (('Phê duyệt bài viết của Nguyễn Văn A', 'Nguyễn Văn B'), ('Phê duyệt bài viết của Nguyễn Văn A', None),
+                         ('Phê duyệt bài viết của An', 'Nguyễn Văn Anh'), ('Phê duyệt bài viết của ', 'Nguyễn Văn An'),
+                         ('Phê duyệt bài viết của Nguyễn An', 'Nguyễn Văn An'),
+                         ('Phê duyệt bài viết đang chờ đã chọn', 'Nguyễn Văn A'), ('Từ chối bài viết của Nguyễn Văn A', 'Nguyễn Văn A')):
+            self.assertFalse(dn.nhan_dung(nhan, dn.DUYET, tac_gia=tg), nhan)
+        self.assertFalse(dn.nhan_dung('Từ chối bài viết của A', dn.TU_CHOI, xac_nhan=True, tac_gia='A'))
         for x in ('Xóa bài', 'Gỡ', 'Hoàn tác', 'Delete', 'Chặn'):
             self.assertFalse(dn.nhan_dung(x, dn.DUYET) or dn.nhan_dung(x, dn.TU_CHOI, xac_nhan=True), x)
 
@@ -525,7 +536,10 @@ class _May(http.server.BaseHTTPRequestHandler):
                        '<input name="u" style="position:absolute;left:0;top:0;width:400px;height:100px">'
                        '<input name="p" type="password" style="position:absolute;left:0;top:200px;width:400px;height:100px"><button style="position:absolute;top:400px">Đăng nhập</button></form></body></html>').encode(), 'text/html; charset=utf-8'
         elif self.path.startswith('/xong') or self.path.startswith('/me'):
-            b, kieu = '<!DOCTYPE html><html><head><title>Tài Khoản Phụ | Facebook</title></head><body>ok</body></html>'.encode(), 'text/html; charset=utf-8'
+            # như Facebook thật: tiêu đề không có tên, h1 trên thanh menu là "Thông báo", tên nằm trong CurrentUserInitialData (chữ có dấu viết \uXXXX)
+            b, kieu = ('<!DOCTYPE html><html><head><title>(1) Facebook</title></head><body><div role="banner"><h1>Thông báo</h1></div>ok'
+                       '<script>require(["CurrentUserInitialData",[],{"ACCOUNT_ID":"1","USER_ID":"1","NAME":"T\\u00e0i Kho\\u1ea3n Ph\\u1ee5","SHORT_NAME":"T"}])</script>'
+                       '</body></html>').encode(), 'text/html; charset=utf-8'
         elif self.path.startswith('/anh/'):
             b, kieu = png(), 'image/png'
         else:
@@ -567,12 +581,13 @@ class TrangNhomGiaLap(unittest.TestCase):
         self.c.mo(self.goc + '/groups/123/pending_posts')
         t = cn.TrangNhom(self.c, self.goc + '/groups/123/pending_posts')
         self.assertEqual(t.vao(), 'ok')
+        self.assertEqual(self.c.js("document.querySelectorAll('.bai').length"), 1)     # như Facebook: trang chỉ giữ bài gần màn hình
         ds = t.doc()
         self.assertEqual([x['tac_gia'] for x in ds], ['Nguyễn Văn A', 'Shop Điện Máy Mới', 'Trần Thị C', 'Lê Văn D'])
         a, b = ds[0], ds[1]
         self.assertEqual((a['loai'], a['gio'], len(a['anh']), b['so_anh']), ('ca-nhan', '2 giờ', 1, 2))
         self.assertIn('😀', a['chu'])
-        anh = t.chup(1)
+        anh = t.chup(b)                                                     # bài đã trôi khỏi trang: cuộn tìm lại
         self.assertEqual(anh[:3], b'\xff\xd8\xff')
         self.assertEqual(t.bam(a['tac_gia'], a['chu'], dn.DUYET), 'xong')
         self.assertEqual(t.bam(b['tac_gia'], b['chu'], dn.TU_CHOI), 'xong')          # qua hộp xác nhận "Từ chối bài viết?"
