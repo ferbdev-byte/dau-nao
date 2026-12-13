@@ -573,8 +573,15 @@ def ghi_goi(viec, bd, chu_vao, chu_ra, loi='', tt=None):
         logerr()
 
 
-def dau_nao_nghi(loi, quy='so', doc_kho=True, het_gio=420, viec=None):
+def rao_anh(thu):
+    """B96: phiên chỉ nhìn ảnh trong MỘT thư mục: chỉ công cụ Read, thư mục làm việc là thư mục đó (--restricted), luật cho phép chỉ đọc trong đó."""
+    thu = os.path.abspath(thu)
+    return list(HT_RAO) + list(ASK_MODEL) + ['--allowedTools', 'Read(//%s%s/**)' % (thu[0].lower(), thu[2:].replace('\\', '/').rstrip('/'))]
+
+
+def dau_nao_nghi(loi, quy='so', doc_kho=True, het_gio=420, viec=None, anh=None):
     """Mot lan nho dau nao nghi, voi hang rao cua phien hoi dap. doc_kho=False: phien khong co cong cu nao, chi nghi tren chu dua vao.
+    anh: thu muc anh (B96 duyet nhom); co thi phien chi co Read trong dung thu muc do (rao_anh), bo qua doc_kho.
     viec: ten viec ghi vao nhat ky luot (mac dinh tro-ly, dat-ten voi quy 'ten'; '' la khong ghi: phong Ky Nang tu ghi). Tra ve (cau tra loi, loi neu hong)."""
     viec = ('dat-ten' if quy == 'ten' else 'tro-ly') if viec is None else viec
     if not ai_xin(quy, len(loi)):
@@ -582,11 +589,12 @@ def dau_nao_nghi(loi, quy='so', doc_kho=True, het_gio=420, viec=None):
             return '', 'Hôm nay việc đặt tên tài liệu đã chạm trần (%s). Mai làm tiếp, hoặc nâng tran_dat_ten_token trong cau-hinh.json.' % (
                 '%d lần gọi' % TL_TRAN if TL_TRAN and ai_xem()['ten'] >= TL_TRAN else 'khoảng %d token' % TL_TRAN_TOKEN)
         return '', 'Hôm nay máy chủ đã chạm trần %d lần gọi AI. Mai làm tiếp, hoặc nâng tran_goi_ai trong cau-hinh.json.' % AI_TRAN
-    rao = list(ASK_RAO) + list(ASK_MODEL) + ['--allowedTools', ASK_ALLOW, '--disallowedTools', ASK_DENY] if doc_kho else list(KHONG_CONG_CU) + list(ASK_MODEL)
+    rao = rao_anh(anh) if anh else list(ASK_RAO) + list(ASK_MODEL) + ['--allowedTools', ASK_ALLOW, '--disallowedTools', ASK_DENY] if doc_kho \
+        else list(KHONG_CONG_CU) + list(ASK_MODEL)
     bd = time.time()
     try:
         r = subprocess.run([CLAUDE, '-p'] + rao + list(SJ), input=loi.encode('utf-8'),         # lời dặn qua stdin: dòng lệnh Windows có giới hạn độ dài
-                           cwd=KHO, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                           cwd=anh or KHO, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                            timeout=het_gio, creationflags=NOWIN)
     except subprocess.TimeoutExpired:
         ghi_goi(viec, bd, len(loi), 0, 'qua-gio')

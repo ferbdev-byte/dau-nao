@@ -1,0 +1,20 @@
+/* màn Nhóm Facebook (B96): cùng khuôn màn Truyền thông Facebook (.m-c, thẻ viền màu khối có quầng). Mỗi bài chờ một khối: người đăng, đề xuất,
+   lý do, chữ, ảnh chụp bài, hai nút Duyệt và Từ chối. Nhật ký là các dòng mở ra được. Chỉ token --dna-*. Vừa 1366x768 không kéo ngang. */
+.m-nhom-facebook .m-dau{flex-wrap:wrap;gap:10px 14px}
+.m-nhom-facebook .m-dau .nh-tt{margin:0;flex-basis:100%;color:var(--dna-chu2);font-size:13.5px}
+.m-nhom-facebook .m-dau .nh-tt.loi{color:var(--dna-loi)}
+.m-nhom-facebook .m-dau a.dna-nut{text-decoration:none}
+.m-nhom-facebook .nh-ds{display:flex;flex-direction:column;gap:var(--dna-k3)}
+.m-nhom-facebook .nh-the{gap:12px;border-left:2px solid var(--mau,var(--dna-vien));box-shadow:0 0 30px -16px var(--mau,transparent)}
+.m-nhom-facebook .nh-the>.hm-mo{font-size:13px;color:var(--dna-chu2)}
+.m-nhom-facebook .hm-mo{margin:0;overflow-wrap:anywhere}
+.m-nhom-facebook .nh-nut{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.m-nhom-facebook .nh-bai,.m-nhom-facebook .nh-xong{display:flex;flex-direction:column;gap:8px;padding:12px 14px;border:1px solid var(--dna-vien);border-radius:var(--dna-r);background:var(--dna-the2)}
+.m-nhom-facebook .nh-bai header,.m-nhom-facebook .nh-xong header{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:space-between}
+.m-nhom-facebook h4{margin:0;font-size:15px;color:var(--dna-chu);overflow-wrap:anywhere}
+.m-nhom-facebook .nh-ly{margin:0;font-size:14px;color:var(--dna-chu)}
+.m-nhom-facebook .nh-loi{margin:0;font-size:14px;color:var(--dna-loi);overflow-wrap:anywhere}
+.m-nhom-facebook .nh-chu{margin:0;padding:8px 12px;border-left:2px solid var(--dna-vien);font-size:14px;line-height:1.5;color:var(--dna-chu);white-space:pre-wrap;overflow-wrap:anywhere}
+.m-nhom-facebook .nh-anh{display:block;max-width:min(520px,100%);height:auto;border:1px solid var(--dna-vien);border-radius:var(--dna-r)}
+.m-nhom-facebook .nh-khong{margin:0;padding:16px 12px;text-align:center;font-size:13.5px;color:var(--dna-chu2);border:1px dashed var(--dna-vien);border-radius:var(--dna-r);max-width:520px}
+.m-nhom-facebook .nh-xong>summary{cursor:pointer;font-size:13.5px;color:var(--dna-chu2);min-height:32px;display:flex;align-items:center;overflow-wrap:anywhere}

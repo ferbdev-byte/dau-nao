@@ -124,7 +124,7 @@
   HM.dangKy({ten:'truyen-thong',nhan:'Truyền thông Facebook',nhom:'Phòng ban',tu:'truyen thong facebook page nhom bai dang binh luan khach hoi anh tam dung tu dang',
     mount(noi,a){api=a;w=document.createElement('div');w.className='m-c m-truyen-thong';
       w.innerHTML='<header class="m-dau"><i class="dna-cham" aria-hidden="true"></i><h3>Truyền thông Facebook</h3><span class="tt-dung"></span>'
-        +'<a class="dna-nut" href="#/man/website-seo">Website &amp; SEO</a><p class="tt-tt" role="status"></p></header><div class="tt-ds"></div>';
+        +'<a class="dna-nut" href="#/man/website-seo">Website &amp; SEO</a><a class="dna-nut" href="#/man/nhom-facebook">Duyệt bài nhóm</a><p class="tt-tt" role="status"></p></header><div class="tt-ds"></div>';
       w.addEventListener('click',bam);noi.append(w);nap()},
     unmount(){clearTimeout(hen);w=null;D=null;sua='';go=''}
   });
