@@ -1,8 +1,11 @@
 # -*- coding: utf-8 -*-
 """Bộ chuyển Chrome cho việc duyệt bài nhóm Facebook (B96): một Chrome riêng trên máy host, hồ sơ riêng ngoài kho, điều khiển qua DevTools ở 127.0.0.1.
 
-- Chủ tự đăng nhập tài khoản quản trị viên trong cửa sổ Chrome này. Máy chủ không gõ phím, không lưu hay đọc mật khẩu: gặp trang đăng nhập
-  (ô mật khẩu, /login, /checkpoint) là dừng, không đọc gì trên trang đó.
+- Chrome chạy thật (không headless: Facebook bắt xác minh với Chrome headless) nhưng cửa sổ nằm ngoài màn hình. Hồ sơ cố định, không xoá: phiên
+  đăng nhập giữ qua các lượt. Một Chrome, một thẻ; đóng kết nối không đóng Chrome.
+- Lượt đọc gặp trang đăng nhập (ô mật khẩu, /login, /checkpoint) là dừng, không đọc gì trên trang đó. Chủ đăng nhập qua ô Đăng nhập Facebook trên
+  màn Host (DangNhap): máy chủ chỉ chụp thẻ đó cho chủ xem và chuyển cú bấm, chữ chủ gõ vào; không lưu, không ghi, không đưa cho Claude; chỉ ở trang
+  đăng nhập, xác minh của facebook.com.
 - Chỉ đi tới trang Bài viết đang chờ của đúng nhóm đã cài; trước mỗi cú bấm kiểm lại địa chỉ, tên tác giả, 40 ký tự đầu của bài cùng khung với nút,
   nút đúng chữ Duyệt/Từ chối và không bị gì che. Hộp thoại xác nhận lạ, có chữ xoá, gỡ, hoàn tác, chặn: bấm Esc rồi dừng.
 - WebSocket tối thiểu bằng thư viện chuẩn (như tests/khung.py)."""
@@ -10,6 +13,7 @@ import base64
 import json
 import os
 import random
+import re
 import socket
 import subprocess
 import time
@@ -20,6 +24,21 @@ from . import duyet_nhom as dn
 
 GOC = 'https://www.facebook.com'
 ANH_TOI_DA = 4 * 1024 * 1024
+FB_MAY = ('facebook.com', 'www.facebook.com', 'm.facebook.com', 'web.facebook.com')
+DN_DUONG = ('/login', '/checkpoint', '/two_step_verification', '/two_factor', '/auth_platform', '/device-based')
+# Cửa sổ ngoài màn hình vẫn phải vẽ: Windows coi nó bị che thì Chrome ngừng vẽ, chụp hình treo.
+CO_AN = ['--window-position=-32000,-32000', '--window-size=1280,900', '--disable-backgrounding-occluded-windows', '--disable-renderer-backgrounding',
+         '--disable-background-timer-throttling', '--disable-features=CalculateNativeWinOcclusion']
+PHIM = {'Enter': 13, 'Backspace': 8, 'Tab': 9, 'Delete': 46, 'ArrowLeft': 37, 'ArrowRight': 39}
+
+
+def loai_trang(url, mk, goc=GOC):
+    """'ngoai' (không phải facebook.com), 'dang-nhap' (trang đăng nhập, xác minh, hay còn ô mật khẩu) hay 'xong' (đã vào Facebook)."""
+    u, g = urllib.parse.urlsplit(str(url or '')), urllib.parse.urlsplit(goc)
+    may = set(FB_MAY) if g.hostname in FB_MAY else {g.hostname}
+    if u.scheme != g.scheme or u.hostname not in may:
+        return 'ngoai'
+    return 'dang-nhap' if mk or u.path.startswith(DN_DUONG) else 'xong'
 
 
 class LoiChrome(Exception):
@@ -130,7 +149,7 @@ function docKhung(k){const tg=tacGia(k),c=chu(k,tg.ten);
   return {tac_gia:tg.ten,loai:tg.loai,chu:c.slice(0,3000),anh:[...new Set(anh)].slice(0,10),so_anh:anh.length+them,gio}}
 function timKhung(tg,d40){return cacKhung().filter(k=>{const x=docKhung(k);return L(x.tac_gia)===tg&&Array.from(L(x.chu)).slice(0,40).join('')===d40})}
 '''
-JS_TRANG = "JSON.stringify({url:location.href,duong:location.pathname,mk:!!document.querySelector('input[type=password]')})"
+JS_TRANG = "JSON.stringify({url:location.href,duong:location.pathname,mk:!!document.querySelector('input[type=password]'),w:innerWidth,h:innerHeight})"
 JS_DOC = '(function(){%s;return JSON.stringify(cacKhung().slice(0,%d).map(docKhung))})()'
 JS_KHUNG = '(function(){%s;const k=cacKhung()[%d];if(!k)return null;k.scrollIntoView({block:"start",behavior:"instant"});const r=k.getBoundingClientRect();' \
            'return JSON.stringify({x:r.left+scrollX,y:r.top+scrollY,w:r.width,h:Math.min(r.height,4000)})})()'
@@ -158,8 +177,9 @@ def _js_chung():
 class Chrome:
     """Một Chrome hồ sơ riêng. Đóng kết nối không đóng Chrome: phiên đăng nhập của chủ còn đó cho lượt sau."""
 
-    def __init__(self, trinh, ho_so, ngu=None, them_co=()):
-        self.trinh, self.ho_so, self.ws, self.id, self.them_co, self.tt = trinh, ho_so, None, 0, list(them_co), None     # them_co: bài kiểm chạy Chrome ẩn
+    def __init__(self, trinh, ho_so, ngu=None, them_co=None):
+        self.trinh, self.ho_so, self.ws, self.id, self.tt = trinh, ho_so, None, 0, None
+        self.them_co = list(CO_AN if them_co is None else them_co)          # bài kiểm thay bằng Chrome headless
         self.ngu = ngu or (lambda a, b: time.sleep(random.uniform(a, b)))     # nhịp chậm như người thật
 
     def _cong(self):
@@ -172,7 +192,7 @@ class Chrome:
             return None, []
 
     def mo(self, url):
-        """Mở Chrome (cửa sổ thật, để chủ đăng nhập) nếu chưa chạy, rồi nối vào thẻ đầu. Trả True khi vừa mở."""
+        """Mở Chrome (cửa sổ thật ngoài màn hình) nếu chưa chạy, rồi nối vào thẻ đầu. Chrome đang chạy hồ sơ này thì dùng lại. Trả True khi vừa mở."""
         self.dong()
         cong, ds = self._cong()
         moi = False
@@ -255,8 +275,10 @@ class TrangNhom:
         """Mở trang chờ. Trả 'ok', hay 'dang-nhap' khi Chrome đang ở trang đăng nhập (không đọc gì thêm)."""
         self.c.den(self.url)
         t = self.c.jj(JS_TRANG)
-        u = urllib.parse.urlsplit(t.get('url', ''))
-        if t.get('mk') or '/login' in u.path or '/checkpoint' in u.path:
+        k = loai_trang(t.get('url'), t.get('mk'), self.url)
+        if k == 'ngoai':
+            raise LoiChrome('Trang nhóm chuyển sang một trang ngoài Facebook, máy chủ dừng lượt này.')
+        if k == 'dang-nhap':
             return 'dang-nhap'
         if '/groups/' not in t.get('duong', '') or '/pending_posts' not in t.get('duong', ''):
             raise LoiChrome('Facebook không mở trang Bài viết đang chờ (có thể tài khoản này không phải quản trị viên nhóm).')
@@ -317,3 +339,67 @@ class TrangNhom:
         if s.get('con'):
             raise LoiChrome('Bấm rồi mà bài vẫn còn chờ, máy chủ dừng để người xem.')
         return 'xong'
+
+
+class DangNhap:
+    """Ô Đăng nhập Facebook trên màn Host: chụp thẻ Chrome cho chủ xem, chuyển cú bấm và chữ chủ gõ vào thẻ đó.
+    Chữ gõ đi thẳng vào Chrome: không lưu, không ghi nhật ký. Chỉ làm khi thẻ đang ở trang đăng nhập, xác minh của facebook.com;
+    thẻ lạc sang trang khác thì đưa về trang đăng nhập. Máy chủ không tự giải mã xác minh hay captcha: chủ tự làm trên hình."""
+
+    def __init__(self, chrome, goc=GOC):
+        self.c, self.goc = chrome, goc.rstrip('/')
+
+    def mo(self):
+        """Nối Chrome; thẻ đang ở trang đăng nhập, xác minh thì giữ nguyên (bước xác minh đang dở), không thì đi tới trang đăng nhập."""
+        self.c.mo(self.goc + '/login')
+        if self._xem()[0] != 'dang-nhap':
+            self.c.den(self.goc + '/login')
+
+    def _xem(self):
+        t = self.c.jj(JS_TRANG) or {}
+        return loai_trang(t.get('url'), t.get('mk'), self.goc), t
+
+    def _o_trang(self):
+        k, t = self._xem()
+        if k == 'ngoai':
+            self.c.gui('Page.navigate', url=self.goc + '/login')
+            raise LoiChrome('Ô đăng nhập chỉ mở trang đăng nhập của Facebook. Máy chủ đã đưa về trang đăng nhập.')
+        return k, t
+
+    def anh(self):
+        """('dang-nhap', JPEG) khi còn ở trang đăng nhập; ('xong', None) khi đã vào Facebook."""
+        k, t = self._o_trang()
+        if k == 'xong':
+            return k, None
+        r = self.c.gui('Page.captureScreenshot', format='jpeg', quality=60)
+        return k, base64.b64decode(r.get('data') or '')
+
+    def bam(self, fx, fy):
+        """Cú bấm của chủ, vị trí tính theo phần của hình (0..1)."""
+        k, t = self._o_trang()
+        if k == 'dang-nhap':
+            x, y = fx * (t.get('w') or 0), fy * (t.get('h') or 0)
+            for kieu in ('mouseMoved', 'mousePressed', 'mouseReleased'):
+                self.c.gui('Input.dispatchMouseEvent', type=kieu, x=x, y=y, button='left', clickCount=1)
+        return k
+
+    def go(self, chu):
+        k, t = self._o_trang()
+        if k == 'dang-nhap':
+            self.c.gui('Input.insertText', text=chu)
+        return k
+
+    def phim(self, ten):
+        k, t = self._o_trang()
+        if k == 'dang-nhap':
+            ma = {'type': 'keyDown', 'text': '\r'} if ten == 'Enter' else {'type': 'rawKeyDown'}
+            self.c.gui('Input.dispatchKeyEvent', key=ten, code=ten, windowsVirtualKeyCode=PHIM[ten], **ma)
+            self.c.gui('Input.dispatchKeyEvent', type='keyUp', key=ten, code=ten, windowsVirtualKeyCode=PHIM[ten])
+        return k
+
+    def ten(self):
+        """Tên tài khoản vừa đăng nhập: tiêu đề trang cá nhân (facebook.com/me). Không đọc được thì rỗng."""
+        self.c.den(self.goc + '/me')
+        if self._xem()[0] != 'xong':
+            return ''
+        return re.sub(r'^\(\d+\)\s*|\s*[|·-]\s*Facebook$', '', str(self.c.js('document.title') or '')).strip()[:80]

@@ -68,7 +68,8 @@ class Phong:
     def lenh(self, tt):
         """Các lệnh trang được gửi cho phòng này lúc này: danh sách (mã lệnh, chữ trên nút), hoặc (mã lệnh, chữ trên nút, câu hỏi) khi lệnh cần
         người điều hành gõ một giá trị (trang hỏi bằng câu đó rồi gửi kèm). Thêm phần tử thứ tư THU_MUC khi lệnh cần một thư mục file chữ
-        (B76): trang cho chọn thư mục, đọc file .md .txt .csv rồi gửi qua cổng /api/skill."""
+        (B76): trang cho chọn thư mục, đọc file .md .txt .csv rồi gửi qua cổng /api/skill. Lệnh chỉ lấy dữ liệu đặt tên đuôi _xem hay _anh:
+        nhật ký không ghi lệnh đó (web.ghi_lenh)."""
         return []
 
     def lam(self, lenh, tt, gia_tri=''):

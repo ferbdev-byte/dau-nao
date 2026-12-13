@@ -18,3 +18,12 @@
 .m-nhom-facebook .nh-anh{display:block;max-width:min(520px,100%);height:auto;border:1px solid var(--dna-vien);border-radius:var(--dna-r)}
 .m-nhom-facebook .nh-khong{margin:0;padding:16px 12px;text-align:center;font-size:13.5px;color:var(--dna-chu2);border:1px dashed var(--dna-vien);border-radius:var(--dna-r);max-width:520px}
 .m-nhom-facebook .nh-xong>summary{cursor:pointer;font-size:13.5px;color:var(--dna-chu2);min-height:32px;display:flex;align-items:center;overflow-wrap:anywhere}
+/* ô Đăng nhập Facebook: hình trang đăng nhập trong Chrome ẩn; bấm, gõ ngay trên hình. Viền nhấn khi đang nhận phím. */
+.m-nhom-facebook .nh-dn{display:flex;flex-direction:column;gap:10px;margin-bottom:var(--dna-k3);padding:14px 16px;border:1px solid var(--dna-vien);border-left:2px solid var(--dna-cho);border-radius:var(--dna-r);background:var(--dna-the2)}
+.m-nhom-facebook .nh-dn[hidden]{display:none}
+.m-nhom-facebook .nh-dn>header{display:flex;gap:12px;align-items:center;justify-content:space-between}
+.m-nhom-facebook .nh-dn-man{align-self:flex-start;max-width:100%;border:1px solid var(--dna-vien);border-radius:var(--dna-r);overflow:hidden;cursor:pointer;outline-offset:3px}
+.m-nhom-facebook .nh-dn-man:focus-visible,.m-nhom-facebook .nh-dn-man:focus{outline:2px solid var(--dna-p3)}
+.m-nhom-facebook .nh-dn-man img{display:block;width:min(900px,100%);height:auto;min-height:120px}
+.m-nhom-facebook .nh-dn-tt{margin:0;font-size:13.5px;color:var(--dna-chu2)}
+.m-nhom-facebook .nh-dn-tt.loi{color:var(--dna-loi)}
