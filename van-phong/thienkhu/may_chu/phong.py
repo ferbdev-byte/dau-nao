@@ -11,6 +11,7 @@ from thienkhu.phong import facebook  # noqa: E402
 from thienkhu.phong import nhom_fb  # noqa: E402
 from thienkhu.phong import website as phong_web  # noqa: E402
 from thienkhu import chrome_nhom  # noqa: E402
+from thienkhu import search_console  # noqa: E402
 import tempfile  # noqa: E402
 
 # B94: website công khai của công ty (chỉ đọc trang công khai). Địa chỉ là cấu hình, không viết trong mã; trống thì phòng Website & SEO tắt.
@@ -44,10 +45,25 @@ def _blog_ghi(phuong, duong, than=None):
     return ke_toan.bai_blog(KT_API, khoa, phuong, duong, than) if khoa else (0, None)
 
 
+def _ung_dung_gsc():
+    """B98: ứng dụng Google sẵn có của công ty cho phần đọc tài liệu (google-oauth-tai-lieu.json), ở %APPDATA%\\TrungTam hay vùng riêng của ứng dụng Claude:
+    tệp sửa sau cùng. Search Console dùng chung ứng dụng này, chỉ xin thêm phạm vi webmasters.readonly; máy chủ không tạo ứng dụng nào."""
+    co = [p for p in (os.path.join(d, os.path.basename(mc.sao_luu.GOOGLE_OAUTH_TL)) for d in facebook.thu_muc_khoa(CONF_DIR)) if os.path.isfile(p)]
+    return mc.sao_luu.google_oauth_tt(max(co, key=os.path.getmtime) if co else mc.sao_luu.GOOGLE_OAUTH_TL)
+
+
+def _mo_chrome(url):
+    """Mở trang đồng ý của Google trong Chrome thường của máy host (hồ sơ chủ đang đăng nhập), không có Chrome thì trình duyệt mặc định."""
+    c = chrome_nhom.tim_chrome()
+    subprocess.Popen([c, url]) if c else os.startfile(url)
+
+
+GSC = search_console.SearchConsole(os.path.join(LOG_DIR, 'search-console.json'), os.path.join(CONF_DIR, 'search-console.khoa'), _ung_dung_gsc, _mo_chrome,
+                                   goc=lambda: WEB_URL, bao_ve=facebook.bao_ve, mo_bao_ve=facebook.mo_bao_ve)
 WEBSITE = Website(os.path.join(LOG_DIR, 'website-seo.json'), goc=lambda: WEB_URL, ten_cong_ty=lambda: TEN_CONG_TY,     # B94: mỗi bài một lượt Claude không công cụ
                   nghi=lambda loi: mc.tro_ly.dau_nao_nghi(loi, doc_kho=False, het_gio=600, viec='seo-blog'),
                   quan_tri=lambda: KT_WEB + '/website' if KT_WEB else '', fb=TRUYEN_THONG, nhom=NHOM_FB,     # bài viết của site nằm trong trang quản trị của hệ thống tracking
-                  ghi=_blog_ghi if KT_API else None)     # B97: tự đăng blog qua cổng ghi riêng của hệ thống đó
+                  ghi=_blog_ghi if KT_API else None, gsc=GSC)     # B97: tự đăng blog qua cổng ghi riêng của hệ thống đó
 
 
 def ban_thu_moi(**doi):

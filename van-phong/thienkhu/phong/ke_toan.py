@@ -15,9 +15,10 @@ from . import CAO, THAP, VUA, Phong
 GIU = 7 * 86400     # sổ đo giữ 7 ngày
 CHAM_MS = 20000     # máy chủ API trả lời chậm hơn mức này: nó vừa thức dậy sau khi ngủ (gói miễn phí của nơi đặt máy chủ ngủ khi vắng người)
 TEP_KHOA = 'hub-tracking-key.txt'
-BUOC_NOI = [['1', 'Tạo một chuỗi từ 32 ký tự trở lên, chỉ chữ không dấu và số (không dấu cách).'],
-            ['2', 'Vào Render, dịch vụ tracking-api, mục Environment: thêm biến HUB_READ_TOKEN, dán chuỗi đó, lưu.'],
-            ['3', 'Trên máy host mở Notepad, dán đúng chuỗi đó, lưu thành %APPDATA%\\TrungTam\\' + TEP_KHOA + '.']]
+TEP_KHOA_GHI = 'hub-write-key.txt'      # B98: chưa có khoá đọc thì dùng khoá ghi bài blog (B97); bên kế toán nhận nó khi chưa đặt HUB_READ_TOKEN
+BUOC_NOI = [['1', 'Trên máy host, nhấp đúp tệp Tao-khoa-ghi-blog.cmd ngoài Desktop. Đã chạy lần nào rồi thì bỏ qua bước này và bước 2.'],
+            ['2', 'Vào Render, dịch vụ tracking-api, mục Environment: thêm biến HUB_WRITE_TOKEN, bấm Ctrl+V để dán khoá, lưu.'],
+            ['3', 'Chờ Render chạy bản mới vài phút rồi bấm Hỏi lại ngay. Một khoá dùng cho cả tự đăng blog và đếm việc.']]
 
 
 def _ngu(x):
@@ -120,12 +121,14 @@ class KeToan(Phong):
         if v and v.get('ok'):
             return ('Việc đang chờ: ' + ', '.join('%s (%d)' % (g['title'], g['total']) for g in v['groups']) + '.') if v['total'] else 'Không có việc kế toán nào đang chờ.'
         if not co_khoa:
-            return 'Chưa đếm việc đang chờ: máy host chưa có tệp %s. Làm ba bước ở bảng Cách nối bên dưới.' % TEP_KHOA
+            return 'Chưa đếm việc đang chờ: máy host chưa có tệp %s hay %s. Làm ba bước ở bảng Cách nối bên dưới.' % (TEP_KHOA, TEP_KHOA_GHI)
         code = (v or {}).get('code')
         if code in (401, 403):
-            return 'Web quản lý từ chối khoá đọc: chuỗi trong tệp %s không giống biến HUB_READ_TOKEN trên Render. Dán lại đúng một chuỗi ở cả hai nơi.' % TEP_KHOA
+            return ('Web quản lý từ chối khoá: tệp khoá trên máy host không giống biến trên Render (HUB_READ_TOKEN, hay HUB_WRITE_TOKEN khi chưa đặt HUB_READ_TOKEN). '
+                    'Dán lại đúng một chuỗi ở cả hai nơi.')
         if code == 404:
-            return 'Cổng đếm việc chưa mở: trên Render chưa đặt biến HUB_READ_TOKEN (từ 32 ký tự), hoặc chưa chọn công ty bằng biến HUB_ORG_ID.'
+            return ('Cổng đếm việc chưa mở: Render chưa chạy bản mới, chưa đặt biến HUB_WRITE_TOKEN hay HUB_READ_TOKEN (từ 32 ký tự), '
+                    'hoặc chưa chọn công ty bằng biến HUB_ORG_ID.')
         if code == 429:
             return 'Web quản lý tạm chặn vì nhận khoá sai nhiều lần. Sửa khoá rồi chờ 15 phút.'
         return 'Chưa đếm được việc đang chờ%s. Trung tâm sẽ hỏi lại lượt sau.' % (' (mã %s)' % code if code else '')

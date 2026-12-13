@@ -8,6 +8,8 @@ import html
 import json
 import re
 import time
+import unicodedata
+from urllib.parse import urlsplit
 
 # dịch vụ: (mã, cụm tìm kiếm). Lấy theo ba trang dịch vụ đang có trên site (thu mua phế liệu, tiêu hủy tài liệu, phá dỡ và hàng thanh lý).
 DICH_VU = (('phe-lieu', 'thu mua phế liệu'), ('tieu-huy', 'tiêu hủy tài liệu'), ('pha-do', 'thu mua phá dỡ nhà'), ('thanh-ly', 'thu mua hàng thanh lý'))
@@ -37,15 +39,15 @@ BUOC_NOI_BLOG = (
 
 NGOAI_SITE = (
     ('gbp', 'Hồ sơ Google Business Profile', 'Mở business.google.com bằng tài khoản Google của công ty, kiểm tên, địa chỉ, số điện thoại giống hệt trên website, '
-     'thêm ảnh thật của bãi và xe. Nội dung dán sẵn nằm trong docs/seo/ho-so-google-va-danh-ba.md của kho mã website.'),
+     'thêm ảnh thật của bãi và xe. Thông tin soạn sẵn nằm ở thẻ Hồ sơ Google trên màn này, mỗi mục một nút Chép.'),
     ('danh-gia', 'Xin khách đánh giá trên Google', 'Sau mỗi lần thu mua xong, gửi khách đường dẫn đánh giá lấy trong trang quản lý hồ sơ Google. Trả lời mọi đánh giá, kể cả đánh giá xấu.'),
     ('danh-ba', 'Đăng ký danh bạ địa phương', 'Đăng tên công ty lên các trang danh bạ doanh nghiệp và bản đồ (Google Maps, Cốc Cốc Map, trang vàng) với đúng tên, địa chỉ, số điện thoại như website.'),
     ('mxh', 'Giữ trang mạng xã hội cùng một thông tin', 'Facebook, Zalo, TikTok ghi cùng tên, địa chỉ, số điện thoại và đường dẫn về website. Lệch một chữ cũng làm Google kém tin.'),
 )
 GSC_BUOC = (
     'Chủ mở search.google.com/search-console, đăng nhập bằng tài khoản Google của công ty và thêm website (xác minh bằng bản ghi DNS của tên miền).',
-    'Trong Search Console, vào Cài đặt, Người dùng và quyền, cấp quyền xem cho tài khoản mà máy chủ sẽ dùng. Máy chủ không tự tạo khoá hay đăng nhập thay.',
-    'Báo lại cho người làm kỹ thuật để nối phần đọc số liệu. Nối xong, thẻ này hiện vị trí từng từ khoá theo tuần.',
+    'Máy host cần ứng dụng Google của công ty (tệp google-oauth-tai-lieu.json, loại Desktop app) như phần Tài liệu Drive. Máy chủ không tự tạo ứng dụng hay khoá nào.',
+    'Có tệp đó rồi thì thẻ này hiện nút Nối Search Console. Nối xong, thẻ hiện vị trí từng từ khoá theo 7 và 28 ngày.',
 )
 
 
@@ -227,3 +229,144 @@ def anh_trong(trang):
         if re.match(r'/(?:blogs|images)/[\w\-./%]+\.(?:jpe?g|png|webp)$', src, re.I) and '..' not in src:
             ra.append(src)
     return list(dict.fromkeys(ra))
+
+
+# ---------- B98: Search Console (số liệu tìm kiếm theo bộ từ khoá) ----------
+def chon_site(ds, goc):
+    """Site trong Search Console ứng với website: sc-domain:<tên miền> trước, rồi https://<tên miền>/ (có hay không www).
+    Trả (site, đã xác minh); tài khoản chỉ thấy site ở mức siteUnverifiedUser là chưa xác minh. Không có site nào thì (None, False)."""
+    host = (urlsplit(goc or '').hostname or '').lower()
+    ten = host[4:] if host.startswith('www.') else host
+    if not ten:
+        return None, False
+    muon = ['sc-domain:' + ten] + ['%s://%s%s/' % (g, w, ten) for g in ('https', 'http') for w in ('', 'www.')]
+    co = {str(x.get('siteUrl')): x.get('permissionLevel') for x in ds or [] if isinstance(x, dict)}
+    for xac_minh in (True, False):
+        for m in muon:
+            if m in co and (co[m] != 'siteUnverifiedUser') == xac_minh:
+                return m, xac_minh
+    return None, False
+
+
+def bo_dau(chu):
+    """Chữ thường không dấu, gộp khoảng trắng: người tìm gõ có dấu hay không dấu vẫn là một cụm."""
+    s = unicodedata.normalize('NFD', str(chu or '').lower().replace('đ', 'd'))
+    return ' '.join(''.join(c for c in s if unicodedata.category(c) != 'Mn').split())
+
+
+def gop(dong, khoa):
+    """Gộp các dòng searchAnalytics theo khoa(dòng) -> mã: {mã: [hiển thị, nhấp, vị trí trung bình theo lượt hiển thị]}. khoa trả None thì bỏ dòng."""
+    ra = {}
+    for d in dong or []:
+        if not isinstance(d, dict) or not d.get('keys'):
+            continue
+        ma = khoa(str(d['keys'][0]))
+        if ma is None:
+            continue
+        h, n, v = (float(d.get(k) or 0) for k in ('impressions', 'clicks', 'position'))
+        x = ra.setdefault(ma, [0.0, 0.0, 0.0])
+        x[0], x[1], x[2] = x[0] + h, x[1] + n, x[2] + v * h
+    return {m: [int(h), int(n), round(vh / h, 1) if h else None] for m, (h, n, vh) in ra.items()}
+
+
+def _vt(v):
+    return '—' if v is None else ('%.1f' % v).replace('.', ',')
+
+
+def xu_huong(v7, v28):
+    """Vị trí 7 ngày so với 28 ngày, bằng lời: số nhỏ hơn là đứng cao hơn trên Google."""
+    if v7 is None or v28 is None:
+        return 'Chưa đủ số liệu'
+    d = round(v28 - v7, 1)
+    return 'Lên %s bậc' % _vt(d) if d >= 1 else 'Xuống %s bậc' % _vt(-d) if d <= -1 else 'Giữ nguyên'
+
+
+def bang_gsc(q7, q28, p7, p28, bo, goc):
+    """Bảng cho thẻ Search Console từ bốn lượt hỏi searchAnalytics (từ khoá và trang, 7 và 28 ngày):
+    mỗi cụm của bộ từ khoá một dòng, rồi tới 10 trang nhiều lượt hiển thị nhất. Ô: vị trí 7 ngày, 28 ngày, xu hướng, hiển thị và nhấp 28 ngày."""
+    theo = {bo_dau(c['cum']): c['ma'] for c in bo}
+    k = lambda q: theo.get(bo_dau(q))                         # noqa: E731
+    a7, a28 = gop(q7, k), gop(q28, k)
+    goc = (goc or '').rstrip('/')
+    t = lambda u: (u[len(goc):] or '/') if goc and u.startswith(goc) else u      # noqa: E731
+    b7, b28 = gop(p7, t), gop(p28, t)
+    dong = lambda x7, x28: [_vt(x7[2]), _vt(x28[2]), xu_huong(x7[2], x28[2]), str(x28[0]), str(x28[1])]      # noqa: E731
+    trong = [0, 0, None]
+    tu_khoa = [[c['cum']] + dong(a7.get(c['ma'], trong), a28.get(c['ma'], trong)) for c in bo]
+    trang = [[p] + dong(b7.get(p, trong), b28[p]) for p in sorted(b28, key=lambda p: -b28[p][0])[:10]]
+    tong = [sum(x[i] for x in b28.values()) for i in (0, 1)]
+    return {'tu_khoa': tu_khoa, 'trang': trang, 'hien': tong[0], 'nhap': tong[1], 'co_so': sum(1 for c in bo if a28.get(c['ma']))}
+
+
+# ---------- B98: Hồ sơ Google (soạn sẵn từ dữ liệu có cấu trúc trên trang chủ) ----------
+MO_TA_GBP = 750
+NGAY_EN = {'Monday': 'Thứ Hai', 'Tuesday': 'Thứ Ba', 'Wednesday': 'Thứ Tư', 'Thursday': 'Thứ Năm', 'Friday': 'Thứ Sáu', 'Saturday': 'Thứ Bảy', 'Sunday': 'Chủ Nhật'}
+# danh mục của Google Business Profile theo dịch vụ có trên site (tên tiếng Anh, Google gợi ý tên tiếng Việt khi gõ)
+DANH_MUC = (('phe lieu', 'Scrap metal dealer'), ('tai che', 'Recycling center'), ('huy', 'Shredding service'), ('pha do', 'Demolition contractor'),
+            ('thanh ly', 'Liquidator'))
+
+
+def _ld(trang):
+    """Các khối JSON-LD trên trang (gồm @graph), mỗi khối một dict."""
+    ra = []
+    for m in re.findall(r'<script[^>]*application/ld\+json[^>]*>(.*?)</script>', trang or '', re.S | re.I):
+        try:
+            j = json.loads(html.unescape(m))
+        except ValueError:
+            continue
+        for x in (j if isinstance(j, list) else (j.get('@graph') or [j]) if isinstance(j, dict) else []):
+            if isinstance(x, dict):
+                ra.append(x)
+    return ra
+
+
+def _cat(chu, toi_da):
+    """Cắt chữ ở dấu chấm cuối cùng trước toi_da ký tự (không có thì ở dấu cách)."""
+    chu = ' '.join(chu.split())
+    if len(chu) <= toi_da:
+        return chu
+    t = chu[:toi_da]
+    i = t.rfind('. ')
+    return t[:i + 1] if i > toi_da // 2 else t[:t.rfind(' ')].rstrip(',;:') + '…'
+
+
+def ho_so_google(trang, goc):
+    """Bộ thông tin soạn sẵn cho hồ sơ Google từ JSON-LD của trang chủ: [{ma, ten, chu}], bỏ mục site không có.
+    Chỉ chép đúng chữ site đang ghi (tên, địa chỉ, số điện thoại, giờ, dịch vụ, mô tả); danh mục suy từ tên dịch vụ."""
+    ds = _ld(trang)
+    loai = lambda x: ' '.join(x.get('@type') if isinstance(x.get('@type'), list) else [str(x.get('@type') or '')])      # noqa: E731
+    lb = next((x for x in ds if 'LocalBusiness' in loai(x) or 'Store' in loai(x)), {})
+    org = next((x for x in ds if 'Organization' in loai(x)), {})
+    s = lambda v: ' '.join(str(v).split()) if isinstance(v, (str, int, float)) else ''      # noqa: E731
+    dc = lb.get('address') if isinstance(lb.get('address'), dict) else org.get('address') if isinstance(org.get('address'), dict) else {}
+    dia_chi = ', '.join(x for x in (s(dc.get('streetAddress')), s(dc.get('postalCode'))) if x)
+    lien = org.get('contactPoint') if isinstance(org.get('contactPoint'), dict) else {}
+    sdt = s(lb.get('telephone') or lien.get('telephone'))
+    sdt = '0' + sdt[3:] if re.fullmatch(r'\+84\d{8,10}', sdt) else sdt
+    gio = []
+    for g in lb.get('openingHoursSpecification') or []:
+        if isinstance(g, dict) and g.get('opens') and g.get('closes'):
+            ngay = [NGAY_EN.get(str(d).rsplit('/', 1)[-1], '') for d in (g.get('dayOfWeek') if isinstance(g.get('dayOfWeek'), list) else [g.get('dayOfWeek')])]
+            ngay = [d for d in ngay if d]
+            nhan = 'Cả tuần' if len(ngay) == 7 else '%s đến %s' % (ngay[0], ngay[-1]) if len(ngay) > 2 else ', '.join(ngay)
+            gio.append('%s: %s–%s' % (nhan, s(g['opens']), s(g['closes'])))
+    dv = []
+    for x in (lb, org):
+        cat = x.get('hasOfferCatalog') if isinstance(x.get('hasOfferCatalog'), dict) else {}
+        for o in cat.get('itemListElement') or []:
+            ten = s(((o or {}).get('itemOffered') or {}).get('name')) if isinstance(o, dict) and isinstance(o.get('itemOffered'), dict) else ''
+            if ten:
+                dv.append(ten)
+    gom = {}
+    for x in dv + [c[0].upper() + c[1:] for _, c in DICH_VU]:      # thêm các trang dịch vụ của site, bỏ trùng
+        gom.setdefault(bo_dau(x), x)
+    dv = list(gom.values())
+    mo = list(dict.fromkeys(x for x in (s(lb.get('description')), s(org.get('description'))) if x))
+    mo_ta = _cat(' '.join(m if m.endswith('.') else m + '.' for m in mo), MO_TA_GBP)
+    nen = bo_dau(' '.join(dv) + ' ' + mo_ta)
+    muc = list(dict.fromkeys(ten for k, ten in DANH_MUC if k in nen))
+    ra = [('ten', 'Tên doanh nghiệp', s(lb.get('name') or org.get('name'))), ('dia_chi', 'Địa chỉ', dia_chi), ('sdt', 'Số điện thoại', sdt),
+          ('gio', 'Giờ mở cửa', '; '.join(gio)), ('web', 'Trang web', (goc or '').rstrip('/')), ('dich_vu', 'Dịch vụ', '\n'.join(dv)),
+          ('mo_ta', 'Mô tả (tối đa %d ký tự)' % MO_TA_GBP, mo_ta),
+          ('danh_muc', 'Danh mục', ('Chính: %s. Phụ: %s.' % (muc[0], ', '.join(muc[1:])) if len(muc) > 1 else muc[0] if muc else ''))]
+    return [{'ma': m, 'ten': t, 'chu': c} for m, t, c in ra if c]
