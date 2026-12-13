@@ -186,7 +186,7 @@ class LapVaoMayChu(unittest.TestCase):
         p = next(x for x in mc.phong.PHONG if x.ma == 'website')
         self.assertEqual(mc.phong.WEB_URL, '')                                  # máy chủ thử không có website_url: phòng tắt
         with mock.patch.object(mc.tro_ly, 'dau_nao_nghi', return_value=('x', '')) as m:
-            p.nghi('lời dặn')
+            p.nghi_ai('lời dặn')
         self.assertEqual(m.call_args.kwargs.get('doc_kho'), False)             # KHONG_CONG_CU: không cấp công cụ nào cho phiên này
         self.assertEqual(m.call_args.kwargs.get('viec'), 'seo-blog')
 

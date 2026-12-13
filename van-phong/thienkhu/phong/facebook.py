@@ -1,0 +1,980 @@
+# -*- coding: utf-8 -*-
+"""Truyền thông Facebook (B95), một phần của phòng Website & SEO: page của công ty qua Graph API, ảnh minh họa, tự đăng ba bài một tuần.
+
+- Mã: chủ lưu mã người dùng dài hạn vào %APPDATA%\\TrungTam\\facebook-key.txt bằng tệp Luu-ma-Facebook.cmd (đọc cả bản trong vùng riêng của ứng dụng
+  Claude). Lúc máy chủ khởi động, hay khi tệp đó đổi, máy chủ hỏi /me/accounts lấy mã Page (mã Page lấy từ mã dài hạn không hết hạn) và chỉ giữ mã Page,
+  bọc DPAPI theo tài khoản Windows, trong facebook-page.khoa. Mã chỉ đi trong header Authorization, không bao giờ nằm trong địa chỉ, trạng thái hay nhật ký.
+- Bài page: mỗi lượt soạn là MỘT lượt Claude không công cụ, viết từ hồ sơ page, bài cũ và bài blog đã lên website. Ảnh: Gemini (gemini-key.txt) mặc định,
+  chỗ sẵn cho Muse Image (muse-key.txt), không có khoá thì thẻ đồ họa máy chủ tự dựng. Ảnh AI luôn gắn chữ "Ảnh minh họa".
+- Tự đăng đúng giờ hẹn, không chờ duyệt (chủ 13/12/2026), sau cổng kiểm truyen_thong.cong_kiem; tối đa 1 bài một ngày, 4 bài một tuần; nút Tạm dừng
+  tự đăng dừng ngay; mỗi bài đã đăng gỡ được.
+- Bình luận: máy chủ chỉ soạn sẵn câu trả lời, người bấm Gửi mới gửi. Tin nhắn Messenger cần quyền pages_messaging mà ứng dụng chưa có: chỉ ghi rõ.
+- Nhóm: Meta đã bỏ Groups API (22/4/2024), nên chỉ có nút chép bài, mở nhóm và tải ảnh để người tự dán. Không tự động hoá tài khoản cá nhân.
+Sổ: Nhat-ky\\truyen-thong.json (dữ liệu chạy, được sao lưu), ảnh trong Nhat-ky\\truyen-thong\\."""
+import base64
+import calendar
+import glob
+import json
+import os
+import re
+import subprocess
+import threading
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+import uuid
+
+from .. import ghi_an_toan as gat
+from .. import truyen_thong as ttg
+from . import THAP, VUA, gio_chu
+
+GRAPH = 'https://graph.facebook.com/v24.0'
+GEMINI = 'https://generativelanguage.googleapis.com/v1beta'
+TEP_MA, TEP_GEMINI, TEP_MUSE, TEP_PAGE = 'facebook-key.txt', 'gemini-key.txt', 'muse-key.txt', 'facebook-page.khoa'
+MA_NGUOI = re.compile(r'EA[A-Za-z0-9]{40,1000}')
+MA_GEMINI = re.compile(r'(?:AIza[0-9A-Za-z_\-]{30,}|AQ\.[0-9A-Za-z_\-.]{30,})')
+MA_MUSE = re.compile(r'[A-Za-z0-9_\-.|]{20,1000}')
+MODEL = re.compile(r'models/[\w.\-]{1,100}')      # tên model Gemini trả về, trước khi ghép vào đường gọi
+DUNG_TOI_DA = 80        # phần trăm hạn mức gọi API Meta báo trong header: từ mức này máy chủ chỉ làm việc cần (đăng, gỡ, gửi), nghỉ phần đọc
+TRUONG_PAGE = 'name,about,description,phone,emails,website,single_line_address,followers_count,link'
+BUOC_NOI = ('Mở trang developers.facebook.com/tools/explorer bằng tài khoản quản lý page. Chọn ứng dụng của công ty, bấm Generate Access Token, '
+            'đồng ý mọi quyền về page. Rồi mở Access Token Debugger, bấm Extend Access Token để lấy mã dài hạn và bấm chép mã đó.',
+            'Trên máy host, nhấp đúp tệp Luu-ma-Facebook.cmd ngoài Desktop. Tệp lấy mã từ bộ nhớ chép, lưu vào chỗ riêng của máy chủ rồi xoá bộ nhớ chép.',
+            'Quay lại màn này bấm Nối lại Facebook (hay khởi động lại máy chủ). Máy chủ đổi mã đó lấy mã của page; không ai phải dán mã vào trang.')
+NHAN_TIN = ('Tin nhắn Messenger: ứng dụng Facebook của công ty chưa có quyền pages_messaging nên máy chủ chưa đọc được. '
+            'Máy chủ không tự xin thêm quyền. Muốn đọc tin nhắn ở đây thì báo người làm kỹ thuật.')
+TT_CHU = {'nhap': 'Chờ tới giờ đăng', 'dang-dang': 'Đang đăng', 'da-dang': 'Đã đăng', 'truot': 'Không đăng', 'bo': 'Đã bỏ', 'go': 'Đã gỡ khỏi page',
+          'khong-ro': 'Không rõ đã lên page chưa'}
+
+
+class LoiFB(Exception):
+    """Lỗi từ Graph API. het_han: mã hỏng hay hết hạn (mã 190); gioi_han: Meta báo gọi quá nhiều."""
+    def __init__(self, chu, ma=0, het_han=False, gioi_han=False):
+        Exception.__init__(self, chu)
+        self.chu, self.ma, self.het_han, self.gioi_han = chu, ma, het_han, gioi_han
+
+
+class LoiAnh(Exception):
+    pass
+
+
+def _bo_ma(chu):
+    """Chữ lỗi từ ngoài trước khi lên trang hay nhật ký: bỏ mọi chuỗi giống mã."""
+    return re.sub(r'(?:EA[A-Za-z0-9]{20,}|AIza[0-9A-Za-z_\-]{20,}|AQ\.[0-9A-Za-z_\-.]{20,})', '…', str(chu or ''))[:200]
+
+
+# ---------- khoá ----------
+def thu_muc_khoa(goc):
+    """Chỗ chủ lưu khoá: %APPDATA%\\TrungTam, rồi bản trong vùng riêng của ứng dụng Claude (đóng gói MSIX ghi %APPDATA% vào đó)."""
+    la = os.environ.get('LOCALAPPDATA', '')
+    return [goc] + sorted(glob.glob(os.path.join(la, 'Packages', 'Claude_*', 'LocalCache', 'Roaming', os.path.basename(goc)))) if la else [goc]
+
+
+def doc_khoa(ten, thu_muc, mau):
+    """(khoá, lúc sửa) của tệp khoá mới nhất trong các thư mục; khoá sai dạng thì bỏ qua. Máy chủ chỉ đọc, không tạo, không ghi, không in."""
+    tot = ('', 0.0)
+    for d in thu_muc:
+        p = os.path.join(d, ten)
+        try:
+            moc = os.path.getmtime(p)
+            with open(p, encoding='utf-8-sig') as f:
+                k = f.read(2000).strip()
+        except OSError:
+            continue
+        if mau.fullmatch(k) and moc > tot[1]:
+            tot = (k, moc)
+    return tot
+
+
+def _dpapi(b, giai):
+    """CryptProtectData / CryptUnprotectData của Windows qua ctypes (như tram/khoa.py; Bàn Việc và máy chủ không dùng chung mã)."""
+    if os.name != 'nt':
+        raise OSError('DPAPI chỉ có trên Windows')
+    import ctypes
+    from ctypes import wintypes as w
+
+    class BLOB(ctypes.Structure):
+        _fields_ = [('cbData', w.DWORD), ('pbData', ctypes.POINTER(ctypes.c_char))]
+    c32, k32 = ctypes.WinDLL('crypt32', use_last_error=True), ctypes.WinDLL('kernel32')
+    f = c32.CryptUnprotectData if giai else c32.CryptProtectData
+    f.argtypes = (ctypes.POINTER(BLOB), ctypes.c_void_p, ctypes.POINTER(BLOB), ctypes.c_void_p, ctypes.c_void_p, w.DWORD, ctypes.POINTER(BLOB))
+    f.restype = w.BOOL
+    k32.LocalFree.argtypes = (ctypes.c_void_p,)
+    k32.LocalFree.restype = ctypes.c_void_p
+    en = b'truyen-thong-page'
+    vao, ent = ctypes.create_string_buffer(b, len(b)), ctypes.create_string_buffer(en, len(en))
+    ra = BLOB()
+    if not f(ctypes.byref(BLOB(len(b), ctypes.cast(vao, ctypes.POINTER(ctypes.c_char)))), None,
+             ctypes.byref(BLOB(len(en), ctypes.cast(ent, ctypes.POINTER(ctypes.c_char)))), None, None, 0x1, ctypes.byref(ra)):
+        raise OSError('DPAPI lỗi %d' % ctypes.get_last_error())
+    try:
+        return ctypes.string_at(ra.pbData, ra.cbData)
+    finally:
+        k32.LocalFree(ctypes.cast(ra.pbData, ctypes.c_void_p))
+
+
+def bao_ve(b):
+    return _dpapi(b, False)
+
+
+def mo_bao_ve(b):
+    return _dpapi(b, True)
+
+
+# ---------- Graph API ----------
+def _dung(h):
+    """Phần trăm hạn mức cao nhất trong các header X-App-Usage, X-Page-Usage, X-Business-Use-Case-Usage."""
+    cao = [0]
+
+    def quet(x):
+        if isinstance(x, dict):
+            for k, v in x.items():
+                if k in ('call_count', 'total_time', 'total_cputime') and isinstance(v, (int, float)):
+                    cao[0] = max(cao[0], v)
+                else:
+                    quet(v)
+        elif isinstance(x, list):
+            for v in x:
+                quet(v)
+    for k in ('X-App-Usage', 'X-Page-Usage', 'X-Business-Use-Case-Usage'):
+        try:
+            quet(json.loads((h.get(k) if h is not None else None) or 'null'))
+        except ValueError:
+            pass
+    return cao[0]
+
+
+def nhieu_phan(truong, tep):
+    """Thân multipart/form-data: truong {tên: chữ}, tep (tên, bytes PNG) hay None. Trả (bytes, Content-Type)."""
+    ranh = uuid.uuid4().hex
+    b = b''
+    for k, v in truong.items():
+        b += ('--%s\r\nContent-Disposition: form-data; name="%s"\r\n\r\n' % (ranh, k)).encode() + str(v).encode('utf-8') + b'\r\n'
+    if tep:
+        b += ('--%s\r\nContent-Disposition: form-data; name="source"; filename="%s"\r\nContent-Type: image/png\r\n\r\n' % (ranh, tep[0])).encode() + tep[1] + b'\r\n'
+    return b + ('--%s--\r\n' % ranh).encode(), 'multipart/form-data; boundary=' + ranh
+
+
+class Graph:
+    """Gọi Graph API. Mã chỉ ở header Authorization. mo: hàm mở Request (bài kiểm thay bằng hàm giả, không gọi mạng)."""
+    def __init__(self, goc=GRAPH, mo=urllib.request.urlopen, het_gio=40):
+        self.goc, self.mo, self.het_gio, self.dung = goc.rstrip('/'), mo, het_gio, 0
+
+    def goi(self, ma, duong, tham=None, phuong='GET', truong=None, tep=None):
+        url = self.goc + duong + ('?' + urllib.parse.urlencode(tham) if tham else '')
+        dau = {'Authorization': 'Bearer ' + ma, 'User-Agent': 'may-chu-noi-bo'}
+        than = None
+        if tep or truong:
+            than, dau['Content-Type'] = nhieu_phan(truong or {}, tep)
+        try:
+            with self.mo(urllib.request.Request(url, data=than, headers=dau, method=phuong), timeout=self.het_gio) as r:
+                self.dung = _dung(r.headers)
+                chu = r.read(8 * 1024 * 1024)
+        except urllib.error.HTTPError as e:
+            self.dung = _dung(e.headers)
+            try:
+                loi = json.loads(e.read(65536).decode('utf-8', 'replace')).get('error') or {}
+            except ValueError:
+                loi = {}
+            ma_loi = int(loi.get('code') or 0)
+            raise LoiFB(_bo_ma(loi.get('message') or 'Facebook trả lỗi %d.' % e.code), ma_loi, het_han=ma_loi == 190 or e.code == 401,
+                        gioi_han=ma_loi in (4, 17, 32, 613) or 80000 <= ma_loi < 80100)
+        except (OSError, ValueError) as e:
+            raise LoiFB('Không nối được tới Facebook (%s).' % type(e).__name__)
+        try:
+            return json.loads(chu.decode('utf-8'))
+        except ValueError:
+            raise LoiFB('Facebook trả về chữ không đọc được.')
+
+
+def lay(url, toi_da=4 * 1024 * 1024):
+    """GET một tệp công khai (ảnh đại diện page trên CDN), không gửi khoá. bytes hay None."""
+    try:
+        with urllib.request.urlopen(urllib.request.Request(url, headers={'User-Agent': 'may-chu-noi-bo'}), timeout=30) as r:
+            return r.read(toi_da) if r.status == 200 else None
+    except Exception:
+        return None
+
+
+# ---------- nguồn ảnh ----------
+def chon_model(ds):
+    """Model ảnh Gemini rẻ nhất trong danh sách /models: tên có "image" (không phải Imagen), có generateContent; lite trước flash trước pro,
+    bản chính thức trước bản thử. None nếu không có."""
+    hop = []
+    for m in ds or []:
+        ten = str(m.get('name') or '')
+        t = ten.lower()
+        if 'image' in t and 'imagen' not in t and 'generateContent' in (m.get('supportedGenerationMethods') or []):
+            hop.append(((0 if 'lite' in t else 1 if 'flash' in t else 2), (1 if 'preview' in t or 'exp' in t else 0), ten))
+    return min(hop)[2] if hop else None
+
+
+class Gemini:
+    ma, nhan = 'gemini', 'Gemini (Google)'
+
+    def __init__(self, doc=lambda: '', mo=urllib.request.urlopen):
+        self.doc, self.mo, self._model = doc, mo, (None, 0)
+
+    def co_khoa(self):
+        return bool(self.doc())
+
+    def _goi(self, duong, than=None):
+        k = self.doc()
+        if not k:
+            raise LoiAnh('Chưa có khoá Gemini.')
+        dau = {'x-goog-api-key': k, 'Content-Type': 'application/json'}       # khoá chỉ trong header, không trong địa chỉ
+        try:
+            with self.mo(urllib.request.Request(GEMINI + duong, data=json.dumps(than).encode() if than else None, headers=dau,
+                                                method='POST' if than else 'GET'), timeout=120) as r:
+                return json.loads(r.read(30 * 1024 * 1024).decode('utf-8'))
+        except urllib.error.HTTPError as e:
+            raise LoiAnh('Gemini trả lỗi %d.' % e.code)
+        except (OSError, ValueError) as e:
+            raise LoiAnh('Không gọi được Gemini (%s).' % type(e).__name__)
+
+    def model(self):
+        """Dò model ảnh đang có lúc chạy, nhớ một ngày."""
+        if not self._model[0] or time.time() - self._model[1] > 86400:
+            ten = chon_model(self._goi('/models?pageSize=200').get('models'))
+            if not ten or not MODEL.fullmatch(ten):
+                raise LoiAnh('Gemini chưa có model tạo ảnh nào cho khoá này.')
+            self._model = (ten, time.time())
+        return self._model[0]
+
+    def tao(self, loi):
+        """Một lần gọi tạo một ảnh dọc 4:5. Trả (bytes, mime)."""
+        j = self._goi('/%s:generateContent' % self.model(), {'contents': [{'parts': [{'text': loi}]}],
+                                                              'generationConfig': {'responseModalities': ['IMAGE'], 'imageConfig': {'aspectRatio': '4:5'}}})
+        for c in j.get('candidates') or []:
+            for p in (c.get('content') or {}).get('parts') or []:
+                d = p.get('inlineData') or p.get('inline_data') or {}
+                mime = str(d.get('mimeType') or d.get('mime_type') or '')
+                if d.get('data') and mime.startswith('image/'):
+                    return base64.b64decode(d['data']), mime
+        raise LoiAnh('Gemini không trả về ảnh.')
+
+
+class Muse:
+    """Chỗ sẵn cho Muse Image của Meta: có khoá thì chọn được trên trang; Meta chưa mở cách gọi công khai nên tạo ảnh báo lỗi và bài dùng thẻ đồ họa."""
+    ma, nhan = 'muse', 'Muse Image (Meta)'
+
+    def __init__(self, doc=lambda: ''):
+        self.doc = doc
+
+    def co_khoa(self):
+        return bool(self.doc())
+
+    def tao(self, loi):
+        raise LoiAnh('Máy chủ chưa gọi được Muse Image: Meta chưa mở cách gọi cho ứng dụng ngoài. Bài này dùng thẻ đồ họa.')
+
+
+def tim_trinh_duyet():
+    for goc in (os.environ.get('ProgramFiles(x86)', ''), os.environ.get('ProgramFiles', ''), os.environ.get('LOCALAPPDATA', '')):
+        for duoi in (r'Microsoft\Edge\Application\msedge.exe', r'Google\Chrome\Application\chrome.exe'):
+            p = os.path.join(goc, duoi)
+            if goc and os.path.isfile(p):
+                return p
+    return ''
+
+
+def kich_thuoc_png(b):
+    return (int.from_bytes(b[16:20], 'big'), int.from_bytes(b[20:24], 'big')) if b[:8] == b'\x89PNG\r\n\x1a\n' and len(b) > 24 else (0, 0)
+
+
+def chup(html, thu_muc, chay=subprocess.run, trinh=None):
+    """Dựng HTML thành PNG 1080x1350 bằng Edge hay Chrome chạy ẩn trên máy host. bytes hay None. HTML có CSP chặn mọi nguồn ngoài."""
+    trinh = trinh or tim_trinh_duyet()
+    if not trinh or not html:
+        return None
+    os.makedirs(thu_muc, exist_ok=True)
+    ten = os.path.join(thu_muc, 'dung-%d' % time.time_ns())
+    try:
+        with open(ten + '.html', 'w', encoding='utf-8') as f:
+            f.write(html)
+        chay([trinh, '--headless=new', '--disable-gpu', '--hide-scrollbars', '--no-first-run', '--no-default-browser-check', '--mute-audio',
+              '--user-data-dir=' + os.path.join(thu_muc, 'ho-so'), '--force-device-scale-factor=1', '--window-size=%d,%d' % (ttg.RONG, ttg.CAO),
+              '--screenshot=' + ten + '.png', 'file:///' + (ten + '.html').replace('\\', '/')],
+             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=90, creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
+        with open(ten + '.png', 'rb') as f:
+            b = f.read()
+        return b if kich_thuoc_png(b) == (ttg.RONG, ttg.CAO) else None
+    except (OSError, subprocess.SubprocessError):
+        return None
+    finally:
+        for duoi in ('.html', '.png'):
+            try:
+                os.remove(ten + duoi)
+            except OSError:
+                pass
+
+
+def _gio(t):
+    return time.strftime('%H:%M %d/%m', time.localtime(t))
+
+
+def _luc(s):
+    """Giờ Graph API (2026-12-13T05:55:00+0000) thành giây Unix; sai dạng thì 0."""
+    try:
+        return calendar.timegm(time.strptime(str(s)[:19], '%Y-%m-%dT%H:%M:%S'))
+    except (ValueError, TypeError):
+        return 0
+
+
+def _tong(x):
+    try:
+        return int(((x or {}).get('summary') or {}).get('total_count') or 0)
+    except (TypeError, ValueError, AttributeError):
+        return 0
+
+
+class TruyenThong:
+    """Phần Facebook của phòng Website & SEO. Có các việc như một phòng (dau, kiem, the, can_de_y, lenh, lam, hen, bao_cao) nhưng chạy trong vòng
+    của phòng website: trang thấy một khu Website & SEO, màn Truyền thông nằm trong đó."""
+
+    def __init__(self, tep, thu_muc, khoa_page, doc_ma=lambda: ('', 0), graph=None, nghi=lambda loi: ('', 'Chưa nối Claude.'), nguon_anh=(),
+                 chup=lambda html: None, page_id='', lien_he='', hotline='', linh_vat='', nhom=(), blog=lambda: [], web='', mau='#0b6b4f',
+                 bao_ve=bao_ve, mo_bao_ve=mo_bao_ve, lay=lay):
+        self.tep, self.thu_muc, self.khoa_page, self.doc_ma, self.g = tep, thu_muc, khoa_page, doc_ma, graph or Graph()
+        self.nghi_ai, self.nguon_anh, self.chup, self.page_id = nghi, {n.ma: n for n in nguon_anh}, chup, str(page_id or '')
+        self.lien_he, self.hotline, self.linh_vat, self.nhom, self.blog, self.web, self.mau = lien_he, hotline, linh_vat, list(nhom or []), blog, web, mau
+        self.bao_ve, self.mo_bao_ve, self.lay = bao_ve, mo_bao_ve, lay
+        self._khoa = threading.Lock()
+        self._page, self._moc, self._ma_hong = None, None, False
+
+    # ---------- sổ ----------
+    def _doc(self):
+        so = gat.doc_json(self.tep, mac_dinh={})[0]
+        so = so if isinstance(so, dict) else {}
+        so['bai'] = [b for b in so.get('bai') or [] if isinstance(b, dict) and ttg.MA_BAI.match(str(b.get('ma', '')))]
+        so['bl'] = [b for b in so.get('bl') or [] if isinstance(b, dict) and ttg.MA_BL.match(str(b.get('id', '')))]
+        so['thu'] = [x for x in so.get('thu') or [] if isinstance(x, (int, float))][-30:]
+        for k in ('ho_so', 'anh_thang'):
+            so[k] = so.get(k) if isinstance(so.get(k), dict) else {}
+        for k in ('lich_su', 'kho_anh'):
+            so[k] = [x for x in so.get(k) or [] if isinstance(x, dict)]
+        return so
+
+    def _ghi(self, so):
+        so['bai'] = sorted(so['bai'], key=lambda b: b.get('cho_luc') or b.get('luc') or 0, reverse=True)[:60]
+        so['bl'] = sorted(so['bl'], key=lambda b: (b.get('tt') == 'moi', b.get('luc', 0)), reverse=True)[:200]
+        so['kho_anh'] = so['kho_anh'][-80:]
+        gat.ghi_json(self.tep, so, bak=True, ma_hoa='utf-8', xuong_dong='\n', ensure_ascii=False)
+
+    def _anh_p(self, ten):
+        return os.path.join(self.thu_muc, os.path.basename(ten))
+
+    # ---------- mã ----------
+    def _nap_page(self):
+        """Mã Page đã lưu (DPAPI) vào bộ nhớ; hỏng hay không có thì None."""
+        try:
+            k = gat.doc_json(self.khoa_page, mac_dinh=None)[0]
+            if isinstance(k, dict) and k.get('id') and k.get('ma'):
+                return {'id': str(k['id']), 'ten': str(k.get('ten') or ''), 'ma': self.mo_bao_ve(base64.b64decode(k['ma'])).decode('utf-8')}
+        except (OSError, ValueError, TypeError):
+            pass
+        return None
+
+    def noi(self, ep=False):
+        """Lấy mã Page từ mã người dùng khi khởi động (ep), khi tệp mã đổi, hay khi chưa có mã Page. Trả (page hay None, lỗi bằng chữ)."""
+        if self._page is None:
+            self._page = self._nap_page()
+        ma, moc = self.doc_ma()
+        if not ma:
+            return self._page, '' if self._page else 'Chưa có mã Facebook.'
+        if not (ep or moc != self._moc or self._page is None):
+            return self._page, ''
+        try:
+            ds = self.g.goi(ma, '/me/accounts', {'fields': 'id,name,access_token', 'limit': '50'}).get('data') or []
+        except LoiFB as e:
+            self._moc, self._ma_hong = moc, e.het_han
+            return self._page, '' if self._page else 'Mã Facebook không dùng được (lỗi %d).' % e.ma
+        p = next((x for x in ds if str(x.get('id')) == self.page_id), None) if self.page_id else (ds[0] if ds else None)
+        if not p or not p.get('access_token'):
+            self._moc = moc
+            return self._page, '' if self._page else 'Tài khoản Facebook này không quản lý page nào%s.' % (' có mã ' + self.page_id if self.page_id else '')
+        self._page, self._moc, self._ma_hong = {'id': str(p['id']), 'ten': str(p.get('name') or ''), 'ma': p['access_token']}, moc, False
+        try:
+            gat.ghi_json(self.khoa_page, {'id': self._page['id'], 'ten': self._page['ten'],
+                                          'ma': base64.b64encode(self.bao_ve(self._page['ma'].encode('utf-8'))).decode()}, ma_hoa='utf-8')
+        except OSError:
+            pass            # không bọc được (không phải Windows): vẫn dùng mã trong bộ nhớ tới lần khởi động sau, không ghi mã thô
+        return self._page, ''
+
+    def _g(self, duong, tham=None, **kw):
+        return self.g.goi(self._page['ma'], duong, tham, **kw)
+
+    # ---------- hỏi thăm ----------
+    def dau(self):
+        return {'noi': False, 'can_noi': False, 'loi': '', 'tam_dung': False}
+
+    def kiem(self, truoc, now):
+        page, loi = self.noi(ep=truoc is None)
+        with self._khoa:
+            so = self._doc()
+        cap, can_noi = {}, False
+        if page:
+            try:
+                if truoc is None or now - so.get('ho_so_luc', 0) > 6 * 3600 or not so['ho_so']:
+                    cap['ho_so'] = self._ho_so(page)           # cũng là lần thử mã Page còn dùng được không
+                    if not os.path.isfile(self._anh_p('logo.png')):
+                        self._logo(page)
+                if self.g.dung < DUNG_TOI_DA and now >= so.get('nghi_toi', 0):
+                    if now - so.get('ls_luc', 0) > 12 * 3600:
+                        cap['lich_su'], cap['so_bai'] = self._lich_su(page, so, now)
+                    cap['bl'] = self._binh_luan(page, now)
+            except LoiFB as e:
+                if e.het_han:
+                    can_noi, loi = True, 'Mã Facebook hỏng hay đã hết hạn.'
+                elif e.gioi_han:
+                    cap['nghi_toi'], loi = now + 3600, 'Facebook báo máy chủ gọi quá nhiều. Máy chủ nghỉ phần đọc một giờ.'
+                else:
+                    loi = 'Facebook trả lỗi %d. Máy chủ thử lại ở lượt sau.' % e.ma if e.ma else e.chu     # câu gốc của Meta có thể mang tên tài khoản: không lên trạng thái
+        with self._khoa:
+            so = self._doc()
+            if 'ho_so' in cap:
+                so['ho_so'], so['ho_so_luc'] = cap['ho_so'], now
+            if 'lich_su' in cap:
+                so['lich_su'], so['ls_luc'] = cap['lich_su'], now
+                for b in so['bai']:
+                    if b.get('post_id') in cap['so_bai']:
+                        b['so'] = cap['so_bai'][b['post_id']]
+            if 'nghi_toi' in cap:
+                so['nghi_toi'] = cap['nghi_toi']
+            if 'bl' in cap:
+                co = {b['id'] for b in so['bl']}
+                so['bl'] += [b for b in cap['bl'] if b['id'] not in co]
+            if cap:
+                self._ghi(so)
+        return self._tom(so, now, page, can_noi or (not page and self._ma_hong), loi)
+
+    def _tom(self, so, now, page, can_noi, loi):
+        """Trạng thái gọn cho thẻ và lịch: không có chữ bài, chữ bình luận hay mã."""
+        luot = self.cac_luot(so, now)
+        nhap = [b for b in so['bai'] if b.get('tt') == 'nhap']
+        ke = min([b['cho_luc'] for b in nhap if b.get('cho_luc')] + [x['luc'] for x in luot if x['luc'] > now] or [0])
+        soan = ttg.luot_can_soan(now, luot, so['bai'], so['thu'])
+        da = [b for b in so['bai'] if b.get('tt') == 'da-dang']
+        return {'noi': bool(page) and not can_noi, 'can_noi': bool(can_noi), 'loi': loi, 'page': (page or {}).get('ten', ''),
+                'theo_doi': int(so['ho_so'].get('theo_doi') or 0), 'tam_dung': bool(so.get('tam_dung')), 'nhap': len(nhap),
+                'truot': [b['ma'] for b in so['bai'] if b.get('tt') in ('truot', 'khong-ro') and now - (b.get('cho_luc') or 0) < 2 * 86400],
+                'da_dang_tuan': sum(1 for b in da if b.get('luc_dang', 0) >= ttg.dau_tuan(now)), 'dang_cuoi': max([b.get('luc_dang', 0) for b in da] or [0]),
+                'bl_moi': sum(1 for b in so['bl'] if b.get('tt') == 'moi'), 'khach_hoi': sum(1 for b in so['bl'] if b.get('tt') == 'moi' and b.get('khach_hoi')),
+                'tl_can': any(b.get('tt') == 'moi' and not b.get('nhap') and not b.get('tl_thu') for b in so['bl']),
+                'soan': soan['luc'] if soan else 0, 'den_han': any(b.get('cho_luc', now + 1) <= now for b in nhap), 'ke': ke, 'luc': now}
+
+    def cac_luot(self, so, now):
+        ls = [{'luc': x.get('luc'), 'tuong_tac': ttg.tuong_tac(x.get('so'))} for x in so['lich_su']]
+        return ttg.cac_luot(now, ttg.gio_vang(ls), bool(self.linh_vat))
+
+    def _ho_so(self, page):
+        j = self._g('/' + page['id'], {'fields': TRUONG_PAGE})
+        return {'ten': str(j.get('name') or '')[:200], 'gioi_thieu': str(j.get('about') or '')[:1000], 'mo_ta': str(j.get('description') or '')[:3000],
+                'sdt': str(j.get('phone') or '')[:40], 'emails': [str(x)[:120] for x in (j.get('emails') or [])][:5], 'web': str(j.get('website') or '')[:300],
+                'dia_chi': str(j.get('single_line_address') or '')[:300], 'theo_doi': int(j.get('followers_count') or 0), 'link': str(j.get('link') or '')[:300]}
+
+    def _logo(self, page):
+        """Ảnh đại diện page làm logo cho thẻ đồ họa; lỗi thì thẻ không có logo."""
+        try:
+            u = (self._g('/%s/picture' % page['id'], {'type': 'large', 'redirect': 'false'}).get('data') or {}).get('url') or ''
+        except LoiFB:
+            return
+        b = self.lay(u) if u.startswith('https://') else None
+        if b and (b[:8] == b'\x89PNG\r\n\x1a\n' or b[:3] == b'\xff\xd8\xff'):
+            os.makedirs(self.thu_muc, exist_ok=True)
+            gat.ghi_de(self._anh_p('logo.png'), b)
+
+    def _lich_su(self, page, so, now):
+        """50 bài gần nhất của page (để tính giờ vàng, làm mẫu, so trùng) và số liệu các bài máy chủ đã đăng trong 30 ngày."""
+        j = self._g('/%s/posts' % page['id'], {'fields': 'id,message,created_time,permalink_url,reactions.summary(total_count).limit(0),'
+                                                         'comments.summary(total_count).limit(0),shares', 'limit': '50'})
+        ls = [{'id': str(x.get('id')), 'luc': _luc(x.get('created_time')), 'chu': str(x.get('message') or '')[:1500], 'link': str(x.get('permalink_url') or '')[:300],
+               'so': {'cam_xuc': _tong(x.get('reactions')), 'binh_luan': _tong(x.get('comments')), 'chia_se': int((x.get('shares') or {}).get('count') or 0)}}
+              for x in j.get('data') or []]
+        so_bai = {}
+        for b in so['bai']:
+            if b.get('post_id') and now - b.get('luc_dang', 0) <= 30 * 86400:
+                s = dict(next((x['so'] for x in ls if x['id'] == b['post_id']), b.get('so') or {}))
+                tc = self._tiep_can(b['post_id'])
+                if tc is not None:
+                    s['tiep_can'] = tc
+                so_bai[b['post_id']] = s
+        return ls, so_bai
+
+    def _tiep_can(self, post_id):
+        """Số người tiếp cận một bài (read_insights). Meta đổi tên chỉ số theo thời gian: thử lần lượt, chỉ số nào không còn thì bỏ."""
+        for m in ('post_total_media_view_unique', 'post_impressions_unique'):
+            try:
+                d = self._g('/%s/insights' % post_id, {'metric': m}).get('data') or []
+            except LoiFB as e:
+                if e.het_han or e.gioi_han:
+                    raise
+                continue
+            for x in d:
+                v = (x.get('values') or [{}])[0].get('value')
+                if isinstance(v, int):
+                    return v
+        return None
+
+    def _binh_luan(self, page, now):
+        """Bình luận mới (14 ngày qua) trên 15 bài gần nhất của page; bỏ bình luận của chính page."""
+        j = self._g('/%s/feed' % page['id'], {'fields': 'id,message,permalink_url,comments.limit(25).order(reverse_chronological)'
+                                                        '{id,message,created_time,from{id},permalink_url}', 'limit': '15'})
+        ra = []
+        for p in j.get('data') or []:
+            for c in (p.get('comments') or {}).get('data') or []:
+                luc, chu = _luc(c.get('created_time')), str(c.get('message') or '').strip()
+                if not chu or not ttg.MA_BL.match(str(c.get('id'))) or str((c.get('from') or {}).get('id')) == page['id'] or now - luc > 14 * 86400:
+                    continue
+                ra.append({'id': str(c['id']), 'chu': chu[:1000], 'luc': luc, 'link': str(c.get('permalink_url') or p.get('permalink_url') or '')[:300],
+                           'bai': ttg.bo_dam(str(p.get('message') or '').split('\n')[0])[:120], 'khach_hoi': ttg.la_khach_hoi(chu), 'nhap': '', 'tt': 'moi'})
+        return ra
+
+    # ---------- thẻ ----------
+    def nghi(self, tt, now):
+        """Giây tới việc kế của phần này (giờ soạn, giờ đăng), để vòng của phòng thức đúng lúc."""
+        ke = (tt or {}).get('ke', 0)
+        moc = [x for x in (ke, ke - ttg.SOAN_TRUOC) if ke and x > now]
+        return max(60, min(moc) - now + 5) if moc else 3600
+
+    def the(self, tt, now):
+        tt = tt or {}
+        if tt.get('can_noi'):
+            return {'st': 'wait', 'pill': 'Cần nối lại', 'text': 'Cần nối lại Facebook', 'detail': 'Facebook: %s Làm ba bước trên màn Truyền thông.' % (tt.get('loi') or '')}
+        if not tt.get('noi'):
+            return {'st': 'off', 'pill': 'Chưa nối', 'text': 'Chưa nối Facebook', 'detail': 'Facebook: chưa nối. Làm ba bước trên màn Truyền thông.'}
+        chi = ('Facebook %s: %d người theo dõi. Tuần này đã tự đăng %d bài, %d bài chờ giờ đăng. %d bình luận chờ trả lời (%d khách hỏi). Tự đăng %s.'
+               % (tt.get('page', ''), tt.get('theo_doi', 0), tt.get('da_dang_tuan', 0), tt.get('nhap', 0), tt.get('bl_moi', 0), tt.get('khach_hoi', 0),
+                  'đang tạm dừng' if tt.get('tam_dung') else 'đang bật'))
+        if tt.get('bl_moi'):
+            return {'st': 'wait', 'pill': 'Có bình luận', 'text': '%d bình luận Facebook chờ trả lời' % tt['bl_moi'], 'detail': chi}
+        return {'st': 'ready', 'pill': '', 'text': 'Facebook: %d bài tuần này' % tt.get('da_dang_tuan', 0), 'detail': chi}
+
+    def can_de_y(self, tt, now):
+        tt, ra = tt or {}, []
+        if tt.get('can_noi'):
+            ra.append({'muc': VUA, 'ma': 'facebook-noi', 'text': 'Cần nối lại Facebook', 'goi_y': 'Mở màn Truyền thông, làm ba bước nối lại. Chưa nối thì máy chủ không đăng bài.'})
+        if tt.get('truot'):
+            ra.append({'muc': THAP, 'ma': 'facebook-truot', 'text': '%d bài Facebook không được đăng' % len(tt['truot']), 'goi_y': 'Mở màn Truyền thông xem lý do từng bài.'})
+        if tt.get('khach_hoi'):
+            ra.append({'muc': THAP, 'ma': 'facebook-khach', 'text': '%d khách hỏi trên Facebook chờ văn phòng' % tt['khach_hoi'], 'goi_y': 'Mở màn Truyền thông, mục Khách hỏi.'})
+        return ra
+
+    def su_kien(self, truoc, tt, now):
+        if truoc and (tt or {}).get('dang_cuoi', 0) > truoc.get('dang_cuoi', 0):
+            return ['Máy chủ vừa tự đăng một bài lên page Facebook']
+        return []
+
+    def bao_cao(self, tt):
+        tt = tt or {}
+        if not (tt.get('noi') or tt.get('can_noi')):
+            return ''
+        return 'Facebook: %d bài đã đăng tuần này, %d bình luận chờ trả lời, %d khách hỏi.%s' % (
+            tt.get('da_dang_tuan', 0), tt.get('bl_moi', 0), tt.get('khach_hoi', 0), ' Cần nối lại Facebook.' if tt.get('can_noi') else '')
+
+    def hen(self, tt, now):
+        tt = tt or {}
+        if not tt.get('noi') or tt.get('tam_dung'):
+            return []
+        return (['fb_dang_hen'] if tt.get('den_han') else []) + (['fb_soan_hen'] if tt.get('soan') else []) + (['fb_tl_hen'] if tt.get('tl_can') else [])
+
+    def lenh(self, tt):
+        tt = tt or {}
+        return [('fb_xem', 'Xem truyền thông Facebook'), ('fb_tam_dung', 'Bật lại tự đăng Facebook' if tt.get('tam_dung') else 'Tạm dừng tự đăng Facebook'),
+                ('fb_noi', 'Nối lại Facebook'), ('fb_soan', 'Soạn bài Facebook ngay'),
+                ('fb_sua', 'Nhờ viết lại bài Facebook', 'Mã bài, dấu hai chấm, rồi điều cần sửa. Ví dụ: f123456: ngắn hơn, nói thêm về pin'),
+                ('fb_bo', 'Bỏ bài Facebook', 'Mã bài muốn bỏ'), ('fb_anh_khac', 'Tạo ảnh khác cho bài', 'Mã bài'), ('fb_anh', 'Lấy ảnh của bài', 'Mã bài'),
+                ('fb_go', 'Gỡ bài khỏi page', 'Mã bài đã đăng muốn gỡ'), ('fb_gui', 'Gửi trả lời bình luận', 'Mã bình luận, dấu hai chấm, rồi câu trả lời'),
+                ('fb_bo_bl', 'Bỏ qua bình luận', 'Mã bình luận'), ('fb_nguon', 'Chọn nguồn ảnh', 'gemini, muse hay the')]
+
+    # ---------- lệnh ----------
+    def lam(self, lenh, tt, gia_tri=''):
+        gt = str(gia_tri or '').strip()
+        if lenh == 'fb_xem':
+            return {'msg': 'Đã lấy dữ liệu truyền thông.', 'fb': self.xem(tt)}
+        if lenh == 'fb_tam_dung':
+            with self._khoa:
+                so = self._doc()
+                so['tam_dung'] = not so.get('tam_dung')
+                self._ghi(so)
+            return {'msg': 'Đã tạm dừng tự đăng. Máy chủ không đăng bài nào tới khi bật lại.' if so['tam_dung'] else 'Đã bật lại tự đăng.', 'hoi_ngay': True}
+        if lenh == 'fb_noi':
+            page, loi = self.noi(ep=True)
+            return {'error': loi or 'Chưa nối được Facebook.'} if loi or not page else {'msg': 'Đã nối page "%s".' % page['ten'], 'hoi_ngay': True}
+        if lenh == 'fb_nguon':
+            if gt not in ('the',) + tuple(self.nguon_anh):
+                return {'error': 'Nguồn ảnh không có.'}
+            if gt != 'the' and not self.nguon_anh[gt].co_khoa():
+                return {'error': 'Chưa có khoá cho nguồn ảnh này.'}
+            with self._khoa:
+                so = self._doc()
+                so['nguon_anh'] = gt
+                self._ghi(so)
+            return {'msg': 'Bài mới sẽ lấy ảnh từ %s.' % ('thẻ đồ họa' if gt == 'the' else self.nguon_anh[gt].nhan)}
+        if lenh == 'fb_anh':
+            return self._lay_anh(gt)
+        if lenh in ('fb_gui', 'fb_bo_bl'):
+            return self._bl(lenh, gt)
+        if lenh == 'fb_dang_hen':
+            return self.dang_den_han(time.time())
+        if lenh == 'fb_tl_hen':
+            return self.soan_tra_loi()
+        if lenh in ('fb_soan', 'fb_soan_hen'):
+            return self.soan(time.time(), tay=lenh == 'fb_soan')
+        if lenh not in ('fb_sua', 'fb_bo', 'fb_anh_khac', 'fb_go'):
+            return {'error': 'Phần Facebook không nhận lệnh đó.'}
+        ma, _, them = gt.partition(':')
+        ma = ma.strip()
+        if not ttg.MA_BAI.match(ma):
+            return {'error': 'Mã bài không đúng. Mã có dạng f và một dãy số, xem trên màn Truyền thông.'}
+        with self._khoa:
+            so = self._doc()
+            b = next((x for x in so['bai'] if x['ma'] == ma), None)
+            if not b:
+                return {'error': 'Không thấy bài đó.'}
+            if lenh == 'fb_bo':
+                if b.get('tt') not in ('nhap', 'truot'):
+                    return {'error': 'Chỉ bỏ được bài chưa đăng. Bài đã đăng thì dùng Gỡ bài.'}
+                b['tt'] = 'bo'
+                self._ghi(so)
+                return {'msg': 'Đã bỏ bài "%s". Lượt đăng này sẽ trống.' % b.get('tieu_de', '')[:60], 'hoi_ngay': True}
+            b = dict(b)
+        if lenh == 'fb_go':
+            return self._go(b)
+        if b.get('tt') not in ('nhap', 'truot'):
+            return {'error': 'Bài này đã đăng hay đã bỏ.'}
+        if lenh == 'fb_anh_khac':
+            return self._anh_khac(b)
+        if b.get('sua', 0) >= ttg.SUA_TOI_DA:
+            return {'error': 'Bài này đã viết lại %d lần. Bỏ bài này rồi bấm Soạn bài ngay.' % ttg.SUA_TOI_DA}
+        if len(them.strip()) < 4:
+            return {'error': 'Ghi điều cần sửa sau dấu hai chấm.'}
+        return self.soan(time.time(), sua=(b, them.strip()))
+
+    def _lay_anh(self, ma):
+        with self._khoa:
+            b = next((x for x in self._doc()['bai'] if x['ma'] == ma), None)
+        if not b or not (b.get('anh') or {}).get('tep'):
+            return {'error': 'Bài này chưa có ảnh.'}
+        try:
+            with open(self._anh_p(b['anh']['tep']), 'rb') as f:
+                d = f.read(6 * 1024 * 1024)
+        except OSError:
+            return {'error': 'Không đọc được ảnh của bài.'}
+        return {'msg': 'Đã lấy ảnh.', 'anh': 'data:image/png;base64,' + base64.b64encode(d).decode(), 'ma': ma, 'tep': b['anh']['tep']}
+
+    # ---------- soạn bài ----------
+    def _nguon_chu(self, so):
+        """Dữ kiện được phép (SỰ THẬT): hồ sơ page, bài cũ của page."""
+        h = so['ho_so']
+        dong = ['Tên page: ' + h.get('ten', ''), 'Giới thiệu: ' + h.get('gioi_thieu', ''), 'Mô tả: ' + h.get('mo_ta', ''), 'Điện thoại: ' + h.get('sdt', ''),
+                'Email: ' + ', '.join(h.get('emails') or []), 'Website: ' + h.get('web', ''), 'Địa chỉ: ' + h.get('dia_chi', '')]
+        if self.lien_he:
+            dong.append('Người nghe hotline: ' + self.lien_he)
+        tot = sorted(so['lich_su'], key=lambda x: -ttg.tuong_tac(x.get('so')))[:6]
+        return '\n'.join(dong) + '\n\n--- Bài cũ của page ---\n' + '\n\n'.join(x['chu'][:1500] for x in tot if x.get('chu'))
+
+    def _chan(self, so):
+        sdt = self.hotline or so['ho_so'].get('sdt') or next(iter(sorted(ttg.ho_so_so(so['ho_so'])[0])), '')
+        return ttg.chan_bai(sdt, self.lien_he)
+
+    def _gan_day(self, so, now, tru=''):
+        """Chữ các bài trong TRUNG_NGAY ngày qua: bài máy chủ đã đăng hay đang chờ, và bài trên page."""
+        ds = [b['chu'] for b in so['bai'] if b.get('ma') != tru and b.get('chu') and b.get('tt') in ('nhap', 'da-dang', 'dang-dang')
+              and now - (b.get('luc_dang') or b.get('cho_luc') or b.get('luc', 0)) < ttg.TRUNG_NGAY * 86400]
+        return ds + [x['chu'] for x in so['lich_su'] if x.get('chu') and now - x.get('luc', 0) < ttg.TRUNG_NGAY * 86400]
+
+    def _mien(self):
+        return [urllib.parse.urlparse(self.web).hostname or '', 'facebook.com', 'fb.com']
+
+    def _kiem(self, so, b, now):
+        return ttg.cong_kiem(b.get('chu', ''), b.get('giong', 'A'), b.get('anh'), self._nguon_chu(so) + '\n' + '\n'.join(self.blog()),
+                             so['ho_so'], self._gan_day(so, now, tru=b.get('ma')), self._mien(), self.lien_he)
+
+    def soan(self, now, tay=False, sua=None):
+        """MỘT lượt Claude soạn bài cho lượt đăng kế (hay viết lại bài sua = (bài, yêu cầu)), rồi làm ảnh và chạy cổng kiểm. Lượt soạn ghi lần thử
+        trước khi gọi nên lượt hỏng không tự lặp."""
+        if not self._page:
+            return {'error': 'Chưa nối Facebook nên chưa soạn được (cần hồ sơ page làm dữ kiện).'}
+        with self._khoa:
+            so = self._doc()
+            if sua:
+                luot = {'luc': sua[0].get('cho_luc'), 'giong': sua[0].get('giong', 'A'), 'tru_cot': sua[0].get('tru_cot', 'kien-thuc')}
+            else:
+                luot = ttg.luot_can_soan(now, self.cac_luot(so, now), so['bai'], [] if tay else so['thu'])
+                if not luot and tay:     # bấm tay: lượt sắp tới gần nhất chưa có bài, dù còn xa
+                    co = {b.get('cho_luc') for b in so['bai'] if b.get('tt') != 'bo'}
+                    luot = next((x for x in self.cac_luot(so, now) if x['luc'] > now and x['luc'] not in co), None)
+                if not luot:
+                    return {'error': 'Các lượt đăng sắp tới đều đã có bài.'}
+                so['thu'].append(luot['luc'])
+                self._ghi(so)
+        if not so['ho_so'].get('ten'):
+            return {'error': 'Chưa đọc được hồ sơ page. Thử lại sau.'}
+        chu_de = (sua[0].get('chu_de'), sua[0].get('de_tai', '')) if sua else ttg.chon_chu_de(luot['tru_cot'], so['bai'], self.linh_vat)
+        lv = self.linh_vat.lower()
+        mau = [x['chu'] for x in sorted(so['lich_su'], key=lambda x: -ttg.tuong_tac(x.get('so')))
+               if x.get('chu') and (not lv or (lv in x['chu'].lower()) == (luot['giong'] == 'B'))]
+        gan = [ttg.bo_dam(c.split('\n')[0])[:100] for c in self._gan_day(so, now)]
+        loi = ttg.loi_dan_bai(luot, chu_de[1], self._nguon_chu(so), mau, self.blog(), self.linh_vat, gan, sua=(sua[0].get('chu', ''), sua[1]) if sua else None)
+        chu, loi_ai = self.nghi_ai(loi)
+        if loi_ai:
+            return {'error': loi_ai}
+        bai, ly = ttg.doc_bai(chu, luot['giong'])
+        if not bai:
+            return {'error': ('Bản viết lại chưa dùng được: %s' % ly) if sua else ('Bài Claude viết chưa dùng được: %s Bấm Soạn bài ngay để thử lại.' % ly)}
+        chu_bai = ttg.dinh_dang(bai, luot['giong'], self._chan(so) if luot['giong'] == 'A' else '', self.linh_vat)
+        ma = sua[0]['ma'] if sua else 'f%d' % int(now * 1000)
+        anh = (sua[0].get('anh') if sua else None) or self._tao_anh(ma, chu_de[0], luot['tru_cot'], bai['tieu_de'], so, 0)
+        with self._khoa:
+            so = self._doc()
+            moi = {'tieu_de': bai['tieu_de'], 'chu': chu_bai, 'anh': anh}
+            if sua:
+                cu = next((x for x in so['bai'] if x['ma'] == ma), None)
+                if not cu or cu.get('tt') not in ('nhap', 'truot'):
+                    return {'error': 'Bài đó vừa đổi trạng thái, bản viết lại không được ghi.'}
+                cu.update(moi, sua=cu.get('sua', 0) + 1, luc_sua=now, ly='', tt='nhap' if (cu.get('cho_luc') or 0) > now else cu.get('tt'))
+            else:
+                cu = dict(moi, ma=ma, luc=now, cho_luc=luot['luc'], giong=luot['giong'], tru_cot=luot['tru_cot'], chu_de=chu_de[0], de_tai=chu_de[1],
+                          tt='nhap', sua=0, anh_lan=0, tu_dong=not tay)
+                so['bai'].append(cu)
+            cu['kiem'] = self._kiem(so, cu, now)
+            self._ghi(so)
+        them = (' Cổng kiểm chưa qua: %s' % ' '.join(cu['kiem'][:2])) if cu['kiem'] else ''
+        return {'msg': '%s bài "%s", giờ đăng %s.%s' % ('Đã viết lại' if sua else 'Đã soạn', bai['tieu_de'][:60], _gio(cu['cho_luc']), them), 'hoi_ngay': True}
+
+    # ---------- ảnh ----------
+    def chon_nguon(self, so):
+        """Nguồn ảnh cho bài mới: nguồn chủ chọn nếu còn khoá, không thì nguồn đầu có khoá (Gemini trước), không có thì thẻ đồ họa;
+        chạm ANH_AI_THANG ảnh AI trong tháng thì thẻ đồ họa."""
+        if so['anh_thang'].get(time.strftime('%Y-%m'), 0) >= ttg.ANH_AI_THANG:
+            return 'the'
+        c = so.get('nguon_anh')
+        if c == 'the' or (c in self.nguon_anh and self.nguon_anh[c].co_khoa()):
+            return c
+        return next((m for m, n in self.nguon_anh.items() if n.co_khoa()), 'the')
+
+    def _tao_anh(self, ma, chu_de, tru_cot, tieu, so, bien, moi=False):
+        """Ảnh cho một bài: ảnh AI (dùng lại ảnh cùng đề tài chưa dùng trong 60 ngày, không thì gọi đúng một lần; moi: luôn gọi ảnh mới) gắn chữ
+        "Ảnh minh họa", không được thì thẻ đồ họa (bien: màu nền). Trả {'tep', 'ai', 'nhan', 'nguon', 'ghi_chu'} hay None khi không dựng được ảnh nào."""
+        os.makedirs(self.thu_muc, exist_ok=True)
+        nguon, ghi_chu, now = self.chon_nguon(so), '', time.time()
+        if nguon != 'the' and bien == 0:
+            cu = None if moi else next((k for k in reversed(so['kho_anh']) if k.get('chu_de') == chu_de and now - max(k.get('dung') or [0]) > ttg.TRUNG_NGAY * 86400
+                                        and os.path.isfile(self._anh_p(k.get('tep', '')))), None)
+            raw = None
+            if cu:
+                with open(self._anh_p(cu['tep']), 'rb') as f:
+                    raw = (f.read(), cu.get('mime', 'image/png'))
+            else:
+                try:
+                    raw = self.nguon_anh[nguon].tao(ttg.loi_anh(chu_de, tru_cot))
+                except LoiAnh as e:
+                    ghi_chu = str(e)
+            if raw:
+                mime = raw[1] if raw[1] in ('image/png', 'image/jpeg', 'image/webp') else 'image/png'
+                png = self.chup(ttg.anh_ai_html('data:%s;base64,%s' % (mime, base64.b64encode(raw[0]).decode())))
+                with self._khoa:
+                    so2 = self._doc()
+                    if not cu:      # ảnh mới gọi: đếm vào tháng và cất để dùng lại
+                        k = time.strftime('%Y-%m')
+                        so2['anh_thang'][k] = so2['anh_thang'].get(k, 0) + 1
+                        cu = {'tep': 'ai-%s-%d.bin' % (re.sub(r'[^a-z0-9\-]', '', chu_de or 'chung'), time.time_ns()), 'chu_de': chu_de, 'mime': mime, 'luc': now, 'dung': []}
+                        gat.ghi_de(self._anh_p(cu['tep']), raw[0])
+                        so2['kho_anh'].append(cu)
+                    for k in so2['kho_anh']:
+                        if k.get('tep') == cu['tep']:
+                            k['dung'] = (k.get('dung') or [])[-5:] + [now]
+                    self._ghi(so2)
+                if png:
+                    ten = '%s-%d.png' % (ma, time.time_ns())
+                    gat.ghi_de(self._anh_p(ten), png)
+                    return {'tep': ten, 'ai': True, 'nhan': True, 'nguon': nguon, 'ghi_chu': ''}
+                ghi_chu = 'Không dựng được ảnh trên máy host.'
+        logo = ''
+        try:
+            with open(self._anh_p('logo.png'), 'rb') as f:
+                d = f.read(2 * 1024 * 1024)
+            logo = 'data:image/%s;base64,%s' % ('png' if d[:4] == b'\x89PNG' else 'jpeg', base64.b64encode(d).decode())
+        except OSError:
+            pass
+        png = self.chup(ttg.the_html(tieu, ttg.TEN_TRU_COT.get(tru_cot, ''), self._chan(so), urllib.parse.urlparse(self.web).hostname or '', self.mau, logo, bien))
+        if not png:
+            return None
+        ten = '%s-%d.png' % (ma, time.time_ns())
+        gat.ghi_de(self._anh_p(ten), png)
+        return {'tep': ten, 'ai': False, 'nhan': False, 'nguon': 'the', 'ghi_chu': ghi_chu}
+
+    def _anh_khac(self, b):
+        """Nút Tạo ảnh khác (tối đa ANH_KHAC_TOI_DA lần một bài): nguồn AI thì gọi một ảnh mới, thẻ đồ họa thì đổi màu nền."""
+        if b.get('anh_lan', 0) >= ttg.ANH_KHAC_TOI_DA:
+            return {'error': 'Bài này đã tạo ảnh khác %d lần.' % ttg.ANH_KHAC_TOI_DA}
+        with self._khoa:
+            so = self._doc()
+        lan = b.get('anh_lan', 0) + 1
+        anh = None
+        if self.chon_nguon(so) != 'the':
+            anh = self._tao_anh(b['ma'], b.get('chu_de', ''), b.get('tru_cot', ''), b.get('tieu_de', ''), so, 0, moi=True)
+        if not anh or not anh.get('ai'):
+            anh = self._tao_anh(b['ma'], b.get('chu_de', ''), b.get('tru_cot', ''), b.get('tieu_de', ''), dict(so, nguon_anh='the', anh_thang={}), lan) or anh
+        if not anh:
+            return {'error': 'Không dựng được ảnh trên máy host.'}
+        with self._khoa:
+            so = self._doc()
+            cu = next((x for x in so['bai'] if x['ma'] == b['ma']), None)
+            if not cu or cu.get('tt') not in ('nhap', 'truot'):
+                return {'error': 'Bài đó vừa đổi trạng thái.'}
+            cu.update(anh=anh, anh_lan=lan)
+            cu['kiem'] = self._kiem(so, cu, time.time())
+            self._ghi(so)
+        return {'msg': 'Đã tạo ảnh khác (lần %d trên %d).' % (lan, ttg.ANH_KHAC_TOI_DA), 'hoi_ngay': True}
+
+    # ---------- đăng, gỡ ----------
+    def dang_den_han(self, now):
+        """Đăng bài đã tới giờ: lỡ giờ quá QUA_GIO, quá hạn mức ngày hay tuần, cổng kiểm trượt thì không đăng và ghi lý do. Mỗi lần gọi tối đa một bài."""
+        with self._khoa:
+            so = self._doc()
+            if so.get('tam_dung') or not self._page:
+                return {'msg': 'Tự đăng đang tạm dừng hay chưa nối Facebook.'}
+            b = next((x for x in sorted(so['bai'], key=lambda x: x.get('cho_luc', 0)) if x.get('tt') == 'nhap' and x.get('cho_luc', now + 1) <= now), None)
+            if not b:
+                return {'msg': 'Không có bài nào tới giờ.'}
+            ok, ly = ttg.duoc_dang(now, so['bai'])
+            b['kiem'] = self._kiem(so, b, now)
+            ly = 'Lỡ giờ đăng quá %d giờ.' % (ttg.QUA_GIO // 3600) if now - b['cho_luc'] > ttg.QUA_GIO else ly if not ok else ' '.join(b['kiem'])
+            if ly:
+                b.update(tt='truot', ly=ly)
+                self._ghi(so)
+                return {'error': 'Bài "%s" không được đăng: %s' % (b.get('tieu_de', '')[:60], ly)}
+            b['tt'] = 'dang-dang'               # giữ chỗ: lần gọi khác không đăng trùng
+            self._ghi(so)
+            bai = dict(b)
+        ro = True           # False: chưa chắc Facebook đã nhận hay chưa (đứt mạng giữa chừng, trả lời lạ)
+        try:
+            with open(self._anh_p(bai['anh']['tep']), 'rb') as f:
+                anh = f.read()
+            j = self._g('/%s/photos' % self._page['id'], phuong='POST', truong={'message': bai['chu'], 'published': 'true'}, tep=('anh.png', anh))
+            pid = str(j.get('post_id') or '')
+            ro = bool(ttg.MA_BL.match(pid))
+            pid, loi = (pid, '') if ro else ('', 'Facebook trả lời lạ, không có mã bài.')
+        except OSError:
+            pid, loi = '', 'Không đọc được ảnh của bài.'
+        except LoiFB as e:
+            pid, loi, ro = '', e.chu, bool(e.ma)
+        with self._khoa:
+            so = self._doc()
+            b = next((x for x in so['bai'] if x['ma'] == bai['ma']), None)
+            if b:
+                if pid:
+                    b.update(tt='da-dang', post_id=pid, link='https://www.facebook.com/' + pid, luc_dang=time.time())
+                elif ro:
+                    b.update(tt='truot', ly='Facebook không nhận bài: ' + loi)
+                else:           # tính vào hạn mức ngày, tuần; không tự đăng lại
+                    b.update(tt='khong-ro', luc_dang=time.time(), ly=loi + ' Mở page xem bài đã lên chưa; nếu lên rồi thì gỡ hay giữ ngay trên Facebook.')
+                self._ghi(so)
+        return {'msg': 'Đã đăng bài "%s" lên page.' % bai.get('tieu_de', '')[:60], 'hoi_ngay': True} if pid else {'error': 'Đăng bài không được: ' + loi}
+
+    def _go(self, b):
+        if b.get('tt') != 'da-dang' or not b.get('post_id'):
+            return {'error': 'Chỉ gỡ được bài đã đăng.'}
+        if not self._page:
+            return {'error': 'Chưa nối Facebook.'}
+        try:
+            self._g('/' + b['post_id'], phuong='DELETE')
+        except LoiFB as e:
+            return {'error': 'Facebook không gỡ được bài: ' + e.chu}
+        with self._khoa:
+            so = self._doc()
+            for x in so['bai']:
+                if x['ma'] == b['ma']:
+                    x.update(tt='go', luc_go=time.time())
+            self._ghi(so)
+        return {'msg': 'Đã gỡ bài "%s" khỏi page.' % b.get('tieu_de', '')[:60], 'hoi_ngay': True}
+
+    # ---------- bình luận ----------
+    def soan_tra_loi(self):
+        """MỘT lượt Claude soạn sẵn câu trả lời cho tối đa TRA_LOI_MOI_LUOT bình luận mới. Ghi lần thử trước khi gọi: hỏng không lặp."""
+        with self._khoa:
+            so = self._doc()
+            ds = [b for b in so['bl'] if b.get('tt') == 'moi' and not b.get('nhap') and not b.get('tl_thu')][:ttg.TRA_LOI_MOI_LUOT]
+            if not ds:
+                return {'msg': 'Không có bình luận mới.'}
+            for b in ds:
+                b['tl_thu'] = time.time()
+            self._ghi(so)
+        chu, loi = self.nghi_ai(ttg.loi_dan_tra_loi(ds, self._nguon_chu(so), self._chan(so)))
+        if loi:
+            return {'error': loi}
+        tl = ttg.doc_tra_loi(chu, {b['id'] for b in ds})
+        with self._khoa:
+            so = self._doc()
+            for b in so['bl']:
+                if b['id'] in tl:
+                    b['nhap'], kh = tl[b['id']]
+                    b['khach_hoi'] = bool(b.get('khach_hoi') or kh)
+            self._ghi(so)
+        return {'msg': 'Đã soạn sẵn %d câu trả lời.' % len(tl), 'hoi_ngay': True}
+
+    def _bl(self, lenh, gt):
+        ma, _, chu = gt.partition(':')
+        ma, chu = ma.strip(), chu.strip()
+        if not ttg.MA_BL.match(ma):
+            return {'error': 'Mã bình luận không đúng.'}
+        with self._khoa:
+            so = self._doc()
+            b = next((x for x in so['bl'] if x['id'] == ma), None)
+            if not b:
+                return {'error': 'Không thấy bình luận đó.'}
+            if b.get('tt') != 'moi':
+                return {'error': 'Bình luận này đã xử lý rồi.'}
+            if lenh == 'fb_bo_bl':
+                b['tt'] = 'bo'
+                self._ghi(so)
+                return {'msg': 'Đã bỏ qua bình luận.', 'hoi_ngay': True}
+            ly = ttg.kiem_tra_loi(chu, so['ho_so'], self._mien())
+        if ly:
+            return {'error': ly}
+        if not self._page:
+            return {'error': 'Chưa nối Facebook.'}
+        try:
+            self._g('/%s/comments' % ma, phuong='POST', truong={'message': chu})
+        except LoiFB as e:
+            return {'error': 'Facebook không nhận câu trả lời: ' + e.chu}
+        with self._khoa:
+            so = self._doc()
+            for x in so['bl']:
+                if x['id'] == ma:
+                    x.update(tt='da-gui', tra_loi=chu, luc_gui=time.time())
+            self._ghi(so)
+        return {'msg': 'Đã gửi câu trả lời.', 'hoi_ngay': True}
+
+    # ---------- màn Truyền thông ----------
+    def xem(self, tt):
+        """Dữ liệu cho màn Truyền thông. Chữ bài và bình luận chỉ đi qua lệnh này (trang có đăng nhập), không vào /api/state."""
+        tt, now = tt or {}, time.time()
+        with self._khoa:
+            so = self._doc()
+
+        def bai(b):
+            r = {k: b.get(k) for k in ('ma', 'cho_luc', 'luc', 'giong', 'tru_cot', 'de_tai', 'tieu_de', 'chu', 'tt', 'ly', 'kiem', 'link', 'luc_dang', 'so', 'sua', 'anh_lan')}
+            r['anh'] = {k: (b.get('anh') or {}).get(k) for k in ('tep', 'ai', 'nguon', 'ghi_chu')}
+            r['tt_chu'] = TT_CHU.get(b.get('tt'), '')
+            return r
+
+        def bl(b):
+            return {k: b.get(k) for k in ('id', 'chu', 'luc', 'link', 'bai', 'khach_hoi', 'nhap', 'tt', 'tra_loi', 'luc_gui')}
+        cho = sorted((b for b in so['bai'] if b.get('tt') in ('nhap', 'truot', 'dang-dang', 'khong-ro')), key=lambda b: b.get('cho_luc', 0))
+        xong = [b for b in so['bai'] if b.get('tt') in ('da-dang', 'go', 'bo')][:20]
+        ls = [{'luc': x.get('luc'), 'tuong_tac': ttg.tuong_tac(x.get('so'))} for x in so['lich_su']]
+        co = {b.get('cho_luc') for b in so['bai'] if b.get('tt') != 'bo'}
+        return {'noi': bool(tt.get('noi')), 'can_noi': bool(tt.get('can_noi')), 'loi': tt.get('loi', ''), 'buoc': list(BUOC_NOI),
+                'page': {'ten': tt.get('page', ''), 'theo_doi': tt.get('theo_doi', 0), 'link': so['ho_so'].get('link', '')}, 'tam_dung': bool(so.get('tam_dung')),
+                'cho': [bai(b) for b in cho], 'xong': [bai(b) for b in xong], 'bl': [bl(b) for b in so['bl'] if b.get('tt') == 'moi'],
+                'khach_hoi': [bl(b) for b in so['bl'] if b.get('khach_hoi')][:50], 'nhan_tin': NHAN_TIN, 'tuan': ttg.tom_tat_tuan(so['bai'], now),
+                'gio_vang': [gio_chu(g) for g in ttg.gio_vang(ls)], 'lich': [dict(x, co=x['luc'] in co) for x in self.cac_luot(so, now) if x['luc'] > now][:4],
+                'nguon_anh': {'chon': self.chon_nguon(so), 'co': [{'ma': 'the', 'nhan': 'Thẻ đồ họa', 'co_khoa': True}] +
+                              [{'ma': m, 'nhan': n.nhan, 'co_khoa': n.co_khoa()} for m, n in self.nguon_anh.items()],
+                              'thang': so['anh_thang'].get(time.strftime('%Y-%m'), 0), 'tran': ttg.ANH_AI_THANG},
+                'nhom': [u for u in self.nhom if re.match(r'https://(?:www\.|m\.)?facebook\.com/groups/[\w.\-]+/?$', str(u))],
+                'gioi_han': {'ngay': ttg.TOI_DA_NGAY, 'tuan': ttg.TOI_DA_TUAN}, 'linh_vat': self.linh_vat}
+

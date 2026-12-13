@@ -208,6 +208,8 @@ DUOC = (
     ('tram/tram.py', 'mot_viec', "os.rename(p, os.path.join(hop, 'viec-moi', os.path.basename(p)))", 2,
      'trả phiếu về hàng chờ (vai bị gỡ; Claude chưa đăng nhập, spec 025 Q4): đổi tên một bước (C)'),
     ('tram/tram.py', 'tra_lai', 'os.rename(p, dich)', 1, 'chuyển phiếu: đổi tên một bước (C)'),
+    ('van-phong/thienkhu/phong/facebook.py', 'chup', "open(ten + '.html', 'w', encoding='utf-8')", 1,
+     'B95: trang HTML dùng một lần cho trình duyệt ẩn chụp thành PNG, tên riêng mỗi lần trong thư mục tạm ngoài kho, xoá ở finally (L)'),
 )
 # Lời gọi .open(<biểu thức>) một đối số mà bộ quét không biết chế độ (coi là ghi) nhưng thật ra là đọc; cùng dạng mục với DUOC
 DOC_MO = (

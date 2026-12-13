@@ -7,9 +7,31 @@ from thienkhu import so_phat_hanh as sph  # noqa: E402
 from thienkhu.phong.ban_thu import BanThu  # noqa: E402
 from thienkhu.phong.giao_nguoi import GiaoViec  # noqa: E402
 from thienkhu.phong.website import Website  # noqa: E402
+from thienkhu.phong import facebook  # noqa: E402
+import tempfile  # noqa: E402
 
 # B94: website công khai của công ty (chỉ đọc trang công khai). Địa chỉ là cấu hình, không viết trong mã; trống thì phòng Website & SEO tắt.
 WEB_URL = ke_toan.dia_chi(conf('website_url', 'THIENKHU_WEBSITE_URL', ''))
+
+
+def _khoa_fb(ten, mau):
+    """Khoá chủ tự lưu (facebook-key.txt, gemini-key.txt, muse-key.txt) trong %APPDATA%\\TrungTam hay bản trong vùng riêng của ứng dụng Claude."""
+    return facebook.doc_khoa(ten, facebook.thu_muc_khoa(CONF_DIR), mau)
+
+
+# B95: Truyền thông Facebook, chạy trong phòng Website & SEO. Chân bài và linh vật lấy từ cau-hinh.json, mặc định theo page hiện có (chủ 13/12/2026).
+TRUYEN_THONG = facebook.TruyenThong(
+    os.path.join(LOG_DIR, 'truyen-thong.json'), os.path.join(LOG_DIR, 'truyen-thong'), os.path.join(CONF_DIR, facebook.TEP_PAGE),
+    doc_ma=lambda: _khoa_fb(facebook.TEP_MA, facebook.MA_NGUOI), graph=facebook.Graph(str(conf('facebook_graph', None, facebook.GRAPH))),
+    nghi=lambda loi: mc.tro_ly.dau_nao_nghi(loi, doc_kho=False, het_gio=600, viec='facebook'),      # mỗi bài, mỗi lượt trả lời: một lượt Claude không công cụ
+    nguon_anh=(facebook.Gemini(lambda: _khoa_fb(facebook.TEP_GEMINI, facebook.MA_GEMINI)[0]), facebook.Muse(lambda: _khoa_fb(facebook.TEP_MUSE, facebook.MA_MUSE)[0])),
+    chup=lambda html: facebook.chup(html, os.path.join(tempfile.gettempdir(), 'may-chu-dung-anh')),     # hồ sơ trình duyệt ẩn nằm ngoài kho: không vào bản sao lưu
+    page_id=str(conf('facebook_page_id', None, '')), lien_he=str(conf('facebook_lien_he', None, 'Mr. Thịnh')), hotline=str(conf('facebook_hotline', None, '')),
+    linh_vat=str(conf('facebook_linh_vat', None, 'Scrapoo')), nhom=conf('facebook_nhom', None, []) or [], blog=lambda: WEBSITE.blog(), web=WEB_URL,
+    mau=str(conf('facebook_mau', None, '#0b6b4f')))
+WEBSITE = Website(os.path.join(LOG_DIR, 'website-seo.json'), goc=lambda: WEB_URL, ten_cong_ty=lambda: TEN_CONG_TY,     # B94: mỗi bài một lượt Claude không công cụ
+                  nghi=lambda loi: mc.tro_ly.dau_nao_nghi(loi, doc_kho=False, het_gio=600, viec='seo-blog'),
+                  quan_tri=lambda: KT_WEB + '/website' if KT_WEB else '', fb=TRUYEN_THONG)     # bài viết của site nằm trong trang quản trị của hệ thống tracking
 
 
 def ban_thu_moi(**doi):
@@ -43,9 +65,7 @@ PHONG = phong.hop_le([
     ban_thu_moi(),
     mc.ky_nang_tt.KY_NANG,     # B46: thư viện quy tắc, kỹ năng và hàng chờ duyệt của trợ lý máy chủ
     GiaoViec(mc.giao_nguoi.tinh_trang, mc.giao_nguoi.sua),     # B65: sơ đồ người, bảng năng lực, giao việc thông minh
-    Website(os.path.join(LOG_DIR, 'website-seo.json'), goc=lambda: WEB_URL, ten_cong_ty=lambda: TEN_CONG_TY,     # B94: mỗi bài một lượt Claude không công cụ
-            nghi=lambda loi: mc.tro_ly.dau_nao_nghi(loi, doc_kho=False, het_gio=600, viec='seo-blog'),
-            quan_tri=lambda: KT_WEB + '/website' if KT_WEB else ''),     # bài viết của site nằm trong trang quản trị của hệ thống tracking
+    WEBSITE,     # B94 Website & SEO, B95 kèm Truyền thông Facebook
 ])
 phong_tt = {p.ma: p.dau() for p in PHONG}             # trang thai moi nhat cua tung phong, do vong lap cua phong do ghi
 phong_goi = {p.ma: threading.Event() for p in PHONG}  # danh thuc som mot phong ("hoi lai ngay")
