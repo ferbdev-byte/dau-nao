@@ -55,11 +55,21 @@ Phía trung tâm (`van-phong/thienkhu/ke_toan.py`) không tin câu trả lời: 
 Khoá là một chuỗi ngẫu nhiên từ 32 ký tự trở lên, chỉ gồm chữ, số, gạch nối, gạch dưới và dấu chấm. Chủ máy đặt nó ở đúng hai nơi:
 
 - Bên kế toán: biến môi trường `HUB_READ_TOKEN` của máy chủ kế toán.
-- Máy host: file `%APPDATA%\TrungTam\ke-toan.khoa`, một dòng duy nhất là khoá. Tạo thư mục và file này bằng File Explorer và Notepad, không nhờ Claude: Claude không được chạm vào khoá, và file do ứng dụng Claude ghi vào `%APPDATA%` rơi vào vùng riêng của ứng dụng đó, máy chủ không thấy.
+- Máy host: file `%APPDATA%\TrungTam\hub-tracking-key.txt` (B92; trước là `ke-toan.khoa`), một dòng duy nhất là khoá. Tạo thư mục và file này bằng File Explorer và Notepad, không nhờ Claude: Claude không được chạm vào khoá, và file do ứng dụng Claude ghi vào `%APPDATA%` rơi vào vùng riêng của ứng dụng đó, máy chủ không thấy.
 
 Trung tâm không bao giờ tạo, ghi, in hay gửi khoá này đi đâu ngoài đầu thư `Authorization` tới đúng `ke_toan_api`. Khoá không nằm trong kho giấy tờ, không nằm trong git, không xuất hiện trong `/api/state`. Claude và các model không được đọc file này. Lộ khoá thì kẻ có khoá cũng chỉ đọc được vài con số đếm; đổi khoá bằng cách đặt chuỗi mới ở cả hai nơi.
 
-Khi đã có số đếm: mục Cần để ý có dòng "Kế toán có N việc đang chờ" kèm nút Mở Kế toán, thẻ Kế Toán liệt kê từng nhóm, báo cáo sáng có một dòng về kế toán.
+Khi đã có số đếm: mục Cần để ý có dòng "Kế toán có N việc đang chờ" kèm nút Mở Kế toán, thẻ Web quản lý liệt kê từng nhóm, báo cáo sáng có một dòng về kế toán.
+
+### Trang Web quản lý trên Host (B92)
+
+Phòng mã `ketoan` hiện tên "Web quản lý". Lối vào: ô Web quản lý ở dải Đầu vào của bản đồ Host, mở `#/man/phong-ban/ketoan`. Chỉ trang điều hành Host có trang này; Bàn Việc không thấy.
+
+- Đo mỗi 15 phút (`ke_toan_nhip`, mặc định 900 giây): trang web (`ke_toan_web` + `/login`) và máy chủ API (`ke_toan_api` + `/health`), mã HTTP và thời gian trả lời. Hỏng thì hỏi lại sau một phút.
+- Sổ đo 7 ngày: `Nhat-ky\web-quan-ly.jsonl`, mỗi lần đo một dòng `[lúc, mã web, ms web, mã API, ms API]`. Không có khoá hay số liệu kế toán trong sổ. Trang bày bảng theo ngày và 12 lần đo gần nhất.
+- Máy chủ API ở Render ngủ khi vắng người: lần đầu không nối được, hết giờ chờ hay 502, 503, 504 trong khi trang web vẫn trả lời thì thẻ ghi "Đang thức dậy", không báo sập. Trả lời chậm hơn 20 giây thì ghi là vừa thức dậy. Hai lần đo liền hỏng mới là sập: mục đỏ ở Cần để ý, dòng Dịch vụ ngoài của thẻ Hệ thống ở màn Sức khoẻ máy chủ đỏ theo.
+- Chưa có tệp khoá: thẻ "Chưa nối" và bảng Cách nối ba bước. 401, 403 (khoá không khớp), 404 (Render chưa đặt `HUB_READ_TOKEN` hay `HUB_ORG_ID`), 429 (sai khoá nhiều lần) được nói bằng lời thường.
+- Nút Mở trang quản lý mở `ke_toan_web` trên trình duyệt của máy host; địa chỉ lấy từ cấu hình, trang không gửi địa chỉ lên.
 
 ## 3. Giao việc sửa mã kế toán
 

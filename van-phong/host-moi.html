@@ -2921,10 +2921,12 @@ HM.dangKy({ten:'quan-ly',nhan:'Quản lý',nhom:'Điều hành',tu:'quan ly quye
   function heThong(j,s){const ht=j.he_thong||{},tb=s.tai_ban_viec||{},bk=s.backup||{},up=s.update||{},ml=s.muc_luc||{},dr=ht.drive||{},ki=ht.kiem||{},ci=ht.ci;
     const dong=(ten,chu,t)=>'<li><i class="dna-cham '+(t||'')+'" aria-hidden="true"></i><span>'+E(ten)+'</span><b class="'+(t==='loi'||t==='cho'?t:'')+'">'+E(chu)+'</b></li>';
     const tDr=!dr.xong||dr.keo>dr.xong?'cho':'ok',tBk=!bk.installed||!bk.last?'loi':'ok',tUp=ki.hong?'loi':'ok',tCi=!ci?'':ci.tt==='chay-duoc'?'ok':'cho',tQl=ht.quet_loi?'cho':'ok';
+    /* B92: hệ thống ngoài một phòng ban canh (web quản lý...) không trả lời hai lần liền thì phòng nêu mục mức cao; thẻ này đỏ theo */
+    const ngoai=(s.watch||[]).filter(x=>x&&x.muc==='cao'&&x.do&&x.do.do==='phong'),tNg=ngoai.length?'loi':'ok';
     const can=[tBk==='loi'&&(!bk.installed?'sao lưu chưa cài':'chưa sao lưu lần nào'),tUp==='loi'&&'lượt kiểm tự cập nhật hỏng',tDr==='cho'&&'kéo Drive chưa xong',
-      tQl==='cho'&&'có lỗi quét',tCi==='cho'&&'CI GitHub không chạy'].filter(Boolean);
+      tQl==='cho'&&'có lỗi quét',tCi==='cho'&&'CI GitHub không chạy',tNg==='loi'&&'dịch vụ ngoài không trả lời'].filter(Boolean);
     const ban=(s.staff||[]).map(u=>{const mn=u.may_nay||{};return chip('Bàn '+u.name,(u.ban_viec||'chưa rõ bản')+(mn.luc?' · nối '+luc(mn.luc):' · chưa nối'),mn.luc?'ok':'')}).join('');
-    return the('Hệ thống',xau(tDr,tBk,tUp,tCi,tQl),can.length?'Cần để ý: '+can.join(', ')+'.':'Các phần của máy chủ đang chạy bình thường.',
+    return the('Hệ thống',xau(tDr,tBk,tUp,tCi,tQl,tNg),can.length?'Cần để ý: '+can.join(', ')+'.':'Các phần của máy chủ đang chạy bình thường.',
       '<ul class="sk-ht">'
         +dong('Bàn Việc đang phát',tb.phien_ban?HM.banMa(tb.phien_ban):'chưa có','')
         +dong('Kéo Google Drive',dr.xong?'xong lúc '+luc(dr.xong)+(dr.keo>dr.xong?'; lượt '+luc(dr.keo)+' không xong':''):'chưa có lượt nào xong',tDr)
@@ -2933,6 +2935,7 @@ HM.dangKy({ten:'quan-ly',nhan:'Quản lý',nhom:'Điều hành',tu:'quan ly quye
         +dong('Sao lưu',!bk.installed?'CHƯA CÀI':bk.last?'lần cuối '+luc(bk.last):'CHƯA SAO LƯU LẦN NÀO',tBk)
         +dong('Tự cập nhật','bản '+(up.head||'chưa rõ')+(up.checked?', kiểm '+luc(up.checked):'')+(ki.luc?'; kiểm thử '+luc(ki.luc)+(ki.hong?' HỎNG':' đạt'):''),tUp)
         +dong('CI GitHub',!ci?'chưa đọc được':ci.tt==='chay-duoc'?'chạy được':ci.tt==='khong-chay'?'không chạy (hết phút), đang kiểm trên máy host':ci.tt==='hong'?'lượt gần nhất hỏng':'chưa có lượt nào',tCi)
+        +dong('Dịch vụ ngoài',ngoai.length?ngoai.map(x=>x.text).join(' '):'đều trả lời',tNg)
       +'</ul>'+(ban?'<div class="sk-chips" aria-label="Các bàn">'+ban+'</div>':''),MAU.ht)}
 
   function ve(){if(!w)return;const s=api.trang(),tt=w.querySelector('.sk-tt');

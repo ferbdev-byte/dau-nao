@@ -479,7 +479,7 @@ Còn `bao_cao(tt)` cho một dòng vào báo cáo sáng. Mọi hàm trừ `kiem`
 | Việc quản lý đã chuyển lên chủ | `C:\Kho\_DAU-NAO\Nhat-ky\quan-ly-hoi-chu.json` | Quản lý hỏi lại các việc đang chờ chủ một lần; chủ quyết các việc đó thì không thành tiền lệ |
 | Tri thức | `C:\Kho\Chung\` | Mất thật nếu chưa sao lưu |
 | Cấu hình không bí mật (giờ, tên, địa chỉ) | `_DAU-NAO\cau-hinh.json` trong kho, ngoài git; `%APPDATA%\TrungTam\cau-hinh.json` thắng nếu có | Về mặc định |
-| Khoá đọc hệ thống kế toán | `%APPDATA%\TrungTam\ke-toan.khoa`, do chủ đặt | Không đếm được việc kế toán đang chờ; canh sống chết vẫn chạy |
+| Khoá đọc hệ thống kế toán | `%APPDATA%\TrungTam\hub-tracking-key.txt`, do chủ đặt | Không đếm được việc kế toán đang chờ; canh sống chết vẫn chạy |
 | Địa chỉ tín hiệu sống (khoá `tin_hieu_song_url`) | Chỉ trong `%APPDATA%\TrungTam\cau-hinh.json`, do chủ tự đặt bằng Notepad (`HUONG-DAN-TIN-HIEU-SONG.md`). Nhạy cảm vừa: ai biết có thể gửi tín hiệu "còn sống" giả hay "báo hỏng" giả, nên không đặt trong kho, không vào git, không vào bản sao lưu | Tín hiệu sống tắt; dịch vụ canh ngoài báo như máy host im lặng. Đặt lại theo `HUONG-DAN-TIN-HIEU-SONG.md` |
 | Tình trạng tín hiệu sống | `van-phong\tin-hieu-song.json`, lính canh ghi, ngoài git, không phục vụ qua trang; không chứa địa chỉ | Trang hiện "chưa chạy" (đã đặt khoá) hay "tắt" (chưa đặt) tới lần lính canh ghi kế tiếp |
 | Bản dự phòng của sổ quan trọng | `<sổ>.bak` cạnh sổ (trong `Nhat-ky`, kho phiên bản, sổ Drive và kế toán trong `Luu-tru`, `SO-TAY.md` ở gốc kho), không bao giờ trong thư mục đồng bộ | Sổ hỏng lần sau không lấy lại được: máy chủ dùng mặc định cho phần đó và báo |

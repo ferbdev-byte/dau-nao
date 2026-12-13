@@ -71,7 +71,7 @@ class KeToan(unittest.TestCase):
         self.assertEqual([(w['ma'], w['muc'], w['do']) for w in W], [('ke-toan-viec', 'vua', {'do': 'phong', 'ma': 'ketoan', 'lenh': 'mo'})])
         self.assertIn('6 việc đang chờ: Phiếu chờ duyệt (4), Công nợ tới hạn (2)', W[0]['text'])
         the = phong.mo_ta(ph, k, 1000.0)
-        self.assertEqual((the['st'], the['text'], [x['ma'] for x in the['lenh']]), ('ready', '6 việc kế toán đang chờ', ['mo', 'hoi']))
+        self.assertEqual((the['st'], the['text'], [x['ma'] for x in the['lenh']]), ('ready', '6 việc kế toán đang chờ', ['quan_ly', 'mo', 'hoi']))
         self.assertEqual(ph.bao_cao(k), 'Kế toán: hệ thống kế toán đang chạy, 6 việc đang chờ')
 
     def test_khong_co_khoa_thi_khong_hoi_so_viec_va_khoa_sai_thi_bao_ro(self):
@@ -81,7 +81,7 @@ class KeToan(unittest.TestCase):
         self.assertFalse(k['key'])
         self.assertEqual(sorted(p for p, _ in self.tt['goi']), ['/health', '/login'])   # không gọi cổng đếm việc khi chưa có khoá
         self.assertEqual(phong.dieu_can_de_y(ph, k, 1000.0), [])
-        self.assertIn('chưa có khoá đọc', ph.the(k, 1000.0)['detail'])
+        self.assertIn('chưa có tệp hub-tracking-key.txt', ph.the(k, 1000.0)['detail'])
         sai = PhongKeToan(self.url, self.url, doc_khoa=lambda: 'khoa-sai-khoa-sai-khoa-sai-khoa-sai')
         k = sai.kiem(None, 1000.0)
         self.assertEqual((k['tasks']['ok'], k['tasks']['code'], k['fails']), (False, 401, 0))
@@ -103,7 +103,7 @@ class KeToan(unittest.TestCase):
         self.assertEqual((ph.the(k2, 1900.0)['st'], ph.the(k2, 1900.0)['pill']), ('off', 'Không trả lời'))
         self.tt['song'] = True
         k3 = ph.kiem(k2, 3000.0)
-        self.assertEqual((k3['fails'], k3['down_since'], k3['tasks']['total'], ph.nghi(k3)), (0, None, 6, 300))
+        self.assertEqual((k3['fails'], k3['down_since'], k3['tasks']['total'], ph.nghi(k3)), (0, None, 6, 900))
         self.assertEqual(ph.su_kien(k2, k3, 3000.0), ['Hệ thống kế toán đã trả lời lại sau 33 phút', 'Kế toán có 6 việc đang chờ'])
 
     def test_dia_chi_khong_noi_duoc_thi_la_hong_chu_khong_vo(self):
@@ -113,7 +113,7 @@ class KeToan(unittest.TestCase):
 
     def test_khoa_doc_tu_file_rieng_va_khong_lot_ra_trang(self):
         cu = srv.KT_KHOA
-        srv.KT_KHOA = os.path.join(TMP, 'ke-toan.khoa')
+        srv.KT_KHOA = os.path.join(TMP, 'hub-tracking-key.txt')
         self.addCleanup(setattr, srv, 'KT_KHOA', cu)
         self.assertEqual(srv.kt_khoa(), '')                        # chưa có file
         with open(srv.KT_KHOA, 'w', encoding='utf-8') as f:
@@ -131,7 +131,7 @@ class KeToan(unittest.TestCase):
         self.assertNotIn(self.KHOA, t)
         s = json.loads(t)
         kt = next(p for p in s['phong'] if p['ma'] == 'ketoan')
-        self.assertEqual((kt['ten'], kt['st'], kt['text']), ('Kế Toán', 'ready', '6 việc kế toán đang chờ'))
+        self.assertEqual((kt['ten'], kt['st'], kt['text']), ('Web quản lý', 'ready', '6 việc kế toán đang chờ'))
         self.assertNotIn('ketoan', s)                              # trạng thái thô của phòng không lên trang, chỉ có thẻ
         self.assertIn('ke-toan-viec', [w['ma'] for w in s['watch']])
         srv.make_report()
