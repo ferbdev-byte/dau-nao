@@ -157,7 +157,11 @@ class SearchConsole:
             return {'error': 'Không mở được cổng tạm trên máy host để nhận trả lời của Google.'}
         may.timeout, may.xong, may.dia_chi = 1, False, 'http://127.0.0.1:%d/' % may.server_port
         het = time.time() + CHO
-        self._sua(lambda so: so.update(tt='dang-cho', ma_loi='', ly='', link='', nut_link=''))
+        # link đồng ý: không có bí mật của ứng dụng; state và PKCE chỉ dùng được một lần trong 10 phút. Lưu để người hay điều phối mở trong tab của mình
+        dong_y = AUTH + '?' + urllib.parse.urlencode({
+            'client_id': cap[0], 'redirect_uri': may.dia_chi, 'response_type': 'code', 'scope': PHAM_VI, 'state': state,
+            'code_challenge': thach, 'code_challenge_method': 'S256', 'access_type': 'offline', 'prompt': 'consent'})
+        self._sua(lambda so: so.update(tt='dang-cho', ma_loi='', ly='', link=dong_y, nut_link='Mở trang đồng ý'))
 
         def chay():
             try:
@@ -170,10 +174,12 @@ class SearchConsole:
                                                                                 'bị chặn, thêm tài khoản vào danh sách người dùng thử rồi bấm Nối Search Console.',
                                                                                 link_nguoi_thu(so_du_an(cap[0])), 'Mở danh sách người dùng thử'))
         threading.Thread(target=chay, daemon=True, name='gsc-noi').start()
-        self.mo(AUTH + '?' + urllib.parse.urlencode({
-            'client_id': cap[0], 'redirect_uri': may.dia_chi, 'response_type': 'code', 'scope': PHAM_VI, 'state': state,
-            'code_challenge': thach, 'code_challenge_method': 'S256', 'access_type': 'offline', 'prompt': 'consent'}))
-        return {'msg': 'Đã mở trang của Google trên Chrome của máy host. Chọn tài khoản công ty rồi bấm Cho phép, trong 10 phút.', 'hoi_ngay': True}
+        try:
+            self.mo(dong_y)
+        except OSError:
+            pass            # không mở được Chrome: vẫn còn nút Mở trang đồng ý trên thẻ
+        return {'msg': 'Đã mở trang của Google trên Chrome của máy host. Không thấy trang đó thì bấm Mở trang đồng ý trên thẻ. '
+                       'Chọn tài khoản công ty rồi bấm Cho phép, trong 10 phút.', 'hoi_ngay': True}
 
     def _nhan(self, q, cap, kiem, dia_chi):
         """Google trả về cổng loopback: đổi mã một lần lấy mã làm mới, cất DPAPI, rồi kéo số liệu ngay. Trả câu hiện trong Chrome."""
@@ -194,7 +200,7 @@ class SearchConsole:
         except OSError:
             self._sua(lambda so: self._loi(so, 'cat-ma', 'Không cất được mã đăng nhập trên máy host (cần Windows).'))
             return 'Chưa nối được.'
-        self._sua(lambda so: so.update(tt='ok', ma_loi='', ly='', link='', nut_link='', luc_noi=time.time(), ngay='', luc_thu=0))
+        self._sua(lambda so: so.update(tt='ok', ma_loi='', ly='', link='', nut_link='', luc_noi=time.time(), ngay='', luc_thu=time.time()))     # luồng dưới kéo ngay; kiem không kéo thêm lượt thứ hai
         threading.Thread(target=self.keo, daemon=True, name='gsc-keo').start()
         return 'Đã nối Search Console.'
 
@@ -258,6 +264,6 @@ class SearchConsole:
             tt = 'chua-noi'
         cap = self.ung_dung()[1]
         return {'tt': tt, 'ma_loi': so.get('ma_loi', '') if tt == 'loi' else '', 'ly': so.get('ly', '') if tt == 'loi' else '',
-                'link': so.get('link', '') if tt == 'loi' else '', 'nut_link': so.get('nut_link', '') if tt == 'loi' else '',
+                'link': so.get('link', '') if tt in ('loi', 'dang-cho') else '', 'nut_link': so.get('nut_link', '') if tt in ('loi', 'dang-cho') else '',
                 'site': so.get('site', ''), 'luc_keo': so.get('luc_keo', 0), 'tu': so.get('tu', ''), 'den': so.get('den', ''), 'bang': so.get('bang') or {},
                 'ung_dung': bool(cap), 'co_ma': bool(ma), 'nguoi_thu': link_nguoi_thu(so_du_an(cap[0])) if cap else ''}
