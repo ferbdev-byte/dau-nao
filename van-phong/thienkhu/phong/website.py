@@ -37,8 +37,9 @@ class Website(Phong):
     vai_tro = 'Phòng Website & SEO: canh website công ty, bộ từ khoá theo khu vực, mỗi tuần hai bài blog nháp để chủ duyệt'
     icon = 'tim'
 
-    def __init__(self, tep, goc=lambda: '', nghi=lambda loi: ('', 'Chưa nối Claude.'), lay=lay_trang, ten_cong_ty=lambda: '', quan_tri=lambda: '', fb=None):
+    def __init__(self, tep, goc=lambda: '', nghi=lambda loi: ('', 'Chưa nối Claude.'), lay=lay_trang, ten_cong_ty=lambda: '', quan_tri=lambda: '', fb=None, nhom=None):
         self.tep, self.goc, self.nghi_ai, self.lay, self.ten_cong_ty, self.quan_tri = tep, goc, nghi, lay, ten_cong_ty, quan_tri
+        self.nhom = nhom        # B96: duyệt bài chờ nhóm Facebook (phong/nhom_fb.py); None thì không có
         self.fb = fb            # B95: phần Truyền thông Facebook (phong/facebook.py) chạy trong vòng của phòng này; None thì không có
         self._trang = []        # đường dẫn trên website theo sitemap lượt trước (phần Facebook dẫn link bài blog)
         self._khoa = threading.Lock()
@@ -58,12 +59,15 @@ class Website(Phong):
 
     # ---------- hỏi thăm ----------
     def dau(self):
-        return dict({'goc': '', 'nhap': [], 'thu': [], 'trang': [], 'loi_site': ''}, **({'fb': self.fb.dau()} if self.fb else {}))
+        return dict({'goc': '', 'nhap': [], 'thu': [], 'trang': [], 'loi_site': ''}, **({'fb': self.fb.dau()} if self.fb else {}),
+                    **({'nhom': self.nhom.dau()} if self.nhom else {}))
 
     def kiem(self, truoc, now):
         tt = self._kiem_web(truoc, now)
         if self.fb:
             tt['fb'] = self.fb.kiem((truoc or {}).get('fb') if truoc else None, now)
+        if self.nhom:
+            tt['nhom'] = self.nhom.kiem((truoc or {}).get('nhom'), now)
         return tt
 
     def nghi(self, tt):
@@ -143,9 +147,18 @@ class Website(Phong):
 
     # ---------- gộp phần Facebook (B95) vào thẻ, mục Cần để ý, báo cáo, lịch và lệnh của phòng ----------
     def su_kien(self, truoc, tt, now):
-        return self._su_kien_web(truoc, tt, now) + (self.fb.su_kien((truoc or {}).get('fb'), tt.get('fb'), now) if self.fb else [])
+        return self._su_kien_web(truoc, tt, now) + (self.fb.su_kien((truoc or {}).get('fb'), tt.get('fb'), now) if self.fb else []) \
+            + (self.nhom.su_kien((truoc or {}).get('nhom'), tt.get('nhom'), now) if self.nhom else [])
 
     def the(self, tt, now):
+        w = self._the_mot(tt, now)
+        n = self.nhom.the(tt.get('nhom'), now) if self.nhom else None
+        if not n:
+            return w
+        w = dict(w, detail=w['detail'] + ' ' + n['detail'])
+        return dict(w, st='wait', pill=n['pill'], text=n['text'], off=False) if n['st'] == 'wait' and w['st'] != 'wait' else w
+
+    def _the_mot(self, tt, now):
         w = self._the_web(tt, now)
         if not self.fb:
             return w
@@ -156,21 +169,23 @@ class Website(Phong):
         return dict(w, st=f['st'], pill=f['pill'], text=f['text']) if f['st'] == 'wait' and w['st'] == 'ready' else w
 
     def can_de_y(self, tt, now):
-        return self._can_de_y_web(tt, now) + (self.fb.can_de_y(tt.get('fb'), now) if self.fb else [])
+        return self._can_de_y_web(tt, now) + (self.fb.can_de_y(tt.get('fb'), now) if self.fb else []) + (self.nhom.can_de_y(tt.get('nhom'), now) if self.nhom else [])
 
     def bao_cao(self, tt):
-        return ' '.join(x for x in (self._bao_cao_web(tt), self.fb.bao_cao(tt.get('fb')) if self.fb else '') if x)
+        return ' '.join(x for x in (self._bao_cao_web(tt), self.fb.bao_cao(tt.get('fb')) if self.fb else '', self.nhom.bao_cao(tt.get('nhom')) if self.nhom else '') if x)
 
     def hen(self, tt, now):
-        return self._hen_web(tt, now) + (self.fb.hen(tt.get('fb'), now) if self.fb else [])
+        return self._hen_web(tt, now) + (self.fb.hen(tt.get('fb'), now) if self.fb else []) + (self.nhom.hen(tt.get('nhom'), now) if self.nhom else [])
 
     def lenh(self, tt):
-        return self._lenh_web(tt) + (self.fb.lenh(tt.get('fb')) if self.fb else [])
+        return self._lenh_web(tt) + (self.fb.lenh(tt.get('fb')) if self.fb else []) + (self.nhom.lenh(tt.get('nhom')) if self.nhom else [])
 
     # ---------- lệnh ----------
     def lam(self, lenh, tt, gia_tri=''):
         if self.fb and str(lenh).startswith('fb_'):
             return self.fb.lam(lenh, tt.get('fb') or {}, gia_tri)
+        if self.nhom and str(lenh).startswith('nh_'):
+            return self.nhom.lam(lenh, tt.get('nhom') or {}, gia_tri)
         if lenh == 'seo_xem':
             return {'msg': 'Đã lấy bài nháp và bộ từ khoá.', 'seo': self.xem(tt)}
         if not tt.get('goc'):
