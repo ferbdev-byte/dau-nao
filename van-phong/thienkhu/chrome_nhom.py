@@ -162,7 +162,7 @@ const L=s=>N(s).toLowerCase();
 const NH=%(nhan)s, CAM=%(cam)s;
 const nhan=e=>N(e.getAttribute('aria-label')||e.innerText||e.textContent);
 const nuts=k=>[...k.querySelectorAll('[role=button],button')];
-const la=(e,q)=>NH[q].includes(L(nhan(e)));
+const la=(e,q)=>{const t=L(nhan(e));return NH[q].includes(t)||NH[q].some(n=>t.startsWith(n+' bài viết của '))};
 function cacKhung(){const ra=[];
   for(const d of nuts(document).filter(e=>la(e,'duyet'))){let k=d.parentElement,tot=null;
     while(k&&k!==document.body){if(nuts(k).filter(e=>la(e,'duyet')).length>1)break;if(nuts(k).some(e=>la(e,'tu-choi')))tot=k;k=k.parentElement}
@@ -182,10 +182,19 @@ function docKhung(k){const tg=tacGia(k),c=chu(k,tg.ten);
 function timKhung(tg,d40){return cacKhung().filter(k=>{const x=docKhung(k);return L(x.tac_gia)===tg&&Array.from(L(x.chu)).slice(0,40).join('')===d40})}
 '''
 JS_TRANG = "JSON.stringify({url:location.href,duong:location.pathname,mk:!!document.querySelector('input[type=password]'),w:innerWidth,h:innerHeight})"
-JS_TEN = "([...document.querySelectorAll('h1')].map(e=>e.innerText.trim()).find(t=>t&&t.toLowerCase()!=='facebook')||document.title)"
+# Tên tài khoản: Facebook nhúng CurrentUserInitialData (NAME) vào mọi trang đã đăng nhập. Không lấy h1: trên /me h1 là chữ "Thông báo" của thanh menu.
+JS_TEN = r'''(function(){for(const s of document.querySelectorAll('script')){const t=s.textContent,i=t.indexOf('"CurrentUserInitialData"');if(i<0)continue;
+  const m=t.slice(i,i+4000).match(/"NAME":"((?:[^"\\]|\\.)*)"/);if(m)try{return JSON.parse('"'+m[1]+'"')}catch(e){}}return ''})()'''
 JS_DOC = '(function(){%s;return JSON.stringify(cacKhung().slice(0,%d).map(docKhung))})()'
-JS_KHUNG = '(function(){%s;const k=cacKhung()[%d];if(!k)return null;k.scrollIntoView({block:"start",behavior:"instant"});const r=k.getBoundingClientRect();' \
-           'return JSON.stringify({x:r.left+scrollX,y:r.top+scrollY,w:r.width,h:Math.min(r.height,4000)})})()'
+# Khung bài có thể lớn hơn bài (trang chỉ còn một bài thì khung leo tới cả danh sách): cuộn và cắt ảnh theo dòng tác giả tới hàng nút của bài.
+JS_KHUNG = '''(function(){%s;const k=timKhung(%s,%s)[0];if(!k)return null;const b=nuts(k).find(e=>la(e,'duyet'));
+  const h=k.querySelector('h2 a,h3 a,h4 a,strong a,a strong,h2,h3,h4,strong')||k;h.scrollIntoView({block:'start',behavior:'instant'});
+  const rk=k.getBoundingClientRect(),y0=h.getBoundingClientRect().top,y1=b?b.getBoundingClientRect().bottom:rk.bottom;
+  return JSON.stringify({x:rk.left+scrollX,y:Math.max(0,y0+scrollY-10),w:rk.width,h:Math.min(y1-y0+20,4000)})})()'''
+JS_CO = '''(function(){%s;const k=timKhung(%s,%s);if(k.length)(nuts(k[0]).find(e=>la(e,'duyet'))||k[0]).scrollIntoView({block:'center',behavior:'instant'});
+  return k.length})()'''
+JS_CUOI = 'Math.ceil(scrollY+innerHeight)>=document.documentElement.scrollHeight-5'
+CUON_TOI_DA = 40        # trang bài chờ 14 bài trên Host cần ~20 lần cuộn
 # Trước cú bấm: đúng một khung có cùng tác giả và 40 ký tự đầu, trong khung đúng một nút loại đó, đưa nút vào giữa màn, không bị gì che.
 JS_NUT = '''(function(){%s;const ds=timKhung(%s,%s);if(ds.length!==1)return JSON.stringify({kq:ds.length?'nhieu':'mat'});
   const n=nuts(ds[0]).filter(e=>la(e,%s));if(n.length!==1)return JSON.stringify({kq:'nut'});const b=n[0],t=nhan(b);
@@ -345,20 +354,45 @@ class TrangNhom:
             raise LoiChrome('Trang đã rời khỏi Bài viết đang chờ, máy chủ dừng lượt này.')
 
     def doc(self, toi_da=dn.TOI_DA_DOC):
-        """Đọc các bài chờ, cuộn dần (tối đa năm lần) cho trang nạp thêm."""
-        truoc = -1
-        for _ in range(5):
-            ds = self.c.jj(JS_DOC % (_js_chung(), toi_da)) or []
-            if len(ds) == truoc or len(ds) >= toi_da:
+        """Đọc các bài chờ, cuộn tới cuối trang. Facebook chỉ giữ vài bài gần màn hình trong trang: cộng dồn theo tác giả và 40 chữ đầu."""
+        ra, gap = [], set()
+        self.c.js('window.scrollTo(0, 0)')
+        self.c.ngu(1, 2)                    # chờ trang nạp lại các bài đầu sau khi cuộn lên
+        for _ in range(CUON_TOI_DA):
+            moi = 0
+            for x in self.c.jj(JS_DOC % (_js_chung(), toi_da)) or []:
+                k = (dn.chuan(x.get('tac_gia')), dn.dau40(x.get('chu')))
+                if k not in gap:
+                    gap.add(k)
+                    ra.append(x)
+                    moi += 1
+            if len(ra) >= toi_da or (not moi and self.c.js(JS_CUOI)):
                 break
-            truoc = len(ds)
             self.c.js('window.scrollBy(0, innerHeight * 0.8)')
             self.c.ngu(2, 4)
         self.c.js('window.scrollTo(0, 0)')
-        return ds
+        return ra[:toi_da]
 
-    def chup(self, stt):
-        r = self.c.jj(JS_KHUNG % (_js_chung(), stt))
+    def _den_bai(self, tg, d40):
+        """Đưa khung bài (tg, d40 đã json) vào trang: bài đã trôi khỏi trang thì cuộn từ đầu tìm. False khi cuộn hết trang không thấy."""
+        if self.c.js(JS_CO % (_js_chung(), tg, d40)):
+            return True
+        self.c.js('window.scrollTo(0, 0)')
+        for _ in range(CUON_TOI_DA):
+            self.c.ngu(1, 2)
+            if self.c.js(JS_CO % (_js_chung(), tg, d40)):
+                return True
+            if self.c.js(JS_CUOI):
+                return False
+            self.c.js('window.scrollBy(0, innerHeight * 0.8)')
+        return False
+
+    def chup(self, bai):
+        """Ảnh chụp khung của một bài doc() trả về."""
+        tg, d40 = json.dumps(dn.chuan(bai.get('tac_gia')), ensure_ascii=False), json.dumps(dn.dau40(bai.get('chu')), ensure_ascii=False)
+        if not self._den_bai(tg, d40):
+            return None
+        r = self.c.jj(JS_KHUNG % (_js_chung(), tg, d40))
         if not r or r['w'] < 10 or r['h'] < 10:
             return None
         self.c.ngu(0.5, 1)
@@ -370,10 +404,12 @@ class TrangNhom:
         """Bấm một nút sau khi kiểm lại. Trả 'xong', 'mat' (bài không còn chờ, không bấm); lạ thì ném LoiChrome."""
         self._dung_cho()
         tg, d40 = json.dumps(dn.chuan(tac_gia), ensure_ascii=False), json.dumps(dn.dau40(chu), ensure_ascii=False)
+        if not self._den_bai(tg, d40):          # cuộn hết trang không thấy: bài thật sự không còn chờ
+            return 'mat'
         r = self.c.jj(JS_NUT % (_js_chung(), tg, d40, json.dumps(quyet)))
         if r.get('kq') == 'mat':
             return 'mat'
-        if r.get('kq') != 'ok' or not dn.nhan_dung(r.get('nhan'), quyet):
+        if r.get('kq') != 'ok' or not dn.nhan_dung(r.get('nhan'), quyet, tac_gia=tac_gia):
             raise LoiChrome({'nhieu': 'Có hai bài trùng tác giả và chữ đầu, máy chủ không bấm.', 'nut': 'Không thấy đúng một nút %s trong khung bài.' % dn.CHU_QUYET[quyet],
                              'cam': 'Nút có chữ cấm, máy chủ không bấm.', 'che': 'Nút đang bị che, máy chủ không bấm.'}.get(r.get('kq'), 'Nút không đúng chữ.'))
         self.c.bam(r['x'], r['y'])
