@@ -6,6 +6,10 @@ from thienkhu import may_chu as mc  # noqa: E402  (phần khác của máy chủ
 from thienkhu import so_phat_hanh as sph  # noqa: E402
 from thienkhu.phong.ban_thu import BanThu  # noqa: E402
 from thienkhu.phong.giao_nguoi import GiaoViec  # noqa: E402
+from thienkhu.phong.website import Website  # noqa: E402
+
+# B94: website công khai của công ty (chỉ đọc trang công khai). Địa chỉ là cấu hình, không viết trong mã; trống thì phòng Website & SEO tắt.
+WEB_URL = ke_toan.dia_chi(conf('website_url', 'THIENKHU_WEBSITE_URL', ''))
 
 
 def ban_thu_moi(**doi):
@@ -38,6 +42,9 @@ PHONG = phong.hop_le([
     ban_thu_moi(),
     mc.ky_nang_tt.KY_NANG,     # B46: thư viện quy tắc, kỹ năng và hàng chờ duyệt của trợ lý máy chủ
     GiaoViec(mc.giao_nguoi.tinh_trang, mc.giao_nguoi.sua),     # B65: sơ đồ người, bảng năng lực, giao việc thông minh
+    Website(os.path.join(LOG_DIR, 'website-seo.json'), goc=lambda: WEB_URL, ten_cong_ty=lambda: TEN_CONG_TY,     # B94: mỗi bài một lượt Claude không công cụ
+            nghi=lambda loi: mc.tro_ly.dau_nao_nghi(loi, doc_kho=False, het_gio=600, viec='seo-blog'),
+            quan_tri=lambda: KT_WEB + '/website' if KT_WEB else ''),     # bài viết của site nằm trong trang quản trị của hệ thống tracking
 ])
 phong_tt = {p.ma: p.dau() for p in PHONG}             # trang thai moi nhat cua tung phong, do vong lap cua phong do ghi
 phong_goi = {p.ma: threading.Event() for p in PHONG}  # danh thuc som mot phong ("hoi lai ngay")
