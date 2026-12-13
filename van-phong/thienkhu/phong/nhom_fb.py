@@ -1,0 +1,317 @@
+# -*- coding: utf-8 -*-
+"""Duyệt bài chờ nhóm Facebook (B96), một phần của phòng Website & SEO (cạnh Truyền thông Facebook của B95).
+
+- Meta đã bỏ Groups API (4/2024): máy chủ đọc bài chờ qua một Chrome riêng trên máy host (chrome_nhom), tài khoản quản trị viên do chủ tự đăng nhập.
+- Mỗi 2 giờ từ 7h tới 21h một lượt: đọc bài chờ, chụp khung từng bài, tải ảnh, luật cứng rồi MỘT lượt Claude (chỉ công cụ Read, chỉ thư mục ảnh của
+  bài đó) cho mỗi bài mới. Kết quả: duyệt, từ chối hay để người xem, lý do, độ chắc.
+- Chế độ đề xuất (mặc định): chỉ hiện đề xuất; chủ bấm "Làm theo đề xuất" hay từng bài thì máy chủ mới bấm trên Facebook. Chế độ tự động: chủ bật được
+  sau tuần đầu đúng từ 95%; máy chủ tự bấm bài độ chắc cao, bài không chắc để lại. Tối đa 30 cú bấm một lượt; lỗi lạ thì dừng, báo.
+- Nút Tạm dừng dừng ngay, kể cả lượt đang chạy (dừng trước bài kế).
+Sổ: Nhat-ky\\nhom-fb.json; ảnh chụp từng bài trong Nhat-ky\\nhom-fb\\<mã bài>\\ (nhật ký bài đã xử lý)."""
+import base64
+import hashlib
+import os
+import re
+import threading
+import time
+
+from .. import duyet_nhom as dn
+from .. import ghi_an_toan as gat
+from . import THAP, VUA
+
+TT_CHU = {'cho': 'Đang chờ', 'da-duyet': 'Đã duyệt', 'da-tu-choi': 'Đã từ chối', 'het': 'Không còn chờ', 'loi': 'Bấm lỗi'}
+ANH_TOI_DA = 4
+
+
+def nhom_id(gt):
+    """Mã nhóm từ cấu hình: một dãy số, tên ngắn, hay link facebook.com/groups/<mã>. Sai dạng thì rỗng."""
+    m = re.fullmatch(r'(?:https?://(?:www\.|web\.|m\.)?facebook\.com/groups/)?([A-Za-z0-9.\-_]{3,80})/?', str(gt or '').strip())
+    return m.group(1) if m else ''
+
+
+class DuyetNhom:
+    def __init__(self, tep, thu_muc, nhom='', chrome=None, nghi=lambda loi, thu: ('', 'Chưa nối Claude.'), tai_anh=lambda url: None, goc='https://www.facebook.com',
+                 trang=None):
+        self.tep, self.thu_muc, self.nhom = tep, thu_muc, nhom_id(nhom)
+        self.chrome, self.nghi_ai, self.tai_anh, self.goc = chrome, nghi, tai_anh, goc.rstrip('/')
+        self.trang = trang          # hàm (chrome, url) -> TrangNhom; None thì dùng chrome_nhom.TrangNhom
+        self._khoa, self._chay, self._dung = threading.Lock(), threading.Lock(), threading.Event()
+        self.dang = ''              # việc lượt đang chạy, rỗng khi rảnh
+
+    @property
+    def url(self):
+        return '%s/groups/%s/pending_posts' % (self.goc, self.nhom)
+
+    # ---------- sổ ----------
+    def _doc(self):
+        so = gat.doc_json(self.tep, mac_dinh={})[0]
+        so = so if isinstance(so, dict) else {}
+        so['bai'] = [b for b in so.get('bai') or [] if isinstance(b, dict) and dn.MA.match(str(b.get('ma', '')))]
+        so['che_do'] = 'tu-dong' if so.get('che_do') == 'tu-dong' else 'de-xuat'
+        return so
+
+    def _ghi(self, so):
+        so['bai'] = sorted(so['bai'], key=lambda b: b.get('luc', 0), reverse=True)[:dn.GIU_BAI]
+        gat.ghi_json(self.tep, so, bak=True, ma_hoa='utf-8', xuong_dong='\n', ensure_ascii=False)
+
+    def _sua(self, ham, ghi=True):
+        with self._khoa:
+            so = self._doc()
+            r = ham(so)
+            if ghi:
+                self._ghi(so)
+            return r
+
+    # ---------- khuôn phòng (phòng Website gọi) ----------
+    def dau(self):
+        return {'co': bool(self.nhom)}
+
+    def kiem(self, truoc, now):
+        if not self.nhom:
+            return {'co': False}
+        so = self._sua(lambda so: so, ghi=False)
+        dem = {k: sum(1 for b in so['bai'] if b.get('tt') == k) for k in TT_CHU}
+        dung, tong = dn.do_dung(so['bai'])
+        return {'co': True, 'che_do': so['che_do'], 'tam_dung': bool(so.get('tam_dung')), 'lan_cuoi': so.get('lan_cuoi') or 0, 'loi': so.get('loi') or '',
+                'dang_nhap': bool(so.get('dang_nhap')), 'dem': dem, 'dung': dung, 'tong': tong, 'dang': self.dang}
+
+    def su_kien(self, truoc, tt, now):
+        if not (tt or {}).get('co') or not (truoc or {}).get('co'):
+            return []
+        a, b = (truoc.get('dem') or {}), (tt.get('dem') or {})
+        d, t = b.get('da-duyet', 0) - a.get('da-duyet', 0), b.get('da-tu-choi', 0) - a.get('da-tu-choi', 0)
+        ra = ['Nhóm Facebook: đã duyệt %d bài, từ chối %d bài' % (max(d, 0), max(t, 0))] if d > 0 or t > 0 else []
+        if tt.get('loi') and tt['loi'] != truoc.get('loi'):
+            ra.append('Nhóm Facebook: ' + tt['loi'])
+        return ra
+
+    def the(self, tt, now):
+        if not (tt or {}).get('co'):
+            return None
+        cho = (tt.get('dem') or {}).get('cho', 0)
+        ct = 'Duyệt nhóm: %d bài chờ, chế độ %s%s.' % (cho, 'tự động' if tt.get('che_do') == 'tu-dong' else 'đề xuất', ', đang tạm dừng' if tt.get('tam_dung') else '')
+        if tt.get('dang_nhap') or tt.get('loi'):
+            return {'st': 'wait', 'pill': 'Nhóm cần xem', 'text': 'Duyệt nhóm Facebook: ' + ('cần đăng nhập lại' if tt.get('dang_nhap') else 'lượt trước dừng vì lỗi'), 'detail': ct}
+        return {'st': 'wait' if cho else 'ready', 'pill': 'Bài nhóm chờ' if cho else '', 'text': '%d bài nhóm chờ duyệt' % cho, 'detail': ct}
+
+    def can_de_y(self, tt, now):
+        if not (tt or {}).get('co'):
+            return []
+        if tt.get('dang_nhap'):
+            return [{'muc': VUA, 'ma': 'nhom-fb-dang-nhap', 'text': 'Chrome duyệt nhóm chưa đăng nhập Facebook',
+                     'goi_y': 'Mở màn Nhóm Facebook, bấm Mở Chrome duyệt nhóm, tự đăng nhập tài khoản quản trị viên (nên dùng tài khoản phụ).'}]
+        if tt.get('loi'):
+            return [{'muc': THAP, 'ma': 'nhom-fb-loi', 'text': 'Duyệt nhóm Facebook dừng: ' + tt['loi'], 'goi_y': 'Mở màn Nhóm Facebook xem nhật ký rồi chạy lại lượt.'}]
+        return []
+
+    def bao_cao(self, tt):
+        if not (tt or {}).get('co'):
+            return ''
+        d = tt.get('dem') or {}
+        return 'Nhóm Facebook: %d bài chờ, đã duyệt %d, đã từ chối %d.' % (d.get('cho', 0), d.get('da-duyet', 0), d.get('da-tu-choi', 0))
+
+    def hen(self, tt, now):
+        ok = (tt or {}).get('co') and not tt.get('tam_dung') and not self.dang and dn.den_gio(now, tt.get('lan_cuoi'))
+        return ['nh_luot_hen'] if ok else []
+
+    def lenh(self, tt):
+        if not (tt or {}).get('co'):
+            return [('nh_xem', 'Xem duyệt nhóm')]
+        return [('nh_xem', 'Xem duyệt nhóm'), ('nh_luot', 'Đọc bài chờ ngay'), ('nh_tam_dung', 'Tạm dừng / chạy lại duyệt nhóm'),
+                ('nh_mo_chrome', 'Mở Chrome duyệt nhóm'), ('nh_lam_theo', 'Làm theo đề xuất'),
+                ('nh_duyet', 'Duyệt một bài nhóm', 'Mã bài'), ('nh_tu_choi', 'Từ chối một bài nhóm', 'Mã bài'),
+                ('nh_anh', 'Lấy ảnh bài nhóm', 'Mã bài'), ('nh_che_do', 'Đổi chế độ duyệt nhóm', 'de-xuat hay tu-dong')]
+
+    # ---------- lệnh ----------
+    def lam(self, lenh, tt, gia_tri=''):
+        gt = str(gia_tri or '').strip()
+        if lenh == 'nh_xem':
+            return {'msg': 'Đã lấy dữ liệu duyệt nhóm.', 'nhom': self.xem()}
+        if not self.nhom:
+            return {'error': 'Chưa đặt nhóm cần duyệt trong cau-hinh.json (facebook_nhom_duyet).'}
+        if lenh == 'nh_anh':
+            return self._anh(gt)
+        if lenh == 'nh_tam_dung':
+            dung = self._sua(lambda so: so.__setitem__('tam_dung', not so.get('tam_dung')) or so['tam_dung'])
+            if dung:
+                self._dung.set()
+            return {'msg': 'Đã tạm dừng duyệt nhóm. Lượt đang chạy dừng trước bài kế.' if dung else 'Duyệt nhóm chạy lại theo lịch 7h-21h.', 'hoi_ngay': True}
+        if lenh == 'nh_che_do':
+            return self._che_do(gt)
+        if lenh == 'nh_mo_chrome':
+            return self._chay_nen('mo', None)
+        if self._sua(lambda so: bool(so.get('tam_dung')), ghi=False):
+            return {'error': 'Duyệt nhóm đang tạm dừng. Bấm chạy lại trước.'}
+        if lenh in ('nh_luot', 'nh_luot_hen'):
+            return self._chay_nen('doc', None)
+        if lenh == 'nh_lam_theo':
+            ds = self._sua(lambda so: [(b['ma'], b['de_xuat']) for b in so['bai'] if b.get('tt') == 'cho' and b.get('de_xuat') in (dn.DUYET, dn.TU_CHOI)], ghi=False)
+            if not ds:
+                return {'error': 'Không có đề xuất duyệt hay từ chối nào đang chờ.'}
+            return self._chay_nen('lam', ds[:dn.TOI_DA_THAO_TAC])
+        if lenh in ('nh_duyet', 'nh_tu_choi'):
+            if not dn.MA.match(gt):
+                return {'error': 'Mã bài không đúng.'}
+            b = self._sua(lambda so: next((x for x in so['bai'] if x['ma'] == gt), None), ghi=False)
+            if not b or b.get('tt') not in ('cho', 'loi'):          # bài bấm lỗi lần trước: chủ bấm lại được
+                return {'error': 'Bài này không còn chờ.'}
+            return self._chay_nen('lam', [(gt, dn.DUYET if lenh == 'nh_duyet' else dn.TU_CHOI)])
+        return {'error': 'Phần duyệt nhóm không nhận lệnh đó.'}
+
+    def _che_do(self, gt):
+        if gt not in ('de-xuat', 'tu-dong'):
+            return {'error': 'Chế độ là de-xuat hay tu-dong.'}
+
+        def doi(so):
+            if gt == 'tu-dong':
+                ok, ly = dn.bat_tu_dong_duoc(so, time.time())
+                if not ok:
+                    return {'error': 'Chưa bật được tự động. ' + ly}
+            so['che_do'] = gt
+            return {'msg': ('Đã bật tự động: máy chủ tự bấm bài độ chắc từ %d%%, bài không chắc để anh xem.' % dn.NGUONG_TU_DONG) if gt == 'tu-dong'
+                    else 'Đã về chế độ đề xuất: máy chủ chỉ đề xuất, anh bấm mới làm.', 'hoi_ngay': True}
+        return self._sua(doi)
+
+    def _anh(self, ma):
+        if not dn.MA.match(ma):
+            return {'error': 'Mã bài không đúng.'}
+        try:
+            with open(os.path.join(self.thu_muc, ma, 'khung.jpg'), 'rb') as f:
+                return {'msg': 'Đã lấy ảnh.', 'anh': 'data:image/jpeg;base64,' + base64.b64encode(f.read()).decode()}
+        except OSError:
+            return {'error': 'Bài này không có ảnh chụp.'}
+
+    def xem(self):
+        so = self._sua(lambda so: so, ghi=False)
+        dung, tong = dn.do_dung(so['bai'])
+        ok, ly = dn.bat_tu_dong_duoc(so, time.time())
+        giu = ('ma', 'tac_gia', 'loai', 'chu', 'gio', 'so_anh', 'de_xuat', 'ly_do', 'do_chac', 'nguon', 'luc', 'tt', 'ai_lam', 'chu_chon', 'luc_lam', 'loi', 'co_anh')
+        return {'co': bool(self.nhom), 'url': self.url if self.nhom else '', 'che_do': so['che_do'], 'tam_dung': bool(so.get('tam_dung')), 'loi': so.get('loi') or '',
+                'dang_nhap': bool(so.get('dang_nhap')), 'lan_cuoi': so.get('lan_cuoi') or 0, 'dang': self.dang, 'dung': dung, 'tong': tong,
+                'tu_dong_duoc': ok, 'tu_dong_ly': ly, 'nguong': dn.NGUONG_TU_DONG, 'toi_da': dn.TOI_DA_THAO_TAC,
+                'bai': [{k: b.get(k) for k in giu} for b in so['bai'][:80]]}
+
+    # ---------- lượt chạy nền ----------
+    def _chay_nen(self, viec, ds):
+        if not self.chrome:
+            return {'error': 'Máy chủ chưa có Chrome để duyệt nhóm.'}
+        if not self._chay.acquire(blocking=False):
+            return {'error': 'Duyệt nhóm đang chạy một lượt, chờ lượt đó xong.'}
+        self._dung.clear()
+        self.dang = viec
+
+        def chay():
+            try:
+                self.luot(viec, ds)
+            finally:
+                self.dang = ''
+                self._chay.release()
+        threading.Thread(target=chay, name='duyet-nhom', daemon=True).start()
+        return {'msg': {'mo': 'Đang mở Chrome duyệt nhóm. Đăng nhập tài khoản quản trị viên trong cửa sổ đó.',
+                        'doc': 'Đang đọc bài chờ trong nhóm, mất vài phút.', 'lam': 'Đang làm %d bài trên Facebook.' % len(ds or [])}[viec], 'hoi_ngay': True}
+
+    def luot(self, viec, ds=None):
+        """Một lượt (chạy trong luồng nền): mở Chrome, vào trang chờ, đọc và chấm bài mới (viec 'doc'), bấm (viec 'lam', hay bài tự động)."""
+        from .. import chrome_nhom as cn
+        now = time.time()
+        c = self.chrome()
+        loi, dang_nhap = '', False
+        try:
+            c.mo(self.url)
+            if viec == 'mo':
+                return
+            t = (self.trang or cn.TrangNhom)(c, self.url)
+            if t.vao() == 'dang-nhap':
+                dang_nhap = True
+                return
+            ai = 'chu'
+            if viec == 'doc':
+                self._cham(t, now)
+                ai = 'tu-dong'
+                ds = self._sua(lambda so: [(b['ma'], b['de_xuat']) for b in so['bai'] if so['che_do'] == 'tu-dong' and dn.tu_lam(b)], ghi=False)
+            self._lam(t, (ds or [])[:dn.TOI_DA_THAO_TAC], ai)
+        except cn.LoiChrome as e:
+            loi = str(e)[:200]
+        except Exception:
+            loi = 'Lỗi lạ khi điều khiển Chrome, máy chủ dừng lượt này.'
+            raise
+        finally:
+            c.dong()
+            if viec != 'mo':
+                def xong(so):
+                    so['loi'], so['dang_nhap'] = loi, dang_nhap
+                    if viec == 'doc':
+                        so['lan_cuoi'] = now
+                self._sua(xong)
+
+    def _cham(self, t, now):
+        """Đọc bài chờ, chấm bài mới. Bài cũ không còn trên trang thì ghi 'không còn chờ' (người khác đã xử lý trên Facebook)."""
+        the = t.doc()
+        thay = set()
+        for stt, x in enumerate(the):
+            if self._dung.is_set():
+                return
+            ma = dn.ma_bai(x.get('tac_gia'), x.get('chu'), x.get('anh'))
+            thay.add(ma)
+            if self._sua(lambda so: any(b['ma'] == ma for b in so['bai']), ghi=False):
+                continue
+            thu = os.path.join(self.thu_muc, ma)
+            os.makedirs(thu, exist_ok=True)
+            ten, bam = [], []
+            k = t.chup(stt)
+            if k:
+                gat.ghi_de(os.path.join(thu, 'khung.jpg'), k)
+                ten.append('khung.jpg')
+            for i, u in enumerate((x.get('anh') or [])[:ANH_TOI_DA]):
+                b = self.tai_anh(u)
+                if b:
+                    gat.ghi_de(os.path.join(thu, 'anh%d.jpg' % (i + 1)), b)
+                    ten.append('anh%d.jpg' % (i + 1))
+                    bam.append(hashlib.sha1(b).hexdigest())
+            bai = {'ma': ma, 'tac_gia': str(x.get('tac_gia') or '')[:120], 'loai': x.get('loai') if x.get('loai') in ('ca-nhan', 'trang') else 'khong-ro',
+                   'chu': str(x.get('chu') or '')[:3000], 'gio': str(x.get('gio') or '')[:40], 'so_anh': int(x.get('so_anh') or 0), 'bam_anh': bam,
+                   'luc': now, 'tt': 'cho', 'co_anh': bool(k), 'ai_lam': '', 'chu_chon': ''}
+            cu = self._sua(lambda so: so['bai'], ghi=False)
+            kq = dn.luat(bai, cu, now)
+            bai['nguon'] = 'luat' if kq else 'ai'
+            if not kq:
+                tuan = sum(1 for b in cu if dn.chuan(b.get('tac_gia')) == dn.chuan(bai['tac_gia']) and now - b.get('luc', 0) < 7 * 86400)
+                chu, loi = self.nghi_ai(dn.loi_dan(bai, ten, tuan), thu)
+                kq = dn.doc_ket_qua(chu) if not loi else None
+                if not kq:
+                    bai['nguon'] = 'loi'
+                    kq = (dn.XEM, 'Claude chưa chấm được bài này%s.' % (': ' + loi[:120] if loi else ''), 0)
+            bai['de_xuat'], bai['ly_do'], bai['do_chac'] = kq
+            self._sua(lambda so: so['bai'].append(bai) or so.setdefault('bat_dau', now))
+            t.c.ngu(3, 8)
+
+        def het(so):
+            for b in so['bai']:
+                if b.get('tt') == 'cho' and b['ma'] not in thay:
+                    b['tt'], b['luc_lam'] = 'het', now
+        self._sua(het)
+
+    def _lam(self, t, ds, ai):
+        """Bấm Duyệt/Từ chối cho từng bài (ma, quyết). Lỗi lạ: ghi bài đó lỗi rồi ném tiếp để dừng cả lượt."""
+        from .. import chrome_nhom as cn
+        for ma, quyet in ds:
+            if self._dung.is_set():
+                return
+            b = self._sua(lambda so: next((dict(x) for x in so['bai'] if x['ma'] == ma), None), ghi=False)
+            if not b or b.get('tt') not in (('cho', 'loi') if ai == 'chu' else ('cho',)):
+                continue
+            try:
+                kq = t.bam(b['tac_gia'], b['chu'], quyet)
+            except cn.LoiChrome as e:
+                self._sua(lambda so: self._ket(so, ma, 'loi', ai, quyet, str(e)[:200]))
+                raise
+            self._sua(lambda so: self._ket(so, ma, 'het' if kq == 'mat' else 'da-duyet' if quyet == dn.DUYET else 'da-tu-choi', ai, quyet, ''))
+            t.c.ngu(5, 12)
+
+    @staticmethod
+    def _ket(so, ma, tt, ai, quyet, loi):
+        for b in so['bai']:
+            if b['ma'] == ma:
+                b.update(tt=tt, ai_lam=ai, luc_lam=time.time(), loi=loi)
+                if ai == 'chu' and tt in ('da-duyet', 'da-tu-choi'):
+                    b['chu_chon'] = quyet           # đúng sai của đề xuất chỉ tính theo lựa chọn của chủ

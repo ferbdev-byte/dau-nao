@@ -1,0 +1,90 @@
+/* ================= host-moi/man/nhom-facebook.js: màn Nhóm Facebook (B96), duyệt bài chờ của nhóm, trong khu Website & SEO =================
+   Chỉ trên trang điều hành Host. Dữ liệu lấy bằng lệnh nh_xem của phòng website (thienkhu/phong/nhom_fb.py); lấy lại mỗi 20 giây khi màn mở.
+   Chế độ đề xuất (mặc định): máy chủ chỉ đề xuất; người bấm Làm theo đề xuất hay Duyệt/Từ chối từng bài thì máy chủ mới bấm trên Facebook.
+   Chế độ tự động chỉ bật được sau tuần đầu đúng từ 95% (máy chủ kiểm). Nhật ký: mỗi bài đã xử lý có ảnh chụp, quyết định, lý do.
+   Chữ bài là dữ liệu người ngoài viết: mọi chữ qua HM.esc; ảnh chỉ nhận data:image/jpeg;base64, lấy qua lệnh nh_anh khi cần. */
+(()=>{
+  let w=null,api=null,hen=0,D=null,loi='',dangLay=false;
+  const E=HM.esc,ANH={},MO=new Set();
+  const QC={duyet:'Duyệt','tu-choi':'Từ chối',xem:'Để người xem'};
+  const QT={duyet:'ready','tu-choi':'loi',xem:'wait'};
+  const TC={cho:'Đang chờ','da-duyet':'Đã duyệt','da-tu-choi':'Đã từ chối',het:'Không còn chờ',loi:'Bấm lỗi'};
+  const lam=(lenh,gia)=>api.lam(Object.assign({do:'phong',ma:'website',lenh},gia!=null?{gia_tri:gia}:{}));
+  const luc=t=>t?HM.gio(t)+' '+HM.ngay(t):'';
+  const anhOk=u=>/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(u||'');
+  const loai=l=>l==='ca-nhan'?'cá nhân':l==='trang'?'Trang':'';
+
+  function anh(b){const u=ANH[b.ma];if(!b.co_anh)return '<p class="nh-khong">Không chụp được bài này.</p>';
+    return u?'<img class="nh-anh" src="'+u+'" alt="'+E('Ảnh chụp bài của '+(b.tac_gia||'người đăng'))+'">':'<p class="nh-khong">'+(u===''?'Không lấy được ảnh.':'Đang lấy ảnh…')+'</p>'}
+
+  function dau(b){return '<header><h4>'+E(b.tac_gia||'Không rõ tác giả')+'</h4>'+HM.ui.chip({ten:QC[b.de_xuat]+(b.de_xuat==='xem'?'':' '+(b.do_chac||0)+'%'),tt:QT[b.de_xuat]||'off'})+'</header>'
+    +'<p class="hm-mo">'+E([loai(b.loai),b.gio,b.so_anh?b.so_anh+' ảnh':'',b.nguon==='luat'?'luật cứng':b.nguon==='loi'?'Claude chưa chấm':'Claude chấm','mã '+b.ma].filter(Boolean).join(' · '))+'</p>'
+    +'<p class="nh-ly">'+E(b.ly_do||'')+'</p>'}
+
+  function baiCho(b){const ban=!!D.dang;
+    return '<article class="nh-bai">'+dau(b)+(b.tt==='loi'?'<p class="nh-loi">'+E('Lần bấm trước lỗi: '+(b.loi||''))+'</p>':'')
+      +'<p class="nh-chu">'+E(HM.ngan(b.chu||'(bài không có chữ)',600))+'</p>'+anh(b)
+      +'<div class="nh-nut">'+HM.ui.nut('Duyệt',{loai:b.de_xuat==='duyet'?'chinh':'',tat:ban,du:{nh:'duyet',ma:b.ma}})
+      +HM.ui.nut('Từ chối',{loai:b.de_xuat==='tu-choi'?'nguy':'',tat:ban,du:{nh:'tu-choi',ma:b.ma}})+'</div></article>'}
+
+  function baiXong(b){const mo=MO.has(b.ma);
+    return '<details class="nh-xong" data-ma="'+E(b.ma)+'"'+(mo?' open':'')+'><summary>'+E(luc(b.luc_lam||b.luc)+' · '+(b.tac_gia||'')+' · '+(TC[b.tt]||b.tt)
+      +(b.ai_lam?' ('+(b.ai_lam==='tu-dong'?'máy chủ tự làm':'anh bấm')+')':'')+' · đề xuất '+(QC[b.de_xuat]||''))+'</summary>'
+      +dau(b)+'<p class="nh-chu">'+E(HM.ngan(b.chu||'',600))+'</p>'+(mo?anh(b):'')+'</details>'}
+
+  function chuaDat(){return HM.ui.the({tieu:'Chưa đặt nhóm cần duyệt',lop:'nh-the',mau:'var(--dna-cho)',
+    phu:'Thêm dòng "facebook_nhom_duyet": "<mã nhóm>" vào cau-hinh.json rồi khởi động lại máy chủ. Mã nhóm là dãy số sau facebook.com/groups/.'})}
+
+  function cachChay(){const td=D.che_do==='tu-dong';
+    return HM.ui.the({tieu:'Cách chạy',phai:td?'Tự động':'Đề xuất',lop:'nh-the',mau:'var(--dna-p3)',
+      phu:'Mỗi 2 giờ, 7h tới 21h, máy chủ đọc bài chờ trong Chrome riêng trên máy host. Mỗi lượt bấm tối đa '+D.toi_da+' bài. '
+        +(td?'Máy chủ tự bấm bài chắc từ '+D.nguong+'%, bài không chắc để anh xem.':'Máy chủ chỉ đề xuất. Anh bấm thì máy chủ mới làm trên Facebook.'),
+      noi:(D.dang_nhap?'<p class="nh-loi">Chrome duyệt nhóm chưa đăng nhập. Bấm Mở Chrome duyệt nhóm, tự đăng nhập tài khoản quản trị viên (nên dùng tài khoản phụ), rồi bấm Đọc bài chờ ngay.</p>':'')
+        +(D.loi?'<p class="nh-loi">'+E('Lượt trước dừng: '+D.loi)+'</p>':'')
+        +'<p class="hm-mo">'+E('Đề xuất đúng '+D.dung+'/'+D.tong+' bài anh đã quyết. Lượt đọc gần nhất: '+(D.lan_cuoi?luc(D.lan_cuoi):'chưa có')+'.')+'</p>'
+        +'<div class="nh-nut">'+HM.ui.nut('Đọc bài chờ ngay',{tat:!!D.dang||D.tam_dung,du:{nh:'luot'}})+HM.ui.nut('Mở Chrome duyệt nhóm',{tat:!!D.dang,du:{nh:'chrome'}})
+        +(td?HM.ui.nut('Về chế độ đề xuất',{du:{nh:'che-do',ma:'de-xuat'}}):HM.ui.nut('Bật tự động',{tat:!D.tu_dong_duoc,du:{nh:'che-do',ma:'tu-dong'}}))+'</div>'
+        +(td?'':'<p class="hm-mo">'+E(D.tu_dong_ly||'')+'</p>')})}
+
+  function ve(){if(!w)return;const tt=w.querySelector('.nh-tt');
+    if(!D){HM.dat(tt,E(loi||'Đang lấy dữ liệu từ máy chủ…'));tt.classList.toggle('loi',!!loi);return}
+    HM.dat(tt,E(loi||(!D.co?'Chưa đặt nhóm.':D.dang?'Máy chủ đang làm việc trong Chrome…':D.tam_dung?'Duyệt nhóm đang tạm dừng.':'Duyệt nhóm đang chạy theo lịch.')));
+    tt.classList.toggle('loi',!!loi);
+    HM.dat(w.querySelector('.nh-dung'),D.co?(D.tam_dung?HM.ui.nut('Chạy lại',{loai:'chinh',du:{nh:'dung'}}):HM.ui.nut('Tạm dừng',{loai:'nguy',du:{nh:'dung'}})):'');
+    if(!D.co){HM.dat(w.querySelector('.nh-ds'),chuaDat());return}
+    const ds=D.bai||[],cho=ds.filter(b=>b.tt==='cho'||b.tt==='loi'),xong=ds.filter(b=>b.tt!=='cho'&&b.tt!=='loi');
+    const deXuat=cho.filter(b=>b.tt==='cho'&&(b.de_xuat==='duyet'||b.de_xuat==='tu-choi')).length;
+    const choThe=HM.ui.the({tieu:'Bài đang chờ',phai:cho.length+' bài',lop:'nh-the',mau:'var(--dna-p4)',
+      phu:'Mỗi bài: người đăng, chữ, ảnh chụp, đề xuất và lý do. Trước mỗi cú bấm máy chủ đọc lại tên người đăng và đầu bài.',
+      noi:(deXuat?'<div class="nh-nut">'+HM.ui.nut('Làm theo đề xuất ('+deXuat+' bài)',{loai:'chinh',tat:!!D.dang,du:{nh:'theo'}})+'</div>':'')
+        +(cho.length?cho.map(baiCho).join(''):HM.ui.rong('Không có bài nào đang chờ.'))});
+    const nk=HM.ui.the({tieu:'Nhật ký bài đã xử lý',phai:xong.length+' bài',lop:'nh-the',mau:'var(--dna-p2)',
+      phu:'Bấm vào một dòng để xem ảnh chụp, quyết định và lý do.',noi:xong.length?xong.map(baiXong).join(''):HM.ui.rong('Chưa xử lý bài nào.')});
+    HM.dat(w.querySelector('.nh-ds'),cachChay()+choThe+nk);
+    layAnh()}
+
+  async function layAnh(){if(dangLay||!w||!D)return;
+    const b=(D.bai||[]).find(b=>b.co_anh&&!(b.ma in ANH)&&(b.tt==='cho'||b.tt==='loi'||MO.has(b.ma)));if(!b)return;
+    dangLay=true;const j=await lam('nh_anh',b.ma);dangLay=false;if(!w)return;
+    ANH[b.ma]=anhOk(j.anh)?j.anh:'';ve()}
+
+  async function nap(){clearTimeout(hen);const j=await lam('nh_xem');if(!w)return;
+    if(j.error)loi=j.error;else{loi='';D=j.nhom||null}ve();hen=setTimeout(nap,20000)}
+
+  function mo(e){const d=e.target.closest&&e.target.closest('details.nh-xong');if(!d)return;
+    const ma=d.dataset.ma;if(d.open)MO.add(ma);else MO.delete(ma);ve()}
+
+  async function bam(e){const b=e.target.closest('[data-nh]');if(!b||!w)return;const k=b.dataset.nh,ma=b.dataset.ma||'';
+    const L={dung:['nh_tam_dung'],luot:['nh_luot'],chrome:['nh_mo_chrome'],theo:['nh_lam_theo'],duyet:['nh_duyet',ma],'tu-choi':['nh_tu_choi',ma],'che-do':['nh_che_do',ma]}[k];
+    if(!L)return;b.disabled=true;
+    const j=await lam(L[0],L[1]);if(!w)return;b.disabled=false;
+    loi=j.error||'';await nap();if(!j.error&&j.msg)HM.dat(w.querySelector('.nh-tt'),E(j.msg))}
+
+  HM.dangKy({ten:'nhom-facebook',nhan:'Nhóm Facebook',nhom:'Phòng ban',tu:'nhom facebook duyet bai cho kiem duyet tu choi do cu thanh ly',
+    mount(noi,a){api=a;w=document.createElement('div');w.className='m-c m-nhom-facebook';
+      w.innerHTML='<header class="m-dau"><i class="dna-cham" aria-hidden="true"></i><h3>Nhóm Facebook</h3><span class="nh-dung"></span>'
+        +'<a class="dna-nut" href="#/man/truyen-thong">Truyền thông Facebook</a><p class="nh-tt" role="status"></p></header><div class="nh-ds"></div>';
+      w.addEventListener('click',bam);w.addEventListener('toggle',mo,true);noi.append(w);nap()},
+    unmount(){clearTimeout(hen);w=null;D=null}
+  });
+})();

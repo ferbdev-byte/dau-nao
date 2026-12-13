@@ -8,6 +8,8 @@ from thienkhu.phong.ban_thu import BanThu  # noqa: E402
 from thienkhu.phong.giao_nguoi import GiaoViec  # noqa: E402
 from thienkhu.phong.website import Website  # noqa: E402
 from thienkhu.phong import facebook  # noqa: E402
+from thienkhu.phong import nhom_fb  # noqa: E402
+from thienkhu import chrome_nhom  # noqa: E402
 import tempfile  # noqa: E402
 
 # B94: website công khai của công ty (chỉ đọc trang công khai). Địa chỉ là cấu hình, không viết trong mã; trống thì phòng Website & SEO tắt.
@@ -29,9 +31,15 @@ TRUYEN_THONG = facebook.TruyenThong(
     page_id=str(conf('facebook_page_id', None, '')), lien_he=str(conf('facebook_lien_he', None, 'Mr. Thịnh')), hotline=str(conf('facebook_hotline', None, '')),
     linh_vat=str(conf('facebook_linh_vat', None, 'Scrapoo')), nhom=conf('facebook_nhom', None, []) or [], blog=lambda: WEBSITE.blog(), web=WEB_URL,
     mau=str(conf('facebook_mau', None, '#0b6b4f')))
+# B96: duyệt bài chờ nhóm Facebook qua một Chrome riêng (chủ tự đăng nhập tài khoản quản trị viên). Hồ sơ Chrome nằm ngoài kho: cookie đăng nhập
+# không vào bản sao lưu. Mỗi bài một lượt Claude chỉ có công cụ Read trong thư mục ảnh của bài đó.
+NHOM_FB = nhom_fb.DuyetNhom(
+    os.path.join(LOG_DIR, 'nhom-fb.json'), os.path.join(LOG_DIR, 'nhom-fb'), nhom=str(conf('facebook_nhom_duyet', None, '')),
+    chrome=lambda: chrome_nhom.Chrome(chrome_nhom.tim_chrome(), os.path.join(os.environ.get('LOCALAPPDATA') or tempfile.gettempdir(), 'may-chu-chrome-nhom')),
+    nghi=lambda loi, thu: mc.tro_ly.dau_nao_nghi(loi, doc_kho=False, het_gio=300, viec='nhom-fb', anh=thu), tai_anh=chrome_nhom.tai_fbcdn)
 WEBSITE = Website(os.path.join(LOG_DIR, 'website-seo.json'), goc=lambda: WEB_URL, ten_cong_ty=lambda: TEN_CONG_TY,     # B94: mỗi bài một lượt Claude không công cụ
                   nghi=lambda loi: mc.tro_ly.dau_nao_nghi(loi, doc_kho=False, het_gio=600, viec='seo-blog'),
-                  quan_tri=lambda: KT_WEB + '/website' if KT_WEB else '', fb=TRUYEN_THONG)     # bài viết của site nằm trong trang quản trị của hệ thống tracking
+                  quan_tri=lambda: KT_WEB + '/website' if KT_WEB else '', fb=TRUYEN_THONG, nhom=NHOM_FB)     # bài viết của site nằm trong trang quản trị của hệ thống tracking
 
 
 def ban_thu_moi(**doi):
