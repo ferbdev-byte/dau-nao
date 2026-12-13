@@ -2829,13 +2829,13 @@ HM.dangKy({ten:'nhat-ky',nhan:'Nhật ký',nhom:'Điều hành',tu:'nhat ky su k
     if(mo){HM.dat(o.querySelector('.nh-dn-tt'),'Đang lấy hình trang đăng nhập…');dnHinh()}else{hang='';o.querySelector('img').removeAttribute('src')}}
   async function dnHinh(){clearTimeout(henDn);if(!w||!dnMo)return;const j=await lam('nh_dn_anh',null,true);if(!w||!dnMo)return;
     const tt=w.querySelector('.nh-dn-tt');
-    if(j.xong){dnTheo(false);await nap();HM.dat(w.querySelector('.nh-tt'),E(j.msg||''));return}
+    if(j.xong){dnTheo(false);await nap();HM.dat(w.querySelector('.nh-tt'),E(j.msg||j.error||''));return}
     if(j.error&&/đã đóng/.test(j.error)){dnTheo(false);nap();return}
     if(anhOk(j.anh))w.querySelector('.nh-dn img').src=j.anh;
     HM.dat(tt,E(j.error||'Hình cập nhật mỗi giây.'));tt.classList.toggle('loi',!!j.error);henDn=setTimeout(dnHinh,1000)}
   /* mọi thao tác đi theo một hàng để Chrome nhận đúng thứ tự gõ */
   const gui=(lenh,gia)=>{xep=xep.then(async()=>{const j=await lam(lenh,gia,true);if(!w)return;
-    if(j.xong){dnTheo(false);await nap();HM.dat(w.querySelector('.nh-tt'),E(j.msg||''));return}
+    if(j.xong){dnTheo(false);await nap();HM.dat(w.querySelector('.nh-tt'),E(j.msg||j.error||''));return}
     if(j.error){const tt=w.querySelector('.nh-dn-tt');HM.dat(tt,E(j.error));tt.classList.add('loi')}});return xep};
   function xa(){clearTimeout(henGo);if(!hang)return;const t=hang;hang='';gui('nh_dn_go',t)}
   function hinhSom(){clearTimeout(henDn);henDn=setTimeout(dnHinh,350)}
