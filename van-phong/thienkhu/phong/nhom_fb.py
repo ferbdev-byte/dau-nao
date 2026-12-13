@@ -218,15 +218,32 @@ class DuyetNhom:
                 return {'error': 'Duyệt nhóm đang chạy một lượt, chờ lượt đó xong rồi đăng nhập.'}
             try:
                 d = (self.dang_nhap or (lambda c: cn.DangNhap(c, self.goc)))(self.chrome())
-                d.mo()
-            except cn.LoiChrome as e:
+                k = d.mo()
+            except (cn.LoiChrome, OSError, ValueError) as e:
                 self._chay.release()
-                return {'error': str(e)[:200]}
+                return {'error': str(e)[:200] if isinstance(e, cn.LoiChrome) else 'Không nối được Chrome riêng. Bấm Đăng nhập Facebook lại.'}
             except BaseException:
                 self._chay.release()
                 raise
             self.dn, self.dn_luc = d, time.time()
+            if k == 'xong':                         # Chrome đã có phiên Facebook: không cần ô, chỉ đọc tên
+                try:
+                    return self._dn_xong(d)
+                except (cn.LoiChrome, OSError, ValueError):
+                    self._dn_dong()
+                    return {'error': 'Chrome có phiên Facebook nhưng máy chủ chưa đọc được tên tài khoản. Bấm Đăng nhập lại Facebook để thử lại.', 'hoi_ngay': True}
         return {'msg': 'Đã mở trang đăng nhập Facebook. Bấm và gõ ngay trên hình.', 'hoi_ngay': True}
+
+    def _dn_xong(self, d):
+        """Thẻ đã vào Facebook (có c_user): đọc tên thật, đóng ô. Chỉ ghi đã đăng nhập khi có tên. Gọi khi đang giữ _dn_khoa."""
+        try:
+            ten = d.ten()
+        finally:
+            self._dn_dong()
+        if not ten:
+            return {'error': 'Facebook đã vào nhưng máy chủ chưa đọc được tên tài khoản. Bấm Đăng nhập lại Facebook để thử lại.', 'xong': True, 'hoi_ngay': True}
+        self._sua(lambda so: so.update(dang_nhap=False, loi='', tai_khoan=ten))
+        return {'msg': 'Đã đăng nhập Facebook: %s. Lịch đọc bài chạy lại.' % ten, 'xong': True, 'hoi_ngay': True}
 
     def _dn_dong(self):
         """Gọi khi đang giữ _dn_khoa."""
@@ -267,12 +284,7 @@ class DuyetNhom:
                 else:
                     return dict(im, error='Ô đăng nhập không nhận thao tác đó.')
                 if k == 'xong':                     # có cookie c_user; còn phải đọc được tên thật mới báo đã đăng nhập
-                    ten = d.ten()
-                    self._dn_dong()
-                    if not ten:
-                        return {'error': 'Facebook đã vào nhưng máy chủ chưa đọc được tên tài khoản. Bấm Đăng nhập lại Facebook để thử lại.', 'xong': True, 'hoi_ngay': True}
-                    self._sua(lambda so: so.update(dang_nhap=False, loi='', tai_khoan=ten))
-                    return {'msg': 'Đã đăng nhập Facebook. Lịch đọc bài chạy lại.', 'xong': True, 'hoi_ngay': True}
+                    return self._dn_xong(d)
             except cn.LoiChrome as e:
                 return dict(im, error=str(e)[:200])
             except (OSError, ValueError):          # Chrome đóng hay treo: báo gọn, chủ bấm Đóng rồi mở lại

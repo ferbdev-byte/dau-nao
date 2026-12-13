@@ -323,6 +323,8 @@ class DangNhapFacebook(unittest.TestCase):
             def gui(self, phuong, het_gio=60, **tham):
                 self.lenh.append((phuong, tham))
                 return {'windowId': 7, 'bounds': self.bo} if phuong == 'Browser.getWindowForTarget' else {}
+        an = mock.patch.object(cn, '_an_taskbar').start()                  # không đụng cửa sổ thật của máy chạy bài kiểm
+        self.addCleanup(mock.patch.stopall)
         c = C('', '')
         c.lenh, c.bo = [], {'left': -32000, 'top': -32000, 'windowState': 'minimized'}     # chủ bấm nút trên thanh tác vụ: Chrome ngừng vẽ
         c.ve_an()
@@ -333,7 +335,7 @@ class DangNhapFacebook(unittest.TestCase):
         self.assertEqual([m for m, t in c.lenh], ['Browser.getWindowForTarget', 'Browser.setWindowBounds'])
         c.lenh, c.bo = [], {'left': -32000, 'top': -32000, 'windowState': 'normal'}
         c.ve_an()
-        self.assertEqual(len(c.lenh), 1)                                    # đã đúng chỗ: không đụng
+        self.assertEqual((len(c.lenh), an.call_count), (1, 3))             # đã đúng chỗ: không đụng; nút thanh tác vụ giấu mỗi lần nối
         c = C('', '', them_co=['--headless=new'])
         c.lenh = []
         c.ve_an()
@@ -344,8 +346,28 @@ class DangNhapFacebook(unittest.TestCase):
         cn.DangNhap(c).mo()
         self.assertEqual([x for x in c.lenh if x[0] == 'den'], [])
         c = ChromeGia('https://www.facebook.com/groups/1/pending_posts', False)
+        self.assertEqual(cn.DangNhap(c).mo(), 'xong')                     # đã có phiên: không đi đâu
+        self.assertEqual([x for x in c.lenh if x[0] == 'den'], [])
+        c = ChromeGia('about:blank', False)
         cn.DangNhap(c).mo()
         self.assertEqual([x for x in c.lenh if x[0] == 'den'], [('den', 'https://www.facebook.com/login')])
+
+    def test_da_co_phien_thi_doc_ten_ngay_khong_mo_o(self):
+        p, c = self.moi_dn()
+        p._sua(lambda so: so.update(dang_nhap=False, tai_khoan='Facebook'))
+        c.url, c.mk = 'https://www.facebook.com/home.php', False           # Chrome riêng còn phiên (có c_user)
+        r = p.lam('nh_dang_nhap', {})
+        self.assertEqual((r.get('xong'), r['msg']), (True, 'Đã đăng nhập Facebook: Tài Khoản Phụ. Lịch đọc bài chạy lại.'))
+        x = p.xem()
+        self.assertEqual((x['dn'], x['dang_nhap'], x['tai_khoan']), (False, False, 'Tài Khoản Phụ'))
+        self.assertTrue(p._chay.acquire(blocking=False))                   # khoá lượt đã nhả
+        p._chay.release()
+        c.tieu_de = '(1) Facebook'                                          # có phiên mà không đọc được tên: không báo đã đăng nhập
+        p._sua(lambda so: so.update(dang_nhap=True))
+        with mock.patch.object(cn.time, 'sleep'):
+            r = p.lam('nh_dang_nhap', {})
+        self.assertIn('chưa đọc được tên', r['error'])
+        self.assertEqual((p.xem()['dang_nhap'], p.xem()['tai_khoan'], p.dn), (True, '', None))
 
     def moi_dn(self):
         p, t, goi, d = moi([bai()])
@@ -566,6 +588,8 @@ class TrangNhomGiaLap(unittest.TestCase):
     def test_o_dang_nhap_bam_go_that(self):
         d = cn.DangNhap(self.c, self.goc)
         d.mo()
+        self.c.den(self.goc + '/login')                                    # bài trước đã để lại c_user: tự vào trang đăng nhập
+        self.assertEqual(d.mo(), 'dang-nhap')                               # đang ở trang đăng nhập: giữ nguyên
         k, anh = d.anh()
         self.assertEqual((k, anh[:3]), ('dang-nhap', b'\xff\xd8\xff'))
         t = self.c.jj(cn.JS_TRANG)
