@@ -345,7 +345,7 @@ class DuyetNhom:
         """Đọc bài chờ, chấm bài mới. Bài cũ không còn trên trang thì ghi 'không còn chờ' (người khác đã xử lý trên Facebook)."""
         the = t.doc()
         thay = set()
-        for stt, x in enumerate(the):
+        for x in the:
             if self._dung.is_set():
                 return
             ma = dn.ma_bai(x.get('tac_gia'), x.get('chu'), x.get('anh'))
@@ -355,7 +355,7 @@ class DuyetNhom:
             thu = os.path.join(self.thu_muc, ma)
             os.makedirs(thu, exist_ok=True)
             ten, bam = [], []
-            k = t.chup(stt)
+            k = t.chup(x)
             if k:
                 gat.ghi_de(os.path.join(thu, 'khung.jpg'), k)
                 ten.append('khung.jpg')
@@ -386,7 +386,8 @@ class DuyetNhom:
             for b in so['bai']:
                 if b.get('tt') == 'cho' and b['ma'] not in thay:
                     b['tt'], b['luc_lam'] = 'het', now
-        self._sua(het)
+        if len(the) < dn.TOI_DA_DOC:           # danh sách bị cắt ở mức tối đa thì không biết bài nào đã hết
+            self._sua(het)
 
     def _lam(self, t, ds, ai):
         """Bấm Duyệt/Từ chối cho từng bài (ma, quyết). Lỗi lạ: ghi bài đó lỗi rồi ném tiếp để dừng cả lượt."""
