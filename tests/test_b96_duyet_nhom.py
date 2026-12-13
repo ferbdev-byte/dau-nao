@@ -44,7 +44,8 @@ class TrangGia:
     def chup(self, stt):
         return b'\xff\xd8\xff' + b'k' * 10
 
-    def bam(self, tac_gia, chu, quyet):
+    def bam(self, tac_gia, chu, quyet, can_ten=False):
+        self.can_ten = getattr(self, 'can_ten', []) + [can_ten]
         if self.loi_bam is not None and len(self.bam_ds) == self.loi_bam:
             raise cn.LoiChrome('Facebook hiện hộp thoại lạ sau khi bấm, máy chủ đóng nó và dừng.')
         self.bam_ds.append((tac_gia, chu, quyet))
@@ -129,15 +130,18 @@ class LuatDuyetNhom(unittest.TestCase):
         self.assertFalse(dn.den_gio(ngay(9), ngay(8)))
         self.assertTrue(dn.den_gio(ngay(11), ngay(9)))
 
-    def test_bat_tu_dong_can_7_ngay_20_bai_95_phan_tram(self):
+    def test_bat_tu_dong_du_7_ngay_hay_10_bai_dung_90_phan_tram(self):
         b = lambda q, c: {'de_xuat': q, 'chu_chon': c}            # noqa: E731
-        dung = [b('duyet', 'duyet')] * 19 + [b('tu-choi', 'tu-choi')]
-        self.assertFalse(dn.bat_tu_dong_duoc({'bat_dau': NOW - 6 * 86400, 'bai': dung}, NOW)[0])
-        self.assertFalse(dn.bat_tu_dong_duoc({'bat_dau': NOW - 8 * 86400, 'bai': dung[:19]}, NOW)[0])
-        self.assertTrue(dn.bat_tu_dong_duoc({'bat_dau': NOW - 8 * 86400, 'bai': dung}, NOW)[0])
-        sai = dung[:18] + [b('duyet', 'tu-choi')] * 2                         # 18/20 = 90%
-        self.assertFalse(dn.bat_tu_dong_duoc({'bat_dau': NOW - 8 * 86400, 'bai': sai}, NOW)[0])
-        self.assertTrue(dn.bat_tu_dong_duoc({'bat_dau': NOW - 8 * 86400, 'bai': dung + [b('xem', 'duyet')] * 5}, NOW)[0])   # để người xem không tính
+        moi_6 = NOW - 6 * 86400
+        self.assertTrue(dn.bat_tu_dong_duoc({'bat_dau': NOW - 7 * 86400, 'bai': []}, NOW)[0])          # đủ 7 ngày
+        self.assertFalse(dn.bat_tu_dong_duoc({'bat_dau': moi_6, 'bai': []}, NOW)[0])
+        chin_muoi = [b('duyet', 'duyet')] * 5 + [b('tu-choi', 'tu-choi')] * 4 + [b('tu-choi', 'duyet')]   # 9/10 = đúng 90%
+        self.assertTrue(dn.bat_tu_dong_duoc({'bat_dau': moi_6, 'bai': chin_muoi}, NOW)[0])
+        self.assertTrue(dn.bat_tu_dong_duoc({'bai': chin_muoi}, NOW)[0])                              # chưa có ngày bắt đầu vẫn tính số bài
+        self.assertFalse(dn.bat_tu_dong_duoc({'bat_dau': moi_6, 'bai': chin_muoi[:9] + [b('duyet', 'tu-choi')] * 2}, NOW)[0])   # 9/11 < 90%
+        ok, ly = dn.bat_tu_dong_duoc({'bat_dau': moi_6, 'bai': chin_muoi[:9] + [b('xem', 'duyet')] * 5}, NOW)    # 9 bài: "để người xem" không tính
+        self.assertFalse(ok)
+        self.assertIn('9/9', ly)
 
     def test_nut_chi_duyet_tu_choi_khong_bao_gio_xoa(self):
         self.assertTrue(dn.nhan_dung('Phê duyệt', dn.DUYET))
@@ -207,11 +211,12 @@ class PhanDuyetNhomFB(unittest.TestCase):
 
     def test_tu_dong_chi_bam_bai_chac_va_toi_da_30(self):
         ds = [bai('Người %d' % i, 'Món đồ cũ số %d.' % i, anh=()) for i in range(40)]
-        p, t, goi, d = moi(ds, ai=lambda loi: '{"quyet": "duyet", "ly_do": "ok", "do_chac": %d}' % (70 if 'số 5.' in loi else 92))
+        p, t, goi, d = moi(ds, ai=lambda loi: '{"quyet": "duyet", "ly_do": "ok", "do_chac": %d}' % (84 if 'số 5.' in loi else 85))
         p._sua(lambda so: so.__setitem__('che_do', 'tu-dong'))
         p.luot('doc')
         self.assertEqual(len(t.bam_ds), dn.TOI_DA_THAO_TAC)
-        self.assertNotIn('Món đồ cũ số 5.', [x[1] for x in t.bam_ds])         # độ chắc 70: để người xem
+        self.assertNotIn('Món đồ cũ số 5.', [x[1] for x in t.bam_ds])         # độ chắc 84: để người xem
+        self.assertEqual(set(t.can_ten), {True})                             # tự động: nút phải ghi đúng tên người đăng
         self.assertEqual({b['ai_lam'] for b in p.xem()['bai'] if b['tt'] == 'da-duyet'}, {'tu-dong'})
         self.assertEqual(p.xem()['tong'], 0)                                 # máy chủ tự làm không tính vào độ đúng
 
@@ -225,6 +230,26 @@ class PhanDuyetNhomFB(unittest.TestCase):
         self.assertEqual(sorted(b['tt'] for b in x['bai']), ['cho', 'da-duyet', 'loi'])
         tt = p.kiem(None, NOW)
         self.assertEqual(p.can_de_y(tt, NOW)[0]['ma'], 'nhom-fb-loi')
+
+    def test_tu_dong_bam_loi_thi_dung_va_ve_de_xuat(self):
+        p, t, goi, d = moi([bai('Người %d' % i, 'Đồ cũ %d' % i, anh=()) for i in range(3)], loi_bam=1)
+        p._sua(lambda so: so.__setitem__('che_do', 'tu-dong'))
+        p.luot('doc')
+        x = p.xem()
+        self.assertEqual((len(t.bam_ds), len(t.can_ten)), (1, 2))            # bài thứ hai lỗi: không bấm bài thứ ba
+        self.assertEqual(x['che_do'], 'de-xuat')
+        self.assertIn('tắt tự động', x['loi'])
+        self.assertEqual(sorted(b['tt'] for b in x['bai']), ['cho', 'da-duyet', 'loi'])
+        p.luot('doc')
+        self.assertEqual(len(t.can_ten), 2)                                  # chế độ đề xuất: lượt sau không tự bấm
+
+    def test_chu_quyet_10_bai_dung_thi_bat_duoc_tu_dong(self):
+        p, t, goi, d = moi([bai('Người %d' % i, 'Đồ cũ %d' % i, anh=()) for i in range(10)])
+        p.luot('doc')
+        self.assertIn('error', p.lam('nh_che_do', {}, 'tu-dong'))
+        p.luot('lam', [(b['ma'], b['de_xuat']) for b in p.xem()['bai']])   # chủ bấm Làm theo đề xuất
+        self.assertEqual((p.xem()['dung'], p.xem()['tong'], p.xem()['tu_dong_duoc']), (10, 10, True))
+        self.assertIn('Đã bật tự động', p.lam('nh_che_do', {}, 'tu-dong')['msg'])
 
     def test_trang_dang_nhap_thi_dung_khong_doc(self):
         p, t, goi, d = moi([bai()], dang_nhap=True)
@@ -593,6 +618,9 @@ class TrangNhomGiaLap(unittest.TestCase):
         a, b = ds[0], ds[1]
         self.assertEqual((a['loai'], a['gio'], len(a['anh']), b['so_anh']), ('ca-nhan', '2 giờ', 1, 2))
         self.assertIn('😀', a['chu'])
+        with self.assertRaisesRegex(cn.LoiChrome, 'không ghi tên'):             # tự động: nút kiểu cũ không ghi tên người đăng thì không bấm
+            t.bam(b['tac_gia'], b['chu'], dn.TU_CHOI, can_ten=True)
+        self.assertIsNone(self.c.js('window.__bam'))
         anh = t.chup(b)                                                     # bài đã trôi khỏi trang: cuộn tìm lại
         self.assertEqual(anh[:3], b'\xff\xd8\xff')
         self.assertEqual(t.bam(a['tac_gia'], a['chu'], dn.DUYET), 'xong')
