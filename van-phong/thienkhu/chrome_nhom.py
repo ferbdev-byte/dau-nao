@@ -47,23 +47,26 @@ def xet_trang(c, goc):
     return ('dang-nhap' if k == 'xong' and not c.co_phien(goc) else k), t
 
 
-def _an_taskbar(pid):
-    """Bỏ cửa sổ Chrome này khỏi thanh tác vụ và Alt+Tab: chủ bấm vào là Windows thu nhỏ (Chrome ngừng vẽ) hay kéo cửa sổ ra màn hình."""
+def _an_taskbar():
+    """Bỏ cửa sổ Chrome riêng khỏi thanh tác vụ và Alt+Tab: chủ bấm vào là Windows thu nhỏ (Chrome ngừng vẽ) hay kéo cửa sổ ra màn hình.
+    Nhận ra cửa sổ theo chỗ ve_an vừa đặt (-32000, -32000, 1280x900, không thu nhỏ): cả Chrome do bản cũ mở cũng được giấu."""
     if os.name != 'nt':
-        return 1
+        return 0
     import ctypes
     from ctypes import wintypes
     u, hs = ctypes.windll.user32, []
 
     def cb(h, _):
-        p = wintypes.DWORD()
-        u.GetWindowThreadProcessId(h, ctypes.byref(p))
-        if p.value == pid and u.IsWindowVisible(h):
+        r, lop = wintypes.RECT(), ctypes.create_unicode_buffer(32)
+        u.GetWindowRect(h, ctypes.byref(r))
+        u.GetClassNameW(h, lop, 32)
+        if (u.IsWindowVisible(h) and not u.IsIconic(h) and lop.value == 'Chrome_WidgetWin_1' and (r.left, r.top, r.right - r.left, r.bottom - r.top) == (-32000, -32000, 1280, 900)
+                and not u.GetWindowLongW(h, -20) & 0x80):               # GWL_EXSTYLE chưa có WS_EX_TOOLWINDOW
             hs.append(h)
         return True
     u.EnumWindows(ctypes.WINFUNCTYPE(ctypes.c_bool, wintypes.HWND, wintypes.LPARAM)(cb), 0)
     for h in hs:
-        ex = u.GetWindowLongW(h, -20)                                   # GWL_EXSTYLE
+        ex = u.GetWindowLongW(h, -20)
         u.ShowWindow(h, 0)                                              # ẩn rồi hiện lại thì thanh tác vụ mới cập nhật
         u.SetWindowLongW(h, -20, (ex | 0x80) & ~0x40000)                # thêm WS_EX_TOOLWINDOW, bỏ WS_EX_APPWINDOW
         u.ShowWindow(h, 4)                                              # SW_SHOWNOACTIVATE
@@ -246,11 +249,6 @@ class Chrome:
                     raise LoiChrome('Chrome không mở cổng điều khiển sau 40 giây.')
                 time.sleep(0.5)
                 cong, ds = self._cong()
-            if self.them_co == CO_AN:
-                for _ in range(10):
-                    if _an_taskbar(self.tt.pid):
-                        break
-                    time.sleep(0.5)
         trang = next((t for t in ds if t.get('type') == 'page' and '/groups/' in t.get('url', '')), None) or next((t for t in ds if t.get('type') == 'page'), None)
         if not trang:
             raise LoiChrome('Chrome không có thẻ nào để mở trang nhóm.')
@@ -268,6 +266,7 @@ class Chrome:
             self.gui('Browser.setWindowBounds', windowId=w['windowId'], bounds={'windowState': 'normal'})
         if b.get('windowState') != 'normal' or (b.get('left'), b.get('top')) != (-32000, -32000):
             self.gui('Browser.setWindowBounds', windowId=w['windowId'], bounds={'left': -32000, 'top': -32000, 'width': 1280, 'height': 900})
+        _an_taskbar()
 
     def co_phien(self, url):
         """Facebook đã đăng nhập: thẻ có cookie c_user. Chỉ xét tên cookie, giá trị bỏ ngay, không ghi."""
@@ -405,10 +404,14 @@ class DangNhap:
         self.c, self.goc = chrome, goc.rstrip('/')
 
     def mo(self):
-        """Nối Chrome; thẻ đang ở trang đăng nhập, xác minh thì giữ nguyên (bước xác minh đang dở), không thì đi tới trang đăng nhập."""
+        """Nối Chrome. Trả 'xong' khi Chrome đã có phiên Facebook (không đi đâu); thẻ đang ở trang đăng nhập, xác minh thì giữ nguyên
+        (bước xác minh đang dở); không thì đi tới trang đăng nhập."""
         self.c.mo(self.goc + '/login')
-        if self._xem()[0] != 'dang-nhap':
+        k = self._xem()[0]
+        if k == 'ngoai':
             self.c.den(self.goc + '/login')
+            k = self._xem()[0]
+        return k
 
     def _xem(self):
         return xet_trang(self.c, self.goc)
