@@ -7,6 +7,8 @@
 - Chế độ đề xuất (mặc định): chỉ hiện đề xuất; chủ bấm "Làm theo đề xuất" hay từng bài thì máy chủ mới bấm trên Facebook. Chế độ tự động: chủ bật được
   sau tuần đầu đúng từ 95%; máy chủ tự bấm bài độ chắc cao, bài không chắc để lại. Tối đa 30 cú bấm một lượt; lỗi lạ thì dừng, báo.
 - Nút Tạm dừng dừng ngay, kể cả lượt đang chạy (dừng trước bài kế).
+- Đăng nhập ngay trên màn Host (ô Đăng nhập Facebook, lệnh nh_dn_*): máy chủ chỉ chuyển cú bấm, chữ chủ gõ vào Chrome ẩn, không lưu, không ghi.
+  Facebook đăng xuất hay bắt xác minh thì lịch dừng tới khi chủ đăng nhập xong.
 Sổ: Nhat-ky\\nhom-fb.json; ảnh chụp từng bài trong Nhat-ky\\nhom-fb\\<mã bài>\\ (nhật ký bài đã xử lý)."""
 import base64
 import hashlib
@@ -19,6 +21,7 @@ from .. import duyet_nhom as dn
 from .. import ghi_an_toan as gat
 from . import THAP, VUA
 
+DN_HET = 600          # ô đăng nhập bỏ không 10 phút thì tự đóng, lịch đọc chạy lại
 TT_CHU = {'cho': 'Đang chờ', 'da-duyet': 'Đã duyệt', 'da-tu-choi': 'Đã từ chối', 'het': 'Không còn chờ', 'loi': 'Bấm lỗi'}
 ANH_TOI_DA = 4
 
@@ -31,12 +34,14 @@ def nhom_id(gt):
 
 class DuyetNhom:
     def __init__(self, tep, thu_muc, nhom='', chrome=None, nghi=lambda loi, thu: ('', 'Chưa nối Claude.'), tai_anh=lambda url: None, goc='https://www.facebook.com',
-                 trang=None):
+                 trang=None, dang_nhap=None):
         self.tep, self.thu_muc, self.nhom = tep, thu_muc, nhom_id(nhom)
         self.chrome, self.nghi_ai, self.tai_anh, self.goc = chrome, nghi, tai_anh, goc.rstrip('/')
         self.trang = trang          # hàm (chrome, url) -> TrangNhom; None thì dùng chrome_nhom.TrangNhom
         self._khoa, self._chay, self._dung = threading.Lock(), threading.Lock(), threading.Event()
         self.dang = ''              # việc lượt đang chạy, rỗng khi rảnh
+        self.dang_nhap = dang_nhap  # hàm (chrome) -> DangNhap; None thì dùng chrome_nhom.DangNhap
+        self.dn, self.dn_luc, self._dn_khoa = None, 0, threading.Lock()     # ô đăng nhập đang mở: giữ khoá lượt tới khi đóng
 
     @property
     def url(self):
@@ -69,6 +74,9 @@ class DuyetNhom:
     def kiem(self, truoc, now):
         if not self.nhom:
             return {'co': False}
+        with self._dn_khoa:
+            if self.dn and time.time() - self.dn_luc > DN_HET:
+                self._dn_dong()
         so = self._sua(lambda so: so, ghi=False)
         dem = {k: sum(1 for b in so['bai'] if b.get('tt') == k) for k in TT_CHU}
         dung, tong = dn.do_dung(so['bai'])
@@ -98,8 +106,8 @@ class DuyetNhom:
         if not (tt or {}).get('co'):
             return []
         if tt.get('dang_nhap'):
-            return [{'muc': VUA, 'ma': 'nhom-fb-dang-nhap', 'text': 'Chrome duyệt nhóm chưa đăng nhập Facebook',
-                     'goi_y': 'Mở màn Nhóm Facebook, bấm Mở Chrome duyệt nhóm, tự đăng nhập tài khoản quản trị viên (nên dùng tài khoản phụ).'}]
+            return [{'muc': VUA, 'ma': 'nhom-fb-dang-nhap', 'text': 'Cần đăng nhập lại Facebook để duyệt nhóm',
+                     'goi_y': 'Mở màn Nhóm Facebook, bấm Đăng nhập Facebook rồi đăng nhập ngay trên hình ở đó. Lịch đọc bài dừng tới khi đăng nhập xong.'}]
         if tt.get('loi'):
             return [{'muc': THAP, 'ma': 'nhom-fb-loi', 'text': 'Duyệt nhóm Facebook dừng: ' + tt['loi'], 'goi_y': 'Mở màn Nhóm Facebook xem nhật ký rồi chạy lại lượt.'}]
         return []
@@ -111,16 +119,20 @@ class DuyetNhom:
         return 'Nhóm Facebook: %d bài chờ, đã duyệt %d, đã từ chối %d.' % (d.get('cho', 0), d.get('da-duyet', 0), d.get('da-tu-choi', 0))
 
     def hen(self, tt, now):
-        ok = (tt or {}).get('co') and not tt.get('tam_dung') and not self.dang and dn.den_gio(now, tt.get('lan_cuoi'))
+        # Facebook đăng xuất hay bắt xác minh: dừng lịch, không thử lại liên tục, chờ chủ đăng nhập
+        ok = (tt or {}).get('co') and not tt.get('tam_dung') and not tt.get('dang_nhap') and not self.dang and not self.dn and dn.den_gio(now, tt.get('lan_cuoi'))
         return ['nh_luot_hen'] if ok else []
 
     def lenh(self, tt):
         if not (tt or {}).get('co'):
             return [('nh_xem', 'Xem duyệt nhóm')]
+        dn_ = [('nh_dn_anh', 'Hình trang đăng nhập Facebook'), ('nh_dn_bam', 'Bấm vào trang đăng nhập', 'Vị trí x,y (0 tới 1)'),
+               ('nh_dn_go', 'Gõ vào trang đăng nhập', 'Chữ'), ('nh_dn_phim', 'Phím cho trang đăng nhập', 'Enter, Backspace hay Tab'),
+               ('nh_dn_dong', 'Đóng ô đăng nhập Facebook')] if self.dn else []
         return [('nh_xem', 'Xem duyệt nhóm'), ('nh_luot', 'Đọc bài chờ ngay'), ('nh_tam_dung', 'Tạm dừng / chạy lại duyệt nhóm'),
-                ('nh_mo_chrome', 'Mở Chrome duyệt nhóm'), ('nh_lam_theo', 'Làm theo đề xuất'),
+                ('nh_dang_nhap', 'Đăng nhập Facebook'), ('nh_lam_theo', 'Làm theo đề xuất'),
                 ('nh_duyet', 'Duyệt một bài nhóm', 'Mã bài'), ('nh_tu_choi', 'Từ chối một bài nhóm', 'Mã bài'),
-                ('nh_anh', 'Lấy ảnh bài nhóm', 'Mã bài'), ('nh_che_do', 'Đổi chế độ duyệt nhóm', 'de-xuat hay tu-dong')]
+                ('nh_anh', 'Lấy ảnh bài nhóm', 'Mã bài'), ('nh_che_do', 'Đổi chế độ duyệt nhóm', 'de-xuat hay tu-dong')] + dn_
 
     # ---------- lệnh ----------
     def lam(self, lenh, tt, gia_tri=''):
@@ -131,6 +143,10 @@ class DuyetNhom:
             return {'error': 'Chưa đặt nhóm cần duyệt trong cau-hinh.json (facebook_nhom_duyet).'}
         if lenh == 'nh_anh':
             return self._anh(gt)
+        if lenh == 'nh_dang_nhap':
+            return self._dn_mo()
+        if lenh.startswith('nh_dn_'):
+            return self._dn(lenh, gt if lenh != 'nh_dn_go' else str(gia_tri or ''))     # chữ gõ giữ nguyên dấu cách
         if lenh == 'nh_tam_dung':
             dung = self._sua(lambda so: so.__setitem__('tam_dung', not so.get('tam_dung')) or so['tam_dung'])
             if dung:
@@ -138,8 +154,6 @@ class DuyetNhom:
             return {'msg': 'Đã tạm dừng duyệt nhóm. Lượt đang chạy dừng trước bài kế.' if dung else 'Duyệt nhóm chạy lại theo lịch 7h-21h.', 'hoi_ngay': True}
         if lenh == 'nh_che_do':
             return self._che_do(gt)
-        if lenh == 'nh_mo_chrome':
-            return self._chay_nen('mo', None)
         if self._sua(lambda so: bool(so.get('tam_dung')), ghi=False):
             return {'error': 'Duyệt nhóm đang tạm dừng. Bấm chạy lại trước.'}
         if lenh in ('nh_luot', 'nh_luot_hen'):
@@ -187,16 +201,88 @@ class DuyetNhom:
         ok, ly = dn.bat_tu_dong_duoc(so, time.time())
         giu = ('ma', 'tac_gia', 'loai', 'chu', 'gio', 'so_anh', 'de_xuat', 'ly_do', 'do_chac', 'nguon', 'luc', 'tt', 'ai_lam', 'chu_chon', 'luc_lam', 'loi', 'co_anh')
         return {'co': bool(self.nhom), 'url': self.url if self.nhom else '', 'che_do': so['che_do'], 'tam_dung': bool(so.get('tam_dung')), 'loi': so.get('loi') or '',
-                'dang_nhap': bool(so.get('dang_nhap')), 'lan_cuoi': so.get('lan_cuoi') or 0, 'dang': self.dang, 'dung': dung, 'tong': tong,
+                'dang_nhap': bool(so.get('dang_nhap')), 'dn': bool(self.dn), 'tai_khoan': str(so.get('tai_khoan') or ''), 'lan_cuoi': so.get('lan_cuoi') or 0, 'dang': self.dang, 'dung': dung, 'tong': tong,
                 'tu_dong_duoc': ok, 'tu_dong_ly': ly, 'nguong': dn.NGUONG_TU_DONG, 'toi_da': dn.TOI_DA_THAO_TAC,
                 'bai': [{k: b.get(k) for k in giu} for b in so['bai'][:80]]}
+
+    # ---------- ô đăng nhập Facebook (chủ bấm, gõ trên hình; máy chủ chỉ chuyển tiếp) ----------
+    def _dn_mo(self):
+        from .. import chrome_nhom as cn
+        if not self.chrome:
+            return {'error': 'Máy chủ chưa có Chrome để duyệt nhóm.'}
+        with self._dn_khoa:
+            if self.dn:
+                self.dn_luc = time.time()
+                return {'msg': 'Ô đăng nhập Facebook đang mở.', 'khong_ghi': True}
+            if not self._chay.acquire(blocking=False):
+                return {'error': 'Duyệt nhóm đang chạy một lượt, chờ lượt đó xong rồi đăng nhập.'}
+            try:
+                d = (self.dang_nhap or (lambda c: cn.DangNhap(c, self.goc)))(self.chrome())
+                d.mo()
+            except cn.LoiChrome as e:
+                self._chay.release()
+                return {'error': str(e)[:200]}
+            except BaseException:
+                self._chay.release()
+                raise
+            self.dn, self.dn_luc = d, time.time()
+        return {'msg': 'Đã mở trang đăng nhập Facebook. Bấm và gõ ngay trên hình.', 'hoi_ngay': True}
+
+    def _dn_dong(self):
+        """Gọi khi đang giữ _dn_khoa."""
+        d, self.dn = self.dn, None
+        if d:
+            try:
+                d.c.dong()
+            finally:
+                self._chay.release()
+
+    def _dn(self, lenh, gt):
+        """Một thao tác của chủ trên ô đăng nhập. Chữ gõ không lưu, không ghi: trả lời mang khong_ghi để nhật ký bỏ qua."""
+        from .. import chrome_nhom as cn
+        im = {'khong_ghi': True}
+        with self._dn_khoa:
+            d = self.dn
+            if not d:
+                return dict(im, error='Ô đăng nhập đã đóng. Bấm Đăng nhập Facebook để mở lại.')
+            self.dn_luc = time.time()
+            if lenh == 'nh_dn_dong':
+                self._dn_dong()
+                return {'msg': 'Đã đóng ô đăng nhập Facebook.', 'hoi_ngay': True}
+            anh = None
+            try:
+                if lenh == 'nh_dn_anh':
+                    k, anh = d.anh()
+                elif lenh == 'nh_dn_bam':
+                    m = re.fullmatch(r'(0(?:\.\d{1,4})?|1(?:\.0{1,4})?),(0(?:\.\d{1,4})?|1(?:\.0{1,4})?)', gt)
+                    if not m:
+                        return dict(im, error='Vị trí bấm không đúng.')
+                    k = d.bam(float(m.group(1)), float(m.group(2)))
+                elif lenh == 'nh_dn_go':
+                    if not gt or len(gt) > 200:
+                        return dict(im, error='Chữ gõ rỗng hay dài quá.')
+                    k = d.go(gt)
+                elif lenh == 'nh_dn_phim' and gt in cn.PHIM:
+                    k = d.phim(gt)
+                else:
+                    return dict(im, error='Ô đăng nhập không nhận thao tác đó.')
+                if k == 'xong':
+                    ten = d.ten()
+                    self._sua(lambda so: so.update(dang_nhap=False, loi='', tai_khoan=ten))
+                    self._dn_dong()
+                    return {'msg': 'Đã đăng nhập Facebook. Lịch đọc bài chạy lại.', 'xong': True, 'hoi_ngay': True}
+            except cn.LoiChrome as e:
+                return dict(im, error=str(e)[:200])
+            except (OSError, ValueError):          # Chrome đóng hay treo: báo gọn, chủ bấm Đóng rồi mở lại
+                return dict(im, error='Mất kết nối với Chrome. Bấm Đóng rồi bấm Đăng nhập Facebook lại.')
+        return dict(im, msg='Đã chuyển.', **({'anh': 'data:image/jpeg;base64,' + base64.b64encode(anh).decode()} if anh else {}))
 
     # ---------- lượt chạy nền ----------
     def _chay_nen(self, viec, ds):
         if not self.chrome:
             return {'error': 'Máy chủ chưa có Chrome để duyệt nhóm.'}
         if not self._chay.acquire(blocking=False):
-            return {'error': 'Duyệt nhóm đang chạy một lượt, chờ lượt đó xong.'}
+            return {'error': 'Ô đăng nhập Facebook đang mở: đăng nhập xong hay đóng ô đó rồi chạy lượt.' if self.dn else 'Duyệt nhóm đang chạy một lượt, chờ lượt đó xong.'}
         self._dung.clear()
         self.dang = viec
 
@@ -207,8 +293,7 @@ class DuyetNhom:
                 self.dang = ''
                 self._chay.release()
         threading.Thread(target=chay, name='duyet-nhom', daemon=True).start()
-        return {'msg': {'mo': 'Đang mở Chrome duyệt nhóm. Đăng nhập tài khoản quản trị viên trong cửa sổ đó.',
-                        'doc': 'Đang đọc bài chờ trong nhóm, mất vài phút.', 'lam': 'Đang làm %d bài trên Facebook.' % len(ds or [])}[viec], 'hoi_ngay': True}
+        return {'msg': {'doc': 'Đang đọc bài chờ trong nhóm, mất vài phút.', 'lam': 'Đang làm %d bài trên Facebook.' % len(ds or [])}[viec], 'hoi_ngay': True}
 
     def luot(self, viec, ds=None):
         """Một lượt (chạy trong luồng nền): mở Chrome, vào trang chờ, đọc và chấm bài mới (viec 'doc'), bấm (viec 'lam', hay bài tự động)."""
@@ -218,8 +303,6 @@ class DuyetNhom:
         loi, dang_nhap = '', False
         try:
             c.mo(self.url)
-            if viec == 'mo':
-                return
             t = (self.trang or cn.TrangNhom)(c, self.url)
             if t.vao() == 'dang-nhap':
                 dang_nhap = True
@@ -237,12 +320,12 @@ class DuyetNhom:
             raise
         finally:
             c.dong()
-            if viec != 'mo':
-                def xong(so):
-                    so['loi'], so['dang_nhap'] = loi, dang_nhap
-                    if viec == 'doc':
-                        so['lan_cuoi'] = now
-                self._sua(xong)
+
+            def xong(so):
+                so['loi'], so['dang_nhap'] = loi, dang_nhap
+                if viec == 'doc':
+                    so['lan_cuoi'] = now
+            self._sua(xong)
 
     def _cham(self, t, now):
         """Đọc bài chờ, chấm bài mới. Bài cũ không còn trên trang thì ghi 'không còn chờ' (người khác đã xử lý trên Facebook)."""
