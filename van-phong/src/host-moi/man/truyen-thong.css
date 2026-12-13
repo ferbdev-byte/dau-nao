@@ -1,0 +1,31 @@
+/* màn Truyền thông Facebook (B95): cùng khuôn màn Website & SEO (.m-c, thẻ viền màu khối có quầng). Mỗi bài một khối, xem trước như một bài trên
+   Facebook (đầu bài, chữ giữ xuống dòng, ảnh 4:5 thu nhỏ). Nút Tạm dừng tự đăng nằm trên đầu màn. Chỉ token --dna-*. Vừa 1366x768 không kéo ngang. */
+.m-truyen-thong .m-dau{flex-wrap:wrap;gap:10px 14px}
+.m-truyen-thong .m-dau .tt-tt{margin:0;flex-basis:100%;color:var(--dna-chu2);font-size:13.5px}
+.m-truyen-thong .m-dau .tt-tt.loi{color:var(--dna-loi)}
+.m-truyen-thong .m-dau a.dna-nut,.m-truyen-thong .tt-nut a.dna-nut{text-decoration:none}
+.m-truyen-thong .tt-ds{display:flex;flex-direction:column;gap:var(--dna-k3)}
+.m-truyen-thong .tt-the{gap:12px;border-left:2px solid var(--mau,var(--dna-vien));box-shadow:0 0 30px -16px var(--mau,transparent)}
+.m-truyen-thong .tt-the>.hm-mo{font-size:13px;color:var(--dna-chu2)}
+.m-truyen-thong .hm-mo{margin:0;overflow-wrap:anywhere}
+.m-truyen-thong .tt-buoc,.m-truyen-thong .tt-kiem{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px;font-size:14px;color:var(--dna-chu)}
+.m-truyen-thong .tt-kiem{color:var(--dna-loi)}
+.m-truyen-thong .tt-qua{margin:0;font-size:13.5px;color:var(--dna-ok)}
+.m-truyen-thong .tt-ly{margin:0;font-size:14px;color:var(--dna-loi);overflow-wrap:anywhere}
+.m-truyen-thong .tt-nut{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.m-truyen-thong .tt-bai,.m-truyen-thong .tt-bl{display:flex;flex-direction:column;gap:8px;padding:12px 14px;border:1px solid var(--dna-vien);border-radius:var(--dna-r);background:var(--dna-the2)}
+.m-truyen-thong .tt-bai.tt-bo,.m-truyen-thong .tt-bai.tt-go{opacity:.78}
+.m-truyen-thong .tt-bai header{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:space-between}
+.m-truyen-thong .tt-bai h4{margin:0;font-size:15px;color:var(--dna-chu);overflow-wrap:anywhere}
+.m-truyen-thong details>summary{cursor:pointer;font-size:13.5px;color:var(--dna-chu2);min-height:32px;display:flex;align-items:center}
+.m-truyen-thong .tt-fb{max-width:520px;margin-top:6px;border:1px solid var(--dna-vien);border-radius:var(--dna-r);background:var(--dna-nen2);overflow:hidden}
+.m-truyen-thong .tt-fb-dau{display:flex;align-items:center;gap:10px;padding:10px 12px}
+.m-truyen-thong .tt-fb-dau i{width:32px;height:32px;border-radius:50%;background:var(--dna-p3);flex:none}
+.m-truyen-thong .tt-fb-dau b{font-size:14px;color:var(--dna-chu)}
+.m-truyen-thong .tt-fb-dau small{margin-left:auto;font-size:12.5px;color:var(--dna-chu2)}
+.m-truyen-thong .tt-fb-chu{margin:0;padding:0 12px 10px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;line-height:1.5;color:var(--dna-chu)}
+.m-truyen-thong .tt-fb-anh{display:block;width:100%;height:auto;aspect-ratio:4/5;object-fit:cover}
+.m-truyen-thong .tt-fb-khong{margin:0;padding:24px 12px;text-align:center;font-size:13.5px;color:var(--dna-chu2);border-top:1px dashed var(--dna-vien)}
+.m-truyen-thong .tt-bl blockquote{margin:0;padding:8px 12px;border-left:2px solid var(--dna-vien);font-size:14px;color:var(--dna-chu);white-space:pre-wrap;overflow-wrap:anywhere}
+.m-truyen-thong .tt-sua{display:flex;flex-direction:column;gap:8px}
+.m-truyen-thong .tt-so{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px}

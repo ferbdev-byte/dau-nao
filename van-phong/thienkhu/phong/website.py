@@ -37,8 +37,10 @@ class Website(Phong):
     vai_tro = 'Phòng Website & SEO: canh website công ty, bộ từ khoá theo khu vực, mỗi tuần hai bài blog nháp để chủ duyệt'
     icon = 'tim'
 
-    def __init__(self, tep, goc=lambda: '', nghi=lambda loi: ('', 'Chưa nối Claude.'), lay=lay_trang, ten_cong_ty=lambda: '', quan_tri=lambda: ''):
-        self.tep, self.goc, self.nghi, self.lay, self.ten_cong_ty, self.quan_tri = tep, goc, nghi, lay, ten_cong_ty, quan_tri
+    def __init__(self, tep, goc=lambda: '', nghi=lambda loi: ('', 'Chưa nối Claude.'), lay=lay_trang, ten_cong_ty=lambda: '', quan_tri=lambda: '', fb=None):
+        self.tep, self.goc, self.nghi_ai, self.lay, self.ten_cong_ty, self.quan_tri = tep, goc, nghi, lay, ten_cong_ty, quan_tri
+        self.fb = fb            # B95: phần Truyền thông Facebook (phong/facebook.py) chạy trong vòng của phòng này; None thì không có
+        self._trang = []        # đường dẫn trên website theo sitemap lượt trước (phần Facebook dẫn link bài blog)
         self._khoa = threading.Lock()
 
     # ---------- sổ bài nháp ----------
@@ -56,9 +58,23 @@ class Website(Phong):
 
     # ---------- hỏi thăm ----------
     def dau(self):
-        return {'goc': '', 'nhap': [], 'thu': [], 'trang': [], 'loi_site': ''}
+        return dict({'goc': '', 'nhap': [], 'thu': [], 'trang': [], 'loi_site': ''}, **({'fb': self.fb.dau()} if self.fb else {}))
 
     def kiem(self, truoc, now):
+        tt = self._kiem_web(truoc, now)
+        if self.fb:
+            tt['fb'] = self.fb.kiem((truoc or {}).get('fb') if truoc else None, now)
+        return tt
+
+    def nghi(self, tt):
+        return min(self.nhip, self.fb.nghi(tt.get('fb'), time.time())) if self.fb else self.nhip
+
+    def blog(self):
+        """Địa chỉ đầy đủ các bài blog đã có trên website (theo sitemap lượt trước), cho phần Facebook dẫn link về web."""
+        goc = self.goc()
+        return [goc + p for p in self._trang if p.startswith('/blogs/')] if goc else []
+
+    def _kiem_web(self, truoc, now):
         goc = self.goc()
         tt = {'goc': goc, 'nhap': [], 'thu': [], 'trang': [], 'loi_site': '', 'luc': now}
         with self._khoa:
@@ -69,7 +85,7 @@ class Website(Phong):
                     tt['loi_site'] = 'Không đọc được sitemap.xml của website.'
                     tt['trang'] = list((truoc or {}).get('trang') or [])
                 else:
-                    tt['trang'] = seo.doc_sitemap(xml, goc)
+                    tt['trang'] = self._trang = seo.doc_sitemap(xml, goc)
                     doi = False
                     for n in so['nhap']:            # bài chưa bỏ mà đường dẫn của nó đã có trên site: chủ đã đăng
                         if n.get('tt') in ('nhap', 'duyet') and '/blogs/' + n.get('slug', '') in tt['trang']:
@@ -79,7 +95,7 @@ class Website(Phong):
             tt['nhap'], tt['thu'] = so['nhap'], so['thu']
         return tt
 
-    def su_kien(self, truoc, tt, now):
+    def _su_kien_web(self, truoc, tt, now):
         cu = {n['ma']: n.get('tt') for n in (truoc or {}).get('nhap') or []}
         return ['Bài "%s" đã lên website' % n['tieu_de'][:60] for n in tt.get('nhap') or [] if n.get('tt') == 'da-len' and cu.get(n['ma']) in ('nhap', 'duyet')]
 
@@ -87,7 +103,7 @@ class Website(Phong):
         ds = tt.get('nhap') or []
         return tuple(sum(1 for n in ds if n.get('tt') == k) for k in ('nhap', 'duyet', 'da-len'))
 
-    def the(self, tt, now):
+    def _the_web(self, tt, now):
         if not tt.get('goc'):
             return {'st': 'off', 'off': True, 'pill': 'Chưa đặt', 'text': 'Chưa đặt địa chỉ website',
                     'detail': 'Thêm dòng "website_url": "https://..." vào cau-hinh.json rồi khởi động lại máy chủ. Máy chủ chỉ đọc trang công khai của website.'}
@@ -103,30 +119,58 @@ class Website(Phong):
             return {'st': 'wait', 'off': False, 'pill': 'Chờ chủ', 'text': '%d bài nháp chờ duyệt, %d chờ chép' % (cho, chep), 'detail': chi_tiet}
         return {'st': 'ready', 'off': False, 'pill': '', 'text': 'Website %d trang, %d bài blog' % (n_trang, bai), 'detail': chi_tiet}
 
-    def can_de_y(self, tt, now):
+    def _can_de_y_web(self, tt, now):
         cu = [n for n in tt.get('nhap') or [] if n.get('tt') in ('nhap', 'duyet') and now - n.get('luc', now) > 3 * 86400]
         if not cu:
             return []
         return [{'muc': VUA if len(cu) > 2 else THAP, 'ma': 'website-cho', 'text': '%d bài blog nháp chờ quá 3 ngày' % len(cu),
                  'goi_y': 'Mở màn Website & SEO, đọc rồi duyệt hay bỏ từng bài.'}]
 
-    def bao_cao(self, tt):
+    def _bao_cao_web(self, tt):
         if not tt.get('goc'):
             return ''
         return 'Website & SEO: %d bài nháp chờ duyệt, %d chờ chép, %d đã lên site.' % self._dem(tt)
 
-    def hen(self, tt, now):
+    def _hen_web(self, tt, now):
         return ['seo_viet'] if tt.get('goc') and seo.den_gio_viet(tt.get('nhap'), tt.get('thu'), now) else []
 
-    def lenh(self, tt):
+    def _lenh_web(self, tt):
         if not tt.get('goc'):
             return []
         return [('seo_xem', 'Xem bài nháp và từ khoá'), ('seo_viet', 'Viết một bài nháp ngay'),
                 ('seo_dang', 'Duyệt đăng', 'Mã bài nháp muốn duyệt đăng'), ('seo_bo', 'Bỏ bài nháp', 'Mã bài nháp muốn bỏ'),
                 ('seo_sua', 'Nhờ viết lại', 'Mã bài, dấu hai chấm, rồi điều cần sửa. Ví dụ: b123456: bỏ đoạn cuối, nói thêm về Phú Quốc')]
 
+    # ---------- gộp phần Facebook (B95) vào thẻ, mục Cần để ý, báo cáo, lịch và lệnh của phòng ----------
+    def su_kien(self, truoc, tt, now):
+        return self._su_kien_web(truoc, tt, now) + (self.fb.su_kien((truoc or {}).get('fb'), tt.get('fb'), now) if self.fb else [])
+
+    def the(self, tt, now):
+        w = self._the_web(tt, now)
+        if not self.fb:
+            return w
+        f = self.fb.the(tt.get('fb'), now)
+        if w.get('off'):            # chưa đặt website: thẻ nói phần Facebook, chữ website xuống phần chi tiết
+            return dict(f, off=f['st'] == 'off', detail=f['detail'] + ' ' + w['detail'])
+        w = dict(w, detail=w['detail'] + ' ' + f['detail'])
+        return dict(w, st=f['st'], pill=f['pill'], text=f['text']) if f['st'] == 'wait' and w['st'] == 'ready' else w
+
+    def can_de_y(self, tt, now):
+        return self._can_de_y_web(tt, now) + (self.fb.can_de_y(tt.get('fb'), now) if self.fb else [])
+
+    def bao_cao(self, tt):
+        return ' '.join(x for x in (self._bao_cao_web(tt), self.fb.bao_cao(tt.get('fb')) if self.fb else '') if x)
+
+    def hen(self, tt, now):
+        return self._hen_web(tt, now) + (self.fb.hen(tt.get('fb'), now) if self.fb else [])
+
+    def lenh(self, tt):
+        return self._lenh_web(tt) + (self.fb.lenh(tt.get('fb')) if self.fb else [])
+
     # ---------- lệnh ----------
     def lam(self, lenh, tt, gia_tri=''):
+        if self.fb and str(lenh).startswith('fb_'):
+            return self.fb.lam(lenh, tt.get('fb') or {}, gia_tri)
         if lenh == 'seo_xem':
             return {'msg': 'Đã lấy bài nháp và bộ từ khoá.', 'seo': self.xem(tt)}
         if not tt.get('goc'):
@@ -197,7 +241,7 @@ class Website(Phong):
         cum = next((c for c in seo.bo_tu_khoa() if c['ma'] == cu.get('cum_ma')), None) if cu else seo.chon_cum(seo.bo_tu_khoa(), nhap)
         if not cum:
             return {'error': 'Không còn cụm từ khoá nào cho bài này.'}
-        chu, loi = self.nghi(seo.loi_dan(cum, su_that, trang, anh, sua=(cu, yeu_cau) if cu else None))
+        chu, loi = self.nghi_ai(seo.loi_dan(cum, su_that, trang, anh, sua=(cu, yeu_cau) if cu else None))
         if loi:
             return {'error': loi}
         slug_cu = [p[len('/blogs/'):] for p in trang if p.startswith('/blogs/')] + [n.get('slug') for n in nhap if not cu or n['ma'] != cu['ma']]
