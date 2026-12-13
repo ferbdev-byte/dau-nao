@@ -201,7 +201,7 @@ class DuyetNhom:
         ok, ly = dn.bat_tu_dong_duoc(so, time.time())
         giu = ('ma', 'tac_gia', 'loai', 'chu', 'gio', 'so_anh', 'de_xuat', 'ly_do', 'do_chac', 'nguon', 'luc', 'tt', 'ai_lam', 'chu_chon', 'luc_lam', 'loi', 'co_anh')
         return {'co': bool(self.nhom), 'url': self.url if self.nhom else '', 'che_do': so['che_do'], 'tam_dung': bool(so.get('tam_dung')), 'loi': so.get('loi') or '',
-                'dang_nhap': bool(so.get('dang_nhap')), 'dn': bool(self.dn), 'tai_khoan': str(so.get('tai_khoan') or ''), 'lan_cuoi': so.get('lan_cuoi') or 0, 'dang': self.dang, 'dung': dung, 'tong': tong,
+                'dang_nhap': bool(so.get('dang_nhap')), 'dn': bool(self.dn), 'tai_khoan': '' if so.get('dang_nhap') else dn.ten_that(so.get('tai_khoan')), 'lan_cuoi': so.get('lan_cuoi') or 0, 'dang': self.dang, 'dung': dung, 'tong': tong,
                 'tu_dong_duoc': ok, 'tu_dong_ly': ly, 'nguong': dn.NGUONG_TU_DONG, 'toi_da': dn.TOI_DA_THAO_TAC,
                 'bai': [{k: b.get(k) for k in giu} for b in so['bai'][:80]]}
 
@@ -266,10 +266,12 @@ class DuyetNhom:
                     k = d.phim(gt)
                 else:
                     return dict(im, error='Ô đăng nhập không nhận thao tác đó.')
-                if k == 'xong':
+                if k == 'xong':                     # có cookie c_user; còn phải đọc được tên thật mới báo đã đăng nhập
                     ten = d.ten()
-                    self._sua(lambda so: so.update(dang_nhap=False, loi='', tai_khoan=ten))
                     self._dn_dong()
+                    if not ten:
+                        return {'error': 'Facebook đã vào nhưng máy chủ chưa đọc được tên tài khoản. Bấm Đăng nhập lại Facebook để thử lại.', 'xong': True, 'hoi_ngay': True}
+                    self._sua(lambda so: so.update(dang_nhap=False, loi='', tai_khoan=ten))
                     return {'msg': 'Đã đăng nhập Facebook. Lịch đọc bài chạy lại.', 'xong': True, 'hoi_ngay': True}
             except cn.LoiChrome as e:
                 return dict(im, error=str(e)[:200])

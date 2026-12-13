@@ -30,6 +30,12 @@ LAC_DE = re.compile(r'\b(my pham|spa|tham my|lam dep|trang da|kem tron|giam can|
                     r'|tuyen dung|tuyen nhan vien|tuyen ctv|cong tac vien|viec lam them|kiem tien online|xo so|ca do|casino)\b')
 
 
+def ten_that(chu):
+    """Tên tài khoản đọc trên trang Facebook: bỏ số thông báo '(3)' và đuôi '| Facebook'. Còn mỗi chữ Facebook hay rỗng thì không phải tên."""
+    t = re.sub(r'^\(\d+\)\s*|\s*[|·-]\s*Facebook$', '', str(chu or '')).strip()[:80]
+    return '' if t.lower() in ('', 'facebook') else t
+
+
 def chuan(s):
     """Chữ để so: NFC, chữ thường, gộp khoảng trắng. Trình duyệt làm đúng như vậy (JS normalize NFC, toLowerCase) trước khi so."""
     return re.sub(r'\s+', ' ', unicodedata.normalize('NFC', str(s or ''))).strip().lower()
