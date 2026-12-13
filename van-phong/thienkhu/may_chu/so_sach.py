@@ -3,17 +3,22 @@
 """
 from thienkhu.may_chu.nen import *  # noqa: F401,F403  (cấu hình, trạng thái chung, emit, logerr và các mô-đun dùng chung)
 from thienkhu import may_chu as mc  # noqa: E402  (phần khác của máy chủ gọi theo tên phần: mc.ke_hoach.kh_tick)
+from thienkhu.phong import facebook, website as phong_web  # noqa: E402
 
 
 # ---------- Phong Ke toan: he thong ke toan cua cong ty chay o noi khac ----------
 def kt_khoa():
-    """Khoa doc do chu may dat vao file hub-tracking-key.txt (B92). May chu khong bao gio tao, ghi hay in khoa nay."""
-    try:
-        with open(KT_KHOA, encoding='utf-8-sig') as f:
-            k = f.read(400).strip()
-        return k if re.fullmatch(r'[A-Za-z0-9_\-\.]{32,300}', k) else ''   # ben ke toan chi mo cong khi khoa tu 32 ky tu
-    except OSError:
-        return ''
+    """Khoa doc do chu may dat vao file hub-tracking-key.txt (B92); chua co thi khoa ghi hub-write-key.txt (B98: ben ke toan nhan khoa ghi
+    khi chua dat HUB_READ_TOKEN). Doc ca ban trong vung rieng cua ung dung Claude. May chu khong bao gio tao, ghi hay in khoa nay."""
+    ds = facebook.thu_muc_khoa(os.path.dirname(KT_KHOA))
+    for ten, mau in ((os.path.basename(KT_KHOA), KT_MAU), (phong_web.TEP_KHOA_GHI, phong_web.MA_KHOA_GHI)):
+        k = facebook.doc_khoa(ten, ds, mau)[0]
+        if k:
+            return k
+    return ''
+
+
+KT_MAU = re.compile(r'[A-Za-z0-9_\-\.]{32,300}')   # ben ke toan chi mo cong khi khoa tu 32 ky tu
 
 
 def mo_trang(url):
