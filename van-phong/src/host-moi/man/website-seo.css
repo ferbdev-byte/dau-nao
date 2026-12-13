@@ -25,3 +25,8 @@
   background:var(--dna-nen2);border:1px solid var(--dna-vien);border-radius:var(--dna-r);padding:10px 12px}
 .m-website-seo .ws-sua{display:flex;flex-direction:column;gap:8px}
 .m-website-seo .ws-cu{display:flex;flex-direction:column;gap:8px}
+.m-website-seo .ws-gbp{margin:0;display:flex;flex-direction:column;gap:8px}
+.m-website-seo .ws-gbp>div{display:grid;grid-template-columns:minmax(120px,180px) 1fr auto;gap:4px 12px;align-items:start;padding:8px 0;border-top:1px solid var(--dna-vien)}
+.m-website-seo .ws-gbp dt{font-size:13.5px;color:var(--dna-chu2)}
+.m-website-seo .ws-gbp dd{margin:0;font-size:14px;color:var(--dna-chu);white-space:pre-line;overflow-wrap:anywhere}
+@media (max-width:700px){.m-website-seo .ws-gbp>div{grid-template-columns:1fr auto}.m-website-seo .ws-gbp dt{grid-column:1/-1}}
