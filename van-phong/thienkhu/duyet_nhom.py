@@ -5,7 +5,8 @@
   thì TỪ CHỐI. Còn lại Claude nhìn ảnh và chữ rồi chấm: duyệt, từ chối hay để người xem, kèm lý do và độ chắc.
 - An toàn thao tác: chỉ hai loại nút (Duyệt, Từ chối), đọc lại tên tác giả và 40 ký tự đầu của bài cùng khung với nút trước mỗi cú bấm,
   không bao giờ bấm nút có chữ xoá, gỡ, hoàn tác, chặn; tối đa 30 thao tác một lượt.
-- Hai chế độ: đề xuất (mặc định) và tự động. Tự động chỉ bật được khi chủ bấm, sau ít nhất 7 ngày đề xuất và chủ đồng ý từ 95% đề xuất."""
+- Hai chế độ: đề xuất (mặc định) và tự động. Tự động chỉ bật được khi chủ bấm, sau 7 ngày đề xuất hay khi chủ đã quyết từ 10 bài
+  và đề xuất đúng từ 90% (chủ duyệt 14/12/2026). Tự động chỉ bấm bài độ chắc từ 85%, nút phải ghi đúng tên người đăng."""
 import difflib
 import hashlib
 import json
@@ -18,8 +19,8 @@ CHU_QUYET = {DUYET: 'Duyệt', TU_CHOI: 'Từ chối', XEM: 'Để người xem'
 GIO_DAU, GIO_CUOI, NHIP = 7, 21, 2 * 3600            # 7h-21h, hai giờ một lượt
 TOI_DA_THAO_TAC = 30                                 # cú bấm Duyệt/Từ chối một lượt
 TOI_DA_DOC = 40                                      # bài đọc một lượt
-NGUONG_TU_DONG = 90                                  # độ chắc tối thiểu để Host tự bấm ở chế độ tự động
-NGAY_THU, SO_THU, DUNG_TOI_THIEU = 7, 20, 0.95       # tuần đầu: ít nhất 7 ngày, 20 bài chủ đã quyết, đúng từ 95%
+NGUONG_TU_DONG = 85                                  # độ chắc tối thiểu để Host tự bấm ở chế độ tự động
+NGAY_THU, SO_THU, DUNG_TOI_THIEU = 7, 10, 0.90       # mở tự động: đủ 7 ngày đề xuất, HAY từ 10 bài chủ đã quyết với đề xuất đúng từ 90%
 TRUNG_NGAY, TRUNG_TY_LE = 7, 0.90
 GIU_BAI = 500
 NHAN = {DUYET: ('phê duyệt', 'duyệt', 'duyệt bài', 'approve'), TU_CHOI: ('từ chối', 'decline')}
@@ -124,16 +125,17 @@ def do_dung(ds):
 
 
 def bat_tu_dong_duoc(so, now):
-    """(được không, lý do) cho nút bật chế độ tự động."""
+    """(được không, lý do) cho nút bật chế độ tự động: đủ NGAY_THU ngày đề xuất, HAY từ SO_THU bài chủ đã quyết với đề xuất đúng từ DUNG_TOI_THIEU."""
     dung, tong = do_dung(so.get('bai') or [])
     bd = so.get('bat_dau')
-    if not bd or now - bd < NGAY_THU * 86400:
-        return False, 'Chế độ đề xuất cần chạy đủ %d ngày trước (đã chạy %d ngày).' % (NGAY_THU, int((now - bd) // 86400) if bd else 0)
-    if tong < SO_THU:
-        return False, 'Mới có %d bài anh đã quyết theo đề xuất, cần ít nhất %d.' % (tong, SO_THU)
-    if dung < DUNG_TOI_THIEU * tong:
-        return False, 'Đề xuất mới đúng %d/%d bài (%d%%), cần từ %d%%.' % (dung, tong, 100 * dung // tong, int(DUNG_TOI_THIEU * 100))
-    return True, 'Đề xuất đúng %d/%d bài.' % (dung, tong)
+    ngay = int((now - bd) // 86400) if bd else 0
+    pt = round(DUNG_TOI_THIEU * 100)
+    if bd and now - bd >= NGAY_THU * 86400:
+        return True, 'Chế độ đề xuất đã chạy %d ngày.' % ngay
+    if tong >= SO_THU and 100 * dung >= pt * tong:                 # so số nguyên: 9/10 đúng là đủ 90%
+        return True, 'Đề xuất đúng %d/%d bài anh đã quyết.' % (dung, tong)
+    return False, 'Cần chạy đủ %d ngày (mới %d ngày). Hoặc cần %d bài anh đã quyết, đề xuất đúng từ %d%% (đang đúng %d/%d bài).' % (
+        NGAY_THU, ngay, SO_THU, pt, dung, tong)
 
 
 def tu_lam(b):

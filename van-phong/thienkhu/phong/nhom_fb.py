@@ -398,10 +398,16 @@ class DuyetNhom:
             b = self._sua(lambda so: next((dict(x) for x in so['bai'] if x['ma'] == ma), None), ghi=False)
             if not b or b.get('tt') not in (('cho', 'loi') if ai == 'chu' else ('cho',)):
                 continue
+            tu = ai == 'tu-dong'
+            if tu and not (dn.tu_lam(b) and b.get('de_xuat') == quyet):     # tự động: chỉ bài độ chắc từ ngưỡng, đúng đề xuất
+                continue
             try:
-                kq = t.bam(b['tac_gia'], b['chu'], quyet)
+                kq = t.bam(b['tac_gia'], b['chu'], quyet, can_ten=tu)
             except cn.LoiChrome as e:
                 self._sua(lambda so: self._ket(so, ma, 'loi', ai, quyet, str(e)[:200]))
+                if tu:                                                       # tự động gặp chuyện lạ: về chế độ đề xuất, chờ chủ xem
+                    self._sua(lambda so: so.__setitem__('che_do', 'de-xuat'))
+                    raise cn.LoiChrome(str(e) + ' Máy chủ đã tắt tự động, về chế độ đề xuất.')
                 raise
             self._sua(lambda so: self._ket(so, ma, 'het' if kq == 'mat' else 'da-duyet' if quyet == dn.DUYET else 'da-tu-choi', ai, quyet, ''))
             t.c.ngu(5, 12)
