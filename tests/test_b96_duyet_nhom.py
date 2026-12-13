@@ -55,7 +55,13 @@ class TrangGia:
 class ChromeGia:
     """Chrome giả cho ô đăng nhập (giả lập DevTools): ghi mọi lệnh gửi đi, trả trạng thái trang đặt sẵn."""
     def __init__(self, url='https://www.facebook.com/login/', mk=True):
-        self.url, self.mk, self.lenh, self.tieu_de = url, mk, [], '(3) Tài Khoản Phụ | Facebook'
+        self.url, self.mk, self.lenh, self.tieu_de, self.phien = url, mk, [], '(3) Tài Khoản Phụ | Facebook', True
+
+    def co_phien(self, url):
+        return self.phien
+
+    def ve_an(self):
+        pass
 
     def mo(self, url):
         self.lenh.append(('mo', url))
@@ -291,6 +297,48 @@ class DangNhapFacebook(unittest.TestCase):
         self.assertEqual(d.go('x'), 'xong')
         self.assertEqual(d.ten(), 'Tài Khoản Phụ')
 
+    def test_chi_bao_da_dang_nhap_khi_co_c_user_va_ten_that(self):
+        self.assertEqual([dn.ten_that(x) for x in ('(1) Facebook', 'Facebook', '', None, '(3) Tài Khoản Phụ | Facebook', 'Lê Văn D')],
+                         ['', '', '', '', 'Tài Khoản Phụ', 'Lê Văn D'])
+        c = ChromeGia('https://www.facebook.com/', False)
+        c.phien = False                                                     # trang chủ, không ô mật khẩu, chưa có c_user: chưa đăng nhập
+        self.assertEqual(cn.DangNhap(c).anh(), ('dang-nhap', b'\xff\xd8\xffhinh'))
+        c.url = 'https://www.facebook.com/groups/1/pending_posts'
+        self.assertEqual(cn.TrangNhom(c, c.url).vao(), 'dang-nhap')
+        p, c = self.moi_dn()
+        p._sua(lambda so: so.update(dang_nhap=True, tai_khoan='Tên Cũ'))
+        self.assertEqual(p.xem()['tai_khoan'], '')                          # cần đăng nhập lại: không hiện tên cũ
+        p.lam('nh_dang_nhap', {})
+        c.url, c.mk, c.tieu_de = 'https://www.facebook.com/', False, '(1) Facebook'     # có c_user nhưng không đọc được tên
+        with mock.patch.object(cn.time, 'sleep'):
+            r = p.lam('nh_dn_anh', {})
+        self.assertTrue(r['xong'] and 'chưa đọc được tên' in r['error'])
+        x = p.xem()
+        self.assertEqual((x['dn'], x['dang_nhap'], x['tai_khoan']), (False, True, ''))
+        p._sua(lambda so: so.update(dang_nhap=False, tai_khoan='Facebook'))     # sổ cũ của #371 ghi nhầm tiêu đề trang
+        self.assertEqual(p.xem()['tai_khoan'], '')
+
+    def test_keo_cua_so_ve_ngoai_man_hinh(self):
+        class C(cn.Chrome):
+            def gui(self, phuong, het_gio=60, **tham):
+                self.lenh.append((phuong, tham))
+                return {'windowId': 7, 'bounds': self.bo} if phuong == 'Browser.getWindowForTarget' else {}
+        c = C('', '')
+        c.lenh, c.bo = [], {'left': -32000, 'top': -32000, 'windowState': 'minimized'}     # chủ bấm nút trên thanh tác vụ: Chrome ngừng vẽ
+        c.ve_an()
+        self.assertEqual(c.lenh[1:], [('Browser.setWindowBounds', {'windowId': 7, 'bounds': {'windowState': 'normal'}}),
+                                      ('Browser.setWindowBounds', {'windowId': 7, 'bounds': {'left': -32000, 'top': -32000, 'width': 1280, 'height': 900}})])
+        c.lenh, c.bo = [], {'left': -8, 'top': -8, 'windowState': 'normal'}
+        c.ve_an()
+        self.assertEqual([m for m, t in c.lenh], ['Browser.getWindowForTarget', 'Browser.setWindowBounds'])
+        c.lenh, c.bo = [], {'left': -32000, 'top': -32000, 'windowState': 'normal'}
+        c.ve_an()
+        self.assertEqual(len(c.lenh), 1)                                    # đã đúng chỗ: không đụng
+        c = C('', '', them_co=['--headless=new'])
+        c.lenh = []
+        c.ve_an()
+        self.assertEqual(c.lenh, [])
+
     def test_mo_giu_buoc_xac_minh_dang_do(self):
         c = ChromeGia('https://www.facebook.com/checkpoint/828281030927956/', False)
         cn.DangNhap(c).mo()
@@ -462,6 +510,8 @@ class _May(http.server.BaseHTTPRequestHandler):
             self.send_error(404)
             return
         self.send_response(200)
+        if self.path.startswith(('/groups/123/', '/xong')):
+            self.send_header('Set-Cookie', 'c_user=1; Path=/')            # trang đã đăng nhập của máy giả
         self.send_header('Content-Type', kieu)
         self.send_header('Content-Length', str(len(b)))
         self.end_headers()

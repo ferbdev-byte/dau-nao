@@ -13,7 +13,6 @@ import base64
 import json
 import os
 import random
-import re
 import socket
 import subprocess
 import time
@@ -39,6 +38,36 @@ def loai_trang(url, mk, goc=GOC):
     if u.scheme != g.scheme or u.hostname not in may:
         return 'ngoai'
     return 'dang-nhap' if mk or u.path.startswith(DN_DUONG) else 'xong'
+
+
+def xet_trang(c, goc):
+    """(loại trang, JS_TRANG) của thẻ đang mở. 'xong' cần thêm cookie c_user: chưa có thì vẫn là chưa đăng nhập."""
+    t = c.jj(JS_TRANG) or {}
+    k = loai_trang(t.get('url'), t.get('mk'), goc)
+    return ('dang-nhap' if k == 'xong' and not c.co_phien(goc) else k), t
+
+
+def _an_taskbar(pid):
+    """Bỏ cửa sổ Chrome này khỏi thanh tác vụ và Alt+Tab: chủ bấm vào là Windows thu nhỏ (Chrome ngừng vẽ) hay kéo cửa sổ ra màn hình."""
+    if os.name != 'nt':
+        return 1
+    import ctypes
+    from ctypes import wintypes
+    u, hs = ctypes.windll.user32, []
+
+    def cb(h, _):
+        p = wintypes.DWORD()
+        u.GetWindowThreadProcessId(h, ctypes.byref(p))
+        if p.value == pid and u.IsWindowVisible(h):
+            hs.append(h)
+        return True
+    u.EnumWindows(ctypes.WINFUNCTYPE(ctypes.c_bool, wintypes.HWND, wintypes.LPARAM)(cb), 0)
+    for h in hs:
+        ex = u.GetWindowLongW(h, -20)                                   # GWL_EXSTYLE
+        u.ShowWindow(h, 0)                                              # ẩn rồi hiện lại thì thanh tác vụ mới cập nhật
+        u.SetWindowLongW(h, -20, (ex | 0x80) & ~0x40000)                # thêm WS_EX_TOOLWINDOW, bỏ WS_EX_APPWINDOW
+        u.ShowWindow(h, 4)                                              # SW_SHOWNOACTIVATE
+    return len(hs)
 
 
 class LoiChrome(Exception):
@@ -150,6 +179,7 @@ function docKhung(k){const tg=tacGia(k),c=chu(k,tg.ten);
 function timKhung(tg,d40){return cacKhung().filter(k=>{const x=docKhung(k);return L(x.tac_gia)===tg&&Array.from(L(x.chu)).slice(0,40).join('')===d40})}
 '''
 JS_TRANG = "JSON.stringify({url:location.href,duong:location.pathname,mk:!!document.querySelector('input[type=password]'),w:innerWidth,h:innerHeight})"
+JS_TEN = "([...document.querySelectorAll('h1')].map(e=>e.innerText.trim()).find(t=>t&&t.toLowerCase()!=='facebook')||document.title)"
 JS_DOC = '(function(){%s;return JSON.stringify(cacKhung().slice(0,%d).map(docKhung))})()'
 JS_KHUNG = '(function(){%s;const k=cacKhung()[%d];if(!k)return null;k.scrollIntoView({block:"start",behavior:"instant"});const r=k.getBoundingClientRect();' \
            'return JSON.stringify({x:r.left+scrollX,y:r.top+scrollY,w:r.width,h:Math.min(r.height,4000)})})()'
@@ -204,23 +234,49 @@ class Chrome:
                 os.remove(os.path.join(self.ho_so, 'DevToolsActivePort'))     # tệp cũ của lần Chrome trước: cổng đã chết
             except OSError:
                 pass
+            si = None
+            if os.name == 'nt':                                         # mở mà không giành focus: chủ đang gõ ở cửa sổ khác thì chữ không lạc vào Chrome
+                si = subprocess.STARTUPINFO()
+                si.dwFlags, si.wShowWindow = subprocess.STARTF_USESHOWWINDOW, 4
             self.tt = subprocess.Popen([self.trinh, '--user-data-dir=' + self.ho_so, '--remote-debugging-port=0', '--no-first-run', '--no-default-browser-check'] + self.them_co + [url],
-                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, startupinfo=si)
             het, moi = time.time() + 40, True
             while not cong or not ds:
                 if time.time() > het:
                     raise LoiChrome('Chrome không mở cổng điều khiển sau 40 giây.')
                 time.sleep(0.5)
                 cong, ds = self._cong()
+            if self.them_co == CO_AN:
+                for _ in range(10):
+                    if _an_taskbar(self.tt.pid):
+                        break
+                    time.sleep(0.5)
         trang = next((t for t in ds if t.get('type') == 'page' and '/groups/' in t.get('url', '')), None) or next((t for t in ds if t.get('type') == 'page'), None)
         if not trang:
             raise LoiChrome('Chrome không có thẻ nào để mở trang nhóm.')
         self.ws = _Ws(trang['webSocketDebuggerUrl'])
+        self.ve_an()
         return moi
 
-    def gui(self, phuong, **tham):
+    def ve_an(self):
+        """Đưa cửa sổ về ngoài màn hình, cỡ thường. Bị thu nhỏ thì Chrome ngừng vẽ (chụp hình treo); bị phóng to thì hiện kín màn hình."""
+        if self.them_co != CO_AN:                                       # Chrome headless của bài kiểm: không có cửa sổ
+            return
+        w = self.gui('Browser.getWindowForTarget')
+        b = w.get('bounds') or {}
+        if b.get('windowState') != 'normal':
+            self.gui('Browser.setWindowBounds', windowId=w['windowId'], bounds={'windowState': 'normal'})
+        if b.get('windowState') != 'normal' or (b.get('left'), b.get('top')) != (-32000, -32000):
+            self.gui('Browser.setWindowBounds', windowId=w['windowId'], bounds={'left': -32000, 'top': -32000, 'width': 1280, 'height': 900})
+
+    def co_phien(self, url):
+        """Facebook đã đăng nhập: thẻ có cookie c_user. Chỉ xét tên cookie, giá trị bỏ ngay, không ghi."""
+        return any(k.get('name') == 'c_user' for k in self.gui('Network.getCookies', urls=[url]).get('cookies', []))
+
+    def gui(self, phuong, het_gio=60, **tham):
         self.id += 1
         n = self.id
+        self.ws.s.settimeout(het_gio)
         self.ws.gui(json.dumps({'id': n, 'method': phuong, 'params': tham}))
         while True:
             m = json.loads(self.ws.nhan())
@@ -274,8 +330,7 @@ class TrangNhom:
     def vao(self):
         """Mở trang chờ. Trả 'ok', hay 'dang-nhap' khi Chrome đang ở trang đăng nhập (không đọc gì thêm)."""
         self.c.den(self.url)
-        t = self.c.jj(JS_TRANG)
-        k = loai_trang(t.get('url'), t.get('mk'), self.url)
+        k, t = xet_trang(self.c, self.url)
         if k == 'ngoai':
             raise LoiChrome('Trang nhóm chuyển sang một trang ngoài Facebook, máy chủ dừng lượt này.')
         if k == 'dang-nhap':
@@ -356,8 +411,7 @@ class DangNhap:
             self.c.den(self.goc + '/login')
 
     def _xem(self):
-        t = self.c.jj(JS_TRANG) or {}
-        return loai_trang(t.get('url'), t.get('mk'), self.goc), t
+        return xet_trang(self.c, self.goc)
 
     def _o_trang(self):
         k, t = self._xem()
@@ -371,7 +425,8 @@ class DangNhap:
         k, t = self._o_trang()
         if k == 'xong':
             return k, None
-        r = self.c.gui('Page.captureScreenshot', format='jpeg', quality=60)
+        self.c.ve_an()
+        r = self.c.gui('Page.captureScreenshot', het_gio=10, format='jpeg', quality=60)       # không giữ ô chờ cả phút khi Chrome không vẽ
         return k, base64.b64decode(r.get('data') or '')
 
     def bam(self, fx, fy):
@@ -398,8 +453,13 @@ class DangNhap:
         return k
 
     def ten(self):
-        """Tên tài khoản vừa đăng nhập: tiêu đề trang cá nhân (facebook.com/me). Không đọc được thì rỗng."""
+        """Tên tài khoản vừa đăng nhập: chữ h1 của trang cá nhân (facebook.com/me), không có thì tiêu đề trang. Không đọc được tên thật thì rỗng."""
         self.c.den(self.goc + '/me')
-        if self._xem()[0] != 'xong':
-            return ''
-        return re.sub(r'^\(\d+\)\s*|\s*[|·-]\s*Facebook$', '', str(self.c.js('document.title') or '')).strip()[:80]
+        for _ in range(15):                                             # Facebook điền tên sau khi trang tải xong
+            if self._xem()[0] != 'xong':
+                return ''
+            t = dn.ten_that(self.c.js(JS_TEN))
+            if t:
+                return t
+            time.sleep(1)
+        return ''
