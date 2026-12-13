@@ -180,6 +180,13 @@ function docKhung(k){const tg=tacGia(k),c=chu(k,tg.ten);
   const gio=[...k.querySelectorAll('a,span,abbr')].map(e=>N(e.innerText)).find(t=>t.length<40&&/^(\d+\s*(giây|phút|giờ|ngày|tuần|tháng|năm|s|m|h|d|w|min|mins|hr|hrs)(?!\p{L})|vừa xong|just now|hôm qua|yesterday)/iu.test(t))||'';
   return {tac_gia:tg.ten,loai:tg.loai,chu:c.slice(0,3000),anh:[...new Set(anh)].slice(0,10),so_anh:anh.length+them,gio}}
 function timKhung(tg,d40){return cacKhung().filter(k=>{const x=docKhung(k);return L(x.tac_gia)===tg&&Array.from(L(x.chu)).slice(0,40).join('')===d40})}
+function hopMo(){const h=[...document.querySelectorAll('[role=dialog],[role=alertdialog]')].filter(e=>e.offsetParent!==null||e.getClientRects().length);return h[h.length-1]||null}
+function nutXN(d,XN){return nuts(d).filter(e=>XN.includes(L(nhan(e)).split(' bài viết của ')[0]))}
+function danh(b){document.querySelectorAll('[data-may-bam]').forEach(e=>e.removeAttribute('data-may-bam'));b.setAttribute('data-may-bam','1');
+  if(!window.__chan){window.__chan=e=>{const k=window.__bam;if(!k)return;
+      if(e.target instanceof Element&&e.target.closest('[data-may-bam]'))k[e.type]=1;else{e.stopImmediatePropagation();e.preventDefault();k.lech=1}};
+    for(const t of ['pointerdown','mousedown','pointerup','mouseup','click'])addEventListener(t,window.__chan,true)}
+  window.__bam={}}
 '''
 JS_TRANG = "JSON.stringify({url:location.href,duong:location.pathname,mk:!!document.querySelector('input[type=password]'),w:innerWidth,h:innerHeight})"
 # Tên tài khoản: Facebook nhúng CurrentUserInitialData (NAME) vào mọi trang đã đăng nhập. Không lấy h1: trên /me h1 là chữ "Thông báo" của thanh menu.
@@ -201,15 +208,21 @@ JS_NUT = '''(function(){%s;const ds=timKhung(%s,%s);if(ds.length!==1)return JSON
   if(CAM.some(c=>L(t).includes(c)))return JSON.stringify({kq:'cam'});
   b.scrollIntoView({block:'center',behavior:'instant'});const r=b.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2;
   const o=document.elementFromPoint(x,y);if(!o||!(b===o||b.contains(o)))return JSON.stringify({kq:'che'});
-  return JSON.stringify({kq:'ok',x,y,nhan:t})})()'''
-# Sau cú bấm: hộp thoại (nếu có) và bài đó còn nút chưa.
-JS_SAU = '''(function(){%s;const XN=%s;const h=[...document.querySelectorAll('[role=dialog],[role=alertdialog]')].filter(e=>e.offsetParent!==null||e.getClientRects().length);
-  const con=timKhung(%s,%s).some(k=>nuts(k).some(e=>la(e,%s)));
-  if(!h.length)return JSON.stringify({hop:false,con});const d=h[h.length-1];
-  const nx=nuts(d).map(e=>({e,t:nhan(e)})).filter(x=>XN.includes(L(x.t)));
-  const cam=CAM.find(c=>L(d.innerText).includes(c))||'';
-  if(cam||nx.length!==1)return JSON.stringify({hop:true,con,cam,so:nx.length});
-  const r=nx[0].e.getBoundingClientRect();return JSON.stringify({hop:true,con,x:r.left+r.width/2,y:r.top+r.height/2,nhan:nx[0].t})})()'''
+  danh(b);return JSON.stringify({kq:'ok',x,y,nhan:t})})()'''
+# Nút đã đánh dấu: đo lại ngay trước cú bấm (trang có thể vừa xê dịch), phải còn trúng nút.
+JS_DIEM = '''(function(){const b=document.querySelector('[data-may-bam]');if(!b)return JSON.stringify({});const r=b.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2;
+  const o=document.elementFromPoint(x,y);return JSON.stringify(o&&(o===b||b.contains(o))?{x,y}:{})})()'''
+JS_XONG_BAM = '''(function(){const k=window.__bam;window.__bam=null;document.querySelectorAll('[data-may-bam]').forEach(e=>e.removeAttribute('data-may-bam'));
+  return JSON.stringify(k||{})})()'''
+# Sau cú bấm: hộp thoại (nếu có), tên người trong hộp, nút xác nhận, và bài đó còn nút chưa.
+JS_SAU = r'''(function(){%s;const XN=%s;const d=hopMo();const con=timKhung(%s,%s).some(k=>nuts(k).some(e=>la(e,%s)));
+  if(!d)return JSON.stringify({hop:false,con});
+  const nx=nutXN(d,XN),cam=CAM.find(c=>L(d.innerText).includes(c))||'';
+  const m=String(d.innerText||'').match(/bài viết của ([^?\n]+)/i),ten=m?N(m[1]):'';
+  if(cam||nx.length!==1)return JSON.stringify({hop:true,con,cam,so:nx.length,ten});
+  const b=nx[0];return JSON.stringify({hop:true,con,ten,nhan:nhan(b),tat:b.getAttribute('aria-disabled')==='true'||!!b.disabled})})()'''
+JS_DANH_XN = '(function(){%s;const d=hopMo(),nx=d?nutXN(d,%s):[];if(nx.length!==1)return false;danh(nx[0]);return true})()'
+SAU_BAM = 10            # số lần xem lại sau cú bấm (1-2 giây mỗi lần): Facebook có khi mở hộp xác nhận hay gỡ bài chậm
 
 
 def _js_chung():
@@ -314,8 +327,9 @@ class Chrome:
             time.sleep(0.5)
         self.ngu(3, 6)
 
-    def bam(self, x, y):
-        self.ngu(0.4, 1.2)
+    def bam(self, x, y, cho=True):
+        if cho:
+            self.ngu(0.4, 1.2)
         for kieu in ('mouseMoved', 'mousePressed', 'mouseReleased'):
             self.gui('Input.dispatchMouseEvent', type=kieu, x=x, y=y, button='left', clickCount=1)
 
@@ -412,23 +426,52 @@ class TrangNhom:
         if r.get('kq') != 'ok' or not dn.nhan_dung(r.get('nhan'), quyet, tac_gia=tac_gia):
             raise LoiChrome({'nhieu': 'Có hai bài trùng tác giả và chữ đầu, máy chủ không bấm.', 'nut': 'Không thấy đúng một nút %s trong khung bài.' % dn.CHU_QUYET[quyet],
                              'cam': 'Nút có chữ cấm, máy chủ không bấm.', 'che': 'Nút đang bị che, máy chủ không bấm.'}.get(r.get('kq'), 'Nút không đúng chữ.'))
-        self.c.bam(r['x'], r['y'])
-        self.c.ngu(2, 4)
-        js_sau = JS_SAU % (_js_chung(), json.dumps(dn.NHAN_XAC_NHAN[quyet], ensure_ascii=False), tg, d40, json.dumps(quyet))
-        s = self.c.jj(js_sau)
+        self._bam_dau()
+        xn = json.dumps(dn.NHAN_XAC_NHAN[quyet], ensure_ascii=False)
+        js_sau = JS_SAU % (_js_chung(), xn, tg, d40, json.dumps(quyet))
+        s = self._cho(js_sau, lambda s: s.get('hop') or not s.get('con'))
         if s.get('hop'):
-            if s.get('cam') or 'x' not in s or not dn.nhan_dung(s.get('nhan'), quyet, xac_nhan=True):
+            ly_do = ('Facebook hiện hộp thoại lạ (có chữ "%s") sau khi bấm' % s['cam'] if s.get('cam')
+                     else 'Hộp xác nhận ghi tên người khác, không phải người đăng bài này' if s.get('ten') and not dn.ten_khop(s['ten'], tac_gia)
+                     else 'Facebook hiện hộp thoại lạ sau khi bấm' if not dn.nhan_dung(s.get('nhan'), quyet, xac_nhan=True, tac_gia=tac_gia)
+                     else 'Facebook bắt chọn lý do mới cho %s, máy chủ không tự chọn lý do' % dn.CHU_QUYET[quyet].lower() if s.get('tat') else '')
+            if ly_do or not self.c.js(JS_DANH_XN % (_js_chung(), xn)):
+                self.c.jj(JS_XONG_BAM)
                 self.c.esc()
-                raise LoiChrome('Facebook hiện hộp thoại lạ%s sau khi bấm, máy chủ đóng nó và dừng.' % (' (có chữ "%s")' % s['cam'] if s.get('cam') else ''))
-            self.c.bam(s['x'], s['y'])
-            self.c.ngu(2, 4)
-            s = self.c.jj(js_sau)
+                raise LoiChrome((ly_do or 'Không thấy đúng một nút xác nhận trong hộp') + '. Máy chủ đóng hộp và dừng.')
+            self._bam_dau()
+            s = self._cho(js_sau, lambda s: not s.get('hop') and not s.get('con'))
             if s.get('hop'):
                 self.c.esc()
                 raise LoiChrome('Hộp thoại xác nhận không đóng sau khi bấm, máy chủ dừng.')
         if s.get('con'):
             raise LoiChrome('Bấm rồi mà bài vẫn còn chờ, máy chủ dừng để người xem.')
         return 'xong'
+
+    def _bam_dau(self):
+        """Bấm nút đã đánh dấu (danh() trong trang). Đo lại ngay trước khi bấm; lớp chặn trong trang bỏ mọi cú bấm không trúng nút đó
+        (Facebook nạp bài và xê dịch trang bất chợt: cú bấm theo toạ độ cũ có thể rơi vào nút của bài khác)."""
+        try:
+            self.c.ngu(0.4, 1.2)
+            d = self.c.jj(JS_DIEM)
+            if 'x' not in d:
+                raise LoiChrome('Nút vừa bị che hay xê dịch, máy chủ không bấm và dừng.')
+            self.c.bam(d['x'], d['y'], cho=False)
+        finally:
+            k = self.c.jj(JS_XONG_BAM)
+        if k.get('lech'):
+            raise LoiChrome('Trang xê dịch đúng lúc bấm. Máy chủ đã chặn cú bấm lệch (không trúng nút nào) và dừng.')
+        if not k.get('click'):
+            raise LoiChrome('Cú bấm không tới được nút, máy chủ dừng.')
+
+    def _cho(self, js, du):
+        """Xem lại trang sau cú bấm tới khi du(s) đúng hay hết SAU_BAM lần."""
+        for _ in range(SAU_BAM):
+            self.c.ngu(1, 2)
+            s = self.c.jj(js)
+            if du(s):
+                break
+        return s
 
 
 class DangNhap:

@@ -153,7 +153,13 @@ class LuatDuyetNhom(unittest.TestCase):
                          ('Phê duyệt bài viết của Nguyễn An', 'Nguyễn Văn An'),
                          ('Phê duyệt bài viết đang chờ đã chọn', 'Nguyễn Văn A'), ('Từ chối bài viết của Nguyễn Văn A', 'Nguyễn Văn A')):
             self.assertFalse(dn.nhan_dung(nhan, dn.DUYET, tac_gia=tg), nhan)
-        self.assertFalse(dn.nhan_dung('Từ chối bài viết của A', dn.TU_CHOI, xac_nhan=True, tac_gia='A'))
+        self.assertTrue(dn.nhan_dung('Từ chối bài viết của A', dn.TU_CHOI, xac_nhan=True, tac_gia='Văn A'))     # nút trong hộp xác nhận ghi tên
+        self.assertFalse(dn.nhan_dung('Từ chối bài viết của B', dn.TU_CHOI, xac_nhan=True, tac_gia='Văn A'))
+        self.assertTrue(dn.nhan_dung('Xác nhận', dn.TU_CHOI, xac_nhan=True))
+        self.assertFalse(dn.nhan_dung('Từ chối bài viết đang chờ đã chọn', dn.TU_CHOI, xac_nhan=True, tac_gia='A'))
+        self.assertTrue(dn.ten_khop('  văn  AN ', 'Nguyễn Văn An'))
+        for ten, tg in (('', 'Nguyễn Văn An'), ('An', None), ('Ngu', 'Nguyễn Văn An'), ('Người Lạ Khác', 'Võ Thị F')):
+            self.assertFalse(dn.ten_khop(ten, tg), ten)
         for x in ('Xóa bài', 'Gỡ', 'Hoàn tác', 'Delete', 'Chặn'):
             self.assertFalse(dn.nhan_dung(x, dn.DUYET) or dn.nhan_dung(x, dn.TU_CHOI, xac_nhan=True), x)
 
@@ -583,22 +589,29 @@ class TrangNhomGiaLap(unittest.TestCase):
         self.assertEqual(t.vao(), 'ok')
         self.assertEqual(self.c.js("document.querySelectorAll('.bai').length"), 1)     # như Facebook: trang chỉ giữ bài gần màn hình
         ds = t.doc()
-        self.assertEqual([x['tac_gia'] for x in ds], ['Nguyễn Văn A', 'Shop Điện Máy Mới', 'Trần Thị C', 'Lê Văn D'])
+        self.assertEqual([x['tac_gia'] for x in ds], ['Nguyễn Văn A', 'Shop Điện Máy Mới', 'Trần Thị C', 'Lê Văn D', 'Phạm Văn E', 'Võ Thị F', 'Đỗ Văn G'])
         a, b = ds[0], ds[1]
         self.assertEqual((a['loai'], a['gio'], len(a['anh']), b['so_anh']), ('ca-nhan', '2 giờ', 1, 2))
         self.assertIn('😀', a['chu'])
         anh = t.chup(b)                                                     # bài đã trôi khỏi trang: cuộn tìm lại
         self.assertEqual(anh[:3], b'\xff\xd8\xff')
         self.assertEqual(t.bam(a['tac_gia'], a['chu'], dn.DUYET), 'xong')
-        self.assertEqual(t.bam(b['tac_gia'], b['chu'], dn.TU_CHOI), 'xong')          # qua hộp xác nhận "Từ chối bài viết?"
+        self.assertEqual(t.bam(b['tac_gia'], b['chu'], dn.TU_CHOI), 'xong')          # hộp "Từ chối bài viết của <tên>?" mở chậm, đúng tên: bấm xác nhận
         self.assertEqual(t.bam(a['tac_gia'], a['chu'], dn.DUYET), 'mat')             # bài không còn chờ: không bấm gì
         with self.assertRaisesRegex(cn.LoiChrome, 'che'):
             t.bam(ds[2]['tac_gia'], ds[2]['chu'], dn.DUYET)
         with self.assertRaisesRegex(cn.LoiChrome, 'chặn'):
             t.bam(ds[3]['tac_gia'], ds[3]['chu'], dn.TU_CHOI)
+        with self.assertRaisesRegex(cn.LoiChrome, 'xê dịch'):                       # trang xê dịch lúc bấm: lớp chặn bỏ cú bấm rơi vào nút "Gửi"
+            t.bam(ds[4]['tac_gia'], ds[4]['chu'], dn.TU_CHOI)
+        with self.assertRaisesRegex(cn.LoiChrome, 'tên người khác'):
+            t.bam(ds[5]['tac_gia'], ds[5]['chu'], dn.TU_CHOI)
+        with self.assertRaisesRegex(cn.LoiChrome, 'lý do'):                          # nút xác nhận bị khoá tới khi chọn lý do: không tự chọn
+            t.bam(ds[6]['tac_gia'], ds[6]['chu'], dn.TU_CHOI)
         da = self.c.jj('JSON.stringify(window.daBam)')
-        self.assertEqual(da, ['a:Phê duyệt', 'b:Từ chối', 'hop:Từ chối', 'd:Từ chối', 'Esc'])
-        self.assertEqual([x['tac_gia'] for x in t.doc()], ['Trần Thị C', 'Lê Văn D'])
+        self.assertEqual(da, ['a:Phê duyệt', 'b:Từ chối', 'hop:Từ chối', 'd:Từ chối', 'Esc', 'f:Từ chối', 'Esc', 'g:Từ chối', 'Esc'])
+        self.assertIsNone(self.c.js('window.__bam'))                                # lớp chặn đã tắt: bấm tay sau đó không bị chặn
+        self.assertEqual([x['tac_gia'] for x in t.doc()], ['Trần Thị C', 'Lê Văn D', 'Phạm Văn E', 'Võ Thị F', 'Đỗ Văn G'])
 
     def test_o_dang_nhap_bam_go_that(self):
         d = cn.DangNhap(self.c, self.goc)
