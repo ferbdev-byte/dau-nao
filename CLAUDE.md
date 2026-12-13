@@ -108,7 +108,7 @@ Claude trên máy nhân viên và trung tâm trao đổi qua `C:\Kho\Nhan-vien\<
 
 - Sổ sách của công ty nằm trên một hệ thống khác (kho mã `tracking`). Trung tâm chỉ nối vào theo ba cách, đều chỉ đọc: canh sống chết, đếm việc đang chờ, giao việc sửa mã qua AI Lab. Hợp đồng giữa hai bên: `docs/KET-NOI-KE-TOAN.md`.
 - Mọi lời gọi ra hệ thống kế toán đi qua `van-phong/thienkhu/ke_toan.py`, không viết ở chỗ khác. Bộ chuyển này chỉ dùng GET và lọc câu trả lời: chỉ mã nhóm, tên nhóm, số đếm được vào trạng thái. Không bao giờ đưa số tiền, tên người hay nội dung phiếu sang trang, báo cáo hay nhật ký.
-- Địa chỉ nằm trong `cau-hinh.json` (`ke_toan_web`, `ke_toan_api`), không viết cứng vào mã. Khoá đọc nằm trong `%APPDATA%\TrungTam\ke-toan.khoa` do anh Cường tự đặt: không đọc, không in, không tạo, không ghi file này.
+- Địa chỉ nằm trong `cau-hinh.json` (`ke_toan_web`, `ke_toan_api`), không viết cứng vào mã. Khoá đọc nằm trong `%APPDATA%\TrungTam\hub-tracking-key.txt` (B92; trước là `ke-toan.khoa`) do anh Cường tự đặt: không đọc, không in, không tạo, không ghi file này.
 - Không thêm lời gọi ghi (POST, PUT, DELETE) sang hệ thống kế toán khi anh Cường chưa đồng ý rõ.
 
 ## Cấu hình nằm ở đâu

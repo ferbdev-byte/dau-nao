@@ -20,7 +20,8 @@ def ban_thu_moi(**doi):
 
 # ---------- Phong ban la mo-dun: them mot phong moi la them mot lop trong thienkhu/phong va ghi ten vao day ----------
 PHONG = phong.hop_le([
-    KeToan(KT_WEB, KT_API, KT_TRANG, KT_NHIP, doc_khoa=lambda: mc.so_sach.kt_khoa(), mo_trang=lambda u: mc.so_sach.mo_trang(u)),
+    KeToan(KT_WEB, KT_API, KT_TRANG, KT_NHIP, doc_khoa=lambda: mc.so_sach.kt_khoa(), mo_trang=lambda u: mc.so_sach.mo_trang(u),
+           so=os.path.join(LOG_DIR, 'web-quan-ly.jsonl')),     # B92: so do suc khoe 7 ngay
     TayMay(AD_GOI_DS, AD_NHA),
     Marketing([os.path.join(KHO, 'Nhan-vien', mc.doi_may.DOI_NGUOI, ky_nang.TEN), KN_CHUNG], doc_vai=lambda: ky_nang.doc_vai(VAI_CHUNG), doi=lambda: mc.doi_may.doi_may_xem()),
     NganHang(KHO, doc_khoa=lambda: mc.so_sach.sepay_khoa(), ban=lambda: mc.so_sach.ban_ke_toan(), mo=lambda p: mc.so_sach.mo_thu_muc(p), mo_khoa=lambda: mc.so_sach.nh_mo_khoa(), goc=NH_GOC, tu=NH_TU,
