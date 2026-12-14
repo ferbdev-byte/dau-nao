@@ -9,6 +9,7 @@ from thienkhu.phong.giao_nguoi import GiaoViec  # noqa: E402
 from thienkhu.phong.website import Website  # noqa: E402
 from thienkhu.phong import facebook  # noqa: E402
 from thienkhu.phong import nhom_fb  # noqa: E402
+from thienkhu.phong import khach_y_te  # noqa: E402
 from thienkhu.phong import website as phong_web  # noqa: E402
 from thienkhu import chrome_nhom  # noqa: E402
 from thienkhu import search_console  # noqa: E402
@@ -62,10 +63,12 @@ def _mo_chrome(url):
 
 GSC = search_console.SearchConsole(os.path.join(LOG_DIR, 'search-console.json'), os.path.join(CONF_DIR, 'search-console.khoa'), _ung_dung_gsc, _mo_chrome,
                                    goc=lambda: WEB_URL, bao_ve=facebook.bao_ve, mo_bao_ve=facebook.mo_bao_ve)
+# B100: Khách y tế: yêu cầu form Nhận báo giá lấy qua cổng của hệ thống quản trị (cùng khoá cổng ghi bài blog), mỗi giờ một lần
+KHACH_Y_TE = khach_y_te.KhachYTe(os.path.join(LOG_DIR, 'khach-y-te.json'), leads=(lambda moc: _blog_ghi('GET', '/leads?since=' + moc)) if KT_API else None)
 WEBSITE = Website(os.path.join(LOG_DIR, 'website-seo.json'), goc=lambda: WEB_URL, ten_cong_ty=lambda: TEN_CONG_TY,     # B94: mỗi bài một lượt Claude không công cụ
                   nghi=lambda loi: mc.tro_ly.dau_nao_nghi(loi, doc_kho=False, het_gio=600, viec='seo-blog'),
                   quan_tri=lambda: KT_WEB + '/website' if KT_WEB else '', fb=TRUYEN_THONG, nhom=NHOM_FB,     # bài viết của site nằm trong trang quản trị của hệ thống tracking
-                  ghi=_blog_ghi if KT_API else None, gsc=GSC)     # B97: tự đăng blog qua cổng ghi riêng của hệ thống đó
+                  ghi=_blog_ghi if KT_API else None, gsc=GSC, ky=KHACH_Y_TE)     # B97: tự đăng blog qua cổng ghi riêng của hệ thống đó
 
 
 def ban_thu_moi(**doi):

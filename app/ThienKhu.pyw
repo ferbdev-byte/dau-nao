@@ -4,7 +4,7 @@
 Bấm đúp app\\ThienKhu.pyw. Ứng dụng tự gọi lính canh và máy chủ nếu chưa chạy.
 Chưa dựng file exe. Khi cần: pip install pywebview pyinstaller, rồi python app\\build_app.py
 """
-import ctypes, glob, json, os, shutil, socket, subprocess, sys, time, urllib.request
+import ctypes, glob, json, os, re, shutil, socket, subprocess, sys, time, urllib.request, webbrowser
 
 PORT = int(os.environ.get('DAUNAO_PORT', '8765'))
 URL = 'http://127.0.0.1:%d/' % PORT
@@ -81,6 +81,20 @@ def edge_app():
     return False
 
 
+LINK_NGOAI = re.compile(r'https://[^\s"<>]{1,2000}|http://127\.0\.0\.1:53682/auth\?state=[A-Za-z0-9_-]+')    # trang ngoài, và trang đồng ý của rclone trên máy này
+
+
+class CauNoi:
+    """B100: cầu nối cho trang trong cửa sổ pywebview (window.pywebview.api). Nút mở trang ngoài (Google, Render, Facebook...) mở bằng trình duyệt
+    hệ thống thay vì làm nút chết. Chỉ nhận địa chỉ https (và trang đồng ý rclone ở 127.0.0.1:53682); không chạy lệnh, không mở tệp."""
+    def mo(self, url):
+        u = str(url or '')
+        if not LINK_NGOAI.fullmatch(u):
+            return False
+        webbrowser.open(u)
+        return True
+
+
 def main():
     lock = socket.socket()
     try:
@@ -101,7 +115,7 @@ def main():
             return
     try:
         import webview
-        webview.create_window(TITLE, URL, width=1400, height=920, min_size=(900, 600), background_color='#0b1322')
+        webview.create_window(TITLE, URL, width=1400, height=920, min_size=(900, 600), background_color='#0b1322', js_api=CauNoi())
         webview.start()
     except Exception:
         if not edge_app():
