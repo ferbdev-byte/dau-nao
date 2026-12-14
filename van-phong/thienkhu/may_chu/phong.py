@@ -10,6 +10,7 @@ from thienkhu.phong.website import Website  # noqa: E402
 from thienkhu.phong import facebook  # noqa: E402
 from thienkhu.phong import nhom_fb  # noqa: E402
 from thienkhu.phong import khach_y_te  # noqa: E402
+from thienkhu.phong import khach_hoi  # noqa: E402
 from thienkhu.phong import website as phong_web  # noqa: E402
 from thienkhu import chrome_nhom  # noqa: E402
 from thienkhu import search_console  # noqa: E402
@@ -37,7 +38,9 @@ TRUYEN_THONG = facebook.TruyenThong(
     linh_vat=str(conf('facebook_linh_vat', None, 'Scrapoo')), nhom=conf('facebook_nhom', None, []) or [], blog=lambda: WEBSITE.blog(), web=WEB_URL,
     mau=str(conf('facebook_mau', None, '#0b6b4f')),
     # B101 (chủ 14/12/2026): bài page là video Reel; 'anh' để quay về bài ảnh. Dựng bằng node + Chrome ẩn + ffmpeg trong luồng nền.
-    media=str(conf('facebook_media', None, 'video')), nhat_ky_reel=os.path.join(LOG_DIR, 'reels-nhat-ky.json'), chrome=chrome_nhom.tim_chrome)
+    media=str(conf('facebook_media', None, 'video')), nhat_ky_reel=os.path.join(LOG_DIR, 'reels-nhat-ky.json'), chrome=chrome_nhom.tim_chrome,
+    # B105: hồ sơ page (nhật ký sửa trước/sau), câu khách y tế cho bài hỏi đáp tuần, lời dặn chỉnh mẫu trả lời từ lượt kiểm hằng ngày
+    nhat_ky_hs=os.path.join(LOG_DIR, 'facebook-ho-so.json'), cau_hoi=lambda: KHACH_Y_TE.ds(), dan_tl=lambda: KHACH_HOI.loi_dan())
 # B96: duyệt bài chờ nhóm Facebook qua một Chrome riêng (chủ tự đăng nhập tài khoản quản trị viên). Hồ sơ Chrome nằm ngoài kho: cookie đăng nhập
 # không vào bản sao lưu. Mỗi bài một lượt Claude chỉ có công cụ Read trong thư mục ảnh của bài đó.
 NHOM_FB = nhom_fb.DuyetNhom(
@@ -69,11 +72,14 @@ GSC = search_console.SearchConsole(os.path.join(LOG_DIR, 'search-console.json'),
 # B102: mỗi khách mới một lượt Claude không công cụ soạn câu trả lời; bảng giá chỉ lấy từ khoá bang_gia_y_te chủ tự ghi trong cau-hinh.json.
 KHACH_Y_TE = khach_y_te.KhachYTe(os.path.join(LOG_DIR, 'khach-y-te.json'), leads=(lambda moc: _blog_ghi('GET', '/leads?since=' + moc)) if KT_API else None,
                                  nghi=lambda loi: mc.tro_ly.dau_nao_nghi(loi, doc_kho=False, het_gio=300, viec='khach-y-te'),
-                                 bang_gia=lambda: str(conf('bang_gia_y_te', None, '') or ''))
+                                 bang_gia=lambda: str(conf('bang_gia_y_te', None, '') or ''), dan=lambda: KHACH_HOI.loi_dan())
+# B105: Khách hỏi hôm nay, và mỗi ngày một lượt Claude không công cụ chấm các câu trả lời đã gửi, đề xuất lời dặn chỉnh mẫu.
+KHACH_HOI = khach_hoi.KhachHoi(os.path.join(LOG_DIR, 'khach-hoi.json'), bl=TRUYEN_THONG.binh_luan, ky=KHACH_Y_TE.ds,
+                               nghi=lambda loi: mc.tro_ly.dau_nao_nghi(loi, doc_kho=False, het_gio=300, viec='khach-hoi'))
 WEBSITE = Website(os.path.join(LOG_DIR, 'website-seo.json'), goc=lambda: WEB_URL, ten_cong_ty=lambda: TEN_CONG_TY,     # B94: mỗi bài một lượt Claude không công cụ
                   nghi=lambda loi: mc.tro_ly.dau_nao_nghi(loi, doc_kho=False, het_gio=600, viec='seo-blog'),
                   quan_tri=lambda: KT_WEB + '/website' if KT_WEB else '', fb=TRUYEN_THONG, nhom=NHOM_FB,     # bài viết của site nằm trong trang quản trị của hệ thống tracking
-                  ghi=_blog_ghi if KT_API else None, gsc=GSC, ky=KHACH_Y_TE)     # B97: tự đăng blog qua cổng ghi riêng của hệ thống đó
+                  ghi=_blog_ghi if KT_API else None, gsc=GSC, ky=KHACH_Y_TE, hd=KHACH_HOI)     # B97: tự đăng blog qua cổng ghi riêng của hệ thống đó
 
 
 def ban_thu_moi(**doi):

@@ -30,6 +30,7 @@ import urllib.request
 import uuid
 
 from .. import ghi_an_toan as gat
+from .. import hoi_dap as hd
 from .. import reels
 from .. import truyen_thong as ttg
 from . import THAP, VUA, gio_chu
@@ -44,7 +45,7 @@ MODEL = re.compile(r'models/[\w.\-]{1,100}')      # tên model Gemini trả về
 DUNG_TOI_DA = 80        # phần trăm hạn mức gọi API Meta báo trong header: từ mức này máy chủ chỉ làm việc cần (đăng, gỡ, gửi), nghỉ phần đọc
 REEL_TRUOC = 7 * 86400        # bài video: lịch mỗi ngày một bài, soạn trước 7 ngày (chủ 14/12/2026, B103)
 VIDEO_XEM_TOI_DA = 20 * 1024 * 1024   # video Reel 15-30 giây chừng 3-4 MB; lớn hơn mức này thì không gửi sang app
-TRUONG_PAGE = 'name,about,description,phone,emails,website,single_line_address,followers_count,link'
+TRUONG_PAGE = 'name,about,description,phone,emails,website,single_line_address,followers_count,link,category,hours'
 BUOC_NOI = ('Mở trang developers.facebook.com/tools/explorer bằng tài khoản quản lý page. Chọn ứng dụng của công ty, bấm Generate Access Token, '
             'đồng ý mọi quyền về page. Rồi mở Access Token Debugger, bấm Extend Access Token để lấy mã dài hạn và bấm chép mã đó.',
             'Trên máy host, nhấp đúp tệp Luu-ma-Facebook.cmd ngoài Desktop. Tệp lấy mã từ bộ nhớ chép, lưu vào chỗ riêng của máy chủ rồi xoá bộ nhớ chép.',
@@ -379,7 +380,10 @@ class TruyenThong:
 
     def __init__(self, tep, thu_muc, khoa_page, doc_ma=lambda: ('', 0), graph=None, nghi=lambda loi: ('', 'Chưa nối Claude.'), nguon_anh=(),
                  chup=lambda html, kho=None: None, page_id='', lien_he='', hotline='', linh_vat='', nhom=(), blog=lambda: [], web='', mau='#0b6b4f',
-                 bao_ve=bao_ve, mo_bao_ve=mo_bao_ve, lay=lay, media='anh', nhat_ky_reel='', dung_video=reels.dung, chrome=lambda: ''):
+                 bao_ve=bao_ve, mo_bao_ve=mo_bao_ve, lay=lay, media='anh', nhat_ky_reel='', dung_video=reels.dung, chrome=lambda: '',
+                 nhat_ky_hs='', cau_hoi=lambda: [], dan_tl=lambda: []):
+        # B105: nhat_ky_hs: nhật ký sửa hồ sơ page (trước/sau); cau_hoi: dòng khách y tế (câu cho bài hỏi đáp); dan_tl: lời dặn chỉnh mẫu trả lời
+        self.nhat_ky_hs, self.cau_hoi, self.dan_tl = nhat_ky_hs, cau_hoi, dan_tl
         self.tep, self.thu_muc, self.khoa_page, self.doc_ma, self.g = tep, thu_muc, khoa_page, doc_ma, graph or Graph()
         self.nghi_ai, self.nguon_anh, self.chup, self.page_id = nghi, {n.ma: n for n in nguon_anh}, chup, str(page_id or '')
         self.lien_he, self.hotline, self.linh_vat, self.nhom, self.blog, self.web, self.mau = lien_he, hotline, linh_vat, list(nhom or []), blog, web, mau
@@ -485,6 +489,7 @@ class TruyenThong:
             try:
                 if truoc is None or now - so.get('ho_so_luc', 0) > 6 * 3600 or not so['ho_so']:
                     cap['ho_so'] = self._ho_so(page)           # cũng là lần thử mã Page còn dùng được không
+                    cap.update(self._sua_ho_so(cap['ho_so'], so, now))     # B105: hồ sơ page dễ tìm, mỗi bản đề xuất tự thử một lần
                     if not os.path.isfile(self._anh_p('logo.png')):
                         self._logo(page)
                 if self.g.dung < DUNG_TOI_DA and now >= so.get('nghi_toi', 0):
@@ -504,6 +509,8 @@ class TruyenThong:
             so = self._doc()
             if 'ho_so' in cap:
                 so['ho_so'], so['ho_so_luc'] = cap['ho_so'], now
+            if 'hs_thu' in cap:
+                so['hs_thu'], so['hs_loi'] = cap['hs_thu'], cap['hs_loi']
             if 'lich_su' in cap:
                 so['lich_su'], so['ls_luc'] = cap['lich_su'], now
                 for b in so['bai']:
@@ -565,7 +572,98 @@ class TruyenThong:
         j = self._g('/' + page['id'], {'fields': TRUONG_PAGE})
         return {'ten': str(j.get('name') or '')[:200], 'gioi_thieu': str(j.get('about') or '')[:1000], 'mo_ta': str(j.get('description') or '')[:3000],
                 'sdt': str(j.get('phone') or '')[:40], 'emails': [str(x)[:120] for x in (j.get('emails') or [])][:5], 'web': str(j.get('website') or '')[:300],
-                'dia_chi': str(j.get('single_line_address') or '')[:300], 'theo_doi': int(j.get('followers_count') or 0), 'link': str(j.get('link') or '')[:300]}
+                'dia_chi': str(j.get('single_line_address') or '')[:300], 'theo_doi': int(j.get('followers_count') or 0), 'link': str(j.get('link') or '')[:300],
+                'danh_muc': str(j.get('category') or '')[:120], 'gio': bool(j.get('hours'))}
+
+    # ---------- hồ sơ page (B105) ----------
+    def _nk_hs(self):
+        ds = gat.doc_json(self.nhat_ky_hs, mac_dinh=[])[0] if self.nhat_ky_hs else []
+        return [x for x in ds if isinstance(x, dict)] if isinstance(ds, list) else []
+
+    def _sua_ho_so(self, h, so, now, ep=False):
+        """Sửa Giới thiệu, Mô tả, Website của page theo hoi_dap.de_xuat: mỗi trường một lần gọi (trường Facebook không cho thì trường khác vẫn sửa),
+        nhật ký trước/sau trong nhat_ky_hs. Mỗi bản đề xuất chỉ tự thử một lần (ep: chủ bấm thử lại). Trả phần cập nhật cho sổ."""
+        can = hd.can_sua(h, hd.de_xuat(h, self.hotline, self.web))
+        k = hd.khoa(can)
+        if not can or not self._page or not self.nhat_ky_hs or (not ep and so.get('hs_thu') == k):      # không có nhật ký trước/sau thì không sửa
+            return {}
+        kq = {}
+        for t, v in can.items():
+            try:
+                self._g('/' + self._page['id'], phuong='POST', truong={t: v})
+                kq[t] = ''
+            except LoiFB as e:
+                if e.het_han or e.gioi_han:
+                    raise
+                kq[t] = 'Facebook không cho sửa (lỗi %d).' % e.ma if e.ma else e.chu
+        gat.ghi_json(self.nhat_ky_hs, (self._nk_hs() + [{'luc': now, 'truoc': {t: h.get(hd.TRUONG[t], '') for t in can}, 'sau': can, 'kq': kq}])[-50:],
+                     bak=True, ma_hoa='utf-8', xuong_dong='\n', ensure_ascii=False)
+        ra = {'hs_thu': k, 'hs_loi': {t: can[t] for t, v in kq.items() if v}}
+        if any(v == '' for v in kq.values()):
+            ra['ho_so'] = self._ho_so(self._page)
+        return ra
+
+    def _hoan_ho_so(self, now):
+        """Đưa các trường của lần sửa thành công gần nhất về chữ cũ (ghi nhật ký như một lần sửa)."""
+        x = next((x for x in self._nk_hs()[::-1] if not x.get('hoan') and any(v == '' for v in (x.get('kq') or {}).values())), None)
+        if not x:
+            return {'error': 'Chưa có lần sửa hồ sơ page nào để hoàn lại.'}
+        if not self._page:
+            return {'error': 'Chưa nối Facebook.'}
+        kq = {}
+        for t, v in (x.get('truoc') or {}).items():
+            if t in hd.TRUONG and (x.get('kq') or {}).get(t) == '':
+                try:
+                    self._g('/' + self._page['id'], phuong='POST', truong={t: str(v or '')})
+                    kq[t] = ''
+                except LoiFB as e:
+                    kq[t] = 'Facebook không nhận (lỗi %d).' % e.ma if e.ma else e.chu
+        gat.ghi_json(self.nhat_ky_hs, (self._nk_hs() + [{'luc': now, 'truoc': x.get('sau'), 'sau': {t: x['truoc'][t] for t in kq}, 'kq': kq, 'hoan': True}])[-50:],
+                     bak=True, ma_hoa='utf-8', xuong_dong='\n', ensure_ascii=False)
+        with self._khoa:
+            so = self._doc()
+            so['ho_so'], so['ho_so_luc'] = self._ho_so(self._page), now
+            self._ghi(so)
+        hong = [hd.TEN_TRUONG[t] for t, v in kq.items() if v]
+        return {'error': 'Chưa hoàn lại được: ' + ', '.join(hong) + '.'} if hong else {'msg': 'Đã đưa hồ sơ page về chữ trước lần sửa.', 'hoi_ngay': True}
+
+    def _lenh_hs(self, lenh):
+        now = time.time()
+        if not self._page:
+            return {'error': 'Chưa nối Facebook.'}
+        if lenh == 'fb_hs_hoan':
+            return self._hoan_ho_so(now)
+        with self._khoa:
+            so = self._doc()
+        try:
+            h = self._ho_so(self._page)
+            cap = self._sua_ho_so(h, so, now, ep=True)
+        except LoiFB as e:
+            return {'error': 'Facebook trả lỗi %d.' % e.ma if e.ma else e.chu}
+        if not cap:
+            return {'msg': 'Hồ sơ page đã đúng đề xuất, không có gì cần sửa.'}
+        with self._khoa:
+            so = self._doc()
+            so['ho_so'], so['ho_so_luc'], so['hs_thu'], so['hs_loi'] = cap.get('ho_so', h), now, cap['hs_thu'], cap['hs_loi']
+            self._ghi(so)
+        hong = [hd.TEN_TRUONG[t] for t in cap['hs_loi']]
+        return {'msg': ('Facebook không cho máy chủ sửa: %s. Xem việc chủ cần bấm trên thẻ Hồ sơ Facebook.' % ', '.join(hong)) if hong
+                else 'Đã sửa hồ sơ page. Nhật ký trước và sau nằm trên thẻ Hồ sơ Facebook.', 'hoi_ngay': True}
+
+    def ho_so_ra(self):
+        """Kết quả rà hồ sơ page cho thẻ Hồ sơ Facebook: từng mục, việc chủ cần bấm, phần máy chủ còn định sửa, nhật ký sửa gần đây."""
+        with self._khoa:
+            so = self._doc()
+        h = so['ho_so']
+        if not h:
+            return None
+        return {'muc': hd.ra(h, self.hotline, self.web), 'viec_chu': hd.viec_chu(h, so.get('hs_loi')), 'de_xuat': hd.can_sua(h, hd.de_xuat(h, self.hotline, self.web)),
+                'nhat_ky': self._nk_hs()[-5:][::-1], 'luc': so.get('ho_so_luc', 0), 'link': h.get('link', '')}
+
+    def binh_luan(self):
+        """Bình luận trong sổ (cho phần Khách hỏi): bản chép, không giữ khoá."""
+        with self._khoa:
+            return [dict(b) for b in self._doc()['bl']]
 
     def _logo(self, page):
         """Ảnh đại diện page làm logo cho thẻ đồ họa; lỗi thì thẻ không có logo."""
@@ -702,7 +800,8 @@ class TruyenThong:
                 ('fb_bo', 'Bỏ bài Facebook', 'Mã bài muốn bỏ'), ('fb_anh_khac', 'Tạo ảnh khác cho bài', 'Mã bài'), ('fb_anh', 'Lấy ảnh của bài', 'Mã bài'),
                 ('fb_video', 'Lấy video Reel của bài', 'Mã bài'),
                 ('fb_go', 'Gỡ bài khỏi page', 'Mã bài đã đăng muốn gỡ'), ('fb_gui', 'Gửi trả lời bình luận', 'Mã bình luận, dấu hai chấm, rồi câu trả lời'),
-                ('fb_bo_bl', 'Bỏ qua bình luận', 'Mã bình luận'), ('fb_nguon', 'Chọn nguồn ảnh', 'gemini, claude, muse hay the')]
+                ('fb_bo_bl', 'Bỏ qua bình luận', 'Mã bình luận'), ('fb_nguon', 'Chọn nguồn ảnh', 'gemini, claude, muse hay the'),
+                ('fb_hs_sua', 'Sửa hồ sơ page theo đề xuất'), ('fb_hs_hoan', 'Hoàn lại hồ sơ page trước lần sửa')]
 
     # ---------- lệnh ----------
     def lam(self, lenh, tt, gia_tri=''):
@@ -738,6 +837,8 @@ class TruyenThong:
             return self.dang_den_han(time.time())
         if lenh == 'fb_tl_hen':
             return self.soan_tra_loi()
+        if lenh in ('fb_hs_sua', 'fb_hs_hoan'):
+            return self._lenh_hs(lenh)
         if lenh in ('fb_soan', 'fb_soan_hen'):
             return self.soan(time.time(), tay=lenh == 'fb_soan')
         if lenh not in ('fb_sua', 'fb_bo', 'fb_anh_khac', 'fb_go'):
@@ -904,6 +1005,21 @@ class TruyenThong:
     def _sdt(self, so):
         return self.hotline or so['ho_so'].get('sdt') or next(iter(sorted(ttg.ho_so_so(so['ho_so'])[0])), '')
 
+    def _hoi_dap(self, lr, so, nk, now):
+        """B105: mỗi tuần một video hỏi đáp trả lời câu khách hay hỏi (bình luận hỏi giá, form Nhận báo giá; chưa có thì câu chung). Thay một lượt
+        kiến thức không phải video y tế, nên luật 2 kiến thức : 1 vui và video y tế mỗi tuần của B102 giữ nguyên; kiểu kể, màu, nhạc vẫn theo luật."""
+        if lr.get('loai') != 'kien-thuc' or lr.get('chu_de') in reels.Y_TE:
+            return lr
+        ds = [b for b in nk['bai'] if b.get('tt') != 'bo']
+        if any(b.get('hoi_dap') and reels.tuan(b.get('luc') or 0) == reels.tuan(now) for b in ds):
+            return lr
+        try:
+            kyd = list(self.cau_hoi() or [])
+        except Exception:
+            kyd = []
+        cau = hd.chon_cau(hd.cau_hoi(so['bl'], kyd, now), [b['hoi_dap'] for b in ds if b.get('hoi_dap')])
+        return dict(lr, chu_de='hoi-dap', de_tai=hd.de_tai(cau), hoi_dap=cau)
+
     def _soan_reel(self, so, luot, now, tay, sua, doi=None):
         """Kịch bản video cho lượt đăng: máy chủ chọn chủ đề, kiểu kể, phong cách theo nhật ký (luật chống nhàm), MỘT lượt Claude viết chữ vào khung,
         rồi giao luồng nền dựng. Bài nằm nháp, video "chờ dựng"; cổng kiểm chặn đăng tới khi video xong."""
@@ -915,7 +1031,9 @@ class TruyenThong:
                 return {'error': 'Bài này không có kịch bản video để viết lại.'}
         else:
             lr = reels.chon_luot(nk, now, nk.get('bat_dau'), (doi or {}).get('chu_de', ''))
-        gan = [ttg.bo_dam(c.split('\n')[0])[:100] for c in self._gan_day(so, now, tru=(sua or [doi or {}])[0].get('ma', ''))]
+            if not doi:
+                lr = self._hoi_dap(lr, so, nk, now)
+        gan =[ttg.bo_dam(c.split('\n')[0])[:100] for c in self._gan_day(so, now, tru=(sua or [doi or {}])[0].get('ma', ''))]
         chu, loi_ai = self.nghi_ai(reels.loi_dan_reel(lr, self._nguon_chu(so), gan, sua=(sua[0]['kich_ban'], sua[1]) if sua else None))
         if loi_ai:
             return {'error': loi_ai}
@@ -949,7 +1067,7 @@ class TruyenThong:
             if not dong:
                 dong = {'ma': ma}
                 nk['bai'].append(dong)
-            dong.update({k: kb.get(k) for k in ('chu_de', 'loai', 'kieu', 'mua', 'bang_mau', 'boi_canh', 'nhan_vat', 'cap')},
+            dong.update({k: kb.get(k) for k in ('chu_de', 'loai', 'kieu', 'mua', 'bang_mau', 'boi_canh', 'nhan_vat', 'cap', 'hoi_dap') if k != 'hoi_dap' or kb.get(k)},
                         nhac='%s %d' % (kb['nhac']['the_loai'], kb['nhac']['tempo']), tieu_de=kb['tieu_de'], luc=now, tt='nhap')
             if kb['cap'] not in {x.get('cap') for x in nk['cai_tien']}:
                 nk['cai_tien'].append({'cap': kb['cap'], 'luc': now, 'mo_ta': reels.CAI_TIEN[kb['cap']]})
@@ -1292,7 +1410,7 @@ class TruyenThong:
             for b in ds:
                 b['tl_thu'] = time.time()
             self._ghi(so)
-        chu, loi = self.nghi_ai(ttg.loi_dan_tra_loi(ds, self._nguon_chu(so), self._chan(so)))
+        chu, loi = self.nghi_ai(hd.them_dan(ttg.loi_dan_tra_loi(ds, self._nguon_chu(so), self._chan(so)), self.dan_tl()))
         if loi:
             return {'error': loi}
         tl = ttg.doc_tra_loi(chu, {b['id'] for b in ds})
