@@ -80,7 +80,8 @@ class TuDangB97(unittest.TestCase):
         def nghi(loi):
             self.so_bai += 1
             return bai_json(slug='thu-mua-phe-lieu-long-xuyen-%d' % self.so_bai), ''
-        self.p = ws.Website(self.tep, goc=lambda: GOC_WEB, nghi=nghi, lay=self.web, ten_cong_ty=lambda: 'Công ty ví dụ', ghi=self.cong)
+        self.p = ws.Website(self.tep, goc=lambda: GOC_WEB, nghi=nghi, lay=self.web, ten_cong_ty=lambda: 'Công ty ví dụ', ghi=self.cong,
+                            tu_dang=lambda: True)     # luật 14/12/2026: tự đăng blog tắt mặc định; bài này kiểm khi chủ bật
 
     def viet(self, now, tt=None):
         tt = self.p.kiem(tt, now)
@@ -99,7 +100,7 @@ class TuDangB97(unittest.TestCase):
     def test_chua_co_khoa_hay_render_chua_nhan_khoa_thi_chi_soan_nhap(self):
         for ma, noi in ((0, 'chua-khoa'), (404, 'chua-dan'), (None, 'mat-mang')):
             cong = Cong(ma)
-            p = ws.Website(self.tep + str(ma), goc=lambda: GOC_WEB, nghi=lambda loi: (bai_json(), ''), lay=self.web, ghi=cong)
+            p = ws.Website(self.tep + str(ma), goc=lambda: GOC_WEB, nghi=lambda loi: (bai_json(), ''), lay=self.web, ghi=cong, tu_dang=lambda: True)
             tt = p.kiem(None, THU_HAI)
             self.assertEqual(tt['noi'], noi)
             self.assertEqual(p.hen(tt, THU_HAI), ['seo_viet'])

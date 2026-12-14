@@ -47,7 +47,8 @@ NHOM_FB = nhom_fb.DuyetNhom(
     os.path.join(LOG_DIR, 'nhom-fb.json'), os.path.join(LOG_DIR, 'nhom-fb'), nhom=str(conf('facebook_nhom_duyet', None, '')),
     chrome=lambda: chrome_nhom.Chrome(chrome_nhom.tim_chrome(), os.path.join(os.environ.get('LOCALAPPDATA') or tempfile.gettempdir(), 'may-chu-chrome-nhom')),
     nghi=lambda loi, thu: mc.tro_ly.dau_nao_nghi(loi, doc_kho=False, het_gio=300, viec='nhom-fb', anh=thu), tai_anh=chrome_nhom.tai_fbcdn,
-    reel=TRUYEN_THONG.reel_da_dang)      # B104: video Reel đã lên page được chia sẻ vào chính nhóm này, tối đa một lần mỗi ngày
+    # luật chủ 14/12/2026: máy chỉ đăng lên page. Chia sẻ Reel vào nhóm tắt mặc định (khoá nhom_chia_se_reel: true mới bật); duyệt bài chờ vẫn chạy
+    reel=TRUYEN_THONG.reel_da_dang, chia_se_bat=lambda: conf('nhom_chia_se_reel', None, False) is True)      # B104: video Reel đã lên page được chia sẻ vào chính nhóm này, tối đa một lần mỗi ngày
 def _blog_ghi(phuong, duong, than=None):
     """B97: cổng ghi bài blog của hệ thống quản trị (ke_toan.bai_blog). Khoá chủ đặt trong hub-write-key.txt; chưa có tệp thì mã 0, không gọi ra ngoài."""
     khoa = _khoa_fb(phong_web.TEP_KHOA_GHI, phong_web.MA_KHOA_GHI)[0]
@@ -80,7 +81,8 @@ KHACH_HOI = khach_hoi.KhachHoi(os.path.join(LOG_DIR, 'khach-hoi.json'), bl=TRUYE
 WEBSITE = Website(os.path.join(LOG_DIR, 'website-seo.json'), goc=lambda: WEB_URL, ten_cong_ty=lambda: TEN_CONG_TY,     # B94: mỗi bài một lượt Claude không công cụ
                   nghi=lambda loi: mc.tro_ly.dau_nao_nghi(loi, doc_kho=False, het_gio=600, viec='seo-blog'),
                   quan_tri=lambda: KT_WEB + '/website' if KT_WEB else '', fb=TRUYEN_THONG, nhom=NHOM_FB,     # bài viết của site nằm trong trang quản trị của hệ thống tracking
-                  ghi=_blog_ghi if KT_API else None, gsc=GSC, ky=KHACH_Y_TE, hd=KHACH_HOI)     # B97: tự đăng blog qua cổng ghi riêng của hệ thống đó
+                  ghi=_blog_ghi if KT_API else None, gsc=GSC, ky=KHACH_Y_TE, hd=KHACH_HOI,
+                  tu_dang=lambda: conf('blog_tu_dang', None, False) is True)     # luật chủ 14/12/2026: tự đăng blog tắt mặc định     # B97: tự đăng blog qua cổng ghi riêng của hệ thống đó
 
 
 def ban_thu_moi(**doi):

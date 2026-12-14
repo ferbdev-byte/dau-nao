@@ -66,7 +66,8 @@
       phu:'Bấm vào một dòng để xem ảnh chụp, quyết định và lý do.',noi:xong.length?xong.map(baiXong).join(''):HM.ui.rong('Chưa xử lý bài nào.')});
     const cs=D.chia_se||[];          // B104: video Reel của page chia sẻ vào nhóm này
     const chiaSe=HM.ui.the({tieu:'Chia sẻ video vào nhóm',phai:cs.filter(x=>x.kq==='ok').length+' lần',lop:'nh-the',mau:'var(--dna-p6)',
-      phu:'Video Reel đã lên page thì máy chủ chia sẻ vào nhóm này kèm một câu dẫn ngắn. Mỗi ngày tối đa một lần, từ 7 giờ tới 21 giờ, chỉ nhóm này. Tạm dừng cũng dừng việc này.',
+      phu:D.chia_se_bat?'Video Reel đã lên page thì máy chủ chia sẻ vào nhóm này kèm một câu dẫn ngắn. Mỗi ngày tối đa một lần, từ 7 giờ tới 21 giờ, chỉ nhóm này. Tạm dừng cũng dừng việc này.'
+        :'Đang tắt: máy chỉ đăng bài lên page Facebook, không đăng vào nhóm. Duyệt và từ chối bài chờ trong nhóm vẫn chạy như cũ.',
       noi:HM.ui.bang(['Lúc','Video','Kết quả'],cs.map(x=>[E(HM.gio(x.luc)+' '+HM.ngay(x.luc)),E(HM.ngan(x.tieu_de||'',80)),E(x.kq==='ok'?'Đã chia sẻ':'Không được. '+(x.ly||''))]),
         'Chưa chia sẻ video nào.')});
     HM.dat(w.querySelector('.nh-ds'),cachChay()+choThe+chiaSe+nk);
