@@ -479,6 +479,94 @@ class TrangNhom:
         return s
 
 
+# B104: ô soạn bài của trang nhóm. Nút mở ô nằm ngoài mọi hộp thoại, chữ đúng một trong SOAN (bỏ dấu chấm cuối).
+SOAN = ('bạn viết gì đi', 'viết gì đó', 'write something', 'bạn đang nghĩ gì', "what's on your mind")
+NUT_DANG = ('đăng', 'post')
+JS_MO_SOAN = r'''(function(){%s;const S=%s;if(hopMo())return JSON.stringify({kq:'hop'});
+  const ds=nuts(document).filter(e=>S.includes(L(nhan(e)).replace(/[.…\s]+$/,'')));if(ds.length!==1)return JSON.stringify({kq:ds.length?'nhieu':'mat'});
+  const b=ds[0];b.scrollIntoView({block:'center',behavior:'instant'});const r=b.getBoundingClientRect(),o=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);
+  if(!o||!(o===b||b.contains(o)))return JSON.stringify({kq:'che'});danh(b);return JSON.stringify({kq:'ok'})})()'''
+# Hộp soạn: đúng một hộp có ô chữ, trong đó đúng một ô chữ, đúng một nút Đăng. danh_o: đánh dấu ô chữ để bấm vào; danh_dang: đánh dấu nút Đăng khi nút đã bật.
+# Facebook mở hai hộp thoại cùng lúc ("Tạo bài viết" rỗng nằm sau, hộp có ô chữ nằm trước): chỉ xét hộp đang hiện có ô chữ.
+JS_HOP_SOAN = r'''(function(){%s;const ND=%s,viec=%s;
+  const ds=[...document.querySelectorAll('[role=dialog],[role=alertdialog]')].filter(e=>(e.offsetParent!==null||e.getClientRects().length)&&e.querySelector('[contenteditable=true][role=textbox]'));
+  if(!ds.length)return JSON.stringify({hop:false});if(ds.length>1)return JSON.stringify({hop:true,o:ds.length,nut:0});const d=ds[0];
+  const o=[...d.querySelectorAll('[contenteditable=true][role=textbox]')],n=nutXN(d,ND);
+  const ra={hop:true,o:o.length,nut:n.length,chu:o.length===1?N(o[0].innerText):'',tat:n.length===1&&(n[0].getAttribute('aria-disabled')==='true'||!!n[0].disabled),
+    tro:o.length===1&&!!document.activeElement&&o[0].contains(document.activeElement)};
+  if(viec==='o'&&o.length===1)danh(o[0]);if(viec==='dang'&&o.length===1&&n.length===1&&!ra.tat)danh(n[0]);return JSON.stringify(ra)})()'''
+
+
+class DangNhom(TrangNhom):
+    """B104: đăng một bài chữ (câu dẫn và link video Reel của page) vào trang nhóm đã cài. Chỉ trang chính của nhóm đó; trang đăng nhập thì dừng.
+    Mọi cú bấm qua _bam_dau (đánh dấu, đo lại, chặn cú bấm lệch). Hộp soạn lạ (không đúng một ô chữ, một nút Đăng), chữ trong ô không khớp: Esc rồi dừng.
+    thu=True: mở hộp soạn, kiểm rồi Esc, không gõ, không đăng (thử chỗ bấm trên trang thật)."""
+
+    def vao(self):
+        self.c.den(self.url)
+        k, t = xet_trang(self.c, self.url)
+        if k == 'ngoai':
+            raise LoiChrome('Trang nhóm chuyển sang một trang ngoài Facebook, máy chủ dừng lượt này.')
+        if k == 'dang-nhap':
+            return 'dang-nhap'
+        goc = urllib.parse.urlsplit(self.url).path.rstrip('/')
+        if t.get('duong', '').rstrip('/') != goc:
+            raise LoiChrome('Facebook không mở trang chính của nhóm, máy chủ không đăng.')
+        self.duong = t['duong']
+        return 'ok'
+
+    def _hop(self, viec=''):
+        return self.c.jj(JS_HOP_SOAN % (_js_chung(), json.dumps(list(NUT_DANG)), json.dumps(viec))) or {}
+
+    def _thoi(self, ly_do):
+        self.c.esc()
+        raise LoiChrome(ly_do + ' Máy chủ đóng hộp soạn, không đăng.')
+
+    def dang(self, chu, thu=False):
+        """Trả 'xong' (đã đăng), 'thu' (thu=True, hộp soạn đúng như mong đợi); lạ thì ném LoiChrome."""
+        self._dung_cho()
+        r = self.c.jj(JS_MO_SOAN % (_js_chung(), json.dumps(list(SOAN), ensure_ascii=False))) or {}
+        if r.get('kq') != 'ok':
+            self.c.jj(JS_XONG_BAM)
+            raise LoiChrome({'hop': 'Trang nhóm đang mở một hộp thoại khác, máy chủ không đăng.', 'nhieu': 'Thấy nhiều ô viết bài trên trang nhóm, máy chủ không đăng.',
+                             'che': 'Ô viết bài đang bị che, máy chủ không đăng.'}.get(r.get('kq'), 'Không thấy ô viết bài trên trang nhóm (tài khoản có thể chưa vào nhóm).'))
+        self._bam_dau()
+        h = self._cho_hop(lambda h: h.get('hop') and h.get('o') == 1)
+        if not (h.get('hop') and h.get('o') == 1 and h.get('nut') == 1):
+            self._thoi('Hộp soạn bài của nhóm không như mong đợi.')
+        if thu:
+            self._thoi_thu()
+            return 'thu'
+        if not h.get('tro'):                    # Facebook thường đặt con trỏ sẵn vào ô chữ; chưa có thì bấm vào ô
+            self._hop('o')
+            self._bam_dau()
+        self.c.gui('Input.insertText', text=chu)
+        self.c.ngu(3, 5)                                                # chờ Facebook nạp khung xem trước của link
+        h = self._hop('dang')
+        if dn.chuan(h.get('chu')) != dn.chuan(chu) or h.get('tat') or not h.get('hop'):
+            self.c.jj(JS_XONG_BAM)
+            self._thoi('Chữ trong hộp soạn không khớp câu cần đăng hay nút Đăng chưa bật.')
+        self._bam_dau()
+        h = self._cho_hop(lambda h: not h.get('hop'))
+        if h.get('hop'):
+            self._thoi('Bấm Đăng rồi mà hộp soạn chưa đóng.')
+        return 'xong'
+
+    def _thoi_thu(self):
+        self.c.esc()
+        self.c.ngu(1, 2)
+        if self._hop().get('hop'):              # Facebook hỏi bỏ bài nháp: hộp rỗng nên thường không hỏi; còn hộp thì Esc lần nữa
+            self.c.esc()
+
+    def _cho_hop(self, du):
+        for _ in range(SAU_BAM):
+            self.c.ngu(1, 2)
+            h = self._hop()
+            if du(h):
+                break
+        return h
+
+
 class DangNhap:
     """Ô Đăng nhập Facebook trên màn Host: chụp thẻ Chrome cho chủ xem, chuyển cú bấm và chữ chủ gõ vào thẻ đó.
     Chữ gõ đi thẳng vào Chrome: không lưu, không ghi nhật ký. Chỉ làm khi thẻ đang ở trang đăng nhập, xác minh của facebook.com;

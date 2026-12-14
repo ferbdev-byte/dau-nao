@@ -9,6 +9,8 @@
 - Nút Tạm dừng dừng ngay, kể cả lượt đang chạy (dừng trước bài kế).
 - Đăng nhập ngay trên màn Host (ô Đăng nhập Facebook, lệnh nh_dn_*): máy chủ chỉ chuyển cú bấm, chữ chủ gõ vào Chrome ẩn, không lưu, không ghi.
   Facebook đăng xuất hay bắt xác minh thì lịch dừng tới khi chủ đăng nhập xong.
+- B104: video Reel đã lên page (3 ngày gần đây) được chia sẻ vào chính nhóm này, kèm một câu dẫn ngắn. Tối đa một lần mỗi ngày (kể cả lần hỏng),
+  7h-21h, chỉ nhóm đã cài, không nhóm nào khác. Cùng khoá lượt với duyệt bài nên không chạy chồng. Nút Tạm dừng cũng dừng việc này.
 Sổ: Nhat-ky\\nhom-fb.json; ảnh chụp từng bài trong Nhat-ky\\nhom-fb\\<mã bài>\\ (nhật ký bài đã xử lý)."""
 import base64
 import hashlib
@@ -21,9 +23,17 @@ from .. import duyet_nhom as dn
 from .. import ghi_an_toan as gat
 from . import THAP, VUA
 
+CHIA_SE_GIU = 60     # số lần chia sẻ giữ trong sổ
 DN_HET = 600          # ô đăng nhập bỏ không 10 phút thì tự đóng, lịch đọc chạy lại
 TT_CHU = {'cho': 'Đang chờ', 'da-duyet': 'Đã duyệt', 'da-tu-choi': 'Đã từ chối', 'het': 'Không còn chờ', 'loi': 'Bấm lỗi'}
 ANH_TOI_DA = 4
+
+
+def cau_dan(reel):
+    """Câu đăng vào nhóm: một câu dẫn ngắn, rồi link video. Không có biểu tượng cảm xúc: ô soạn của Facebook vẽ lại chúng, so chữ sẽ lệch."""
+    ten = re.sub(r'[^\w\s,.:;!?()/%&+\-]', '', str(reel.get('tieu_de') or ''), flags=re.U).strip(' .')[:100]
+    dau = 'Video mới trên page: %s%s Mời cả nhóm xem.' % (ten, '' if ten[-1:] in ('!', '?') else '.') if ten else 'Video mới trên page, mời cả nhóm xem.'
+    return dau + '\n' + reel['link']
 
 
 def nhom_id(gt):
@@ -34,7 +44,7 @@ def nhom_id(gt):
 
 class DuyetNhom:
     def __init__(self, tep, thu_muc, nhom='', chrome=None, nghi=lambda loi, thu: ('', 'Chưa nối Claude.'), tai_anh=lambda url: None, goc='https://www.facebook.com',
-                 trang=None, dang_nhap=None):
+                 trang=None, dang_nhap=None, reel=None, dang_nhom=None):
         self.tep, self.thu_muc, self.nhom = tep, thu_muc, nhom_id(nhom)
         self.chrome, self.nghi_ai, self.tai_anh, self.goc = chrome, nghi, tai_anh, goc.rstrip('/')
         self.trang = trang          # hàm (chrome, url) -> TrangNhom; None thì dùng chrome_nhom.TrangNhom
@@ -42,10 +52,30 @@ class DuyetNhom:
         self.dang = ''              # việc lượt đang chạy, rỗng khi rảnh
         self.dang_nhap = dang_nhap  # hàm (chrome) -> DangNhap; None thì dùng chrome_nhom.DangNhap
         self.dn, self.dn_luc, self._dn_khoa = None, 0, threading.Lock()     # ô đăng nhập đang mở: giữ khoá lượt tới khi đóng
+        self.reel = reel            # B104: hàm () -> video Reel đã lên page [{ma, link, tieu_de, luc_dang}]; None thì không chia sẻ
+        self.dang_nhom = dang_nhom  # hàm (chrome, url) -> DangNhom; None thì dùng chrome_nhom.DangNhom
 
     @property
     def url(self):
         return '%s/groups/%s/pending_posts' % (self.goc, self.nhom)
+
+    @property
+    def url_nhom(self):
+        return '%s/groups/%s' % (self.goc, self.nhom)
+
+    def _reel_cho(self, so, now):
+        """Video kế cần chia sẻ vào nhóm, hay None: hôm nay đã thử (được hay hỏng) thì thôi; mỗi video chỉ thử một lần."""
+        if not self.reel or not self.nhom:
+            return None
+        ngay = time.strftime('%Y-%m-%d', time.localtime(now))
+        if any(time.strftime('%Y-%m-%d', time.localtime(x.get('luc') or 0)) == ngay for x in so.get('chia_se') or []):
+            return None
+        da = {x.get('ma') for x in so.get('chia_se') or []}
+        try:
+            ds = self.reel() or []
+        except Exception:
+            return None
+        return next((x for x in ds if x.get('ma') not in da and re.match(r'https://www\.facebook\.com/(?:reel/|watch/\?v=)\d+$', str(x.get('link') or ''))), None)
 
     # ---------- sổ ----------
     def _doc(self):
@@ -80,8 +110,10 @@ class DuyetNhom:
         so = self._sua(lambda so: so, ghi=False)
         dem = {k: sum(1 for b in so['bai'] if b.get('tt') == k) for k in TT_CHU}
         dung, tong = dn.do_dung(so['bai'])
+        cs = (so.get('chia_se') or [{}])[0]
         return {'co': True, 'che_do': so['che_do'], 'tam_dung': bool(so.get('tam_dung')), 'lan_cuoi': so.get('lan_cuoi') or 0, 'loi': so.get('loi') or '',
-                'dang_nhap': bool(so.get('dang_nhap')), 'dem': dem, 'dung': dung, 'tong': tong, 'dang': self.dang}
+                'dang_nhap': bool(so.get('dang_nhap')), 'dem': dem, 'dung': dung, 'tong': tong, 'dang': self.dang,
+                'chia_se_cho': bool(self._reel_cho(so, now)), 'chia_se': {k: cs.get(k) for k in ('luc', 'kq', 'ly')} if cs else {}}
 
     def su_kien(self, truoc, tt, now):
         if not (tt or {}).get('co') or not (truoc or {}).get('co'):
@@ -91,6 +123,9 @@ class DuyetNhom:
         ra = ['Nhóm Facebook: đã duyệt %d bài, từ chối %d bài' % (max(d, 0), max(t, 0))] if d > 0 or t > 0 else []
         if tt.get('loi') and tt['loi'] != truoc.get('loi'):
             ra.append('Nhóm Facebook: ' + tt['loi'])
+        c, c0 = tt.get('chia_se') or {}, truoc.get('chia_se') or {}
+        if c.get('luc') and c.get('luc') != c0.get('luc'):
+            ra.append('Nhóm Facebook: đã chia sẻ video mới vào nhóm' if c.get('kq') == 'ok' else 'Nhóm Facebook: chia sẻ video vào nhóm không được. ' + (c.get('ly') or ''))
         return ra
 
     def the(self, tt, now):
@@ -120,8 +155,10 @@ class DuyetNhom:
 
     def hen(self, tt, now):
         # Facebook đăng xuất hay bắt xác minh: dừng lịch, không thử lại liên tục, chờ chủ đăng nhập
-        ok = (tt or {}).get('co') and not tt.get('tam_dung') and not tt.get('dang_nhap') and not self.dang and not self.dn and dn.den_gio(now, tt.get('lan_cuoi'))
-        return ['nh_luot_hen'] if ok else []
+        ranh = (tt or {}).get('co') and not tt.get('tam_dung') and not tt.get('dang_nhap') and not self.dang and not self.dn
+        if ranh and dn.den_gio(now, tt.get('lan_cuoi')):
+            return ['nh_luot_hen']
+        return ['nh_chia_se_hen'] if ranh and tt.get('chia_se_cho') and dn.GIO_DAU <= time.localtime(now).tm_hour <= dn.GIO_CUOI else []
 
     def lenh(self, tt):
         if not (tt or {}).get('co'):
@@ -158,6 +195,9 @@ class DuyetNhom:
             return {'error': 'Duyệt nhóm đang tạm dừng. Bấm chạy lại trước.'}
         if lenh in ('nh_luot', 'nh_luot_hen'):
             return self._chay_nen('doc', None)
+        if lenh == 'nh_chia_se_hen':            # lệnh hẹn của vòng phòng, không có trong lenh(): trang không gửi được
+            x = self._sua(lambda so: self._reel_cho(so, time.time()), ghi=False)
+            return self._chay_nen('chia_se', x) if x else {'error': 'Không có video nào cần chia sẻ vào nhóm hôm nay.'}
         if lenh == 'nh_lam_theo':
             ds = self._sua(lambda so: [(b['ma'], b['de_xuat']) for b in so['bai'] if b.get('tt') == 'cho' and b.get('de_xuat') in (dn.DUYET, dn.TU_CHOI)], ghi=False)
             if not ds:
@@ -210,7 +250,7 @@ class DuyetNhom:
         giu = ('ma', 'tac_gia', 'loai', 'chu', 'gio', 'so_anh', 'de_xuat', 'ly_do', 'do_chac', 'nguon', 'luc', 'tt', 'ai_lam', 'chu_chon', 'luc_lam', 'loi', 'co_anh')
         return {'co': bool(self.nhom), 'url': self.url if self.nhom else '', 'che_do': so['che_do'], 'tam_dung': bool(so.get('tam_dung')), 'loi': so.get('loi') or '',
                 'dang_nhap': bool(so.get('dang_nhap')), 'dn': bool(self.dn), 'tai_khoan': '' if so.get('dang_nhap') else dn.ten_that(so.get('tai_khoan')), 'lan_cuoi': so.get('lan_cuoi') or 0, 'dang': self.dang, 'dung': dung, 'tong': tong,
-                'tu_dong_duoc': ok, 'tu_dong_ly': ly, 'nguong': dn.NGUONG_TU_DONG, 'toi_da': dn.TOI_DA_THAO_TAC,
+                'tu_dong_duoc': ok, 'tu_dong_ly': ly, 'nguong': dn.NGUONG_TU_DONG, 'toi_da': dn.TOI_DA_THAO_TAC, 'chia_se': (so.get('chia_se') or [])[:10],
                 'bai': [{k: b.get(k) for k in giu} for b in so['bai'][:80]]}
 
     # ---------- ô đăng nhập Facebook (chủ bấm, gõ trên hình; máy chủ chỉ chuyển tiếp) ----------
@@ -315,11 +355,14 @@ class DuyetNhom:
                 self.dang = ''
                 self._chay.release()
         threading.Thread(target=chay, name='duyet-nhom', daemon=True).start()
-        return {'msg': {'doc': 'Đang đọc bài chờ trong nhóm, mất vài phút.', 'lam': 'Đang làm %d bài trên Facebook.' % len(ds or [])}[viec], 'hoi_ngay': True}
+        return {'msg': {'doc': 'Đang đọc bài chờ trong nhóm, mất vài phút.', 'chia_se': 'Đang chia sẻ video mới vào nhóm.',
+                        'lam': 'Đang làm %d bài trên Facebook.' % len(ds or [])}[viec], 'hoi_ngay': True}
 
     def luot(self, viec, ds=None):
         """Một lượt (chạy trong luồng nền): mở Chrome, vào trang chờ, đọc và chấm bài mới (viec 'doc'), bấm (viec 'lam', hay bài tự động)."""
         from .. import chrome_nhom as cn
+        if viec == 'chia_se':
+            return self._chia_se(ds)
         now = time.time()
         c = self.chrome()
         loi, dang_nhap = '', False
@@ -347,6 +390,34 @@ class DuyetNhom:
                 so['loi'], so['dang_nhap'] = loi, dang_nhap
                 if viec == 'doc':
                     so['lan_cuoi'] = now
+            self._sua(xong)
+
+    def _chia_se(self, reel):
+        """Một lần chia sẻ video vào nhóm (luồng nền, đang giữ khoá lượt). Ghi kết quả vào sổ trước khi xong; gặp trang đăng nhập thì không tính lần."""
+        from .. import chrome_nhom as cn
+        now, kq, ly, dang_nhap = time.time(), 'loi', '', False
+        c = self.chrome()
+        try:
+            c.mo(self.url_nhom)
+            t = (self.dang_nhom or cn.DangNhom)(c, self.url_nhom)
+            if t.vao() == 'dang-nhap':
+                dang_nhap = True
+            else:
+                kq = 'ok' if t.dang(cau_dan(reel)) == 'xong' else 'loi'
+        except cn.LoiChrome as e:
+            ly = str(e)[:200]
+        except Exception:
+            ly = 'Lỗi lạ khi điều khiển Chrome, máy chủ dừng lần chia sẻ này.'
+            raise
+        finally:
+            c.dong()
+
+            def xong(so):
+                if dang_nhap:
+                    so['dang_nhap'] = True
+                    return
+                so['chia_se'] = ([{'ma': reel['ma'], 'luc': now, 'kq': kq, 'ly': ly, 'link': reel['link'], 'tieu_de': reel.get('tieu_de', '')}]
+                                 + (so.get('chia_se') or []))[:CHIA_SE_GIU]
             self._sua(xong)
 
     def _cham(self, t, now):
