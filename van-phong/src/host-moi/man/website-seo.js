@@ -7,6 +7,8 @@
    Tạm dừng, ba bước nối khoá và lối mở trang Render; bài đã đăng có Ẩn bài hay Hiện lại.
    B98: thẻ Search Console có nút Nối Search Console (Chrome trên máy host mở trang đồng ý của Google) và bảng vị trí 7/28 ngày theo bộ từ khoá
    và theo trang; thẻ Hồ sơ Google có thông tin soạn sẵn từ website, mỗi mục một nút Chép.
+   B99: thẻ SEO hằng ngày (lệnh seo_ngay): báo cáo tuần, việc máy chủ đã làm kèm số đo trước và sau 7 ngày, việc chủ cần làm, bản đồ từ khoá
+   (mỗi cụm một trang đích, bài trùng cụm), gợi ý tiêu đề và mô tả video Reel có nút Chép.
    Chữ của bài là dữ liệu do Claude viết: mọi chữ đều qua HM.esc, bài hiện dạng chữ thường (không dựng HTML từ Markdown). */
 (()=>{
   let w=null,api=null,hen=0,D=null,loi='',sua='';
@@ -40,6 +42,21 @@
       noi:'<dl class="ws-gbp">'+h.muc.map((m,i)=>'<div><dt>'+E(m.ten)+'</dt><dd>'+E(m.chu)+'</dd>'+HM.ui.nut('Chép',{du:{ws:'chep-gbp',i:i}})+'</div>').join('')+'</dl>'
         +'<div class="ws-nut">'+(an(h.tao)?'<a class="dna-nut" href="'+E(h.tao)+'" target="_blank" rel="noopener">Mở trang tạo hồ sơ</a>':'')
         +HM.ui.nut(h.co?'Chưa có hồ sơ Google':'Đã có hồ sơ Google',{du:{ws:'gbp-co'}})+'</div>'})}
+
+  /* B99: vòng SEO hằng ngày: báo cáo tuần, việc máy chủ đã làm (số đo trước, sau 7 ngày), việc chủ cần làm, bản đồ từ khoá, gợi ý chữ cho Reel */
+  const vt=v=>v==null?'—':String(v).replace('.',',');
+  const so=d=>d&&d.hien!=null?'vị trí '+vt(d.vt7)+', '+d.hien+' lượt hiện, '+d.nhap+' lượt bấm':'';
+  function ngay(n){if(!n)return'';const t=n.tuan||{};
+    const viec=(n.viec||[]).map(v=>'<li><b>'+E(v.ngay||'')+'</b><span>'+E(v.chu+(v.kq?' '+v.kq:'')+(so(v.truoc)?' Trước: '+so(v.truoc)+'.':'')+(so(v.sau)?' Sau 7 ngày: '+so(v.sau)+'.':''))+'</span></li>').join('');
+    return HM.ui.the({tieu:'SEO hằng ngày',phai:n.chay?(n.ngay?'Chạy lần cuối '+n.ngay:'Chưa chạy'):'Chờ nối Search Console',lop:'ws-the',mau:'var(--dna-p1)',
+      phu:'Mỗi sáng máy chủ đọc Search Console và chọn một việc có tác động lớn nhất. Viết bài cho cụm chưa có trang thì máy chủ tự làm. Sửa trang của website thì máy chủ ghi đề xuất cho chủ.',
+      noi:(t.tuan?'<h4 class="ws-nhom">'+E('Tuần từ '+t.tuan+': '+t.hien+' lượt hiện, '+t.nhap+' lượt bấm trong 28 ngày')+'</h4>'
+          +HM.ui.bang(['Cụm tìm kiếm','Trang đích','Vị trí 7 ngày','Vị trí 28 ngày','Xu hướng','Hiển thị','Nhấp'],(t.tu_khoa||[]).map(c=>[c.cum,c.dich||'chưa có',vt(c.vt7),vt(c.vt28),c.xu_huong,String(c.hien),String(c.nhap)].map(E))):'')
+        +(viec?'<h4 class="ws-nhom">Việc gần đây</h4><ul class="ws-ngoai">'+viec+'</ul>':'')
+        +((t.viec_chu||[]).length?'<h4 class="ws-nhom">Việc chủ cần làm</h4><ul class="ws-ngoai">'+t.viec_chu.map(x=>'<li><span>'+E(x)+'</span></li>').join('')+'</ul>':'')
+        +((n.ban_do||[]).length?'<details><summary>Bản đồ từ khoá: mỗi cụm một trang đích</summary>'+HM.ui.bang(['Cụm tìm kiếm','Trang đích','Bài trùng cụm','Vị trí 28 ngày','Hiển thị'],n.ban_do.map(r=>r.map(E)))+'</details>':'')
+        +((n.reel||[]).length?'<details><summary>Gợi ý tiêu đề và mô tả video Reel</summary><dl class="ws-gbp">'+n.reel.map((r,i)=>'<div><dt>'+E(r.tieu_de)+'</dt><dd>'+E(r.mo_ta)+'</dd>'+HM.ui.nut('Chép',{du:{ws:'chep-reel',i:i}})+'</div>').join('')+'</dl></details>':'')
+        +(n.chay?'<div class="ws-nut">'+HM.ui.nut('Chạy vòng SEO ngay',{du:{ws:'ngay'}})+'</div>':'')})}
 
   function blog(b){if(!b)return'';const ok=b.noi==='ok';
     return HM.ui.the({tieu:'Tự đăng blog',phai:b.chu+(ok&&b.tam_dung?' · đang tạm dừng':''),lop:'ws-the',mau:'var(--dna-p2)',
@@ -90,7 +107,7 @@
       noi:(D.goc?'<div class="ws-nut">'+HM.ui.nut('Viết một bài nháp ngay',{du:{ws:'viet'}})+'</div>':'')
         +(cho.length?cho.map(bai).join(''):HM.ui.rong('Chưa có bài nháp nào chờ duyệt.'))
         +(xong.length?'<details class="ws-cu"'+(D.blog&&D.blog.noi==='ok'?' open':'')+'><summary>'+E('Nhật ký: bài đã đăng, đã ẩn hay đã bỏ ('+xong.length+')')+'</summary>'+xong.map(bai).join('')+'</details>':'')});
-    HM.dat(w.querySelector('.ws-ds'),blog(D.blog)+gsc(D.gsc)+hoSo(D.gbp)+nhap+tuKhoa(D.tu_khoa||[],D.ke)+ngoai(D.ngoai_site||[]))}
+    HM.dat(w.querySelector('.ws-ds'),blog(D.blog)+gsc(D.gsc)+ngay(D.ngay)+hoSo(D.gbp)+nhap+tuKhoa(D.tu_khoa||[],D.ke)+ngoai(D.ngoai_site||[]))}
 
   async function nap(){clearTimeout(hen);const j=await lam('seo_xem');if(!w)return;
     if(j.error)loi=j.error;else{loi='';D=j.seo||null}ve();hen=setTimeout(nap,60000)}
@@ -105,12 +122,15 @@
     if(k==='chep-gbp'){const m=((D&&D.gbp&&D.gbp.muc)||[])[+b.dataset.i];if(!m)return;
       try{await navigator.clipboard.writeText(m.chu);loi='';HM.dat(w.querySelector('.ws-tt'),E('Đã chép mục '+m.ten+'. Dán vào ô tương ứng trên trang hồ sơ Google.'))}
       catch(_){loi='Trình duyệt không cho chép. Bôi đen chữ rồi chép tay.';ve()}return}
+    if(k==='chep-reel'){const r=((D&&D.ngay&&D.ngay.reel)||[])[+b.dataset.i];if(!r)return;
+      try{await navigator.clipboard.writeText(r.tieu_de+'\n\n'+r.mo_ta);loi='';HM.dat(w.querySelector('.ws-tt'),E('Đã chép tiêu đề và mô tả cho video Reel.'))}
+      catch(_){loi='Trình duyệt không cho chép. Bôi đen chữ rồi chép tay.';ve()}return}
     let gia=null;
     if(k==='dang'||k==='bo'||k==='an'||k==='hien')gia=ma;
     else if(k==='sua'){const o=w.querySelector('#ws-sua-chu'),chu=(o&&o.value||'').trim();if(chu.length<4){loi='Ghi điều cần sửa trước khi gửi.';ve();return}gia=ma+': '+chu}
-    else if(!['viet','dung','kiem','gsc-noi','gsc-keo','gbp-co'].includes(k))return;
+    else if(!['viet','dung','kiem','gsc-noi','gsc-keo','gbp-co','ngay'].includes(k))return;
     b.disabled=true;if(k==='viet'||k==='sua'){loi='';HM.dat(w.querySelector('.ws-tt'),E('Claude đang viết bài, mất vài phút…'))}
-    const j=await lam({viet:'seo_viet',dang:'seo_dang',bo:'seo_bo',sua:'seo_sua',dung:'seo_tam_dung',kiem:'seo_kiem',an:'seo_an',hien:'seo_hien','gsc-noi':'gsc_noi','gsc-keo':'gsc_keo','gbp-co':'gbp_co'}[k],gia);if(!w)return;b.disabled=false;
+    const j=await lam({viet:'seo_viet',dang:'seo_dang',bo:'seo_bo',sua:'seo_sua',dung:'seo_tam_dung',kiem:'seo_kiem',an:'seo_an',hien:'seo_hien','gsc-noi':'gsc_noi','gsc-keo':'gsc_keo','gbp-co':'gbp_co',ngay:'seo_ngay'}[k],gia);if(!w)return;b.disabled=false;
     loi=j.error||'';if(!j.error)sua='';await nap();if(!j.error&&j.msg)HM.dat(w.querySelector('.ws-tt'),E(j.msg))}
 
   HM.dangKy({ten:'website-seo',nhan:'Website & SEO',nhom:'Phòng ban',tu:'website seo blog bai viet tu khoa search console thu hang google',
