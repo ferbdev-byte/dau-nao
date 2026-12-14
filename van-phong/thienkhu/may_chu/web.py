@@ -287,8 +287,15 @@ def snapshot(since):
     except Exception:
         logerr()
         s['watch'] = []
+    try:        # B106: việc chủ cần bấm hôm nay của từng phòng (màn Hôm nay); chỉ số đếm và giờ
+        ttp = mc.phong.phong_xem()
+        s['hom_nay'] = [w for ph in mc.phong.PHONG + mc.phong.co_san()
+                        for w in phong.dieu_hom_nay(ph, ttp.get(ph.ma) or ph.dau(), s['now'], mc.phong.phong_bao_loi(ph.ma))]
+    except Exception:
+        logerr()
+        s['hom_nay'] = []
     s['ke_hoach'] = mc.ke_hoach.kh_ds()
-    for u in s.get('staff') or []:        # B69: sáu nấc Drive của từng bàn và lần cuối máy báo, cho thẻ bàn trên trang điều hành
+    for u in s.get('staff') or []:       # B69: sáu nấc Drive của từng bàn và lần cuối máy báo, cho thẻ bàn trên trang điều hành
         try:
             u['drive'] = mc.ban.drive_ban(u['name'])
         except Exception:

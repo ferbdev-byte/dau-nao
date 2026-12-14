@@ -375,6 +375,37 @@ class Website(Phong):
         return self._hen_web(tt, now) + (self.fb.hen(tt.get('fb'), now) if self.fb else []) + (self.nhom.hen(tt.get('nhom'), now) if self.nhom else []) \
             + (self.ky.hen(tt.get('ky'), now) if self.ky else []) + (self.hd.hen(tt.get('hd'), now) if self.hd else [])
 
+    def hom_nay(self, tt, now):
+        """B106: việc chủ cần bấm hôm nay trong khu Website & SEO. Chỉ số đếm và giờ; mỗi việc mở đúng màn xử lý nó."""
+        tt, ra = tt or {}, []
+        f, k = tt.get('fb') or {}, tt.get('ky') or {}
+        moi = ((k.get('dem') or {}).get('moi') or 0) if self.ky else 0
+        if moi:
+            ra.append({'nhom': 'khach', 'ma': 'khach-y-te-moi', 'text': '%d khách y tế mới hỏi báo giá qua website' % moi, 'nut': 'Trả lời khách', 'man': 'khach-y-te'})
+        if self.fb and f.get('khach_hoi'):
+            ra.append({'nhom': 'khach', 'ma': 'facebook-khach', 'text': '%d khách hỏi trên Facebook chờ trả lời' % f['khach_hoi'], 'nut': 'Trả lời khách', 'man': 'truyen-thong'})
+        if self.fb and (f.get('bl_moi') or 0) > (f.get('khach_hoi') or 0):
+            ra.append({'nhom': 'duyet', 'ma': 'facebook-bl', 'text': '%d bình luận có câu trả lời soạn sẵn chờ gửi' % (f['bl_moi'] - (f.get('khach_hoi') or 0)),
+                       'nut': 'Xem và gửi', 'man': 'truyen-thong'})
+        cho = [n for n in tt.get('nhap') or [] if n.get('tt') == 'nhap']
+        if cho:
+            ra.append({'nhom': 'duyet', 'ma': 'seo-nhap', 'text': '%d bài blog nháp chờ duyệt' % len(cho), 'nut': 'Đọc và duyệt', 'man': 'website-seo'})
+        if self.fb and f.get('noi') and not f.get('tam_dung') and now < (f.get('ke') or 0) <= now + 86400:
+            ra.append({'nhom': 'dang', 'ma': 'facebook-ke', 'text': 'Bài Facebook tự đăng lúc %s %s' % (time.strftime('%H:%M', time.localtime(f['ke'])),
+                       'hôm nay' if time.localtime(f['ke']).tm_mday == time.localtime(now).tm_mday else 'ngày mai'), 'nut': 'Xem bài', 'man': 'truyen-thong'})
+        hen = [self._hen(n) for n in tt.get('nhap') or [] if n.get('tt') in CHO and tt.get('noi') == 'ok' and not tt.get('tam_dung')]
+        hen = [x for x in hen if now < x <= now + 86400]
+        if hen:
+            ra.append({'nhom': 'dang', 'ma': 'seo-hen', 'text': 'Bài blog tự đăng lúc %s' % time.strftime('%H:%M %d/%m', time.localtime(min(hen))), 'nut': 'Xem bài',
+                       'man': 'website-seo'})
+        if self.fb and f.get('can_noi'):
+            ra.append({'nhom': 'loi', 'ma': 'facebook-noi', 'text': 'Cần nối lại Facebook: chưa đăng bài và chưa đọc bình luận được', 'nut': 'Nối lại', 'man': 'truyen-thong'})
+        if self.fb and f.get('truot'):
+            ra.append({'nhom': 'loi', 'ma': 'facebook-truot', 'text': '%d bài Facebook không đăng được' % len(f['truot']), 'nut': 'Xem lý do', 'man': 'truyen-thong'})
+        if self.ky and k.get('loi'):
+            ra.append({'nhom': 'loi', 'ma': 'khach-y-te-loi', 'text': 'Chưa lấy được khách mới từ website', 'nut': 'Xem lỗi', 'man': 'khach-y-te'})
+        return ra
+
     def lenh(self, tt):
         return self._lenh_web(tt) + (self.fb.lenh(tt.get('fb')) if self.fb else []) + (self.nhom.lenh(tt.get('nhom')) if self.nhom else []) \
             + (self.ky.lenh(tt.get('ky')) if self.ky else []) + (self.hd.lenh(tt.get('hd')) if self.hd else [])
