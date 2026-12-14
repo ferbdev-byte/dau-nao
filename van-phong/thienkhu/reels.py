@@ -22,14 +22,14 @@ GIAY_MIN, GIAY_MAX = 16, 28  # độ dài video (giây), trong khung 15-30 của
 # kho chủ đề: (mã, loại, đề tài, vật gợi ý, bối cảnh hợp)
 CHU_DE = (
     ('phan-loai', 'kien-thuc', 'phân loại phế liệu tại nhà: sắt, nhôm, đồng, inox, nhựa, giấy', ('sat', 'lon', 'dong', 'chai-nhua', 'giay'), ('phong-khach', 'san-nha')),
-    ('nhan-biet-kim-loai', 'kien-thuc', 'cách nhận biết đồng và nhôm, inox có hút nam châm hay không', ('dong', 'lon', 'noi', 'nam-cham'), ('kho-xuong', 'san-nha')),
+    ('nhan-biet-kim-loai', 'kien-thuc', 'cách nhận biết đồng và nhôm, inox có hút nam châm hay không', ('dong', 'lon', 'noi', 'nam-cham'), ('kho-xuong', 'san-nha', 'bai-phe-lieu')),
     ('dien-tu-cu', 'kien-thuc', 'đồ điện tử cũ: không tự đốt, không tự tháo pin', ('tv', 'dien-thoai', 'pin', 'quat'), ('phong-khach', 'kho-xuong')),
-    ('ban-thay-vut', 'kien-thuc', 'vì sao nên bán đồ cũ thay vì vứt: môi trường, nhà gọn', ('thung', 'tv', 'quat', 'banh-xe'), ('san-nha', 'duong-pho')),
+    ('ban-thay-vut', 'kien-thuc', 'vì sao nên bán đồ cũ thay vì vứt: môi trường, nhà gọn', ('thung', 'tv', 'quat', 'banh-xe'), ('san-nha', 'duong-pho', 'bai-phe-lieu')),
     ('cat-do-cu', 'kien-thuc', 'mẹo cất đồ cũ để không ẩm, không gỉ', ('thung', 'sat', 'noi'), ('kho-xuong', 'phong-khach')),
-    ('chat-thai-nguy-hai', 'kien-thuc', 'chất thải nguy hại là gì; phòng khám, nha khoa cần hợp đồng thu gom (nói chung, không dọa)', ('thung-y-te', 'chai-thuoc'), ('phong-kham',)),
-    ('kim-tiem', 'kien-thuc', 'kim tiêm, chai lọ y tế phải được thu gom đúng quy định (nói chung, không dọa)', ('kim-tiem', 'chai-thuoc', 'thung-y-te'), ('phong-kham',)),
-    ('phan-loai-y-te', 'kien-thuc', 'phòng khám, nha khoa phân loại chất thải y tế: thùng riêng, hộp vật sắc nhọn, thu gom định kỳ (nói chung, không dọa)', ('thung-y-te', 'kim-tiem', 'chai-thuoc'), ('phong-kham',)),
-    ('don-kho-xuong', 'kien-thuc', 'dọn kho xưởng hay công trình: nên gọi thu gom tận nơi', ('sat', 'ong', 'thung', 'banh-xe'), ('kho-xuong', 'cong-trinh')),
+    ('chat-thai-nguy-hai', 'kien-thuc', 'chất thải nguy hại là gì; phòng khám, nha khoa cần hợp đồng thu gom (nói chung, không dọa)', ('thung-y-te', 'chai-thuoc'), ('phong-kham', 'mat-tien-pk')),
+    ('kim-tiem', 'kien-thuc', 'kim tiêm, chai lọ y tế phải được thu gom đúng quy định (nói chung, không dọa)', ('kim-tiem', 'chai-thuoc', 'thung-y-te'), ('phong-kham', 'mat-tien-pk')),
+    ('phan-loai-y-te', 'kien-thuc', 'phòng khám, nha khoa phân loại chất thải y tế: thùng riêng, hộp vật sắc nhọn, thu gom định kỳ (nói chung, không dọa)', ('thung-y-te', 'kim-tiem', 'chai-thuoc'), ('phong-kham', 'mat-tien-pk')),
+    ('don-kho-xuong', 'kien-thuc', 'dọn kho xưởng hay công trình: nên gọi thu gom tận nơi', ('sat', 'ong', 'thung', 'banh-xe'), ('kho-xuong', 'cong-trinh', 'bai-phe-lieu')),
     ('pin-ac-quy', 'kien-thuc', 'pin và ắc quy cũ: để riêng, không bỏ chung rác', ('pin', 'ac-quy'), ('phong-khach', 'duong-pho')),
     ('tieu-huy-ho-so', 'kien-thuc', 'hồ sơ, giấy tờ hết hạn: không vứt chung rác, không tự đốt; tiêu hủy đúng cách để giữ kín thông tin', ('giay', 'thung'), ('kho-xuong', 'phong-khach')),
     ('giay-carton', 'kien-thuc', 'giấy và thùng carton: xếp phẳng cho gọn', ('giay', 'thung'), ('phong-khach', 'kho-xuong')),
@@ -67,7 +67,7 @@ TEN_MUA = {'tet': 'Tết', 'tuu-truong': 'tựu trường', 'mua-bao': 'mùa mư
 BANG_MAU = {'kem-xanh': ('#FFF4DC', '#F6E3B8', '#1F8A3C', '#12432A', '#FFFFFF'), 'troi-xanh': ('#DFF3FF', '#9FD8F5', '#1E6FB8', '#0F3B66', '#FFFFFF'),
             'cam-chieu': ('#FFE8D6', '#FFC59E', '#E8692E', '#7A2E0E', '#FFF8F0'), 'bac-ha': ('#E3F8EF', '#B5EBD3', '#13966B', '#0B4D37', '#FFFFFF'),
             'tim-nhat': ('#F1EAFF', '#D7C6FF', '#7046C9', '#34206B', '#FFFFFF'), 'vang-nang': ('#FFF8D1', '#FFE97A', '#C9A227', '#5C4500', '#FFFFFF')}
-BOI_CANH = ('phong-khach', 'san-nha', 'kho-xuong', 'duong-pho', 'phong-kham', 'cong-trinh')
+BOI_CANH = ('phong-khach', 'san-nha', 'kho-xuong', 'duong-pho', 'phong-kham', 'cong-trinh', 'bai-phe-lieu', 'mat-tien-pk')     # 2 cái cuối: B104
 NHAC = (('chiptune', 136), ('afrobeats', 108), ('edm', 124), ('boombap', 92), ('orchestral', 100), ('lofi', 88))
 NHAN_VAT = ('anh-ba', 'chi-tu', 'ba-noi', 'chu-tam', 'be-na')
 # cải tiến hình mở dần, mỗi tuần một bậc (nhật ký ghi tuần nào mở bậc nào). Thêm bậc mới: viết trong thu-vien.js, ghi một dòng ở đây.
@@ -117,6 +117,22 @@ def danh_gia(nk, now):
     return bo, tot
 
 
+def bang_tuan(nk, now):
+    """B104, thẻ "Reel tuần này": video đăng trong 7 ngày, số liệu, xếp tốt (từ 150% trung vị), kém (dưới 60%) hay vừa; kiểu kể đang tạm bỏ, đang tốt.
+    Trung vị lấy trên các video có số liệu trong 60 ngày như danh_gia; dưới 3 video thì chưa xếp."""
+    co = [diem(b.get('so')) for b in nk.get('bai') or [] if b.get('luc_dang') and diem(b.get('so')) is not None and now - b['luc_dang'] < 60 * 86400]
+    tv = sorted(co)[len(co) // 2] if len(co) >= 3 else None
+    bo, tot = danh_gia(nk, now)
+    hang = []
+    for b in sorted((b for b in nk.get('bai') or [] if b.get('luc_dang') and 0 <= now - b['luc_dang'] < 7 * 86400), key=lambda b: b['luc_dang']):
+        d, so = diem(b.get('so')), b.get('so') or {}
+        hang.append({'ma': b.get('ma'), 'tieu_de': b.get('tieu_de', ''), 'kieu': KIEU.get(b.get('kieu'), ('',))[0], 'luc_dang': b['luc_dang'], 'diem': d,
+                     'xep': '' if d is None or tv is None else 'tot' if d >= 1.5 * tv else 'kem' if d < 0.6 * tv else 'vua',
+                     **{k: so.get(k) for k in ('xem_3s', 'xem_het', 'tuong_tac', 'tin_moi')}})
+    return {'bai': hang, 'tam_bo': [{'kieu': KIEU[k][0], 'den': t} for k, t in sorted(bo.items(), key=lambda x: x[1])],
+            'dang_tot': [KIEU[k][0] for k in KIEU if k in tot], 'du_so': tv is not None}
+
+
 def chon_luot(nk, now, bat_dau=None, chu_de=''):
     """Chủ đề, kiểu kể và phong cách cho video kế. nk: nhật ký Reel ({'bai': [...]}, theo thứ tự soạn). Luật ở đầu tệp.
     chu_de: giữ đúng chủ đề này (đổi bài ảnh đã soạn thành video); kiểu kể, màu, nhạc vẫn theo luật."""
@@ -140,10 +156,15 @@ def chon_luot(nk, now, bat_dau=None, chu_de=''):
     w = tuan(now)
     cap = max(0, min(len(CAI_TIEN) - 1, w - tuan(bat_dau if bat_dau else now)))
     nhac = NHAC[w % len(NHAC)]
+    mau, nv = list(BANG_MAU)[w % len(BANG_MAU)], 'co-chu-pk' if cd[0] in Y_TE else NHAN_VAT[len(ds) % len(NHAN_VAT)]      # B104: đề tài y tế có cô chủ phòng khám
+    cu = next((b for b in reversed(ds) if b.get('kieu') == kieu), None) if kieu in tot else None
+    if cu:          # B104: kiểu đang tốt thì làm biến thể: khác màu, khác nhân vật phụ so với video tốt gần nhất của kiểu đó
+        mau = mau if mau != cu.get('bang_mau') else list(BANG_MAU)[(w + 1) % len(BANG_MAU)]
+        nv = nv if nv != cu.get('nhan_vat') or nv == 'co-chu-pk' else NHAN_VAT[(len(ds) + 1) % len(NHAN_VAT)]
     return {'chu_de': cd[0], 'loai': cd[1], 'de_tai': cd[2], 'vat_goi_y': list(cd[3]), 'kieu': kieu, 'mua': mua if kieu == 'theo-mua' else '',
-            'bang_mau': list(BANG_MAU)[w % len(BANG_MAU)], 'boi_canh': cd[4][(w + len(ds)) % len(cd[4])],
+            'bang_mau': mau, 'boi_canh': cd[4][(w + len(ds)) % len(cd[4])],
             'nhac': {'the_loai': nhac[0], 'tempo': nhac[1], 'giai': w % len(GIAI), 'hop_am': (w + len(ds)) % len(VONG_HOP_AM)},
-            'nhan_vat': NHAN_VAT[len(ds) % len(NHAN_VAT)], 'cap': cap}
+            'nhan_vat': nv, 'cap': cap, 'bien_the': bool(cu)}
 
 
 # ---------- lời dặn và đọc kịch bản ----------
@@ -168,7 +189,7 @@ def loi_dan_reel(luot, su_that, gan_day=(), sua=None):
         mau['dap_an'] = 1
     return ('Bạn viết kịch bản cho MỘT video Reel 9:16 dài chừng 20 giây trên page Facebook của một công ty thu mua phế liệu, xử lý chất thải.\n'
             'Linh vật là Scrapoo (tròn, vàng, đội mũ xanh). Video không có giọng đọc: chỉ có nhạc, tiếng động và bong bóng thoại, chữ trên màn.\n\n'
-            'Đề tài: %s (loại: %s).\nKiểu kể: %s. %s\n%s\n'
+            'Đề tài: %s (loại: %s).\nKiểu kể: %s. %s%s\n%s\n'
             'Danh sách vật được vẽ: %s. Vật gợi ý cho đề tài: %s.\n\n'
             'Luật:\n'
             '- "hook" là câu mở đầu hiện ngay giây đầu: câu hỏi, điều bất ngờ hay hình ảnh gây tò mò, tối đa %d ký tự. Không mở bằng tên công ty.\n'
@@ -182,6 +203,7 @@ def loi_dan_reel(luot, su_that, gan_day=(), sua=None):
             '%s'
             'Chỉ trả về đúng một khối JSON theo mẫu, không giải thích:\n%s'
             % (luot['de_tai'], 'kiến thức' if luot['loai'] == 'kien-thuc' else 'vui', ten, y,
+               ' Kiểu kể này đang được xem nhiều: giữ nhịp kể, đổi tình huống và câu mở đầu cho mới.' if luot.get('bien_the') else '',
                '\n'.join('- %s: %s' % (k, MO_TA_O[k]) for k in ('thoai', 'chu', 'vat', 'gio')), ', '.join(VAT), ', '.join(luot.get('vat_goi_y') or []),
                DAI['hook'], DAI['tieu_de'], DAI['chu_bai'], DAI['ket'], '; '.join(gan_day) or '(chưa có)', (su_that or '')[:6000],
                ('=== YÊU CẦU CỦA CHỦ ===\n%s\n\n=== KỊCH BẢN CŨ ===\n%s\n\n' % (sua[1], json.dumps(sua[0], ensure_ascii=False)[:3000])) if sua else '',
@@ -327,7 +349,7 @@ def sinh_score(kb, cty, sdt):
             % (_js(kb), _js(xem), bpm, _js(canh), bars, _js({k: list(v) for k, v in HOP_AM.items()}), _js(rows), _js([list(x) for x in GIAI[kb['nhac'].get('giai', 0) % len(GIAI)]])))
 
 
-CHUYEN = ('whip', 'wipe', 'paper', 'zoom', 'push')       # không dùng 'iris': giữa chuyển cảnh có khung đen trọn màn
+CHUYEN = ('whip', 'wipe', 'paper', 'zoom', 'push', 'fade', 'dip')   # không dùng 'iris': giữa chuyển cảnh có khung đen trọn màn. B104: hoà dần, nhúng màu
 
 
 def sinh_film(kb):
@@ -337,9 +359,10 @@ def sinh_film(kb):
     dong = []
     for i, c in enumerate(canh):
         vao = '' if i == 0 else ('flash' if c['loai'] in ('am', 'dap_an') else CHUYEN[(i + len(kb['chu_de'])) % len(CHUYEN)] if cap >= 2 else 'whip')
+        vao = "{ type: 'dip', color: '%s' }" % BANG_MAU[kb['bang_mau']][1] if vao == 'dip' else "'%s'" % vao if vao else ''      # nhúng qua màu nhạt của bảng màu, không qua đen
         cam = 'Shots.push(1, 1.08)' if c['loai'] == 'hook' and cap >= 1 else 'Shots.shake(30, S.CANH[%d].t0, 5)' % i if c['loai'] == 'am' else ''
         dong.append('    { at: S.CANH[%d].t0, draw: (ctx, t) => R.canh.%s(ctx, t, S.CANH[%d])%s%s },'
-                    % (i, c['loai'], i, ", in: '%s'" % vao if vao else '', ', cam: ' + cam if cam else ''))
+                    % (i, c['loai'], i, ', in: ' + vao if vao else '', ', cam: ' + cam if cam else ''))
     return ('// Sinh tự động từ kịch bản JSON (B101, thienkhu/reels.py). Không sửa tay. Hàm vẽ cảnh nằm trong thu-vien.js.\n'
             '(function () {\n'
             '  const S = globalThis.SCORE, Shots = globalThis.Shots, Studio = globalThis.Studio, R = globalThis.REEL;\n'

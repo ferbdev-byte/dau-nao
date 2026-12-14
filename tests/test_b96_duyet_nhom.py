@@ -545,9 +545,9 @@ class NhomTrongPhongWebsite(unittest.TestCase):
                 ma = f.read()
             for cam in ('Bảo Long', 'Bao Long', 'baolong', '3730164273926920', '--remote-debugging-address', '--headless'):
                 self.assertNotIn(cam, ma, (tep, cam))
-            if tep.endswith('chrome_nhom.py'):          # chuyển chữ gõ chỉ có ở ô đăng nhập do chủ gõ
-                self.assertEqual(ma.count('insertText'), 1)
-                self.assertGreater(ma.index('insertText'), ma.index('class DangNhap'))
+            if tep.endswith('chrome_nhom.py'):          # chuyển chữ gõ chỉ có ở ô đăng nhập do chủ gõ, và (B104) câu dẫn chia sẻ video trong DangNhom
+                a, b = ma.index('class DangNhom'), ma.index('class DangNhap')
+                self.assertEqual((ma.count('insertText'), ma[a:b].count('insertText'), ma[b:].count('insertText')), (2, 1, 1))
             else:
                 self.assertNotIn('insertText', ma)
 
