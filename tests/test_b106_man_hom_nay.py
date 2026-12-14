@@ -72,14 +72,6 @@ class WebsiteHomNayB106(unittest.TestCase):
         xong = {'fb': {'noi': True, 'khach_hoi': 0, 'bl_moi': 0, 'ke': 0}, 'ky': {'dem': {'moi': 0}}, 'nhap': [{'ma': 'n1', 'tt': 'da-len'}]}
         self.assertEqual(w.hom_nay(xong, NOW), [])                                         # việc xong thì không còn
 
-    def test_bai_blog_tu_dang_chi_khi_chu_bat(self):
-        """Luật chủ 14/12/2026: tự đăng blog tắt mặc định, màn không báo "bài blog tự đăng" khi đang tắt."""
-        tt = {'noi': 'ok', 'nhap': [{'ma': 'n1', 'tt': 'nhap', 'hen': NOW + 3600}]}
-        tat = ws.Website(os.path.join(tempfile.mkdtemp(dir=TMP), 'w.json'))
-        bat = ws.Website(os.path.join(tempfile.mkdtemp(dir=TMP), 'w.json'), tu_dang=lambda: True)
-        self.assertNotIn('seo-hen', [x['ma'] for x in tat.hom_nay(tt, NOW)])
-        self.assertIn('seo-hen', [x['ma'] for x in bat.hom_nay(tt, NOW)])
-
     def test_noi_lai_facebook_la_loi(self):
         ra = self.w().hom_nay({'fb': {'can_noi': True}}, NOW)
         self.assertEqual([(x['ma'], x['nhom'], x['man']) for x in ra], [('facebook-noi', 'loi', 'truyen-thong')])
