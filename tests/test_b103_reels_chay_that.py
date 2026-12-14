@@ -145,19 +145,36 @@ class ThuTaiNhap(unittest.TestCase):
         self.assertEqual([x[3]['published'] for x in g.goi_ds if x[1].endswith('/videos')], ['false'])
         self.assertEqual((p._doc()['thu_tai']['kq'], p._doc()['thu_tai']['kieu']), ('ok', 'video'))
 
-    def test_thu_hong_ghi_ly_do_toi_da_ba_lan(self):
+    def test_thu_hong_ghi_tung_buoc_moi_gio_mot_lan_toi_da_ba_lan_ma_moi_thi_thu_lai(self):
         g = b101.GraphReel()
         g.loi[('POST', '/%s/video_reels' % b95.PAGE)] = fbm.LoiFB('Thiếu quyền', 100)
-        g.loi[('POST', '/%s/videos' % b95.PAGE)] = fbm.LoiFB('Thiếu quyền đăng video', 200)
+        g.loi[('POST', '/%s/videos' % b95.PAGE)] = fbm.LoiFB('Cannot call API for app 1 on behalf of user 2', 200)
         p, g, _, _, _ = b101.reel_moi(graph=g)
         p.kiem(None, time.time())
-        for _ in range(4):
-            p.soan(time.time(), tay=True)
-            b101.cho_dung(p)
+        p.soan(time.time(), tay=True)
+        b101.cho_dung(p)
+        dem = lambda: len([x for x in g.goi_ds if x[1].endswith('/videos')])
         t = p._doc()['thu_tai']
-        self.assertEqual((t['kq'], t['lan']), ('loi', 3))
-        self.assertIn('Thiếu quyền đăng video', t['ly'])
+        self.assertEqual((t['kq'], t['lan'], dem()), ('loi', 1, 1))
+        self.assertEqual(t['ly'], 'Reel: Thiếu quyền (mã lỗi 100). Video thường: Cannot call API for app 1 on behalf of user 2 (mã lỗi 200).')
+        p.kiem({}, time.time())                                                    # chưa tới một giờ: không thử lại
+        b101.cho_dung(p)
+        self.assertEqual(dem(), 1)
 
+        def lui_gio():
+            so = p._doc()
+            so['thu_tai']['luc'] -= 3700
+            p._ghi(so)
+        for _ in range(4):                                                         # thử lại bằng video đã dựng, không cần dựng mới
+            lui_gio()
+            p.kiem({}, time.time())
+            b101.cho_dung(p)
+        self.assertEqual((p._doc()['thu_tai']['lan'], dem()), (3, 3))
+        p.doc_ma = lambda: (b95.MA_NGUOI, 2.0)                                     # chủ lưu mã Facebook mới (tệp mã đổi giờ sửa): thử lại từ đầu
+        p.kiem({}, time.time())
+        b101.cho_dung(p)
+        self.assertEqual((p._doc()['thu_tai']['lan'], dem()), (1, 4))
+        self.assertIn('Cannot call API', p.xem({})['thu_tai']['ly'])
 
 if __name__ == '__main__':
     unittest.main()
