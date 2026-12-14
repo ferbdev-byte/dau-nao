@@ -61,7 +61,7 @@ class Website(Phong):
     icon = 'tim'
 
     def __init__(self, tep, goc=lambda: '', nghi=lambda loi: ('', 'Chưa nối Claude.'), lay=lay_trang, ten_cong_ty=lambda: '', quan_tri=lambda: '', fb=None, nhom=None,
-                 ghi=None, gsc=None, ky=None, hd=None):
+                 ghi=None, gsc=None, ky=None, hd=None, ht=None):
         self.gsc = gsc          # B98: Search Console (thienkhu/search_console.py); None thì chỉ hiện ba bước cho chủ
         self._gbp, self._gbp_luc = [], 0.0      # B98: thông tin soạn sẵn cho hồ sơ Google, đọc trang chủ mỗi ngày một lần
         self.tep, self.goc, self.nghi_ai, self.lay, self.ten_cong_ty, self.quan_tri = tep, goc, nghi, lay, ten_cong_ty, quan_tri
@@ -69,6 +69,7 @@ class Website(Phong):
         self.ghi = ghi
         self._noi, self._noi_luc = 'tat', 0.0     # kết quả hỏi cổng ghi lần trước: hỏi mỗi giờ một lần (Render ngủ, hỏi là đánh thức)
         self._moi = []          # đường dẫn bài máy chủ tự đăng đã lên site, mới nhất trước
+        self.ht = ht            # B107: Hộp thư khách chung (phong/hop_thu_khach.py); None thì không có
         self.hd = hd            # B105: Khách hỏi hôm nay, kiểm câu trả lời đã gửi (phong/khach_hoi.py); None thì không có
         self.ky = ky            # B100: Khách y tế (phong/khach_y_te.py); None thì không có
         self.nhom = nhom        # B96: duyệt bài chờ nhóm Facebook (phong/nhom_fb.py); None thì không có
@@ -94,7 +95,8 @@ class Website(Phong):
     # ---------- hỏi thăm ----------
     def dau(self):
         return dict({'goc': '', 'nhap': [], 'thu': [], 'trang': [], 'loi_site': '', 'noi': 'tat', 'tam_dung': False, 'gsc': {}, 'gbp': []}, **({'fb': self.fb.dau()} if self.fb else {}),
-                    **({'nhom': self.nhom.dau()} if self.nhom else {}), **({'ky': self.ky.dau()} if self.ky else {}), **({'hd': self.hd.dau()} if self.hd else {}))
+                    **({'nhom': self.nhom.dau()} if self.nhom else {}), **({'ky': self.ky.dau()} if self.ky else {}), **({'hd': self.hd.dau()} if self.hd else {}),
+                    **({'ht': self.ht.dau()} if self.ht else {}))
 
     def kiem(self, truoc, now):
         tt = self._kiem_web(truoc, now)
@@ -108,6 +110,8 @@ class Website(Phong):
             tt['ky'] = self.ky.kiem((truoc or {}).get('ky'), now)
         if self.hd:
             tt['hd'] = self.hd.kiem((truoc or {}).get('hd'), now)
+        if self.ht:
+            tt['ht'] = self.ht.kiem((truoc or {}).get('ht'), now)
         return tt
 
     def nghi(self, tt):
@@ -365,11 +369,13 @@ class Website(Phong):
 
     def can_de_y(self, tt, now):
         return self._can_de_y_web(tt, now) + (self.fb.can_de_y(tt.get('fb'), now) if self.fb else []) + (self.nhom.can_de_y(tt.get('nhom'), now) if self.nhom else []) \
-            + (self.ky.can_de_y(tt.get('ky'), now) if self.ky else []) + (self.hd.can_de_y(tt.get('hd'), now) if self.hd else [])
+            + (self.ky.can_de_y(tt.get('ky'), now) if self.ky else []) + (self.hd.can_de_y(tt.get('hd'), now) if self.hd else []) \
+            + (self.ht.can_de_y(tt.get('ht'), now) if self.ht else [])
 
     def bao_cao(self, tt):
         return ' '.join(x for x in (self._bao_cao_web(tt), self.fb.bao_cao(tt.get('fb')) if self.fb else '', self.nhom.bao_cao(tt.get('nhom')) if self.nhom else '',
-                                    self.ky.bao_cao(tt.get('ky')) if self.ky else '', self.hd.bao_cao(tt.get('hd')) if self.hd else '') if x)
+                                    self.ky.bao_cao(tt.get('ky')) if self.ky else '', self.hd.bao_cao(tt.get('hd')) if self.hd else '',
+                                    self.ht.bao_cao(tt.get('ht')) if self.ht else '') if x)
 
     def hen(self, tt, now):
         return self._hen_web(tt, now) + (self.fb.hen(tt.get('fb'), now) if self.fb else []) + (self.nhom.hen(tt.get('nhom'), now) if self.nhom else []) \
@@ -410,7 +416,8 @@ class Website(Phong):
 
     def lenh(self, tt):
         return self._lenh_web(tt) + (self.fb.lenh(tt.get('fb')) if self.fb else []) + (self.nhom.lenh(tt.get('nhom')) if self.nhom else []) \
-            + (self.ky.lenh(tt.get('ky')) if self.ky else []) + (self.hd.lenh(tt.get('hd')) if self.hd else [])
+            + (self.ky.lenh(tt.get('ky')) if self.ky else []) + (self.hd.lenh(tt.get('hd')) if self.hd else []) \
+            + (self.ht.lenh(tt.get('ht')) if self.ht else [])
 
     # ---------- lệnh ----------
     def lam(self, lenh, tt, gia_tri=''):
@@ -418,6 +425,8 @@ class Website(Phong):
             return self.fb.lam(lenh, tt.get('fb') or {}, gia_tri)
         if self.nhom and str(lenh).startswith('nh_'):
             return self.nhom.lam(lenh, tt.get('nhom') or {}, gia_tri)
+        if self.ht and str(lenh).startswith('ht_'):
+            return self.ht.lam(lenh, tt.get('ht') or {}, gia_tri)
         if self.hd and str(lenh).startswith('hd_'):
             return self.hd.lam(lenh, tt.get('hd') or {}, gia_tri)
         if self.ky and str(lenh).startswith('ky_'):
