@@ -64,7 +64,12 @@
         +(cho.length?cho.map(baiCho).join(''):HM.ui.rong('Không có bài nào đang chờ.'))});
     const nk=HM.ui.the({tieu:'Nhật ký bài đã xử lý',phai:xong.length+' bài',lop:'nh-the',mau:'var(--dna-p2)',
       phu:'Bấm vào một dòng để xem ảnh chụp, quyết định và lý do.',noi:xong.length?xong.map(baiXong).join(''):HM.ui.rong('Chưa xử lý bài nào.')});
-    HM.dat(w.querySelector('.nh-ds'),cachChay()+choThe+nk);
+    const cs=D.chia_se||[];          // B104: video Reel của page chia sẻ vào nhóm này
+    const chiaSe=HM.ui.the({tieu:'Chia sẻ video vào nhóm',phai:cs.filter(x=>x.kq==='ok').length+' lần',lop:'nh-the',mau:'var(--dna-p6)',
+      phu:'Video Reel đã lên page thì máy chủ chia sẻ vào nhóm này kèm một câu dẫn ngắn. Mỗi ngày tối đa một lần, từ 7 giờ tới 21 giờ, chỉ nhóm này. Tạm dừng cũng dừng việc này.',
+      noi:HM.ui.bang(['Lúc','Video','Kết quả'],cs.map(x=>[E(HM.gio(x.luc)+' '+HM.ngay(x.luc)),E(HM.ngan(x.tieu_de||'',80)),E(x.kq==='ok'?'Đã chia sẻ':'Không được. '+(x.ly||''))]),
+        'Chưa chia sẻ video nào.')});
+    HM.dat(w.querySelector('.nh-ds'),cachChay()+choThe+chiaSe+nk);
     layAnh()}
 
   async function layAnh(){if(dangLay||!w||!D)return;
