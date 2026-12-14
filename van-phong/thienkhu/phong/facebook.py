@@ -559,6 +559,7 @@ class TruyenThong:
                 'truot': [b['ma'] for b in so['bai'] if b.get('tt') in ('truot', 'khong-ro') and now - (b.get('cho_luc') or 0) < 2 * 86400],
                 'da_dang_tuan': sum(1 for b in da if b.get('luc_dang', 0) >= ttg.dau_tuan(now)), 'dang_cuoi': max([b.get('luc_dang', 0) for b in da] or [0]),
                 'bl_moi': sum(1 for b in so['bl'] if b.get('tt') == 'moi'), 'khach_hoi': sum(1 for b in so['bl'] if b.get('tt') == 'moi' and b.get('khach_hoi')),
+                'khach_luc': min((b.get('luc') or 0 for b in so['bl'] if b.get('tt') == 'moi' and b.get('khach_hoi')), default=0),     # B106: khách chờ lâu nhất, chỉ giờ
                 'tl_can': any(b.get('tt') == 'moi' and not b.get('nhap') and not b.get('tl_thu') for b in so['bl']),
                 'soan': (soan['luc'] if soan else 0) or (doi['cho_luc'] if doi else 0), 'den_han': any(b.get('cho_luc', now + 1) <= now for b in nhap), 'ke': ke, 'luc': now}
 

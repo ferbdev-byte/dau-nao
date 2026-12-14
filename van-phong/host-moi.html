@@ -322,6 +322,17 @@ button.hm-the:focus-visible{outline:2px solid var(--mau,var(--dna-chu));outline-
 .m-an-giang .ag-q label{display:flex;align-items:center;gap:10px}.m-an-giang .ag-q select{font:inherit;color:var(--dna-chu);background:var(--dna-nen2);border:1px solid var(--dna-vien2);border-radius:6px;padding:3px 6px}
 @media (max-width:900px){.m-an-giang .ag-than{grid-template-columns:minmax(0,1fr)}}
 .m-an-giang .ag-dx-n:focus-visible{outline:2px solid var(--dna-chu);outline-offset:2px}
+/* màn Báo cáo tuần (B108): một cột, cùng khuôn màn Khách y tế (.m-c, thẻ viền màu khối). Chỉ token --dna-*. Vừa 1366x768. */
+.m-bao-cao-tuan .m-dau{flex-wrap:wrap;gap:10px 14px}
+.m-bao-cao-tuan .m-dau .bt-tt{margin:0;flex-basis:100%;color:var(--dna-chu2);font-size:13.5px}
+.m-bao-cao-tuan .m-dau .bt-tt.loi{color:var(--dna-loi)}
+.m-bao-cao-tuan .bt-tuan{display:flex;flex-wrap:wrap;gap:8px;flex-basis:100%}
+.m-bao-cao-tuan .bt-noi{display:flex;flex-direction:column;gap:var(--dna-k3)}
+.m-bao-cao-tuan .bt-the{gap:12px;border-left:2px solid var(--mau,var(--dna-vien));box-shadow:0 0 30px -16px var(--mau,transparent)}
+.m-bao-cao-tuan .hm-mo,.m-bao-cao-tuan .bt-tieu{margin:0;overflow-wrap:anywhere}
+.m-bao-cao-tuan .bt-tieu{font-weight:600}
+.m-bao-cao-tuan .bt-viec{margin:0;padding-left:1.4em;display:flex;flex-direction:column;gap:6px;line-height:1.5}
+.m-bao-cao-tuan .dna-bang td{vertical-align:top;overflow-wrap:anywhere}
 /* màn Báo cáo điều hành (B38-3 nhóm B): thẻ DNA, chip màu theo mức, bảng thanh ngang */
 .m-bao-cao{display:flex;flex-direction:column;gap:var(--dna-k3);max-width:1200px}
 .m-bao-cao .dh-dau{display:flex;flex-wrap:wrap;align-items:center;gap:var(--dna-k3)}
@@ -581,6 +592,25 @@ button.hm-the:focus-visible{outline:2px solid var(--mau,var(--dna-chu));outline-
 .cv-cot-viec[data-cot=dang-lam].co header{border-image:linear-gradient(90deg,transparent,var(--cv),transparent) 1;background:linear-gradient(90deg,transparent 0,color-mix(in srgb,var(--cv) 18%,transparent) 50%,transparent 100%) 0 0/200% 100%;animation:cv-luot 2.4s linear infinite}
 .cv-moi{animation:cv-vao .4s var(--dna-em) both}
 @media (prefers-reduced-motion:reduce){.cv-man *,.cv-man{animation:none!important;transition:none!important}}
+/* màn Hôm nay (B106): một danh sách xếp hạng, việc nên làm trước lên đầu; mỗi việc một dòng chữ và một nút bên phải, viền trái theo nhóm. Màn hẹp thì nút xuống dưới chữ. Chỉ token --dna-*. */
+.m-hom-nay .m-dau{flex-wrap:wrap;gap:10px 14px}
+.m-hom-nay .m-dau a.dna-nut{text-decoration:none}
+.m-hom-nay .hn-dem{color:var(--dna-chu2);font-size:13.5px}
+.m-hom-nay .hn-tt{margin:0;flex-basis:100%;color:var(--dna-chu2);font-size:13.5px}
+.m-hom-nay .hn-ds{display:flex;flex-direction:column;gap:var(--dna-k3)}
+.m-hom-nay .hn-ul{list-style:none;margin:0;padding:0}
+.m-hom-nay .hn-viec{display:flex;align-items:center;justify-content:space-between;gap:8px 16px;padding:10px 0;border-top:1px solid var(--dna-vien)}
+.m-hom-nay .hn-viec:first-child{border-top:0}
+.m-hom-nay .hn-viec p{margin:0;overflow-wrap:anywhere}
+.m-hom-nay .hn-viec small{display:block}
+.m-hom-nay .hn-viec a.dna-nut{text-decoration:none;white-space:nowrap}
+.m-hom-nay .hn-viec{padding-left:12px;border-left:2px solid var(--dna-vien)}
+.m-hom-nay .hn-loi{border-left-color:var(--dna-loi)}
+.m-hom-nay .hn-khach{border-left-color:var(--dna-cho)}
+.m-hom-nay .hn-dau{padding-top:12px;padding-bottom:12px}
+.m-hom-nay .hn-dau p{font-weight:600}
+.m-hom-nay .hn-truoc{display:block;font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:var(--dna-cho)}
+@media (max-width:560px){.m-hom-nay .hn-viec{flex-direction:column;align-items:stretch}}
 /* màn Hộp thư khách (B107): cùng khuôn màn Khách y tế (.m-c, thẻ viền màu khối có quầng). Bảng cuộn ngang trong khung của nó khi màn hẹp.
    Chỉ token --dna-*. Vừa 1366x768. */
 .m-hop-thu-khach .m-dau{flex-wrap:wrap;gap:10px 14px}
@@ -1198,6 +1228,8 @@ HM.chay=()=>{
   HM.api.nghe(voThanhTren);
   VO.goc=Object.values(HM.man).find(o=>o.goc)||null;
   if(VO.goc)try{VO.goc.mount(HM.$('hm-chinh'),HM.api,HM.dh,'')}catch(e){HM.baoLoi(e,VO.goc.nhan)}
+  /* B106: mở app (không có địa chỉ màn) là vào màn Hôm nay; bản đồ vẫn ở nút về. Trang mở thẳng từ tệp (bài kiểm trình duyệt) giữ bản đồ */
+  if(!location.hash&&location.protocol!=='file:'&&HM.man['hom-nay'])history.replaceState(null,'','#/man/hom-nay');
   voDinhTuyen();HM.api.chay();
 };
 }
@@ -1419,7 +1451,7 @@ const BD_KHUNG='<div class="bd" id="bd">'
   +'<section class="dna-the" aria-labelledby="bd-qt-t">'+HM.ui.nhan('Quy trình viết sẵn','kỹ năng theo vai','bd-qt-t')+'<ul class="bd-qt" id="bd-qt"></ul>'+HM.ui.nut('Mở kho tài liệu',{du:{'bd-mo':'tai-lieu'}})+'</section></div>'
   /* màn không có ô riêng trên bản đồ: lối vào ở hàng này, chỉ màn đã đăng ký mới hiện */
   +'<p class="bd-mo-them" id="bd-mo-them"></p></div>';
-const BD_THEM=[['tong-quan','Tổng quan'],['bao-cao','Báo cáo điều hành'],['an-giang','An Giang'],['ke-toan','Kế toán'],['dinh-ky','Việc định kỳ'],['ai-tai-lieu','AI tài liệu'],['suc-khoe','Sức khoẻ máy chủ'],['website-seo','Website & SEO'],['truyen-thong','Truyền thông Facebook'],['nhom-facebook','Nhóm Facebook'],['khach-y-te','Khách y tế'],['hop-thu-khach','Hộp thư khách']];
+const BD_THEM=[['tong-quan','Tổng quan'],['bao-cao','Báo cáo điều hành'],['bao-cao-tuan','Báo cáo tuần'],['an-giang','An Giang'],['ke-toan','Kế toán'],['dinh-ky','Việc định kỳ'],['ai-tai-lieu','AI tài liệu'],['suc-khoe','Sức khoẻ máy chủ'],['website-seo','Website & SEO'],['truyen-thong','Truyền thông Facebook'],['nhom-facebook','Nhóm Facebook'],['khach-y-te','Khách y tế'],['hop-thu-khach','Hộp thư khách']];
 HM.dangKy({ten:'ban-do',nhan:'Bản đồ công ty',goc:true,
   mount(goc,api,dh){BD.goc=goc;BD.dh=dh;goc.innerHTML=BD_KHUNG;const bd=goc.firstElementChild;
     HM.$('bd-mo-them').innerHTML=BD_THEM.filter(x=>HM.man[x[0]]).map(x=>HM.ui.nut(x[1],{du:{'bd-mo':x[0]}})).join('');   /* lúc mount mọi màn đã đăng ký */
@@ -1959,6 +1991,64 @@ HM.dangKy({ten:'ban-lam-viec',nhan:'Bàn làm việc',nhom:'Phòng ban',tu:'ban 
 });
 }
 {
+/* ================= host-moi/man/bao-cao-tuan.js: màn Báo cáo tuần (B108) =================
+   Một trang cho chủ, máy chủ lập lúc 7 giờ sáng thứ Hai cho tuần trước: video Reel và video tốt nhất, khách hỏi và đã chốt, vị trí từ khoá chính trên Google,
+   bài nhóm đã duyệt, bài tuyển dụng, ba việc cho tuần này. Dữ liệu qua lệnh bc_xem của phòng website (thienkhu/bao_cao_tuan.py), giữ 12 tuần.
+   Chữ tiêu đề video, từ khoá, đường dẫn là dữ liệu ngoài: mọi chữ qua HM.esc. */
+(()=>{
+  let w=null,api=null,ds=null,chon=0,loi='';
+  const E=HM.esc;
+  const lam=lenh=>api.lam({do:'phong',ma:'website',lenh});
+  const so=v=>v==null?'chưa có':String(v);
+  const tuan=b=>HM.ngay(b.tu)+' tới '+HM.ngay(b.den-1);
+  const vt=v=>v==null?'chưa có':String(v).replace('.',',');
+
+  function trang(b){const r=b.reel||{},k=b.khach||{},n=b.nhom;
+    const o='<div class="m-so">'+HM.ui.so('Video Reel',String(r.so||0),r.so?(r.co_so+' video có số liệu'):'trên page','so')
+      +HM.ui.so('Lượt xem 3 giây',so(r.xem_3s),r.xem_het!=null?'xem hết '+r.xem_het:'','so')
+      +HM.ui.so('Khách hỏi',String(k.hoi||0),(k.fb||0)+' bình luận, '+(k.web||0)+' form website','viec')
+      +HM.ui.so('Đã chốt',String(k.chot||0),(k.bao_gia||0)+' khách đã báo giá','viec')
+      +HM.ui.so('Bài nhóm đã duyệt',n?String(n.duyet):'không duyệt nhóm',n?'từ chối '+n.tu_choi:'','viec')+'</div>';
+    const tot=r.tot?HM.ui.the({tieu:'Video tốt nhất',lop:'bt-the',mau:'var(--dna-p2)',
+      phu:(r.tot.kieu?'Kiểu '+r.tot.kieu.toLowerCase()+'. ':'')+'Xem 3 giây: '+so(r.tot.xem_3s)+'. Tương tác: '+so(r.tot.tuong_tac)+'.',
+      noi:'<p class="bt-tieu">'+E(r.tot.tieu_de||'(không có tiêu đề)')+'</p>'}):'';
+    const tk=HM.ui.the({tieu:'Từ khoá chính trên Google',phai:b.gsc?'7 ngày gần nhất':'',lop:'bt-the',mau:'var(--dna-p3)',
+      phu:b.gsc?'Vị trí càng nhỏ càng đứng cao. '+b.chua_len+' trên '+b.tong_tu_khoa+' cụm chưa có lượt hiển thị.':'Chưa nối Search Console. Nối ở màn Website & SEO.',
+      noi:b.gsc?HM.ui.bang(['Từ khoá','Vị trí','So với 28 ngày','Lượt hiển thị 28 ngày'],(b.tu_khoa||[]).map(x=>[E(x.tu_khoa),E(vt(x.vt)),E(x.xu),E(String(x.hien))]),'Chưa từ khoá nào có lượt hiển thị.'):''});
+    const td=HM.ui.the({tieu:'Tin tuyển dụng',lop:'bt-the',mau:'var(--dna-p4)',
+      phu:(b.tuyen_dung||[]).length?'Bài tuyển dụng đang có trên website. Số liệu Google tính 28 ngày, chỉ có khi trang vào nhóm 10 trang nhiều lượt hiển thị.':'Website chưa có bài tuyển dụng.',
+      noi:HM.ui.bang(['Trang','Lượt hiển thị','Lượt nhấp'],(b.tuyen_dung||[]).map(x=>[E(x.duong),E(so(x.hien)),E(so(x.nhap))]),'')});
+    const dx=HM.ui.the({tieu:'Ba việc cho tuần này',lop:'bt-the',mau:'var(--dna-cho)',
+      noi:'<ol class="bt-viec">'+(b.de_xuat||[]).map(x=>'<li>'+E(x)+'</li>').join('')+'</ol>'});
+    return dx+o+tot+tk+td}
+
+  function ve(){if(!w)return;const tt=w.querySelector('.bt-tt');
+    if(!ds){HM.dat(tt,E(loi||'Đang lấy báo cáo từ máy chủ…'));tt.classList.toggle('loi',!!loi);return}
+    const b=ds[chon];
+    HM.dat(tt,E(loi||(b?'Tuần '+tuan(b)+'. Lập lúc '+HM.gio(b.luc)+' '+HM.ngay(b.luc)+'.':'Chưa có báo cáo nào. Máy chủ lập báo cáo lúc 7 giờ sáng thứ Hai.')));
+    tt.classList.toggle('loi',!!loi);
+    HM.dat(w.querySelector('.bt-tuan'),ds.map((x,i)=>HM.ui.chip({ten:'Tuần '+tuan(x),tt:i===chon?'ready':'off',du:{bt:'chon',i}})).join(''));
+    HM.dat(w.querySelector('.bt-noi'),b?trang(b):'')}
+
+  async function nap(){const j=await lam('bc_xem');if(!w)return;
+    if(j.error)loi=j.error;else{loi='';ds=j.bc||[];chon=Math.min(chon,Math.max(ds.length-1,0))}ve()}
+
+  async function bam(e){const b=e.target.closest('[data-bt]');if(!b||!w)return;
+    if(b.dataset.bt==='chon'){chon=+b.dataset.i||0;return ve()}
+    b.disabled=true;const j=await lam('bc_lap');if(!w)return;b.disabled=false;chon=0;await nap();
+    if(j.error||j.msg)HM.dat(w.querySelector('.bt-tt'),E(j.error||j.msg))}
+
+  HM.dangKy({ten:'bao-cao-tuan',nhan:'Báo cáo tuần',nhom:'Phòng ban',tu:'bao cao tuan thu hai reel video khach hoi chot tu khoa google tuyen dung nhom de xuat',
+    mount(noi,a){api=a;w=document.createElement('div');w.className='m-c m-bao-cao-tuan';
+      w.innerHTML='<header class="m-dau"><i class="dna-cham" aria-hidden="true"></i><h3>Báo cáo tuần</h3>'
+        +HM.ui.nut('Lập lại tuần trước ngay',{du:{bt:'lap'}})+'<p class="bt-tt" role="status"></p><div class="bt-tuan"></div></header>'
+        +'<div class="bt-noi"></div>';
+      w.addEventListener('click',bam);noi.append(w);nap()},
+    unmount(){w=null;ds=null}
+  });
+})();
+}
+{
 /* ================= host-moi/man/bao-cao.js: màn Báo cáo điều hành (B38-3 nhóm B) =================
    Máy chủ tự lập báo cáo sau mỗi lượt đồng bộ (thienkhu/dieu_hanh.py); chỉ quản trị viên có phiên xem được, máy chủ xét ở mỗi lần gọi
    /api/tai-lieu. Màn chỉ bày đúng dữ liệu máy chủ gửi (mọi chữ qua HM.esc), không vẽ số liệu mẫu. Phân tích hỗ trợ quyết định
@@ -2394,6 +2484,64 @@ CV.dang({ten:'giao-viec',nhan:'Giao việc',nhom:'Điều hành',tu:'giao viec k
 })();
 }
 {
+/* ================= host-moi/man/hom-nay.js: màn Hôm nay (B106) =================
+   Mở app là thấy các việc chủ cần bấm hôm nay, chia năm nhóm: khách mới hỏi, chờ duyệt, sắp đăng, lỗi cần xử lý, việc văn phòng tới hạn.
+   Nguồn, đều từ /api/state: s.hom_nay (việc mỗi phòng tự khai, chỉ số đếm và giờ), s.watch (mục Cần để ý: nặng thành lỗi, có nút thành chờ duyệt),
+   s.lich (việc định kỳ chạy trong hôm nay). Mỗi việc đúng một nút: chạy lệnh máy chủ soạn sẵn hay mở màn xử lý. Việc xong thì máy chủ không trả
+   nữa và màn tự bỏ ở lượt trạng thái kế (2 giây).
+   Xếp hạng (chủ duyệt 14/12/2026): một danh sách, việc nên làm trước lên đầu. Khách đang chờ trước hết, chờ lâu hơn xếp trước (trả lời khách càng
+   sớm càng dễ chốt); rồi lỗi (mục nặng trước), chờ duyệt, việc văn phòng tới hạn, bài sắp đăng. Máy chủ không tự gửi gì: nút chỉ mở chỗ đã soạn sẵn. */
+(()=>{
+  let w=null,api=null,bo=null,khoa='',V=[];
+  const E=HM.esc;
+  const NHOM=[['khach','Khách mới hỏi'],['duyet','Chờ duyệt'],['dang','Sắp đăng'],['loi','Lỗi cần xử lý'],['han','Việc văn phòng tới hạn']];
+  const TRONG={khach:400,loi:300,duyet:200,han:150,dang:100},TEN=Object.fromEntries(NHOM);
+  /* điểm xếp hạng: nhóm, mục nặng, mỗi 10 phút khách chờ thêm 1 điểm (tối đa 99, chừng 16 giờ: không vượt nhóm trên) */
+  const diem=(x,now)=>TRONG[x.nhom]+(x.cao?50:0)+(x.luc&&now>x.luc?Math.min(99,(now-x.luc)/600):0);
+  const cho=(x,now)=>{if(!x.luc||now<=x.luc)return '';const p=Math.floor((now-x.luc)/60);
+    return 'đã chờ '+(p<60?p+' phút':p<1440?Math.floor(p/60)+' giờ':Math.floor(p/1440)+' ngày')};
+
+  /* mục Cần để ý thành việc hôm nay: ghi nhận (thap) không vào; mục trùng việc phòng đã khai thì bỏ; cần gõ chữ thì mở màn Cần để ý */
+  function tuWatch(s,co){const ban=new Set((s.staff||[]).map(u=>u.name));
+    return (s.watch||[]).filter(x=>x.muc!=='thap'&&!co.has(x.ma)).map(x=>{
+      const go=x.nhap!=null,nut=!go&&x.do?{do:x.do,nut:x.nut||'Làm'}:!go&&x.kh?{man:'giao-viec',tham:'kh',nut:'Xem kế hoạch'}
+        :!go&&x.ai&&ban.has(x.ai)?{man:'ban-lam-viec',tham:x.ai,nut:'Xem bàn '+x.ai}:{man:'can-de-y',nut:go?'Mở để trả lời':'Xem cách xử lý'};
+      return Object.assign({nhom:x.muc==='cao'?'loi':x.do||x.kh||go?'duyet':'loi',cao:x.muc==='cao',ma:'w-'+x.ma,text:x.text,phong:''},nut)})}
+
+  function viec(s){const hn=(s.hom_nay||[]).filter(x=>NHOM.some(n=>n[0]===x.nhom)),co=new Set(hn.map(x=>x.ma));
+    const lich=(s.lich||[]).filter(l=>l.bat&&/hôm nay|trong phút tới/.test(l.toi||'')).map(l=>({nhom:'han',ma:'lich-'+l.id,
+      text:'Việc định kỳ “'+l.ten+'” chạy '+l.toi.replace(/ \d\d\/\d\d$/,''),phong:'',man:'dinh-ky',nut:'Xem lịch'}));
+    const now=s.now||Date.now()/1000;
+    return hn.concat(tuWatch(s,co),lich).map((x,i)=>[x,diem(x,now),i]).sort((a,b)=>b[1]-a[1]||a[2]-b[2]).map(p=>p[0])}
+
+  function mot(x,i,now){const nut=x.do?HM.ui.nut(x.nut,{loai:'chinh',du:{hn:i}})
+      :'<a class="dna-nut hm-nut-chinh" href="#/man/'+E(x.man)+(x.tham?'/'+encodeURIComponent(x.tham):'')+'">'+E(x.nut)+'</a>';
+    const phu=[TEN[x.nhom],x.phong,cho(x,now)].filter(Boolean).join(' · ');
+    return '<li class="hn-viec hn-'+E(x.nhom)+(i?'':' hn-dau')+'" data-ma="'+E(x.ma)+'"><p>'+(i?'':'<b class="hn-truoc">Làm trước</b>')+E(x.text)
+      +'<small class="hm-mo">'+E(phu)+'</small></p>'+nut+'</li>'}
+
+  function ve(s){if(!w||!s)return;const ds=viec(s),k=JSON.stringify(ds);if(k===khoa)return;khoa=k;V=ds;
+    HM.dat(w.querySelector('.hn-dem'),E(ds.length?ds.length+' việc cần bấm':'Không có việc cần bấm'));
+    const now=s.now||Date.now()/1000,dem=NHOM.map(n=>[n[1],ds.filter(x=>x.nhom===n[0]).length]).filter(n=>n[1]);
+    HM.dat(w.querySelector('.hn-ds'),ds.length?HM.ui.the({tieu:'Làm theo thứ tự này',phai:dem.map(n=>n[1]+' '+n[0].toLowerCase()).join(' · '),lop:'hn-the',
+        phu:'Khách đang chờ xếp đầu, chờ lâu hơn xếp trước. Máy chủ không tự gửi gì: nút mở chỗ đã soạn sẵn để anh xem rồi gửi.',
+        noi:'<ol class="hn-ul">'+ds.map((x,i)=>mot(x,i,now)).join('')+'</ol>'})
+      :HM.ui.rong('Hôm nay chưa có việc nào cần bấm. Việc mới sẽ tự hiện ở đây.'))}
+
+  async function bam(e){const b=e.target.closest('[data-hn]');if(!b||!w)return;const x=V[+b.dataset.hn];if(!x||!x.do)return;
+    b.disabled=true;const j=await api.lam(x.do);if(!w)return;
+    HM.dat(w.querySelector('.hn-tt'),E(j.error||j.msg||'Đã làm.'));if(j.error)b.disabled=false}
+
+  HM.dangKy({ten:'hom-nay',nhan:'Hôm nay',nhom:'Điều hành',tu:'hom nay viec can bam khach moi cho duyet sap dang loi viec den han',
+    mount(noi,a){api=a;khoa='';w=document.createElement('div');w.className='m-c m-hom-nay';
+      w.innerHTML='<header class="m-dau"><i class="dna-cham" aria-hidden="true"></i><h3>Hôm nay</h3><span class="hn-dem"></span>'
+        +'<a class="dna-nut" href="#/man/can-de-y">Cần để ý</a><p class="hn-tt" role="status"></p></header><div class="hn-ds" aria-live="polite"></div>';
+      w.addEventListener('click',bam);noi.append(w);bo=api.nghe(ve)},
+    unmount(){if(bo)bo();bo=null;w=null;V=[]}
+  });
+})();
+}
+{
 /* ================= host-moi/man/hop-thu-khach.js: màn Hộp thư khách (B107), trong khu Website & SEO =================
    Một chỗ cho mọi khách tự tìm đến: bình luận page, form báo giá trên web, bài đã duyệt trong nhóm Facebook của công ty. Mỗi khách một trạng thái
    (mới, đã trả lời, đã báo giá, đã chốt, không chốt), đổi bằng ô chọn; số phút từ lúc khách hỏi tới lúc trả lời. Nút Trả lời mở màn soạn sẵn câu
@@ -2757,7 +2905,7 @@ CV.dang({ten:'giao-viec',nhan:'Giao việc',nhom:'Điều hành',tu:'giao viec k
     tai_khoan:{co:true,khoa:false,quyen:i===1?['ke-toan']:[],luc:T0-86400,tam:false,ten:ten,doi_luc:T0-80000},gmail:{tt:'thieu-ho-ten',ho_ten:'',gmail:''},
     claude:{tt:'da-dang-nhap',da_cap:true,co_email:false,gmail_khop:'khong-so',canh_bao:[]},may_nay:null});
   const M={org:'Công ty mẫu (mô phỏng)',mo_phong:true,started:T0,ver:1,conf:{bao_cao:'07:35',sao_luu:'22:00',nhac_viec:'17:00',tu_cap_nhat:false},
-    staff:['Bàn mẫu An','Bàn mẫu Bình','Bàn mẫu Chi','Bàn mẫu Dũng'].map((t,i)=>ban(i,t)),tasks:[],watch:[],events:[],ke_hoach:[],so_lay:[],lich:[],phong:[],models:[],
+    staff:['Bàn mẫu An','Bàn mẫu Bình','Bàn mẫu Chi','Bàn mẫu Dũng'].map((t,i)=>ban(i,t)),tasks:[],watch:[],hom_nay:[{nhom:'khach',ma:'mp-khach',text:'(mô phỏng) 2 khách mới hỏi báo giá qua website',nut:'Trả lời khách',man:'khach-y-te',phong:'Website & SEO'}],events:[],ke_hoach:[],so_lay:[],lich:[],phong:[],models:[],
     toa:[['backup','Sao Lưu','#3b82f6'],['report','Báo Cáo','#e3a008']].map(([ma,ten,mau])=>({ma,ten,vai_tro:'Phòng '+ten+' (mô phỏng)',mau,noi:'brain',st:'ready',off:false,pill:'',text:'Mô phỏng: đang chạy bình thường',detail:'Số liệu ví dụ.',lenh:[]})),
     kho:{files:96,bytes:3.1e8,today:0,free:4.2e11},cookie:{count:0},hourly:Array(24).fill(0),
     backup:{installed:true,cloud:true,goc:true,running:false,noi:'',noi_link:'',tu_dong:true,tiep:null,ma_hoa:true,ma_tt:'',ung_dung:'dung',ban_ro:[],lac:[],thu:{luc:T0-3600*8,dich:'cloud',chu:'đạt, hai tệp lấy về khớp mã băm (mẫu)'},
