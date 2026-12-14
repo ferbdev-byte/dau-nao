@@ -61,7 +61,7 @@ class Website(Phong):
     icon = 'tim'
 
     def __init__(self, tep, goc=lambda: '', nghi=lambda loi: ('', 'Chưa nối Claude.'), lay=lay_trang, ten_cong_ty=lambda: '', quan_tri=lambda: '', fb=None, nhom=None,
-                 ghi=None, gsc=None, ky=None, hd=None, tu_dang=lambda: False):
+                 ghi=None, gsc=None, ky=None, hd=None):
         self.gsc = gsc          # B98: Search Console (thienkhu/search_console.py); None thì chỉ hiện ba bước cho chủ
         self._gbp, self._gbp_luc = [], 0.0      # B98: thông tin soạn sẵn cho hồ sơ Google, đọc trang chủ mỗi ngày một lần
         self.tep, self.goc, self.nghi_ai, self.lay, self.ten_cong_ty, self.quan_tri = tep, goc, nghi, lay, ten_cong_ty, quan_tri
@@ -69,8 +69,6 @@ class Website(Phong):
         self.ghi = ghi
         self._noi, self._noi_luc = 'tat', 0.0     # kết quả hỏi cổng ghi lần trước: hỏi mỗi giờ một lần (Render ngủ, hỏi là đánh thức)
         self._moi = []          # đường dẫn bài máy chủ tự đăng đã lên site, mới nhất trước
-        # luật chủ 14/12/2026: máy chỉ tự đăng lên page Facebook. Tự đăng blog lên website tắt mặc định, chủ bật bằng khoá blog_tu_dang: true
-        self.tu_dang = tu_dang
         self.hd = hd            # B105: Khách hỏi hôm nay, kiểm câu trả lời đã gửi (phong/khach_hoi.py); None thì không có
         self.ky = ky            # B100: Khách y tế (phong/khach_y_te.py); None thì không có
         self.nhom = nhom        # B96: duyệt bài chờ nhóm Facebook (phong/nhom_fb.py); None thì không có
@@ -160,8 +158,6 @@ class Website(Phong):
             so = self._doc()
             if so['tam_dung'] and not ma:
                 return {'error': 'Tự đăng blog đang tạm dừng.'}
-            if not ma and not self.tu_dang():
-                return {'error': 'Tự đăng blog đang tắt: máy chỉ tự đăng lên page Facebook. Bấm Duyệt đăng để đăng từng bài.'}
             if self._da_tuan(so, now) >= seo.BAI_TUAN:
                 return {'error': 'Tuần này đã đăng đủ %d bài. Bài còn lại đăng tuần sau.' % seo.BAI_TUAN}
             n = self._cho_dang(so, now, ma)
@@ -281,9 +277,8 @@ class Website(Phong):
         noi = tt.get('noi') == 'ok'
         chi_tiet = ('Website có %d trang, %d bài blog. Bài nháp: %d chờ %s, %d chờ chép sang trang quản trị, %d đã lên site. '
                     'Mỗi thứ Hai và thứ Năm máy chủ viết một bài nháp. %s %s Mở màn Website & SEO để đọc, sửa hay bỏ bài.'
-                    % (n_trang, bai, cho, 'tới giờ tự đăng' if noi and self.tu_dang() else 'duyệt', chep, da_len,
-                       ('Tự đăng blog: %s, tối đa %d bài một tuần.' % ('đang tạm dừng' if tt.get('tam_dung') else 'đang bật', seo.BAI_TUAN)) if noi and self.tu_dang()
-                       else 'Tự đăng blog: đang tắt, chủ bấm Duyệt đăng từng bài.' if noi
+                    % (n_trang, bai, cho, 'tới giờ tự đăng' if noi else 'duyệt', chep, da_len,
+                       ('Tự đăng blog: %s, tối đa %d bài một tuần.' % ('đang tạm dừng' if tt.get('tam_dung') else 'đang bật', seo.BAI_TUAN)) if noi
                        else 'Tự đăng blog: %s.' % NOI_CHU.get(tt.get('noi'), 'chưa nối').lower(), self._gsc_cau(tt.get('gsc'))))
         if tt.get('loi_site'):
             return {'st': 'wait', 'off': False, 'pill': 'Không đọc được', 'text': tt['loi_site'], 'detail': chi_tiet}
@@ -326,7 +321,7 @@ class Website(Phong):
         ra = ['seo_ngay'] if tt.get('goc') and (tt.get('gsc') or {}).get('tt') == 'ok' and time.localtime(now).tm_hour >= seo.GIO_VIET \
             and tt.get('ngay_seo') != time.strftime('%Y-%m-%d', time.localtime(now)) else []      # B99: trước lượt viết và lượt đăng
         ra += ['seo_viet'] if tt.get('goc') and seo.den_gio_viet(tt.get('nhap'), tt.get('thu'), now) else []
-        if tt.get('noi') == 'ok' and not tt.get('tam_dung') and self.tu_dang():
+        if tt.get('noi') == 'ok' and not tt.get('tam_dung'):
             so = {'nhap': list(tt.get('nhap') or [])}
             if self._da_tuan(so, now) < seo.BAI_TUAN and self._cho_dang(so, now):
                 ra.append('seo_tu_dang')
@@ -665,8 +660,7 @@ class Website(Phong):
         """Dữ liệu cho màn Website & SEO: bài nháp (kèm schema Article), bộ từ khoá theo dịch vụ, Search Console, việc ngoài site."""
         goc, ten = tt.get('goc') or '', self.ten_cong_ty()
         noi = tt.get('noi') == 'ok'
-        tu = noi and self.tu_dang()
-        nhap = [dict(n, tt_chu='Tự đăng khi tới giờ' if tu and n.get('tt') in CHO else TT_CHU.get(n.get('tt'), ''), hen=self._hen(n) if tu and n.get('tt') in CHO else 0,
+        nhap = [dict(n, tt_chu='Tự đăng khi tới giờ' if noi and n.get('tt') in CHO else TT_CHU.get(n.get('tt'), ''), hen=self._hen(n) if noi and n.get('tt') in CHO else 0,
                      schema=json.dumps(seo.schema_bai(n, goc, ten), ensure_ascii=False, indent=2))
                 for n in tt.get('nhap') or []]
         dem = {}
@@ -681,7 +675,7 @@ class Website(Phong):
                             buoc=list(seo.GSC_BUOC), co_nut=bool(self.gsc)),
                 'ngay': self._xem_ngay(tt),
                 'gbp': {'muc': list(tt.get('gbp') or []), 'co': bool(tt.get('gbp_co')), 'tao': TAO_GBP}, 'ngoai_site': [{'ma': m, 'ten': t, 'chu': c} for m, t, c in seo.NGOAI_SITE],
-                'blog': {'tu_dang': bool(self.tu_dang()), 'noi': tt.get('noi', 'tat'), 'chu': NOI_CHU.get(tt.get('noi'), 'Chưa nối'), 'tam_dung': bool(tt.get('tam_dung')), 'buoc': list(seo.BUOC_NOI_BLOG),
+                'blog': {'noi': tt.get('noi', 'tat'), 'chu': NOI_CHU.get(tt.get('noi'), 'Chưa nối'), 'tam_dung': bool(tt.get('tam_dung')), 'buoc': list(seo.BUOC_NOI_BLOG),
                          'render': RENDER, 'tuan': sum(1 for n in tt.get('nhap') or [] if n.get('luc_dang', 0) >= seo.dau_tuan(time.time())), 'toi_da': seo.BAI_TUAN},
                 'lich': 'Thứ Hai và thứ Năm, từ %dh, mỗi lần một bài (tối đa %d bài một tuần).' % (seo.GIO_VIET, seo.BAI_TUAN),
                 'fb_hs': self.fb.ho_so_ra() if self.fb else None, 'hd': self.hd.xem(time.time()) if self.hd else None}     # B105

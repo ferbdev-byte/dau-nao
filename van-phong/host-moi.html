@@ -3819,12 +3819,11 @@ CV.dang({ten:'tai-lieu',nhan:'Tài liệu',nhom:'Kho tri thức',tu:'kho tai lie
         +(n.chay?'<div class="ws-nut">'+HM.ui.nut('Chạy vòng SEO ngay',{du:{ws:'ngay'}})+'</div>':'')})}
 
   function blog(b){if(!b)return'';const ok=b.noi==='ok';
-    return HM.ui.the({tieu:'Tự đăng blog',phai:b.chu+(ok&&!b.tu_dang?' · tự đăng tắt':ok&&b.tam_dung?' · đang tạm dừng':''),lop:'ws-the',mau:'var(--dna-p2)',
-      phu:ok&&!b.tu_dang?'Tự đăng đang tắt: máy chỉ tự đăng lên page Facebook. Bấm Duyệt đăng ở từng bài nháp để đăng lên website. Tuần này đã đăng '+b.tuan+'/'+b.toi_da+' bài.'
-        :ok?'Bài nháp nằm trên màn 24 giờ để sửa hay bỏ. Không ai đụng thì máy chủ tự đăng. Tuần này đã đăng '+b.tuan+'/'+b.toi_da+' bài.'
+    return HM.ui.the({tieu:'Tự đăng blog',phai:b.chu+(ok&&b.tam_dung?' · đang tạm dừng':''),lop:'ws-the',mau:'var(--dna-p2)',
+      phu:ok?'Bài nháp nằm trên màn 24 giờ để sửa hay bỏ. Không ai đụng thì máy chủ tự đăng. Tuần này đã đăng '+b.tuan+'/'+b.toi_da+' bài.'
         :'Chưa nối nên máy chủ chỉ soạn bài nháp như cũ. Làm ba bước dưới đây để máy chủ tự đăng.',
       noi:(ok?'':'<ol class="ws-buoc">'+(b.buoc||[]).map(x=>'<li>'+E(x)+'</li>').join('')+'</ol>')
-        +'<div class="ws-nut">'+(ok&&!b.tu_dang?'':ok?(b.tam_dung?HM.ui.nut('Bật lại tự đăng blog',{loai:'chinh',du:{ws:'dung'}}):HM.ui.nut('Tạm dừng tự đăng blog',{loai:'nguy',du:{ws:'dung'}})):
+        +'<div class="ws-nut">'+(ok?(b.tam_dung?HM.ui.nut('Bật lại tự đăng blog',{loai:'chinh',du:{ws:'dung'}}):HM.ui.nut('Tạm dừng tự đăng blog',{loai:'nguy',du:{ws:'dung'}})):
           (an(b.render)?'<a class="dna-nut" href="'+E(b.render)+'" target="_blank" rel="noopener">Mở trang Render</a>':''))
         +HM.ui.nut('Kiểm lại kết nối',{du:{ws:'kiem'}})+'</div>'})}
 
