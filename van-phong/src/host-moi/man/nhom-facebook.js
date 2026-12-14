@@ -65,9 +65,11 @@
     const nk=HM.ui.the({tieu:'Nhật ký bài đã xử lý',phai:xong.length+' bài',lop:'nh-the',mau:'var(--dna-p2)',
       phu:'Bấm vào một dòng để xem ảnh chụp, quyết định và lý do.',noi:xong.length?xong.map(baiXong).join(''):HM.ui.rong('Chưa xử lý bài nào.')});
     const cs=D.chia_se||[];          // B104: video Reel của page chia sẻ vào nhóm này
-    const chiaSe=HM.ui.the({tieu:'Chia sẻ video vào nhóm',phai:cs.filter(x=>x.kq==='ok').length+' lần',lop:'nh-the',mau:'var(--dna-p6)',
-      phu:'Video Reel đã lên page thì máy chủ chia sẻ vào nhóm này kèm một câu dẫn ngắn. Mỗi ngày tối đa một lần, từ 7 giờ tới 21 giờ, chỉ nhóm này. Tạm dừng cũng dừng việc này.',
-      noi:HM.ui.bang(['Lúc','Video','Kết quả'],cs.map(x=>[E(HM.gio(x.luc)+' '+HM.ngay(x.luc)),E(HM.ngan(x.tieu_de||'',80)),E(x.kq==='ok'?'Đã chia sẻ':'Không được. '+(x.ly||''))]),
+    const chiaSe=HM.ui.the({tieu:'Chia sẻ video vào nhóm',phai:D.chia_se_bat?'Đang bật':'Đang tắt',lop:'nh-the',mau:'var(--dna-p6)',
+      phu:D.chia_se_bat?'Video Reel đã lên page thì máy chủ chia sẻ vào nhóm này kèm một câu dẫn ngắn. Mỗi ngày tối đa một lần, từ 7 giờ tới 21 giờ, chỉ nhóm này. Tạm dừng cũng dừng việc này.'
+        :'Đang tắt: video Reel chỉ đăng lên page, máy chủ không chia sẻ vào nhóm.',
+      noi:'<div class="nh-nut">'+HM.ui.nut(D.chia_se_bat?'Tắt chia sẻ vào nhóm':'Bật chia sẻ vào nhóm',{loai:D.chia_se_bat?'nguy':'',tat:!!D.dang,du:{nh:'chia-se'}})+'</div>'
+        +HM.ui.bang(['Lúc','Video','Kết quả'],cs.map(x=>[E(HM.gio(x.luc)+' '+HM.ngay(x.luc)),E(HM.ngan(x.tieu_de||'',80)),E(x.kq==='ok'?'Đã chia sẻ':'Không được. '+(x.ly||''))]),
         'Chưa chia sẻ video nào.')});
     HM.dat(w.querySelector('.nh-ds'),cachChay()+choThe+chiaSe+nk);
     layAnh()}
@@ -109,7 +111,7 @@
 
   async function bam(e){const b=e.target.closest('[data-nh]');if(!b||!w)return;const k=b.dataset.nh,ma=b.dataset.ma||'';
     if(k==='dn-dong'){b.disabled=true;await gui('nh_dn_dong');if(!w)return;b.disabled=false;dnTheo(false);return nap()}
-    const L={dung:['nh_tam_dung'],luot:['nh_luot'],'dang-nhap':['nh_dang_nhap'],theo:['nh_lam_theo'],duyet:['nh_duyet',ma],'tu-choi':['nh_tu_choi',ma],'che-do':['nh_che_do',ma]}[k];
+    const L={dung:['nh_tam_dung'],luot:['nh_luot'],'dang-nhap':['nh_dang_nhap'],theo:['nh_lam_theo'],duyet:['nh_duyet',ma],'tu-choi':['nh_tu_choi',ma],'che-do':['nh_che_do',ma],'chia-se':['nh_chia_se_bat']}[k];
     if(!L)return;b.disabled=true;
     const j=await lam(L[0],L[1]);if(!w)return;b.disabled=false;
     loi=j.error||'';await nap();if(!j.error&&j.msg)HM.dat(w.querySelector('.nh-tt'),E(j.msg))}
