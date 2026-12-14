@@ -81,7 +81,7 @@ class KhachTuDenB102(unittest.TestCase):
         self.assertEqual(k.xem()['ds'][0]['tra_loi'], gia)
         self.assertTrue(k.xem()['co_bang_gia'])
 
-    def test_soan_lai_chi_cho_khach_tu_lien_he(self):
+    def test_soan_lai(self):
         lan = []
         k = moi(lambda loi: lan.append(1) or (TOT, ''))
         k.lam('ky_keo', {}, lien_he=LH)
@@ -89,14 +89,12 @@ class KhachTuDenB102(unittest.TestCase):
         self.assertIn('Đang soạn lại', k.lam('ky_soan', {}, 'web-' + LEAD['id'], lien_he=LH)['msg'])
         cho_xong(k)
         self.assertEqual(len(lan), 2)
-        k.lam('ky_them', {}, 'Phòng khám Minh Tâm | Phòng khám | 5 Lê Lợi | 0297 3861234 | https://maps.app.goo.gl/abc')
-        ma = next(c['ma'] for c in k.xem()['ds'] if c['ma'].startswith('tay-'))
-        self.assertIn('error', k.lam('ky_soan', {}, ma))          # cơ sở mẫu chưa tự liên hệ: không soạn tin cho họ
+        self.assertIn('error', k.lam('ky_soan', {}, 'web-0b6f1c3e-9999-4a2b-9c3d-123456789abc'))
 
     def test_khong_co_lenh_lien_he_co_so_va_hoi_5_phut(self):
         k = moi(None)
         ten = [x[0] for x in k.lenh({})]
-        for khong in ('ky_tim', 'ky_mau', 'ky_gui'):
+        for khong in ('ky_tim', 'ky_mau', 'ky_gui', 'ky_them'):
             self.assertNotIn(khong, ten)
             self.assertIn('error', k.lam(khong, {}, 'web-' + LEAD['id']))
         self.assertEqual(pky.KEO_NHIP, 300)
@@ -113,6 +111,7 @@ class KhachTuDenB102(unittest.TestCase):
         self.assertIn("c.ma.startsWith('web-')", js)       # nút câu trả lời chỉ có ở dòng khách tự liên hệ
         self.assertNotIn('ky_tim', js)
         self.assertNotIn('ky_mau', js)
+        self.assertNotIn('ky_them', js)
 
 
 class NoiDungB102(unittest.TestCase):

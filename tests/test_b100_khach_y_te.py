@@ -46,11 +46,11 @@ class QuyTacB100(unittest.TestCase):
         self.assertEqual(ky.so_dt('123'), '')
 
     def test_them_dot_khong_trung(self):
-        ds, moi_ = [], [ky.tu_tay('Phòng khám Số %d | Phòng khám | %d Lê Lợi | 0297 386 %04d | https://www.facebook.com/pk%d' % (i, i, i, i), NOW + i)[0] for i in range(60)]
+        ds, moi_ = [], [ky.tu_khach(dict(LEAD, id='0b6f1c3e-1111-4a2b-9c3d-%012d' % i, name='Nha khoa Số %d' % i)) for i in range(60)]
         self.assertEqual(ky.them_dot(ds, moi_, NOW), 50)
         self.assertEqual(ky.them_dot(ds, moi_, NOW), 10)
         self.assertEqual(ky.them_dot(ds, moi_, NOW), 0)
-        self.assertTrue(all(c['tt'] == 'chua' for c in ds))
+        self.assertTrue(all(c['tt'] == 'moi' for c in ds))
 
     def test_tu_khach_chi_nhan_form_nhan_bao_gia(self):
         c = ky.tu_khach(LEAD)
@@ -60,13 +60,9 @@ class QuyTacB100(unittest.TestCase):
         self.assertIsNone(ky.tu_khach(LIEN_HE))        # form liên hệ chung ghi tên người: không chép sang
         self.assertIsNone(ky.tu_khach(dict(LEAD, id='x')))
 
-    def test_them_tay_phai_co_nguon_https(self):
-        c, ly = ky.tu_tay('Phòng khám Minh Tâm | Phòng khám | 5 Lê Lợi | 0297 3861234 | https://maps.app.goo.gl/abc', NOW)
-        self.assertEqual((c['nguon'], c['sdt'], ly), ('Google Maps', '02973861234', ''))
-        self.assertIsNone(ky.tu_tay('A | B | C | D | https://www.facebook.com/pk', NOW)[0])       # tên quá ngắn
-        self.assertEqual(ky.tu_tay('Phòng khám X | Khác |  |  | https://facebook.com/pkx', NOW)[0]['nguon'], 'Facebook')
-        self.assertIsNone(ky.tu_tay('Phòng khám X | Khác | | | http://pkx.vn', NOW)[0])
-        self.assertIsNone(ky.tu_tay('Phòng khám X | Khác | |', NOW)[0])
+    def test_khong_con_them_tay(self):
+        self.assertFalse(hasattr(ky, 'tu_tay'))         # chủ chốt 14/12/2026: không nạp danh sách cơ sở
+
 
 class PhanKhachYTe(unittest.TestCase):
     def test_khach_tu_lien_he_vao_danh_sach_va_bao_trong_app(self):
@@ -105,7 +101,7 @@ class PhanKhachYTe(unittest.TestCase):
         k2, _ = moi(None)
         self.assertEqual(k2.hen(k2.kiem(None, NOW), NOW), [])      # chưa cấu hình hệ thống quản trị: không hỏi
 
-    def test_doi_trang_thai_them_tay(self):
+    def test_doi_trang_thai(self):
         k, _ = moi(Cong((200, {'v': 1, 'leads': [LEAD]})))
         k.lam('ky_keo', {})
         ma = 'web-' + LEAD['id']
@@ -114,9 +110,7 @@ class PhanKhachYTe(unittest.TestCase):
         self.assertIn('error', k.lam('ky_tt', {}, '../x:ky'))
         self.assertIn('đã báo giá', k.lam('ky_tt', {}, ma + ':bao-gia')['msg'])
         self.assertEqual(k.kiem(None, NOW)['dem']['bao-gia'], 1)
-        dong = 'Phòng khám Minh Tâm | Phòng khám | 5 Lê Lợi | 0297 3861234 | https://maps.app.goo.gl/abc'
-        self.assertIn('Đã thêm', k.lam('ky_them', {}, dong)['msg'])
-        self.assertIn('đã có', k.lam('ky_them', {}, dong)['msg'])
+        self.assertIn('error', k.lam('ky_them', {}, 'Phòng khám Minh Tâm | Phòng khám | 5 Lê Lợi | 0297 3861234 | https://maps.app.goo.gl/abc'))
         self.assertIn('error', k.lam('ky_gui', {}, ma))           # không có lệnh gửi
 
 
@@ -127,7 +121,7 @@ class TrongPhongWebsiteB100(unittest.TestCase):
         tt = w.kiem(None, NOW)
         self.assertTrue(tt['ky']['co'])
         ten = [x[0] for x in w.lenh(tt)]
-        for l in ('ky_xem', 'ky_keo', 'ky_them', 'ky_tt', 'ky_soan'):
+        for l in ('ky_xem', 'ky_keo', 'ky_tt', 'ky_soan'):
             self.assertIn(l, ten)
         self.assertIn('ky_keo', w.hen(tt, NOW))
         w.lam('ky_keo', tt)
