@@ -381,9 +381,11 @@ class Website(Phong):
         f, k = tt.get('fb') or {}, tt.get('ky') or {}
         moi = ((k.get('dem') or {}).get('moi') or 0) if self.ky else 0
         if moi:
-            ra.append({'nhom': 'khach', 'ma': 'khach-y-te-moi', 'text': '%d khách y tế mới hỏi báo giá qua website' % moi, 'nut': 'Trả lời khách', 'man': 'khach-y-te'})
+            ra.append({'nhom': 'khach', 'ma': 'khach-y-te-moi', 'text': '%d khách y tế mới hỏi báo giá qua website' % moi, 'nut': 'Trả lời khách', 'man': 'khach-y-te',
+                       'luc': k.get('moi_luc') or 0})
         if self.fb and f.get('khach_hoi'):
-            ra.append({'nhom': 'khach', 'ma': 'facebook-khach', 'text': '%d khách hỏi trên Facebook chờ trả lời' % f['khach_hoi'], 'nut': 'Trả lời khách', 'man': 'truyen-thong'})
+            ra.append({'nhom': 'khach', 'ma': 'facebook-khach', 'text': '%d khách hỏi trên Facebook chờ trả lời' % f['khach_hoi'], 'nut': 'Trả lời khách', 'man': 'truyen-thong',
+                       'luc': f.get('khach_luc') or 0})
         if self.fb and (f.get('bl_moi') or 0) > (f.get('khach_hoi') or 0):
             ra.append({'nhom': 'duyet', 'ma': 'facebook-bl', 'text': '%d bình luận có câu trả lời soạn sẵn chờ gửi' % (f['bl_moi'] - (f.get('khach_hoi') or 0)),
                        'nut': 'Xem và gửi', 'man': 'truyen-thong'})

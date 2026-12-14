@@ -178,6 +178,7 @@ def dieu_hom_nay(p, tt, now, bao_loi=None):
         if lenh and lenh not in co or not lenh and not MAN_HOP_LE.match(man):
             continue
         ra.append({'nhom': w['nhom'], 'ma': str(w.get('ma', p.ma))[:40], 'text': str(w['text'])[:200], 'nut': str(w['nut'])[:40], 'phong': p.ten,
+                   'luc': w['luc'] if isinstance(w.get('luc'), (int, float)) and w['luc'] > 0 else 0,     # lúc bắt đầu chờ: màn xếp việc chờ lâu lên trước
                    'man': '' if lenh else man, 'do': {'do': 'phong', 'ma': p.ma, 'lenh': lenh[:24]} if lenh else None})
     return ra
 
