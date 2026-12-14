@@ -63,6 +63,7 @@ class KhachYTe:
     def kiem(self, truoc, now):
         so = self._sua(lambda so: so, ghi=False)
         return {'co': True, 'dem': ky.dem(so['ds']), 'tong': len(so['ds']), 'keo_luc': so.get('keo_luc') or 0,
+                'moi_luc': min((c.get('luc') or 0 for c in so['ds'] if c['tt'] == 'moi'), default=0),     # B106: khách mới chờ lâu nhất, chỉ giờ
                 'loi': str(so.get('loi') or '')[:200], 'noi': self.leads is not None, 'dang': self.dang}
 
     def su_kien(self, truoc, tt, now):
