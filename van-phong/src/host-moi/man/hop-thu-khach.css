@@ -13,3 +13,6 @@
 .m-hop-thu-khach .htk-bang td{vertical-align:top;overflow-wrap:anywhere}
 .m-hop-thu-khach .htk-bang td small{display:block}
 .m-hop-thu-khach .htk-bang select{max-width:11em}
+.m-hop-thu-khach .htk-nhap{margin-top:6px}
+.m-hop-thu-khach .htk-nhap summary{cursor:pointer;color:var(--dna-chu2);font-size:13px}
+.m-hop-thu-khach .htk-nhap p{margin:6px 0;white-space:pre-wrap;overflow-wrap:anywhere}
