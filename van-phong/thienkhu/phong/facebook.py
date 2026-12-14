@@ -522,8 +522,8 @@ class TruyenThong:
                 so['bl'] += [b for b in cap['bl'] if b['id'] not in co]
             if cap:
                 self._ghi(so)
-        if any(self._cho_dung(b) for b in so['bai']):
-            self._dung_nen()            # cả video bỏ dở khi máy chủ khởi động lại
+        if any(self._cho_dung(b) for b in so['bai']) or (page and self._bai_thu(so)):
+            self._dung_nen()            # cả video bỏ dở khi máy chủ khởi động lại, và lượt thử tải lên còn thiếu
         return self._tom(so, now, page, can_noi or (not page and self._ma_hong), loi)
 
     def _tom(self, so, now, page, can_noi, loi):
@@ -976,11 +976,15 @@ class TruyenThong:
                 with self._khoa:
                     so = self._doc()
                     b = next((x for x in sorted(so['bai'], key=lambda x: x.get('cho_luc', 0)) if self._cho_dung(x)), None)
-                    if not b:
-                        return
-                    b['video'] = {'tt': 'dang', 'luc': time.time()}
-                    self._ghi(so)
-                    b = dict(b)
+                    thu = None if b or not self._page else self._bai_thu(so)       # hết video chờ dựng: lượt thử tải lên còn thiếu (nếu có)
+                    if b:
+                        b['video'] = {'tt': 'dang', 'luc': time.time()}
+                        self._ghi(so)
+                        b = dict(b)
+                if not b:
+                    if thu:
+                        self._thu_tai(dict(thu))
+                    return
                 os.makedirs(self.thu_muc, exist_ok=True)
                 ra = self._anh_p('%s-%d' % (b['ma'], time.time_ns()))
                 try:
@@ -992,7 +996,6 @@ class TruyenThong:
                     vd, anh = {'tt': 'loi', 'ly': str(e), 'luc': time.time()}, None
                 except Exception as e:      # lỗi lạ của bộ dựng: bài vẫn nằm nháp có lý do, luồng không chết
                     vd, anh = {'tt': 'loi', 'ly': 'Dựng video lỗi (%s).' % type(e).__name__, 'luc': time.time()}, None
-                thu = False
                 with self._khoa:
                     so = self._doc()
                     cu = next((x for x in so['bai'] if x['ma'] == b['ma']), None)
@@ -1000,22 +1003,28 @@ class TruyenThong:
                         cu.update(video=vd, anh=anh, ly='' if anh else 'Dựng video không được: %s Bài giữ ở nháp.' % vd['ly'])
                         cu['kiem'] = self._kiem(so, cu, time.time())
                         self._ghi(so)
-                        thu = anh and (so.get('thu_tai') or {}).get('kq') != 'ok' and (so.get('thu_tai') or {}).get('lan', 0) < 3
                     elif anh:       # bài đã bỏ hay viết lại trong lúc dựng: video này không dùng
                         for duoi in ('.mp4', '.png'):
                             try:
                                 os.remove(ra + duoi)
                             except OSError:
                                 pass
-                if cu and anh and thu and self._page:
-                    self._thu_tai(dict(cu))
         finally:
             self._dang_dung.release()
+
+    def _bai_thu(self, so):
+        """Bài có video dựng xong để thử tải lên, khi còn cần thử: chưa thử được, mỗi mã Facebook (tệp mã) tối đa 3 lần, cách nhau từ một giờ.
+        Mã mới (chủ nối lại Facebook) thì thử lại từ đầu. None nếu không cần thử."""
+        t = so.get('thu_tai') or {}
+        if t.get('kq') == 'ok' or (t.get('moc') == self._moc and (t.get('lan', 0) >= 3 or time.time() - t.get('luc', 0) < 3600)):
+            return None
+        return next((x for x in so['bai'] if x.get('media') == 'video' and x.get('tt') == 'nhap' and (x.get('video') or {}).get('tt') == 'xong'
+                     and os.path.isfile(self._anh_p(x['video']['tep']))), None)
 
     def _thu_tai(self, bai):
         """Thử đường đăng video thật một lần, không công khai (B103): tải video vừa dựng lên dạng Reel NHÁP, không được thì video thường
         không đăng (published=false), rồi xoá ngay bản thử. Kết quả ghi vào sổ, hiện trên màn Truyền thông."""
-        kq = {'luc': time.time(), 'lan': 0}
+        kq, self._buoc_thu = {'luc': time.time(), 'lan': 0, 'moc': self._moc}, []
         try:
             vid, cach = self._dang_reel(bai, nhap=True)
             kq.update(kq='ok', kieu=cach, ly='')
@@ -1027,10 +1036,12 @@ class TruyenThong:
         except OSError:
             kq.update(kq='loi', ly='Không đọc được tệp video.')
         except LoiFB as e:
-            kq.update(kq='loi', ly=e.chu)
+            self._buoc_thu.append(('Video thường', e))
+            kq.update(kq='loi', ly=' '.join('%s: %s (mã lỗi %d).' % (ten, x.chu.rstrip('.'), x.ma) for ten, x in self._buoc_thu))
         with self._khoa:
             so = self._doc()
-            kq['lan'] = (so.get('thu_tai') or {}).get('lan', 0) + 1
+            cu = so.get('thu_tai') or {}
+            kq['lan'] = (cu.get('lan', 0) if cu.get('moc') == self._moc else 0) + 1
             so['thu_tai'] = kq
             self._ghi(so)
 
@@ -1045,6 +1056,8 @@ class TruyenThong:
         except LoiFB as e:
             if e.het_han or e.gioi_han or not e.ma:
                 raise
+            if nhap:
+                self._buoc_thu.append(('Reel', e))
             j = {}
         vid = str(j.get('video_id') or '')
         if re.fullmatch(r'\d{1,30}', vid):
@@ -1058,6 +1071,7 @@ class TruyenThong:
             except LoiFB as e:
                 if not nhap or e.het_han or e.gioi_han:
                     raise
+                self._buoc_thu.append(('Reel nháp', e))
                 try:            # thử nháp hỏng giữa chừng: xoá bản dở, rồi thử đường video không đăng
                     self._g('/' + vid, phuong='DELETE')
                 except LoiFB:
