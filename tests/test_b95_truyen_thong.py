@@ -87,7 +87,7 @@ def tt_moi(now=None, **kw):
         goi.append(loi)
         return kw.get('tra', (bai_a(), ''))
     p = fbm.TruyenThong(os.path.join(d, 'so.json'), os.path.join(d, 'anh'), os.path.join(d, 'facebook-page.khoa'), doc_ma=kw.pop('doc_ma', lambda: (MA_NGUOI, 1.0)),
-                        graph=g, nghi=nghi, nguon_anh=kw.pop('nguon_anh', ()), chup=lambda html: PNG if html else None, lien_he='Mr. Ví Dụ', linh_vat='Scrapoo',
+                        graph=g, nghi=nghi, nguon_anh=kw.pop('nguon_anh', ()), chup=kw.pop('chup', lambda html, kho=None: PNG if html else None), lien_he='Mr. Ví Dụ', linh_vat='Scrapoo',
                         web='https://vi-du.vn', nhom=['https://www.facebook.com/groups/vidu', 'javascript:alert(1)'], bao_ve=BoBoc.bao, mo_bao_ve=BoBoc.mo,
                         lay=lambda u: PNG, blog=lambda: ['https://vi-du.vn/blogs/bai-cu'])
     return p, g, goi, d
@@ -306,6 +306,25 @@ class NguonAnh(unittest.TestCase):
         self.assertNotIn('red;}', t)
         self.assertIn('no trucks', ttg.loi_anh('pha-do', 'dich-vu'))
 
+    def test_svg_claude_ve_chi_nhan_hinh_ve_trong_tep(self):
+        tot = '<svg viewBox="0 0 1200 1200"><defs><linearGradient id="g"/></defs><rect fill="url(#g)" width="9"/><use href="#g"/><text>Bảo Long</text></svg>'
+        s = ttg.doc_svg('Đây là ảnh:\n```svg\n' + tot + '\n```')
+        self.assertTrue(s.startswith('<svg xmlns="http://www.w3.org/2000/svg" viewBox'))     # thiếu xmlns thì thêm, ảnh mới hiện trong <img>
+        self.assertNotIn('<text', s)                                                         # chữ do Claude viết bị bỏ: ảnh không mang chữ lạ
+        for xau in ('<svg viewBox="0 0 9 9"><script>alert(1)</script></svg>', '<svg viewBox="0 0 9 9" onload="x()"></svg>',
+                    '<svg viewBox="0 0 9 9"><image href="https://la.test/a.png"/></svg>', '<svg viewBox="0 0 9 9"><use xlink:href="http://la.test/#a"/></svg>',
+                    '<svg viewBox="0 0 9 9"><rect style="fill:url(https://la.test/x)"/></svg>', '<svg viewBox="0 0 9 9"><foreignObject/></svg>',
+                    '<svg width="9"><rect/></svg>', 'không có ảnh', '<svg viewBox="0 0 9 9">' + 'x' * 400000 + '</svg>'):
+            self.assertEqual(ttg.doc_svg(xau), '', xau[:60])
+        h = ttg.anh_ai_html('data:image/svg+xml;base64,' + base64.b64encode(s.encode()).decode(), 'data:image/jpeg;base64,AAAA', ttg.SVG_KHO)
+        self.assertIn('width:1200px;height:1200px', h)
+        self.assertIn('class="lg" src="data:image/jpeg;base64,AAAA"', h)
+        self.assertIn('Ảnh minh họa', h)
+        self.assertNotIn('class="lg"', ttg.anh_ai_html('data:image/png;base64,AAAA', 'https://la.test/logo.png'))
+        loi = ttg.loi_svg('tieu-huy-ho-so', 'Hồ sơ giấy hết hạn')
+        for y in ('#12432A', '#C9A227', 'viewBox="0 0 1200 1200"', 'shredder', 'Không vẽ người', 'Hồ sơ giấy hết hạn', 'không thẻ <text>'):
+            self.assertIn(y, loi)
+
 
 class PhanFacebook(unittest.TestCase):
     def test_noi_luu_ma_page_da_boc_va_trang_thai_khong_co_ma(self):
@@ -473,6 +492,43 @@ class PhanFacebook(unittest.TestCase):
             p._ghi(so)
             self.assertEqual(p.chon_nguon(p._doc()), 'the')                           # chạm trần tháng: thẻ đồ họa
         self.assertNotIn('error', p.lam('fb_nguon', tt, 'the'))
+
+    def test_gemini_loi_thi_claude_ve_ca_hai_loi_moi_dung_the(self):
+        class Gem:
+            ma, nhan = 'gemini', 'Gemini'
+
+            def co_khoa(self):
+                return True
+
+            def tao(self, loi):
+                raise fbm.LoiAnh('Gemini trả lỗi 403.')
+        svg, ve, chup = '<svg viewBox="0 0 1200 1200"><rect width="9"/></svg>', [], []
+
+        def nghi(loi):
+            ve.append(loi)
+            return svg, ''
+        p, _, _, d = tt_moi(nguon_anh=(Gem(), fbm.ClaudeVe(nghi), fbm.Muse(lambda: '')), chup=lambda html, kho=None: chup.append((html, kho)) or PNG)
+        os.makedirs(os.path.join(d, 'anh'))
+        with open(os.path.join(d, 'anh', 'logo-goc.jpg'), 'wb') as f:
+            f.write(b'\xff\xd8\xffLOGO')
+        tt = p.kiem(None, time.time())
+        p.lam('fb_soan', tt)
+        b = p.xem(tt)['cho'][0]
+        self.assertEqual((b['anh']['nguon'], b['anh']['ai'], len(ve)), ('claude', True, 1))
+        self.assertIn('#12432A', ve[0])
+        html, kho = chup[-1]
+        self.assertEqual(kho, ttg.SVG_KHO)
+        self.assertIn('data:image/svg+xml;base64,', html)
+        self.assertIn('class="lg" src="data:image/jpeg;base64,' + base64.b64encode(b'\xff\xd8\xffLOGO').decode(), html)
+        self.assertFalse([x for x in b['kiem'] if 'ảnh' in x.lower()])
+        self.assertIn('Đã tạo ảnh khác', p.lam('fb_anh_khac', tt, b['ma'])['msg'])     # ảnh khác: Gemini lỗi, Claude vẽ lần nữa
+        self.assertEqual((p.xem(tt)['cho'][0]['anh']['nguon'], len(ve)), ('claude', 2))
+        svg = 'Claude không vẽ'                                                     # cả hai lỗi: thẻ đồ họa, ghi rõ hai lỗi
+        p.lam('fb_anh_khac', tt, b['ma'])
+        a = p.xem(tt)['cho'][0]['anh']
+        self.assertEqual((a['nguon'], a['ai']), ('the', False))
+        self.assertIn('Gemini trả lỗi 403.', a['ghi_chu'])
+        self.assertIn('Claude vẽ ra ảnh không dùng được.', a['ghi_chu'])
 
     def test_nho_viet_lai_va_bo(self):
         p, _, goi, _ = tt_moi()
