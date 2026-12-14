@@ -497,6 +497,11 @@ class TruyenThong:
                         cap['lich_su'], cap['so_bai'] = self._lich_su(page, so, now)
                         cap['so_reel'] = {b['ma']: s for b in so['bai'] if b.get('video_id') and b.get('tt') == 'da-dang'
                                           and now - b.get('luc_dang', 0) <= 30 * 86400 for s in [self._so_reel(b['video_id'])] if s}
+                        tin = self._tin_moi(page, now) if any(b.get('media') == 'video' and b.get('tt') == 'da-dang' for b in so['bai']) else {}
+                        for b in so['bai']:         # B104: mỗi ngày một video nên tin nhắn mới của ngày đăng tính cho video đó
+                            ngay = time.strftime('%Y-%m-%d', time.localtime(b.get('luc_dang') or 0))
+                            if b.get('ma') in cap['so_reel'] and ngay in tin:
+                                cap['so_reel'][b['ma']]['tin_moi'] = tin[ngay]
                     cap['bl'] = self._binh_luan(page, now)
             except LoiFB as e:
                 if e.het_han:
@@ -712,6 +717,31 @@ class TruyenThong:
                     ra[k] = v
                     break
         return ra
+
+    def _tin_moi(self, page, now):
+        """B104: số cuộc trò chuyện mới trên Messenger của page theo ngày, 30 ngày gần đây ({'2026-12-15': 2}). Chỉ đếm, không đọc tin.
+        Meta không cho đọc chỉ số này (thiếu quyền, chỉ số đã bỏ) thì {}: thẻ Reel tuần này ghi chưa đọc được."""
+        try:
+            d = self._g('/%s/insights' % page['id'], {'metric': 'page_messages_new_conversations_unique', 'period': 'day',
+                                                       'since': str(int(now - 30 * 86400)), 'until': str(int(now))}).get('data') or []
+        except LoiFB as e:
+            if e.het_han or e.gioi_han:
+                raise
+            return {}
+        ra = {}
+        for v in (d[0].get('values') or []) if d else []:
+            if isinstance(v.get('value'), int) and v.get('end_time'):
+                ra[time.strftime('%Y-%m-%d', time.localtime(_luc(v['end_time']) - 86400))] = v['value']     # end_time là nửa đêm cuối ngày đó
+        return ra
+
+    def reel_da_dang(self, now=None):
+        """B104: video Reel đã lên page trong 3 ngày gần đây, cũ trước: phần duyệt nhóm chia sẻ vào nhóm công ty."""
+        now = now or time.time()
+        with self._khoa:
+            so = self._doc()
+        return sorted(({'ma': b['ma'], 'link': b['link'], 'tieu_de': str(b.get('tieu_de') or '')[:120], 'luc_dang': b['luc_dang']} for b in so['bai']
+                       if b.get('media') == 'video' and b.get('tt') == 'da-dang' and b.get('link') and 0 <= now - (b.get('luc_dang') or 0) < 3 * 86400),
+                      key=lambda x: x['luc_dang'])
 
     def _tiep_can(self, post_id):
         """Số người tiếp cận một bài (read_insights). Meta đổi tên chỉ số theo thời gian: thử lần lượt, chỉ số nào không còn thì bỏ."""
@@ -1067,7 +1097,7 @@ class TruyenThong:
             if not dong:
                 dong = {'ma': ma}
                 nk['bai'].append(dong)
-            dong.update({k: kb.get(k) for k in ('chu_de', 'loai', 'kieu', 'mua', 'bang_mau', 'boi_canh', 'nhan_vat', 'cap', 'hoi_dap') if k != 'hoi_dap' or kb.get(k)},
+            dong.update({k: kb.get(k) for k in ('chu_de', 'loai', 'kieu', 'mua', 'bang_mau', 'boi_canh', 'nhan_vat', 'cap', 'bien_the', 'hoi_dap') if k != 'hoi_dap' or kb.get(k)},
                         nhac='%s %d' % (kb['nhac']['the_loai'], kb['nhac']['tempo']), tieu_de=kb['tieu_de'], luc=now, tt='nhap')
             if kb['cap'] not in {x.get('cap') for x in nk['cai_tien']}:
                 nk['cai_tien'].append({'cap': kb['cap'], 'luc': now, 'mo_ta': reels.CAI_TIEN[kb['cap']]})
@@ -1491,5 +1521,6 @@ class TruyenThong:
                               'thang': so['anh_thang'].get(time.strftime('%Y-%m'), 0), 'tran': ttg.ANH_AI_THANG},
                 'nhom': [u for u in self.nhom if re.match(r'https://(?:www\.|m\.)?facebook\.com/groups/[\w.\-]+/?$', str(u))],
                 'gioi_han': {'ngay': ttg.TOI_DA_NGAY, 'tuan': self._tuan()}, 'video': self.media == 'video',
-                'thu_tai': {k: so['thu_tai'].get(k) for k in ('luc', 'kq', 'kieu', 'ly', 'xoa')} if so.get('thu_tai') else None, 'linh_vat': self.linh_vat}
+                'thu_tai': {k: so['thu_tai'].get(k) for k in ('luc', 'kq', 'kieu', 'ly', 'xoa')} if so.get('thu_tai') else None, 'linh_vat': self.linh_vat,
+                'reel_tuan': reels.bang_tuan(self._nk(), now) if self.media == 'video' else None}
 
