@@ -28,8 +28,10 @@ TRUYEN_THONG = facebook.TruyenThong(
     os.path.join(LOG_DIR, 'truyen-thong.json'), os.path.join(LOG_DIR, 'truyen-thong'), os.path.join(CONF_DIR, facebook.TEP_PAGE),
     doc_ma=lambda: _khoa_fb(facebook.TEP_MA, facebook.MA_NGUOI), graph=facebook.Graph(str(conf('facebook_graph', None, facebook.GRAPH))),
     nghi=lambda loi: mc.tro_ly.dau_nao_nghi(loi, doc_kho=False, het_gio=600, viec='facebook'),      # mỗi bài, mỗi lượt trả lời: một lượt Claude không công cụ
-    nguon_anh=(facebook.Gemini(lambda: _khoa_fb(facebook.TEP_GEMINI, facebook.MA_GEMINI)[0]), facebook.Muse(lambda: _khoa_fb(facebook.TEP_MUSE, facebook.MA_MUSE)[0])),
-    chup=lambda html: facebook.chup(html, os.path.join(tempfile.gettempdir(), 'may-chu-dung-anh')),     # hồ sơ trình duyệt ẩn nằm ngoài kho: không vào bản sao lưu
+    nguon_anh=(facebook.Gemini(lambda: _khoa_fb(facebook.TEP_GEMINI, facebook.MA_GEMINI)[0]),       # thứ tự là thứ tự thử: Gemini, Claude vẽ, rồi thẻ đồ họa
+               facebook.ClaudeVe(lambda loi: mc.tro_ly.dau_nao_nghi(loi, doc_kho=False, het_gio=600, viec='facebook-anh')),
+               facebook.Muse(lambda: _khoa_fb(facebook.TEP_MUSE, facebook.MA_MUSE)[0])),
+    chup=lambda html, kho=None: facebook.chup(html, os.path.join(tempfile.gettempdir(), 'may-chu-dung-anh'), kho=kho),     # hồ sơ trình duyệt ẩn nằm ngoài kho: không vào bản sao lưu
     page_id=str(conf('facebook_page_id', None, '')), lien_he=str(conf('facebook_lien_he', None, 'Mr. Thịnh')), hotline=str(conf('facebook_hotline', None, '')),
     linh_vat=str(conf('facebook_linh_vat', None, 'Scrapoo')), nhom=conf('facebook_nhom', None, []) or [], blog=lambda: WEBSITE.blog(), web=WEB_URL,
     mau=str(conf('facebook_mau', None, '#0b6b4f')))
