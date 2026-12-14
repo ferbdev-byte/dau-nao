@@ -11,6 +11,7 @@ from thienkhu.phong import facebook  # noqa: E402
 from thienkhu.phong import nhom_fb  # noqa: E402
 from thienkhu.phong import khach_y_te  # noqa: E402
 from thienkhu.phong import khach_hoi  # noqa: E402
+from thienkhu.phong import hop_thu_khach  # noqa: E402
 from thienkhu.phong import website as phong_web  # noqa: E402
 from thienkhu import chrome_nhom  # noqa: E402
 from thienkhu import search_console  # noqa: E402
@@ -77,10 +78,13 @@ KHACH_Y_TE = khach_y_te.KhachYTe(os.path.join(LOG_DIR, 'khach-y-te.json'), leads
 # B105: Khách hỏi hôm nay, và mỗi ngày một lượt Claude không công cụ chấm các câu trả lời đã gửi, đề xuất lời dặn chỉnh mẫu.
 KHACH_HOI = khach_hoi.KhachHoi(os.path.join(LOG_DIR, 'khach-hoi.json'), bl=TRUYEN_THONG.binh_luan, ky=KHACH_Y_TE.ds,
                                nghi=lambda loi: mc.tro_ly.dau_nao_nghi(loi, doc_kho=False, het_gio=300, viec='khach-hoi'))
+# B107: hộp thư khách chung: đọc sổ bình luận page, khách form báo giá, bài đã duyệt trong nhóm; đổi trạng thái khách form báo giá thì ghi sang Khách y tế
+HOP_THU_KHACH = hop_thu_khach.HopThuKhach(os.path.join(LOG_DIR, 'hop-thu-khach.json'), bl=TRUYEN_THONG.binh_luan, ky=KHACH_Y_TE.ds, nhom=NHOM_FB.ds,
+                                          link_nhom=lambda: NHOM_FB.link_nhom, doi_ky=lambda ma, tt: KHACH_Y_TE.lam('ky_tt', {}, ma + ':' + tt))
 WEBSITE = Website(os.path.join(LOG_DIR, 'website-seo.json'), goc=lambda: WEB_URL, ten_cong_ty=lambda: TEN_CONG_TY,     # B94: mỗi bài một lượt Claude không công cụ
                   nghi=lambda loi: mc.tro_ly.dau_nao_nghi(loi, doc_kho=False, het_gio=600, viec='seo-blog'),
                   quan_tri=lambda: KT_WEB + '/website' if KT_WEB else '', fb=TRUYEN_THONG, nhom=NHOM_FB,     # bài viết của site nằm trong trang quản trị của hệ thống tracking
-                  ghi=_blog_ghi if KT_API else None, gsc=GSC, ky=KHACH_Y_TE, hd=KHACH_HOI)     # B97: tự đăng blog qua cổng ghi riêng của hệ thống đó
+                  ghi=_blog_ghi if KT_API else None, gsc=GSC, ky=KHACH_Y_TE, hd=KHACH_HOI, ht=HOP_THU_KHACH)     # B97: tự đăng blog qua cổng ghi riêng của hệ thống đó
 
 
 def ban_thu_moi(**doi):

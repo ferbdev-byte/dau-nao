@@ -215,7 +215,7 @@ const BD_KHUNG='<div class="bd" id="bd">'
   +'<section class="dna-the" aria-labelledby="bd-qt-t">'+HM.ui.nhan('Quy trình viết sẵn','kỹ năng theo vai','bd-qt-t')+'<ul class="bd-qt" id="bd-qt"></ul>'+HM.ui.nut('Mở kho tài liệu',{du:{'bd-mo':'tai-lieu'}})+'</section></div>'
   /* màn không có ô riêng trên bản đồ: lối vào ở hàng này, chỉ màn đã đăng ký mới hiện */
   +'<p class="bd-mo-them" id="bd-mo-them"></p></div>';
-const BD_THEM=[['tong-quan','Tổng quan'],['bao-cao','Báo cáo điều hành'],['bao-cao-tuan','Báo cáo tuần'],['an-giang','An Giang'],['ke-toan','Kế toán'],['dinh-ky','Việc định kỳ'],['ai-tai-lieu','AI tài liệu'],['suc-khoe','Sức khoẻ máy chủ'],['website-seo','Website & SEO'],['truyen-thong','Truyền thông Facebook'],['nhom-facebook','Nhóm Facebook'],['khach-y-te','Khách y tế']];
+const BD_THEM=[['tong-quan','Tổng quan'],['bao-cao','Báo cáo điều hành'],['bao-cao-tuan','Báo cáo tuần'],['an-giang','An Giang'],['ke-toan','Kế toán'],['dinh-ky','Việc định kỳ'],['ai-tai-lieu','AI tài liệu'],['suc-khoe','Sức khoẻ máy chủ'],['website-seo','Website & SEO'],['truyen-thong','Truyền thông Facebook'],['nhom-facebook','Nhóm Facebook'],['khach-y-te','Khách y tế'],['hop-thu-khach','Hộp thư khách']];
 HM.dangKy({ten:'ban-do',nhan:'Bản đồ công ty',goc:true,
   mount(goc,api,dh){BD.goc=goc;BD.dh=dh;goc.innerHTML=BD_KHUNG;const bd=goc.firstElementChild;
     HM.$('bd-mo-them').innerHTML=BD_THEM.filter(x=>HM.man[x[0]]).map(x=>HM.ui.nut(x[1],{du:{'bd-mo':x[0]}})).join('');   /* lúc mount mọi màn đã đăng ký */
