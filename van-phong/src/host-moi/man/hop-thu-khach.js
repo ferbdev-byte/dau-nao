@@ -2,9 +2,11 @@
    Một chỗ cho mọi khách tự tìm đến: bình luận page, form báo giá trên web, bài đã duyệt trong nhóm Facebook của công ty. Mỗi khách một trạng thái
    (mới, đã trả lời, đã báo giá, đã chốt, không chốt), đổi bằng ô chọn; số phút từ lúc khách hỏi tới lúc trả lời. Nút Trả lời mở màn soạn sẵn câu
    trả lời (Truyền thông, Khách y tế) hay mở nhóm. Máy chủ không nhắn gì cho khách. Dữ liệu qua lệnh ht_xem của phòng website
-   (thienkhu/phong/hop_thu_khach.py); lấy lại mỗi 30 giây khi màn mở. Chữ khách là dữ liệu ngoài: mọi chữ qua HM.esc. */
+   (thienkhu/phong/hop_thu_khach.py); lấy lại mỗi 30 giây khi màn mở. Chữ khách là dữ liệu ngoài: mọi chữ qua HM.esc.
+   Xếp hạng do máy chủ làm (thienkhu/hop_thu_khach.hang): khách hỏi chưa được trả lời lên đầu, chờ lâu nhất trước. Câu trả lời soạn sẵn mở ra ngay
+   trong dòng, có nút Chép; gửi vẫn do chủ bấm (dán vào Zalo, hay nút Gửi trên màn Truyền thông). */
 (()=>{
-  let w=null,api=null,hen=0,D=null,loi='',loc='',nguon='';
+  let w=null,api=null,hen=0,D=null,loi='',loc='',nguon='',V=[];
   const E=HM.esc,TOI_DA=200;
   const lam=(lenh,gia)=>api.lam(Object.assign({do:'phong',ma:'website',lenh},gia!=null?{gia_tri:gia}:{}));
   const https=u=>/^https:\/\/[^\s"'<>]+$/.test(u||'');
@@ -25,14 +27,17 @@
     if(x.man)return '<a class="dna-nut" href="#/man/'+E(x.man)+'">Trả lời</a>'+(https(x.link)?' <a href="'+E(x.link)+'" target="_blank" rel="noopener">Xem bình luận</a>':'');
     return https(x.link)?'<a class="dna-nut" href="'+E(x.link)+'" target="_blank" rel="noopener">Mở nhóm</a>':''}
 
-  function dong(x){
+  function dong(x,i){
     const chon='<label class="vh" for="htk-'+E(x.ma)+'">Trạng thái</label><select id="htk-'+E(x.ma)+'" data-htk-tt="'+E(x.ma)+'">'
       +Object.keys(D.tt).map(k=>'<option value="'+k+'"'+(x.tt===k?' selected':'')+'>'+E(D.tt[k])+'</option>').join('')+'</select>';
-    return [E((D.nguon||{})[x.nguon]||''),(x.ai?'<b>'+E(x.ai)+'</b>':'')+'<small class="hm-mo">'+E(x.chu||'')+'</small>',
-      x.luc?E(HM.gio(x.luc)+' '+HM.ngay(x.luc)):'',x.phut_tl!=null?E(phut(x.phut_tl)):x.tt==='moi'&&x.hoi?HM.ui.chip({ten:'Chờ trả lời',tt:'wait'}):'',chon,traLoi(x)]}
+    const nhap=x.nhap?'<details class="htk-nhap"><summary>Câu trả lời soạn sẵn</summary><p>'+E(x.nhap)+'</p>'+HM.ui.nut('Chép câu trả lời',{du:{htk:'chep',i:i}})+'</details>':'';
+    const cho=x.tt==='moi'&&x.hoi&&x.luc?HM.ui.chip({ten:'Chờ '+(phut(Math.max(0,Math.round((Date.now()/1000-x.luc)/60)))||'0 phút'),tt:'wait'}):'';
+    return [E((D.nguon||{})[x.nguon]||''),(x.ai?'<b>'+E(x.ai)+'</b>':'')+'<small class="hm-mo">'+E(x.chu||'')+'</small>'+nhap,
+      x.luc?E(HM.gio(x.luc)+' '+HM.ngay(x.luc)):'',x.phut_tl!=null?E(phut(x.phut_tl)):cho,chon,traLoi(x)]}
 
-  function bangDs(){const ds=(D.ds||[]).filter(x=>(!loc||x.tt===loc)&&(!nguon||x.nguon===nguon));
-    return HM.ui.the({tieu:'Khách',phai:ds.length+' dòng',lop:'htk-the',mau:'var(--dna-p4)',phu:D.nhan_tin||'',
+  function bangDs(){const ds=(D.ds||[]).filter(x=>(!loc||x.tt===loc)&&(!nguon||x.nguon===nguon));V=ds;
+    return HM.ui.the({tieu:'Khách',phai:ds.length+' dòng',lop:'htk-the',mau:'var(--dna-p4)',
+      phu:'Khách hỏi chưa được trả lời xếp đầu, chờ lâu nhất trước. Máy không tự gửi: chép câu soạn sẵn hay bấm Trả lời để gửi. '+(D.nhan_tin||''),
       noi:(ds.length>TOI_DA?'<p class="hm-mo">'+E('Đang hiện '+TOI_DA+' dòng đầu: lọc theo trạng thái hay nguồn để xem dòng khác.')+'</p>':'')
         +'<div class="htk-bang">'+HM.ui.bang(['Nguồn','Khách','Lúc hỏi','Trả lời sau','Trạng thái',''],ds.slice(0,TOI_DA).map(dong),
           loc||nguon?'Không có khách nào khớp.':'Chưa có khách nào. Bình luận page, form báo giá và bài đã duyệt trong nhóm sẽ tự hiện ở đây.')+'</div>'})}
@@ -45,7 +50,10 @@
   async function nap(){clearTimeout(hen);const j=await lam('ht_xem');if(!w)return;
     if(j.error)loi=j.error;else{loi='';D=j.ht||null}ve();hen=setTimeout(nap,30000)}
 
-  function bam(e){const b=e.target.closest('[data-htk]');if(!b||!w)return;
+  async function bam(e){const b=e.target.closest('[data-htk]');if(!b||!w)return;
+    if(b.dataset.htk==='chep'){const x=V[+b.dataset.i];if(!x)return;
+      try{await navigator.clipboard.writeText(x.nhap);bao('Đã chép câu trả lời. Dán vào Zalo hay ô trả lời rồi tự gửi.')}
+      catch(_){bao('Không chép được. Bôi đen chữ rồi bấm Ctrl C.')}return}
     if(b.dataset.htk==='loc')loc=b.dataset.gt||'';else nguon=b.dataset.gt||'';ve()}
 
   async function doi(e){const s=e.target.closest('[data-htk-tt]');if(!s||!w)return;
