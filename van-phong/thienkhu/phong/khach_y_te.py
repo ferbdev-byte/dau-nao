@@ -6,6 +6,8 @@ thu gom chất thải y tế. Quy tắc thuần ở thienkhu/khach_y_te.py.
   Mới, khách tự liên hệ, kèm một mục Cần để ý trong app. Lần đầu chỉ lấy 14 ngày gần nhất.
 - Nút Tìm thêm cơ sở: một lần hỏi dữ liệu bản đồ mở OpenStreetMap, thêm tối đa 50 cơ sở mới, mỗi ngày một đợt. Không lách chặn: lỗi thì báo, chờ đợt sau.
 - Không gửi tin cho ai: lệnh ky_mau chỉ soạn mẫu tin để người trong công ty tự gửi.
+- Lịch nạp theo tuần (B102): mỗi tuần một khu trong tỉnh (khach_y_te.LICH_KHU), 30 tới 50 cơ sở do chính cơ sở đăng, nạp qua nap() (công cụ
+  cong-cu/nap-khach-y-te.py). Tuần nào khu đến lượt chưa nạp thì có một mục Cần để ý nhắc.
 - Trạng thái kiem chỉ có số đếm: tên, địa chỉ, số điện thoại chỉ đi qua lệnh ky_xem.
 Sổ: Nhat-ky\\khach-y-te.json."""
 import json
@@ -55,6 +57,8 @@ class KhachYTe:
         so = gat.doc_json(self.tep, mac_dinh={})[0]
         so = so if isinstance(so, dict) else {}
         so['ds'] = [c for c in so.get('ds') or [] if isinstance(c, dict) and MA.fullmatch(str(c.get('ma', ''))) and c.get('tt') in ky.TT]
+        nap = so.get('nap') if isinstance(so.get('nap'), dict) else {}
+        so['nap'] = {k: v for k, v in nap.items() if k in ky.LICH_KHU + (ky.KHU_DAU,) and isinstance(v, (int, float))}
         return so
 
     def _sua(self, ham, ghi=True):
@@ -73,7 +77,8 @@ class KhachYTe:
     def kiem(self, truoc, now):
         so = self._sua(lambda so: so, ghi=False)
         return {'co': True, 'dem': ky.dem(so['ds']), 'tong': len(so['ds']), 'keo_luc': so.get('keo_luc') or 0, 'tim_luc': so.get('tim_luc') or 0,
-                'loi': str(so.get('loi') or '')[:200], 'noi': self.leads is not None, 'dang': self.dang}
+                'loi': str(so.get('loi') or '')[:200], 'noi': self.leads is not None, 'dang': self.dang,
+                'khu': ky.khu_tuan(now), 'nap_tuan': so['nap'].get(ky.khu_tuan(now), 0) >= ky.lich(now, 1)[0]['tu']}
 
     def su_kien(self, truoc, tt, now):
         a, b = ((truoc or {}).get('dem') or {}).get('moi'), ((tt or {}).get('dem') or {}).get('moi', 0)
@@ -93,6 +98,9 @@ class KhachYTe:
                'goi_y': 'Mở màn Khách y tế, gọi lại cho khách rồi đổi trạng thái sang Đã liên hệ.'}] if moi else []
         if (tt or {}).get('loi'):
             ra.append({'muc': THAP, 'ma': 'khach-y-te-loi', 'text': 'Khách y tế: ' + tt['loi'], 'goi_y': 'Mở màn Khách y tế xem lại. Máy chủ tự thử lại sau.'})
+        if tt and tt.get('khu') not in (None, ky.KHU_DAU) and tt.get('nap_tuan') is False:      # đợt đầu nạp tay, nhắc từ tuần đầu của lịch
+            ra.append({'muc': THAP, 'ma': 'khach-y-te-nap-tuan', 'text': 'Tuần này đến lượt nạp thêm cơ sở y tế ở ' + tt['khu'],
+                       'goi_y': 'Tìm 30 tới 50 cơ sở ở khu này trên Google Maps, website hay trang Facebook của chính cơ sở, rồi thêm vào màn Khách y tế.'})
         return ra
 
     def bao_cao(self, tt):
@@ -148,6 +156,18 @@ class KhachYTe:
             return {'msg': 'Đã soạn mẫu tin. Chép rồi tự gửi qua Zalo hay thư; máy chủ không gửi gì.',
                     'mau': ky.mau_tin(c, lh.get('cong_ty', ''), lh.get('sdt', ''), lh.get('trang', ''))}
         return {'error': 'Phần Khách y tế không nhận lệnh đó.'}
+
+    def nap(self, chu, khu, now):
+        """Một đợt nạp theo lịch tuần: các dòng "Tên | Loại | Địa chỉ | SĐT | Đường dẫn nguồn", lọc trùng, tối đa DOT cơ sở, trạng thái Chưa liên hệ.
+        Trả (số đã thêm, [(số dòng, lý do)] các dòng không nhận)."""
+        if khu not in ky.LICH_KHU + (ky.KHU_DAU,):
+            return 0, [(0, 'Khu không có trong lịch nạp.')]
+        ds, loi = ky.tu_nap(chu, now)
+
+        def ghi(so):
+            so['nap'][khu] = now
+            return ky.them_dot(so['ds'], [dict(c, khu=khu) for c in ds], now)
+        return self._sua(ghi), loi
 
     def keo(self, now):
         """Lấy yêu cầu form Nhận báo giá mới từ cổng của hệ thống quản trị."""
@@ -209,4 +229,5 @@ class KhachYTe:
         thu_tu = list(ky.TT)
         ds = sorted(so['ds'], key=lambda c: (thu_tu.index(c['tt']), -(c.get('luc_tt') or 0)))
         return {'ds': ds, 'dem': ky.dem(so['ds']), 'tt': ky.TT, 'loai': list(ky.LOAI), 'tim_luc': so.get('tim_luc') or 0, 'tim_kq': so.get('tim_kq') or '',
-                'keo_luc': so.get('keo_luc') or 0, 'loi': so.get('loi') or '', 'noi': self.leads is not None, 'dang': self.dang, 'dot': ky.DOT, 'luu_y': LUU_Y_OSM}
+                'keo_luc': so.get('keo_luc') or 0, 'loi': so.get('loi') or '', 'noi': self.leads is not None, 'dang': self.dang, 'dot': ky.DOT, 'luu_y': LUU_Y_OSM,
+                'lich': ky.lich(time.time()), 'nap': so['nap']}
