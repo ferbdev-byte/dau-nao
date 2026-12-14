@@ -170,7 +170,7 @@ def chia(reel_ds, **kw):
         trang.append(DangGia(url, **kw))
         return trang[-1]
     p = nf.DuyetNhom(os.path.join(d, 'nhom.json'), os.path.join(d, 'nhom'), nhom='123456789012', chrome=lambda: mock.Mock(),
-                     reel=lambda: list(reel_ds), dang_nhom=dn_)
+                     reel=lambda: list(reel_ds), dang_nhom=dn_, chia_se_bat=lambda: True)     # luật 14/12/2026: tắt mặc định; bài này kiểm khi chủ bật
     return p, trang
 
 
