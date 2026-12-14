@@ -529,7 +529,7 @@ class Website(Phong):
         f = tt.get('fb') or {}
         ra += sn.nap_lech(tt.get('gbp'), f.get('page'), f.get('sdt'))
         gbp = {x['ma'] for x in tt.get('gbp') or []}
-        ra.append('Hồ sơ Google Maps do một tài khoản khác giữ: nhờ người giữ hồ sơ thêm chủ sở hữu, rồi chép từ thẻ Hồ sơ Google các mục '
+        ra.append('Hồ sơ Google Maps do một tài khoản khác giữ: nhờ người giữ hồ sơ thêm chủ sở hữu, rồi chép từ thẻ Hồ sơ Google (màn Website & SEO trong app) các mục '
                   + ', '.join(t for m, t in (('danh_muc', 'danh mục'), ('gio', 'giờ mở cửa'), ('mo_ta', 'mô tả'), ('dich_vu', 'dịch vụ')) if m in gbp)
                   + '. Có link hồ sơ thật thì gửi để nhúng bản đồ vào website.')
         return ra
