@@ -78,7 +78,7 @@ class Ve:
         self.__dict__.update(kw)
 
 
-class PhongWebsite(unittest.TestCase):
+class BaoCaoTuanPhongWebsite(unittest.TestCase):
     def setUp(self):
         d = tempfile.mkdtemp(dir=TMP)
         con = dict(kiem=lambda truoc, now: {}, hen=lambda tt, now: [], lenh=lambda tt: [])     # phần con giả: chỉ số liệu báo cáo cần
