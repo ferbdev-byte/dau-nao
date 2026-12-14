@@ -123,6 +123,8 @@
     'ba-noi': { outfit: 'shirt', shirt: '#7A5C9E', bottoms: 'pants', shorts: '#3A3A4A', skin: '#D9A57A', hairStyle: 'bun', hair: '#C8C8C8', glasses: 'round', shoes: '#3A2A1A' },
     'chu-tam': { outfit: 'shirt', shirt: '#4C9A6A', bottoms: 'pants', shorts: '#4A3B2A', skin: '#C98E62', hairStyle: 'buzz', hair: '#1A1A1A', facialHair: 'mustache', headwear: 'cap', headwearColor: '#E0A020', shoes: '#222222' },
     'be-na': { outfit: 'tee', shirt: '#FFB627', bottoms: 'skirt', shorts: '#4AA3DF', skin: '#F0C49A', hairStyle: 'ponytail', hair: '#2B1D16', shoes: '#E85D75', build: 'slim' },
+    // B104: cô chủ phòng khám, áo blouse trắng (bộ "suit" màu trắng), kính vuông, tóc búi
+    'co-chu-pk': { outfit: 'suit', robe: '#F7F9FA', shirt: '#BFE3F2', pants: '#3A4A5A', skin: '#E8B990', hairStyle: 'bun', hair: '#2B1D16', glasses: 'square', shoes: '#5A3A2A' },
   };
   const NHO = KB.nhan_vat === 'be-na' ? 0.82 : 1;
   function phu(ctx, t, x, y, s, o = {}) {
@@ -199,6 +201,35 @@
       G.rrect(ctx, 120, 380, 180, 180, 30, { fill: NHAN, lw: 6, seed: 471 }); txt(ctx, '+', 210, 520, { size: 190, color: '#FFFFFF' });
       G.rrect(ctx, 640, 520, 340, 420, 14, { fill: '#FFFFFF', lw: 6, seed: 472 }); for (let r = 0; r < 3; r++) G.line(ctx, [[640, 660 + r * 130], [980, 660 + r * 130]], { color: INK, lw: 4, seed: 473 + r });
       G.rrect(ctx, -300, FLOOR - 20, W + 600, 900, 0, { fill: '#DDE7EA', lw: 6, seed: 476, hatch: { color: 'rgba(0,0,0,0.06)', gap: 80, angle: 0 } });
+    },
+    // B104: bãi phế liệu (minh họa): hàng rào tôn, đống sắt, kiện giấy, cân bàn, xe cẩu nhỏ; bảng hiệu lấy tên công ty từ cấu hình (XEM.cty)
+    'bai-phe-lieu'(ctx, t) {
+      troi(ctx, t, '#CDEBF7');
+      for (let x = -300; x < W + 300; x += 110) G.rrect(ctx, x, FLOOR - 520, 104, 520, 4, { fill: x % 220 ? '#9DB3BF' : '#8FA6B2', lw: 5, seed: 900 + x, hatch: { color: 'rgba(0,0,0,0.07)', gap: 18, angle: Math.PI / 2 } });
+      G.rrect(ctx, 150, FLOOR - 760, 780, 150, 16, { fill: DGREEN, lw: 8, seed: 910 });
+      const bang = (XEM.cty || 'BÃI PHẾ LIỆU').toUpperCase();
+      txt(ctx, bang, 540, FLOOR - 664, { size: Math.min(64, 1300 / Math.max(1, bang.length)), color: YEL });
+      for (const x of [230, 850]) G.rrect(ctx, x - 12, FLOOR - 610, 24, 110, 4, { fill: '#555555', lw: 4, seed: 911 + x });
+      G.poly(ctx, [[-60, FLOOR], [60, FLOOR - 330], [200, FLOOR - 410], [330, FLOOR - 300], [420, FLOOR]], { fill: '#7A6F66', lw: 6, seed: 920, step: 60 });
+      for (let k = 0; k < 7; k++) { ctx.save(); ctx.translate(80 + k * 52, FLOOR - 110 - (k % 3) * 70); ctx.rotate((k - 3) * 0.25); G.rrect(ctx, -60, -11, 120, 22, 6, { fill: ['#A0522D', '#8A8A8A', '#C46A2B'][k % 3], lw: 4, seed: 921 + k }); ctx.restore(); }
+      for (let k = 0; k < 3; k++) for (let r = 0; r < 2 - (k === 1 ? 1 : 0); r++) G.rrect(ctx, 600 + k * 120, FLOOR - 120 - r * 112, 112, 106, 6, { fill: '#E8DCC0', lw: 5, seed: 930 + k * 3 + r, hatch: { color: 'rgba(120,90,40,0.25)', gap: 14 } });
+      G.rrect(ctx, 560, FLOOR - 24, 230, 24, 4, { fill: '#5E6B73', lw: 5, seed: 940 });
+      const ca = 0.08 * Math.sin(t * 0.9);
+      ctx.save(); ctx.translate(960, FLOOR - 40); G.rrect(ctx, -90, -110, 180, 110, 14, { fill: '#F2A93B', lw: 6, seed: 941 });
+      ctx.rotate(-0.9 + ca); G.rrect(ctx, -14, -460, 28, 460, 6, { fill: '#F2A93B', lw: 5, seed: 942 }); ctx.restore();
+      G.rrect(ctx, -300, FLOOR - 20, W + 600, 900, 0, { fill: '#B7AFA3', lw: 6, seed: 943, hatch: { color: 'rgba(60,40,20,0.12)', gap: 34, angle: 0.3 } });
+    },
+    // B104: mặt tiền phòng khám (minh họa): bảng chữ thập xanh, cửa kính, chậu cây; không ghi tên cơ sở thật
+    'mat-tien-pk'(ctx, t) {
+      troi(ctx, t, '#D6F0FA');
+      G.rrect(ctx, 40, FLOOR - 1020, W - 80, 1020, 10, { fill: '#F6F1E7', lw: 8, seed: 950 });
+      G.rrect(ctx, 80, FLOOR - 990, W - 160, 170, 14, { fill: '#FFFFFF', lw: 6, seed: 951 });
+      G.rrect(ctx, 120, FLOOR - 965, 120, 120, 20, { fill: NHAN, lw: 5, seed: 952 }); txt(ctx, '+', 180, FLOOR - 860, { size: 140, color: '#FFFFFF' });
+      txt(ctx, 'PHÒNG KHÁM', 600, FLOOR - 870, { size: 86, color: DAM });
+      for (let k = 0; k < 2; k++) G.rrect(ctx, 110 + k * 600, FLOOR - 760, 260, 240, 8, { fill: '#BFE6F5', lw: 6, seed: 953 + k });
+      G.rrect(ctx, 400, FLOOR - 620, 280, 600, 10, { fill: 'rgba(170,215,235,0.9)', lw: 7, seed: 955 }); G.line(ctx, [[540, FLOOR - 618], [540, FLOOR - 22]], { color: INK, lw: 5, seed: 956 });
+      for (const x of [130, 950]) { G.rrect(ctx, x - 60, FLOOR - 130, 120, 110, 12, { fill: '#C96F4A', lw: 5, seed: 957 + x }); G.ellipse(ctx, x, FLOOR - 200, 80 + 4 * Math.sin(t * 1.6 + x), 90, { fill: '#5BAA5E', lw: 5, seed: 958 + x }); }
+      G.rrect(ctx, -300, FLOOR - 20, W + 600, 900, 0, { fill: '#CFC8BC', lw: 6, seed: 960, hatch: { color: 'rgba(0,0,0,0.06)', gap: 70, angle: 0 } });
     },
     'cong-trinh'(ctx, t) {
       troi(ctx, t, '#F9E3B0');

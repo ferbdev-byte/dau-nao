@@ -73,6 +73,18 @@
         +(t.tot?'<p class="hm-mo">'+E('Bài tốt nhất tuần: '+t.tot)+'</p>':'')
         +HM.ui.bang(['Lượt đăng sắp tới','Trụ cột','Bài'],(D.lich||[]).map(x=>[E(thu(x.luc)+' '+luc(x.luc)),E(TC[x.tru_cot]||x.tru_cot),E(x.co?'Đã soạn':'Chưa soạn')]),'Chưa có lượt nào.')})}
 
+  // B104: Reel tuần này. Xếp tốt, kém so với các video khác của page; kiểu kể kém hai lần liền thì máy chủ tạm bỏ hai tuần.
+  function reelTuan(){const r=D.reel_tuan;if(!r)return '';const ds=r.bai||[],XEP={tot:'Tốt',kem:'Kém',vua:'Vừa'};
+    const so=v=>v==null?'—':String(v),tin=ds.some(b=>b.tin_moi!=null);
+    return HM.ui.the({tieu:'Reel tuần này',phai:ds.length+' video',lop:'tt-the',mau:'var(--dna-p1)',
+      phu:(r.du_so?'Tốt là từ 1,5 lần mức giữa của các video trước, kém là dưới 0,6 lần.':'Cần số liệu của 3 video trở lên mới xếp tốt, kém.')
+        +' Máy chủ đọc số liệu hai lần mỗi ngày.'+(tin?'':' Tin nhắn mới: Facebook chưa cho đọc số này.')
+        +(r.dang_tot.length?' Kiểu đang tốt, máy chủ làm thêm biến thể: '+r.dang_tot.join(', ')+'.':'')
+        +(r.tam_bo.length?' Đang tạm bỏ: '+r.tam_bo.map(x=>x.kieu+' (tới '+HM.ngay(x.den)+')').join(', ')+'.':''),
+      noi:HM.ui.bang(['Ngày','Video','Kiểu kể','Xem 3 giây','Xem hết','Tương tác','Tin nhắn mới','Xếp'],
+        ds.map(b=>[E(HM.ngay(b.luc_dang)),E(HM.ngan(b.tieu_de||'',80)),E(b.kieu||''),E(so(b.xem_3s)),E(so(b.xem_het)),E(so(b.tuong_tac)),E(so(b.tin_moi)),
+          E(b.diem==null?'Chưa có số':XEP[b.xep]||'Chưa xếp')]),'Tuần này chưa có video nào lên page.')})}
+
   function nguon(){const n=D.nguon_anh||{co:[]};
     return HM.ui.the({tieu:'Nguồn ảnh',phai:(n.thang||0)+'/'+(n.tran||100)+' ảnh AI tháng này',lop:'tt-the',mau:'var(--dna-p6)',
       phu:'Ảnh AI chỉ để minh họa và luôn có chữ "Ảnh minh họa". Chạm '+(n.tran||100)+' ảnh AI một tháng thì máy chủ tự về thẻ đồ họa. Khoá do chủ tự lưu bằng tệp trên Desktop.',
@@ -98,9 +110,10 @@
       noi:HM.ui.bang(['Lúc','Khách viết','Đã trả lời',''],kh.map(b=>[E(luc(b.luc)),E(HM.ngan(b.chu,160)),E(b.tt==='da-gui'?'Rồi':b.tt==='bo'?'Bỏ qua':'Chưa'),
         fb(b.link)?'<a href="'+E(b.link)+'" target="_blank" rel="noopener">Mở</a>':'']),'Chưa có khách hỏi.')});
     const nhomThe=HM.ui.the({tieu:'Nhóm Facebook',phai:(D.nhom||[]).length+' nhóm',lop:'tt-the',mau:'var(--dna-p7)',
-      phu:'Meta đã bỏ cách đăng vào nhóm cho ứng dụng (22/4/2024). Ở mỗi bài, bấm Chép bài + mở nhóm, dán vào nhóm, rồi Tải ảnh và thêm ảnh. Máy chủ không đăng thay tài khoản cá nhân.'
+      phu:'Meta đã bỏ cách đăng vào nhóm cho ứng dụng (22/4/2024). Ở mỗi bài, bấm Chép bài + mở nhóm, dán vào nhóm, rồi Tải ảnh và thêm ảnh.'
+        +(D.video?' Video đã lên page thì máy chủ tự chia sẻ vào nhóm công ty, mỗi ngày tối đa một lần. Kết quả xem ở màn Nhóm Facebook.':'')
         +((D.nhom||[]).length?'':' Muốn có nút mở nhóm thì thêm "facebook_nhom": ["https://www.facebook.com/groups/..."] vào cau-hinh.json.')});
-    HM.dat(w.querySelector('.tt-ds'),(D.noi?'':noi())+baiCho+binh+khach+soLieu()+daDang+nguon()+nhomThe);
+    HM.dat(w.querySelector('.tt-ds'),(D.noi?'':noi())+baiCho+binh+khach+reelTuan()+soLieu()+daDang+nguon()+nhomThe);
     layAnh()}
 
   async function layAnh(){if(dangLay||!w||!D)return;const n=[...(D.cho||[]),...(D.xong||[])].find(n=>n.anh&&n.anh.tep&&!(n.anh.tep in ANH));if(!n)return;
