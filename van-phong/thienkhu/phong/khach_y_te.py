@@ -6,7 +6,7 @@ máy tự xử lý. Quy tắc thuần ở thienkhu/khach_y_te.py.
   thái Mới, khách tự liên hệ, kèm một mục Cần để ý trong app. Lần đầu chỉ lấy 14 ngày gần nhất.
 - Mỗi khách mới: một lượt Claude không công cụ soạn sẵn câu trả lời và báo giá khung (chỉ ghi giá khi chủ đã đặt bang_gia_y_te trong cau-hinh.json).
   Claude hỏng hay viết sai luật thì dùng câu trả lời mẫu. Chủ xem trên màn rồi tự gửi: máy chủ không gửi tin, thư hay gọi cho ai.
-- Danh sách cơ sở mẫu (thêm tay, kèm đường dẫn nguồn) chỉ để nhắm nội dung. Không có lệnh nào liên hệ cơ sở chưa tự liên hệ (B102, Nghị định 91/2020).
+- Chủ chốt 14/12/2026 (B102): khách tự tìm đến. Không nạp danh sách cơ sở, không có lệnh nào liên hệ cơ sở chưa tự liên hệ (Nghị định 91/2020).
 - Trạng thái kiem chỉ có số đếm: tên, địa chỉ, số điện thoại, câu trả lời chỉ đi qua lệnh ky_xem.
 Sổ: Nhat-ky\\khach-y-te.json."""
 import re
@@ -20,9 +20,9 @@ from . import THAP, VUA
 
 KEO_NHIP = 300
 DAU_LAY = 14 * 86400
-MA = re.compile(r'(?:web-[0-9a-f\-]{36}|tay-\d{10,16})')
-LUU_Y = ('Cơ sở thêm tay là danh sách mẫu để nhắm nội dung (video, bài blog), chỉ ghi thông tin chính cơ sở đăng. '
-         'Không nhắn, gọi hay gửi thư cho cơ sở chưa tự liên hệ: quảng cáo khi chưa được đồng ý là trái luật.')
+MA = re.compile(r'web-[0-9a-f\-]{36}')
+LUU_Y = ('Danh sách chỉ có khách tự liên hệ qua website. Không nhắn, gọi hay gửi thư cho cơ sở chưa tự liên hệ: '
+         'quảng cáo khi chưa được đồng ý là trái luật.')
 
 
 def _iso(t):
@@ -94,7 +94,6 @@ class KhachYTe:
 
     def lenh(self, tt):
         return [('ky_xem', 'Xem khách y tế'), ('ky_keo', 'Lấy khách mới từ website ngay'),
-                ('ky_them', 'Thêm một cơ sở y tế mẫu', 'Tên | Loại | Địa chỉ | SĐT | Đường dẫn nguồn'),
                 ('ky_tt', 'Đổi trạng thái khách y tế', 'Mã:trạng thái'), ('ky_soan', 'Soạn lại câu trả lời cho một khách', 'Mã khách')]
 
     # ---------- lệnh ----------
@@ -104,13 +103,6 @@ class KhachYTe:
             return {'msg': 'Đã lấy danh sách khách y tế.', 'ky': self.xem()}
         if lenh == 'ky_keo':
             return self.keo(time.time(), lien_he)
-        if lenh == 'ky_them':
-            now = time.time()
-            c, ly = ky.tu_tay(gt, now)
-            if not c:
-                return {'error': ly}
-            n = self._sua(lambda so: ky.them_dot(so['ds'], [c], now))
-            return {'msg': 'Đã thêm "%s".' % c['ten'][:60] if n else 'Cơ sở này đã có trong danh sách.', 'hoi_ngay': True}
         ma, _, gt2 = gt.partition(':')
         ma = ma.strip()
         if not MA.fullmatch(ma):
@@ -128,8 +120,8 @@ class KhachYTe:
             return {'msg': 'Đã ghi "%s": %s.' % (c['ten'][:60], ky.TT[gt2].lower()), 'hoi_ngay': True} if c else {'error': 'Không thấy khách đó.'}
         if lenh == 'ky_soan':
             c = self._sua(lambda so: next((x for x in so['ds'] if x['ma'] == ma), None), ghi=False)
-            if not c or not ma.startswith('web-'):
-                return {'error': 'Chỉ soạn câu trả lời cho khách tự liên hệ qua website.'}
+            if not c:
+                return {'error': 'Không thấy khách đó.'}
             self._soan_nen([ma], lien_he)
             return {'msg': 'Đang soạn lại câu trả lời. Xong thì màn tự hiện.', 'hoi_ngay': True}
         return {'error': 'Phần Khách y tế không nhận lệnh đó.'}

@@ -14,6 +14,5 @@
 .m-khach-y-te .ky-bang td small{display:block}
 .m-khach-y-te .ky-bang select{max-width:11em}
 .m-khach-y-te .ky-tim{max-width:28em}
-.m-khach-y-te .ky-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px 14px;align-items:end}
 .m-khach-y-te .ky-tl textarea{width:100%;box-sizing:border-box;resize:vertical;font:inherit;line-height:1.5}
 .m-khach-y-te .ky-nut a.dna-nut{text-decoration:none}

@@ -1,7 +1,7 @@
 /* ================= host-moi/man/khach-y-te.js: màn Khách y tế (B100, đổi ở B102), trong khu Website & SEO =================
    Khách y tế tự tìm đến: khách gửi form Nhận báo giá trên website tự vào đầu danh sách (Mới, khách tự liên hệ), kèm câu trả lời và báo giá khung
    Claude soạn sẵn. Chủ xem, sửa nếu cần, bấm Gửi qua Zalo: câu trả lời được chép sẵn và Zalo của khách mở ra (nút ngoài đi qua cầu nối của app).
-   Máy chủ không gửi gì. Cơ sở thêm tay chỉ là danh sách mẫu để nhắm nội dung: không có nút liên hệ cơ sở chưa tự liên hệ (B102, Nghị định 91/2020).
+   Máy chủ không gửi gì. Không nạp danh sách cơ sở, không có nút liên hệ cơ sở chưa tự liên hệ (chủ chốt 14/12/2026, B102; Nghị định 91/2020).
    Dữ liệu qua lệnh ky_xem của phòng website (thienkhu/phong/khach_y_te.py); lấy lại mỗi 30 giây khi màn mở. Chữ trong danh sách là dữ liệu ngoài: mọi chữ qua HM.esc. */
 (()=>{
   let w=null,api=null,hen=0,D=null,loi='',loc='',tim='',mo='';
@@ -9,7 +9,6 @@
   const lam=(lenh,gia)=>api.lam(Object.assign({do:'phong',ma:'website',lenh},gia!=null?{gia_tri:gia}:{}));
   const luc=t=>t?HM.gio(t)+' '+HM.ngay(t):'chưa có';
   const https=u=>/^https:\/\/[^\s"'<>]+$/.test(u||'');
-  const sach=s=>String(s||'').replace(/\|/g,'/').trim();
   const bao=chu=>w&&HM.dat(w.querySelector('.ky-tt'),E(chu));
 
   function tongQuan(){const d=D.dem||{};
@@ -35,20 +34,11 @@
       +'<div class="ky-bang">'+HM.ui.bang(['Cơ sở','Loại','Địa chỉ','SĐT','Nguồn','Trạng thái',''],ds.slice(0,TOI_DA).map(dong),
         loc||tim?'Không có dòng nào khớp.':'Chưa có khách nào. Khách gửi form Nhận báo giá trên website sẽ tự hiện ở đây.')+'</div>'}
 
-  /* thẻ danh sách và thẻ thêm tay dựng một lần: lượt lấy lại 30 giây chỉ vẽ lại phần bảng, chữ đang gõ không mất */
+  /* thẻ danh sách dựng một lần: lượt lấy lại 30 giây chỉ vẽ lại phần bảng, chữ đang gõ trong ô tìm không mất */
   function khung(){
     return HM.ui.the({tieu:'Danh sách',lop:'ky-the',mau:'var(--dna-p4)',phu:D.luu_y||'',
       noi:'<label class="hm-o ky-tim"><span>Tìm trong danh sách</span><input type="search" data-ky-tim maxlength="80" placeholder="Tên, địa chỉ, loại, số điện thoại"></label><div class="ky-bang-o"></div>'})
-      +themTay()}
-
-  function themTay(){
-    return HM.ui.the({tieu:'Thêm một cơ sở mẫu',lop:'ky-the',mau:'var(--dna-p2)',
-      phu:'Cơ sở mẫu giúp nhắm nội dung video và bài blog. Chỉ chép thông tin chính cơ sở đã đăng, kèm đường dẫn nguồn. Không ghi tên hay số riêng của bác sĩ, nhân viên.',
-      noi:'<form class="ky-form" data-ky-form>'+HM.ui.o({id:'ky-ten',nhan:'Tên cơ sở',bat:true})
-        +'<label class="hm-o"><span>Loại</span><select id="ky-loai">'+(D.loai||[]).map(l=>'<option>'+E(l)+'</option>').join('')+'</select></label>'
-        +HM.ui.o({id:'ky-dc',nhan:'Địa chỉ'})+HM.ui.o({id:'ky-sdt',nhan:'Số điện thoại công khai',kieu:'tel'})
-        +HM.ui.o({id:'ky-link',nhan:'Đường dẫn nguồn',kieu:'url',goiY:'https://maps.google.com/… hay trang Facebook của cơ sở',bat:true})
-        +'<div class="ky-nut">'+HM.ui.nut('Thêm vào danh sách',{loai:'chinh',du:{ky:'them'}})+'</div></form>'})}
+}
 
   /* thẻ câu trả lời vẽ khi mở, không vẽ lại theo lượt 30 giây: chữ chủ đang sửa không mất */
   function theTraLoi(){const c=(D.ds||[]).find(x=>x.ma===mo);if(!c||!c.tra_loi)return '';
@@ -70,7 +60,7 @@
     tt.classList.toggle('loi',!!loi);
     HM.dat(w.querySelector('.ky-dau-nut'),HM.ui.nut('Lấy khách mới từ website',{tat:!D.noi,du:{ky:'keo'}}));
     HM.dat(w.querySelector('.ky-tren'),tongQuan());
-    if(!w.querySelector('[data-ky-form]'))HM.dat(w.querySelector('.ky-duoi'),khung());
+    if(!w.querySelector('[data-ky-tim]'))HM.dat(w.querySelector('.ky-duoi'),khung());
     HM.dat(w.querySelector('.ky-bang-o'),bangDs())}
 
   async function nap(){clearTimeout(hen);const j=await lam('ky_xem');if(!w)return;
@@ -89,10 +79,6 @@
     if(k==='gui'){const ok=await chep();     /* không chặn link: Zalo của khách mở qua cầu nối của app */
       bao(ok?'Đã chép câu trả lời và mở Zalo của khách. Dán (Ctrl V) rồi bấm gửi.':'Zalo đang mở. Chưa chép được: bôi đen chữ trong ô rồi Ctrl C.');
       const j=await lam('ky_tt',b.dataset.ma+':da-lh');if(!w)return;if(!j.error)await nap();return}
-    if(k==='them'){e.preventDefault();const f=id=>sach((w.querySelector('#'+id)||{}).value);
-      if(!f('ky-ten')||!f('ky-link'))return bao('Ghi tên cơ sở và đường dẫn nguồn.');
-      b.disabled=true;const j=await lam('ky_them',[f('ky-ten'),f('ky-loai'),f('ky-dc'),f('ky-sdt'),f('ky-link')].join(' | '));if(!w)return;b.disabled=false;
-      if(!j.error)w.querySelector('[data-ky-form]').reset();return xong(j)}
     const L={keo:['ky_keo'],soan:['ky_soan',b.dataset.ma]}[k];if(!L)return;
     b.disabled=true;const j=await lam(L[0],L[1]);if(!w)return;b.disabled=false;
     if(k==='soan'&&!j.error){mo='';HM.dat(w.querySelector('.ky-tl-o'),'')}
@@ -107,7 +93,6 @@
         +'<a class="dna-nut" href="#/man/website-seo">Website &amp; SEO</a><p class="ky-tt" role="status"></p></header>'
         +'<div class="ky-ds"><div class="ky-tl-o"></div><div class="ky-tren"></div><div class="ky-duoi"></div></div>';
       w.addEventListener('click',bam);w.addEventListener('change',doi);
-      w.addEventListener('submit',e=>e.preventDefault());
       w.addEventListener('input',e=>{if(e.target.matches('[data-ky-tim]')&&D){tim=e.target.value;HM.dat(w.querySelector('.ky-bang-o'),bangDs())}});
       noi.append(w);nap()},
     unmount(){clearTimeout(hen);w=null;D=null;mo=''}

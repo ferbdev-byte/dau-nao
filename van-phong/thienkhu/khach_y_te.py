@@ -1,14 +1,13 @@
 # -*- coding: utf-8 -*-
-"""Quy tắc thuần của phần Khách y tế (B100): danh sách cơ sở y tế trong tỉnh để chào hợp đồng thu gom chất thải y tế.
+"""Quy tắc thuần của phần Khách y tế (B100, đổi ở B102): khách y tế tự liên hệ qua form Nhận báo giá trên website.
 Không đụng đĩa, không đụng mạng: phần đó ở phong/khach_y_te.py.
 
 - Chỉ giữ thông tin của CƠ SỞ (tên, loại, địa chỉ, số điện thoại công khai, nguồn), không bao giờ thông tin riêng của bác sĩ hay nhân viên.
-- B102 (chủ 14/12/2026: công ty không có người đi chào khách): khách tự tìm đến, máy tự xử lý. Danh sách cơ sở chỉ là vài chục cơ sở mẫu
-  để nhắm nội dung; không có đường nào gửi tin, thư hay gọi cho cơ sở chưa tự liên hệ (Nghị định 91/2020 cấm quảng cáo khi chưa được đồng ý).
+- B102 (chủ 14/12/2026: công ty không có người đi chào khách): khách tự tìm đến, máy tự xử lý. Không nạp danh sách cơ sở, không có đường nào
+  gửi tin, thư hay gọi cho cơ sở chưa tự liên hệ (Nghị định 91/2020 cấm quảng cáo khi chưa được đồng ý).
 - Khách gửi form Nhận báo giá trên website: vào danh sách với trạng thái Mới, khách tự liên hệ; Claude soạn sẵn câu trả lời và báo giá khung
   (chỉ ghi giá khi chủ đã đặt bảng giá) để chủ xem rồi tự gửi."""
 import re
-from urllib.parse import urlsplit
 
 GIU = 2000
 TT = {'moi': 'Mới, khách tự liên hệ', 'chua': 'Chưa liên hệ', 'da-lh': 'Đã liên hệ', 'bao-gia': 'Đã báo giá', 'ky': 'Đã ký', 'khong': 'Không quan tâm'}
@@ -64,26 +63,6 @@ def tu_khach(l):
     return {'ma': 'web-' + str(l['id']).lower(), 'ten': _mot(l.get('name'), 160), 'loai': _dong(tin, 'Loại hình')[:60] or 'Khác',
             'dia_chi': _dong(tin, 'Địa chỉ'), 'sdt': so_dt(l.get('phone')), 'web': '', 'nguon': 'Form Nhận báo giá (%s)' % m.group(1), 'link': '',
             'dich_vu': _mot(l.get('service'), 80), 'khoi_luong': _dong(tin, 'Khối lượng ước tính')[:100], 'tt': 'moi'}
-
-
-def tu_tay(chu, now):
-    """Một cơ sở người trong công ty thêm tay: "Tên | Loại | Địa chỉ | SĐT | Đường dẫn nguồn". Trả (dòng, '') hay (None, lý do)."""
-    p = [x.strip() for x in str(chu or '').split('|')]
-    if len(p) != 5:
-        return None, 'Ghi đúng năm phần, cách nhau bằng dấu |: Tên | Loại | Địa chỉ | SĐT | Đường dẫn nguồn.'
-    ten, loai, dc, sdt, link = p
-    if not 2 <= len(ten) <= 160:
-        return None, 'Tên cơ sở chưa đúng.'
-    u = urlsplit(link)
-    if u.scheme != 'https' or not u.hostname or len(link) > 500:
-        return None, 'Đường dẫn nguồn phải là trang https của cơ sở trên Google Maps, Facebook hay website của cơ sở.'
-    if sdt and not so_dt(sdt):
-        return None, 'Số điện thoại chưa đúng.'
-    h = u.hostname
-    nguon = 'Google Maps' if re.search(r'(^|\.)(google\.[a-z.]+|goo\.gl)$', h) else 'Facebook' if re.search(r'(^|\.)(facebook\.com|fb\.com)$', h) else \
-        'Zalo' if re.search(r'(^|\.)zalo\.me$', h) else 'Website của cơ sở'
-    return {'ma': 'tay-%d' % int(now * 1000), 'ten': _mot(ten, 160), 'loai': loai if loai in LOAI else 'Khác', 'dia_chi': _mot(dc, 300),
-            'sdt': so_dt(sdt), 'web': '', 'nguon': nguon, 'link': link}, ''
 
 
 # B102: câu trả lời soạn sẵn cho khách tự liên hệ. Tiền chỉ được ghi khi khớp số trong bảng giá chủ đặt; không giấy phép, không dọa.

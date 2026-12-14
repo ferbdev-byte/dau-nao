@@ -59,10 +59,9 @@
     if(d==='phong'&&b.lenh==='ky_tt')return{msg:'Bản mô phỏng: đã ghi trạng thái, không gửi đi đâu.'};
     return{msg:'Bản mô phỏng: lệnh này không gửi tới máy chủ.'}}
   const KY={ds:[{ma:'web-00000000-0000-0000-0000-000000000001',ten:'Nha khoa mẫu (mô phỏng)',loai:'Nha khoa',dia_chi:'Địa chỉ ví dụ',sdt:'0900000000',nguon:'Form Nhận báo giá (mô phỏng)',link:'',tt:'moi',khoi_luong:'khoảng 5 kg mỗi tuần',
-        tra_loi:'(Mô phỏng) Chào Nha khoa mẫu. Bên em đã nhận yêu cầu báo giá thu gom chất thải y tế. Bên em sẽ gọi lại trong giờ hành chính.',tra_loi_nguon:'mau'},
-      {ma:'tay-1797000000000',ten:'Phòng khám mẫu (mô phỏng)',loai:'Phòng khám',dia_chi:'Địa chỉ ví dụ',sdt:'',nguon:'Website của cơ sở',link:'https://www.openstreetmap.org/copyright',tt:'chua'}],
-    dem:{moi:1,chua:1,'da-lh':0,'bao-gia':0,ky:0,khong:0},tt:{moi:'Mới, khách tự liên hệ',chua:'Chưa liên hệ','da-lh':'Đã liên hệ','bao-gia':'Đã báo giá',ky:'Đã ký',khong:'Không quan tâm'},
-    loai:['Phòng khám','Nha khoa','Khác'],keo_luc:0,loi:'',noi:false,dang:0,co_bang_gia:false,luu_y:'Bản mô phỏng: hai dòng ví dụ, không phải cơ sở thật.'};
+        tra_loi:'(Mô phỏng) Chào Nha khoa mẫu. Bên em đã nhận yêu cầu báo giá thu gom chất thải y tế. Bên em sẽ gọi lại trong giờ hành chính.',tra_loi_nguon:'mau'}],
+    dem:{moi:1,chua:0,'da-lh':0,'bao-gia':0,ky:0,khong:0},tt:{moi:'Mới, khách tự liên hệ',chua:'Chưa liên hệ','da-lh':'Đã liên hệ','bao-gia':'Đã báo giá',ky:'Đã ký',khong:'Không quan tâm'},
+    loai:['Phòng khám','Nha khoa','Khác'],keo_luc:0,loi:'',noi:false,dang:0,co_bang_gia:false,luu_y:'Bản mô phỏng: một dòng ví dụ, không phải khách thật.'};
   HM.moPhong={bat:BAT,lam,
     /* trạng thái theo khuôn /api/state; since như máy chủ: chỉ gửi sự kiện mới hơn. Đang giả lập mất mạng thì ném lỗi như lần hỏi hỏng */
     trang(since){if(now()<matDen)throw new Error('mất mạng (mô phỏng)');nhich();M.now=now();
