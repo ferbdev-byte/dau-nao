@@ -320,8 +320,9 @@ class ReelTrongTruyenThong(unittest.TestCase):
         b = bai(p)
         self.assertEqual((b['tt'], b['video_id'], b['dang_kieu'], b['link']), ('da-dang', '777', 'reel', 'https://www.facebook.com/reel/777'))
         st = [x for x in g.goi_ds if x[1].endswith('/video_reels')]
-        self.assertEqual([x[3]['upload_phase'] for x in st], ['start', 'finish'])
-        self.assertEqual(st[1][3]['description'], b['chu'])
+        self.assertEqual([x[3]['upload_phase'] for x in st], ['start', 'finish'] * 2)       # B103: lượt thử nháp sau video đầu, rồi đăng thật
+        self.assertEqual([st[1][3]['video_state'], st[3][3]['video_state']], ['DRAFT', 'PUBLISHED'])
+        self.assertEqual(st[3][3]['description'], b['chu'])
         self.assertEqual(g.tai[0][:2], (b95.MA_PAGE, 'https://rupload.facebook.com/video-upload/v24.0/777'))
         self.assertTrue(g.tai[0][2].startswith(b'\x00\x00\x00 ftyp'))
         self.assertEqual(nk_cua(d)['bai'][0]['tt'], 'da-dang')
