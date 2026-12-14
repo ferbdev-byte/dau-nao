@@ -44,7 +44,7 @@ def nhom_id(gt):
 
 class DuyetNhom:
     def __init__(self, tep, thu_muc, nhom='', chrome=None, nghi=lambda loi, thu: ('', 'Chưa nối Claude.'), tai_anh=lambda url: None, goc='https://www.facebook.com',
-                 trang=None, dang_nhap=None, reel=None, dang_nhom=None):
+                 trang=None, dang_nhap=None, reel=None, dang_nhom=None, chia_se_bat=lambda: False):
         self.tep, self.thu_muc, self.nhom = tep, thu_muc, nhom_id(nhom)
         self.chrome, self.nghi_ai, self.tai_anh, self.goc = chrome, nghi, tai_anh, goc.rstrip('/')
         self.trang = trang          # hàm (chrome, url) -> TrangNhom; None thì dùng chrome_nhom.TrangNhom
@@ -54,6 +54,8 @@ class DuyetNhom:
         self.dn, self.dn_luc, self._dn_khoa = None, 0, threading.Lock()     # ô đăng nhập đang mở: giữ khoá lượt tới khi đóng
         self.reel = reel            # B104: hàm () -> video Reel đã lên page [{ma, link, tieu_de, luc_dang}]; None thì không chia sẻ
         self.dang_nhom = dang_nhom  # hàm (chrome, url) -> DangNhom; None thì dùng chrome_nhom.DangNhom
+        # luật chủ 14/12/2026: máy chỉ đăng lên page. Chia sẻ Reel vào nhóm tắt mặc định; duyệt, từ chối bài chờ vẫn chạy
+        self.chia_se_bat = chia_se_bat
 
     @property
     def url(self):
@@ -65,7 +67,7 @@ class DuyetNhom:
 
     def _reel_cho(self, so, now):
         """Video kế cần chia sẻ vào nhóm, hay None: hôm nay đã thử (được hay hỏng) thì thôi; mỗi video chỉ thử một lần."""
-        if not self.reel or not self.nhom:
+        if not self.reel or not self.nhom or not self.chia_se_bat():
             return None
         ngay = time.strftime('%Y-%m-%d', time.localtime(now))
         if any(time.strftime('%Y-%m-%d', time.localtime(x.get('luc') or 0)) == ngay for x in so.get('chia_se') or []):
@@ -242,7 +244,7 @@ class DuyetNhom:
         giu = ('ma', 'tac_gia', 'loai', 'chu', 'gio', 'so_anh', 'de_xuat', 'ly_do', 'do_chac', 'nguon', 'luc', 'tt', 'ai_lam', 'chu_chon', 'luc_lam', 'loi', 'co_anh')
         return {'co': bool(self.nhom), 'url': self.url if self.nhom else '', 'che_do': so['che_do'], 'tam_dung': bool(so.get('tam_dung')), 'loi': so.get('loi') or '',
                 'dang_nhap': bool(so.get('dang_nhap')), 'dn': bool(self.dn), 'tai_khoan': '' if so.get('dang_nhap') else dn.ten_that(so.get('tai_khoan')), 'lan_cuoi': so.get('lan_cuoi') or 0, 'dang': self.dang, 'dung': dung, 'tong': tong,
-                'tu_dong_duoc': ok, 'tu_dong_ly': ly, 'nguong': dn.NGUONG_TU_DONG, 'toi_da': dn.TOI_DA_THAO_TAC, 'chia_se': (so.get('chia_se') or [])[:10],
+                'tu_dong_duoc': ok, 'tu_dong_ly': ly, 'nguong': dn.NGUONG_TU_DONG, 'toi_da': dn.TOI_DA_THAO_TAC, 'chia_se': (so.get('chia_se') or [])[:10], 'chia_se_bat': bool(self.chia_se_bat()),
                 'bai': [{k: b.get(k) for k in giu} for b in so['bai'][:80]]}
 
     # ---------- ô đăng nhập Facebook (chủ bấm, gõ trên hình; máy chủ chỉ chuyển tiếp) ----------
