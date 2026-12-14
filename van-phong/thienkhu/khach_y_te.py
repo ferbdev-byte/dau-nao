@@ -21,6 +21,26 @@ HOI_OSM = ('[out:json][timeout:90];area["admin_level"="4"]["name"~"An Giang|Kiê
            'nwr["amenity"~"^(clinic|dentist|hospital|doctors)$"](area.a);nwr["healthcare"~"^(clinic|dentist|hospital|doctor|laboratory)$"](area.a);'
            'nwr["shop"="beauty"]["name"~"[Tt]hẩm [Mm]ỹ"](area.a););out center tags 400;')
 SDT = re.compile(r'(?:\+?84|0)\d{8,10}')
+# lịch nạp theo tuần (B102): đợt đầu Rạch Giá, rồi từ thứ Hai 21/12/2026 (giờ Việt Nam) mỗi tuần một khu, 30 tới 50 cơ sở do chính cơ sở đăng.
+# Hết vòng thì quay lại khu đầu: lọc trùng giữ danh sách không lặp, đợt sau chỉ thêm cơ sở mới mở.
+KHU_DAU = 'Rạch Giá'
+LICH_KHU = ('Long Xuyên', 'Châu Đốc', 'Hà Tiên', 'Phú Quốc', 'Tân Hiệp, Châu Thành', 'Hòn Đất, Kiên Lương', 'Tân Châu, An Phú',
+            'Tịnh Biên, Tri Tôn', 'Thoại Sơn, Châu Phú', 'Chợ Mới, Phú Tân', 'Giồng Riềng, Gò Quao', 'An Biên, An Minh, U Minh Thượng, Vĩnh Thuận')
+TUAN_DAU = 1797786000       # 00:00 thứ Hai 21/12/2026, giờ Việt Nam
+TUAN = 7 * 86400
+
+
+def khu_tuan(now):
+    """Khu đến lượt nạp trong tuần chứa now."""
+    i = int((now - TUAN_DAU) // TUAN)
+    return LICH_KHU[i % len(LICH_KHU)] if i >= 0 else KHU_DAU
+
+
+def lich(now, so_tuan=6):
+    """Các tuần tới: [{khu, tu}] với tu là đầu tuần (giây)."""
+    dau = TUAN_DAU + max(0, int((now - TUAN_DAU) // TUAN)) * TUAN if now >= TUAN_DAU else TUAN_DAU
+    ra = [{'khu': KHU_DAU, 'tu': TUAN_DAU - TUAN}] if now < TUAN_DAU else []
+    return ra + [{'khu': khu_tuan(dau + i * TUAN), 'tu': dau + i * TUAN} for i in range(so_tuan - len(ra))]
 
 
 def _mot(s, dai):
@@ -123,12 +143,33 @@ def tu_tay(chu, now):
             'sdt': so_dt(sdt), 'web': '', 'nguon': nguon, 'link': link}, ''
 
 
+def tu_nap(chu, now):
+    """Một đợt nạp (B102): mỗi dòng một cơ sở như tu_tay; dòng trống và dòng bắt đầu bằng # bỏ qua. Trả ([dòng], [(số dòng, lý do)])."""
+    ra, loi = [], []
+    for i, d in enumerate(str(chu or '').splitlines(), 1):
+        if not d.strip() or d.lstrip().startswith('#'):
+            continue
+        c, ly = tu_tay(d, now + len(ra) / 1000)        # mã tay-<mili giây> khác nhau cho từng dòng
+        if c:
+            ra.append(c)
+        else:
+            loi.append((i, ly))
+    return ra, loi
+
+
 def mau_tin(c, cong_ty, sdt, trang):
-    """Mẫu tin Zalo và thư soạn sẵn cho một cơ sở. Người trong công ty tự gửi; không giá, không giấy phép, không dọa."""
+    """Ba mẫu tin Zalo (chào, nhắc sau một tuần, sau báo giá; đọc được khi gọi) và một thư soạn sẵn cho một cơ sở.
+    Người trong công ty tự gửi; không giá, không giấy phép, không dọa thanh tra."""
+    ten, ct = c.get('ten') or 'anh chị', cong_ty or 'công ty chúng tôi'
     loi = ('Chào %s. Bên em là %s, thu gom chất thải y tế theo hợp đồng cho phòng khám, nha khoa, nhà thuốc, spa ở An Giang và vùng Kiên Giang cũ. '
-           'Lịch thu gom định kỳ, mỗi lần có biên bản bàn giao, báo giá theo khối lượng.' % (c.get('ten') or 'anh chị', cong_ty or 'công ty chúng tôi'))
+           'Lịch thu gom định kỳ, mỗi lần có biên bản bàn giao, báo giá theo khối lượng.' % (ten, ct))
     goi = ' Nếu cơ sở mình cần, anh chị nhắn lại hoặc gọi %s.' % sdt if sdt else ' Nếu cơ sở mình cần, anh chị nhắn lại giúp em.'
-    return {'zalo': loi + goi + (' Thông tin thêm: %s' % trang if trang else ''),
+    them = ' Thông tin thêm: %s' % trang if trang else ''
+    return {'zalo': loi + goi + them,
+            'nhac': ('Chào %s. Tuần trước bên em (%s) có nhắn về việc thu gom chất thải y tế theo hợp đồng. Em hỏi lại xem cơ sở mình đã có đơn vị '
+                     'thu gom chưa. Nếu cần, bên em ghé xem lượng chất thải rồi gửi báo giá theo khối lượng.' % (ten, ct)) + goi,
+            'sau_bao_gia': ('Chào %s. Bên em (%s) đã gửi báo giá thu gom chất thải y tế cho cơ sở mình. Anh chị cần hỏi thêm gì, hay muốn đổi lịch '
+                            'thu gom cho hợp, cứ nhắn em. Khi cơ sở thấy được, bên em gửi hợp đồng để anh chị xem trước.' % (ten, ct)) + goi,
             'thu_tieu_de': 'Thu gom chất thải y tế theo hợp đồng cho %s' % (c.get('ten') or 'cơ sở'),
             'thu': 'Kính gửi %s,\n\n%s%s\n\n%sTrân trọng,\n%s' % (c.get('ten') or 'Quý cơ sở', loi, goi, ('Thông tin dịch vụ: %s\n\n' % trang) if trang else '', cong_ty or '')}
 
