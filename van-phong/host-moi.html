@@ -581,6 +581,21 @@ button.hm-the:focus-visible{outline:2px solid var(--mau,var(--dna-chu));outline-
 .cv-cot-viec[data-cot=dang-lam].co header{border-image:linear-gradient(90deg,transparent,var(--cv),transparent) 1;background:linear-gradient(90deg,transparent 0,color-mix(in srgb,var(--cv) 18%,transparent) 50%,transparent 100%) 0 0/200% 100%;animation:cv-luot 2.4s linear infinite}
 .cv-moi{animation:cv-vao .4s var(--dna-em) both}
 @media (prefers-reduced-motion:reduce){.cv-man *,.cv-man{animation:none!important;transition:none!important}}
+/* màn Hôm nay (B106): năm thẻ theo nhóm việc, mỗi việc một dòng chữ và một nút bên phải. Màn hẹp thì nút xuống dưới chữ. Chỉ token --dna-*. */
+.m-hom-nay .m-dau{flex-wrap:wrap;gap:10px 14px}
+.m-hom-nay .m-dau a.dna-nut{text-decoration:none}
+.m-hom-nay .hn-dem{color:var(--dna-chu2);font-size:13.5px}
+.m-hom-nay .hn-tt{margin:0;flex-basis:100%;color:var(--dna-chu2);font-size:13.5px}
+.m-hom-nay .hn-ds{display:flex;flex-direction:column;gap:var(--dna-k3)}
+.m-hom-nay .hn-ul{list-style:none;margin:0;padding:0}
+.m-hom-nay .hn-viec{display:flex;align-items:center;justify-content:space-between;gap:8px 16px;padding:10px 0;border-top:1px solid var(--dna-vien)}
+.m-hom-nay .hn-viec:first-child{border-top:0}
+.m-hom-nay .hn-viec p{margin:0;overflow-wrap:anywhere}
+.m-hom-nay .hn-viec small{display:block}
+.m-hom-nay .hn-viec a.dna-nut{text-decoration:none;white-space:nowrap}
+.m-hom-nay .hn-loi{border-left:2px solid var(--dna-loi)}
+.m-hom-nay .hn-khach{border-left:2px solid var(--dna-cho)}
+@media (max-width:560px){.m-hom-nay .hn-viec{flex-direction:column;align-items:stretch}}
 /* màn Kế toán và ngân hàng (B38-3 nhóm B) */
 .m-ke-toan{display:flex;flex-direction:column;gap:var(--dna-k3);max-width:980px}
 .m-ke-toan>.hm-mo{margin:0}
@@ -1180,6 +1195,8 @@ HM.chay=()=>{
   HM.api.nghe(voThanhTren);
   VO.goc=Object.values(HM.man).find(o=>o.goc)||null;
   if(VO.goc)try{VO.goc.mount(HM.$('hm-chinh'),HM.api,HM.dh,'')}catch(e){HM.baoLoi(e,VO.goc.nhan)}
+  /* B106: mở app (không có địa chỉ màn) là vào màn Hôm nay; bản đồ vẫn ở nút về. Trang mở thẳng từ tệp (bài kiểm trình duyệt) giữ bản đồ */
+  if(!location.hash&&location.protocol!=='file:'&&HM.man['hom-nay'])history.replaceState(null,'','#/man/hom-nay');
   voDinhTuyen();HM.api.chay();
 };
 }
@@ -2376,6 +2393,52 @@ CV.dang({ten:'giao-viec',nhan:'Giao việc',nhom:'Điều hành',tu:'giao viec k
 })();
 }
 {
+/* ================= host-moi/man/hom-nay.js: màn Hôm nay (B106) =================
+   Mở app là thấy các việc chủ cần bấm hôm nay, chia năm nhóm: khách mới hỏi, chờ duyệt, sắp đăng, lỗi cần xử lý, việc văn phòng tới hạn.
+   Nguồn, đều từ /api/state: s.hom_nay (việc mỗi phòng tự khai, chỉ số đếm và giờ), s.watch (mục Cần để ý: nặng thành lỗi, có nút thành chờ duyệt),
+   s.lich (việc định kỳ chạy trong hôm nay). Mỗi việc đúng một nút: chạy lệnh máy chủ soạn sẵn hay mở màn xử lý. Việc xong thì máy chủ không trả
+   nữa và màn tự bỏ ở lượt trạng thái kế (2 giây). */
+(()=>{
+  let w=null,api=null,bo=null,khoa='',V=[];
+  const E=HM.esc;
+  const NHOM=[['khach','Khách mới hỏi'],['duyet','Chờ duyệt'],['dang','Sắp đăng'],['loi','Lỗi cần xử lý'],['han','Việc văn phòng tới hạn']];
+
+  /* mục Cần để ý thành việc hôm nay: ghi nhận (thap) không vào; mục trùng việc phòng đã khai thì bỏ; cần gõ chữ thì mở màn Cần để ý */
+  function tuWatch(s,co){const ban=new Set((s.staff||[]).map(u=>u.name));
+    return (s.watch||[]).filter(x=>x.muc!=='thap'&&!co.has(x.ma)).map(x=>{
+      const go=x.nhap!=null,nut=!go&&x.do?{do:x.do,nut:x.nut||'Làm'}:!go&&x.kh?{man:'giao-viec',tham:'kh',nut:'Xem kế hoạch'}
+        :!go&&x.ai&&ban.has(x.ai)?{man:'ban-lam-viec',tham:x.ai,nut:'Xem bàn '+x.ai}:{man:'can-de-y',nut:go?'Mở để trả lời':'Xem cách xử lý'};
+      return Object.assign({nhom:x.muc==='cao'?'loi':x.do||x.kh||go?'duyet':'loi',ma:'w-'+x.ma,text:x.text,phong:''},nut)})}
+
+  function viec(s){const hn=(s.hom_nay||[]).filter(x=>NHOM.some(n=>n[0]===x.nhom)),co=new Set(hn.map(x=>x.ma));
+    const lich=(s.lich||[]).filter(l=>l.bat&&/hôm nay|trong phút tới/.test(l.toi||'')).map(l=>({nhom:'han',ma:'lich-'+l.id,
+      text:'Việc định kỳ “'+l.ten+'” chạy '+l.toi.replace(/ \d\d\/\d\d$/,''),phong:'',man:'dinh-ky',nut:'Xem lịch'}));
+    return hn.concat(tuWatch(s,co),lich)}
+
+  function mot(x,i){const nut=x.do?HM.ui.nut(x.nut,{loai:'chinh',du:{hn:i}})
+      :'<a class="dna-nut hm-nut-chinh" href="#/man/'+E(x.man)+(x.tham?'/'+encodeURIComponent(x.tham):'')+'">'+E(x.nut)+'</a>';
+    return '<li class="hn-viec" data-ma="'+E(x.ma)+'"><p>'+E(x.text)+(x.phong?'<small class="hm-mo">'+E(x.phong)+'</small>':'')+'</p>'+nut+'</li>'}
+
+  function ve(s){if(!w||!s)return;const ds=viec(s),k=JSON.stringify(ds);if(k===khoa)return;khoa=k;V=ds;
+    HM.dat(w.querySelector('.hn-dem'),E(ds.length?ds.length+' việc cần bấm':'Không có việc cần bấm'));
+    HM.dat(w.querySelector('.hn-ds'),ds.length?NHOM.map(n=>{const c=ds.map((x,i)=>[x,i]).filter(p=>p[0].nhom===n[0]);
+      return c.length?HM.ui.the({tieu:n[1],phai:c.length+' việc',lop:'hn-the hn-'+n[0],noi:'<ul class="hn-ul">'+c.map(p=>mot(p[0],p[1])).join('')+'</ul>'}):''}).join('')
+      :HM.ui.rong('Hôm nay chưa có việc nào cần bấm. Việc mới sẽ tự hiện ở đây.'))}
+
+  async function bam(e){const b=e.target.closest('[data-hn]');if(!b||!w)return;const x=V[+b.dataset.hn];if(!x||!x.do)return;
+    b.disabled=true;const j=await api.lam(x.do);if(!w)return;
+    HM.dat(w.querySelector('.hn-tt'),E(j.error||j.msg||'Đã làm.'));if(j.error)b.disabled=false}
+
+  HM.dangKy({ten:'hom-nay',nhan:'Hôm nay',nhom:'Điều hành',tu:'hom nay viec can bam khach moi cho duyet sap dang loi viec den han',
+    mount(noi,a){api=a;khoa='';w=document.createElement('div');w.className='m-c m-hom-nay';
+      w.innerHTML='<header class="m-dau"><i class="dna-cham" aria-hidden="true"></i><h3>Hôm nay</h3><span class="hn-dem"></span>'
+        +'<a class="dna-nut" href="#/man/can-de-y">Cần để ý</a><p class="hn-tt" role="status"></p></header><div class="hn-ds" aria-live="polite"></div>';
+      w.addEventListener('click',bam);noi.append(w);bo=api.nghe(ve)},
+    unmount(){if(bo)bo();bo=null;w=null;V=[]}
+  });
+})();
+}
+{
 /* ================= host-moi/man/ke-toan.js: màn Kế toán và ngân hàng (B38-3 nhóm B) =================
    Các phòng sổ sách, kế toán, ngân hàng mà máy chủ khai trong /api/state (s.phong). Trang chỉ bày đúng thẻ phòng tự soạn
    (không có số tiền, tên người hay nội dung phiếu: máy chủ đã lọc) và chỉ gửi lệnh mà phòng tự khai trong lenh(). */
@@ -2667,7 +2730,7 @@ CV.dang({ten:'giao-viec',nhan:'Giao việc',nhom:'Điều hành',tu:'giao viec k
     tai_khoan:{co:true,khoa:false,quyen:i===1?['ke-toan']:[],luc:T0-86400,tam:false,ten:ten,doi_luc:T0-80000},gmail:{tt:'thieu-ho-ten',ho_ten:'',gmail:''},
     claude:{tt:'da-dang-nhap',da_cap:true,co_email:false,gmail_khop:'khong-so',canh_bao:[]},may_nay:null});
   const M={org:'Công ty mẫu (mô phỏng)',mo_phong:true,started:T0,ver:1,conf:{bao_cao:'07:35',sao_luu:'22:00',nhac_viec:'17:00',tu_cap_nhat:false},
-    staff:['Bàn mẫu An','Bàn mẫu Bình','Bàn mẫu Chi','Bàn mẫu Dũng'].map((t,i)=>ban(i,t)),tasks:[],watch:[],events:[],ke_hoach:[],so_lay:[],lich:[],phong:[],models:[],
+    staff:['Bàn mẫu An','Bàn mẫu Bình','Bàn mẫu Chi','Bàn mẫu Dũng'].map((t,i)=>ban(i,t)),tasks:[],watch:[],hom_nay:[{nhom:'khach',ma:'mp-khach',text:'(mô phỏng) 2 khách mới hỏi báo giá qua website',nut:'Trả lời khách',man:'khach-y-te',phong:'Website & SEO'}],events:[],ke_hoach:[],so_lay:[],lich:[],phong:[],models:[],
     toa:[['backup','Sao Lưu','#3b82f6'],['report','Báo Cáo','#e3a008']].map(([ma,ten,mau])=>({ma,ten,vai_tro:'Phòng '+ten+' (mô phỏng)',mau,noi:'brain',st:'ready',off:false,pill:'',text:'Mô phỏng: đang chạy bình thường',detail:'Số liệu ví dụ.',lenh:[]})),
     kho:{files:96,bytes:3.1e8,today:0,free:4.2e11},cookie:{count:0},hourly:Array(24).fill(0),
     backup:{installed:true,cloud:true,goc:true,running:false,noi:'',noi_link:'',tu_dong:true,tiep:null,ma_hoa:true,ma_tt:'',ung_dung:'dung',ban_ro:[],lac:[],thu:{luc:T0-3600*8,dich:'cloud',chu:'đạt, hai tệp lấy về khớp mã băm (mẫu)'},
