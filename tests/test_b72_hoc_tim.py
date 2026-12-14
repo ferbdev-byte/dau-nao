@@ -402,7 +402,7 @@ addEventListener('load',async function(){var kq={};try{await ngu(800);
  $('[data-dn="dn_duyet"]').click();await ngu(300);$$('[data-dn="dn_xoa"]')[1].click();await ngu(300);
  window.__S.hoc_tim={};window.__S.muc_luc=Object.assign(window.__S.muc_luc,{so_mb:null,tre:5400,vuot:[]});await ngu(3200);
  kq.suc2=[$('#tl-suc').textContent,$$('.cv-tai-lieu .cv-cb').length];kq.rong=[$('#hoc-kr-rong').textContent,$('#hoc-dn-rong').textContent];
- location.hash='#/';await ngu(400);$('#hm-tim').click();await ngu(100);kq.pal=$('#hm-lenh-ds').textContent;$('#hm-lenh').close();
+ location.hash='#/';await ngu(400);$('#hm-tim').click();await ngu(100);const o_=$('#hm-lenh-o');o_.value='tim khong ra';o_.dispatchEvent(new Event('input',{bubbles:true}));await ngu(80);kq.pal=$('#hm-lenh-ds').textContent;$('#hm-lenh').close();
 }catch(e){loi.push('KIEM: '+e.message+' '+(e.stack||'').split('\n')[1])}
 kq.lenh=window.__lenh;kq.loi=loi;
 var p=document.createElement('pre');p.id='__ket-qua';p.textContent=JSON.stringify(kq);document.body.appendChild(p)})})();</script>"""
