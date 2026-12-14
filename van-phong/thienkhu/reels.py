@@ -2,7 +2,8 @@
 """Video Reel cho page Facebook (B101, chủ 14/12/2026): mọi bài page là video dọc 9:16, 15 tới 30 giây, chủ đề đổi liên tục.
 
 - Quy tắc thuần (không đụng đĩa, mạng): chọn chủ đề và kiểu kể theo luật chống nhàm (2 kiến thức : 1 vui, không lặp chủ đề trong 10 bài gần nhất,
-  không lặp kiểu kể hai bài liền, kiểu kém hai lần liền thì tạm bỏ 2 tuần), lời dặn Claude viết kịch bản, đọc kịch bản Claude trả, sinh score.js
+  không lặp kiểu kể hai bài liền, kiểu kém hai lần liền thì tạm bỏ 2 tuần; B115: màu, bối cảnh, nhân vật phụ, kiểu đùa, nhạc đổi theo từng video,
+  cùng tổ hợp không lặp trong 14 ngày), lời dặn Claude viết kịch bản, đọc kịch bản Claude trả, sinh score.js
   và film.js cho dự án dựng trong van-phong/reels.
 - Bộ chuyển dựng (đụng đĩa, chạy node, Chrome ẩn, ffmpeg): hàm dung() ở cuối tệp.
 Kho chủ đề, kiểu kể theo tệp luật chủ đưa (reels-chu-de.md, 14/12/2026). Không có dữ kiện công ty ở đây: tên, số liên hệ truyền vào lúc dựng."""
@@ -17,6 +18,7 @@ import time
 TUAN = 7 * 86400
 GAN = 10                    # không lặp chủ đề trong chừng ấy bài gần nhất
 TAM_BO = 14 * 86400         # kiểu kể kém hai lần liền: tạm bỏ chừng ấy
+GAN_NGAY = 14 * 86400       # B115: cùng tổ hợp (chủ đề, kiểu kể, bối cảnh, màu, nhân vật phụ, kiểu đùa, nhạc) không lặp trong chừng ấy
 GIAY_MIN, GIAY_MAX = 16, 28  # độ dài video (giây), trong khung 15-30 của luật
 
 # kho chủ đề: (mã, loại, đề tài, vật gợi ý, bối cảnh hợp)
@@ -63,13 +65,22 @@ KIEU = {
 DAI = {'hook': 60, 'thoai': 44, 'chu': 70, 'tieu_de': 80, 'chu_bai': 300, 'ket': 40}
 MUA = {1: 'tet', 2: 'tet', 8: 'tuu-truong', 9: 'mua-bao', 10: 'mua-bao', 11: 'mua-bao', 12: 'don-nha'}
 TEN_MUA = {'tet': 'Tết', 'tuu-truong': 'tựu trường', 'mua-bao': 'mùa mưa bão', 'don-nha': 'dọn nhà cuối năm'}
-# bảng màu: nền trên, nền dưới, màu nhấn, màu đậm, thẻ
-BANG_MAU = {'kem-xanh': ('#FFF4DC', '#F6E3B8', '#1F8A3C', '#12432A', '#FFFFFF'), 'troi-xanh': ('#DFF3FF', '#9FD8F5', '#1E6FB8', '#0F3B66', '#FFFFFF'),
-            'cam-chieu': ('#FFE8D6', '#FFC59E', '#E8692E', '#7A2E0E', '#FFF8F0'), 'bac-ha': ('#E3F8EF', '#B5EBD3', '#13966B', '#0B4D37', '#FFFFFF'),
-            'tim-nhat': ('#F1EAFF', '#D7C6FF', '#7046C9', '#34206B', '#FFFFFF'), 'vang-nang': ('#FFF8D1', '#FFE97A', '#C9A227', '#5C4500', '#FFFFFF')}
+# bảng màu: nền trên, nền dưới, màu nhấn, màu đậm, thẻ. B115: màu mực in giấy của kiểu Lemo Mid-century Cartoon (lemo/toon.js PAL)
+BANG_MAU = {'kem-xanh': ('#F4EAD5', '#CBD08E', '#3E8C4A', '#2C6B39', '#FBF6EA'), 'troi-xanh': ('#E3ECF3', '#B5C8DE', '#5B789E', '#3B4766', '#FBF6EA'),
+            'cam-chieu': ('#F6E2D0', '#F0917A', '#E4613F', '#B8452B', '#FBF6EA'), 'bac-ha': ('#E4F1EC', '#8ACFC6', '#3FA7A0', '#1B5753', '#FBF6EA'),
+            'tim-nhat': ('#EDE4F0', '#C9B6D6', '#8E79A3', '#6E4A6B', '#FBF6EA'), 'vang-nang': ('#F7EBC8', '#F3D37F', '#E8B43A', '#7B4B2E', '#FBF6EA')}
+PHONG_CACH = 'lemo-mid-century'      # B115: kiểu vẽ của thu-vien.js, ghi vào kịch bản để biết video dựng bằng bộ nào
 BOI_CANH = ('phong-khach', 'san-nha', 'kho-xuong', 'duong-pho', 'phong-kham', 'cong-trinh', 'bai-phe-lieu', 'mat-tien-pk')     # 2 cái cuối: B104
 NHAC = (('chiptune', 136), ('afrobeats', 108), ('edm', 124), ('boombap', 92), ('orchestral', 100), ('lofi', 88))
 NHAN_VAT = ('anh-ba', 'chi-tu', 'ba-noi', 'chu-tam', 'be-na')
+# B115: kiểu câu đùa, xoay theo từng video; Claude viết thoại, chữ theo kiểu này
+CAU_DUA = {'phong-dai': 'phóng đại: chuyện nhỏ nói quá lên cho buồn cười',
+           'do-vat-than': 'đồ vật biết nói, tự than thở hoàn cảnh',
+           'nguoc-doi': 'tình huống ngược: tưởng thế này, hoá ra thế khác',
+           'van-ve': 'vần vè ngắn, chơi chữ nhẹ nhàng',
+           'cau-cua-mieng': 'câu cửa miệng quen trong nhà ("để mai", "còn xài được mà")',
+           'scrapoo-ho': 'Scrapoo tự tin quá rồi hớ nhẹ, cả nhà bật cười',
+           'hoi-nhanh': 'hỏi nhanh đáp gọn, câu trả lời bất ngờ'}       # 7 kiểu: lệch nhịp với 6 màu, 6 nhạc để các thứ không đi thành cặp cố định
 # cải tiến hình mở dần, mỗi tuần một bậc (nhật ký ghi tuần nào mở bậc nào). Thêm bậc mới: viết trong thu-vien.js, ghi một dòng ở đây.
 CAI_TIEN = ('Bộ cảnh cơ bản: mở bằng câu hỏi, bong bóng thoại, linh vật, thẻ cuối.',
             'Máy quay đẩy gần ở cảnh mở đầu cho câu hỏi nổi hơn.',
@@ -149,22 +160,48 @@ def chon_luot(nk, now, bat_dau=None, chu_de=''):
     cd = next((c for c in CHU_DE if c[0] == chu_de), cd)
     mua = MUA.get(time.localtime(now).tm_mon, '')
     bo, tot = danh_gia(nk, now)
-    truoc = ds[-1].get('kieu') if ds else ''
-    kd = [k for k in KIEU if k != truoc and k not in bo and (k != 'theo-mua' or mua)] or [k for k in KIEU if k != truoc]
+    truoc = ds[-1] if ds else {}
+    gan14 = [b for b in ds if now - (b.get('luc') or 0) < GAN_NGAY]
+    kd = [k for k in KIEU if k != truoc.get('kieu') and k not in bo and (k != 'theo-mua' or mua)] or [k for k in KIEU if k != truoc.get('kieu')]
+    kd = [k for k in kd if (cd[0], k) not in {(b.get('chu_de'), b.get('kieu')) for b in gan14}] or kd      # B115: cặp chủ đề + kiểu kể không lặp trong 14 ngày
     lan = {b.get('kieu'): i for i, b in enumerate(ds)}
     kieu = min(kd, key=lambda k: (k not in tot, lan.get(k, -1), list(KIEU).index(k)))
     w = tuan(now)
     cap = max(0, min(len(CAI_TIEN) - 1, w - tuan(bat_dau if bat_dau else now)))
-    nhac = NHAC[w % len(NHAC)]
-    mau, nv = list(BANG_MAU)[w % len(BANG_MAU)], 'co-chu-pk' if cd[0] in Y_TE else NHAN_VAT[len(ds) % len(NHAN_VAT)]      # B104: đề tài y tế có cô chủ phòng khám
     cu = next((b for b in reversed(ds) if b.get('kieu') == kieu), None) if kieu in tot else None
-    if cu:          # B104: kiểu đang tốt thì làm biến thể: khác màu, khác nhân vật phụ so với video tốt gần nhất của kiểu đó
-        mau = mau if mau != cu.get('bang_mau') else list(BANG_MAU)[(w + 1) % len(BANG_MAU)]
-        nv = nv if nv != cu.get('nhan_vat') or nv == 'co-chu-pk' else NHAN_VAT[(len(ds) + 1) % len(NHAN_VAT)]
+    # B115: màu, bối cảnh, nhân vật phụ, kiểu đùa, nhạc đổi theo từng video (trước đây màu và nhạc đổi theo tuần): lấy cái lâu chưa dùng nhất,
+    # khác video ngay trước. B104: kiểu đang tốt thì làm biến thể, khác màu và nhân vật phụ so với video tốt gần nhất của kiểu đó.
+    mau = _it_dung(list(BANG_MAU), ds, 'bang_mau', w, (truoc.get('bang_mau'), (cu or {}).get('bang_mau')))
+    nv = 'co-chu-pk' if cd[0] in Y_TE else _it_dung(list(NHAN_VAT), ds, 'nhan_vat', w, (truoc.get('nhan_vat'), (cu or {}).get('nhan_vat')))      # B104: y tế có cô chủ phòng khám
+    boi = _it_dung(list(cd[4]), ds, 'boi_canh', w, (truoc.get('boi_canh'),))
+    dua = _it_dung(list(CAU_DUA), ds, 'cau_dua', w, (truoc.get('cau_dua'),))
+    nhac = _it_dung(['%s %d' % x for x in NHAC], ds, 'nhac', w, [_nhac(truoc.get('nhac'))] + [_nhac(b.get('nhac')) for b in gan14 if b.get('bang_mau') == mau])
+    da = {to_hop(b) for b in gan14}
+    for mau in [mau] + [m for m in BANG_MAU if m != mau]:        # cả tổ hợp không lặp trong 14 ngày: còn trùng thì đổi màu
+        if to_hop({'chu_de': cd[0], 'kieu': kieu, 'boi_canh': boi, 'bang_mau': mau, 'nhan_vat': nv, 'cau_dua': dua, 'nhac': nhac}) not in da:
+            break
+    tl, tempo = nhac.rsplit(' ', 1)
     return {'chu_de': cd[0], 'loai': cd[1], 'de_tai': cd[2], 'vat_goi_y': list(cd[3]), 'kieu': kieu, 'mua': mua if kieu == 'theo-mua' else '',
-            'bang_mau': mau, 'boi_canh': cd[4][(w + len(ds)) % len(cd[4])],
-            'nhac': {'the_loai': nhac[0], 'tempo': nhac[1], 'giai': w % len(GIAI), 'hop_am': (w + len(ds)) % len(VONG_HOP_AM)},
+            'bang_mau': mau, 'boi_canh': boi, 'cau_dua': dua,
+            'nhac': {'the_loai': tl, 'tempo': int(tempo), 'giai': len(ds) % len(GIAI), 'hop_am': (w + len(ds)) % len(VONG_HOP_AM)},
             'nhan_vat': nv, 'cap': cap, 'bien_the': bool(cu)}
+
+
+def _it_dung(ds_chon, ds, khoa, w, tranh=()):
+    """Cái lâu chưa dùng nhất trong ds_chon theo nhật ký ds (chưa dùng bao giờ đứng trước, hoà thì xoay theo tuần w), tránh các giá trị trong tranh."""
+    lan = {_nhac(b.get(khoa)) if khoa == 'nhac' else b.get(khoa): i for i, b in enumerate(ds)}
+    ung = [x for x in ds_chon if x not in tranh] or ds_chon
+    return min(ung, key=lambda x: (lan.get(x, -1), (ds_chon.index(x) - w) % len(ds_chon)))
+
+
+def _nhac(n):
+    """Nhạc dạng "thể loại nhịp" như nhật ký Reel ghi; lượt chọn giữ dạng dict."""
+    return '%s %s' % (n.get('the_loai'), n.get('tempo')) if isinstance(n, dict) else n
+
+
+def to_hop(b):
+    """Tổ hợp của một video để so lặp (B115). b: dòng nhật ký Reel hay lượt chọn."""
+    return tuple(str(x) for x in (b.get('chu_de'), b.get('kieu'), b.get('boi_canh'), b.get('bang_mau'), b.get('nhan_vat'), b.get('cau_dua'), _nhac(b.get('nhac'))))
 
 
 # ---------- lời dặn và đọc kịch bản ----------
@@ -189,7 +226,7 @@ def loi_dan_reel(luot, su_that, gan_day=(), sua=None):
         mau['dap_an'] = 1
     return ('Bạn viết kịch bản cho MỘT video Reel 9:16 dài chừng 20 giây trên page Facebook của một công ty thu mua phế liệu, xử lý chất thải.\n'
             'Linh vật là Scrapoo (tròn, vàng, đội mũ xanh). Video không có giọng đọc: chỉ có nhạc, tiếng động và bong bóng thoại, chữ trên màn.\n\n'
-            'Đề tài: %s (loại: %s).\nKiểu kể: %s. %s%s\n%s\n'
+            'Đề tài: %s (loại: %s).\nKiểu kể: %s. %s%s\n%s%s\n'
             'Danh sách vật được vẽ: %s. Vật gợi ý cho đề tài: %s.\n\n'
             'Luật:\n'
             '- "hook" là câu mở đầu hiện ngay giây đầu: câu hỏi, điều bất ngờ hay hình ảnh gây tò mò, tối đa %d ký tự. Không mở bằng tên công ty.\n'
@@ -204,6 +241,7 @@ def loi_dan_reel(luot, su_that, gan_day=(), sua=None):
             'Chỉ trả về đúng một khối JSON theo mẫu, không giải thích:\n%s'
             % (luot['de_tai'], 'kiến thức' if luot['loai'] == 'kien-thuc' else 'vui', ten, y,
                ' Kiểu kể này đang được xem nhiều: giữ nhịp kể, đổi tình huống và câu mở đầu cho mới.' if luot.get('bien_the') else '',
+               ('Kiểu đùa cho thoại và chữ: %s.\n' % CAU_DUA[luot['cau_dua']]) if luot.get('cau_dua') in CAU_DUA else '',
                '\n'.join('- %s: %s' % (k, MO_TA_O[k]) for k in ('thoai', 'chu', 'vat', 'gio')), ', '.join(VAT), ', '.join(luot.get('vat_goi_y') or []),
                DAI['hook'], DAI['tieu_de'], DAI['chu_bai'], DAI['ket'], '; '.join(gan_day) or '(chưa có)', (su_that or '')[:6000],
                ('=== YÊU CẦU CỦA CHỦ ===\n%s\n\n=== KỊCH BẢN CŨ ===\n%s\n\n' % (sua[1], json.dumps(sua[0], ensure_ascii=False)[:3000])) if sua else '',
@@ -247,7 +285,7 @@ def doc_kich_ban(chu, luot):
                     d[k] = _chu(x.get(k), k)
             ra.append(d)
         kb = dict(luot, tieu_de=_chu(j.get('tieu_de'), 'tieu_de'), chu_bai=_chu(j.get('chu_bai'), 'chu_bai'), hook=_chu(j.get('hook'), 'hook'),
-                  ket=_chu(j.get('ket'), 'ket'), canh=ra)
+                  ket=_chu(j.get('ket'), 'ket'), canh=ra, phong_cach=PHONG_CACH)
         if luot['kieu'] == 'do-vui':
             if j.get('dap_an') not in (0, 1, 2):
                 raise ValueError('"dap_an" phải là 0, 1 hay 2')
@@ -368,12 +406,22 @@ def sinh_film(kb):
             '  const S = globalThis.SCORE, Shots = globalThis.Shots, Studio = globalThis.Studio, R = globalThis.REEL;\n'
             '  const film = Shots.film([\n%s\n  ]);\n'
             '  Studio.film({\n'
-            '    post: { vignette: 0.12, grain: 0.02, paper: 0.1 },\n'
+            '    post: { vignette: 0, grain: 0, paper: 0 },\n'      # B115: hạt giấy do thu-vien.js phủ (paperFinish của kiểu Lemo)
             '    fadeOut: 0.3,\n'
             '    init: R.init,\n'
             '    draw(ctx, t) { film(ctx, t); R.nhan(ctx); },\n'
             '  });\n'
             '})();\n' % '\n'.join(dong))
+
+
+def dung_duoc(kb):
+    """Kịch bản có dựng lại được bằng bộ này không (B115: video làm tay theo kiểu Lemo có kịch bản khác khung, dựng lại là hỏng)."""
+    try:
+        sinh_score(kb, '', '')
+        sinh_film(kb)
+        return True
+    except (KeyError, TypeError, IndexError, ValueError, AttributeError):
+        return False
 
 
 # ---------- dựng (đụng đĩa, chạy chương trình ngoài) ----------
@@ -424,7 +472,7 @@ def dung(kb, ra, cty, sdt, logo=b'', chrome='', node='', ffmpeg='', goc=GOC_MAU,
             raise LoiDung('Máy chủ thiếu %s để dựng video.' % ten)
     tam = tempfile.mkdtemp(prefix='dung-reel-')
     try:
-        for x in ('engine', 'assets'):
+        for x in ('engine', 'assets', 'lemo'):
             shutil.copytree(os.path.join(goc, x), os.path.join(tam, x))
         for x in ('index.html', 'song.js', 'thu-vien.js', 'dung.js'):
             shutil.copy2(os.path.join(goc, x), tam)
