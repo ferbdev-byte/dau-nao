@@ -63,6 +63,10 @@ HM.chay=()=>{
     if((e.ctrlKey||e.metaKey)&&(e.key==='k'||e.key==='K')||e.key==='/'&&!go&&!e.ctrlKey&&!e.metaKey&&!e.altKey){e.preventDefault();voMoLenh();return}
     if(e.key==='Escape'&&!HM.$('hm-man').hidden&&!HM.$('hm-lenh').open&&!e.defaultPrevented){e.preventDefault();HM.dh.ve()}});
   HM.$('hm-man').addEventListener('click',e=>{if(e.target.closest('[data-hm-ve]')){e.preventDefault();HM.dh.ve()}});
+  /* B100: trong cửa sổ app pywebview, link mở trang ngoài (target=_blank: Google, Render, Facebook...) đi qua cầu nối app/ThienKhu.pyw để mở bằng trình duyệt
+     hệ thống; app chạy bằng Edge --app thì Edge tự mở cửa sổ mới, không cần cầu nối */
+  document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a[target="_blank"][href]'),c=window.pywebview&&window.pywebview.api;
+    if(!a||!c||typeof c.mo!=='function'||e.defaultPrevented||!/^https?:/.test(a.href))return;e.preventDefault();c.mo(a.href)});
   addEventListener('hashchange',voDinhTuyen);
   HM.api.nghe(voThanhTren);
   VO.goc=Object.values(HM.man).find(o=>o.goc)||null;
