@@ -1,0 +1,15 @@
+/* màn Hộp thư khách (B107): cùng khuôn màn Khách y tế (.m-c, thẻ viền màu khối có quầng). Bảng cuộn ngang trong khung của nó khi màn hẹp.
+   Chỉ token --dna-*. Vừa 1366x768. */
+.m-hop-thu-khach .m-dau{flex-wrap:wrap;gap:10px 14px}
+.m-hop-thu-khach .m-dau .htk-tt{margin:0;flex-basis:100%;color:var(--dna-chu2);font-size:13.5px}
+.m-hop-thu-khach .m-dau .htk-tt.loi{color:var(--dna-loi)}
+.m-hop-thu-khach a.dna-nut{text-decoration:none}
+.m-hop-thu-khach .htk-ds,.m-hop-thu-khach .htk-tren,.m-hop-thu-khach .htk-duoi{display:flex;flex-direction:column;gap:var(--dna-k3)}
+.m-hop-thu-khach .htk-the{gap:12px;border-left:2px solid var(--mau,var(--dna-vien));box-shadow:0 0 30px -16px var(--mau,transparent)}
+.m-hop-thu-khach .hm-mo{margin:0;overflow-wrap:anywhere}
+.m-hop-thu-khach .htk-nut{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.m-hop-thu-khach .htk-cho{margin:0;color:var(--dna-cho);font-weight:600}
+.m-hop-thu-khach .htk-bang{overflow-x:auto}
+.m-hop-thu-khach .htk-bang td{vertical-align:top;overflow-wrap:anywhere}
+.m-hop-thu-khach .htk-bang td small{display:block}
+.m-hop-thu-khach .htk-bang select{max-width:11em}
