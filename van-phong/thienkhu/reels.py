@@ -31,6 +31,7 @@ CHU_DE = (
     ('phan-loai-y-te', 'kien-thuc', 'phòng khám, nha khoa phân loại chất thải y tế: thùng riêng, hộp vật sắc nhọn, thu gom định kỳ (nói chung, không dọa)', ('thung-y-te', 'kim-tiem', 'chai-thuoc'), ('phong-kham',)),
     ('don-kho-xuong', 'kien-thuc', 'dọn kho xưởng hay công trình: nên gọi thu gom tận nơi', ('sat', 'ong', 'thung', 'banh-xe'), ('kho-xuong', 'cong-trinh')),
     ('pin-ac-quy', 'kien-thuc', 'pin và ắc quy cũ: để riêng, không bỏ chung rác', ('pin', 'ac-quy'), ('phong-khach', 'duong-pho')),
+    ('tieu-huy-ho-so', 'kien-thuc', 'hồ sơ, giấy tờ hết hạn: không vứt chung rác, không tự đốt; tiêu hủy đúng cách để giữ kín thông tin', ('giay', 'thung'), ('kho-xuong', 'phong-khach')),
     ('giay-carton', 'kien-thuc', 'giấy và thùng carton: xếp phẳng cho gọn', ('giay', 'thung'), ('phong-khach', 'kho-xuong')),
     ('do-cu-biet-noi', 'vui', 'đồ cũ trong nhà biết nói, kể khổ vì bị bỏ xó', ('quat', 'tv', 'noi', 'banh-xe'), ('phong-khach', 'kho-xuong')),
     ('doi-tra-sua', 'vui', 'Scrapoo đổi đồ cũ lấy trà sữa', ('tra-sua', 'lon', 'chai-nhua', 'thung'), ('duong-pho', 'san-nha')),
@@ -116,8 +117,9 @@ def danh_gia(nk, now):
     return bo, tot
 
 
-def chon_luot(nk, now, bat_dau=None):
-    """Chủ đề, kiểu kể và phong cách cho video kế. nk: nhật ký Reel ({'bai': [...]}, theo thứ tự soạn). Luật ở đầu tệp."""
+def chon_luot(nk, now, bat_dau=None, chu_de=''):
+    """Chủ đề, kiểu kể và phong cách cho video kế. nk: nhật ký Reel ({'bai': [...]}, theo thứ tự soạn). Luật ở đầu tệp.
+    chu_de: giữ đúng chủ đề này (đổi bài ảnh đã soạn thành video); kiểu kể, màu, nhạc vẫn theo luật."""
     ds = [b for b in nk.get('bai') or [] if b.get('tt') != 'bo']
     gan = ds[-GAN:]
     loai = 'vui' if [b.get('loai') for b in ds[-2:]] == ['kien-thuc'] * 2 else 'kien-thuc'
@@ -128,6 +130,7 @@ def chon_luot(nk, now, bat_dau=None):
     y_te = [c for c in ung if c[0] in Y_TE]          # luật không lặp trong GAN bài vẫn đứng trên: hết đề tài y tế chưa lặp thì tuần đó thôi
     if y_te and not any(b.get('chu_de') in Y_TE and tuan(b.get('luc') or 0) == tuan(now) for b in ds):
         cd = min(y_te, key=lambda c: (dung.get(c[0], -1), CHU_DE.index(c)))     # tuần này chưa có video y tế
+    cd = next((c for c in CHU_DE if c[0] == chu_de), cd)
     mua = MUA.get(time.localtime(now).tm_mon, '')
     bo, tot = danh_gia(nk, now)
     truoc = ds[-1].get('kieu') if ds else ''
@@ -137,7 +140,7 @@ def chon_luot(nk, now, bat_dau=None):
     w = tuan(now)
     cap = max(0, min(len(CAI_TIEN) - 1, w - tuan(bat_dau if bat_dau else now)))
     nhac = NHAC[w % len(NHAC)]
-    return {'chu_de': cd[0], 'loai': loai, 'de_tai': cd[2], 'vat_goi_y': list(cd[3]), 'kieu': kieu, 'mua': mua if kieu == 'theo-mua' else '',
+    return {'chu_de': cd[0], 'loai': cd[1], 'de_tai': cd[2], 'vat_goi_y': list(cd[3]), 'kieu': kieu, 'mua': mua if kieu == 'theo-mua' else '',
             'bang_mau': list(BANG_MAU)[w % len(BANG_MAU)], 'boi_canh': cd[4][(w + len(ds)) % len(cd[4])],
             'nhac': {'the_loai': nhac[0], 'tempo': nhac[1], 'giai': w % len(GIAI), 'hop_am': (w + len(ds)) % len(VONG_HOP_AM)},
             'nhan_vat': NHAN_VAT[len(ds) % len(NHAN_VAT)], 'cap': cap}

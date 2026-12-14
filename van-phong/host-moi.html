@@ -3550,9 +3550,12 @@ CV.dang({ten:'tai-lieu',nhan:'Tài liệu',nhom:'Kho tri thức',tu:'kho tai lie
       +'<div class="tt-nut">'+HM.ui.nut('Gửi',{loai:'chinh',du:{tt:'gui',ma:b.id}})+HM.ui.nut('Bỏ qua',{du:{tt:'bo-bl',ma:b.id}})
       +(fb(b.link)?'<a class="dna-nut" href="'+E(b.link)+'" target="_blank" rel="noopener">Mở trên Facebook</a>':'')+'</div></article>'}
 
+  function thuTai(){const t=D.thu_tai;if(!t)return D.video?' Máy chủ sẽ thử tải một video lên dạng nháp khi dựng xong video đầu.':'';
+    return ' Thử tải video lên Facebook lúc '+luc(t.luc)+': '+(t.kq==='ok'?'được ('+(t.kieu==='reel'?'dạng Reel':'dạng video thường')+', bản thử không công khai'+(t.xoa?', đã xoá).':').'):'không được.')+(t.ly?' '+t.ly:'')}
+
   function soLieu(){const t=D.tuan||{};
     return HM.ui.the({tieu:'Số liệu 7 ngày',phai:(t.bai||0)+' bài',lop:'tt-the',mau:'var(--dna-p4)',
-      phu:'Giờ vàng theo số liệu page: '+((D.gio_vang||[]).join(', ')||'chưa đủ số liệu')+'. Máy chủ đăng thứ Ba, thứ Năm, thứ Bảy vào các giờ này; tối đa '
+      phu:'Giờ vàng theo số liệu page: '+((D.gio_vang||[]).join(', ')||'chưa đủ số liệu')+(D.video?'. Máy chủ đăng mỗi ngày một video vào giờ đầu; tối đa ':'. Máy chủ đăng thứ Ba, thứ Năm, thứ Bảy vào các giờ này; tối đa ')
         +(D.gioi_han?D.gioi_han.ngay:1)+' bài một ngày, '+(D.gioi_han?D.gioi_han.tuan:4)+' bài một tuần.',
       noi:'<div class="tt-so">'+HM.ui.so('Tiếp cận',t.co_tiep_can?String(t.tiep_can||0):'—')+HM.ui.so('Cảm xúc',String(t.cam_xuc||0))
         +HM.ui.so('Bình luận',String(t.binh_luan||0))+HM.ui.so('Chia sẻ',String(t.chia_se||0))+'</div>'
@@ -3572,7 +3575,7 @@ CV.dang({ten:'tai-lieu',nhan:'Tài liệu',nhom:'Kho tri thức',tu:'kho tai lie
     HM.dat(w.querySelector('.tt-dung'),D.tam_dung?HM.ui.nut('Bật lại tự đăng',{loai:'chinh',du:{tt:'dung'}}):HM.ui.nut('Tạm dừng tự đăng',{loai:'nguy',du:{tt:'dung'}}));
     const cho=D.cho||[],xong=D.xong||[],bl=D.bl||[],kh=D.khach_hoi||[];
     const baiCho=HM.ui.the({tieu:'Bài sắp đăng',phai:cho.length+' bài',lop:'tt-the',mau:'var(--dna-p3)',
-      phu:'Máy chủ soạn mỗi bài trước giờ đăng chừng một ngày rồi tự đăng đúng giờ nếu qua cổng kiểm. Không ai bấm thì bài vẫn lên.',
+      phu:(D.video?'Mỗi ngày một video Reel. Máy chủ soạn trước 7 ngày, dựng video, rồi tự đăng đúng giờ nếu qua cổng kiểm. ':'Máy chủ soạn mỗi bài trước giờ đăng chừng một ngày rồi tự đăng đúng giờ nếu qua cổng kiểm. ')+'Không ai bấm thì bài vẫn lên.'+thuTai(),
       noi:(D.noi?'<div class="tt-nut">'+HM.ui.nut('Soạn bài cho lượt kế ngay',{du:{tt:'soan'}})+'</div>':'')+(cho.length?cho.map(bai).join(''):HM.ui.rong('Chưa có bài nào chờ đăng.'))});
     const daDang=HM.ui.the({tieu:'Nhật ký bài đã đăng',phai:xong.filter(n=>n.tt==='da-dang').length+' bài',lop:'tt-the',mau:'var(--dna-p2)',
       phu:'Mỗi bài: giờ đăng, đường dẫn, ảnh. Gỡ bài là xoá bài khỏi page.',noi:xong.length?xong.map(bai).join(''):HM.ui.rong('Chưa đăng bài nào.')});
