@@ -184,7 +184,6 @@
       ctx.fillStyle = '#D9DDE0'; ctx.fillRect(-300, -300, W + 600, H + 600);
       for (let x = -300; x < W + 300; x += 60) { ctx.fillStyle = 'rgba(0,0,0,0.06)'; ctx.fillRect(x, -300, 10, FLOOR + 300); }
       for (const y of [700, 980]) { G.rrect(ctx, 600, y, 420, 24, 4, { fill: '#8A6A4A', lw: 5, seed: 430 + y }); for (let k = 0; k < 3; k++) G.rrect(ctx, 620 + k * 130, y - 110, 110, 110, 6, { fill: k % 2 ? '#D9A867' : '#C79250', lw: 5, seed: 432 + k + y }); }
-      G.rrect(ctx, 60, 360, 300, 90, 10, { fill: NHAN, lw: 5, seed: 436 });
       G.rrect(ctx, -300, FLOOR - 20, W + 600, 900, 0, { fill: '#A9A9A4', lw: 6, seed: 437, hatch: { color: 'rgba(0,0,0,0.08)', gap: 60, angle: 0 } });
     },
     'duong-pho'(ctx, t) {
@@ -282,7 +281,7 @@
       const n = t - c.nhip[1], b = n > 0 ? Math.exp(-n * 6) * Math.sin(n * 22) * 0.12 : 0;
       if (t >= c.nhip[1] - 0.2) vat(ctx, c.vat, W / 2, 1180, 1.7 * popK(t, c.nhip[1] - 0.2, 0.3, 2) * (1 + b), 0);
       the(ctx, c.chu, W / 2, 1400, t, c.t0 + 0.25, { size: 58 });
-      scrapoo(ctx, { x: 170, y: 1900, s: 0.6, t, point: 0, thumb: 1, eyes: 'happy', mouth: 'smile' });
+      scrapoo(ctx, { x: 170, y: 1820, s: 0.6, t, point: 0, thumb: 1, eyes: 'happy', mouth: 'smile' });
     },
     chon(ctx, t, c) {
       nen(ctx, t);

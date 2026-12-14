@@ -69,7 +69,7 @@ NHAN_VAT = ('anh-ba', 'chi-tu', 'ba-noi', 'chu-tam', 'be-na')
 # cải tiến hình mở dần, mỗi tuần một bậc (nhật ký ghi tuần nào mở bậc nào). Thêm bậc mới: viết trong thu-vien.js, ghi một dòng ở đây.
 CAI_TIEN = ('Bộ cảnh cơ bản: mở bằng câu hỏi, bong bóng thoại, linh vật, thẻ cuối.',
             'Máy quay đẩy gần ở cảnh mở đầu cho câu hỏi nổi hơn.',
-            'Chuyển cảnh đa dạng: lau ngang, mở tròn, lật giấy.',
+            'Chuyển cảnh đa dạng: lau ngang, lật giấy, phóng to.',
             'Hạt lấp lánh ở cảnh "sau" và cảnh đáp án.',
             'Nhân vật phụ chớp mắt và nhún theo nhịp nhạc.',
             'Nền có lớp xa chuyển động: mây trôi, chim bay.',
@@ -318,7 +318,7 @@ def sinh_score(kb, cty, sdt):
             % (_js(kb), _js(xem), bpm, _js(canh), bars, _js({k: list(v) for k, v in HOP_AM.items()}), _js(rows), _js([list(x) for x in GIAI[kb['nhac'].get('giai', 0) % len(GIAI)]])))
 
 
-CHUYEN = ('whip', 'wipe', 'iris', 'paper', 'zoom', 'push')
+CHUYEN = ('whip', 'wipe', 'paper', 'zoom', 'push')       # không dùng 'iris': giữa chuyển cảnh có khung đen trọn màn
 
 
 def sinh_film(kb):
