@@ -4,8 +4,9 @@
 - Mã: chủ lưu mã người dùng dài hạn vào %APPDATA%\\TrungTam\\facebook-key.txt bằng tệp Luu-ma-Facebook.cmd (đọc cả bản trong vùng riêng của ứng dụng
   Claude). Lúc máy chủ khởi động, hay khi tệp đó đổi, máy chủ hỏi /me/accounts lấy mã Page (mã Page lấy từ mã dài hạn không hết hạn) và chỉ giữ mã Page,
   bọc DPAPI theo tài khoản Windows, trong facebook-page.khoa. Mã chỉ đi trong header Authorization, không bao giờ nằm trong địa chỉ, trạng thái hay nhật ký.
-- Bài page: mỗi lượt soạn là MỘT lượt Claude không công cụ, viết từ hồ sơ page, bài cũ và bài blog đã lên website. Ảnh: Gemini (gemini-key.txt) mặc định,
-  chỗ sẵn cho Muse Image (muse-key.txt), không có khoá thì thẻ đồ họa máy chủ tự dựng. Ảnh AI luôn gắn chữ "Ảnh minh họa".
+- Bài page: mỗi lượt soạn là MỘT lượt Claude không công cụ, viết từ hồ sơ page, bài cũ và bài blog đã lên website. Ảnh: Gemini (gemini-key.txt) trước; Gemini lỗi
+  (khoá miễn phí bị từ chối) thì Claude vẽ ảnh vector có logo ở góc (chủ 14/12/2026); chỉ khi cả hai lỗi mới dùng thẻ đồ họa máy chủ tự dựng.
+  Chỗ sẵn cho Muse Image (muse-key.txt). Ảnh AI luôn gắn chữ "Ảnh minh họa".
 - Tự đăng đúng giờ hẹn, không chờ duyệt (chủ 13/12/2026), sau cổng kiểm truyen_thong.cong_kiem; tối đa 1 bài một ngày, 4 bài một tuần; nút Tạm dừng
   tự đăng dừng ngay; mỗi bài đã đăng gỡ được.
 - Bình luận: máy chủ chỉ soạn sẵn câu trả lời, người bấm Gửi mới gửi. Tin nhắn Messenger cần quyền pages_messaging mà ứng dụng chưa có: chỉ ghi rõ.
@@ -269,6 +270,26 @@ class Muse:
         raise LoiAnh('Máy chủ chưa gọi được Muse Image: Meta chưa mở cách gọi cho ứng dụng ngoài. Bài này dùng thẻ đồ họa.')
 
 
+class ClaudeVe:
+    """Claude trên máy host vẽ ảnh minh họa vector (SVG), một lượt Claude không công cụ; không cần khoá riêng, không tốn tiền thêm (chủ 14/12/2026)."""
+    ma, nhan = 'claude', 'Claude vẽ minh họa'
+
+    def __init__(self, nghi=lambda loi: ('', 'Chưa nối Claude.')):
+        self.nghi = nghi
+
+    def co_khoa(self):
+        return True
+
+    def tao(self, loi):
+        chu, loi_ai = self.nghi(loi)
+        if loi_ai:
+            raise LoiAnh('Claude chưa vẽ được ảnh: ' + loi_ai)
+        svg = ttg.doc_svg(chu)
+        if not svg:
+            raise LoiAnh('Claude vẽ ra ảnh không dùng được.')
+        return svg.encode('utf-8'), 'image/svg+xml'
+
+
 def tim_trinh_duyet():
     for goc in (os.environ.get('ProgramFiles(x86)', ''), os.environ.get('ProgramFiles', ''), os.environ.get('LOCALAPPDATA', '')):
         for duoi in (r'Microsoft\Edge\Application\msedge.exe', r'Google\Chrome\Application\chrome.exe'):
@@ -282,8 +303,9 @@ def kich_thuoc_png(b):
     return (int.from_bytes(b[16:20], 'big'), int.from_bytes(b[20:24], 'big')) if b[:8] == b'\x89PNG\r\n\x1a\n' and len(b) > 24 else (0, 0)
 
 
-def chup(html, thu_muc, chay=subprocess.run, trinh=None):
-    """Dựng HTML thành PNG 1080x1350 bằng Edge hay Chrome chạy ẩn trên máy host. bytes hay None. HTML có CSP chặn mọi nguồn ngoài."""
+def chup(html, thu_muc, chay=subprocess.run, trinh=None, kho=None):
+    """Dựng HTML thành PNG khổ kho (mặc định 1080x1350) bằng Edge hay Chrome chạy ẩn trên máy host. bytes hay None. HTML có CSP chặn mọi nguồn ngoài."""
+    kho = kho or (ttg.RONG, ttg.CAO)
     trinh = trinh or tim_trinh_duyet()
     if not trinh or not html:
         return None
@@ -293,12 +315,12 @@ def chup(html, thu_muc, chay=subprocess.run, trinh=None):
         with open(ten + '.html', 'w', encoding='utf-8') as f:
             f.write(html)
         chay([trinh, '--headless=new', '--disable-gpu', '--hide-scrollbars', '--no-first-run', '--no-default-browser-check', '--mute-audio',
-              '--user-data-dir=' + os.path.join(thu_muc, 'ho-so'), '--force-device-scale-factor=1', '--window-size=%d,%d' % (ttg.RONG, ttg.CAO),
+              '--user-data-dir=' + os.path.join(thu_muc, 'ho-so'), '--force-device-scale-factor=1', '--window-size=%d,%d' % kho,
               '--screenshot=' + ten + '.png', 'file:///' + (ten + '.html').replace('\\', '/')],
              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=90, creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
         with open(ten + '.png', 'rb') as f:
             b = f.read()
-        return b if kich_thuoc_png(b) == (ttg.RONG, ttg.CAO) else None
+        return b if kich_thuoc_png(b) == tuple(kho) else None
     except (OSError, subprocess.SubprocessError):
         return None
     finally:
@@ -333,7 +355,7 @@ class TruyenThong:
     của phòng website: trang thấy một khu Website & SEO, màn Truyền thông nằm trong đó."""
 
     def __init__(self, tep, thu_muc, khoa_page, doc_ma=lambda: ('', 0), graph=None, nghi=lambda loi: ('', 'Chưa nối Claude.'), nguon_anh=(),
-                 chup=lambda html: None, page_id='', lien_he='', hotline='', linh_vat='', nhom=(), blog=lambda: [], web='', mau='#0b6b4f',
+                 chup=lambda html, kho=None: None, page_id='', lien_he='', hotline='', linh_vat='', nhom=(), blog=lambda: [], web='', mau='#0b6b4f',
                  bao_ve=bao_ve, mo_bao_ve=mo_bao_ve, lay=lay):
         self.tep, self.thu_muc, self.khoa_page, self.doc_ma, self.g = tep, thu_muc, khoa_page, doc_ma, graph or Graph()
         self.nghi_ai, self.nguon_anh, self.chup, self.page_id = nghi, {n.ma: n for n in nguon_anh}, chup, str(page_id or '')
@@ -585,7 +607,7 @@ class TruyenThong:
                 ('fb_sua', 'Nhờ viết lại bài Facebook', 'Mã bài, dấu hai chấm, rồi điều cần sửa. Ví dụ: f123456: ngắn hơn, nói thêm về pin'),
                 ('fb_bo', 'Bỏ bài Facebook', 'Mã bài muốn bỏ'), ('fb_anh_khac', 'Tạo ảnh khác cho bài', 'Mã bài'), ('fb_anh', 'Lấy ảnh của bài', 'Mã bài'),
                 ('fb_go', 'Gỡ bài khỏi page', 'Mã bài đã đăng muốn gỡ'), ('fb_gui', 'Gửi trả lời bình luận', 'Mã bình luận, dấu hai chấm, rồi câu trả lời'),
-                ('fb_bo_bl', 'Bỏ qua bình luận', 'Mã bình luận'), ('fb_nguon', 'Chọn nguồn ảnh', 'gemini, muse hay the')]
+                ('fb_bo_bl', 'Bỏ qua bình luận', 'Mã bình luận'), ('fb_nguon', 'Chọn nguồn ảnh', 'gemini, claude, muse hay the')]
 
     # ---------- lệnh ----------
     def lam(self, lenh, tt, gia_tri=''):
@@ -745,7 +767,7 @@ class TruyenThong:
 
     # ---------- ảnh ----------
     def chon_nguon(self, so):
-        """Nguồn ảnh cho bài mới: nguồn chủ chọn nếu còn khoá, không thì nguồn đầu có khoá (Gemini trước), không có thì thẻ đồ họa;
+        """Nguồn ảnh đầu tiên cho bài mới: nguồn chủ chọn nếu còn khoá, không thì nguồn đầu có khoá (Gemini, rồi Claude vẽ), không có thì thẻ đồ họa;
         chạm ANH_AI_THANG ảnh AI trong tháng thì thẻ đồ họa."""
         if so['anh_thang'].get(time.strftime('%Y-%m'), 0) >= ttg.ANH_AI_THANG:
             return 'the'
@@ -762,24 +784,31 @@ class TruyenThong:
         if nguon != 'the' and bien == 0:
             cu = None if moi else next((k for k in reversed(so['kho_anh']) if k.get('chu_de') == chu_de and now - max(k.get('dung') or [0]) > ttg.TRUNG_NGAY * 86400
                                         and os.path.isfile(self._anh_p(k.get('tep', '')))), None)
-            raw = None
+            raw, loi = None, []
             if cu:
                 with open(self._anh_p(cu['tep']), 'rb') as f:
                     raw = (f.read(), cu.get('mime', 'image/png'))
-            else:
-                try:
-                    raw = self.nguon_anh[nguon].tao(ttg.loi_anh(chu_de, tru_cot))
-                except LoiAnh as e:
-                    ghi_chu = str(e)
+            else:       # nguồn đầu lỗi (Gemini đòi trả tiền...) thì thử nguồn kế (Claude vẽ); hết nguồn mới về thẻ đồ họa
+                for m in [nguon] + [m for m, n in self.nguon_anh.items() if m != nguon and n.co_khoa()]:
+                    try:
+                        raw = self.nguon_anh[m].tao(ttg.loi_svg(chu_de, tieu) if m == ClaudeVe.ma else ttg.loi_anh(chu_de, tru_cot))
+                        nguon = m
+                        break
+                    except LoiAnh as e:
+                        loi.append(str(e))
+                ghi_chu = ' '.join(loi)
             if raw:
-                mime = raw[1] if raw[1] in ('image/png', 'image/jpeg', 'image/webp') else 'image/png'
-                png = self.chup(ttg.anh_ai_html('data:%s;base64,%s' % (mime, base64.b64encode(raw[0]).decode())))
+                mime = raw[1] if raw[1] in ('image/png', 'image/jpeg', 'image/webp', 'image/svg+xml') else 'image/png'
+                svg = mime == 'image/svg+xml'       # ảnh Claude vẽ: khổ vuông, gắn logo ở góc
+                kho = ttg.SVG_KHO if svg else (ttg.RONG, ttg.CAO)
+                png = self.chup(ttg.anh_ai_html('data:%s;base64,%s' % (mime, base64.b64encode(raw[0]).decode()), self._logo_uri() if svg else '', kho), kho)
                 with self._khoa:
                     so2 = self._doc()
                     if not cu:      # ảnh mới gọi: đếm vào tháng và cất để dùng lại
                         k = time.strftime('%Y-%m')
                         so2['anh_thang'][k] = so2['anh_thang'].get(k, 0) + 1
-                        cu = {'tep': 'ai-%s-%d.bin' % (re.sub(r'[^a-z0-9\-]', '', chu_de or 'chung'), time.time_ns()), 'chu_de': chu_de, 'mime': mime, 'luc': now, 'dung': []}
+                        cu = {'tep': 'ai-%s-%d.bin' % (re.sub(r'[^a-z0-9\-]', '', chu_de or 'chung'), time.time_ns()), 'chu_de': chu_de, 'mime': mime, 'luc': now, 'dung': [],
+                              'nguon': nguon}
                         gat.ghi_de(self._anh_p(cu['tep']), raw[0])
                         so2['kho_anh'].append(cu)
                     for k in so2['kho_anh']:
@@ -789,21 +818,25 @@ class TruyenThong:
                 if png:
                     ten = '%s-%d.png' % (ma, time.time_ns())
                     gat.ghi_de(self._anh_p(ten), png)
-                    return {'tep': ten, 'ai': True, 'nhan': True, 'nguon': nguon, 'ghi_chu': ''}
+                    return {'tep': ten, 'ai': True, 'nhan': True, 'nguon': cu.get('nguon', nguon), 'ghi_chu': ''}
                 ghi_chu = 'Không dựng được ảnh trên máy host.'
-        logo = ''
-        try:
-            with open(self._anh_p('logo.png'), 'rb') as f:
-                d = f.read(2 * 1024 * 1024)
-            logo = 'data:image/%s;base64,%s' % ('png' if d[:4] == b'\x89PNG' else 'jpeg', base64.b64encode(d).decode())
-        except OSError:
-            pass
-        png = self.chup(ttg.the_html(tieu, ttg.TEN_TRU_COT.get(tru_cot, ''), self._chan(so), urllib.parse.urlparse(self.web).hostname or '', self.mau, logo, bien))
+        png = self.chup(ttg.the_html(tieu, ttg.TEN_TRU_COT.get(tru_cot, ''), self._chan(so), urllib.parse.urlparse(self.web).hostname or '', self.mau, self._logo_uri(), bien))
         if not png:
             return None
         ten = '%s-%d.png' % (ma, time.time_ns())
         gat.ghi_de(self._anh_p(ten), png)
         return {'tep': ten, 'ai': False, 'nhan': False, 'nguon': 'the', 'ghi_chu': ghi_chu}
+
+    def _logo_uri(self):
+        """Logo dạng data URI: logo-goc.jpg (logo gốc chủ đưa, đặt tay trong thư mục ảnh) nếu có, không thì logo.png lấy từ page."""
+        for ten in ('logo-goc.jpg', 'logo.png'):
+            try:
+                with open(self._anh_p(ten), 'rb') as f:
+                    d = f.read(2 * 1024 * 1024)
+                return 'data:image/%s;base64,%s' % ('png' if d[:4] == b'\x89PNG' else 'jpeg', base64.b64encode(d).decode())
+            except OSError:
+                pass
+        return ''
 
     def _anh_khac(self, b):
         """Nút Tạo ảnh khác (tối đa ANH_KHAC_TOI_DA lần một bài): nguồn AI thì gọi một ảnh mới, thẻ đồ họa thì đổi màu nền."""
@@ -816,7 +849,8 @@ class TruyenThong:
         if self.chon_nguon(so) != 'the':
             anh = self._tao_anh(b['ma'], b.get('chu_de', ''), b.get('tru_cot', ''), b.get('tieu_de', ''), so, 0, moi=True)
         if not anh or not anh.get('ai'):
-            anh = self._tao_anh(b['ma'], b.get('chu_de', ''), b.get('tru_cot', ''), b.get('tieu_de', ''), dict(so, nguon_anh='the', anh_thang={}), lan) or anh
+            the = self._tao_anh(b['ma'], b.get('chu_de', ''), b.get('tru_cot', ''), b.get('tieu_de', ''), dict(so, nguon_anh='the', anh_thang={}), lan)
+            anh = dict(the, ghi_chu=(anh or {}).get('ghi_chu', '')) if the else anh       # giữ lý do nguồn AI lỗi
         if not anh:
             return {'error': 'Không dựng được ảnh trên máy host.'}
         with self._khoa:
