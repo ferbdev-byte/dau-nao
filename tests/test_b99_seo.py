@@ -209,3 +209,15 @@ class VongNgayB99(unittest.TestCase):
             r = self.p.lam('seo_viet', tt)
         self.assertIn('ăn thịt từ khoá', r['error'])
         self.assertEqual(len(gat.doc_json(self.tep)[0]['nhap']), 1)
+
+
+class TrongAppB99(unittest.TestCase):
+    def test_the_seo_hang_ngay_mo_trong_app_khong_lien_ket_ra_ngoai(self):
+        """Luật chủ 14/12/2026: mọi thứ người dùng thấy nằm trong app, không bắt mở 127.0.0.1 trên trình duyệt."""
+        js = io.open(os.path.join(GOC, 'van-phong', 'src', 'host-moi', 'man', 'website-seo.js'), encoding='utf-8').read()
+        the = js[js.index('function ngay('):js.index('function blog(')]
+        self.assertNotIn('href', the)
+        self.assertNotIn('target=', the)
+        for chu in (the, open(sn.__file__, encoding='utf-8').read()):
+            self.assertNotIn('127.0.0.1', chu)
+            self.assertNotIn('8765', chu)
