@@ -11,6 +11,7 @@
   Facebook đăng xuất hay bắt xác minh thì lịch dừng tới khi chủ đăng nhập xong.
 - B104: video Reel đã lên page (3 ngày gần đây) được chia sẻ vào chính nhóm này, kèm một câu dẫn ngắn. Tối đa một lần mỗi ngày (kể cả lần hỏng),
   7h-21h, chỉ nhóm đã cài, không nhóm nào khác. Cùng khoá lượt với duyệt bài nên không chạy chồng. Nút Tạm dừng cũng dừng việc này.
+  Chủ chốt 14/12/2026: video Reel chỉ đăng lên page. Việc chia sẻ mặc định TẮT (so['chia_se_bat']), chỉ chạy khi chủ bật công tắc trên màn Nhóm Facebook.
 Sổ: Nhat-ky\\nhom-fb.json; ảnh chụp từng bài trong Nhat-ky\\nhom-fb\\<mã bài>\\ (nhật ký bài đã xử lý)."""
 import base64
 import hashlib
@@ -65,7 +66,7 @@ class DuyetNhom:
 
     def _reel_cho(self, so, now):
         """Video kế cần chia sẻ vào nhóm, hay None: hôm nay đã thử (được hay hỏng) thì thôi; mỗi video chỉ thử một lần."""
-        if not self.reel or not self.nhom:
+        if not self.reel or not self.nhom or not so.get('chia_se_bat'):
             return None
         ngay = time.strftime('%Y-%m-%d', time.localtime(now))
         if any(time.strftime('%Y-%m-%d', time.localtime(x.get('luc') or 0)) == ngay for x in so.get('chia_se') or []):
@@ -113,7 +114,7 @@ class DuyetNhom:
         cs = (so.get('chia_se') or [{}])[0]
         return {'co': True, 'che_do': so['che_do'], 'tam_dung': bool(so.get('tam_dung')), 'lan_cuoi': so.get('lan_cuoi') or 0, 'loi': so.get('loi') or '',
                 'dang_nhap': bool(so.get('dang_nhap')), 'dem': dem, 'dung': dung, 'tong': tong, 'dang': self.dang,
-                'chia_se_cho': bool(self._reel_cho(so, now)), 'chia_se': {k: cs.get(k) for k in ('luc', 'kq', 'ly')} if cs else {}}
+                'chia_se_bat': bool(so.get('chia_se_bat')), 'chia_se_cho': bool(self._reel_cho(so, now)), 'chia_se': {k: cs.get(k) for k in ('luc', 'kq', 'ly')} if cs else {}}
 
     def su_kien(self, truoc, tt, now):
         if not (tt or {}).get('co') or not (truoc or {}).get('co'):
@@ -169,7 +170,8 @@ class DuyetNhom:
         return [('nh_xem', 'Xem duyệt nhóm'), ('nh_luot', 'Đọc bài chờ ngay'), ('nh_tam_dung', 'Tạm dừng / chạy lại duyệt nhóm'),
                 ('nh_dang_nhap', 'Đăng nhập Facebook'), ('nh_lam_theo', 'Làm theo đề xuất'),
                 ('nh_duyet', 'Duyệt một bài nhóm', 'Mã bài'), ('nh_tu_choi', 'Từ chối một bài nhóm', 'Mã bài'),
-                ('nh_anh', 'Lấy ảnh bài nhóm', 'Mã bài'), ('nh_che_do', 'Đổi chế độ duyệt nhóm', 'de-xuat hay tu-dong')] + dn_
+                ('nh_anh', 'Lấy ảnh bài nhóm', 'Mã bài'), ('nh_che_do', 'Đổi chế độ duyệt nhóm', 'de-xuat hay tu-dong'),
+                ('nh_chia_se_bat', 'Bật / tắt chia sẻ video vào nhóm')] + dn_
 
     # ---------- lệnh ----------
     def lam(self, lenh, tt, gia_tri=''):
@@ -191,6 +193,10 @@ class DuyetNhom:
             return {'msg': 'Đã tạm dừng duyệt nhóm. Lượt đang chạy dừng trước bài kế.' if dung else 'Duyệt nhóm chạy lại theo lịch 7h-21h.', 'hoi_ngay': True}
         if lenh == 'nh_che_do':
             return self._che_do(gt)
+        if lenh == 'nh_chia_se_bat':
+            bat = self._sua(lambda so: so.__setitem__('chia_se_bat', not so.get('chia_se_bat')) or so['chia_se_bat'])
+            return {'msg': 'Đã bật chia sẻ video vào nhóm: mỗi ngày tối đa một video, kèm câu dẫn ngắn.' if bat
+                    else 'Đã tắt chia sẻ video vào nhóm. Video Reel chỉ đăng lên page.', 'hoi_ngay': True}
         if self._sua(lambda so: bool(so.get('tam_dung')), ghi=False):
             return {'error': 'Duyệt nhóm đang tạm dừng. Bấm chạy lại trước.'}
         if lenh in ('nh_luot', 'nh_luot_hen'):
@@ -243,6 +249,7 @@ class DuyetNhom:
         return {'co': bool(self.nhom), 'url': self.url if self.nhom else '', 'che_do': so['che_do'], 'tam_dung': bool(so.get('tam_dung')), 'loi': so.get('loi') or '',
                 'dang_nhap': bool(so.get('dang_nhap')), 'dn': bool(self.dn), 'tai_khoan': '' if so.get('dang_nhap') else dn.ten_that(so.get('tai_khoan')), 'lan_cuoi': so.get('lan_cuoi') or 0, 'dang': self.dang, 'dung': dung, 'tong': tong,
                 'tu_dong_duoc': ok, 'tu_dong_ly': ly, 'nguong': dn.NGUONG_TU_DONG, 'toi_da': dn.TOI_DA_THAO_TAC, 'chia_se': (so.get('chia_se') or [])[:10],
+                'chia_se_bat': bool(so.get('chia_se_bat')),
                 'bai': [{k: b.get(k) for k in giu} for b in so['bai'][:80]]}
 
     # ---------- ô đăng nhập Facebook (chủ bấm, gõ trên hình; máy chủ chỉ chuyển tiếp) ----------
