@@ -322,6 +322,17 @@ button.hm-the:focus-visible{outline:2px solid var(--mau,var(--dna-chu));outline-
 .m-an-giang .ag-q label{display:flex;align-items:center;gap:10px}.m-an-giang .ag-q select{font:inherit;color:var(--dna-chu);background:var(--dna-nen2);border:1px solid var(--dna-vien2);border-radius:6px;padding:3px 6px}
 @media (max-width:900px){.m-an-giang .ag-than{grid-template-columns:minmax(0,1fr)}}
 .m-an-giang .ag-dx-n:focus-visible{outline:2px solid var(--dna-chu);outline-offset:2px}
+/* màn Báo cáo tuần (B108): một cột, cùng khuôn màn Khách y tế (.m-c, thẻ viền màu khối). Chỉ token --dna-*. Vừa 1366x768. */
+.m-bao-cao-tuan .m-dau{flex-wrap:wrap;gap:10px 14px}
+.m-bao-cao-tuan .m-dau .bt-tt{margin:0;flex-basis:100%;color:var(--dna-chu2);font-size:13.5px}
+.m-bao-cao-tuan .m-dau .bt-tt.loi{color:var(--dna-loi)}
+.m-bao-cao-tuan .bt-tuan{display:flex;flex-wrap:wrap;gap:8px;flex-basis:100%}
+.m-bao-cao-tuan .bt-noi{display:flex;flex-direction:column;gap:var(--dna-k3)}
+.m-bao-cao-tuan .bt-the{gap:12px;border-left:2px solid var(--mau,var(--dna-vien));box-shadow:0 0 30px -16px var(--mau,transparent)}
+.m-bao-cao-tuan .hm-mo,.m-bao-cao-tuan .bt-tieu{margin:0;overflow-wrap:anywhere}
+.m-bao-cao-tuan .bt-tieu{font-weight:600}
+.m-bao-cao-tuan .bt-viec{margin:0;padding-left:1.4em;display:flex;flex-direction:column;gap:6px;line-height:1.5}
+.m-bao-cao-tuan .dna-bang td{vertical-align:top;overflow-wrap:anywhere}
 /* màn Báo cáo điều hành (B38-3 nhóm B): thẻ DNA, chip màu theo mức, bảng thanh ngang */
 .m-bao-cao{display:flex;flex-direction:column;gap:var(--dna-k3);max-width:1200px}
 .m-bao-cao .dh-dau{display:flex;flex-wrap:wrap;align-items:center;gap:var(--dna-k3)}
@@ -1401,7 +1412,7 @@ const BD_KHUNG='<div class="bd" id="bd">'
   +'<section class="dna-the" aria-labelledby="bd-qt-t">'+HM.ui.nhan('Quy trình viết sẵn','kỹ năng theo vai','bd-qt-t')+'<ul class="bd-qt" id="bd-qt"></ul>'+HM.ui.nut('Mở kho tài liệu',{du:{'bd-mo':'tai-lieu'}})+'</section></div>'
   /* màn không có ô riêng trên bản đồ: lối vào ở hàng này, chỉ màn đã đăng ký mới hiện */
   +'<p class="bd-mo-them" id="bd-mo-them"></p></div>';
-const BD_THEM=[['tong-quan','Tổng quan'],['bao-cao','Báo cáo điều hành'],['an-giang','An Giang'],['ke-toan','Kế toán'],['dinh-ky','Việc định kỳ'],['ai-tai-lieu','AI tài liệu'],['suc-khoe','Sức khoẻ máy chủ'],['website-seo','Website & SEO'],['truyen-thong','Truyền thông Facebook'],['nhom-facebook','Nhóm Facebook'],['khach-y-te','Khách y tế']];
+const BD_THEM=[['tong-quan','Tổng quan'],['bao-cao','Báo cáo điều hành'],['bao-cao-tuan','Báo cáo tuần'],['an-giang','An Giang'],['ke-toan','Kế toán'],['dinh-ky','Việc định kỳ'],['ai-tai-lieu','AI tài liệu'],['suc-khoe','Sức khoẻ máy chủ'],['website-seo','Website & SEO'],['truyen-thong','Truyền thông Facebook'],['nhom-facebook','Nhóm Facebook'],['khach-y-te','Khách y tế']];
 HM.dangKy({ten:'ban-do',nhan:'Bản đồ công ty',goc:true,
   mount(goc,api,dh){BD.goc=goc;BD.dh=dh;goc.innerHTML=BD_KHUNG;const bd=goc.firstElementChild;
     HM.$('bd-mo-them').innerHTML=BD_THEM.filter(x=>HM.man[x[0]]).map(x=>HM.ui.nut(x[1],{du:{'bd-mo':x[0]}})).join('');   /* lúc mount mọi màn đã đăng ký */
@@ -1939,6 +1950,64 @@ HM.dangKy({ten:'ban-lam-viec',nhan:'Bàn làm việc',nhom:'Phòng ban',tu:'ban 
   lenh(s,api,dh){return(s.staff||[]).map(u=>({nhan:'Bàn '+u.name,phu:'Bàn làm việc',tu:'nhan vien giao viec',chay:()=>dh.mo('ban-lam-viec',u.name)}))
     .concat([{nhan:'Tải kỹ năng chung lên',phu:'Bàn làm việc',tu:'ky nang skill',chay:()=>dh.mo('ban-lam-viec')}])}
 });
+}
+{
+/* ================= host-moi/man/bao-cao-tuan.js: màn Báo cáo tuần (B108) =================
+   Một trang cho chủ, máy chủ lập lúc 7 giờ sáng thứ Hai cho tuần trước: video Reel và video tốt nhất, khách hỏi và đã chốt, vị trí từ khoá chính trên Google,
+   bài nhóm đã duyệt, bài tuyển dụng, ba việc cho tuần này. Dữ liệu qua lệnh bc_xem của phòng website (thienkhu/bao_cao_tuan.py), giữ 12 tuần.
+   Chữ tiêu đề video, từ khoá, đường dẫn là dữ liệu ngoài: mọi chữ qua HM.esc. */
+(()=>{
+  let w=null,api=null,ds=null,chon=0,loi='';
+  const E=HM.esc;
+  const lam=lenh=>api.lam({do:'phong',ma:'website',lenh});
+  const so=v=>v==null?'chưa có':String(v);
+  const tuan=b=>HM.ngay(b.tu)+' tới '+HM.ngay(b.den-1);
+  const vt=v=>v==null?'chưa có':String(v).replace('.',',');
+
+  function trang(b){const r=b.reel||{},k=b.khach||{},n=b.nhom;
+    const o='<div class="m-so">'+HM.ui.so('Video Reel',String(r.so||0),r.so?(r.co_so+' video có số liệu'):'trên page','so')
+      +HM.ui.so('Lượt xem 3 giây',so(r.xem_3s),r.xem_het!=null?'xem hết '+r.xem_het:'','so')
+      +HM.ui.so('Khách hỏi',String(k.hoi||0),(k.fb||0)+' bình luận, '+(k.web||0)+' form website','viec')
+      +HM.ui.so('Đã chốt',String(k.chot||0),(k.bao_gia||0)+' khách đã báo giá','viec')
+      +HM.ui.so('Bài nhóm đã duyệt',n?String(n.duyet):'không duyệt nhóm',n?'từ chối '+n.tu_choi:'','viec')+'</div>';
+    const tot=r.tot?HM.ui.the({tieu:'Video tốt nhất',lop:'bt-the',mau:'var(--dna-p2)',
+      phu:(r.tot.kieu?'Kiểu '+r.tot.kieu.toLowerCase()+'. ':'')+'Xem 3 giây: '+so(r.tot.xem_3s)+'. Tương tác: '+so(r.tot.tuong_tac)+'.',
+      noi:'<p class="bt-tieu">'+E(r.tot.tieu_de||'(không có tiêu đề)')+'</p>'}):'';
+    const tk=HM.ui.the({tieu:'Từ khoá chính trên Google',phai:b.gsc?'7 ngày gần nhất':'',lop:'bt-the',mau:'var(--dna-p3)',
+      phu:b.gsc?'Vị trí càng nhỏ càng đứng cao. '+b.chua_len+' trên '+b.tong_tu_khoa+' cụm chưa có lượt hiển thị.':'Chưa nối Search Console. Nối ở màn Website & SEO.',
+      noi:b.gsc?HM.ui.bang(['Từ khoá','Vị trí','So với 28 ngày','Lượt hiển thị 28 ngày'],(b.tu_khoa||[]).map(x=>[E(x.tu_khoa),E(vt(x.vt)),E(x.xu),E(String(x.hien))]),'Chưa từ khoá nào có lượt hiển thị.'):''});
+    const td=HM.ui.the({tieu:'Tin tuyển dụng',lop:'bt-the',mau:'var(--dna-p4)',
+      phu:(b.tuyen_dung||[]).length?'Bài tuyển dụng đang có trên website. Số liệu Google tính 28 ngày, chỉ có khi trang vào nhóm 10 trang nhiều lượt hiển thị.':'Website chưa có bài tuyển dụng.',
+      noi:HM.ui.bang(['Trang','Lượt hiển thị','Lượt nhấp'],(b.tuyen_dung||[]).map(x=>[E(x.duong),E(so(x.hien)),E(so(x.nhap))]),'')});
+    const dx=HM.ui.the({tieu:'Ba việc cho tuần này',lop:'bt-the',mau:'var(--dna-cho)',
+      noi:'<ol class="bt-viec">'+(b.de_xuat||[]).map(x=>'<li>'+E(x)+'</li>').join('')+'</ol>'});
+    return dx+o+tot+tk+td}
+
+  function ve(){if(!w)return;const tt=w.querySelector('.bt-tt');
+    if(!ds){HM.dat(tt,E(loi||'Đang lấy báo cáo từ máy chủ…'));tt.classList.toggle('loi',!!loi);return}
+    const b=ds[chon];
+    HM.dat(tt,E(loi||(b?'Tuần '+tuan(b)+'. Lập lúc '+HM.gio(b.luc)+' '+HM.ngay(b.luc)+'.':'Chưa có báo cáo nào. Máy chủ lập báo cáo lúc 7 giờ sáng thứ Hai.')));
+    tt.classList.toggle('loi',!!loi);
+    HM.dat(w.querySelector('.bt-tuan'),ds.map((x,i)=>HM.ui.chip({ten:'Tuần '+tuan(x),tt:i===chon?'ready':'off',du:{bt:'chon',i}})).join(''));
+    HM.dat(w.querySelector('.bt-noi'),b?trang(b):'')}
+
+  async function nap(){const j=await lam('bc_xem');if(!w)return;
+    if(j.error)loi=j.error;else{loi='';ds=j.bc||[];chon=Math.min(chon,Math.max(ds.length-1,0))}ve()}
+
+  async function bam(e){const b=e.target.closest('[data-bt]');if(!b||!w)return;
+    if(b.dataset.bt==='chon'){chon=+b.dataset.i||0;return ve()}
+    b.disabled=true;const j=await lam('bc_lap');if(!w)return;b.disabled=false;chon=0;await nap();
+    if(j.error||j.msg)HM.dat(w.querySelector('.bt-tt'),E(j.error||j.msg))}
+
+  HM.dangKy({ten:'bao-cao-tuan',nhan:'Báo cáo tuần',nhom:'Phòng ban',tu:'bao cao tuan thu hai reel video khach hoi chot tu khoa google tuyen dung nhom de xuat',
+    mount(noi,a){api=a;w=document.createElement('div');w.className='m-c m-bao-cao-tuan';
+      w.innerHTML='<header class="m-dau"><i class="dna-cham" aria-hidden="true"></i><h3>Báo cáo tuần</h3>'
+        +HM.ui.nut('Lập lại tuần trước ngay',{du:{bt:'lap'}})+'<p class="bt-tt" role="status"></p><div class="bt-tuan"></div></header>'
+        +'<div class="bt-noi"></div>';
+      w.addEventListener('click',bam);noi.append(w);nap()},
+    unmount(){w=null;ds=null}
+  });
+})();
 }
 {
 /* ================= host-moi/man/bao-cao.js: màn Báo cáo điều hành (B38-3 nhóm B) =================
