@@ -3,10 +3,11 @@
    Bài page: máy chủ tự soạn và TỰ ĐĂNG đúng giờ hẹn (chủ 13/12/2026), sau cổng kiểm; ai muốn thì Nhờ viết lại, Tạo ảnh khác hay Bỏ trước giờ đăng.
    Nút Tạm dừng tự đăng dừng ngay. Bài đã đăng gỡ được (bấm hai lần). Bình luận: máy chủ chỉ soạn sẵn, người bấm Gửi mới gửi.
    Nhóm: chép bài, mở nhóm, tải ảnh để người tự đăng. Ảnh lấy qua lệnh fb_anh (data URI PNG), nhớ theo tên tệp ảnh.
-   Chữ bài và bình luận là dữ liệu do Claude hay người ngoài viết: mọi chữ qua HM.esc; ảnh chỉ nhận data:image/png;base64. */
+   Bài video Reel (B101): bấm Xem video thì lấy video qua lệnh fb_video (data URI MP4) và phát ngay trong app, ảnh đầu video làm ảnh chờ.
+   Chữ bài và bình luận là dữ liệu do Claude hay người ngoài viết: mọi chữ qua HM.esc; ảnh chỉ nhận data:image/png;base64, video chỉ data:video/mp4;base64. */
 (()=>{
   let w=null,api=null,hen=0,D=null,loi='',sua='',go='',dangLay=false;
-  const E=HM.esc,ANH={};
+  const E=HM.esc,ANH={},VID={};
   const TT={nhap:'wait','dang-dang':'wait','da-dang':'ready',truot:'loi','khong-ro':'loi',bo:'off',go:'off'};
   const TC={'dich-vu':'Dịch vụ','kien-thuc':'Kiến thức môi trường','linh-vat':'Kể chuyện'};
   const lam=(lenh,gia)=>api.lam(Object.assign({do:'phong',ma:'website',lenh},gia!=null?{gia_tri:gia}:{}));
@@ -14,6 +15,7 @@
   const thu=t=>['Chủ nhật','Thứ Hai','Thứ Ba','Thứ Tư','Thứ Năm','Thứ Sáu','Thứ Bảy'][new Date(t*1000).getDay()];
   const fb=u=>/^https:\/\/(www\.|m\.)?facebook\.com\/[^\s"'<>]*$/.test(u||'');
   const anhOk=u=>/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(u||'');
+  const vidOk=u=>/^data:video\/mp4;base64,[A-Za-z0-9+/=]+$/.test(u||'');
 
   function noi(){return HM.ui.the({tieu:D.can_noi?'Cần nối lại Facebook':'Chưa nối Facebook',phai:'3 bước',lop:'tt-the tt-noi',mau:'var(--dna-cho)',
     phu:(D.loi?D.loi+' ':'')+'Máy chủ không đăng bài khi chưa nối. Không ai phải dán mã vào trang này.',
@@ -27,11 +29,13 @@
   function xemTruoc(n){const a=n.anh&&n.anh.tep,u=a&&ANH[a];
     return '<div class="tt-fb" aria-label="Xem trước như trên Facebook"><div class="tt-fb-dau"><i aria-hidden="true"></i><b>'+E(D.page&&D.page.ten||'Page')+'</b><small>'+E(n.luc_dang?luc(n.luc_dang):'Hẹn '+thu(n.cho_luc)+' '+luc(n.cho_luc))+'</small></div>'
       +'<p class="tt-fb-chu">'+E(n.chu||'')+'</p>'
-      +(u?'<img class="tt-fb-anh" src="'+u+'" alt="'+E('Ảnh của bài: '+(n.anh.ai?'ảnh minh họa AI':'thẻ đồ họa'))+'" width="1080" height="1350">'
+      +(VID[n.ma]?'<video class="tt-fb-anh" src="'+VID[n.ma]+'"'+(u?' poster="'+u+'"':'')+' controls playsinline width="1080" height="1920" aria-label="Video Reel của bài"></video>'
+        :u?'<img class="tt-fb-anh" src="'+u+'" alt="'+E('Ảnh của bài: '+(n.video_tt?'ảnh đầu video':n.anh.ai?'ảnh minh họa AI':'thẻ đồ họa'))+'" width="1080" height="'+(n.video_tt?1920:1350)+'">'
         :'<p class="tt-fb-khong">'+E(a?'Đang lấy ảnh…':'Bài chưa có ảnh nên sẽ không được đăng.')+'</p>')+'</div>'}
 
   function bai(n){const cho=n.tt==='nhap'||n.tt==='truot',da=n.tt==='da-dang',kiem=n.kiem||[];
-    const nut=(cho&&(n.sua||0)<3?HM.ui.nut('Nhờ viết lại',{du:{tt:'mo-sua',ma:n.ma}}):'')
+    const nut=(n.video_tt==='xong'&&!VID[n.ma]?HM.ui.nut('Xem video',{loai:'chinh',du:{tt:'xem-video',ma:n.ma}}):'')
+      +(cho&&(n.sua||0)<3?HM.ui.nut('Nhờ viết lại',{du:{tt:'mo-sua',ma:n.ma}}):'')
       +(cho&&(n.anh_lan||0)<3?HM.ui.nut('Tạo ảnh khác ('+(n.anh_lan||0)+'/3)',{du:{tt:'anh',ma:n.ma}}):'')
       +(cho?HM.ui.nut('Bỏ bài này',{du:{tt:'bo',ma:n.ma}}):'')
       +(da&&fb(n.link)?'<a class="dna-nut" href="'+E(n.link)+'" target="_blank" rel="noopener">Mở bài trên Facebook</a>':'')
@@ -101,7 +105,8 @@
     ANH[n.anh.tep]=anhOk(j.anh)?j.anh:'';ve()}
 
   async function nap(){clearTimeout(hen);const j=await lam('fb_xem');if(!w)return;
-    if(j.error)loi=j.error;else{loi='';D=j.fb||null}ve();hen=setTimeout(nap,60000)}
+    if(j.error)loi=j.error;else{loi='';D=j.fb||null}
+    if(![...w.querySelectorAll('video')].some(v=>!v.paused))ve();hen=setTimeout(nap,60000)}   // video đang phát thì không vẽ lại kẻo phát lại từ đầu
 
   async function bam(e){const b=e.target.closest('[data-tt]');if(!b||!w)return;const k=b.dataset.tt,ma=b.dataset.ma||'';
     if(k==='mo-sua'){sua=ma;ve();const o=w.querySelector('#tt-sua-chu');o&&o.focus();return}
@@ -110,6 +115,9 @@
       try{await navigator.clipboard.writeText(n.chu||'');HM.dat(w.querySelector('.tt-tt'),E('Đã chép bài vào bộ nhớ tạm. Dán vào nhóm, rồi bấm Tải ảnh để thêm ảnh.'))}
       catch(_){loi='Trình duyệt không cho chép. Mở Xem trước rồi chép tay.';ve()}return}
     if(k==='go'&&go!==ma){go=ma;ve();return}
+    if(k==='xem-video'){b.disabled=true;HM.dat(w.querySelector('.tt-tt'),E('Đang lấy video…'));const j=await lam('fb_video',ma);if(!w)return;
+      if(j.error||!vidOk(j.video)){loi=j.error||'Không lấy được video.';ve();return}
+      VID[ma]=j.video;loi='';ve();const d=w.querySelector('video.tt-fb-anh');d&&d.closest('details')&&(d.closest('details').open=true);return}
     let lenh='',gia=null;
     if(k==='dung')lenh='fb_tam_dung';else if(k==='noi')lenh='fb_noi';else if(k==='soan')lenh='fb_soan';
     else if(k==='bo'){lenh='fb_bo';gia=ma}else if(k==='anh'){lenh='fb_anh_khac';gia=ma}else if(k==='go'){lenh='fb_go';gia=ma;go=''}
