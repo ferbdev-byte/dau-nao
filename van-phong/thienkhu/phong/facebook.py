@@ -451,6 +451,8 @@ class TruyenThong:
         """Lấy mã Page từ mã người dùng khi khởi động (ep), khi tệp mã đổi, hay khi chưa có mã Page. Trả (page hay None, lỗi bằng chữ)."""
         if self._page is None:
             self._page = self._nap_page()
+        if self._page and self.page_id and self._page['id'] != self.page_id:      # mã page đã lưu của page khác page trong cấu hình: bỏ
+            self._page = None
         ma, moc = self.doc_ma()
         if not ma:
             return self._page, '' if self._page else 'Chưa có mã Facebook.'
@@ -461,10 +463,16 @@ class TruyenThong:
         except LoiFB as e:
             self._moc, self._ma_hong = moc, e.het_han
             return self._page, '' if self._page else 'Mã Facebook không dùng được (lỗi %d).' % e.ma
-        p = next((x for x in ds if str(x.get('id')) == self.page_id), None) if self.page_id else (ds[0] if ds else None)
+        # Luật chủ 14/12/2026: chỉ đăng lên page công ty. Ghim page: mã trong cấu hình, không có thì page đã nối trước; chưa nối page nào
+        # thì chỉ nhận khi tài khoản quản lý đúng một page (nhiều page mà không ghim thì không đoán, không đăng)
+        ghim = self.page_id or (self._page or {}).get('id', '')
+        p = next((x for x in ds if str(x.get('id')) == ghim), None) if ghim else (ds[0] if len(ds) == 1 else None)
         if not p or not p.get('access_token'):
             self._moc = moc
-            return self._page, '' if self._page else 'Tài khoản Facebook này không quản lý page nào%s.' % (' có mã ' + self.page_id if self.page_id else '')
+            ly = ('Tài khoản Facebook này không quản lý page có mã %s. Máy chủ chỉ đăng lên page đã ghim.' % ghim if ghim
+                  else 'Tài khoản Facebook này quản lý %d page. Đặt facebook_page_id trong cau-hinh.json để máy chủ chỉ đăng lên page công ty.' % len(ds) if ds
+                  else 'Tài khoản Facebook này không quản lý page nào.')
+            return self._page, '' if self._page else ly      # mã page cũ (nếu có) vẫn là của page đã ghim
         self._page, self._moc, self._ma_hong = {'id': str(p['id']), 'ten': str(p.get('name') or ''), 'ma': p['access_token']}, moc, False
         try:
             gat.ghi_json(self.khoa_page, {'id': self._page['id'], 'ten': self._page['ten'],
