@@ -25,6 +25,7 @@ import time
 import urllib.request
 import uuid
 
+from .. import bao_cao_tuan as bct
 from .. import ghi_an_toan as gat
 from .. import seo
 from .. import seo_ngay as sn
@@ -112,6 +113,8 @@ class Website(Phong):
             tt['hd'] = self.hd.kiem((truoc or {}).get('hd'), now)
         if self.ht:
             tt['ht'] = self.ht.kiem((truoc or {}).get('ht'), now)
+        moi = (self._bc_ds() or [{}])[0]
+        tt['bc_den'], tt['bc_luc'] = moi.get('den', 0), moi.get('luc', 0)
         return tt
 
     def nghi(self, tt):
@@ -355,7 +358,8 @@ class Website(Phong):
 
     # ---------- gộp phần Facebook (B95) vào thẻ, mục Cần để ý, báo cáo, lịch và lệnh của phòng ----------
     def su_kien(self, truoc, tt, now):
-        return self._su_kien_web(truoc, tt, now) + (self.fb.su_kien((truoc or {}).get('fb'), tt.get('fb'), now) if self.fb else []) \
+        return (['Báo cáo tuần mới ở màn Báo cáo tuần trong app.'] if truoc and tt.get('bc_den') and tt['bc_den'] != truoc.get('bc_den') else []) \
+            + self._su_kien_web(truoc, tt, now) + (self.fb.su_kien((truoc or {}).get('fb'), tt.get('fb'), now) if self.fb else []) \
             + (self.nhom.su_kien((truoc or {}).get('nhom'), tt.get('nhom'), now) if self.nhom else []) \
             + (self.ky.su_kien((truoc or {}).get('ky'), tt.get('ky'), now) if self.ky else [])
 
@@ -378,7 +382,9 @@ class Website(Phong):
         return dict(w, st=f['st'], pill=f['pill'], text=f['text']) if f['st'] == 'wait' and w['st'] == 'ready' else w
 
     def can_de_y(self, tt, now):
-        return self._can_de_y_web(tt, now) + (self.fb.can_de_y(tt.get('fb'), now) if self.fb else []) + (self.nhom.can_de_y(tt.get('nhom'), now) if self.nhom else []) \
+        bc = [{'muc': THAP, 'ma': 'bao-cao-tuan', 'text': 'Báo cáo tuần mới đã có', 'goi_y': 'Mở màn Báo cáo tuần trong app: một trang số liệu tuần trước và ba việc cho tuần này.'}] \
+            if tt.get('bc_luc') and now - tt['bc_luc'] < 86400 else []
+        return bc + self._can_de_y_web(tt, now) + (self.fb.can_de_y(tt.get('fb'), now) if self.fb else []) + (self.nhom.can_de_y(tt.get('nhom'), now) if self.nhom else []) \
             + (self.ky.can_de_y(tt.get('ky'), now) if self.ky else []) + (self.hd.can_de_y(tt.get('hd'), now) if self.hd else []) \
             + (self.ht.can_de_y(tt.get('ht'), now) if self.ht else [])
 
@@ -389,15 +395,53 @@ class Website(Phong):
 
     def hen(self, tt, now):
         return self._hen_web(tt, now) + (self.fb.hen(tt.get('fb'), now) if self.fb else []) + (self.nhom.hen(tt.get('nhom'), now) if self.nhom else []) \
-            + (self.ky.hen(tt.get('ky'), now) if self.ky else []) + (self.hd.hen(tt.get('hd'), now) if self.hd else [])
+            + (self.ky.hen(tt.get('ky'), now) if self.ky else []) + (self.hd.hen(tt.get('hd'), now) if self.hd else []) \
+            + (['bc_tuan'] if self._co_bc() and time.localtime(now).tm_wday == 0 and bct.den_gio(now, self._bc_ds()) else [])
+
+    def hom_nay(self, tt, now):
+        """B106: việc chủ cần bấm hôm nay trong khu Website & SEO. Chỉ số đếm và giờ; mỗi việc mở đúng màn xử lý nó."""
+        tt, ra = tt or {}, []
+        f, k = tt.get('fb') or {}, tt.get('ky') or {}
+        moi = ((k.get('dem') or {}).get('moi') or 0) if self.ky else 0
+        if moi:
+            ra.append({'nhom': 'khach', 'ma': 'khach-y-te-moi', 'text': '%d khách y tế mới hỏi báo giá qua website' % moi, 'nut': 'Trả lời khách', 'man': 'khach-y-te',
+                       'luc': k.get('moi_luc') or 0})
+        if self.fb and f.get('khach_hoi'):
+            ra.append({'nhom': 'khach', 'ma': 'facebook-khach', 'text': '%d khách hỏi trên Facebook chờ trả lời' % f['khach_hoi'], 'nut': 'Trả lời khách', 'man': 'truyen-thong',
+                       'luc': f.get('khach_luc') or 0})
+        if self.fb and (f.get('bl_moi') or 0) > (f.get('khach_hoi') or 0):
+            ra.append({'nhom': 'duyet', 'ma': 'facebook-bl', 'text': '%d bình luận có câu trả lời soạn sẵn chờ gửi' % (f['bl_moi'] - (f.get('khach_hoi') or 0)),
+                       'nut': 'Xem và gửi', 'man': 'truyen-thong'})
+        cho = [n for n in tt.get('nhap') or [] if n.get('tt') == 'nhap']
+        if cho:
+            ra.append({'nhom': 'duyet', 'ma': 'seo-nhap', 'text': '%d bài blog nháp chờ duyệt' % len(cho), 'nut': 'Đọc và duyệt', 'man': 'website-seo'})
+        if self.fb and f.get('noi') and not f.get('tam_dung') and now < (f.get('ke') or 0) <= now + 86400:
+            ra.append({'nhom': 'dang', 'ma': 'facebook-ke', 'text': 'Bài Facebook tự đăng lúc %s %s' % (time.strftime('%H:%M', time.localtime(f['ke'])),
+                       'hôm nay' if time.localtime(f['ke']).tm_mday == time.localtime(now).tm_mday else 'ngày mai'), 'nut': 'Xem bài', 'man': 'truyen-thong'})
+        hen = [self._hen(n) for n in tt.get('nhap') or [] if n.get('tt') in CHO and tt.get('noi') == 'ok' and not tt.get('tam_dung')]
+        hen = [x for x in hen if now < x <= now + 86400]
+        if hen:
+            ra.append({'nhom': 'dang', 'ma': 'seo-hen', 'text': 'Bài blog tự đăng lúc %s' % time.strftime('%H:%M %d/%m', time.localtime(min(hen))), 'nut': 'Xem bài',
+                       'man': 'website-seo'})
+        if self.fb and f.get('can_noi'):
+            ra.append({'nhom': 'loi', 'ma': 'facebook-noi', 'text': 'Cần nối lại Facebook: chưa đăng bài và chưa đọc bình luận được', 'nut': 'Nối lại', 'man': 'truyen-thong'})
+        if self.fb and f.get('truot'):
+            ra.append({'nhom': 'loi', 'ma': 'facebook-truot', 'text': '%d bài Facebook không đăng được' % len(f['truot']), 'nut': 'Xem lý do', 'man': 'truyen-thong'})
+        if self.ky and k.get('loi'):
+            ra.append({'nhom': 'loi', 'ma': 'khach-y-te-loi', 'text': 'Chưa lấy được khách mới từ website', 'nut': 'Xem lỗi', 'man': 'khach-y-te'})
+        return ra
 
     def lenh(self, tt):
-        return self._lenh_web(tt) + (self.fb.lenh(tt.get('fb')) if self.fb else []) + (self.nhom.lenh(tt.get('nhom')) if self.nhom else []) \
+        return ([('bc_xem', 'Xem báo cáo tuần'), ('bc_lap', 'Lập lại báo cáo tuần trước ngay')] if self._co_bc() else []) + self._lenh_web(tt) + (self.fb.lenh(tt.get('fb')) if self.fb else []) + (self.nhom.lenh(tt.get('nhom')) if self.nhom else []) \
             + (self.ky.lenh(tt.get('ky')) if self.ky else []) + (self.hd.lenh(tt.get('hd')) if self.hd else []) \
             + (self.ht.lenh(tt.get('ht')) if self.ht else [])
 
     # ---------- lệnh ----------
     def lam(self, lenh, tt, gia_tri=''):
+        if lenh in ('bc_tuan', 'bc_lap'):
+            return self.bao_tuan(tt)
+        if lenh == 'bc_xem':
+            return {'msg': 'Đã lấy báo cáo tuần.', 'bc': self._bc_ds()}
         if self.fb and str(lenh).startswith('fb_'):
             return self.fb.lam(lenh, tt.get('fb') or {}, gia_tri)
         if self.nhom and str(lenh).startswith('nh_'):
@@ -477,6 +521,25 @@ class Website(Phong):
                 return {'error': 'Ghi điều cần sửa sau dấu hai chấm.'}
             cu = dict(n)
         return self.viet(tt, sua=(cu, them))
+
+    # ---------- B108: báo cáo tuần một trang ----------
+    def _co_bc(self):
+        return bool(self.fb or self.ky)       # số liệu chính của báo cáo (Reel, khách hỏi) đến từ hai phần này
+
+    def _bc_ds(self):
+        ds = gat.doc_json(self._tep('bao-cao-tuan.json'), mac_dinh=[])[0]
+        return [b for b in ds if isinstance(b, dict)] if isinstance(ds, list) else []
+
+    def bao_tuan(self, tt):
+        """Lập báo cáo tuần trước từ số liệu đã có (Reel, khách hỏi, Search Console, nhóm, sitemap), ghi bao-cao-tuan.json. Lập lại thì thay bản cùng tuần."""
+        now = time.time()
+        bc = bct.lap(now, self.fb._nk() if self.fb else {}, self.fb.binh_luan() if self.fb else [], self.ky.ds() if self.ky else [],
+                     (tt.get('gsc') or {}).get('bang') if (tt.get('gsc') or {}).get('tt') == 'ok' else {},
+                     self.nhom.xem()['bai'] if self.nhom else None, tt.get('trang') or self._trang)
+        with self._khoa:
+            gat.ghi_json(self._tep('bao-cao-tuan.json'), bct.them(self._bc_ds(), bc), ma_hoa='utf-8', xuong_dong='\n', ensure_ascii=False)
+        return {'msg': 'Đã lập báo cáo tuần %s tới %s. Xem ở màn Báo cáo tuần.' % (time.strftime('%d/%m', time.localtime(bc['tu'])),
+                                                                                   time.strftime('%d/%m', time.localtime(bc['den'] - 1))), 'hoi_ngay': True}
 
     def _lien_he(self, tt):
         """B100: tên công ty, số điện thoại trên website, trang dịch vụ thu gom chất thải y tế (có trên site thì dẫn trang đó, chưa có thì trang chủ)."""

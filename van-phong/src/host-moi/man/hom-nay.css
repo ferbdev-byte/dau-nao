@@ -1,0 +1,19 @@
+/* màn Hôm nay (B106): một danh sách xếp hạng, việc nên làm trước lên đầu; mỗi việc một dòng chữ và một nút bên phải, viền trái theo nhóm. Màn hẹp thì nút xuống dưới chữ. Chỉ token --dna-*. */
+.m-hom-nay .m-dau{flex-wrap:wrap;gap:10px 14px}
+.m-hom-nay .m-dau a.dna-nut{text-decoration:none}
+.m-hom-nay .hn-dem{color:var(--dna-chu2);font-size:13.5px}
+.m-hom-nay .hn-tt{margin:0;flex-basis:100%;color:var(--dna-chu2);font-size:13.5px}
+.m-hom-nay .hn-ds{display:flex;flex-direction:column;gap:var(--dna-k3)}
+.m-hom-nay .hn-ul{list-style:none;margin:0;padding:0}
+.m-hom-nay .hn-viec{display:flex;align-items:center;justify-content:space-between;gap:8px 16px;padding:10px 0;border-top:1px solid var(--dna-vien)}
+.m-hom-nay .hn-viec:first-child{border-top:0}
+.m-hom-nay .hn-viec p{margin:0;overflow-wrap:anywhere}
+.m-hom-nay .hn-viec small{display:block}
+.m-hom-nay .hn-viec a.dna-nut{text-decoration:none;white-space:nowrap}
+.m-hom-nay .hn-viec{padding-left:12px;border-left:2px solid var(--dna-vien)}
+.m-hom-nay .hn-loi{border-left-color:var(--dna-loi)}
+.m-hom-nay .hn-khach{border-left-color:var(--dna-cho)}
+.m-hom-nay .hn-dau{padding-top:12px;padding-bottom:12px}
+.m-hom-nay .hn-dau p{font-weight:600}
+.m-hom-nay .hn-truoc{display:block;font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:var(--dna-cho)}
+@media (max-width:560px){.m-hom-nay .hn-viec{flex-direction:column;align-items:stretch}}

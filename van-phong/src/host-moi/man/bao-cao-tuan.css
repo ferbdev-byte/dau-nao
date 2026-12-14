@@ -1,0 +1,11 @@
+/* màn Báo cáo tuần (B108): một cột, cùng khuôn màn Khách y tế (.m-c, thẻ viền màu khối). Chỉ token --dna-*. Vừa 1366x768. */
+.m-bao-cao-tuan .m-dau{flex-wrap:wrap;gap:10px 14px}
+.m-bao-cao-tuan .m-dau .bt-tt{margin:0;flex-basis:100%;color:var(--dna-chu2);font-size:13.5px}
+.m-bao-cao-tuan .m-dau .bt-tt.loi{color:var(--dna-loi)}
+.m-bao-cao-tuan .bt-tuan{display:flex;flex-wrap:wrap;gap:8px;flex-basis:100%}
+.m-bao-cao-tuan .bt-noi{display:flex;flex-direction:column;gap:var(--dna-k3)}
+.m-bao-cao-tuan .bt-the{gap:12px;border-left:2px solid var(--mau,var(--dna-vien));box-shadow:0 0 30px -16px var(--mau,transparent)}
+.m-bao-cao-tuan .hm-mo,.m-bao-cao-tuan .bt-tieu{margin:0;overflow-wrap:anywhere}
+.m-bao-cao-tuan .bt-tieu{font-weight:600}
+.m-bao-cao-tuan .bt-viec{margin:0;padding-left:1.4em;display:flex;flex-direction:column;gap:6px;line-height:1.5}
+.m-bao-cao-tuan .dna-bang td{vertical-align:top;overflow-wrap:anywhere}

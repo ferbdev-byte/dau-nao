@@ -69,7 +69,7 @@ class HostMoiTrinhDuyet(unittest.TestCase):
         cu = srv.STATIC['/host-moi']
         srv.STATIC['/host-moi'] = (self.trang_mau if mau else self.trang, 'text/html; charset=utf-8')
         self.addCleanup(srv.STATIC.__setitem__, '/host-moi', cu)
-        ra, loi_tr = self.chay(BASE + '/host-moi' + tham, ['--disable-3d-apis', '--window-size=1440,950', '--dump-dom'] + list(co), 9500 if mau else 6000)
+        ra, loi_tr = self.chay(BASE + '/host-moi' + tham + '#/',['--disable-3d-apis', '--window-size=1440,950', '--dump-dom'] + list(co), 9500 if mau else 6000)
         if b'<html' not in ra[:2000].lower():
             self.skipTest('trình duyệt không in được trang: ' + loi_tr.strip()[-300:])
         m = re.search(rb'<pre id="__ket-qua">(.*?)</pre>', ra, re.S)
