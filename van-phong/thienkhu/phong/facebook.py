@@ -1110,7 +1110,7 @@ class TruyenThong:
             if not dong:
                 dong = {'ma': ma}
                 nk['bai'].append(dong)
-            dong.update({k: kb.get(k) for k in ('chu_de', 'loai', 'kieu', 'mua', 'bang_mau', 'boi_canh', 'nhan_vat', 'cap', 'bien_the', 'hoi_dap') if k != 'hoi_dap' or kb.get(k)},
+            dong.update({k: kb.get(k) for k in ('chu_de', 'loai', 'kieu', 'mua', 'bang_mau', 'boi_canh', 'nhan_vat', 'cau_dua', 'cap', 'bien_the', 'hoi_dap') if k != 'hoi_dap' or kb.get(k)},
                         nhac='%s %d' % (kb['nhac']['the_loai'], kb['nhac']['tempo']), tieu_de=kb['tieu_de'], luc=now, tt='nhap')
             if kb['cap'] not in {x.get('cap') for x in nk['cai_tien']}:
                 nk['cai_tien'].append({'cap': kb['cap'], 'luc': now, 'mo_ta': reels.CAI_TIEN[kb['cap']]})
@@ -1331,6 +1331,8 @@ class TruyenThong:
                     return {'error': 'Bài đó vừa đổi trạng thái.'}
                 if (cu.get('video') or {}).get('tt') == 'dang':
                     return {'error': 'Video của bài này đang dựng. Chờ dựng xong rồi bấm lại.'}
+                if not reels.dung_duoc(cu.get('kich_ban') or {}):     # B115: video làm tay, dựng lại thì mất video đang có
+                    return {'error': 'Video này làm tay nên máy chủ không dựng lại được. Muốn đổi thì bấm Nhờ viết lại.'}
                 ds = list(reels.BANG_MAU)
                 mau = ds[(ds.index(cu['kich_ban'].get('bang_mau')) + 1) % len(ds)] if cu['kich_ban'].get('bang_mau') in ds else ds[0]
                 cu.update(kich_ban=dict(cu['kich_ban'], bang_mau=mau), video={'tt': 'cho'}, anh=None, anh_lan=b.get('anh_lan', 0) + 1, ly='')
