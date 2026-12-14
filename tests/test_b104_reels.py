@@ -266,6 +266,40 @@ class ChiaSeVaoNhom(unittest.TestCase):
             self.assertIn('reel=TRUYEN_THONG.reel_da_dang', f.read())
 
 
+class ChiDangLenPage(unittest.TestCase):
+    """Luật chủ 14/12/2026: máy chỉ đăng lên page công ty. Page được ghim: mã trong cấu hình, không có thì page đã nối trước."""
+    def g(self, ds):
+        g = b95.GraphGia()
+        goc = g.goi
+
+        def goi(ma, duong, tham=None, phuong='GET', truong=None, tep=None):
+            if duong == '/me/accounts':
+                g.goi_ds.append((phuong, duong, ma, truong, tep))
+                return {'data': [{'id': i, 'name': 'Page ' + i, 'access_token': 'EA' + i * 20} for i in ds]}
+            return goc(ma, duong, tham, phuong, truong, tep)
+        g.goi = goi
+        return g
+
+    def test_nhieu_page_khong_ghim_thi_khong_doan(self):
+        p, _, _, _ = b95.tt_moi(graph=self.g(['111', '222']))
+        page, loi = p.noi(ep=True)
+        self.assertIsNone(page)
+        self.assertIn('facebook_page_id', loi)
+
+    def test_page_da_noi_duoc_ghim_khi_doi_ma(self):
+        p, _, _, d = b95.tt_moi(graph=self.g(['222']))
+        self.assertEqual(p.noi(ep=True)[0]['id'], '222')                     # một page: nhận
+        p.g = self.g(['111', '222'])
+        p.doc_ma = lambda: (b95.MA_NGUOI, 2.0)                                 # mã mới quản lý thêm page khác, page khác xếp trước
+        self.assertEqual(p.noi()[0]['id'], '222')
+        q = fbm.TruyenThong(os.path.join(d, 'so.json'), os.path.join(d, 'anh'), os.path.join(d, 'facebook-page.khoa'), doc_ma=lambda: (b95.MA_NGUOI, 3.0),
+                            graph=self.g(['111']), bao_ve=b95.BoBoc.bao, mo_bao_ve=b95.BoBoc.mo)
+        self.assertEqual(q.noi(ep=True)[0]['id'], '222')                     # khởi động lại, mã chỉ có page khác: vẫn page cũ, không đổi sang page lạ
+        r = fbm.TruyenThong(os.path.join(d, 'so.json'), os.path.join(d, 'anh'), os.path.join(d, 'facebook-page.khoa'), doc_ma=lambda: (b95.MA_NGUOI, 3.0),
+                            graph=self.g(['111', '222']), page_id='111', bao_ve=b95.BoBoc.bao, mo_bao_ve=b95.BoBoc.mo)
+        self.assertEqual(r.noi(ep=True)[0]['id'], '111')                     # cấu hình ghi page nào thì đúng page đó
+
+
 TRANG_NHOM = '''<!DOCTYPE html><html><head><meta charset="utf-8"><title>Nhóm</title></head><body style="margin:0">
 <div style="padding:40px"><div role="button" tabindex="0" id="soan" style="padding:20px;width:400px"><span>Bạn viết gì đi...</span></div></div>
 <script>
