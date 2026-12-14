@@ -61,7 +61,7 @@ class Website(Phong):
     icon = 'tim'
 
     def __init__(self, tep, goc=lambda: '', nghi=lambda loi: ('', 'Chưa nối Claude.'), lay=lay_trang, ten_cong_ty=lambda: '', quan_tri=lambda: '', fb=None, nhom=None,
-                 ghi=None, gsc=None, ky=None):
+                 ghi=None, gsc=None, ky=None, hd=None):
         self.gsc = gsc          # B98: Search Console (thienkhu/search_console.py); None thì chỉ hiện ba bước cho chủ
         self._gbp, self._gbp_luc = [], 0.0      # B98: thông tin soạn sẵn cho hồ sơ Google, đọc trang chủ mỗi ngày một lần
         self.tep, self.goc, self.nghi_ai, self.lay, self.ten_cong_ty, self.quan_tri = tep, goc, nghi, lay, ten_cong_ty, quan_tri
@@ -69,6 +69,7 @@ class Website(Phong):
         self.ghi = ghi
         self._noi, self._noi_luc = 'tat', 0.0     # kết quả hỏi cổng ghi lần trước: hỏi mỗi giờ một lần (Render ngủ, hỏi là đánh thức)
         self._moi = []          # đường dẫn bài máy chủ tự đăng đã lên site, mới nhất trước
+        self.hd = hd            # B105: Khách hỏi hôm nay, kiểm câu trả lời đã gửi (phong/khach_hoi.py); None thì không có
         self.ky = ky            # B100: Khách y tế (phong/khach_y_te.py); None thì không có
         self.nhom = nhom        # B96: duyệt bài chờ nhóm Facebook (phong/nhom_fb.py); None thì không có
         self.fb = fb            # B95: phần Truyền thông Facebook (phong/facebook.py) chạy trong vòng của phòng này; None thì không có
@@ -93,7 +94,7 @@ class Website(Phong):
     # ---------- hỏi thăm ----------
     def dau(self):
         return dict({'goc': '', 'nhap': [], 'thu': [], 'trang': [], 'loi_site': '', 'noi': 'tat', 'tam_dung': False, 'gsc': {}, 'gbp': []}, **({'fb': self.fb.dau()} if self.fb else {}),
-                    **({'nhom': self.nhom.dau()} if self.nhom else {}), **({'ky': self.ky.dau()} if self.ky else {}))
+                    **({'nhom': self.nhom.dau()} if self.nhom else {}), **({'ky': self.ky.dau()} if self.ky else {}), **({'hd': self.hd.dau()} if self.hd else {}))
 
     def kiem(self, truoc, now):
         tt = self._kiem_web(truoc, now)
@@ -105,6 +106,8 @@ class Website(Phong):
             tt['nhom'] = self.nhom.kiem((truoc or {}).get('nhom'), now)
         if self.ky:
             tt['ky'] = self.ky.kiem((truoc or {}).get('ky'), now)
+        if self.hd:
+            tt['hd'] = self.hd.kiem((truoc or {}).get('hd'), now)
         return tt
 
     def nghi(self, tt):
@@ -362,19 +365,19 @@ class Website(Phong):
 
     def can_de_y(self, tt, now):
         return self._can_de_y_web(tt, now) + (self.fb.can_de_y(tt.get('fb'), now) if self.fb else []) + (self.nhom.can_de_y(tt.get('nhom'), now) if self.nhom else []) \
-            + (self.ky.can_de_y(tt.get('ky'), now) if self.ky else [])
+            + (self.ky.can_de_y(tt.get('ky'), now) if self.ky else []) + (self.hd.can_de_y(tt.get('hd'), now) if self.hd else [])
 
     def bao_cao(self, tt):
         return ' '.join(x for x in (self._bao_cao_web(tt), self.fb.bao_cao(tt.get('fb')) if self.fb else '', self.nhom.bao_cao(tt.get('nhom')) if self.nhom else '',
-                                    self.ky.bao_cao(tt.get('ky')) if self.ky else '') if x)
+                                    self.ky.bao_cao(tt.get('ky')) if self.ky else '', self.hd.bao_cao(tt.get('hd')) if self.hd else '') if x)
 
     def hen(self, tt, now):
         return self._hen_web(tt, now) + (self.fb.hen(tt.get('fb'), now) if self.fb else []) + (self.nhom.hen(tt.get('nhom'), now) if self.nhom else []) \
-            + (self.ky.hen(tt.get('ky'), now) if self.ky else [])
+            + (self.ky.hen(tt.get('ky'), now) if self.ky else []) + (self.hd.hen(tt.get('hd'), now) if self.hd else [])
 
     def lenh(self, tt):
         return self._lenh_web(tt) + (self.fb.lenh(tt.get('fb')) if self.fb else []) + (self.nhom.lenh(tt.get('nhom')) if self.nhom else []) \
-            + (self.ky.lenh(tt.get('ky')) if self.ky else [])
+            + (self.ky.lenh(tt.get('ky')) if self.ky else []) + (self.hd.lenh(tt.get('hd')) if self.hd else [])
 
     # ---------- lệnh ----------
     def lam(self, lenh, tt, gia_tri=''):
@@ -382,6 +385,8 @@ class Website(Phong):
             return self.fb.lam(lenh, tt.get('fb') or {}, gia_tri)
         if self.nhom and str(lenh).startswith('nh_'):
             return self.nhom.lam(lenh, tt.get('nhom') or {}, gia_tri)
+        if self.hd and str(lenh).startswith('hd_'):
+            return self.hd.lam(lenh, tt.get('hd') or {}, gia_tri)
         if self.ky and str(lenh).startswith('ky_'):
             return self.ky.lam(lenh, tt.get('ky') or {}, gia_tri, lien_he=self._lien_he(tt))
         if lenh == 'seo_xem':
@@ -639,4 +644,5 @@ class Website(Phong):
                 'gbp': {'muc': list(tt.get('gbp') or []), 'co': bool(tt.get('gbp_co')), 'tao': TAO_GBP}, 'ngoai_site': [{'ma': m, 'ten': t, 'chu': c} for m, t, c in seo.NGOAI_SITE],
                 'blog': {'noi': tt.get('noi', 'tat'), 'chu': NOI_CHU.get(tt.get('noi'), 'Chưa nối'), 'tam_dung': bool(tt.get('tam_dung')), 'buoc': list(seo.BUOC_NOI_BLOG),
                          'render': RENDER, 'tuan': sum(1 for n in tt.get('nhap') or [] if n.get('luc_dang', 0) >= seo.dau_tuan(time.time())), 'toi_da': seo.BAI_TUAN},
-                'lich': 'Thứ Hai và thứ Năm, từ %dh, mỗi lần một bài (tối đa %d bài một tuần).' % (seo.GIO_VIET, seo.BAI_TUAN)}
+                'lich': 'Thứ Hai và thứ Năm, từ %dh, mỗi lần một bài (tối đa %d bài một tuần).' % (seo.GIO_VIET, seo.BAI_TUAN),
+                'fb_hs': self.fb.ho_so_ra() if self.fb else None, 'hd': self.hd.xem(time.time()) if self.hd else None}     # B105

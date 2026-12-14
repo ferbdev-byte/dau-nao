@@ -15,6 +15,7 @@ import time
 from datetime import datetime, timezone
 
 from .. import ghi_an_toan as gat
+from .. import hoi_dap as hd
 from .. import khach_y_te as ky
 from . import THAP, VUA
 
@@ -30,8 +31,9 @@ def _iso(t):
 
 
 class KhachYTe:
-    def __init__(self, tep, leads=None, nghi=None, bang_gia=lambda: ''):
+    def __init__(self, tep, leads=None, nghi=None, bang_gia=lambda: '', dan=lambda: []):
         self.tep = tep
+        self.dan = dan          # B105: lời dặn chỉnh mẫu trả lời từ lượt kiểm hằng ngày (phong/khach_hoi.py)
         self.leads = leads      # hàm (since ISO) -> (mã HTTP, JSON); mã 0 khi chưa có khoá. None: chưa cấu hình hệ thống quản trị
         self.nghi = nghi        # hàm (lời dặn) -> (chữ, lỗi): một lượt Claude không công cụ. None: chỉ dùng câu trả lời mẫu
         self.bang_gia = bang_gia
@@ -174,7 +176,7 @@ class KhachYTe:
                 chu, nguon = '', 'mau'
                 if self.nghi:
                     try:
-                        tra, loi = self.nghi(ky.loi_dan_tra_loi(c, lh, bg))
+                        tra, loi = self.nghi(hd.them_dan(ky.loi_dan_tra_loi(c, lh, bg), self.dan()))
                     except Exception:
                         tra, loi = '', 'lỗi'
                     chu = '' if loi else ky.doc_tra_loi(tra, bg)[0]
@@ -188,6 +190,10 @@ class KhachYTe:
                 self._sua(ghi)
         finally:
             self.dang -= 1
+
+    def ds(self):
+        """Dòng khách trong sổ (cho phần Khách hỏi và bài hỏi đáp): bản chép."""
+        return self._sua(lambda so: [dict(c) for c in so['ds']], ghi=False)
 
     def xem(self):
         so = self._sua(lambda so: so, ghi=False)
