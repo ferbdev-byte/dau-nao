@@ -172,6 +172,14 @@ class DuyetNhom:
             return self._chay_nen('lam', [(gt, dn.DUYET if lenh == 'nh_duyet' else dn.TU_CHOI)])
         return {'error': 'Phần duyệt nhóm không nhận lệnh đó.'}
 
+    def ds(self):
+        """Bài trong sổ (cho Hộp thư khách, B107): bản chép."""
+        return self._sua(lambda so: [dict(b) for b in so['bai']], ghi=False)
+
+    @property
+    def link_nhom(self):
+        return '%s/groups/%s' % (self.goc, self.nhom) if self.nhom else ''
+
     def _che_do(self, gt):
         if gt not in ('de-xuat', 'tu-dong'):
             return {'error': 'Chế độ là de-xuat hay tu-dong.'}
