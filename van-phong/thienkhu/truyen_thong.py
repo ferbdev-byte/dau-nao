@@ -202,6 +202,7 @@ def loi_dan_bai(luot, chu_de, su_that, mau, blog, lv='', gan_day=(), sua=None):
         '- Chỉ dùng dữ kiện có trong SỰ THẬT. Không viết giá cả, số tiền, giấy phép, chứng nhận, cam kết, số liệu thống kê, tên người hay số điện thoại nào '
         'không có nguyên văn trong SỰ THẬT. Dẫn luật hay nghị định chỉ khi số hiệu có nguyên văn trong SỰ THẬT. Không chắc thì bỏ.',
         '- Không nói về chính trị, tôn giáo hay chuyện nhạy cảm. Không chê đối thủ.',
+        '- Khi hợp đề tài, nhắc tự nhiên một lần khu vực phục vụ: tỉnh An Giang, kể cả vùng Kiên Giang cũ, hay một nơi như Rạch Giá. Không nhồi địa danh.',
         '- Không viết số điện thoại, địa chỉ, hotline trong bài: máy chủ tự thêm chân bài đúng hồ sơ page.',
         '- Không dùng chữ đậm, không dùng Markdown, không dùng dấu gạch ngang dài trong câu. Emoji tối đa 2, chỉ ở tiêu đề hay câu mời.',
         '- Không lặp lại các bài gần đây dưới mục ĐÃ ĐĂNG GẦN ĐÂY.',

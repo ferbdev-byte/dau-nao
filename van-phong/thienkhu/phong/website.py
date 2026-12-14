@@ -13,8 +13,12 @@
   trên Chrome của máy host, mỗi ngày kéo vị trí, lượt hiển thị, nhấp theo bộ từ khoá và theo trang. Không có ứng dụng thì vẫn là ba bước cho chủ.
 - B98: thẻ Hồ sơ Google: thông tin soạn sẵn từ JSON-LD của trang chủ, mỗi mục một nút Chép. Không tự đăng ký hay xác minh hồ sơ;
   chưa có hồ sơ thì nhắc mỗi tuần một lần, tới khi chủ bấm Đã có hồ sơ Google.
+- B99: vòng SEO hằng ngày (lệnh seo_ngay, chạy khi đã nối Search Console): bản đồ từ khoá toàn tỉnh (seo-ban-do.json, mỗi cụm một trang đích),
+  luật chống ăn thịt từ khoá khi viết, trước khi đăng và trên bài nháp đang chờ; mỗi ngày chọn một việc theo số liệu (viết bài cho cụm chưa có trang
+  đích thì tự làm, sửa tiêu đề, nội dung, schema của trang thì soạn đề xuất cho chủ), ghi số đo trước và sau 7 ngày, báo cáo tuần seo-tuan.json.
 Sổ bài nháp: một tệp JSON trong Nhat-ky (dữ liệu chạy, được sao lưu)."""
 import json
+import os
 import re
 import threading
 import time
@@ -23,6 +27,7 @@ import uuid
 
 from .. import ghi_an_toan as gat
 from .. import seo
+from .. import seo_ngay as sn
 from . import THAP, VUA, Phong
 
 TAC_NHAN = {'User-Agent': 'Mozilla/5.0 (compatible; may-chu-noi-bo)'}
@@ -66,6 +71,7 @@ class Website(Phong):
         self.nhom = nhom        # B96: duyệt bài chờ nhóm Facebook (phong/nhom_fb.py); None thì không có
         self.fb = fb            # B95: phần Truyền thông Facebook (phong/facebook.py) chạy trong vòng của phòng này; None thì không có
         self._trang = []        # đường dẫn trên website theo sitemap lượt trước (phần Facebook dẫn link bài blog)
+        self._bd, self._thieu, self._bd_luc = [], {}, 0.0      # B99: bản đồ từ khoá, trang thiếu schema; dựng lại mỗi ngày
         self._khoa = threading.Lock()
 
     # ---------- sổ bài nháp ----------
@@ -140,6 +146,7 @@ class Website(Phong):
         now = time.time()
         if tt.get('noi') != 'ok':
             return {'error': 'Chưa nối cổng ghi bài. Làm ba bước trên thẻ Tự đăng blog.'}
+        bd = self._ban_do_lam(tt, now)
         with self._khoa:
             so = self._doc()
             if so['tam_dung'] and not ma:
@@ -149,7 +156,7 @@ class Website(Phong):
             n = self._cho_dang(so, now, ma)
             if not n:
                 return {'error': 'Chưa có bài nào tới giờ đăng.' if not ma else 'Bài này không còn chờ đăng.'}
-            ly = seo.kiem_dang(n, tt.get('trang') or [])
+            ly = seo.kiem_dang(n, tt.get('trang') or []) or self._an_thit_ly(n, bd)
             if ly:
                 n.update(tt='truot', ly=ly, luc_truot=now)
                 self._ghi(so)
@@ -222,7 +229,7 @@ class Website(Phong):
                     if doi:
                         self._ghi(so)
             tt['nhap'], tt['thu'], tt['tam_dung'] = so['nhap'], so['thu'], so['tam_dung']
-            tt['gbp_co'] = bool(so.get('gbp_co'))
+            tt['gbp_co'], tt['ngay_seo'] = bool(so.get('gbp_co')), so.get('ngay_seo', '')
             if goc and not tt['gbp_co'] and now - so.get('gbp_nhac', 0) >= NHAC_GBP:     # chưa có hồ sơ Google: nhắc mỗi tuần một lần
                 so['gbp_nhac'], tt['gbp_nhac'] = now, True
                 self._ghi(so)
@@ -304,7 +311,9 @@ class Website(Phong):
                                                   ', đang tạm dừng' if tt.get('tam_dung') else '') if tt.get('noi') == 'ok' else '')
 
     def _hen_web(self, tt, now):
-        ra = ['seo_viet'] if tt.get('goc') and seo.den_gio_viet(tt.get('nhap'), tt.get('thu'), now) else []
+        ra = ['seo_ngay'] if tt.get('goc') and (tt.get('gsc') or {}).get('tt') == 'ok' and time.localtime(now).tm_hour >= seo.GIO_VIET \
+            and tt.get('ngay_seo') != time.strftime('%Y-%m-%d', time.localtime(now)) else []      # B99: trước lượt viết và lượt đăng
+        ra += ['seo_viet'] if tt.get('goc') and seo.den_gio_viet(tt.get('nhap'), tt.get('thu'), now) else []
         if tt.get('noi') == 'ok' and not tt.get('tam_dung'):
             so = {'nhap': list(tt.get('nhap') or [])}
             if self._da_tuan(so, now) < seo.BAI_TUAN and self._cho_dang(so, now):
@@ -317,7 +326,7 @@ class Website(Phong):
         return [('seo_xem', 'Xem bài nháp và từ khoá'), ('seo_viet', 'Viết một bài nháp ngay'),
                 ('seo_dang', 'Duyệt đăng', 'Mã bài nháp muốn duyệt đăng'), ('seo_bo', 'Bỏ bài nháp', 'Mã bài nháp muốn bỏ'),
                 ('seo_sua', 'Nhờ viết lại', 'Mã bài, dấu hai chấm, rồi điều cần sửa. Ví dụ: b123456: bỏ đoạn cuối, nói thêm về Phú Quốc'),
-                ('seo_kiem', 'Kiểm lại kết nối tự đăng blog')] + (
+                ('seo_kiem', 'Kiểm lại kết nối tự đăng blog'), ('seo_ngay', 'Chạy vòng SEO hằng ngày ngay')] + (
             [('seo_tam_dung', 'Bật lại tự đăng blog' if tt.get('tam_dung') else 'Tạm dừng tự đăng blog'),
              ('seo_an', 'Ẩn bài blog khỏi site', 'Mã bài đã đăng muốn ẩn'), ('seo_hien', 'Hiện lại bài blog', 'Mã bài đã ẩn')] if tt.get('noi') == 'ok' else []) + (
             [('gsc_noi', 'Nối Search Console')] + ([('gsc_keo', 'Lấy số liệu Search Console ngay')] if (tt.get('gsc') or {}).get('co_ma') else []) if self.gsc else []) + [
@@ -370,6 +379,8 @@ class Website(Phong):
             return {'error': 'Chưa đặt địa chỉ website trong cau-hinh.json.'}
         if lenh == 'seo_viet':
             return self.viet(tt)
+        if lenh == 'seo_ngay':
+            return self.ngay(tt)
         if lenh == 'seo_kiem':
             noi = self._hoi_noi(time.time(), ep=True)[0]
             return {'msg': 'Tự đăng blog: %s.' % NOI_CHU.get(noi, '').lower(), 'hoi_ngay': True}
@@ -441,8 +452,110 @@ class Website(Phong):
                 anh += seo.anh_trong(t)
         return '\n\n'.join(chu), list(dict.fromkeys(anh))
 
-    def viet(self, tt, sua=None):
-        """Một lượt Claude: viết một bài nháp mới, hay viết lại bài `sua` = (bài cũ, yêu cầu). Bài mới ghi lần thử trước khi gọi, nên lượt hỏng không lặp."""
+    # ---------- B99: bản đồ từ khoá và vòng SEO hằng ngày ----------
+    def _tep(self, ten):
+        return os.path.join(os.path.dirname(self.tep), ten)
+
+    def _ban_do_lam(self, tt, now):
+        """Bản đồ từ khoá theo sitemap: tiêu đề của trang chủ và các trang dịch vụ (đọc mỗi ngày một lần), bài blog nhận diện theo đường dẫn.
+        Ghi seo-ban-do.json. Chưa có sitemap thì trả bản đồ lần trước (rỗng: không chặn gì)."""
+        trang = list(tt.get('trang') or [])
+        if not trang or not tt.get('goc') or (self._bd and now - self._bd_luc < 86400):
+            return self._bd
+        tieu, thieu = {}, {}
+        for p in trang:
+            if p.startswith('/blogs/'):
+                tieu[p] = ''
+            elif not sn.NGOAI_TRANG.search(p):
+                t = self.lay(tt['goc'] + ('/' if p == '/' else p)) or ''
+                m = re.search(r'<title[^>]*>(.*?)</title>', t, re.S | re.I)
+                tieu[p] = m.group(1) if m else ''
+                loai = {str(y) for x in seo._ld(t) for y in (x.get('@type') if isinstance(x.get('@type'), list) else [x.get('@type')])}
+                if t and p != '/' and [k for k in sn.SCHEMA_CAN if k not in loai]:
+                    thieu[p] = [k for k in sn.SCHEMA_CAN if k not in loai]
+        self._bd, self._thieu, self._bd_luc = sn.ban_do(tieu, (tt.get('gsc') or {}).get('bang')), thieu, now
+        gat.ghi_json(self._tep('seo-ban-do.json'), {'luc': now, 'goc': tt['goc'], 'cum': self._bd, 'thieu_schema': thieu},
+                     ma_hoa='utf-8', xuong_dong='\n', ensure_ascii=False)
+        return self._bd
+
+    @staticmethod
+    def _an_thit_ly(n, bd):
+        x = sn.an_thit(n.get('tieu_de', ''), n.get('slug', ''), n.get('cum_ma'), bd)
+        return ('Bài ăn thịt từ khoá "%s" của trang %s: hai trang cùng nhắm một cụm thì cả hai cùng tụt. Máy chủ viết bài khác cho cụm chưa có trang.'
+                % (x[1], x[0])) if x else ''
+
+    def ngay(self, tt):
+        """Vòng SEO một ngày: giữ lại bài nháp ăn thịt từ khoá, đo lại việc cũ, chọn một việc tác động lớn nhất rồi làm (viết bài) hay
+        ghi đề xuất cho chủ, cập nhật báo cáo tuần. Mỗi ngày một lần (lệnh tay chạy lại được)."""
+        now = time.time()
+        hom_nay = time.strftime('%Y-%m-%d', time.localtime(now))
+        bd = self._ban_do_lam(dict(tt, gsc=tt.get('gsc') or {}), now)
+        if not bd:
+            return {'error': 'Chưa đọc được sitemap của website nên chưa lập được bản đồ từ khoá.'}
+        bang = (tt.get('gsc') or {}).get('bang') or {}
+        dau_ngay = time.mktime(time.localtime(now)[:3] + (0, 0, 0, 0, 0, -1))
+        with self._khoa:
+            so = self._doc()
+            viec = [v for v in so.get('viec') or [] if isinstance(v, dict)]
+            for n in so['nhap']:
+                ly = self._an_thit_ly(n, bd) if n.get('tt') in CHO else ''
+                if ly:
+                    n.update(tt='truot', ly=ly, luc_truot=now)
+                    viec.append({'luc': now, 'ngay': hom_nay, 'loai': 'an-thit', 'muc': '/blogs/' + n['slug'], 'cum': n.get('cum', ''), 'tu_dong': True,
+                                 'chu': 'Giữ bài nháp "%s" lại, không đăng.' % n['tieu_de'][:80], 'kq': ly, 'truoc': {}, 'sau': {}})
+            sn.do_lai(viec, bd, bang, now)
+            viet_duoc = not any(x >= dau_ngay for x in so['thu']) and sum(
+                1 for n in so['nhap'] if n.get('tu_dong') and n.get('luc', 0) >= seo.dau_tuan(now)) < seo.BAI_TUAN
+            u = sn.chon(sn.ung_vien(bd, bang, self._thieu, viet_duoc), viec, now)
+            if u:
+                u = dict(u, luc=now, ngay=hom_nay, truoc=sn.do(u, bd, bang), sau=None, kq='Đang viết bài.' if u['tu_dong'] else 'Chờ chủ làm.')
+                viec.append(u)
+            so['viec'], so['ngay_seo'] = viec[-sn.GIU_VIEC:], hom_nay
+            self._ghi(so)
+        if u and u['loai'] == 'bai-moi':
+            r = self.viet(tt, cum_ma=u['ma_cum'])
+            with self._khoa:
+                so = self._doc()
+                v = next((v for v in so.get('viec') or [] if v.get('luc') == now and v.get('loai') == 'bai-moi'), None)
+                if v:
+                    v['kq'] = r.get('msg') or r.get('error') or ''
+                    self._ghi(so)
+        self._bao_tuan(tt, now)
+        return {'msg': 'Vòng SEO hôm nay: %s' % (u['chu'] if u else 'không còn việc nào mới.'), 'hoi_ngay': True}
+
+    def _viec_chu(self, tt, so, now):
+        """Việc chủ cần làm: đề xuất 14 ngày qua, tên và số điện thoại lệch giữa page Facebook và website, việc trên hồ sơ Google."""
+        ra = [v['chu'] for v in so.get('viec') or [] if not v.get('tu_dong') and now - v.get('luc', 0) < sn.KHONG_LAP]
+        f = tt.get('fb') or {}
+        ra += sn.nap_lech(tt.get('gbp'), f.get('page'), f.get('sdt'))
+        gbp = {x['ma'] for x in tt.get('gbp') or []}
+        ra.append('Hồ sơ Google Maps do một tài khoản khác giữ: nhờ người giữ hồ sơ thêm chủ sở hữu, rồi chép từ thẻ Hồ sơ Google (màn Website & SEO trong app) các mục '
+                  + ', '.join(t for m, t in (('danh_muc', 'danh mục'), ('gio', 'giờ mở cửa'), ('mo_ta', 'mô tả'), ('dich_vu', 'dịch vụ')) if m in gbp)
+                  + '. Có link hồ sơ thật thì gửi để nhúng bản đồ vào website.')
+        return ra
+
+    def _bao_tuan(self, tt, now):
+        with self._khoa:
+            so = self._doc()
+        tep = self._tep('seo-tuan.json')
+        cu = gat.doc_json(tep, mac_dinh={})[0]
+        gat.ghi_json(tep, sn.tuan(cu if isinstance(cu, dict) else {}, self._bd, (tt.get('gsc') or {}).get('bang'), so.get('viec'), self._viec_chu(tt, so, now), now),
+                     ma_hoa='utf-8', xuong_dong='\n', ensure_ascii=False)
+
+    def _xem_ngay(self, tt):
+        """Thẻ SEO hằng ngày: bản đồ từ khoá, báo cáo tuần mới nhất, việc gần đây, gợi ý chữ cho video Reel."""
+        t = gat.doc_json(self._tep('seo-tuan.json'), mac_dinh={})[0]
+        tuan = ((t if isinstance(t, dict) else {}).get('tuan') or [{}])[0]
+        with self._khoa:
+            viec = list(self._doc().get('viec') or [])[-10:][::-1]
+        return {'chay': (tt.get('gsc') or {}).get('tt') == 'ok', 'ngay': tt.get('ngay_seo', ''), 'tuan': tuan, 'viec': viec,
+                'ban_do': [[c['cum'], c['dich'] or ('chưa có, máy chủ viết bài' if c['co_trang'] else 'chưa có trang dịch vụ'), ', '.join(c['trung']) or '—',
+                            seo._vt(c['vt28']), str(c['hien'])] for c in self._bd],
+                'reel': sn.reel(self._bd, tt.get('gbp')) if self._bd else []}
+
+    def viet(self, tt, sua=None, cum_ma=None):
+        """Một lượt Claude: viết một bài nháp mới, hay viết lại bài `sua` = (bài cũ, yêu cầu). Bài mới ghi lần thử trước khi gọi, nên lượt hỏng không lặp.
+        B99: bài mới chỉ nhắm cụm chưa có trang đích (cum_ma: cụm vòng hằng ngày chọn), và qua luật chống ăn thịt từ khoá."""
         goc, now = tt.get('goc'), time.time()
         trang = list(tt.get('trang') or [])
         if not trang:
@@ -457,15 +570,20 @@ class Website(Phong):
         if len(su_that) < 500:
             return {'error': 'Không đọc được chữ trên các trang của website.'}
         cu, yeu_cau = sua if sua else (None, '')
-        cum = next((c for c in seo.bo_tu_khoa() if c['ma'] == cu.get('cum_ma')), None) if cu else seo.chon_cum(seo.bo_tu_khoa(), nhap)
+        bd = self._ban_do_lam(tt, now)
+        trong = sn.cum_trong(bd) if bd else None
+        bo = [c for c in seo.bo_tu_khoa() if trong is None or c['ma'] in trong]
+        cum = next((c for c in seo.bo_tu_khoa() if c['ma'] == cu.get('cum_ma')), None) if cu else \
+            next((c for c in bo if c['ma'] == cum_ma), None) if cum_ma else seo.chon_cum(bo, nhap)
         if not cum:
-            return {'error': 'Không còn cụm từ khoá nào cho bài này.'}
-        chu, loi = self.nghi_ai(seo.loi_dan(cum, su_that, trang, anh, sua=(cu, yeu_cau) if cu else None))
+            return {'error': 'Không còn cụm từ khoá nào chưa có trang đích. Máy chủ không viết bài trùng cụm của trang đang có.'}
+        chu, loi = self.nghi_ai(seo.loi_dan(cum, su_that, trang, anh, sua=(cu, yeu_cau) if cu else None, dich=sn.trang_dv(bd, cum['ma'])))
         if loi:
             return {'error': loi}
         slug_cu = [p[len('/blogs/'):] for p in trang if p.startswith('/blogs/')] + [n.get('slug') for n in nhap if not cu or n['ma'] != cu['ma']]
         bai, ly = seo.doc_bai(chu, trang, anh, slug_cu)
-        if not bai:
+        ly = ly or self._an_thit_ly(dict(bai, cum_ma=cum['ma']), bd)
+        if ly:
             return {'error': ('Bản viết lại chưa dùng được: %s' % ly) if cu else ('Bài Claude viết chưa dùng được: %s Lần sau máy chủ viết lại cụm này.' % ly)}
         with self._khoa:
             so = self._doc()
@@ -496,6 +614,7 @@ class Website(Phong):
                 'nhap': nhap, 'tu_khoa': nhom, 'ke': (seo.chon_cum(bo, tt.get('nhap')) or {}).get('cum', ''),
                 'gsc': dict(tt.get('gsc') or {}, noi=(tt.get('gsc') or {}).get('tt') == 'ok', chu=GSC_CHU.get((tt.get('gsc') or {}).get('tt'), 'Chưa nối'),
                             buoc=list(seo.GSC_BUOC), co_nut=bool(self.gsc)),
+                'ngay': self._xem_ngay(tt),
                 'gbp': {'muc': list(tt.get('gbp') or []), 'co': bool(tt.get('gbp_co')), 'tao': TAO_GBP}, 'ngoai_site': [{'ma': m, 'ten': t, 'chu': c} for m, t, c in seo.NGOAI_SITE],
                 'blog': {'noi': tt.get('noi', 'tat'), 'chu': NOI_CHU.get(tt.get('noi'), 'Chưa nối'), 'tam_dung': bool(tt.get('tam_dung')), 'buoc': list(seo.BUOC_NOI_BLOG),
                          'render': RENDER, 'tuan': sum(1 for n in tt.get('nhap') or [] if n.get('luc_dang', 0) >= seo.dau_tuan(time.time())), 'toi_da': seo.BAI_TUAN},
