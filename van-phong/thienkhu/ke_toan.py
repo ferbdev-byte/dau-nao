@@ -68,13 +68,14 @@ def viec(api, khoa, het_gio=30):
 
 
 CONG_BAI = re.compile(r'/posts(?:/[0-9a-f\-]{36}(?:/status)?)?')
+CONG_KHACH = re.compile(r'/leads\?since=\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z')     # B100: chỉ GET, yêu cầu form Nhận báo giá mới
 
 
 def bai_blog(api, khoa, phuong, duong, than=None, het_gio=75):
     """B97 (chủ 13/12/2026 "tự làm hết đi"): lời gọi ghi DUY NHẤT sang hệ thống kế toán, và chỉ vào cổng bài blog /api/v1/hub/website
     (khoá ghi riêng, docs/HUB_WEBSITE_GATE.md trong kho mã tracking). Không đường nào khác, không chạm sổ sách. Trả (mã HTTP, JSON hay None);
     mã None khi không nối được. Khoá chỉ đi trong header, không vào địa chỉ, câu trả lời hay nhật ký."""
-    if phuong not in ('GET', 'POST', 'PATCH') or not CONG_BAI.fullmatch(duong or ''):
+    if not ((phuong in ('GET', 'POST', 'PATCH') and CONG_BAI.fullmatch(duong or '')) or (phuong == 'GET' and CONG_KHACH.fullmatch(duong or ''))):
         raise ValueError('đường gọi không được phép')
     du = None if than is None else json.dumps(than, ensure_ascii=False).encode('utf-8')
     h = dict(TAC_NHAN, Authorization='Bearer ' + khoa, **({'Content-Type': 'application/json'} if du else {}))

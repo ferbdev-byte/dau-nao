@@ -35,6 +35,7 @@ TRANG_TOI_DA = 2 * 1024 * 1024
 TT_CHU = {'nhap': 'Chờ duyệt', 'duyet': 'Chờ chép sang trang quản trị', 'da-len': 'Đã lên site', 'bo': 'Đã bỏ',
           'dang-dang': 'Đang đăng', 'da-dang': 'Đã đăng, chờ hiện trên site', 'truot': 'Không đăng', 'khong-ro': 'Không rõ đã lên site chưa',
           'an': 'Đã ẩn khỏi site'}
+TRANG_Y_TE = '/thu-gom-chat-thai-y-te-an-giang'     # B100: trang dịch vụ thu gom chất thải y tế trên website (mẫu tin dẫn về đây)
 CHO = ('nhap', 'duyet')                 # bài chưa lên site, còn sửa hay bỏ được
 TEP_KHOA_GHI = 'hub-write-key.txt'      # B97: khoá cổng ghi bài, trong %APPDATA%\\TrungTam (đọc cả vùng riêng của ứng dụng Claude)
 MA_KHOA_GHI = re.compile(r'[A-Za-z0-9_\-]{32,200}')
@@ -60,7 +61,7 @@ class Website(Phong):
     icon = 'tim'
 
     def __init__(self, tep, goc=lambda: '', nghi=lambda loi: ('', 'Chưa nối Claude.'), lay=lay_trang, ten_cong_ty=lambda: '', quan_tri=lambda: '', fb=None, nhom=None,
-                 ghi=None, gsc=None):
+                 ghi=None, gsc=None, ky=None):
         self.gsc = gsc          # B98: Search Console (thienkhu/search_console.py); None thì chỉ hiện ba bước cho chủ
         self._gbp, self._gbp_luc = [], 0.0      # B98: thông tin soạn sẵn cho hồ sơ Google, đọc trang chủ mỗi ngày một lần
         self.tep, self.goc, self.nghi_ai, self.lay, self.ten_cong_ty, self.quan_tri = tep, goc, nghi, lay, ten_cong_ty, quan_tri
@@ -68,6 +69,7 @@ class Website(Phong):
         self.ghi = ghi
         self._noi, self._noi_luc = 'tat', 0.0     # kết quả hỏi cổng ghi lần trước: hỏi mỗi giờ một lần (Render ngủ, hỏi là đánh thức)
         self._moi = []          # đường dẫn bài máy chủ tự đăng đã lên site, mới nhất trước
+        self.ky = ky            # B100: Khách y tế (phong/khach_y_te.py); None thì không có
         self.nhom = nhom        # B96: duyệt bài chờ nhóm Facebook (phong/nhom_fb.py); None thì không có
         self.fb = fb            # B95: phần Truyền thông Facebook (phong/facebook.py) chạy trong vòng của phòng này; None thì không có
         self._trang = []        # đường dẫn trên website theo sitemap lượt trước (phần Facebook dẫn link bài blog)
@@ -91,7 +93,7 @@ class Website(Phong):
     # ---------- hỏi thăm ----------
     def dau(self):
         return dict({'goc': '', 'nhap': [], 'thu': [], 'trang': [], 'loi_site': '', 'noi': 'tat', 'tam_dung': False, 'gsc': {}, 'gbp': []}, **({'fb': self.fb.dau()} if self.fb else {}),
-                    **({'nhom': self.nhom.dau()} if self.nhom else {}))
+                    **({'nhom': self.nhom.dau()} if self.nhom else {}), **({'ky': self.ky.dau()} if self.ky else {}))
 
     def kiem(self, truoc, now):
         tt = self._kiem_web(truoc, now)
@@ -101,6 +103,8 @@ class Website(Phong):
             tt['fb'] = self.fb.kiem((truoc or {}).get('fb') if truoc else None, now)
         if self.nhom:
             tt['nhom'] = self.nhom.kiem((truoc or {}).get('nhom'), now)
+        if self.ky:
+            tt['ky'] = self.ky.kiem((truoc or {}).get('ky'), now)
         return tt
 
     def nghi(self, tt):
@@ -335,15 +339,16 @@ class Website(Phong):
     # ---------- gộp phần Facebook (B95) vào thẻ, mục Cần để ý, báo cáo, lịch và lệnh của phòng ----------
     def su_kien(self, truoc, tt, now):
         return self._su_kien_web(truoc, tt, now) + (self.fb.su_kien((truoc or {}).get('fb'), tt.get('fb'), now) if self.fb else []) \
-            + (self.nhom.su_kien((truoc or {}).get('nhom'), tt.get('nhom'), now) if self.nhom else [])
+            + (self.nhom.su_kien((truoc or {}).get('nhom'), tt.get('nhom'), now) if self.nhom else []) \
+            + (self.ky.su_kien((truoc or {}).get('ky'), tt.get('ky'), now) if self.ky else [])
 
     def the(self, tt, now):
         w = self._the_mot(tt, now)
-        n = self.nhom.the(tt.get('nhom'), now) if self.nhom else None
-        if not n:
-            return w
-        w = dict(w, detail=w['detail'] + ' ' + n['detail'])
-        return dict(w, st='wait', pill=n['pill'], text=n['text'], off=False) if n['st'] == 'wait' and w['st'] != 'wait' else w
+        for n in (self.nhom.the(tt.get('nhom'), now) if self.nhom else None, self.ky.the(tt.get('ky'), now) if self.ky else None):
+            if n:
+                w = dict(w, detail=w['detail'] + ' ' + n['detail'])
+                w = dict(w, st='wait', pill=n['pill'], text=n['text'], off=False) if n['st'] == 'wait' and w['st'] != 'wait' else w
+        return w
 
     def _the_mot(self, tt, now):
         w = self._the_web(tt, now)
@@ -356,16 +361,20 @@ class Website(Phong):
         return dict(w, st=f['st'], pill=f['pill'], text=f['text']) if f['st'] == 'wait' and w['st'] == 'ready' else w
 
     def can_de_y(self, tt, now):
-        return self._can_de_y_web(tt, now) + (self.fb.can_de_y(tt.get('fb'), now) if self.fb else []) + (self.nhom.can_de_y(tt.get('nhom'), now) if self.nhom else [])
+        return self._can_de_y_web(tt, now) + (self.fb.can_de_y(tt.get('fb'), now) if self.fb else []) + (self.nhom.can_de_y(tt.get('nhom'), now) if self.nhom else []) \
+            + (self.ky.can_de_y(tt.get('ky'), now) if self.ky else [])
 
     def bao_cao(self, tt):
-        return ' '.join(x for x in (self._bao_cao_web(tt), self.fb.bao_cao(tt.get('fb')) if self.fb else '', self.nhom.bao_cao(tt.get('nhom')) if self.nhom else '') if x)
+        return ' '.join(x for x in (self._bao_cao_web(tt), self.fb.bao_cao(tt.get('fb')) if self.fb else '', self.nhom.bao_cao(tt.get('nhom')) if self.nhom else '',
+                                    self.ky.bao_cao(tt.get('ky')) if self.ky else '') if x)
 
     def hen(self, tt, now):
-        return self._hen_web(tt, now) + (self.fb.hen(tt.get('fb'), now) if self.fb else []) + (self.nhom.hen(tt.get('nhom'), now) if self.nhom else [])
+        return self._hen_web(tt, now) + (self.fb.hen(tt.get('fb'), now) if self.fb else []) + (self.nhom.hen(tt.get('nhom'), now) if self.nhom else []) \
+            + (self.ky.hen(tt.get('ky'), now) if self.ky else [])
 
     def lenh(self, tt):
-        return self._lenh_web(tt) + (self.fb.lenh(tt.get('fb')) if self.fb else []) + (self.nhom.lenh(tt.get('nhom')) if self.nhom else [])
+        return self._lenh_web(tt) + (self.fb.lenh(tt.get('fb')) if self.fb else []) + (self.nhom.lenh(tt.get('nhom')) if self.nhom else []) \
+            + (self.ky.lenh(tt.get('ky')) if self.ky else [])
 
     # ---------- lệnh ----------
     def lam(self, lenh, tt, gia_tri=''):
@@ -373,6 +382,8 @@ class Website(Phong):
             return self.fb.lam(lenh, tt.get('fb') or {}, gia_tri)
         if self.nhom and str(lenh).startswith('nh_'):
             return self.nhom.lam(lenh, tt.get('nhom') or {}, gia_tri)
+        if self.ky and str(lenh).startswith('ky_'):
+            return self.ky.lam(lenh, tt.get('ky') or {}, gia_tri, lien_he=self._lien_he(tt))
         if lenh == 'seo_xem':
             return {'msg': 'Đã lấy bài nháp và bộ từ khoá.', 'seo': self.xem(tt)}
         if not tt.get('goc'):
@@ -440,6 +451,12 @@ class Website(Phong):
                 return {'error': 'Ghi điều cần sửa sau dấu hai chấm.'}
             cu = dict(n)
         return self.viet(tt, sua=(cu, them))
+
+    def _lien_he(self, tt):
+        """B100: tên công ty, số điện thoại trên website, trang dịch vụ thu gom chất thải y tế (có trên site thì dẫn trang đó, chưa có thì trang chủ)."""
+        goc = tt.get('goc') or ''
+        trang = (goc + TRANG_Y_TE) if TRANG_Y_TE in self._trang else goc
+        return {'cong_ty': self.ten_cong_ty(), 'sdt': next((x['chu'] for x in tt.get('gbp') or [] if x.get('ma') == 'sdt'), ''), 'trang': trang}
 
     def _nguon(self, goc, trang):
         """Chữ và ảnh lấy từ website cho lời dặn: trang chủ, giới thiệu, liên hệ và các trang dịch vụ (không lấy blog, chuyên mục, tuyển dụng)."""

@@ -88,6 +88,7 @@ Bài blog của website nằm trong hệ thống này. Chủ đồng ý ngày 13
 
 - Cổng có khoá ghi riêng: biến `HUB_WRITE_TOKEN` trên Render, cùng chuỗi đó trong `%APPDATA%\TrungTam\hub-write-key.txt` trên máy host (đọc cả bản trong vùng riêng của ứng dụng Claude). Thiếu một bên thì cổng trả 404 và máy chủ chỉ soạn nháp như cũ.
 - Cổng chỉ cho xem danh sách bài, tạo bài, sửa bài do máy chủ tạo, ẩn hay hiện lại bài. Không xoá bài, không đụng sổ sách, tiền hay người.
+- B100: cổng có thêm `GET /leads?since=<giờ ISO>`, chỉ đọc. Nó trả tối đa 100 yêu cầu form mới nhất của website, không trả thư rác. Máy chủ chỉ chép yêu cầu của form Nhận báo giá (form này ghi tên cơ sở, không ghi tên người) vào sổ `Nhat-ky\khach-y-te.json` cho màn Khách y tế. Tên, số điện thoại không vào trạng thái, báo cáo hay nhật ký; trạng thái chỉ có số đếm.
 - Máy chủ đăng tối đa 2 bài một tuần, sau khi bài nằm trên màn 24 giờ và qua cổng kiểm. Chủ có nút Tạm dừng tự đăng blog và Ẩn bài trên màn Website & SEO.
 
 ## Cấu hình
