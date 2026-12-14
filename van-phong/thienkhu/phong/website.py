@@ -142,13 +142,18 @@ class Website(Phong):
         return n.get('hen') or n.get('luc', 0) + seo.CHO_DANG
 
     @staticmethod
-    def _da_tuan(so, now):
-        return sum(1 for n in so['nhap'] if n.get('luc_dang', 0) >= seo.dau_tuan(now))
+    def _da_tuan(so, now, video=False):
+        """Bài đã đăng tuần này, bài SEO và bài video (B109) đếm riêng."""
+        return sum(1 for n in so['nhap'] if n.get('luc_dang', 0) >= seo.dau_tuan(now) and bool(n.get('video')) == video)
 
-    def _cho_dang(self, so, now, ma=None):
-        """Bài tới lượt đăng: chưa lên site, tới giờ hẹn (hay đúng mã chủ bấm Đăng ngay); bài kẹt ở Đang đăng quá 15 phút được thử lại."""
+    def _du_tuan(self, so, now, n):
+        return self._da_tuan(so, now, bool(n.get('video'))) >= (seo.VIDEO_TUAN if n.get('video') else seo.BAI_TUAN)
+
+    def _cho_dang(self, so, now, ma=None, ca_du=False):
+        """Bài tới lượt đăng: chưa lên site, tới giờ hẹn (hay đúng mã chủ bấm Đăng ngay); bài kẹt ở Đang đăng quá 15 phút được thử lại.
+        Bài loại đã đủ số tuần này (bài SEO, bài video) không tới lượt, trừ khi ca_du."""
         ds = [n for n in so['nhap'] if (n.get('tt') in CHO or (n.get('tt') == 'dang-dang' and now - n.get('luc_thu', 0) > 900))
-              and (n['ma'] == ma if ma else self._hen(n) <= now)]
+              and (n['ma'] == ma if ma else self._hen(n) <= now) and (ca_du or not self._du_tuan(so, now, n))]
         return min(ds, key=self._hen) if ds else None
 
     def _than(self, n):
@@ -165,9 +170,10 @@ class Website(Phong):
             so = self._doc()
             if so['tam_dung'] and not ma:
                 return {'error': 'Tự đăng blog đang tạm dừng.'}
-            if self._da_tuan(so, now) >= seo.BAI_TUAN:
-                return {'error': 'Tuần này đã đăng đủ %d bài. Bài còn lại đăng tuần sau.' % seo.BAI_TUAN}
             n = self._cho_dang(so, now, ma)
+            du = None if n else self._cho_dang(so, now, ma, ca_du=True)
+            if du:
+                return {'error': 'Tuần này đã đăng đủ %d bài%s. Bài còn lại đăng tuần sau.' % ((seo.VIDEO_TUAN, ' video') if du.get('video') else (seo.BAI_TUAN, ''))}
             if not n:
                 return {'error': 'Chưa có bài nào tới giờ đăng.' if not ma else 'Bài này không còn chờ đăng.'}
             ly = seo.kiem_dang(n, tt.get('trang') or []) or self._an_thit_ly(n, bd)
@@ -244,6 +250,7 @@ class Website(Phong):
                         self._ghi(so)
             tt['nhap'], tt['thu'], tt['tam_dung'] = so['nhap'], so['thu'], so['tam_dung']
             tt['gbp_co'], tt['ngay_seo'] = bool(so.get('gbp_co')), so.get('ngay_seo', '')
+            tt['thu_video'], tt['reel_thu'] = list(so.get('thu_video') or []), list(so.get('reel_thu') or [])     # B109
             if goc and not tt['gbp_co'] and now - so.get('gbp_nhac', 0) >= NHAC_GBP:     # chưa có hồ sơ Google: nhắc mỗi tuần một lần
                 so['gbp_nhac'], tt['gbp_nhac'] = now, True
                 self._ghi(so)
@@ -330,8 +337,10 @@ class Website(Phong):
         ra += ['seo_viet'] if tt.get('goc') and seo.den_gio_viet(tt.get('nhap'), tt.get('thu'), now) else []
         if tt.get('noi') == 'ok' and not tt.get('tam_dung'):
             so = {'nhap': list(tt.get('nhap') or [])}
-            if self._da_tuan(so, now) < seo.BAI_TUAN and self._cho_dang(so, now):
+            if self._cho_dang(so, now):
                 ra.append('seo_tu_dang')
+        if self._reel_cho(tt, now):
+            ra.append('vd_viet')
         return ra
 
     def _lenh_web(self, tt):
@@ -341,6 +350,7 @@ class Website(Phong):
                 ('seo_dang', 'Duyệt đăng', 'Mã bài nháp muốn duyệt đăng'), ('seo_bo', 'Bỏ bài nháp', 'Mã bài nháp muốn bỏ'),
                 ('seo_sua', 'Nhờ viết lại', 'Mã bài, dấu hai chấm, rồi điều cần sửa. Ví dụ: b123456: bỏ đoạn cuối, nói thêm về Phú Quốc'),
                 ('seo_kiem', 'Kiểm lại kết nối tự đăng blog'), ('seo_ngay', 'Chạy vòng SEO hằng ngày ngay')] + (
+            [('vd_viet', 'Viết bài blog cho video Reel mới')] if self.fb else []) + (
             [('seo_tam_dung', 'Bật lại tự đăng blog' if tt.get('tam_dung') else 'Tạm dừng tự đăng blog'),
              ('seo_an', 'Ẩn bài blog khỏi site', 'Mã bài đã đăng muốn ẩn'), ('seo_hien', 'Hiện lại bài blog', 'Mã bài đã ẩn')] if tt.get('noi') == 'ok' else []) + (
             [('gsc_noi', 'Nối Search Console')] + ([('gsc_keo', 'Lấy số liệu Search Console ngay')] if (tt.get('gsc') or {}).get('co_ma') else []) if self.gsc else []) + [
@@ -450,6 +460,8 @@ class Website(Phong):
             return self.viet(tt)
         if lenh == 'seo_ngay':
             return self.ngay(tt)
+        if lenh == 'vd_viet':
+            return self.viet_video(tt)
         if lenh == 'seo_kiem':
             noi = self._hoi_noi(time.time(), ep=True)[0]
             return {'msg': 'Tự đăng blog: %s.' % NOI_CHU.get(noi, '').lower(), 'hoi_ngay': True}
@@ -695,6 +707,59 @@ class Website(Phong):
             self._ghi(so)
         return {'msg': '%s bài nháp "%s" cho cụm "%s".' % ('Đã viết lại' if cu else 'Đã viết', bai['tieu_de'], cum['cum']), 'hoi_ngay': True}
 
+    # ---------- B109: một nội dung, nhiều nơi: mỗi video Reel thêm một bài blog ngắn có thẻ Video ----------
+    def _reel_cho(self, tt, now, ep=False):
+        """Video Reel lên page trong 7 ngày chưa có bài blog đi kèm (và chưa thử), cũ trước; None khi chưa tới lượt: từ GIO_VIET giờ, mỗi ngày
+        thử một lần, tuần này chưa viết đủ VIDEO_TUAN bài. ep: lệnh tay, bỏ qua giờ và lượt trong ngày."""
+        if not self.fb or not tt.get('goc') or not tt.get('trang'):
+            return None
+        nhap = tt.get('nhap') or []
+        if not ep:
+            dau_ngay = time.mktime(time.localtime(now)[:3] + (0, 0, 0, 0, 0, -1))
+            if time.localtime(now).tm_hour < seo.GIO_VIET or any(x >= dau_ngay for x in tt.get('thu_video') or []):
+                return None
+        if sum(1 for n in nhap if n.get('video') and n.get('luc', 0) >= seo.dau_tuan(now)) >= seo.VIDEO_TUAN:
+            return None
+        xong = {n.get('reel_ma') for n in nhap} | set(tt.get('reel_thu') or [])
+        return next((r for r in self.fb.reel_da_dang(now, ngay=7) if r['ma'] not in xong), None)
+
+    def viet_video(self, tt):
+        """Một lượt Claude: bài blog ngắn cho video Reel kế, nhắm chủ đề video kèm một địa danh (lần lượt theo bộ địa danh), qua cùng cổng kiểm
+        và luật chống ăn thịt từ khoá như bài SEO. Ghi lần thử (và mã video) trước khi gọi: mỗi video chỉ thử một lần."""
+        now, goc = time.time(), tt.get('goc') or ''
+        r = self._reel_cho(tt, now, ep=True)
+        if not r:
+            return {'error': 'Không có video Reel nào mới lên page trong 7 ngày mà chưa có bài blog, hay tuần này đã đủ %d bài video.' % seo.VIDEO_TUAN}
+        trang = list(tt.get('trang') or [])
+        with self._khoa:
+            so = self._doc()
+            so['thu_video'] = ([x for x in so.get('thu_video') or [] if isinstance(x, (int, float))] + [now])[-20:]
+            so['reel_thu'] = ([x for x in so.get('reel_thu') or [] if isinstance(x, str)] + [r['ma']])[-50:]
+            self._ghi(so)
+            dia = seo.DIA_DANH[sum(1 for n in so['nhap'] if n.get('video')) % len(seo.DIA_DANH)][0]
+            nhap = so['nhap']
+        su_that, anh = self._nguon(goc, trang)
+        if len(su_that) < 500:
+            return {'error': 'Không đọc được chữ trên các trang của website.'}
+        bd = self._ban_do_lam(tt, now)
+        giu = [c['cum'] for c in bd if c.get('dich')]
+        chu, loi = self.nghi_ai(seo.loi_dan_video(r, dia, su_that, trang, anh, giu))
+        if loi:
+            return {'error': loi}
+        slug_cu = [p[len('/blogs/'):] for p in trang if p.startswith('/blogs/')] + [n.get('slug') for n in nhap]
+        bai, ly = seo.doc_bai(chu, trang, anh, slug_cu)
+        bai = seo.chen_video(bai, r['link'], r['tieu_de'], goc) if bai else None
+        ly = ly or ('' if bai else 'Đường dẫn video trên page không đúng dạng.')
+        ly = ly or seo.kiem_dang(bai, trang) or self._an_thit_ly(dict(bai, cum_ma='video-' + r['ma']), bd)
+        if ly:
+            return {'error': 'Bài blog cho video "%s" chưa dùng được: %s Máy chủ không viết lại bài cho video này.' % (r['tieu_de'][:60], ly)}
+        with self._khoa:
+            so = self._doc()
+            so['nhap'].append(dict(bai, ma='b%d' % int(now * 1000), cum_ma='video-' + r['ma'], cum='Video: %s (%s)' % (r['tieu_de'][:60], dia),
+                                   luc=now, tt='nhap', sua=0, tu_dong=True, video=r['link'], reel_ma=r['ma']))
+            self._ghi(so)
+        return {'msg': 'Đã viết bài blog "%s" cho video "%s". Bài có thẻ Video nên lên trang Video của website.' % (bai['tieu_de'], r['tieu_de'][:60]), 'hoi_ngay': True}
+
     def xem(self, tt):
         """Dữ liệu cho màn Website & SEO: bài nháp (kèm schema Article), bộ từ khoá theo dịch vụ, Search Console, việc ngoài site."""
         goc, ten = tt.get('goc') or '', self.ten_cong_ty()
@@ -715,6 +780,6 @@ class Website(Phong):
                 'ngay': self._xem_ngay(tt),
                 'gbp': {'muc': list(tt.get('gbp') or []), 'co': bool(tt.get('gbp_co')), 'tao': TAO_GBP}, 'ngoai_site': [{'ma': m, 'ten': t, 'chu': c} for m, t, c in seo.NGOAI_SITE],
                 'blog': {'noi': tt.get('noi', 'tat'), 'chu': NOI_CHU.get(tt.get('noi'), 'Chưa nối'), 'tam_dung': bool(tt.get('tam_dung')), 'buoc': list(seo.BUOC_NOI_BLOG),
-                         'render': RENDER, 'tuan': sum(1 for n in tt.get('nhap') or [] if n.get('luc_dang', 0) >= seo.dau_tuan(time.time())), 'toi_da': seo.BAI_TUAN},
-                'lich': 'Thứ Hai và thứ Năm, từ %dh, mỗi lần một bài (tối đa %d bài một tuần).' % (seo.GIO_VIET, seo.BAI_TUAN),
+                         'render': RENDER, 'tuan': self._da_tuan({'nhap': tt.get('nhap') or []}, time.time()), 'toi_da': seo.BAI_TUAN},
+                'lich': 'Thứ Hai và thứ Năm, từ %dh, mỗi lần một bài (tối đa %d bài một tuần). Mỗi video Reel mới trên page thêm một bài ngắn có thẻ Video, tối đa %d bài một tuần.' % (seo.GIO_VIET, seo.BAI_TUAN, seo.VIDEO_TUAN),
                 'fb_hs': self.fb.ho_so_ra() if self.fb else None, 'hd': self.hd.xem(time.time()) if self.hd else None}     # B105
