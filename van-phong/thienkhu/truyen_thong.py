@@ -44,6 +44,11 @@ CANH = {'thuoc-het-han': 'a neat pile of expired medicine blister packs and pill
         'tai-lieu-mat': 'shredded paper strips spilling from a paper shredder', 'tieu-huy-ho-so': 'shredded paper strips spilling from a paper shredder',
         'chat-thai-y-te': 'sealed yellow medical waste bags and sharps containers, no people', 'pha-do': 'reclaimed steel beams and bricks neatly stacked outdoors',
         'phe-lieu': 'sorted scrap metal, copper wire and aluminium cans', 'tu-thuoc': 'an open home medicine cabinet with old pill bottles'}
+# cảnh cho ảnh Claude vẽ (vector phẳng, rõ là minh họa): chủ 14/12/2026 cho vẽ máy hủy giấy, thùng rác y tế vàng, xe thu gom, kho gọn
+CANH_SVG = dict(CANH, **{'tieu-huy-ho-so': 'an industrial paper shredder turning stacks of old documents into strips, with neat sealed bins of shredded paper',
+                         'tai-lieu-mat': 'a paper shredder with folders of confidential documents and a padlock symbol',
+                         'chat-thai-y-te': 'yellow medical waste bins and sharps containers with a biohazard symbol, ready for collection',
+                         'pha-do': 'a collection truck loaded with reclaimed steel beams and bricks', 'phe-lieu': 'a tidy warehouse with sorted bales of scrap metal, copper wire and cans'})
 
 GIA = re.compile(r'\d[\d.,]*\s*(?:đ|đồng|vnđ|vnd|k|nghìn|ngàn|triệu|tỷ|usd|\$)(?=$|[\s/.,!?)])', re.I)
 CAM_KET = ('giấy phép', 'cấp phép', 'chứng nhận', 'chứng chỉ', 'cam kết', 'bảo đảm', 'đảm bảo 100', 'iso', 'miễn phí', 'rẻ nhất', 'số 1', 'hàng đầu', 'duy nhất')
@@ -522,11 +527,48 @@ def the_html(tieu, phu, chan, web, mau='#0b6b4f', logo='', bien=0):
             % (RONG, CAO, nen, lg, e(web or ''), e(phu or ''), e(tieu or ''), e(chan or ''), e(web or '')))
 
 
-def anh_ai_html(anh_uri):
-    """HTML đặt ảnh AI kín khổ 1080x1350 và gắn chữ nhỏ "Ảnh minh họa" ở góc dưới (luật ảnh B95). Ảnh không đúng dạng data URI thì trả chuỗi rỗng."""
-    if not re.match(r'data:image/(?:png|jpeg|webp);base64,[A-Za-z0-9+/=]+$', anh_uri or ''):
+def anh_ai_html(anh_uri, logo='', kho=(RONG, CAO)):
+    """HTML đặt ảnh AI kín khổ kho và gắn chữ nhỏ "Ảnh minh họa" ở góc dưới (luật ảnh B95); logo (data URI) nhỏ ở góc trên phải.
+    Ảnh không đúng dạng data URI thì trả chuỗi rỗng. SVG nằm trong <img> nên không chạy mã, không tải gì ngoài."""
+    if not re.match(r'data:image/(?:png|jpeg|webp|svg\+xml);base64,[A-Za-z0-9+/=]+$', anh_uri or ''):
         return ''
+    lg = '<img class="lg" src="%s" alt="">' % logo if re.match(r'data:image/(?:png|jpeg);base64,[A-Za-z0-9+/=]+$', logo or '') else ''
     return ('<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; img-src data:; style-src \'unsafe-inline\'">'
             '<style>html,body{margin:0;width:%dpx;height:%dpx;overflow:hidden;background:#222}img{width:100%%;height:100%%;object-fit:cover;display:block}'
+            '.lg{position:absolute;right:32px;top:32px;width:132px;height:132px;border-radius:50%%;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.25)}'
             'span{position:absolute;left:28px;bottom:28px;padding:8px 18px;border-radius:24px;background:rgba(0,0,0,.55);color:#fff;font:600 30px "Segoe UI",Arial,sans-serif}</style></head>'
-            '<body><img src="%s" alt=""><span>Ảnh minh họa</span></body></html>' % (RONG, CAO, anh_uri))
+            '<body><img src="%s" alt="">%s<span>Ảnh minh họa</span></body></html>' % (kho[0], kho[1], anh_uri, lg))
+
+
+SVG_KHO = (1200, 1200)
+SVG = re.compile(r'<svg\b[\s\S]*?</svg>', re.I)
+# phần tử, thuộc tính có thể chạy mã hay tải từ ngoài; chỉ cho tham chiếu trong chính tệp (#id)
+SVG_CAM = re.compile(r'<\s*(?:script|image|foreignObject|iframe|object|embed|audio|video)\b|\bon\w+\s*=|(?:href|src)\s*=\s*["\'](?!#)|url\(\s*["\']?(?!#)|@import|<!ENTITY|<!DOCTYPE', re.I)
+
+
+def loi_svg(chu_de, tieu=''):
+    """Lời dặn Claude vẽ một ảnh minh họa vector cho bài (B95, chủ 14/12/2026: Gemini cần trả tiền nên Claude vẽ thay)."""
+    canh = CANH_SVG.get(chu_de, 'recycling bins and a clean green environment')
+    return ('Vẽ MỘT ảnh minh họa vector SVG cho bài Facebook của một công ty thu gom, xử lý chất thải và phế liệu.\n'
+            'Cảnh cần vẽ: %s.\nTiêu đề bài (chỉ để hiểu ý, không viết lên ảnh): %s\n\n'
+            'Yêu cầu:\n'
+            '- Chỉ trả về đúng một khối <svg>...</svg>. Không lời giải thích, không ```.\n'
+            '- Thẻ mở: <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 1200" width="1200" height="1200">.\n'
+            '- Phong cách minh họa phẳng hiện đại (flat illustration): hình khối gọn, đường cong mềm, bóng đổ đơn giản, nền sáng sạch, bố cục cân đối, vật chính lớn ở giữa.\n'
+            '- Màu chủ đạo xanh rêu #12432A và vàng #C9A227; thêm trắng, kem, xám nhạt và vài màu phụ dịu.\n'
+            '- Không chữ, không số, không thẻ <text>. Không logo, không nhãn hiệu, không biển hiệu.\n'
+            '- Không vẽ người hay khuôn mặt. Không vẽ giấy phép, con dấu, giấy chứng nhận. Chỉ vật thể chung chung, không giả làm cảnh thật của công ty nào.\n'
+            '- Không <script>, <image>, <foreignObject>, không liên kết hay phông chữ từ ngoài.\n'
+            '- Chừa trống góc trên bên phải (chừng 200x200) và dải dưới bên trái: máy chủ đặt logo và chữ vào đó.\n'
+            '- Dưới 60 KB.' % (canh, tieu or ''))
+
+
+def doc_svg(chu):
+    """Lấy khối SVG trong câu trả lời của Claude: bỏ thẻ <text>, có viewBox, không có phần chạy mã hay tải từ ngoài. Không dùng được thì chuỗi rỗng."""
+    m = SVG.search(chu or '')
+    if not m or len(m.group(0)) > 300 * 1024:
+        return ''
+    s = re.sub(r'<text\b[\s\S]*?</text>', '', m.group(0), flags=re.I)
+    if not re.match(r'<svg\b[^>]*\bviewBox\s*=', s) or SVG_CAM.search(s):
+        return ''
+    return s if re.match(r'<svg\b[^>]*\bxmlns\s*=', s) else s.replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg"', 1)
