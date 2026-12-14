@@ -35,7 +35,9 @@ TRUYEN_THONG = facebook.TruyenThong(
     chup=lambda html, kho=None: facebook.chup(html, os.path.join(tempfile.gettempdir(), 'may-chu-dung-anh'), kho=kho),     # hồ sơ trình duyệt ẩn nằm ngoài kho: không vào bản sao lưu
     page_id=str(conf('facebook_page_id', None, '')), lien_he=str(conf('facebook_lien_he', None, 'Mr. Thịnh')), hotline=str(conf('facebook_hotline', None, '')),
     linh_vat=str(conf('facebook_linh_vat', None, 'Scrapoo')), nhom=conf('facebook_nhom', None, []) or [], blog=lambda: WEBSITE.blog(), web=WEB_URL,
-    mau=str(conf('facebook_mau', None, '#0b6b4f')))
+    mau=str(conf('facebook_mau', None, '#0b6b4f')),
+    # B101 (chủ 14/12/2026): bài page là video Reel; 'anh' để quay về bài ảnh. Dựng bằng node + Chrome ẩn + ffmpeg trong luồng nền.
+    media=str(conf('facebook_media', None, 'video')), nhat_ky_reel=os.path.join(LOG_DIR, 'reels-nhat-ky.json'), chrome=chrome_nhom.tim_chrome)
 # B96: duyệt bài chờ nhóm Facebook qua một Chrome riêng (chủ tự đăng nhập tài khoản quản trị viên). Hồ sơ Chrome nằm ngoài kho: cookie đăng nhập
 # không vào bản sao lưu. Mỗi bài một lượt Claude chỉ có công cụ Read trong thư mục ảnh của bài đó.
 NHOM_FB = nhom_fb.DuyetNhom(
