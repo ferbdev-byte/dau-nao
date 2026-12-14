@@ -111,7 +111,7 @@
         fb(b.link)?'<a href="'+E(b.link)+'" target="_blank" rel="noopener">Mở</a>':'']),'Chưa có khách hỏi.')});
     const nhomThe=HM.ui.the({tieu:'Nhóm Facebook',phai:(D.nhom||[]).length+' nhóm',lop:'tt-the',mau:'var(--dna-p7)',
       phu:'Meta đã bỏ cách đăng vào nhóm cho ứng dụng (22/4/2024). Ở mỗi bài, bấm Chép bài + mở nhóm, dán vào nhóm, rồi Tải ảnh và thêm ảnh.'
-        +(D.video?' Video đã lên page thì máy chủ tự chia sẻ vào nhóm công ty, mỗi ngày tối đa một lần. Kết quả xem ở màn Nhóm Facebook.':'')
+        +(D.video?' Video Reel chỉ đăng lên page. Chia sẻ video vào nhóm công ty mặc định tắt, công tắc ở màn Nhóm Facebook.':'')
         +((D.nhom||[]).length?'':' Muốn có nút mở nhóm thì thêm "facebook_nhom": ["https://www.facebook.com/groups/..."] vào cau-hinh.json.')});
     HM.dat(w.querySelector('.tt-ds'),(D.noi?'':noi())+baiCho+binh+khach+reelTuan()+soLieu()+daDang+nguon()+nhomThe);
     layAnh()}

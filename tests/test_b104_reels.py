@@ -162,7 +162,7 @@ class DangGia:
         return 'xong'
 
 
-def chia(reel_ds, **kw):
+def chia(reel_ds, bat=True, **kw):
     d = tempfile.mkdtemp(dir=TMP)
     trang = []
 
@@ -171,6 +171,8 @@ def chia(reel_ds, **kw):
         return trang[-1]
     p = nf.DuyetNhom(os.path.join(d, 'nhom.json'), os.path.join(d, 'nhom'), nhom='123456789012', chrome=lambda: mock.Mock(),
                      reel=lambda: list(reel_ds), dang_nhom=dn_)
+    if bat:                                     # chủ 14/12: mặc định tắt, chỉ chạy khi chủ bật công tắc
+        p.lam('nh_chia_se_bat', {})
     return p, trang
 
 
@@ -235,6 +237,24 @@ class ChiaSeVaoNhom(unittest.TestCase):
         tt = p.kiem(None, self.gio(10))
         self.assertEqual(p.hen(tt, self.gio(10)), [])
         self.assertIn('tạm dừng', p.lam('nh_chia_se_hen', tt)['error'])
+
+    def test_mac_dinh_tat_chi_chu_bat_moi_chia_se(self):
+        p, trang = chia([REEL], bat=False)
+        tt = p.kiem(None, self.gio(10))
+        self.assertEqual((tt['chia_se_bat'], tt['chia_se_cho'], p.xem()['chia_se_bat']), (False, False, False))
+        so = p._doc()
+        so['lan_cuoi'] = self.gio(10)
+        p._ghi(so)
+        self.assertEqual(p.hen(p.kiem(None, self.gio(10)), self.gio(10)), [])
+        self.assertIn('error', p.lam('nh_chia_se_hen', tt))
+        self.assertEqual(trang, [])                                                 # không mở Chrome tới nhóm
+        self.assertIn('nh_chia_se_bat', [x[0] for x in p.lenh(tt)])               # công tắc có trên màn
+        self.assertIn('Đã bật', p.lam('nh_chia_se_bat', tt)['msg'])
+        self.assertEqual(p.hen(p.kiem(None, self.gio(10)), self.gio(10)), ['nh_chia_se_hen'])
+        self.assertIn('chỉ đăng lên page', p.lam('nh_chia_se_bat', tt)['msg'])
+        self.assertFalse(p.kiem(None, self.gio(10))['chia_se_cho'])
+        with open(os.path.join(HERE, 'src', 'host-moi', 'man', 'nhom-facebook.js'), encoding='utf-8') as f:
+            self.assertIn("'chia-se':['nh_chia_se_bat']", f.read())
 
     def test_cau_dan_ngan_khong_bieu_tuong(self):
         self.assertEqual(nf.cau_dan({'tieu_de': 'Phân loại phế liệu tại nhà', 'link': 'https://www.facebook.com/reel/1'}),
