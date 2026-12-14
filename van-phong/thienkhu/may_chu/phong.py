@@ -81,8 +81,7 @@ KHACH_HOI = khach_hoi.KhachHoi(os.path.join(LOG_DIR, 'khach-hoi.json'), bl=TRUYE
 WEBSITE = Website(os.path.join(LOG_DIR, 'website-seo.json'), goc=lambda: WEB_URL, ten_cong_ty=lambda: TEN_CONG_TY,     # B94: mỗi bài một lượt Claude không công cụ
                   nghi=lambda loi: mc.tro_ly.dau_nao_nghi(loi, doc_kho=False, het_gio=600, viec='seo-blog'),
                   quan_tri=lambda: KT_WEB + '/website' if KT_WEB else '', fb=TRUYEN_THONG, nhom=NHOM_FB,     # bài viết của site nằm trong trang quản trị của hệ thống tracking
-                  ghi=_blog_ghi if KT_API else None, gsc=GSC, ky=KHACH_Y_TE, hd=KHACH_HOI,
-                  tu_dang=lambda: conf('blog_tu_dang', None, False) is True)     # luật chủ 14/12/2026: tự đăng blog tắt mặc định     # B97: tự đăng blog qua cổng ghi riêng của hệ thống đó
+                  ghi=_blog_ghi if KT_API else None, gsc=GSC, ky=KHACH_Y_TE, hd=KHACH_HOI)     # B97: tự đăng blog qua cổng ghi riêng của hệ thống đó
 
 
 def ban_thu_moi(**doi):
