@@ -42,6 +42,7 @@ MA_GEMINI = re.compile(r'(?:AIza[0-9A-Za-z_\-]{30,}|AQ\.[0-9A-Za-z_\-.]{30,})')
 MA_MUSE = re.compile(r'[A-Za-z0-9_\-.|]{20,1000}')
 MODEL = re.compile(r'models/[\w.\-]{1,100}')      # tên model Gemini trả về, trước khi ghép vào đường gọi
 DUNG_TOI_DA = 80        # phần trăm hạn mức gọi API Meta báo trong header: từ mức này máy chủ chỉ làm việc cần (đăng, gỡ, gửi), nghỉ phần đọc
+VIDEO_XEM_TOI_DA = 20 * 1024 * 1024   # video Reel 15-30 giây chừng 3-4 MB; lớn hơn mức này thì không gửi sang app
 TRUONG_PAGE = 'name,about,description,phone,emails,website,single_line_address,followers_count,link'
 BUOC_NOI = ('Mở trang developers.facebook.com/tools/explorer bằng tài khoản quản lý page. Chọn ứng dụng của công ty, bấm Generate Access Token, '
             'đồng ý mọi quyền về page. Rồi mở Access Token Debugger, bấm Extend Access Token để lấy mã dài hạn và bấm chép mã đó.',
@@ -680,6 +681,7 @@ class TruyenThong:
                 ('fb_noi', 'Nối lại Facebook'), ('fb_soan', 'Soạn bài Facebook ngay'),
                 ('fb_sua', 'Nhờ viết lại bài Facebook', 'Mã bài, dấu hai chấm, rồi điều cần sửa. Ví dụ: f123456: ngắn hơn, nói thêm về pin'),
                 ('fb_bo', 'Bỏ bài Facebook', 'Mã bài muốn bỏ'), ('fb_anh_khac', 'Tạo ảnh khác cho bài', 'Mã bài'), ('fb_anh', 'Lấy ảnh của bài', 'Mã bài'),
+                ('fb_video', 'Lấy video Reel của bài', 'Mã bài'),
                 ('fb_go', 'Gỡ bài khỏi page', 'Mã bài đã đăng muốn gỡ'), ('fb_gui', 'Gửi trả lời bình luận', 'Mã bình luận, dấu hai chấm, rồi câu trả lời'),
                 ('fb_bo_bl', 'Bỏ qua bình luận', 'Mã bình luận'), ('fb_nguon', 'Chọn nguồn ảnh', 'gemini, claude, muse hay the')]
 
@@ -709,6 +711,8 @@ class TruyenThong:
             return {'msg': 'Bài mới sẽ lấy ảnh từ %s.' % ('thẻ đồ họa' if gt == 'the' else self.nguon_anh[gt].nhan)}
         if lenh == 'fb_anh':
             return self._lay_anh(gt)
+        if lenh == 'fb_video':
+            return self._lay_video(gt)
         if lenh in ('fb_gui', 'fb_bo_bl'):
             return self._bl(lenh, gt)
         if lenh == 'fb_dang_hen':
@@ -760,6 +764,22 @@ class TruyenThong:
         except OSError:
             return {'error': 'Không đọc được ảnh của bài.'}
         return {'msg': 'Đã lấy ảnh.', 'anh': 'data:image/png;base64,' + base64.b64encode(d).decode(), 'ma': ma, 'tep': b['anh']['tep']}
+
+    def _lay_video(self, ma):
+        """Video Reel đã dựng, dạng data URI để xem ngay trong app (không mở trình duyệt riêng)."""
+        with self._khoa:
+            b = next((x for x in self._doc()['bai'] if x['ma'] == ma), None)
+        vd = (b or {}).get('video') or {}
+        if vd.get('tt') != 'xong' or not vd.get('tep'):
+            return {'error': 'Bài này chưa có video dựng xong.'}
+        try:
+            with open(self._anh_p(vd['tep']), 'rb') as f:
+                d = f.read(VIDEO_XEM_TOI_DA + 1)
+        except OSError:
+            return {'error': 'Tệp video đã được dọn (bài đăng quá 3 ngày) hay không đọc được.'}
+        if len(d) > VIDEO_XEM_TOI_DA:
+            return {'error': 'Video quá lớn để xem trong app.'}
+        return {'msg': 'Đã lấy video.', 'video': 'data:video/mp4;base64,' + base64.b64encode(d).decode(), 'ma': ma, 'tep': vd['tep']}
 
     # ---------- soạn bài ----------
     def _nguon_chu(self, so):
@@ -1249,7 +1269,7 @@ class TruyenThong:
         def bai(b):
             r = {k: b.get(k) for k in ('ma', 'cho_luc', 'luc', 'giong', 'tru_cot', 'de_tai', 'tieu_de', 'chu', 'tt', 'ly', 'kiem', 'link', 'luc_dang', 'so', 'sua', 'anh_lan')}
             r['anh'] = {k: (b.get('anh') or {}).get(k) for k in ('tep', 'ai', 'nguon', 'ghi_chu')}
-            if b.get('media') == 'video':       # màn Truyền thông chưa có ô riêng cho video: tình trạng dựng đi trong ghi chú ảnh
+            if b.get('media') == 'video':       # tình trạng dựng đi trong ghi chú ảnh; video xem trong app qua lệnh fb_video
                 vd, kb = b.get('video') or {}, b.get('kich_ban') or {}
                 r['anh']['ghi_chu'] = 'Video Reel %s, kiểu kể %s. %s' % (
                     kb.get('chu_de', ''), reels.KIEU.get(kb.get('kieu'), ('',))[0],

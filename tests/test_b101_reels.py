@@ -388,6 +388,20 @@ class ReelTrongTruyenThong(unittest.TestCase):
         self.assertIn('Đã bỏ', p.lam('fb_bo', {}, bai(p)['ma'])['msg'])
         self.assertEqual(nk_cua(d)['bai'][0]['tt'], 'bo')
 
+    def test_xem_video_trong_app(self):
+        p, _, _, _, d = reel_moi()
+        p.kiem(None, time.time())
+        p.soan(time.time(), tay=True)
+        self.assertIn('fb_video', [x[0] for x in p.lenh({})])
+        cho_dung(p)
+        b = bai(p)
+        r = p.lam('fb_video', {}, b['ma'])
+        self.assertTrue(r.get('video', '').startswith('data:video/mp4;base64,AAAAIGZ0eXBpc29t'), r)
+        self.assertEqual(p.xem({})['cho'][0]['video_tt'], 'xong')
+        os.remove(os.path.join(d, 'anh', b['video']['tep']))               # tệp đã dọn sau 3 ngày
+        self.assertIn('đã được dọn', p.lam('fb_video', {}, b['ma'])['error'])
+        self.assertIn('chưa có video', p.lam('fb_video', {}, 'f999')['error'])
+
     def test_chu_trong_video_cung_qua_cong_kiem(self):
         p, _, _, _, _ = reel_moi(tra=lambda loi: dien_mau(loi, hook='Giá chỉ 5.000đ một ký nè!'))
         p.kiem(None, time.time())
