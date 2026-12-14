@@ -460,7 +460,8 @@ class Website(Phong):
 
     def _nguon(self, goc, trang):
         """Chữ và ảnh lấy từ website cho lời dặn: trang chủ, giới thiệu, liên hệ và các trang dịch vụ (không lấy blog, chuyên mục, tuyển dụng)."""
-        chon = [p for p in trang if p == '/' or not re.match(r'/(?:blogs?|categories|careers|chinh-sach)', p)][:8] or ['/']
+        chon = [p for p in trang if p == '/' or not re.match(r'/(?:blogs?|categories|careers|chinh-sach)', p)]
+        chon = (sorted(chon, key=lambda p: p != TRANG_Y_TE)[:8]) or ['/']     # B102: trang chất thải y tế luôn được đọc (bài hỏi đáp y tế viết từ trang đó)
         chu, anh = [], []
         for p in chon:
             t = self.lay(goc + ('' if p == '/' else p))
@@ -590,11 +591,14 @@ class Website(Phong):
         bd = self._ban_do_lam(tt, now)
         trong = sn.cum_trong(bd) if bd else None
         bo = [c for c in seo.bo_tu_khoa() if trong is None or c['ma'] in trong]
-        cum = next((c for c in seo.bo_tu_khoa() if c['ma'] == cu.get('cum_ma')), None) if cu else \
-            next((c for c in bo if c['ma'] == cum_ma), None) if cum_ma else seo.chon_cum(bo, nhap)
+        # B102: khi site có trang dịch vụ chất thải y tế, hai bài hỏi đáp y tế được viết trước (mỗi bài một lần), rồi mới tới vòng cụm khu vực
+        y_te = next((c for c in seo.BAI_Y_TE if c['ma'] not in {n.get('cum_ma') for n in nhap}), None) if TRANG_Y_TE in trang else None
+        cum = next((c for c in seo.bo_tu_khoa() + list(seo.BAI_Y_TE) if c['ma'] == cu.get('cum_ma')), None) if cu else \
+            next((c for c in bo if c['ma'] == cum_ma), None) if cum_ma else y_te or seo.chon_cum(bo, nhap)
         if not cum:
             return {'error': 'Không còn cụm từ khoá nào chưa có trang đích. Máy chủ không viết bài trùng cụm của trang đang có.'}
-        chu, loi = self.nghi_ai(seo.loi_dan(cum, su_that, trang, anh, sua=(cu, yeu_cau) if cu else None, dich=sn.trang_dv(bd, cum['ma'])))
+        dich = TRANG_Y_TE if cum['ma'].startswith('y-te-') else sn.trang_dv(bd, cum['ma'])
+        chu, loi = self.nghi_ai(seo.loi_dan(cum, su_that, trang, anh, sua=(cu, yeu_cau) if cu else None, dich=dich))
         if loi:
             return {'error': loi}
         slug_cu = [p[len('/blogs/'):] for p in trang if p.startswith('/blogs/')] + [n.get('slug') for n in nhap if not cu or n['ma'] != cu['ma']]

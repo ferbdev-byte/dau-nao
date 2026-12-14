@@ -1,5 +1,5 @@
-/* màn Khách y tế (B100): cùng khuôn màn Nhóm Facebook (.m-c, thẻ viền màu khối có quầng). Bảng cơ sở cuộn ngang trong khung của nó khi màn hẹp,
-   thẻ mẫu tin hiện trên cùng khi bấm Mẫu tin. Chỉ token --dna-*. Vừa 1366x768. */
+/* màn Khách y tế (B100, B102): cùng khuôn màn Nhóm Facebook (.m-c, thẻ viền màu khối có quầng). Bảng cuộn ngang trong khung của nó khi màn hẹp,
+   thẻ câu trả lời hiện trên cùng khi bấm Câu trả lời. Chỉ token --dna-*. Vừa 1366x768. */
 .m-khach-y-te .m-dau{flex-wrap:wrap;gap:10px 14px}
 .m-khach-y-te .m-dau .ky-tt{margin:0;flex-basis:100%;color:var(--dna-chu2);font-size:13.5px}
 .m-khach-y-te .m-dau .ky-tt.loi{color:var(--dna-loi)}
@@ -14,6 +14,5 @@
 .m-khach-y-te .ky-bang td small{display:block}
 .m-khach-y-te .ky-bang select{max-width:11em}
 .m-khach-y-te .ky-tim{max-width:28em}
-.m-khach-y-te .ky-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px 14px;align-items:end}
-.m-khach-y-te .ky-mau h4{margin:4px 0 0;font-size:13.5px}
-.m-khach-y-te .ky-chu{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;padding:10px 12px;border:1px solid var(--dna-vien);border-radius:var(--dna-r);background:var(--dna-the2)}
+.m-khach-y-te .ky-tl textarea{width:100%;box-sizing:border-box;resize:vertical;font:inherit;line-height:1.5}
+.m-khach-y-te .ky-nut a.dna-nut{text-decoration:none}
