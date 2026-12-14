@@ -177,9 +177,9 @@ function bdChip(){const c=HM.$('bd-hu');if(!c)return;const os=HM.botCD.matches,t
   if(an&&!c.hidden){if(c.contains(document.activeElement))document.activeElement.blur();HM.$('bd-hu-ly').hidden=true;HM.$('bd-hu-nut').setAttribute('aria-expanded','false')}
   if(c.hidden!==an){c.hidden=an;const v=BD.goc.querySelector('.bd-vao');BD.goc.firstElementChild.style.setProperty('--bd-vao-h',v.offsetHeight+'px')}      /* dải Đầu vào đổi cao: đồ thị khớp ngay */
   HM.$('bd-hu-nut').textContent='Hiệu ứng: '+(tat?'tắt':BD.muc<3?'nhẹ':'bật');BD.goc.firstElementChild.classList.toggle('bat-tay',BD.tay);
-  HM.$('bd-hu-chu').textContent=tat?'Đã tắt hiệu ứng trên trình duyệt này, theo chế độ bớt chuyển động của Windows.'
+  HM.$('bd-hu-chu').textContent=tat?'Đã tắt hiệu ứng trong app trên máy này, theo chế độ bớt chuyển động của Windows.'
     :(BD.muc<3?(BD.fps?'Máy vẽ khoảng '+Math.round(BD.fps)+' khung/giây (cần 27)':'Máy yếu')+' nên bớt hiệu ứng: '+BD_LY.slice(BD.muc).reverse().join(', ')+'. Tự thử lại sau 60 giây; soi nhóm và dòng sáng vẫn chạy. ':'')
-    +(os?'Trang điều hành vẫn chạy hiệu ứng dù Windows bật bớt chuyển động (người điều hành chọn); tắt thì chỉ trình duyệt này đứng yên.':'');
+    +(os?'Trang điều hành vẫn chạy hiệu ứng dù Windows bật bớt chuyển động (người điều hành chọn); tắt thì chỉ app trên máy này đứng yên.':'');
   const d=HM.$('bd-hu-doi');d.hidden=!os;d.textContent=BD.tay?'Tắt hiệu ứng (theo Windows)':'Bật lại hiệu ứng'}
 function bdDo(t){      /* chỉ đo khi tab hiện và cửa sổ có tiêu điểm, sau 3 giây đầu; mỗi lần đo 5 giây */
   const duoc=document.visibilityState==='visible'&&(!document.hasFocus||document.hasFocus())&&t-BD.batDau>=3000;
@@ -215,7 +215,7 @@ const BD_KHUNG='<div class="bd" id="bd">'
   +'<section class="dna-the" aria-labelledby="bd-qt-t">'+HM.ui.nhan('Quy trình viết sẵn','kỹ năng theo vai','bd-qt-t')+'<ul class="bd-qt" id="bd-qt"></ul>'+HM.ui.nut('Mở kho tài liệu',{du:{'bd-mo':'tai-lieu'}})+'</section></div>'
   /* màn không có ô riêng trên bản đồ: lối vào ở hàng này, chỉ màn đã đăng ký mới hiện */
   +'<p class="bd-mo-them" id="bd-mo-them"></p></div>';
-const BD_THEM=[['tong-quan','Tổng quan'],['bao-cao','Báo cáo điều hành'],['an-giang','An Giang'],['ke-toan','Kế toán'],['dinh-ky','Việc định kỳ'],['ai-tai-lieu','AI tài liệu'],['suc-khoe','Sức khoẻ máy chủ'],['website-seo','Website & SEO'],['truyen-thong','Truyền thông Facebook'],['nhom-facebook','Nhóm Facebook']];
+const BD_THEM=[['tong-quan','Tổng quan'],['bao-cao','Báo cáo điều hành'],['an-giang','An Giang'],['ke-toan','Kế toán'],['dinh-ky','Việc định kỳ'],['ai-tai-lieu','AI tài liệu'],['suc-khoe','Sức khoẻ máy chủ'],['website-seo','Website & SEO'],['truyen-thong','Truyền thông Facebook'],['nhom-facebook','Nhóm Facebook'],['khach-y-te','Khách y tế']];
 HM.dangKy({ten:'ban-do',nhan:'Bản đồ công ty',goc:true,
   mount(goc,api,dh){BD.goc=goc;BD.dh=dh;goc.innerHTML=BD_KHUNG;const bd=goc.firstElementChild;
     HM.$('bd-mo-them').innerHTML=BD_THEM.filter(x=>HM.man[x[0]]).map(x=>HM.ui.nut(x[1],{du:{'bd-mo':x[0]}})).join('');   /* lúc mount mọi màn đã đăng ký */

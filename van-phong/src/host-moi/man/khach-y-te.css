@@ -1,0 +1,19 @@
+/* màn Khách y tế (B100): cùng khuôn màn Nhóm Facebook (.m-c, thẻ viền màu khối có quầng). Bảng cơ sở cuộn ngang trong khung của nó khi màn hẹp,
+   thẻ mẫu tin hiện trên cùng khi bấm Mẫu tin. Chỉ token --dna-*. Vừa 1366x768. */
+.m-khach-y-te .m-dau{flex-wrap:wrap;gap:10px 14px}
+.m-khach-y-te .m-dau .ky-tt{margin:0;flex-basis:100%;color:var(--dna-chu2);font-size:13.5px}
+.m-khach-y-te .m-dau .ky-tt.loi{color:var(--dna-loi)}
+.m-khach-y-te .m-dau a.dna-nut{text-decoration:none}
+.m-khach-y-te .ky-dau-nut{display:flex;flex-wrap:wrap;gap:8px}
+.m-khach-y-te .ky-ds,.m-khach-y-te .ky-tren,.m-khach-y-te .ky-duoi{display:flex;flex-direction:column;gap:var(--dna-k3)}
+.m-khach-y-te .ky-the{gap:12px;border-left:2px solid var(--mau,var(--dna-vien));box-shadow:0 0 30px -16px var(--mau,transparent)}
+.m-khach-y-te .hm-mo{margin:0;overflow-wrap:anywhere}
+.m-khach-y-te .ky-nut{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.m-khach-y-te .ky-bang{overflow-x:auto}
+.m-khach-y-te .ky-bang td{vertical-align:top;overflow-wrap:anywhere}
+.m-khach-y-te .ky-bang td small{display:block}
+.m-khach-y-te .ky-bang select{max-width:11em}
+.m-khach-y-te .ky-tim{max-width:28em}
+.m-khach-y-te .ky-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px 14px;align-items:end}
+.m-khach-y-te .ky-mau h4{margin:4px 0 0;font-size:13.5px}
+.m-khach-y-te .ky-chu{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;padding:10px 12px;border:1px solid var(--dna-vien);border-radius:var(--dna-r);background:var(--dna-the2)}
