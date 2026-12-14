@@ -119,13 +119,13 @@ def gio_vang(bai_cu):
     return ra
 
 
-def cac_luot(now, gio, co_linh_vat=True):
-    """Các lượt đăng của tuần này và tuần sau: [{luc, giong, tru_cot}]. Ngày thứ i trong NGAY_DANG đăng vào gio[i % len(gio)]."""
+def cac_luot(now, gio, co_linh_vat=True, ngay=NGAY_DANG):
+    """Các lượt đăng của tuần này và tuần sau: [{luc, giong, tru_cot}]. Ngày thứ i trong ngay (tm_wday) đăng vào gio[i % len(gio)]."""
     gio = list(gio) or list(GIO_MAC_DINH)
     ra = []
     for tuan in (0, 7):
         d0 = time.localtime(dau_tuan(now))
-        for i, wd in enumerate(NGAY_DANG):
+        for i, wd in enumerate(ngay):
             h, m = gio[i % len(gio)]
             giong, tc = TRU_COT_NGAY[i % len(TRU_COT_NGAY)]
             if tc == 'linh-vat' and not co_linh_vat:
@@ -134,24 +134,24 @@ def cac_luot(now, gio, co_linh_vat=True):
     return ra
 
 
-def luot_can_soan(now, luot, bai, thu):
-    """Lượt sắp tới (trong SOAN_TRUOC) chưa có bài và chưa thử soạn lần nào (thử hỏng cũng tính: không lặp). None nếu không có."""
+def luot_can_soan(now, luot, bai, thu, truoc=SOAN_TRUOC):
+    """Lượt sắp tới (trong truoc giây) chưa có bài và chưa thử soạn lần nào (thử hỏng cũng tính: không lặp). None nếu không có."""
     co = {b.get('cho_luc') for b in bai or []}
     for x in luot:
-        if now < x['luc'] <= now + SOAN_TRUOC and x['luc'] not in co and x['luc'] not in set(thu or []):
+        if now < x['luc'] <= now + truoc and x['luc'] not in co and x['luc'] not in set(thu or []):
             return x
     return None
 
 
-def duoc_dang(now, bai):
+def duoc_dang(now, bai, toi_da_tuan=TOI_DA_TUAN):
     """Còn được đăng thêm bài không: tối đa TOI_DA_NGAY bài một ngày, TOI_DA_TUAN bài một tuần. (True, '') hay (False, lý do)."""
     t = time.localtime(now)
     dau_ngay = time.mktime((t.tm_year, t.tm_mon, t.tm_mday, 0, 0, 0, 0, 0, -1))
     da = [b.get('luc_dang') or b.get('cho_luc', 0) for b in bai or [] if b.get('luc_dang') or b.get('tt') == 'dang-dang']     # bài đang đăng dở cũng tính
     if sum(1 for x in da if x >= dau_ngay) >= TOI_DA_NGAY:
         return False, 'Hôm nay đã đăng đủ %d bài.' % TOI_DA_NGAY
-    if sum(1 for x in da if x >= dau_tuan(now)) >= TOI_DA_TUAN:
-        return False, 'Tuần này đã đăng đủ %d bài.' % TOI_DA_TUAN
+    if sum(1 for x in da if x >= dau_tuan(now)) >= toi_da_tuan:
+        return False, 'Tuần này đã đăng đủ %d bài.' % toi_da_tuan
     return True, ''
 
 
