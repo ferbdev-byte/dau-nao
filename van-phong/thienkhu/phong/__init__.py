@@ -65,6 +65,12 @@ class Phong:
         """Điều chủ cần để ý: danh sách dict có muc, ma, text, goi_y, và nếu bấm xử lý được thì lenh, nut."""
         return []
 
+    def hom_nay(self, tt, now):
+        """B106: việc chủ cần bấm hôm nay, cho màn Hôm nay: danh sách dict có nhom (khach, duyet, dang, loi, han), ma, text, nut, và một trong hai:
+        man (tên màn app mở khi bấm) hay lenh (lệnh của phòng này, phải có trong lenh()). Chỉ số đếm và giờ: không chữ khách, không tên người.
+        Việc xong thì phòng không trả nữa, màn tự bỏ."""
+        return []
+
     def lenh(self, tt):
         """Các lệnh trang được gửi cho phòng này lúc này: danh sách (mã lệnh, chữ trên nút), hoặc (mã lệnh, chữ trên nút, câu hỏi) khi lệnh cần
         người điều hành gõ một giá trị (trang hỏi bằng câu đó rồi gửi kèm). Thêm phần tử thứ tư THU_MUC khi lệnh cần một thư mục file chữ
@@ -148,6 +154,32 @@ def dieu_can_de_y(p, tt, now, bao_loi=None):
         ra.append({'muc': w.get('muc') if w.get('muc') in (CAO, VUA, THAP) else THAP, 'ma': str(w.get('ma', p.ma))[:40], 'text': str(w.get('text', ''))[:400],
                    'goi_y': str(w.get('goi_y', ''))[:400], 'do': {'do': 'phong', 'ma': p.ma, 'lenh': str(lenh)[:24]} if lenh else None,
                    'nut': str(w.get('nut', ''))[:40] if lenh else '', 'ai': ''})
+    return ra
+
+
+NHOM_HOM_NAY = ('khach', 'duyet', 'dang', 'loi', 'han')
+MAN_HOP_LE = re.compile(r'[a-z][a-z0-9-]{1,30}$')
+
+
+def dieu_hom_nay(p, tt, now, bao_loi=None):
+    """Việc hôm nay của một phòng, đã kiểm dạng: nhóm lạ, màn sai tên, lệnh phòng không khai thì bỏ; nút bấm thành lệnh gửi về đúng phòng đó."""
+    try:
+        ds = list(p.hom_nay(tt, now) or [])
+        co = {x[0] for x in p.lenh(tt) or []}
+    except Exception:
+        if bao_loi:
+            bao_loi()
+        return []
+    ra = []
+    for w in ds:
+        if not isinstance(w, dict) or w.get('nhom') not in NHOM_HOM_NAY or not w.get('text') or not w.get('nut'):
+            continue
+        man, lenh = str(w.get('man') or ''), str(w.get('lenh') or '')
+        if lenh and lenh not in co or not lenh and not MAN_HOP_LE.match(man):
+            continue
+        ra.append({'nhom': w['nhom'], 'ma': str(w.get('ma', p.ma))[:40], 'text': str(w['text'])[:200], 'nut': str(w['nut'])[:40], 'phong': p.ten,
+                   'luc': w['luc'] if isinstance(w.get('luc'), (int, float)) and w['luc'] > 0 else 0,     # lúc bắt đầu chờ: màn xếp việc chờ lâu lên trước
+                   'man': '' if lenh else man, 'do': {'do': 'phong', 'ma': p.ma, 'lenh': lenh[:24]} if lenh else None})
     return ra
 
 

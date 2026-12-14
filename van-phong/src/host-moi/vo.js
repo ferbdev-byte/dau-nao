@@ -71,5 +71,7 @@ HM.chay=()=>{
   HM.api.nghe(voThanhTren);
   VO.goc=Object.values(HM.man).find(o=>o.goc)||null;
   if(VO.goc)try{VO.goc.mount(HM.$('hm-chinh'),HM.api,HM.dh,'')}catch(e){HM.baoLoi(e,VO.goc.nhan)}
+  /* B106: mở app (không có địa chỉ màn) là vào màn Hôm nay; bản đồ vẫn ở nút về. Trang mở thẳng từ tệp (bài kiểm trình duyệt) giữ bản đồ */
+  if(!location.hash&&location.protocol!=='file:'&&HM.man['hom-nay'])history.replaceState(null,'','#/man/hom-nay');
   voDinhTuyen();HM.api.chay();
 };
