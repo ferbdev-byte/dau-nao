@@ -532,7 +532,7 @@ class TruyenThong:
         ke = min([b['cho_luc'] for b in nhap if b.get('cho_luc')] + [x['luc'] for x in luot if x['luc'] > now] or [0])
         soan = ttg.luot_can_soan(now, luot, so['bai'], so['thu'])
         da = [b for b in so['bai'] if b.get('tt') == 'da-dang']
-        return {'noi': bool(page) and not can_noi, 'can_noi': bool(can_noi), 'loi': loi, 'page': (page or {}).get('ten', ''),
+        return {'noi': bool(page) and not can_noi, 'can_noi': bool(can_noi), 'loi': loi, 'page': (page or {}).get('ten', ''), 'sdt': so['ho_so'].get('sdt', ''),
                 'theo_doi': int(so['ho_so'].get('theo_doi') or 0), 'tam_dung': bool(so.get('tam_dung')), 'nhap': len(nhap),
                 'truot': [b['ma'] for b in so['bai'] if b.get('tt') in ('truot', 'khong-ro') and now - (b.get('cho_luc') or 0) < 2 * 86400],
                 'da_dang_tuan': sum(1 for b in da if b.get('luc_dang', 0) >= ttg.dau_tuan(now)), 'dang_cuoi': max([b.get('luc_dang', 0) for b in da] or [0]),
