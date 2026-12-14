@@ -27,7 +27,8 @@ CHU_DE = (
     ('ban-thay-vut', 'kien-thuc', 'vì sao nên bán đồ cũ thay vì vứt: môi trường, nhà gọn', ('thung', 'tv', 'quat', 'banh-xe'), ('san-nha', 'duong-pho')),
     ('cat-do-cu', 'kien-thuc', 'mẹo cất đồ cũ để không ẩm, không gỉ', ('thung', 'sat', 'noi'), ('kho-xuong', 'phong-khach')),
     ('chat-thai-nguy-hai', 'kien-thuc', 'chất thải nguy hại là gì; phòng khám, nha khoa cần hợp đồng thu gom (nói chung, không dọa)', ('thung-y-te', 'chai-thuoc'), ('phong-kham',)),
-    ('kim-tiem', 'kien-thuc', 'kim tiêm, chai lọ y tế phải được thu gom đúng quy định', ('kim-tiem', 'chai-thuoc', 'thung-y-te'), ('phong-kham',)),
+    ('kim-tiem', 'kien-thuc', 'kim tiêm, chai lọ y tế phải được thu gom đúng quy định (nói chung, không dọa)', ('kim-tiem', 'chai-thuoc', 'thung-y-te'), ('phong-kham',)),
+    ('phan-loai-y-te', 'kien-thuc', 'phòng khám, nha khoa phân loại chất thải y tế: thùng riêng, hộp vật sắc nhọn, thu gom định kỳ (nói chung, không dọa)', ('thung-y-te', 'kim-tiem', 'chai-thuoc'), ('phong-kham',)),
     ('don-kho-xuong', 'kien-thuc', 'dọn kho xưởng hay công trình: nên gọi thu gom tận nơi', ('sat', 'ong', 'thung', 'banh-xe'), ('kho-xuong', 'cong-trinh')),
     ('pin-ac-quy', 'kien-thuc', 'pin và ắc quy cũ: để riêng, không bỏ chung rác', ('pin', 'ac-quy'), ('phong-khach', 'duong-pho')),
     ('giay-carton', 'kien-thuc', 'giấy và thùng carton: xếp phẳng cho gọn', ('giay', 'thung'), ('phong-khach', 'kho-xuong')),
@@ -39,6 +40,8 @@ CHU_DE = (
     ('de-mai', 'vui', '"Để mai..." mà đồ cũ cứ chất cao (đã làm, chỉ quay lại khi hết đề tài)', ('tv', 'thung', 'banh-xe', 'noi'), ('phong-khach',)),
 )
 DA_LAM = {'de-mai'}
+# B102 (chủ 14/12/2026): mỗi tuần một video kiến thức về chất thải y tế để kéo khách phòng khám, nha khoa; xoay trong các đề tài này
+Y_TE = ('chat-thai-nguy-hai', 'kim-tiem', 'phan-loai-y-te')
 VAT = ('tv', 'thung', 'banh-xe', 'noi', 'lon', 'ong', 'quat', 'pin', 'ac-quy', 'giay', 'chai-nhua', 'dong', 'sat', 'nam-cham', 'dien-thoai',
        'kim-tiem', 'chai-thuoc', 'thung-y-te', 'tra-sua')
 
@@ -122,6 +125,9 @@ def chon_luot(nk, now, bat_dau=None):
     ung = [c for c in CHU_DE if c[1] == loai and c[0] not in {b.get('chu_de') for b in gan}]
     ung = [c for c in ung if c[0] not in DA_LAM] or ung or [c for c in CHU_DE if c[1] == loai]
     cd = min(ung, key=lambda c: (dung.get(c[0], -1), CHU_DE.index(c)))      # chưa dùng trước, rồi dùng lâu nhất
+    y_te = [c for c in ung if c[0] in Y_TE]          # luật không lặp trong GAN bài vẫn đứng trên: hết đề tài y tế chưa lặp thì tuần đó thôi
+    if y_te and not any(b.get('chu_de') in Y_TE and tuan(b.get('luc') or 0) == tuan(now) for b in ds):
+        cd = min(y_te, key=lambda c: (dung.get(c[0], -1), CHU_DE.index(c)))     # tuần này chưa có video y tế
     mua = MUA.get(time.localtime(now).tm_mon, '')
     bo, tot = danh_gia(nk, now)
     truoc = ds[-1].get('kieu') if ds else ''

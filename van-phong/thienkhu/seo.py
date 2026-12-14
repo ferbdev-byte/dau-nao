@@ -16,6 +16,10 @@ DICH_VU = (('phe-lieu', 'thu mua phế liệu'), ('tieu-huy', 'tiêu hủy tài 
 # địa danh: (tên, nhóm). Tỉnh An Giang mới gồm cả Kiên Giang cũ; người tìm vẫn gõ tên cũ nên giữ cả hai.
 DIA_DANH = (('Rạch Giá', 'Thành phố'), ('An Giang', 'Tỉnh'), ('Kiên Giang', 'Tỉnh cũ'), ('Long Xuyên', 'Thành phố'), ('Châu Đốc', 'Thành phố'),
             ('Hà Tiên', 'Thành phố'), ('Phú Quốc', 'Đặc khu'))
+# B102: hai bài hỏi đáp kéo khách y tế cho cụm chất thải y tế An Giang, Kiên Giang. Trang đích của cụm đó là trang dịch vụ chất thải y tế
+# (phong/website.py TRANG_Y_TE): bài nhắm câu hỏi của phòng khám, tiêu đề không ghi địa danh nên không giành cụm, và dẫn liên kết về trang đó.
+BAI_Y_TE = ({'ma': 'y-te-0', 'cum': 'phòng khám nha khoa phân loại chất thải y tế', 'dich_vu': 'thu gom chất thải y tế', 'dia_danh': '', 'nhom': 'Hỏi đáp'},
+            {'ma': 'y-te-1', 'cum': 'hợp đồng thu gom chất thải y tế cho phòng khám', 'dich_vu': 'thu gom chất thải y tế', 'dia_danh': '', 'nhom': 'Hỏi đáp'})
 BAI_TUAN = 2                 # bài nháp mỗi tuần
 NGAY_VIET = (0, 3)           # thứ Hai, thứ Năm (time.localtime().tm_wday)
 GIO_VIET = 8
