@@ -11,7 +11,10 @@
   tự đăng dừng ngay; mỗi bài đã đăng gỡ được.
 - Bình luận: máy chủ chỉ soạn sẵn câu trả lời, người bấm Gửi mới gửi. Tin nhắn Messenger cần quyền pages_messaging mà ứng dụng chưa có: chỉ ghi rõ.
 - Nhóm: Meta đã bỏ Groups API (22/4/2024), nên chỉ có nút chép bài, mở nhóm và tải ảnh để người tự dán. Không tự động hoá tài khoản cá nhân.
-Sổ: Nhat-ky\\truyen-thong.json (dữ liệu chạy, được sao lưu), ảnh trong Nhat-ky\\truyen-thong\\."""
+- Video Reel (B101, chủ 14/12/2026; media = 'video', mặc định ở phong.py): mỗi bài page là một video dọc. Máy chủ chọn chủ đề, kiểu kể, phong cách
+  theo luật chống nhàm (thienkhu/reels.py, đọc nhật ký Reel); Claude chỉ viết kịch bản JSON; một luồng nền dựng video (mỗi lúc một video).
+  Dựng lỗi thì bài nằm nháp kèm lý do, không bao giờ thay bằng thẻ chữ. Đăng dạng Reel (/video_reels), Meta không cho thì đăng video thường.
+Sổ: Nhat-ky\\truyen-thong.json (dữ liệu chạy, được sao lưu), ảnh và video trong Nhat-ky\\truyen-thong\\, nhật ký Reel Nhat-ky\\reels-nhat-ky.json."""
 import base64
 import calendar
 import glob
@@ -27,6 +30,7 @@ import urllib.request
 import uuid
 
 from .. import ghi_an_toan as gat
+from .. import reels
 from .. import truyen_thong as ttg
 from . import THAP, VUA, gio_chu
 
@@ -147,13 +151,14 @@ def _dung(h):
 
 
 def nhieu_phan(truong, tep):
-    """Thân multipart/form-data: truong {tên: chữ}, tep (tên, bytes PNG) hay None. Trả (bytes, Content-Type)."""
+    """Thân multipart/form-data: truong {tên: chữ}, tep (tên, bytes PNG hay MP4 theo đuôi tên) hay None. Trả (bytes, Content-Type)."""
     ranh = uuid.uuid4().hex
     b = b''
     for k, v in truong.items():
         b += ('--%s\r\nContent-Disposition: form-data; name="%s"\r\n\r\n' % (ranh, k)).encode() + str(v).encode('utf-8') + b'\r\n'
     if tep:
-        b += ('--%s\r\nContent-Disposition: form-data; name="source"; filename="%s"\r\nContent-Type: image/png\r\n\r\n' % (ranh, tep[0])).encode() + tep[1] + b'\r\n'
+        kieu = 'video/mp4' if tep[0].endswith('.mp4') else 'image/png'
+        b += ('--%s\r\nContent-Disposition: form-data; name="source"; filename="%s"\r\nContent-Type: %s\r\n\r\n' % (ranh, tep[0], kieu)).encode() + tep[1] + b'\r\n'
     return b + ('--%s--\r\n' % ranh).encode(), 'multipart/form-data; boundary=' + ranh
 
 
@@ -187,6 +192,22 @@ class Graph:
             return json.loads(chu.decode('utf-8'))
         except ValueError:
             raise LoiFB('Facebook trả về chữ không đọc được.')
+
+    def tai_len(self, ma, url, du_lieu):
+        """Gửi tệp video tới địa chỉ tải lên Meta trả ở bước start của Reel. Chỉ nhận https://rupload.facebook.com (mã không đi nơi khác)."""
+        u = urllib.parse.urlparse(url or '')
+        if u.scheme != 'https' or u.hostname != 'rupload.facebook.com':
+            raise LoiFB('Facebook trả địa chỉ tải lên lạ.')
+        dau = {'Authorization': 'OAuth ' + ma, 'offset': '0', 'file_size': str(len(du_lieu)), 'User-Agent': 'may-chu-noi-bo'}
+        try:
+            with self.mo(urllib.request.Request(url, data=du_lieu, headers=dau, method='POST'), timeout=max(self.het_gio, 300)) as r:
+                j = json.loads(r.read(65536).decode('utf-8'))
+        except urllib.error.HTTPError as e:
+            raise LoiFB('Facebook không nhận tệp video (lỗi %d).' % e.code, e.code)
+        except (OSError, ValueError) as e:
+            raise LoiFB('Không gửi được tệp video tới Facebook (%s).' % type(e).__name__)
+        if not j.get('success'):
+            raise LoiFB('Facebook không nhận tệp video.', 1)
 
 
 def lay(url, toi_da=4 * 1024 * 1024):
@@ -356,12 +377,14 @@ class TruyenThong:
 
     def __init__(self, tep, thu_muc, khoa_page, doc_ma=lambda: ('', 0), graph=None, nghi=lambda loi: ('', 'Chưa nối Claude.'), nguon_anh=(),
                  chup=lambda html, kho=None: None, page_id='', lien_he='', hotline='', linh_vat='', nhom=(), blog=lambda: [], web='', mau='#0b6b4f',
-                 bao_ve=bao_ve, mo_bao_ve=mo_bao_ve, lay=lay):
+                 bao_ve=bao_ve, mo_bao_ve=mo_bao_ve, lay=lay, media='anh', nhat_ky_reel='', dung_video=reels.dung, chrome=lambda: ''):
         self.tep, self.thu_muc, self.khoa_page, self.doc_ma, self.g = tep, thu_muc, khoa_page, doc_ma, graph or Graph()
         self.nghi_ai, self.nguon_anh, self.chup, self.page_id = nghi, {n.ma: n for n in nguon_anh}, chup, str(page_id or '')
         self.lien_he, self.hotline, self.linh_vat, self.nhom, self.blog, self.web, self.mau = lien_he, hotline, linh_vat, list(nhom or []), blog, web, mau
         self.bao_ve, self.mo_bao_ve, self.lay = bao_ve, mo_bao_ve, lay
+        self.media, self.nhat_ky_reel, self.dung_video, self.chrome = media, nhat_ky_reel, dung_video, chrome
         self._khoa = threading.Lock()
+        self._dang_dung = threading.Lock()      # mỗi lúc một video được dựng
         self._page, self._moc, self._ma_hong = None, None, False
 
     # ---------- sổ ----------
@@ -385,6 +408,27 @@ class TruyenThong:
 
     def _anh_p(self, ten):
         return os.path.join(self.thu_muc, os.path.basename(ten))
+
+    def _nk(self):
+        """Nhật ký Reel: {'bat_dau', 'bai': [một dòng mỗi video, theo thứ tự soạn], 'cai_tien': [bậc cải tiến hình, lúc dùng lần đầu]}."""
+        nk = gat.doc_json(self.nhat_ky_reel, mac_dinh={})[0] if self.nhat_ky_reel else {}
+        nk = nk if isinstance(nk, dict) else {}
+        nk['bai'] = [b for b in nk.get('bai') or [] if isinstance(b, dict)][-300:]
+        nk['cai_tien'] = [x for x in nk.get('cai_tien') or [] if isinstance(x, dict)]
+        return nk
+
+    def _ghi_nk(self, nk):
+        if self.nhat_ky_reel:
+            gat.ghi_json(self.nhat_ky_reel, nk, bak=True, ma_hoa='utf-8', xuong_dong='\n', ensure_ascii=False)
+
+    def _nk_doi(self, ma, **kw):
+        """Đổi dòng nhật ký Reel của một bài (gọi khi đã giữ self._khoa)."""
+        nk = self._nk()
+        for x in nk['bai']:
+            if x.get('ma') == ma:
+                x.update(kw)
+                self._ghi_nk(nk)
+                return
 
     # ---------- mã ----------
     def _nap_page(self):
@@ -444,6 +488,8 @@ class TruyenThong:
                 if self.g.dung < DUNG_TOI_DA and now >= so.get('nghi_toi', 0):
                     if now - so.get('ls_luc', 0) > 12 * 3600:
                         cap['lich_su'], cap['so_bai'] = self._lich_su(page, so, now)
+                        cap['so_reel'] = {b['ma']: s for b in so['bai'] if b.get('video_id') and b.get('tt') == 'da-dang'
+                                          and now - b.get('luc_dang', 0) <= 30 * 86400 for s in [self._so_reel(b['video_id'])] if s}
                     cap['bl'] = self._binh_luan(page, now)
             except LoiFB as e:
                 if e.het_han:
@@ -461,6 +507,12 @@ class TruyenThong:
                 for b in so['bai']:
                     if b.get('post_id') in cap['so_bai']:
                         b['so'] = cap['so_bai'][b['post_id']]
+            if cap.get('so_reel'):          # số liệu video vào sổ bài và nhật ký Reel (luật tạm bỏ, nhân kiểu kể đọc từ đó)
+                nk = self._nk()
+                for b in so['bai'] + nk['bai']:
+                    if b.get('ma') in cap['so_reel']:
+                        b['so'] = dict(b.get('so') or {}, **cap['so_reel'][b['ma']])
+                self._ghi_nk(nk)
             if 'nghi_toi' in cap:
                 so['nghi_toi'] = cap['nghi_toi']
             if 'bl' in cap:
@@ -468,6 +520,8 @@ class TruyenThong:
                 so['bl'] += [b for b in cap['bl'] if b['id'] not in co]
             if cap:
                 self._ghi(so)
+        if any(self._cho_dung(b) for b in so['bai']):
+            self._dung_nen()            # cả video bỏ dở khi máy chủ khởi động lại
         return self._tom(so, now, page, can_noi or (not page and self._ma_hong), loi)
 
     def _tom(self, so, now, page, can_noi, loi):
@@ -522,6 +576,26 @@ class TruyenThong:
                     s['tiep_can'] = tc
                 so_bai[b['post_id']] = s
         return ls, so_bai
+
+    def _so_reel(self, vid):
+        """Số liệu một video (video_insights): lượt xem 3 giây, xem hết, tương tác. Meta đổi tên chỉ số theo loại video và theo thời gian:
+        thử lần lượt, chỉ số nào không đọc được thì bỏ. {} khi không đọc được gì."""
+        ra = {}
+        for k, ds in (('xem_3s', ('total_video_views', 'blue_reels_play_count', 'fb_reels_total_plays')), ('xem_het', ('total_video_complete_views',)),
+                      ('tuong_tac', ('post_video_social_actions', 'total_video_reactions_by_type_total'))):
+            for m in ds:
+                try:
+                    d = self._g('/%s/video_insights' % vid, {'metric': m}).get('data') or []
+                except LoiFB as e:
+                    if e.het_han or e.gioi_han:
+                        raise
+                    continue
+                v = ((d[0].get('values') or [{}])[0].get('value')) if d else None
+                v = sum(x for x in v.values() if isinstance(x, int)) if isinstance(v, dict) else v
+                if isinstance(v, int):
+                    ra[k] = v
+                    break
+        return ra
 
     def _tiep_can(self, post_id):
         """Số người tiếp cận một bài (read_insights). Meta đổi tên chỉ số theo thời gian: thử lần lượt, chỉ số nào không còn thì bỏ."""
@@ -659,6 +733,8 @@ class TruyenThong:
                     return {'error': 'Chỉ bỏ được bài chưa đăng. Bài đã đăng thì dùng Gỡ bài.'}
                 b['tt'] = 'bo'
                 self._ghi(so)
+                if b.get('media') == 'video':
+                    self._nk_doi(ma, tt='bo')       # video bỏ không tính vào luật chống lặp
                 return {'msg': 'Đã bỏ bài "%s". Lượt đăng này sẽ trống.' % b.get('tieu_de', '')[:60], 'hoi_ngay': True}
             b = dict(b)
         if lenh == 'fb_go':
@@ -707,11 +783,23 @@ class TruyenThong:
         return ds + [x['chu'] for x in so['lich_su'] if x.get('chu') and now - x.get('luc', 0) < ttg.TRUNG_NGAY * 86400]
 
     def _mien(self):
-        return [urllib.parse.urlparse(self.web).hostname or '', 'facebook.com', 'fb.com']
+        return [urllib.parse.urlparse(self.web).hostname or '', 'facebook.com', 'fb.com', 'zalo.me']
 
     def _kiem(self, so, b, now):
-        return ttg.cong_kiem(b.get('chu', ''), b.get('giong', 'A'), b.get('anh'), self._nguon_chu(so) + '\n' + '\n'.join(self.blog()),
-                             so['ho_so'], self._gan_day(so, now, tru=b.get('ma')), self._mien(), self.lien_he)
+        video = b.get('media') == 'video'
+        chu = b.get('chu', '') + ('\n' + reels.chu_tren_man(b.get('kich_ban') or {}) if video else '')       # chữ trong video cũng qua cổng kiểm
+        ly = ttg.cong_kiem(chu, b.get('giong', 'A'), b.get('anh'), self._nguon_chu(so) + '\n' + '\n'.join(self.blog()),
+                           so['ho_so'], self._gan_day(so, now, tru=b.get('ma')), self._mien(), self.lien_he)
+        if not video:
+            return ly
+        vd = b.get('video') or {}
+        # Reel: chữ ngắn hay chỉ tiêu đề (chủ 14/12/2026), không theo khuôn bài ảnh dài (tiêu đề, "_____", chân Hotline); luật dấu cách, emoji xét trên chữ bài
+        dinh_dang = set(ttg.kiem_dinh_dang(chu, 'A'))
+        ly = [x for x in ly if x != 'Bài chưa có ảnh.' and not x.startswith('Bài dài ') and x not in dinh_dang]
+        ly += [x for x in ttg.kiem_dinh_dang(b.get('chu', ''), 'A') if not x.startswith(('Đầu bài', 'Thiếu chân bài', 'Ý phải'))]
+        if vd.get('tt') != 'xong' or not vd.get('tep'):
+            ly.insert(0, 'Dựng video không được: %s' % vd.get('ly', '') if vd.get('tt') == 'loi' else 'Video chưa dựng xong.')
+        return ly
 
     def soan(self, now, tay=False, sua=None):
         """MỘT lượt Claude soạn bài cho lượt đăng kế (hay viết lại bài sua = (bài, yêu cầu)), rồi làm ảnh và chạy cổng kiểm. Lượt soạn ghi lần thử
@@ -733,7 +821,9 @@ class TruyenThong:
                 self._ghi(so)
         if not so['ho_so'].get('ten'):
             return {'error': 'Chưa đọc được hồ sơ page. Thử lại sau.'}
-        chu_de = (sua[0].get('chu_de'), sua[0].get('de_tai', '')) if sua else ttg.chon_chu_de(luot['tru_cot'], so['bai'], self.linh_vat)
+        if self.media == 'video' and (not sua or sua[0].get('media') == 'video'):
+            return self._soan_reel(so, luot, now, tay, sua)
+        chu_de =(sua[0].get('chu_de'), sua[0].get('de_tai', '')) if sua else ttg.chon_chu_de(luot['tru_cot'], so['bai'], self.linh_vat)
         lv = self.linh_vat.lower()
         mau = [x['chu'] for x in sorted(so['lich_su'], key=lambda x: -ttg.tuong_tac(x.get('so')))
                if x.get('chu') and (not lv or (lv in x['chu'].lower()) == (luot['giong'] == 'B'))]
@@ -764,6 +854,134 @@ class TruyenThong:
             self._ghi(so)
         them = (' Cổng kiểm chưa qua: %s' % ' '.join(cu['kiem'][:2])) if cu['kiem'] else ''
         return {'msg': '%s bài "%s", giờ đăng %s.%s' % ('Đã viết lại' if sua else 'Đã soạn', bai['tieu_de'][:60], _gio(cu['cho_luc']), them), 'hoi_ngay': True}
+
+    # ---------- video Reel (B101) ----------
+    def _sdt(self, so):
+        return self.hotline or so['ho_so'].get('sdt') or next(iter(sorted(ttg.ho_so_so(so['ho_so'])[0])), '')
+
+    def _soan_reel(self, so, luot, now, tay, sua):
+        """Kịch bản video cho lượt đăng: máy chủ chọn chủ đề, kiểu kể, phong cách theo nhật ký (luật chống nhàm), MỘT lượt Claude viết chữ vào khung,
+        rồi giao luồng nền dựng. Bài nằm nháp, video "chờ dựng"; cổng kiểm chặn đăng tới khi video xong."""
+        with self._khoa:
+            nk = self._nk()
+        if sua:
+            lr = dict(sua[0].get('kich_ban') or {})
+            if not lr.get('kieu') in reels.KIEU:
+                return {'error': 'Bài này không có kịch bản video để viết lại.'}
+        else:
+            lr = reels.chon_luot(nk, now, nk.get('bat_dau'))
+        gan = [ttg.bo_dam(c.split('\n')[0])[:100] for c in self._gan_day(so, now, tru=sua[0]['ma'] if sua else '')]
+        chu, loi_ai = self.nghi_ai(reels.loi_dan_reel(lr, self._nguon_chu(so), gan, sua=(sua[0]['kich_ban'], sua[1]) if sua else None))
+        if loi_ai:
+            return {'error': loi_ai}
+        kb, ly = reels.doc_kich_ban(chu, lr)
+        if not kb:
+            return {'error': ('Bản viết lại chưa dùng được: %s' % ly) if sua else ('%s Bấm Soạn bài ngay để thử lại.' % ly)}
+        ma = sua[0]['ma'] if sua else 'f%d' % int(now * 1000)
+        moi = {'tieu_de': kb['tieu_de'], 'chu': reels.chu_bai(kb, self._sdt(so)), 'media': 'video', 'kich_ban': kb, 'video': {'tt': 'cho'}, 'anh': None}
+        with self._khoa:
+            so = self._doc()
+            if sua:
+                cu = next((x for x in so['bai'] if x['ma'] == ma), None)
+                if not cu or cu.get('tt') not in ('nhap', 'truot'):
+                    return {'error': 'Bài đó vừa đổi trạng thái, bản viết lại không được ghi.'}
+                cu.update(moi, sua=cu.get('sua', 0) + 1, luc_sua=now, ly='', tt='nhap' if (cu.get('cho_luc') or 0) > now else cu.get('tt'))
+            else:
+                cu = dict(moi, ma=ma, luc=now, cho_luc=luot['luc'], giong='A', tru_cot=luot['tru_cot'], chu_de=kb['chu_de'], de_tai=kb['de_tai'],
+                          tt='nhap', sua=0, anh_lan=0, tu_dong=not tay)
+                so['bai'].append(cu)
+            cu['kiem'] = self._kiem(so, cu, now)
+            self._ghi(so)
+            nk = self._nk()
+            nk.setdefault('bat_dau', now)
+            dong = next((x for x in nk['bai'] if x.get('ma') == ma), None)
+            if not dong:
+                dong = {'ma': ma}
+                nk['bai'].append(dong)
+            dong.update({k: kb.get(k) for k in ('chu_de', 'loai', 'kieu', 'mua', 'bang_mau', 'boi_canh', 'nhan_vat', 'cap')},
+                        nhac='%s %d' % (kb['nhac']['the_loai'], kb['nhac']['tempo']), tieu_de=kb['tieu_de'], luc=now, tt='nhap')
+            if kb['cap'] not in {x.get('cap') for x in nk['cai_tien']}:
+                nk['cai_tien'].append({'cap': kb['cap'], 'luc': now, 'mo_ta': reels.CAI_TIEN[kb['cap']]})
+            self._ghi_nk(nk)
+        self._dung_nen()
+        return {'msg': '%s kịch bản video "%s" (%s), giờ đăng %s. Video đang dựng.' % ('Đã viết lại' if sua else 'Đã soạn', kb['tieu_de'][:60],
+                                                                                     reels.KIEU[kb['kieu']][0], _gio(cu['cho_luc'])), 'hoi_ngay': True}
+
+    @staticmethod
+    def _cho_dung(b):
+        return b.get('media') == 'video' and b.get('tt') in ('nhap', 'truot') and (b.get('video') or {}).get('tt') in ('cho', 'dang')
+
+    def _dung_nen(self):
+        """Giao luồng nền dựng các video đang chờ; đang có luồng dựng thì thôi (mỗi lúc một video, không chặn máy chủ)."""
+        if self._dang_dung.acquire(blocking=False):
+            try:
+                threading.Thread(target=self._dung_cho, name='dung-reel', daemon=True).start()
+            except RuntimeError:
+                self._dang_dung.release()
+
+    def _dung_cho(self):
+        try:
+            while True:
+                with self._khoa:
+                    so = self._doc()
+                    b = next((x for x in sorted(so['bai'], key=lambda x: x.get('cho_luc', 0)) if self._cho_dung(x)), None)
+                    if not b:
+                        return
+                    b['video'] = {'tt': 'dang', 'luc': time.time()}
+                    self._ghi(so)
+                    b = dict(b)
+                os.makedirs(self.thu_muc, exist_ok=True)
+                ra = self._anh_p('%s-%d' % (b['ma'], time.time_ns()))
+                try:
+                    cty = so['ho_so'].get('ten', '').split(' - ')[0].strip()        # tên page thường kèm mô tả sau " - ": thẻ cuối chỉ lấy tên
+                    giay = self.dung_video(b['kich_ban'], ra, cty, self._sdt(so), logo=self._logo_bytes(), chrome=self.chrome())
+                    vd = {'tt': 'xong', 'tep': os.path.basename(ra) + '.mp4', 'giay': giay, 'luc': time.time()}
+                    anh = {'tep': os.path.basename(ra) + '.png', 'ai': True, 'nhan': True, 'nguon': 'video', 'ghi_chu': 'Ảnh đầu video.'}
+                except reels.LoiDung as e:
+                    vd, anh = {'tt': 'loi', 'ly': str(e), 'luc': time.time()}, None
+                except Exception as e:      # lỗi lạ của bộ dựng: bài vẫn nằm nháp có lý do, luồng không chết
+                    vd, anh = {'tt': 'loi', 'ly': 'Dựng video lỗi (%s).' % type(e).__name__, 'luc': time.time()}, None
+                with self._khoa:
+                    so = self._doc()
+                    cu = next((x for x in so['bai'] if x['ma'] == b['ma']), None)
+                    if cu and cu.get('kich_ban') == b['kich_ban'] and (cu.get('video') or {}).get('tt') == 'dang':
+                        cu.update(video=vd, anh=anh, ly='' if anh else 'Dựng video không được: %s Bài giữ ở nháp.' % vd['ly'])
+                        cu['kiem'] = self._kiem(so, cu, time.time())
+                        self._ghi(so)
+                    elif anh:       # bài đã bỏ hay viết lại trong lúc dựng: video này không dùng
+                        for duoi in ('.mp4', '.png'):
+                            try:
+                                os.remove(ra + duoi)
+                            except OSError:
+                                pass
+        finally:
+            self._dang_dung.release()
+
+    def _dang_reel(self, bai):
+        """Tải video lên page dạng Reel: start, gửi tệp tới rupload.facebook.com, finish (đăng luôn). Bước start Meta không cho (page chưa mở Reel,
+        ứng dụng thiếu quyền) thì đăng video thường qua /videos. Trả (mã video, 'reel' hay 'video')."""
+        with open(self._anh_p(bai['video']['tep']), 'rb') as f:
+            du_lieu = f.read()
+        pid = self._page['id']
+        try:
+            j = self._g('/%s/video_reels' % pid, phuong='POST', truong={'upload_phase': 'start'})
+        except LoiFB as e:
+            if e.het_han or e.gioi_han or not e.ma:
+                raise
+            j = {}
+        vid = str(j.get('video_id') or '')
+        if re.fullmatch(r'\d{1,30}', vid):
+            self.g.tai_len(self._page['ma'], j.get('upload_url'), du_lieu)
+            k = self._g('/%s/video_reels' % pid, phuong='POST', truong={'upload_phase': 'finish', 'video_id': vid, 'video_state': 'PUBLISHED',
+                                                                           'description': bai['chu']})
+            if not k.get('success'):
+                raise LoiFB('Facebook trả lời lạ ở bước đăng Reel.')
+            return vid, 'reel'
+        j = self._g('/%s/videos' % pid, phuong='POST', truong={'description': bai['chu'], 'published': 'true'}, tep=('video.mp4', du_lieu))
+        vid = str(j.get('id') or '')
+        if not re.fullmatch(r'\d{1,30}', vid):
+            raise LoiFB('Facebook trả lời lạ, không có mã video.')
+        return vid, 'video'
 
     # ---------- ảnh ----------
     def chon_nguon(self, so):
@@ -827,21 +1045,40 @@ class TruyenThong:
         gat.ghi_de(self._anh_p(ten), png)
         return {'tep': ten, 'ai': False, 'nhan': False, 'nguon': 'the', 'ghi_chu': ghi_chu}
 
-    def _logo_uri(self):
-        """Logo dạng data URI: logo-goc.jpg (logo gốc chủ đưa, đặt tay trong thư mục ảnh) nếu có, không thì logo.png lấy từ page."""
+    def _logo_bytes(self):
+        """logo-goc.jpg (logo gốc chủ đưa, đặt tay trong thư mục ảnh) nếu có, không thì logo.png lấy từ page; b'' khi không có."""
         for ten in ('logo-goc.jpg', 'logo.png'):
             try:
                 with open(self._anh_p(ten), 'rb') as f:
-                    d = f.read(2 * 1024 * 1024)
-                return 'data:image/%s;base64,%s' % ('png' if d[:4] == b'\x89PNG' else 'jpeg', base64.b64encode(d).decode())
+                    return f.read(2 * 1024 * 1024)
             except OSError:
                 pass
-        return ''
+        return b''
+
+    def _logo_uri(self):
+        d = self._logo_bytes()
+        return 'data:image/%s;base64,%s' % ('png' if d[:4] == b'\x89PNG' else 'jpeg', base64.b64encode(d).decode()) if d else ''
 
     def _anh_khac(self, b):
         """Nút Tạo ảnh khác (tối đa ANH_KHAC_TOI_DA lần một bài): nguồn AI thì gọi một ảnh mới, thẻ đồ họa thì đổi màu nền."""
         if b.get('anh_lan', 0) >= ttg.ANH_KHAC_TOI_DA:
             return {'error': 'Bài này đã tạo ảnh khác %d lần.' % ttg.ANH_KHAC_TOI_DA}
+        if b.get('media') == 'video':       # video: dựng lại với bảng màu kế tiếp, cùng kịch bản
+            with self._khoa:
+                so = self._doc()
+                cu = next((x for x in so['bai'] if x['ma'] == b['ma']), None)
+                if not cu or cu.get('tt') not in ('nhap', 'truot'):
+                    return {'error': 'Bài đó vừa đổi trạng thái.'}
+                if (cu.get('video') or {}).get('tt') == 'dang':
+                    return {'error': 'Video của bài này đang dựng. Chờ dựng xong rồi bấm lại.'}
+                ds = list(reels.BANG_MAU)
+                mau = ds[(ds.index(cu['kich_ban'].get('bang_mau')) + 1) % len(ds)] if cu['kich_ban'].get('bang_mau') in ds else ds[0]
+                cu.update(kich_ban=dict(cu['kich_ban'], bang_mau=mau), video={'tt': 'cho'}, anh=None, anh_lan=b.get('anh_lan', 0) + 1, ly='')
+                cu['kiem'] = self._kiem(so, cu, time.time())
+                self._ghi(so)
+                self._nk_doi(b['ma'], bang_mau=mau)
+            self._dung_nen()
+            return {'msg': 'Đang dựng lại video với bảng màu khác (lần %d trên %d).' % (cu['anh_lan'], ttg.ANH_KHAC_TOI_DA), 'hoi_ngay': True}
         with self._khoa:
             so = self._doc()
         lan = b.get('anh_lan', 0) + 1
@@ -884,23 +1121,40 @@ class TruyenThong:
             self._ghi(so)
             bai = dict(b)
         ro = True           # False: chưa chắc Facebook đã nhận hay chưa (đứt mạng giữa chừng, trả lời lạ)
+        video, dang = bai.get('media') == 'video', {}
         try:
-            with open(self._anh_p(bai['anh']['tep']), 'rb') as f:
-                anh = f.read()
-            j = self._g('/%s/photos' % self._page['id'], phuong='POST', truong={'message': bai['chu'], 'published': 'true'}, tep=('anh.png', anh))
-            pid = str(j.get('post_id') or '')
-            ro = bool(ttg.MA_BL.match(pid))
-            pid, loi = (pid, '') if ro else ('', 'Facebook trả lời lạ, không có mã bài.')
+            if video:
+                vid, cach = self._dang_reel(bai)
+                pid, loi = vid, ''
+                dang = {'video_id': vid, 'dang_kieu': cach,
+                        'link': ('https://www.facebook.com/reel/%s' if cach == 'reel' else 'https://www.facebook.com/watch/?v=%s') % vid}
+            else:
+                with open(self._anh_p(bai['anh']['tep']), 'rb') as f:
+                    anh = f.read()
+                j = self._g('/%s/photos' % self._page['id'], phuong='POST', truong={'message': bai['chu'], 'published': 'true'}, tep=('anh.png', anh))
+                pid = str(j.get('post_id') or '')
+                ro = bool(ttg.MA_BL.match(pid))
+                pid, loi = (pid, '') if ro else ('', 'Facebook trả lời lạ, không có mã bài.')
+                dang = {'post_id': pid, 'link': 'https://www.facebook.com/' + pid}
         except OSError:
-            pid, loi = '', 'Không đọc được ảnh của bài.'
+            pid, loi = '', 'Không đọc được %s của bài.' % ('video' if video else 'ảnh')
         except LoiFB as e:
             pid, loi, ro = '', e.chu, bool(e.ma)
         with self._khoa:
             so = self._doc()
             b = next((x for x in so['bai'] if x['ma'] == bai['ma']), None)
             if b:
+                if video:
+                    self._nk_doi(b['ma'], tt='da-dang' if pid else 'truot' if ro else 'khong-ro', luc_dang=time.time())
                 if pid:
-                    b.update(tt='da-dang', post_id=pid, link='https://www.facebook.com/' + pid, luc_dang=time.time())
+                    b.update(dang, tt='da-dang', luc_dang=time.time())
+                    for x in so['bai']:         # thư mục ảnh được sao lưu: tệp video bài đã xong quá 3 ngày thì xoá, giữ ảnh đầu video
+                        vd = x.get('video') or {}
+                        if vd.get('tep') and x.get('tt') in ('da-dang', 'go', 'bo') and now - (x.get('luc_dang') or x.get('luc') or now) > 3 * 86400:
+                            try:
+                                os.remove(self._anh_p(vd.pop('tep')))
+                            except OSError:
+                                pass
                 elif ro:
                     b.update(tt='truot', ly='Facebook không nhận bài: ' + loi)
                 else:           # tính vào hạn mức ngày, tuần; không tự đăng lại
@@ -909,12 +1163,13 @@ class TruyenThong:
         return {'msg': 'Đã đăng bài "%s" lên page.' % bai.get('tieu_de', '')[:60], 'hoi_ngay': True} if pid else {'error': 'Đăng bài không được: ' + loi}
 
     def _go(self, b):
-        if b.get('tt') != 'da-dang' or not b.get('post_id'):
+        ma_fb = b.get('post_id') or b.get('video_id')
+        if b.get('tt') != 'da-dang' or not ma_fb:
             return {'error': 'Chỉ gỡ được bài đã đăng.'}
         if not self._page:
             return {'error': 'Chưa nối Facebook.'}
         try:
-            self._g('/' + b['post_id'], phuong='DELETE')
+            self._g('/' + ma_fb, phuong='DELETE')
         except LoiFB as e:
             return {'error': 'Facebook không gỡ được bài: ' + e.chu}
         with self._khoa:
@@ -923,6 +1178,8 @@ class TruyenThong:
                 if x['ma'] == b['ma']:
                     x.update(tt='go', luc_go=time.time())
             self._ghi(so)
+            if b.get('media') == 'video':
+                self._nk_doi(b['ma'], tt='go')
         return {'msg': 'Đã gỡ bài "%s" khỏi page.' % b.get('tieu_de', '')[:60], 'hoi_ngay': True}
 
     # ---------- bình luận ----------
@@ -992,6 +1249,12 @@ class TruyenThong:
         def bai(b):
             r = {k: b.get(k) for k in ('ma', 'cho_luc', 'luc', 'giong', 'tru_cot', 'de_tai', 'tieu_de', 'chu', 'tt', 'ly', 'kiem', 'link', 'luc_dang', 'so', 'sua', 'anh_lan')}
             r['anh'] = {k: (b.get('anh') or {}).get(k) for k in ('tep', 'ai', 'nguon', 'ghi_chu')}
+            if b.get('media') == 'video':       # màn Truyền thông chưa có ô riêng cho video: tình trạng dựng đi trong ghi chú ảnh
+                vd, kb = b.get('video') or {}, b.get('kich_ban') or {}
+                r['anh']['ghi_chu'] = 'Video Reel %s, kiểu kể %s. %s' % (
+                    kb.get('chu_de', ''), reels.KIEU.get(kb.get('kieu'), ('',))[0],
+                    {'cho': 'Chờ dựng.', 'dang': 'Đang dựng.', 'xong': 'Đã dựng xong, dài %s giây.' % vd.get('giay', '')}.get(vd.get('tt'), 'Dựng không được: %s' % vd.get('ly', '')))
+                r['video_tt'] = vd.get('tt', '')
             r['tt_chu'] = TT_CHU.get(b.get('tt'), '')
             return r
 
