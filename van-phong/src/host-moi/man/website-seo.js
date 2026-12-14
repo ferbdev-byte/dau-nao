@@ -135,7 +135,7 @@
 
   HM.dangKy({ten:'website-seo',nhan:'Website & SEO',nhom:'Phòng ban',tu:'website seo blog bai viet tu khoa search console thu hang google',
     mount(noi,a){api=a;w=document.createElement('div');w.className='m-c m-website-seo';
-      w.innerHTML='<header class="m-dau"><i class="dna-cham" aria-hidden="true"></i><h3>Website &amp; SEO</h3><a class="dna-nut" href="#/man/truyen-thong">Truyền thông Facebook</a><p class="ws-tt" role="status"></p></header><div class="ws-ds"></div>';
+      w.innerHTML='<header class="m-dau"><i class="dna-cham" aria-hidden="true"></i><h3>Website &amp; SEO</h3><a class="dna-nut" href="#/man/truyen-thong">Truyền thông Facebook</a><a class="dna-nut" href="#/man/khach-y-te">Khách y tế</a><p class="ws-tt" role="status"></p></header><div class="ws-ds"></div>';
       w.addEventListener('click',bam);noi.append(w);nap()},
     unmount(){clearTimeout(hen);w=null;D=null;sua=''}
   });
