@@ -45,6 +45,7 @@ class QuyTacB119(unittest.TestCase):
     def test_the_cuoi_co_website(self):
         self.assertEqual(reels.ten_mien('https://www.vi-du.vn/'), 'vi-du.vn')
         self.assertEqual(reels.ten_mien('javascript:alert(1)'), '')
+        self.assertEqual(reels.ten_mien('https://vi-du.vn:8443/trang?x=1'), 'vi-du.vn')
         kb = dict(reels.chon_luot({'bai': []}, b101.THANG12), hook='a', ket='b', tieu_de='c', chu_bai='d',
                   canh=[{'thoai': 'x', 'vat': 'tv', 'chu': 'y', 'gio': '7:00'}] * 5)
         self.assertIn('"web": "vi-du.vn"', reels.sinh_score(kb, 'Công ty mẫu', '0876789252', 'https://vi-du.vn'))
