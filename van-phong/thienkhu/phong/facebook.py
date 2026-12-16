@@ -538,10 +538,10 @@ class TruyenThong:
                 ngay = time.strftime('%Y-%m-%d', time.localtime(now))
                 if nk.get('so_ngay') != ngay:       # B119: mỗi ngày một dòng cho mỗi video vào reels-so-lieu.jsonl (để so theo thời gian)
                     try:
-                        with open(os.path.join(os.path.dirname(self.nhat_ky_reel), 'reels-so-lieu.jsonl'), 'a', encoding='utf-8', newline='\n') as f:
-                            for b in nk['bai']:
-                                if b.get('ma') in cap['so_reel']:
-                                    f.write(json.dumps(reels.dong_so_lieu(b, ngay), ensure_ascii=False) + '\n')
+                        tep = os.path.join(os.path.dirname(self.nhat_ky_reel), 'reels-so-lieu.jsonl')
+                        for b in nk['bai']:
+                            if b.get('ma') in cap['so_reel']:
+                                gat.noi_dong(tep, json.dumps(reels.dong_so_lieu(b, ngay), ensure_ascii=False), ma_hoa='utf-8')
                         nk['so_ngay'] = ngay
                     except OSError:
                         pass            # ghi không được thì lượt đọc sau thử lại; số liệu vẫn nằm trong nhật ký Reel
