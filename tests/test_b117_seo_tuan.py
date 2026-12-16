@@ -92,6 +92,7 @@ class HangRaoScript(unittest.TestCase):
             self.assertIn(k, loi)
             self.assertIn('$Kq.' + k, self.s)
         self.assertIn('$Truoc.diem_muc', self.s)
+        self.assertIn('$Truoc.diem_sau', self.s)                  # tuần này so với điểm sau khi sửa của tuần trước
 
 
 if __name__ == '__main__':
