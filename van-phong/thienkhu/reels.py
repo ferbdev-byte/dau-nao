@@ -70,7 +70,8 @@ BANG_MAU = {'kem-xanh': ('#F4EAD5', '#CBD08E', '#3E8C4A', '#2C6B39', '#FBF6EA'),
             'cam-chieu': ('#F6E2D0', '#F0917A', '#E4613F', '#B8452B', '#FBF6EA'), 'bac-ha': ('#E4F1EC', '#8ACFC6', '#3FA7A0', '#1B5753', '#FBF6EA'),
             'tim-nhat': ('#EDE4F0', '#C9B6D6', '#8E79A3', '#6E4A6B', '#FBF6EA'), 'vang-nang': ('#F7EBC8', '#F3D37F', '#E8B43A', '#7B4B2E', '#FBF6EA')}
 PHONG_CACH = 'lemo-mid-century'      # B115: kiểu vẽ của thu-vien.js, ghi vào kịch bản để biết video dựng bằng bộ nào
-BOI_CANH = ('phong-khach', 'san-nha', 'kho-xuong', 'duong-pho', 'phong-kham', 'cong-trinh', 'bai-phe-lieu', 'mat-tien-pk')     # 2 cái cuối: B104
+BOI_CANH = ('phong-khach', 'san-nha', 'kho-xuong', 'duong-pho', 'phong-kham', 'cong-trinh', 'bai-phe-lieu', 'mat-tien-pk', 'dong-que')     # mat-tien-pk, bai-phe-lieu: B104; dong-que: B119
+AN_GIANG = 7                # B119: bậc cải tiến mở cảnh nền An Giang (dong-que) cho các đề tài không phải y tế
 NHAC = (('chiptune', 136), ('afrobeats', 108), ('edm', 124), ('boombap', 92), ('orchestral', 100), ('lofi', 88))
 NHAN_VAT = ('anh-ba', 'chi-tu', 'ba-noi', 'chu-tam', 'be-na')
 # B115: kiểu câu đùa, xoay theo từng video; Claude viết thoại, chữ theo kiểu này
@@ -88,7 +89,8 @@ CAI_TIEN = ('Bộ cảnh cơ bản: mở bằng câu hỏi, bong bóng thoại, 
             'Hạt lấp lánh ở cảnh "sau" và cảnh đáp án.',
             'Nhân vật phụ chớp mắt và nhún theo nhịp nhạc.',
             'Nền có lớp xa chuyển động: mây trôi, chim bay.',
-            'Câu mở đầu hiện từng chữ theo phách nhạc.')
+            'Câu mở đầu hiện từng chữ theo phách nhạc.',
+            'Cảnh nền An Giang: đồng lúa, hàng thốt nốt, núi xa.')     # B119
 HOP_AM = {'C': (['E4', 'G4', 'C5'], 'C2'), 'Am': (['E4', 'A4', 'C5'], 'A1'), 'F': (['F4', 'A4', 'C5'], 'F2'), 'G': (['D4', 'G4', 'B4'], 'G2'),
           'Dm': (['D4', 'F4', 'A4'], 'D2'), 'Em': (['E4', 'G4', 'B4'], 'E2')}
 VONG_HOP_AM = (('C', 'Am', 'F', 'G'), ('F', 'G', 'Em', 'Am'), ('C', 'G', 'Am', 'F'), ('Dm', 'G', 'C', 'Am'))
@@ -117,10 +119,22 @@ def danh_gia(nk, now):
     if len(ds) < 3:
         return {}, set()
     d = sorted(diem(b['so']) for b in ds)
-    tv = d[len(d) // 2]
+    return _xet(ds, d[len(d) // 2], 'kieu', KIEU, now)
+
+
+def chu_de_tam_bo(nk, now):
+    """B119: chủ đề kém hai lần liền cũng tạm bỏ 2 tuần, cùng luật với kiểu kể. {mã chủ đề: tạm bỏ tới lúc nào}."""
+    ds = [b for b in nk.get('bai') or [] if b.get('luc_dang') and diem(b.get('so')) is not None and now - b['luc_dang'] < 60 * 86400]
+    if len(ds) < 3:
+        return {}
+    d = sorted(diem(b['so']) for b in ds)
+    return _xet(ds, d[len(d) // 2], 'chu_de', [c[0] for c in CHU_DE], now)[0]
+
+
+def _xet(ds, tv, khoa, cac, now):
     bo, tot = {}, set()
-    for k in KIEU:
-        cua = sorted((b for b in ds if b.get('kieu') == k), key=lambda b: b['luc_dang'])
+    for k in cac:
+        cua = sorted((b for b in ds if b.get(khoa) == k), key=lambda b: b['luc_dang'])
         if len(cua) >= 2 and all(diem(b['so']) < 0.6 * tv for b in cua[-2:]) and now < cua[-1]['luc_dang'] + TAM_BO:
             bo[k] = cua[-1]['luc_dang'] + TAM_BO
         elif cua and diem(cua[-1]['so']) >= 1.5 * tv:
@@ -139,7 +153,7 @@ def bang_tuan(nk, now):
         d, so = diem(b.get('so')), b.get('so') or {}
         hang.append({'ma': b.get('ma'), 'tieu_de': b.get('tieu_de', ''), 'kieu': KIEU.get(b.get('kieu'), ('',))[0], 'luc_dang': b['luc_dang'], 'diem': d,
                      'xep': '' if d is None or tv is None else 'tot' if d >= 1.5 * tv else 'kem' if d < 0.6 * tv else 'vua',
-                     **{k: so.get(k) for k in ('xem_3s', 'xem_het', 'tuong_tac', 'tin_moi')}})
+                     **{k: so.get(k) for k in ('xem_3s', 'xem_het', 'xem_tb', 'tuong_tac', 'tin_moi')}})
     return {'bai': hang, 'tam_bo': [{'kieu': KIEU[k][0], 'den': t} for k, t in sorted(bo.items(), key=lambda x: x[1])],
             'dang_tot': [KIEU[k][0] for k in KIEU if k in tot], 'du_so': tv is not None}
 
@@ -151,7 +165,9 @@ def chon_luot(nk, now, bat_dau=None, chu_de=''):
     gan = ds[-GAN:]
     loai = 'vui' if [b.get('loai') for b in ds[-2:]] == ['kien-thuc'] * 2 else 'kien-thuc'
     dung = {b.get('chu_de'): i for i, b in enumerate(ds)}
+    kem = chu_de_tam_bo(nk, now)
     ung = [c for c in CHU_DE if c[1] == loai and c[0] not in {b.get('chu_de') for b in gan}]
+    ung = [c for c in ung if c[0] not in kem] or ung
     ung = [c for c in ung if c[0] not in DA_LAM] or ung or [c for c in CHU_DE if c[1] == loai]
     cd = min(ung, key=lambda c: (dung.get(c[0], -1), CHU_DE.index(c)))      # chưa dùng trước, rồi dùng lâu nhất
     y_te = [c for c in ung if c[0] in Y_TE]          # luật không lặp trong GAN bài vẫn đứng trên: hết đề tài y tế chưa lặp thì tuần đó thôi
@@ -173,7 +189,7 @@ def chon_luot(nk, now, bat_dau=None, chu_de=''):
     # khác video ngay trước. B104: kiểu đang tốt thì làm biến thể, khác màu và nhân vật phụ so với video tốt gần nhất của kiểu đó.
     mau = _it_dung(list(BANG_MAU), ds, 'bang_mau', w, (truoc.get('bang_mau'), (cu or {}).get('bang_mau')))
     nv = 'co-chu-pk' if cd[0] in Y_TE else _it_dung(list(NHAN_VAT), ds, 'nhan_vat', w, (truoc.get('nhan_vat'), (cu or {}).get('nhan_vat')))      # B104: y tế có cô chủ phòng khám
-    boi = _it_dung(list(cd[4]), ds, 'boi_canh', w, (truoc.get('boi_canh'),))
+    boi = _it_dung(list(cd[4]) + (['dong-que'] if cap >= AN_GIANG and cd[0] not in Y_TE else []), ds, 'boi_canh', w, (truoc.get('boi_canh'),))
     dua = _it_dung(list(CAU_DUA), ds, 'cau_dua', w, (truoc.get('cau_dua'),))
     nhac = _it_dung(['%s %d' % x for x in NHAC], ds, 'nhac', w, [_nhac(truoc.get('nhac'))] + [_nhac(b.get('nhac')) for b in gan14 if b.get('bang_mau') == mau])
     da = {to_hop(b) for b in gan14}
@@ -315,6 +331,44 @@ def chu_bai(kb, sdt):
     return '\n\n'.join(x for x in (kb['tieu_de'], kb['chu_bai'], lh) if x)
 
 
+def ten_mien(web):
+    """https://www.vi-du.vn/ thành vi-du.vn cho thẻ cuối video (B119). Chuỗi không phải tên miền thì rỗng."""
+    m = re.match(r'(?:https?://)?(?:www\.)?([a-z0-9-]+(?:\.[a-z0-9-]+)+)(?::\d+)?(?:[/?#]\S*)?$', str(web or '').strip().lower())
+    return m.group(1) if m else ''
+
+
+# ---------- B119: chủ đề từ từ khoá SEO, số liệu theo ngày, bộ hiệu ứng ----------
+def chon_tu_khoa(cum, da_dung):
+    """Cụm từ khoá cho video kiến thức tuần này. cum: bản đồ từ khoá ([{'cum', 'hien'}] hay chuỗi); da_dung: cụm đã làm video, cũ trước.
+    Cụm chưa làm có nhiều lượt hiển thị trước (người đang tìm thật), rồi cụm làm lâu nhất. '' khi không có cụm."""
+    ds = [(str(c.get('cum') if isinstance(c, dict) else c or '').strip(), int((c.get('hien') if isinstance(c, dict) else 0) or 0)) for c in cum or []]
+    ds = [x for x in ds if 4 <= len(x[0]) <= 80]
+    if not ds:
+        return ''
+    cuoi = {c: i for i, c in enumerate(da_dung or [])}
+    moi = [x for x in ds if x[0] not in cuoi]
+    return max(moi, key=lambda x: x[1])[0] if moi else min(ds, key=lambda x: cuoi[x[0]])[0]
+
+
+def de_tai_seo(cum):
+    return ('kiến thức chung cho người đang tìm "%s": điều người dân hay thắc mắc khi cần việc này. Đưa cụm "%s" vào tiêu đề cho tự nhiên. '
+            'Chỉ nói điều chung, đúng; không nêu giá, không hứa, không bịa số liệu hay quy định' % (cum, cum))
+
+
+def dong_so_lieu(b, ngay):
+    """Một dòng của Nhat-ky\\reels-so-lieu.jsonl cho một video có số liệu: ngày đọc, video, kiểu kể, số liệu (xem_tb tính bằng mili giây)."""
+    so = b.get('so') or {}
+    return dict({k: b.get(k) for k in ('ma', 'chu_de', 'kieu', 'cap', 'luc_dang')}, ngay=ngay,
+                **{k: so[k] for k in ('xem_3s', 'xem_het', 'xem_tb', 'tuong_tac', 'tin_moi') if isinstance(so.get(k), int)})
+
+
+def bo_hieu_ung(nk):
+    """Bộ hiệu ứng đang dùng: phiên bản (bậc cải tiến cao nhất đã mở, đếm từ 1), dòng mô tả, lúc mở, số bậc làm sẵn còn lại."""
+    ct = [x for x in nk.get('cai_tien') or [] if isinstance(x.get('cap'), int) and 0 <= x['cap'] < len(CAI_TIEN)]
+    x = max(ct, key=lambda x: x['cap']) if ct else {'cap': 0, 'luc': None}
+    return {'phien_ban': x['cap'] + 1, 'cap': x['cap'], 'mo_ta': CAI_TIEN[x['cap']], 'luc': x.get('luc'), 'con': len(CAI_TIEN) - 1 - x['cap']}
+
+
 # ---------- sinh score.js và film.js ----------
 def dong_thoi_gian(kb):
     """Các cảnh theo thứ tự với ô nhịp bắt đầu, kết thúc, phách sự kiện và dữ liệu của cảnh; tổng số ô nhịp; nhịp độ (bpm) đã kẹp cho video
@@ -353,12 +407,12 @@ def _js(x):
     return json.dumps(x, ensure_ascii=False).replace('</', '<\\/')
 
 
-def sinh_score(kb, cty, sdt):
+def sinh_score(kb, cty, sdt, web=''):
     """score.js: dòng thời gian của video (engine đọc FPS, DURATION, clock; film.js và song.js đọc KB, CANH, SFX)."""
     canh, bars, bpm = dong_thoi_gian(kb)
     vong = VONG_HOP_AM[kb['nhac'].get('hop_am', 0) % len(VONG_HOP_AM)]
     rows = [[b, 0, 4, vong[b % 4]] for b in range(bars + 1)]
-    xem = {'cty': cty, 'so': so_dep(sdt), 'mau': BANG_MAU[kb['bang_mau']]}
+    xem = {'cty': cty, 'so': so_dep(sdt), 'web': ten_mien(web), 'mau': BANG_MAU[kb['bang_mau']]}
     return ('// Sinh tự động từ kịch bản JSON (B101, thienkhu/reels.py). Không sửa tay.\n'
             '(function () {\n'
             '  const node = typeof require !== \'undefined\';\n'
@@ -462,7 +516,7 @@ def _chay(lenh, cwd, env, het_gio):
         raise LoiDung('%s dừng với mã %d: %s' % (' '.join(os.path.basename(x) for x in lenh[:3]), p.returncode, cuoi[0][:200]))
 
 
-def dung(kb, ra, cty, sdt, logo=b'', chrome='', node='', ffmpeg='', goc=GOC_MAU, luong=4, het_gio=900):
+def dung(kb, ra, cty, sdt, logo=b'', chrome='', node='', ffmpeg='', goc=GOC_MAU, luong=4, het_gio=900, web=''):
     """Dựng kịch bản kb thành video MP4 và ảnh đầu video. ra: đường dẫn gốc không đuôi (ghi ra.mp4, ra.png). Trả số giây video.
     Lỗi gì cũng nêu LoiDung với lý do bằng chữ."""
     node = node or shutil.which('node') or ''
@@ -480,7 +534,7 @@ def dung(kb, ra, cty, sdt, logo=b'', chrome='', node='', ffmpeg='', goc=GOC_MAU,
             with open(os.path.join(tam, 'assets', 'logo.png'), 'wb') as f:
                 f.write(logo)
         with open(os.path.join(tam, 'score.js'), 'w', encoding='utf-8', newline='\n') as f:
-            f.write(sinh_score(kb, cty, sdt))
+            f.write(sinh_score(kb, cty, sdt, web))
         with open(os.path.join(tam, 'film.js'), 'w', encoding='utf-8', newline='\n') as f:
             f.write(sinh_film(kb))
         env = dict(os.environ, FFMPEG_PATH=ffmpeg, FFMPEG=ffmpeg, CHROME_PATH=chrome, PATH=os.path.dirname(ffmpeg) + os.pathsep + os.environ.get('PATH', ''))

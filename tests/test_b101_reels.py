@@ -221,7 +221,7 @@ class GraphReel(b95.GraphGia):
         self.tai.append((ma, url, du_lieu))
 
 
-def dung_tot(kb, ra, cty='', sdt='', logo=b'', chrome=''):
+def dung_tot(kb, ra, cty='', sdt='', logo=b'', chrome='', web=''):
     for duoi, d in (('.mp4', b'\x00\x00\x00 ftypisom' + b'\x00' * 64), ('.png', b95.PNG)):
         with open(ra + duoi, 'wb') as f:
             f.write(d)

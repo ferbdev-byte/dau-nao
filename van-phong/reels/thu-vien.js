@@ -237,6 +237,19 @@
       plane(ctx, rect(-300, FLOOR, W + 600, 140), PAL.paperDD); plane(ctx, rect(-300, FLOOR + 140, W + 600, 900), '#7A7470');
       ink(ctx, [[-60, FLOOR], [W + 60, FLOOR + 2]], 5, { breaks: 0.3, seed: 461 });
     },
+    // B119 (bậc cải tiến 7): đồng quê An Giang (minh họa): núi xa, hàng thốt nốt, ruộng lúa nhiều dải xanh, bờ ruộng
+    'dong-que'(ctx, t) {
+      troi(ctx, t, tint(PAL.blueL, 0.45));
+      plane(ctx, [[-300, 1000], [80, 700], [260, 760], [470, 560], [700, 760], [900, 690], [W + 300, 1000]], tint(PAL.blue, 0.55));
+      for (let k = 0; k < 4; k++) plane(ctx, rect(-300, 960 + k * 140, W + 600, 140), [PAL.avocado, PAL.avocadoL, tint(PAL.avocado, 0.3), PAL.avocadoL][k]);
+      for (let k = 0; k < 5; k++) {
+        const x = 90 + k * 230, y = 980 - (k % 2) * 40, gio = Math.sin(t * 1.6 + k) * 0.05;
+        ink(ctx, [[x, y], [x + 8, y - 260]], 9, { seed: 520 + k, color: '#6B4A2E' });
+        star(ctx, x + 8, y - 270, 70, { n: 11, inner: 0.35, fill: PAL.avocadoD || PAL.avocado, rot: gio + k });
+      }
+      for (let k = 0; k < 14; k++) { const x = 40 + hash(k, 81) * (W - 80), y = 1120 + hash(k, 82) * 360; ink(ctx, [[x, y], [x - 6, y - 40 - 6 * Math.sin(t * 3 + k)]], 4, { seed: 530 + k, color: PAL.avocadoD || INK }); }
+      san(ctx, tint(PAL.kraft, 0.2));
+    },
     'phong-kham'(ctx, t) {
       plane(ctx, rect(-300, -300, W + 600, H + 600), tint(PAL.tealL, 0.65));
       plane(ctx, rect(-300, 900, W + 600, 30), NEN2);
@@ -431,6 +444,7 @@
         ctx.restore();
       }
       if (XEM.so && k3 > 0) { ctx.save(); ctx.translate(540, 1220); ctx.scale(k3, k3); shape(ctx, rrect(-400, -70, 800, 130, 65), { fill: PAL.mustard, line: 5, seed: 21, grain: 0.3 }); text(ctx, XEM.so + ' · Zalo', 0, 22, { font: F(70), fill: INK, align: 'center' }); ctx.restore(); }
+      if (XEM.web && k3 > 0) { ctx.save(); ctx.globalAlpha *= 0.85 * Math.min(1, k3); text(ctx, XEM.web, 540, 1380, { font: F(50), fill: PAL.white, align: 'center' }); ctx.restore(); }      // B119: website nhẹ nhàng dưới số liên hệ
       scrapoo(ctx, { x: 820, y: 1800, s: 0.72, t, wave: 1, eyes: 'happy', mouth: 'open' });
     },
   };
