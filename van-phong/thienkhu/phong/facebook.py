@@ -382,9 +382,10 @@ class TruyenThong:
     def __init__(self, tep, thu_muc, khoa_page, doc_ma=lambda: ('', 0), graph=None, nghi=lambda loi: ('', 'Chưa nối Claude.'), nguon_anh=(),
                  chup=lambda html, kho=None: None, page_id='', lien_he='', hotline='', linh_vat='', nhom=(), blog=lambda: [], web='', mau='#0b6b4f',
                  bao_ve=bao_ve, mo_bao_ve=mo_bao_ve, lay=lay, media='anh', nhat_ky_reel='', dung_video=reels.dung, chrome=lambda: '',
-                 nhat_ky_hs='', cau_hoi=lambda: [], dan_tl=lambda: []):
+                 nhat_ky_hs='', cau_hoi=lambda: [], dan_tl=lambda: [], tu_khoa=lambda: []):
         # B105: nhat_ky_hs: nhật ký sửa hồ sơ page (trước/sau); cau_hoi: dòng khách y tế (câu cho bài hỏi đáp); dan_tl: lời dặn chỉnh mẫu trả lời
         self.nhat_ky_hs, self.cau_hoi, self.dan_tl = nhat_ky_hs, cau_hoi, dan_tl
+        self.tu_khoa = tu_khoa      # B119: bản đồ từ khoá SEO (cụm và lượt hiển thị) cho video kiến thức mỗi tuần
         self.tep, self.thu_muc, self.khoa_page, self.doc_ma, self.g = tep, thu_muc, khoa_page, doc_ma, graph or Graph()
         self.nghi_ai, self.nguon_anh, self.chup, self.page_id = nghi, {n.ma: n for n in nguon_anh}, chup, str(page_id or '')
         self.lien_he, self.hotline, self.linh_vat, self.nhom, self.blog, self.web, self.mau = lien_he, hotline, linh_vat, list(nhom or []), blog, web, mau
@@ -542,6 +543,15 @@ class TruyenThong:
                 for b in so['bai'] + nk['bai']:
                     if b.get('ma') in cap['so_reel']:
                         b['so'] = dict(b.get('so') or {}, **cap['so_reel'][b['ma']])
+                ngay = time.strftime('%Y-%m-%d', time.localtime(now))
+                if nk.get('so_ngay') != ngay:       # B119: mỗi ngày một dòng cho mỗi video vào reels-so-lieu.jsonl (để so theo thời gian)
+                    try:
+                        tep = os.path.join(os.path.dirname(self.nhat_ky_reel), 'reels-so-lieu.jsonl')
+                        gat.noi_dong(tep, '\n'.join(json.dumps(reels.dong_so_lieu(b, ngay), ensure_ascii=False) for b in nk['bai']
+                                                        if b.get('ma') in cap['so_reel']), ma_hoa='utf-8')      # một lần ghi cả khối: lỗi giữa chừng không ra dòng trùng
+                        nk['so_ngay'] = ngay
+                    except OSError:
+                        pass            # ghi không được thì lượt đọc sau thử lại; số liệu vẫn nằm trong nhật ký Reel
                 self._ghi_nk(nk)
             if 'nghi_toi' in cap:
                 so['nghi_toi'] = cap['nghi_toi']
@@ -720,6 +730,7 @@ class TruyenThong:
         thử lần lượt, chỉ số nào không đọc được thì bỏ. {} khi không đọc được gì."""
         ra = {}
         for k, ds in (('xem_3s', ('total_video_views', 'blue_reels_play_count', 'fb_reels_total_plays')), ('xem_het', ('total_video_complete_views',)),
+                      ('xem_tb', ('total_video_avg_time_watched', 'post_video_avg_time_watched')),       # B119: thời gian xem trung bình, mili giây
                       ('tuong_tac', ('post_video_social_actions', 'total_video_reactions_by_type_total'))):
             for m in ds:
                 try:
@@ -1072,6 +1083,20 @@ class TruyenThong:
         cau = hd.chon_cau(hd.cau_hoi(so['bl'], kyd, now), [b['hoi_dap'] for b in ds if b.get('hoi_dap')])
         return dict(lr, chu_de='hoi-dap', de_tai=hd.de_tai(cau), hoi_dap=cau)
 
+    def _tu_khoa_seo(self, lr, nk, now):
+        """B119: mỗi tuần một video kiến thức theo một cụm từ khoá SEO của khu vực (người đang tìm thật). Thay một lượt kiến thức không phải
+        y tế, không phải hỏi đáp, nên luật 2 kiến thức : 1 vui và các luật tuần khác giữ nguyên."""
+        if lr.get('loai') != 'kien-thuc' or lr.get('chu_de') in reels.Y_TE or lr.get('hoi_dap'):
+            return lr
+        ds = [b for b in nk['bai'] if b.get('tt') != 'bo']
+        if any(b.get('tu_khoa') and reels.tuan(b.get('luc') or 0) == reels.tuan(now) for b in ds):
+            return lr
+        try:
+            cum = reels.chon_tu_khoa(self.tu_khoa() or [], [b['tu_khoa'] for b in ds if b.get('tu_khoa')])
+        except Exception:
+            cum = ''
+        return dict(lr, chu_de='tu-khoa-seo', de_tai=reels.de_tai_seo(cum), tu_khoa=cum) if cum else lr
+
     def _soan_reel(self, so, luot, now, tay, sua, doi=None):
         """Kịch bản video cho lượt đăng: máy chủ chọn chủ đề, kiểu kể, phong cách theo nhật ký (luật chống nhàm), MỘT lượt Claude viết chữ vào khung,
         rồi giao luồng nền dựng. Bài nằm nháp, video "chờ dựng"; cổng kiểm chặn đăng tới khi video xong."""
@@ -1085,6 +1110,7 @@ class TruyenThong:
             lr = reels.chon_luot(nk, now, nk.get('bat_dau'), (doi or {}).get('chu_de', ''))
             if not doi:
                 lr = self._hoi_dap(lr, so, nk, now)
+                lr = self._tu_khoa_seo(lr, nk, now)
         gan =[ttg.bo_dam(c.split('\n')[0])[:100] for c in self._gan_day(so, now, tru=(sua or [doi or {}])[0].get('ma', ''))]
         chu, loi_ai = self.nghi_ai(reels.loi_dan_reel(lr, self._nguon_chu(so), gan, sua=(sua[0]['kich_ban'], sua[1]) if sua else None))
         if loi_ai:
@@ -1119,7 +1145,7 @@ class TruyenThong:
             if not dong:
                 dong = {'ma': ma}
                 nk['bai'].append(dong)
-            dong.update({k: kb.get(k) for k in ('chu_de', 'loai', 'kieu', 'mua', 'bang_mau', 'boi_canh', 'nhan_vat', 'cau_dua', 'cap', 'bien_the', 'hoi_dap') if k != 'hoi_dap' or kb.get(k)},
+            dong.update({k: kb.get(k) for k in ('chu_de', 'loai', 'kieu', 'mua', 'bang_mau', 'boi_canh', 'nhan_vat', 'cau_dua', 'cap', 'bien_the', 'hoi_dap', 'tu_khoa') if k not in ('hoi_dap', 'tu_khoa') or kb.get(k)},
                         nhac='%s %d' % (kb['nhac']['the_loai'], kb['nhac']['tempo']), tieu_de=kb['tieu_de'], luc=now, tt='nhap')
             if kb['cap'] not in {x.get('cap') for x in nk['cai_tien']}:
                 nk['cai_tien'].append({'cap': kb['cap'], 'luc': now, 'mo_ta': reels.CAI_TIEN[kb['cap']]})
@@ -1159,7 +1185,7 @@ class TruyenThong:
                 ra = self._anh_p('%s-%d' % (b['ma'], time.time_ns()))
                 try:
                     cty = so['ho_so'].get('ten', '').split(' - ')[0].strip()        # tên page thường kèm mô tả sau " - ": thẻ cuối chỉ lấy tên
-                    giay = self.dung_video(b['kich_ban'], ra, cty, self._sdt(so), logo=self._logo_bytes(), chrome=self.chrome())
+                    giay = self.dung_video(b['kich_ban'], ra, cty, self._sdt(so), logo=self._logo_bytes(), chrome=self.chrome(), web=self.web)
                     vd = {'tt': 'xong', 'tep': os.path.basename(ra) + '.mp4', 'giay': giay, 'luc': time.time()}
                     anh = {'tep': os.path.basename(ra) + '.png', 'ai': True, 'nhan': True, 'nguon': 'video', 'ghi_chu': 'Ảnh đầu video.'}
                 except reels.LoiDung as e:
@@ -1546,5 +1572,15 @@ class TruyenThong:
                 'nhom': [u for u in self.nhom if re.match(r'https://(?:www\.|m\.)?facebook\.com/groups/[\w.\-]+/?$', str(u))],
                 'gioi_han': {'ngay': ttg.TOI_DA_NGAY, 'tuan': self._tuan()}, 'video': self.media == 'video',
                 'thu_tai': {k: so['thu_tai'].get(k) for k in ('luc', 'kq', 'kieu', 'ly', 'xoa')} if so.get('thu_tai') else None, 'linh_vat': self.linh_vat,
-                'reel_tuan': reels.bang_tuan(self._nk(), now) if self.media == 'video' else None}
+                'reel_tuan': self._reel_tuan(so, now) if self.media == 'video' else None}
+
+    def _reel_tuan(self, so, now):
+        """Thẻ Reel tuần này kèm bộ hiệu ứng (B119): dòng mô tả bậc mới nhất và bài có ảnh đầu video của video đầu tiên dùng bậc đó (khung mẫu)."""
+        nk = self._nk()
+        r = reels.bang_tuan(nk, now)
+        hu = reels.bo_hieu_ung(nk)
+        mau = next((b for b in sorted(so['bai'], key=lambda b: b.get('luc', 0)) if b.get('media') == 'video' and (b.get('kich_ban') or {}).get('cap') == hu['cap']
+                    and (b.get('anh') or {}).get('tep') and (b.get('video') or {}).get('tt') == 'xong'), None)
+        r['hieu_ung'] = dict(hu, ma=mau['ma'] if mau else '', tep=mau['anh']['tep'] if mau else '')
+        return r
 

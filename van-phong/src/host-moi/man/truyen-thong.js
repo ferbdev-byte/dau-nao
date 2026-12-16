@@ -75,15 +75,17 @@
 
   // B104: Reel tuần này. Xếp tốt, kém so với các video khác của page; kiểu kể kém hai lần liền thì máy chủ tạm bỏ hai tuần.
   function reelTuan(){const r=D.reel_tuan;if(!r)return '';const ds=r.bai||[],XEP={tot:'Tốt',kem:'Kém',vua:'Vừa'};
-    const so=v=>v==null?'—':String(v),tin=ds.some(b=>b.tin_moi!=null);
+    const so=v=>v==null?'—':String(v),tin=ds.some(b=>b.tin_moi!=null),hu=r.hieu_ung,giay=v=>v==null?'—':(v/1000).toFixed(1).replace('.',',');
     return HM.ui.the({tieu:'Reel tuần này',phai:ds.length+' video',lop:'tt-the',mau:'var(--dna-p1)',
       phu:(r.du_so?'Tốt là từ 1,5 lần mức giữa của các video trước, kém là dưới 0,6 lần.':'Cần số liệu của 3 video trở lên mới xếp tốt, kém.')
         +' Máy chủ đọc số liệu hai lần mỗi ngày.'+(tin?'':' Tin nhắn mới: Facebook chưa cho đọc số này.')
         +(r.dang_tot.length?' Kiểu đang tốt, máy chủ làm thêm biến thể: '+r.dang_tot.join(', ')+'.':'')
         +(r.tam_bo.length?' Đang tạm bỏ: '+r.tam_bo.map(x=>x.kieu+' (tới '+HM.ngay(x.den)+')').join(', ')+'.':''),
-      noi:HM.ui.bang(['Ngày','Video','Kiểu kể','Xem 3 giây','Xem hết','Tương tác','Tin nhắn mới','Xếp'],
-        ds.map(b=>[E(HM.ngay(b.luc_dang)),E(HM.ngan(b.tieu_de||'',80)),E(b.kieu||''),E(so(b.xem_3s)),E(so(b.xem_het)),E(so(b.tuong_tac)),E(so(b.tin_moi)),
-          E(b.diem==null?'Chưa có số':XEP[b.xep]||'Chưa xếp')]),'Tuần này chưa có video nào lên page.')})}
+      noi:HM.ui.bang(['Ngày','Video','Kiểu kể','Xem 3 giây','Xem hết','Xem TB (giây)','Tương tác','Tin nhắn mới','Xếp'],
+        ds.map(b=>[E(HM.ngay(b.luc_dang)),E(HM.ngan(b.tieu_de||'',80)),E(b.kieu||''),E(so(b.xem_3s)),E(so(b.xem_het)),E(giay(b.xem_tb)),E(so(b.tuong_tac)),E(so(b.tin_moi)),
+          E(b.diem==null?'Chưa có số':XEP[b.xep]||'Chưa xếp')]),'Tuần này chưa có video nào lên page.')
+        +(hu?'<p class="hm-mo">'+E('Bộ hiệu ứng bản '+hu.phien_ban+': '+hu.mo_ta+(hu.con?' Còn '+hu.con+' bậc làm sẵn, mỗi tuần mở một bậc.':' Đã dùng hết bậc làm sẵn, cần thêm bậc mới.'))+'</p>'
+          +(hu.tep&&ANH[hu.tep]?'<img class="tt-fb-anh" src="'+ANH[hu.tep]+'" alt="'+E('Khung mẫu của bộ hiệu ứng bản '+hu.phien_ban)+'" width="135" height="240">':''):'')})}
 
   function nguon(){const n=D.nguon_anh||{co:[]};
     return HM.ui.the({tieu:'Nguồn ảnh',phai:(n.thang||0)+'/'+(n.tran||100)+' ảnh AI tháng này',lop:'tt-the',mau:'var(--dna-p6)',
@@ -116,7 +118,7 @@
     HM.dat(w.querySelector('.tt-ds'),(D.noi?'':noi())+baiCho+binh+khach+reelTuan()+soLieu()+daDang+nguon()+nhomThe);
     layAnh()}
 
-  async function layAnh(){if(dangLay||!w||!D)return;const n=[...(D.cho||[]),...(D.xong||[])].find(n=>n.anh&&n.anh.tep&&!(n.anh.tep in ANH));if(!n)return;
+  async function layAnh(){if(dangLay||!w||!D)return;const hu=(D.reel_tuan||{}).hieu_ung,n=[...(D.cho||[]),...(D.xong||[]),...(hu&&hu.ma?[{ma:hu.ma,anh:{tep:hu.tep}}]:[])].find(n=>n.anh&&n.anh.tep&&!(n.anh.tep in ANH));if(!n)return;
     dangLay=true;const j=await lam('fb_anh',n.ma);dangLay=false;if(!w)return;
     ANH[n.anh.tep]=anhOk(j.anh)?j.anh:'';ve()}
 
