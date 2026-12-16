@@ -26,6 +26,17 @@ def _khoa_fb(ten, mau):
     return facebook.doc_khoa(ten, facebook.thu_muc_khoa(CONF_DIR), mau)
 
 
+def _ban_do_seo():
+    """B119: cụm từ khoá của bản đồ SEO (seo-ban-do.json, phòng Website ghi mỗi ngày); chưa có bản đồ thì bộ từ khoá khu vực."""
+    try:
+        with open(os.path.join(LOG_DIR, 'seo-ban-do.json'), encoding='utf-8') as f:
+            cum = (json.load(f) or {}).get('cum')
+    except (OSError, ValueError, AttributeError):
+        cum = None
+    from thienkhu import seo
+    return cum if isinstance(cum, list) and cum else seo.bo_tu_khoa()
+
+
 # B95: Truyền thông Facebook, chạy trong phòng Website & SEO. Chân bài và linh vật lấy từ cau-hinh.json, mặc định theo page hiện có (chủ 13/12/2026).
 TRUYEN_THONG = facebook.TruyenThong(
     os.path.join(LOG_DIR, 'truyen-thong.json'), os.path.join(LOG_DIR, 'truyen-thong'), os.path.join(CONF_DIR, facebook.TEP_PAGE),
@@ -41,7 +52,8 @@ TRUYEN_THONG = facebook.TruyenThong(
     # B101 (chủ 14/12/2026): bài page là video Reel; 'anh' để quay về bài ảnh. Dựng bằng node + Chrome ẩn + ffmpeg trong luồng nền.
     media=str(conf('facebook_media', None, 'video')), nhat_ky_reel=os.path.join(LOG_DIR, 'reels-nhat-ky.json'), chrome=chrome_nhom.tim_chrome,
     # B105: hồ sơ page (nhật ký sửa trước/sau), câu khách y tế cho bài hỏi đáp tuần, lời dặn chỉnh mẫu trả lời từ lượt kiểm hằng ngày
-    nhat_ky_hs=os.path.join(LOG_DIR, 'facebook-ho-so.json'), cau_hoi=lambda: KHACH_Y_TE.ds(), dan_tl=lambda: KHACH_HOI.loi_dan())
+    nhat_ky_hs=os.path.join(LOG_DIR, 'facebook-ho-so.json'), cau_hoi=lambda: KHACH_Y_TE.ds(), dan_tl=lambda: KHACH_HOI.loi_dan(),
+    tu_khoa=lambda: _ban_do_seo())      # B119: video kiến thức mỗi tuần theo một cụm từ khoá SEO
 # B96: duyệt bài chờ nhóm Facebook qua một Chrome riêng (chủ tự đăng nhập tài khoản quản trị viên). Hồ sơ Chrome nằm ngoài kho: cookie đăng nhập
 # không vào bản sao lưu. Mỗi bài một lượt Claude chỉ có công cụ Read trong thư mục ảnh của bài đó.
 NHOM_FB = nhom_fb.DuyetNhom(
