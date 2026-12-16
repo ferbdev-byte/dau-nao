@@ -50,6 +50,7 @@ BUOC_NOI = ('Mở trang developers.facebook.com/tools/explorer bằng tài kho�
             'đồng ý mọi quyền về page. Rồi mở Access Token Debugger, bấm Extend Access Token để lấy mã dài hạn và bấm chép mã đó.',
             'Trên máy host, nhấp đúp tệp Luu-ma-Facebook.cmd ngoài Desktop. Tệp lấy mã từ bộ nhớ chép, lưu vào chỗ riêng của máy chủ rồi xoá bộ nhớ chép.',
             'Quay lại màn này bấm Nối lại Facebook (hay khởi động lại máy chủ). Máy chủ đổi mã đó lấy mã của page; không ai phải dán mã vào trang.')
+BAO_HONG = 'Facebook mất kết nối, page ngưng đăng. Làm 3 bước trên màn Truyền thông.'      # B118: câu chủ đặt, đẩy ngay một lần mỗi lần mã hỏng
 NHAN_TIN = ('Tin nhắn Messenger: ứng dụng Facebook của công ty chưa có quyền pages_messaging nên máy chủ chưa đọc được. '
             'Máy chủ không tự xin thêm quyền. Muốn đọc tin nhắn ở đây thì báo người làm kỹ thuật.')
 TT_CHU = {'nhap': 'Chờ tới giờ đăng', 'dang-dang': 'Đang đăng', 'da-dang': 'Đã đăng', 'truot': 'Không đăng', 'bo': 'Đã bỏ', 'go': 'Đã gỡ khỏi page',
@@ -519,8 +520,15 @@ class TruyenThong:
                     cap['nghi_toi'], loi = now + 3600, 'Facebook báo máy chủ gọi quá nhiều. Máy chủ nghỉ phần đọc một giờ.'
                 else:
                     loi = 'Facebook trả lỗi %d. Máy chủ thử lại ở lượt sau.' % e.ma if e.ma else e.chu     # câu gốc của Meta có thể mang tên tài khoản: không lên trạng thái
+        hong, bao_moi = can_noi or (not page and self._ma_hong), False
         with self._khoa:
             so = self._doc()
+            if hong and not so.get('hong_bao'):      # B118: mỗi lần mã hỏng chỉ báo người điều hành một lần, khởi động lại cũng không báo lại
+                cap['hong_bao'] = bao_moi = True
+                so['hong_bao'] = now
+            elif page and not hong and so.get('hong_bao') and ('ho_so' in cap or 'bl' in cap):     # chỉ coi là nối lại khi lượt này gọi Facebook được thật
+                cap['hong_bao'] = True
+                so.pop('hong_bao')
             if 'ho_so' in cap:
                 so['ho_so'], so['ho_so_luc'] = cap['ho_so'], now
             if 'hs_thu' in cap:
@@ -555,7 +563,7 @@ class TruyenThong:
                 self._ghi(so)
         if any(self._cho_dung(b) for b in so['bai']) or (page and self._bai_thu(so)):
             self._dung_nen()            # cả video bỏ dở khi máy chủ khởi động lại, và lượt thử tải lên còn thiếu
-        return self._tom(so, now, page, can_noi or (not page and self._ma_hong), loi)
+        return dict(self._tom(so, now, page, hong, loi), **({'bao_hong': True} if bao_moi else {}))
 
     def _tom(self, so, now, page, can_noi, loi):
         """Trạng thái gọn cho thẻ và lịch: không có chữ bài, chữ bình luận hay mã."""
@@ -830,9 +838,10 @@ class TruyenThong:
         return ra
 
     def su_kien(self, truoc, tt, now):
+        ra = [('khan', BAO_HONG)] if (tt or {}).get('bao_hong') else []
         if truoc and (tt or {}).get('dang_cuoi', 0) > truoc.get('dang_cuoi', 0):
-            return ['Máy chủ vừa tự đăng một bài lên page Facebook']
-        return []
+            ra.append('Máy chủ vừa tự đăng một bài lên page Facebook')
+        return ra
 
     def bao_cao(self, tt):
         tt = tt or {}
