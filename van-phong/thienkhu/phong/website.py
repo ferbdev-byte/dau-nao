@@ -294,6 +294,8 @@ class Website(Phong):
                     % (n_trang, bai, cho, 'tới giờ tự đăng' if noi else 'duyệt', chep, da_len,
                        ('Tự đăng blog: %s, tối đa %d bài một tuần.' % ('đang tạm dừng' if tt.get('tam_dung') else 'đang bật', seo.BAI_TUAN)) if noi
                        else 'Tự đăng blog: %s.' % NOI_CHU.get(tt.get('noi'), 'chưa nối').lower(), self._gsc_cau(tt.get('gsc'))))
+        tuan = self._seo_tuan()
+        chi_tiet += (' ' + tuan) if tuan else ''
         if tt.get('loi_site'):
             return {'st': 'wait', 'off': False, 'pill': 'Không đọc được', 'text': tt['loi_site'], 'detail': chi_tiet}
         if noi and cho and not chep:
@@ -301,6 +303,16 @@ class Website(Phong):
         if cho or chep:
             return {'st': 'wait', 'off': False, 'pill': 'Chờ chủ', 'text': '%d bài nháp chờ duyệt, %d chờ chép' % (cho, chep), 'detail': chi_tiet}
         return {'st': 'ready', 'off': False, 'pill': '', 'text': 'Website %d trang, %d bài blog' % (n_trang, bai), 'detail': chi_tiet}
+
+    def _seo_tuan(self):
+        """B117: dòng "SEO tuần" từ bản ghi cuối của seo/tom-tat.jsonl (van-phong/seo-tuan.ps1 ghi mỗi thứ Hai). Chỉ đọc 16 KB cuối tệp."""
+        try:
+            with open(self._tep(os.path.join('seo', 'tom-tat.jsonl')), 'rb') as f:
+                f.seek(max(0, f.seek(0, 2) - 16384))
+                dong = [d for d in f.read().decode('utf-8', 'replace').splitlines() if d.strip()]
+            return sn.dong_seo_tuan(json.loads(dong[-1])) if dong else ''
+        except (OSError, ValueError):
+            return ''
 
     def _can_de_y_web(self, tt, now):
         ds = tt.get('nhap') or []
