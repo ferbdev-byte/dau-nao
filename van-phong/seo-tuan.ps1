@@ -113,8 +113,9 @@ try {
         $ThuTruoc = if ($Truoc.thu_muc) { $Truoc.thu_muc } else { $Truoc.ngay }
         $BaoCaoTruoc = @((Join-Path $Seo "$ThuTruoc\audit\FULL-AUDIT-REPORT.md"), (Join-Path $Seo "$ThuTruoc\FULL-AUDIT-REPORT.md")) |
             Where-Object { Test-Path $_ } | Select-Object -First 1
-        $KetQuaRun.diem_truoc = $Truoc.diem
-        $KetQuaRun.diem_muc_truoc = $Truoc.diem_muc
+        # last week's after-fix score is the state the site was left in, so this week's measure compares to it
+        $KetQuaRun.diem_truoc = $(if ($Truoc.diem_sau -ne $null) { $Truoc.diem_sau } else { $Truoc.diem })
+        $KetQuaRun.diem_muc_truoc = $(if ($Truoc.diem_muc_sau) { $Truoc.diem_muc_sau } else { $Truoc.diem_muc })
     }
 
     # ---------- fresh worktree of the site repo ----------
@@ -131,7 +132,7 @@ try {
     $Loi = $Loi.Replace('{{URL}}', $Url).Replace('{{NGAY}}', $Ngay).Replace('{{AUDIT}}', ($Audit -replace '\\', '/')).Replace('{{NHANH}}', $Goc0)
     $Loi = $Loi.Replace('{{KET_QUA}}', ($KetQua -replace '\\', '/'))
     $Loi = $Loi.Replace('{{TRUOC_BAO_CAO}}', $(if ($BaoCaoTruoc) { $BaoCaoTruoc -replace '\\', '/' } else { '-' }))
-    $Loi = $Loi.Replace('{{TRUOC_DIEM}}', $(if ($Truoc) { [string]$Truoc.diem } else { '-' }))
+    $Loi = $Loi.Replace('{{TRUOC_DIEM}}', $(if ($Truoc) { [string]$KetQuaRun.diem_truoc } else { '-' }))
     if ($ChiAudit) { $Loi += "`n`nAUDIT ONLY: write the report and ket-qua.json, change no file in the repo.`n" }
     $TepLoi = Join-Path $Thang 'loi-dan.md'
     [IO.File]::WriteAllText($TepLoi, $Loi, $Utf8)
