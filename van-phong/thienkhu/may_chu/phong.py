@@ -170,11 +170,15 @@ mc.phat_hanh.DANH_THUC.append(lambda: hoi_ngay(BanThu.ma))     # lượt tự ph
 
 def phong_luot(p, truoc):
     """Một lượt của một phòng: hỏi thăm, ghi sự kiện, cất trạng thái, rồi làm các việc đến giờ. Trả về trạng thái mới.
-    Sự kiện là chữ (ghi loại 'phong'), hoặc cặp (loại, chữ) khi toà có sẵn cần đúng loại trang vẫn dùng (máy vừa nối, vừa ngắt)."""
+    Sự kiện là chữ (ghi loại 'phong'), hoặc cặp (loại, chữ) khi toà có sẵn cần đúng loại trang vẫn dùng (máy vừa nối, vừa ngắt).
+    Cặp ('khan', chữ) là việc gấp: ghi như sự kiện của phòng và đẩy ngay qua kênh thông báo (B118)."""
     now = time.time()
     tt = p.kiem(truoc, now)
     for x in p.su_kien(truoc, tt, now):
-        if isinstance(x, tuple):
+        if isinstance(x, tuple) and x[0] == 'khan':
+            emit('phong', x[1], phong=p.ma)
+            notify(x[1])
+        elif isinstance(x, tuple):
             emit(x[0], x[1])
         else:
             emit('phong', x, phong=p.ma)
