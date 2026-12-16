@@ -90,7 +90,7 @@ CAI_TIEN = ('Bộ cảnh cơ bản: mở bằng câu hỏi, bong bóng thoại, 
             'Nhân vật phụ chớp mắt và nhún theo nhịp nhạc.',
             'Nền có lớp xa chuyển động: mây trôi, chim bay.',
             'Câu mở đầu hiện từng chữ theo phách nhạc.',
-            'Cảnh nền An Giang: đồng lúa, hàng thốt nốt, núi xa (B119).')
+            'Cảnh nền An Giang: đồng lúa, hàng thốt nốt, núi xa.')     # B119
 HOP_AM = {'C': (['E4', 'G4', 'C5'], 'C2'), 'Am': (['E4', 'A4', 'C5'], 'A1'), 'F': (['F4', 'A4', 'C5'], 'F2'), 'G': (['D4', 'G4', 'B4'], 'G2'),
           'Dm': (['D4', 'F4', 'A4'], 'D2'), 'Em': (['E4', 'G4', 'B4'], 'E2')}
 VONG_HOP_AM = (('C', 'Am', 'F', 'G'), ('F', 'G', 'Em', 'Am'), ('C', 'G', 'Am', 'F'), ('Dm', 'G', 'C', 'Am'))
@@ -333,7 +333,7 @@ def chu_bai(kb, sdt):
 
 def ten_mien(web):
     """https://www.vi-du.vn/ thành vi-du.vn cho thẻ cuối video (B119). Chuỗi không phải tên miền thì rỗng."""
-    m = re.match(r'(?:https?://)?(?:www\.)?([a-z0-9-]+(?:\.[a-z0-9-]+)+)/?$', str(web or '').strip().lower())
+    m = re.match(r'(?:https?://)?(?:www\.)?([a-z0-9-]+(?:\.[a-z0-9-]+)+)(?::\d+)?(?:[/?#]\S*)?$', str(web or '').strip().lower())
     return m.group(1) if m else ''
 
 
@@ -351,7 +351,7 @@ def chon_tu_khoa(cum, da_dung):
 
 
 def de_tai_seo(cum):
-    return ('kiến thức chung cho người đang tìm "%s": điều người dân hay thắc mắc khi cần việc này. Đưa cụm "%s" vào "tieu_de" cho tự nhiên. '
+    return ('kiến thức chung cho người đang tìm "%s": điều người dân hay thắc mắc khi cần việc này. Đưa cụm "%s" vào tiêu đề cho tự nhiên. '
             'Chỉ nói điều chung, đúng; không nêu giá, không hứa, không bịa số liệu hay quy định' % (cum, cum))
 
 
