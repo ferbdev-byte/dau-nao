@@ -187,7 +187,8 @@ try {
         $Den = (Get-Date).AddMinutes(40); $Build = ''
         while ((Get-Date) -lt $Den) {
             Start-Sleep -Seconds 60
-            $V = @(gh pr checks $PrUrl --json name,state 2>$null | ConvertFrom-Json) | Where-Object { $_.name -eq 'Vercel' } | Select-Object -First 1
+            # PS 5.1 ConvertFrom-Json passes a JSON array on as ONE object: ForEach-Object unrolls it, or .state is every check's state
+            $V = gh pr checks $PrUrl --json name,state 2>$null | ConvertFrom-Json | ForEach-Object { $_ } | Where-Object { $_.name -eq 'Vercel' } | Select-Object -First 1
             if ($V -and $V.state -in 'SUCCESS', 'FAILURE', 'ERROR', 'CANCELLED') { $Build = $V.state; break }
         }
         if ($Build -ne 'SUCCESS') { $KetQuaRun.trang_thai = 'build-hong'; throw "Vercel build: $(if ($Build) { $Build } else { 'timeout' }); PR left open" }
