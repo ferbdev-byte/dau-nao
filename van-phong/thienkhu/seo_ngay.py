@@ -194,3 +194,27 @@ def tuan(cu, bd, bang, viec, viec_chu, now):
            'viec': [v for v in viec or [] if v.get('luc', 0) >= dau], 'viec_chu': list(viec_chu)}
     ds = [t for t in (cu or {}).get('tuan') or [] if isinstance(t, dict) and t.get('tuan') != moi['tuan']]
     return {'tuan': sorted(ds + [moi], key=lambda t: t['tuan'], reverse=True)[:GIU_TUAN]}
+
+
+# B117: trạng thái một lượt van-phong/seo-tuan.ps1 (dòng cuối Nhat-ky/seo/tom-tat.jsonl) -> câu cho người đọc
+SEO_TUAN_LOI = {'loi': 'chạy lỗi', 'chan': 'dừng vì sửa ra ngoài phần được sửa', 'build-hong': 'bản build hỏng, PR để mở',
+                'chua-gop': 'chưa gộp được PR', 'cho-gop': 'PR chờ gộp'}
+
+
+def dong_seo_tuan(ban_ghi):
+    """Dòng "SEO tuần" của thẻ Website & SEO: ngày chạy, điểm (so tuần trước), số mục đã sửa. Bản ghi sai dạng thì ''."""
+    if not isinstance(ban_ghi, dict) or not re.fullmatch(r'\d{4}-\d\d-\d\d', str(ban_ghi.get('ngay', ''))):
+        return ''
+    ngay = '%s/%s' % (ban_ghi['ngay'][8:], ban_ghi['ngay'][5:7])
+    tt = ban_ghi.get('trang_thai')
+    if tt == 'mat-mang':
+        return 'SEO tuần %s: bỏ qua vì mất mạng.' % ngay
+    diem, truoc, sau = ban_ghi.get('diem'), ban_ghi.get('diem_truoc'), ban_ghi.get('diem_sau')
+    cau = 'SEO tuần %s: ' % ngay
+    if isinstance(diem, int):
+        len_ = ' lên %d sau khi sửa' % sau if tt == 'xong' and isinstance(sau, int) and sau != diem else ''
+        cau += 'điểm %d%s%s, ' % (diem, len_, ' (tuần trước %d)' % truoc if isinstance(truoc, int) else '')
+    if tt in SEO_TUAN_LOI:
+        return cau + SEO_TUAN_LOI[tt] + '. Xem Nhat-ky\\seo\\seo-tuan.log.'
+    n = ban_ghi.get('so_muc_sua') if isinstance(ban_ghi.get('so_muc_sua'), int) else 0
+    return cau + ('đã sửa %d mục trên website.' % n if n else 'không có mục nào cần sửa.')
