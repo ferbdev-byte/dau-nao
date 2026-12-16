@@ -76,6 +76,8 @@ class HangRaoScript(unittest.TestCase):
         self.assertIn("'mat-mang'", self.s)
         self.assertIn(r"$ChoSua = '^(src/|public/|next\.config\.js$)'", self.s)
         self.assertNotIn('--admin', self.s)                     # không gộp vượt luật bảo vệ nhánh
+        # PowerShell 5.1 đưa cả mảng JSON đi như một đối tượng: không trải ra thì không bao giờ thấy Vercel xanh
+        self.assertRegex(self.s, r"gh pr checks .*\| ConvertFrom-Json \| ForEach-Object \{ \$_ \} \| Where-Object \{ \$_\.name -eq 'Vercel' \}")
         self.assertNotIn('push origin master', self.s)
 
     def test_loi_dan_co_du_cho_dien(self):
