@@ -346,6 +346,27 @@ class DuyetNhom:
                 return dict(im, error='Mất kết nối với Chrome. Bấm Đóng rồi bấm Đăng nhập Facebook lại.')
         return dict(im, msg='Đã chuyển.', **({'anh': 'data:image/jpeg;base64,' + base64.b64encode(anh).decode()} if anh else {}))
 
+    def kiem_phien(self):
+        """B127: phiên Facebook của Chrome nhóm còn đăng nhập không. Chỉ mở trang chủ Facebook và xét tên cookie (xet_trang), không đọc gì khác.
+        Trả 'xong', 'dang-nhap' (đăng xuất, trang đăng nhập, checkpoint), 'ngoai', 'ban' (lượt nhóm hay ô đăng nhập đang giữ Chrome) hay 'loi:<chữ>'."""
+        from .. import chrome_nhom as cn
+        if not self.nhom or not self.chrome:
+            return 'loi:Máy chủ chưa có Chrome nhóm.'
+        if not self._chay.acquire(blocking=False):
+            return 'ban'
+        c = None
+        try:
+            c = self.chrome()
+            c.mo(self.goc + '/')
+            c.den(self.goc + '/')
+            return cn.xet_trang(c, self.goc)[0]
+        except cn.LoiChrome as e:
+            return 'loi:' + str(e)[:150]
+        finally:
+            if c:
+                c.dong()
+            self._chay.release()
+
     # ---------- lượt chạy nền ----------
     def _chay_nen(self, viec, ds):
         if not self.chrome:
