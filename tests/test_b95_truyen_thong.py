@@ -86,8 +86,10 @@ def tt_moi(now=None, **kw):
     def nghi(loi):
         goi.append(loi)
         return kw.get('tra', (bai_a(), ''))
+    # B125: mặc định không linh vật thì mọi lượt là giọng A, khớp bai_a(); có linh vật thì lượt tối thứ Năm là giọng B (kể chuyện) và
+    # bài kiểm chạy từ tối thứ Năm tới hết thứ Sáu trượt theo ngày, chặn cả lượt tự cập nhật của máy host
     p = fbm.TruyenThong(os.path.join(d, 'so.json'), os.path.join(d, 'anh'), os.path.join(d, 'facebook-page.khoa'), doc_ma=kw.pop('doc_ma', lambda: (MA_NGUOI, 1.0)),
-                        graph=g, nghi=nghi, nguon_anh=kw.pop('nguon_anh', ()), chup=kw.pop('chup', lambda html, kho=None: PNG if html else None), lien_he='Mr. Ví Dụ', linh_vat='Scrapoo',
+                        graph=g, nghi=nghi, nguon_anh=kw.pop('nguon_anh', ()), chup=kw.pop('chup', lambda html, kho=None: PNG if html else None), lien_he='Mr. Ví Dụ', linh_vat=kw.pop('linh_vat', ''),
                         web='https://vi-du.vn', nhom=['https://www.facebook.com/groups/vidu', 'javascript:alert(1)'], bao_ve=BoBoc.bao, mo_bao_ve=BoBoc.mo,
                         lay=lambda u: PNG, blog=lambda: ['https://vi-du.vn/blogs/bai-cu'])
     return p, g, goi, d
