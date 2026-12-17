@@ -72,6 +72,7 @@ def bo_file(kho, nguoi, now):
 
 
 BAO_TIM, _MA_TIN = 'tim', re.compile(r'^\d{8}-\d{6}-[0-9a-f]{4}\.json$')      # B72: Bàn Việc báo câu tìm ở ô Tìm (GIAO-THUC mục 25)
+_MAN_TIN = re.compile(r'^[a-z0-9-]{1,24}$')
 
 
 def bao_tim(kho, nguoi, now, sau=''):
@@ -96,8 +97,9 @@ def bao_tim(kho, nguoi, now, sau=''):
             continue
         cau = ' '.join(j['cau'].split())[:80] if isinstance(j.get('cau'), str) else ''
         lay = j['lay'][:200] if isinstance(j.get('lay'), str) else ''
-        if cau or lay:
-            ds.append({'ma': f[:-5], 'cau': cau, 'lay': lay,
+        man = j['man'] if isinstance(j.get('man'), str) and _MAN_TIN.match(j['man']) else ''     # B124: Bàn Việc 146 báo màn vừa mở
+        if cau or lay or man:
+            ds.append({'ma': f[:-5], 'cau': cau, 'lay': lay, 'man': man, 'luc': luc,
                        'ten': [t[:200] for t in (j['ten'] if isinstance(j.get('ten'), list) else ()) if isinstance(t, str) and t][:8]})
     return ds
 

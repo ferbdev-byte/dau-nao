@@ -1902,9 +1902,11 @@ function voDinhTuyen(){
   p.hidden=false;p.classList.remove('vao');void p.offsetWidth;p.classList.add('vao');p.scrollTop=0;
   document.documentElement.classList.add('hm-co-man');chinh.inert=true;
   HM.$('hm-man-t').textContent=o.nhan;HM.$('hm-ve-chu').textContent=VO.goc&&VO.goc.chan?'Quay lại':'Về trang chính';
-  try{o.mount(voKhung(noi),HM.api,HM.dh,tham);VO.dang={ten:m[1],o}}catch(e){HM.baoLoi(e,o.nhan);noi.innerHTML=HM.ui.rong('Phần này đang gặp trục trặc. Bấm "Về trang chính" để dùng tiếp.')}
+  try{o.mount(voKhung(noi),HM.api,HM.dh,tham);VO.dang={ten:m[1],o};voBaoMan(m[1])}catch(e){HM.baoLoi(e,o.nhan);noi.innerHTML=HM.ui.rong('Phần này đang gặp trục trặc. Bấm "Về trang chính" để dùng tiếp.')}
   voKhuVe();HM.$('hm-man-t').focus({preventScroll:true});
 }
+/* B124: báo công ty màn vừa mở (chỉ mã màn, cùng tin bao-tim của ô Tìm); một màn mở lại trong một phút thì không báo lại; hỏng thì thôi */
+function voBaoMan(t){const n=Date.now();if(VO.bao&&VO.bao[t]&&n-VO.bao[t]<60000)return;(VO.bao=VO.bao||{})[t]=n;try{Promise.resolve(HM.api.lam('ho-so',{lenh:'bao-tim',man:t},false,true)).catch(()=>{})}catch(e){}}
 /* hàng thẻ của khu đang mở: chỉ khi khu có từ hai thẻ trở lên trên máy này */
 function voKhuVe(){const n=HM.$('bv-khu'),ten=VO.dang&&VO.dang.ten,k=ten&&voKhu(ten),t=HM.api.ban(),ds=k?voKhuDs(k,t):[];
   n.hidden=ds.length<2;if(n.hidden)return n.replaceChildren();n.setAttribute('aria-label','Các thẻ trong khu '+k.nhan);
