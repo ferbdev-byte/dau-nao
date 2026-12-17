@@ -5,6 +5,7 @@ Không gọi Facebook thật: Graph giả của B95/B101."""
 from khung import *  # noqa: F401,F403
 import test_b101_reels as b101
 from thienkhu import truyen_thong as ttg
+from thienkhu.phong import facebook as fbm
 
 
 def _ngay(t):
@@ -73,7 +74,7 @@ class DoiNgayKhiDaDangDu(unittest.TestCase):
             self.assertIn('dời sang', r.get('msg', ''), r)
         so = p._doc()
         x, y = [next(v for v in so['bai'] if v['ma'] == m) for m in (a, b)]
-        self.assertEqual((x['tt'], y['tt'], x['doi_ngay'], y['doi_ngay']), ('nhap', 'nhap', 1, 1))
+        self.assertEqual((x['tt'], y['tt']), ('nhap', 'nhap'))
         ngay = {_ngay(x['cho_luc']), _ngay(y['cho_luc'])}
         self.assertEqual(len(ngay), 2)                                              # hai ngày khác nhau
         self.assertNotIn(_ngay(time.time()), ngay)
@@ -105,6 +106,42 @@ class DoiNgayKhiDaDangDu(unittest.TestCase):
         r = p.dang_den_han(time.time())
         self.assertIn('14 ngày', r.get('error', ''), r)
         self.assertEqual(b101.bai(p, a)['tt'], 'truot')
+
+    def test_video_loi_khong_doi_ma_truot(self):
+        p, _, _, _, _ = b101.reel_moi()
+        a, _ = _hai_video(p)
+        so = p._doc()
+        x = next(v for v in so['bai'] if v['ma'] == a)
+        x['video'] = dict(x['video'], tt='loi')
+        p._ghi(so)
+        self.assertIn('error', p.dang_den_han(time.time()))
+        self.assertEqual(b101.bai(p, a)['tt'], 'truot')
+
+    def test_doi_vao_ngay_chi_co_bai_truot_hay_bo(self):
+        p, _, _, _, _ = b101.reel_moi()
+        a, _ = _hai_video(p)
+        t = time.localtime()
+        mai = time.mktime((t.tm_year, t.tm_mon, t.tm_mday + 1, 8, 0, 0, 0, 0, -1))
+        so = p._doc()
+        so['bai'] += [{'ma': 'f100000000000%d' % i, 'tt': tt, 'cho_luc': mai + i * 3600, 'media': 'video'} for i, tt in enumerate(('truot', 'bo'))]
+        p._ghi(so)
+        self.assertIn('dời sang', p.dang_den_han(time.time()).get('msg', ''))
+        self.assertEqual(_ngay(b101.bai(p, a)['cho_luc']), _ngay(mai))
+
+    def test_man_xem_page_video_dung_gio_va_ngay_co_bai(self):
+        p, _, _, _, d = b101.reel_moi()
+        p.kiem(None, time.time())
+        for _ in range(3):
+            p.lam('fb_soan_hen', {})
+        b101.cho_dung(p)
+        nk = b101.nk_cua(d)
+        t = time.mktime((2026, 12, 10, 10, 0, 0, 0, 0, -1))
+        nk['bai'] += [{'ma': 'a%d' % i, 'luc_dang': t + i * 86400, 'so': {'xem_3s': 999}} for i in range(2)]
+        p._ghi_nk(nk)
+        x = p.xem({})
+        self.assertEqual(len(x['gio_vang']), 1)
+        self.assertEqual(x['gio_vang'][0], fbm.gio_chu((10, 0)))
+        self.assertEqual([v['co'] for v in x['lich']][:3], [True] * 3)            # 3 ngày đã có bài lúc 08:00, khung nay là 10:00
 
     def test_bai_anh_van_truot_nhu_cu(self):
         p, _, _, _, _ = b101.reel_moi()
