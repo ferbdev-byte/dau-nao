@@ -61,7 +61,10 @@ NHOM_FB = nhom_fb.DuyetNhom(
     os.path.join(LOG_DIR, 'nhom-fb.json'), os.path.join(LOG_DIR, 'nhom-fb'), nhom=str(conf('facebook_nhom_duyet', None, '')),
     chrome=lambda: chrome_nhom.Chrome(chrome_nhom.tim_chrome(), os.path.join(os.environ.get('LOCALAPPDATA') or tempfile.gettempdir(), 'may-chu-chrome-nhom')),
     nghi=lambda loi, thu: mc.tro_ly.dau_nao_nghi(loi, doc_kho=False, het_gio=300, viec='nhom-fb', anh=thu), tai_anh=chrome_nhom.tai_fbcdn,
-    reel=TRUYEN_THONG.reel_da_dang)      # B104: video Reel đã lên page được chia sẻ vào chính nhóm này, tối đa một lần mỗi ngày
+    reel=TRUYEN_THONG.reel_da_dang,      # B104: video Reel đã lên page được chia sẻ vào chính nhóm này, tối đa một lần mỗi ngày
+    # B126: tin tuyển dụng vào nhóm việc làm. Câu mở, phần thân, ảnh poster chủ đặt trong thư mục tuyen-dung cạnh mã (ngoài git, có trong bản sao lưu kho)
+    tuyen_dung=lambda: nhom_fb.doc_tuyen_dung(str(conf('tuyen_dung_thu_muc', None, '') or os.path.join(KHO, '_DAU-NAO', 'tuyen-dung'))),
+    nhom_them=conf('facebook_nhom_viec', None, []) or [])
 # B127: Sức khoẻ Facebook mỗi ngày 06:00 (mã robot, ứng dụng, quyền đọc page, phiên Chrome nhóm, hạn mức); việc cần người báo một lần qua kênh thông báo (B118)
 SUC_KHOE_FB = suc_khoe_fb.SucKhoeFB(os.path.join(LOG_DIR, 'suc-khoe-fb.json'), TRUYEN_THONG, nhom=NHOM_FB, app_id=str(conf('facebook_app_id', None, '') or ''),
                                     bao=lambda chu: notify(chu))

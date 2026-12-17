@@ -3194,7 +3194,16 @@ HM.dangKy({ten:'nhat-ky',nhan:'Nhật ký',nhom:'Điều hành',tu:'nhat ky su k
       noi:'<div class="nh-nut">'+HM.ui.nut(D.chia_se_bat?'Tắt chia sẻ vào nhóm':'Bật chia sẻ vào nhóm',{loai:D.chia_se_bat?'nguy':'',tat:!!D.dang,du:{nh:'chia-se'}})+'</div>'
         +HM.ui.bang(['Lúc','Video','Kết quả'],cs.map(x=>[E(HM.gio(x.luc)+' '+HM.ngay(x.luc)),E(HM.ngan(x.tieu_de||'',80)),E(x.kq==='ok'?'Đã chia sẻ':'Không được. '+(x.ly||''))]),
         'Chưa chia sẻ video nào.')});
-    HM.dat(w.querySelector('.nh-ds'),cachChay()+choThe+chiaSe+nk);
+    const T=D.td;                   // B126: tin tuyển dụng vào nhóm việc làm
+    const KQ={ok:'Đã đăng',cho:'Bỏ qua: còn bài chờ duyệt',thay:'Bỏ qua: đã có bài 7 ngày qua',loi:'Không đăng được',chan:'Facebook chặn'};
+    const tuyen=!T?'':HM.ui.the({tieu:'Tin tuyển dụng vào nhóm việc làm',phai:T.bat?'Hôm nay '+T.hom_nay+'/'+T.toi_da+' nhóm':'Đang tắt',lop:'nh-the',mau:'var(--dna-p5)',
+      phu:(T.dung?'Facebook chặn hôm nay: '+T.dung+' ':T.thieu?'Còn thiếu '+T.thieu+'. Đặt tệp vào '+T.thu_muc+'. ':'')
+        +(T.bat?'Mỗi sáng 7 giờ 30 tới 10 giờ 30, tối đa '+T.toi_da+' nhóm, cách nhau 15 phút. Mỗi nhóm một lần mỗi 7 ngày. Đang có '+T.so_nhom+' nhóm việc làm.'
+          :'Đang tắt: máy chủ không đăng tin tuyển dụng vào nhóm nào.'),
+      noi:'<div class="nh-nut">'+HM.ui.nut(T.bat?'Tắt tin tuyển dụng':'Bật tin tuyển dụng',{loai:T.bat?'nguy':'',tat:!!D.dang,du:{nh:'td'}})+'</div>'
+        +HM.ui.bang(['Lúc','Nhóm','Kết quả'],(T.dang||[]).map(x=>[E(HM.gio(x.luc)+' '+HM.ngay(x.luc)),E(HM.ngan(x.ten||'',60)),
+          E((KQ[x.kq]||x.kq)+(x.mo?' (câu mở '+x.mo+')':'')+'. '+(x.ly||''))]),'Chưa đăng tin tuyển dụng nào.')});
+    HM.dat(w.querySelector('.nh-ds'),cachChay()+choThe+chiaSe+tuyen+nk);
     layAnh()}
 
   async function layAnh(){if(dangLay||!w||!D)return;
@@ -3234,7 +3243,7 @@ HM.dangKy({ten:'nhat-ky',nhan:'Nhật ký',nhom:'Điều hành',tu:'nhat ky su k
 
   async function bam(e){const b=e.target.closest('[data-nh]');if(!b||!w)return;const k=b.dataset.nh,ma=b.dataset.ma||'';
     if(k==='dn-dong'){b.disabled=true;await gui('nh_dn_dong');if(!w)return;b.disabled=false;dnTheo(false);return nap()}
-    const L={dung:['nh_tam_dung'],luot:['nh_luot'],'dang-nhap':['nh_dang_nhap'],theo:['nh_lam_theo'],duyet:['nh_duyet',ma],'tu-choi':['nh_tu_choi',ma],'che-do':['nh_che_do',ma],'chia-se':['nh_chia_se_bat']}[k];
+    const L={dung:['nh_tam_dung'],luot:['nh_luot'],'dang-nhap':['nh_dang_nhap'],theo:['nh_lam_theo'],duyet:['nh_duyet',ma],'tu-choi':['nh_tu_choi',ma],'che-do':['nh_che_do',ma],'chia-se':['nh_chia_se_bat'],td:['nh_td_bat']}[k];
     if(!L)return;b.disabled=true;
     const j=await lam(L[0],L[1]);if(!w)return;b.disabled=false;
     loi=j.error||'';await nap();if(!j.error&&j.msg)HM.dat(w.querySelector('.nh-tt'),E(j.msg))}
