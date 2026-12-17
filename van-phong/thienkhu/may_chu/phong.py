@@ -9,6 +9,7 @@ from thienkhu.phong.giao_nguoi import GiaoViec  # noqa: E402
 from thienkhu.phong.website import Website  # noqa: E402
 from thienkhu.phong import facebook  # noqa: E402
 from thienkhu.phong import nhom_fb  # noqa: E402
+from thienkhu.phong import suc_khoe_fb  # noqa: E402
 from thienkhu.phong import khach_y_te  # noqa: E402
 from thienkhu.phong import khach_hoi  # noqa: E402
 from thienkhu.phong import hop_thu_khach  # noqa: E402
@@ -61,6 +62,9 @@ NHOM_FB = nhom_fb.DuyetNhom(
     chrome=lambda: chrome_nhom.Chrome(chrome_nhom.tim_chrome(), os.path.join(os.environ.get('LOCALAPPDATA') or tempfile.gettempdir(), 'may-chu-chrome-nhom')),
     nghi=lambda loi, thu: mc.tro_ly.dau_nao_nghi(loi, doc_kho=False, het_gio=300, viec='nhom-fb', anh=thu), tai_anh=chrome_nhom.tai_fbcdn,
     reel=TRUYEN_THONG.reel_da_dang)      # B104: video Reel đã lên page được chia sẻ vào chính nhóm này, tối đa một lần mỗi ngày
+# B127: Sức khoẻ Facebook mỗi ngày 06:00 (mã robot, ứng dụng, quyền đọc page, phiên Chrome nhóm, hạn mức); việc cần người báo một lần qua kênh thông báo (B118)
+SUC_KHOE_FB = suc_khoe_fb.SucKhoeFB(os.path.join(LOG_DIR, 'suc-khoe-fb.json'), TRUYEN_THONG, nhom=NHOM_FB, app_id=str(conf('facebook_app_id', None, '') or ''),
+                                    bao=lambda chu: notify(chu))
 def _blog_ghi(phuong, duong, than=None):
     """B97: cổng ghi bài blog của hệ thống quản trị (ke_toan.bai_blog). Khoá chủ đặt trong hub-write-key.txt; chưa có tệp thì mã 0, không gọi ra ngoài."""
     khoa = _khoa_fb(phong_web.TEP_KHOA_GHI, phong_web.MA_KHOA_GHI)[0]
@@ -96,7 +100,7 @@ HOP_THU_KHACH = hop_thu_khach.HopThuKhach(os.path.join(LOG_DIR, 'hop-thu-khach.j
 WEBSITE = Website(os.path.join(LOG_DIR, 'website-seo.json'), goc=lambda: WEB_URL, ten_cong_ty=lambda: TEN_CONG_TY,     # B94: mỗi bài một lượt Claude không công cụ
                   nghi=lambda loi: mc.tro_ly.dau_nao_nghi(loi, doc_kho=False, het_gio=600, viec='seo-blog'),
                   quan_tri=lambda: KT_WEB + '/website' if KT_WEB else '', fb=TRUYEN_THONG, nhom=NHOM_FB,     # bài viết của site nằm trong trang quản trị của hệ thống tracking
-                  ghi=_blog_ghi if KT_API else None, gsc=GSC, ky=KHACH_Y_TE, hd=KHACH_HOI, ht=HOP_THU_KHACH)     # B97: tự đăng blog qua cổng ghi riêng của hệ thống đó
+                  ghi=_blog_ghi if KT_API else None, gsc=GSC, ky=KHACH_Y_TE, hd=KHACH_HOI, ht=HOP_THU_KHACH, sk=SUC_KHOE_FB)     # B97: tự đăng blog qua cổng ghi riêng của hệ thống đó
 
 
 def ban_thu_moi(**doi):
