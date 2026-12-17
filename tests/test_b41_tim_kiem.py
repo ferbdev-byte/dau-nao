@@ -52,13 +52,14 @@ class TenChuan(DatMoc):
         shutil.rmtree(goc, True)
         self.assertEqual(tai_lieu.DANH_MUC, mc.tai_lieu.tl_danh_muc)
         self.assertEqual(tai_lieu.danh_muc(), {'HD': 'Hợp đồng', 'BG': 'Báo giá', 'PC': 'Phiếu cân'})   # chưa ai sửa: bảng mặc định
-        self.assertEqual(tai_lieu.loai_theo_phan(['BB_ThepMienNam_2026-10-01']), '')
-        kkn.ghi_ten_chuan(goc, drive_nhac.ten_chuan_sua(drive_nhac.ten_chuan()['loai'], 'BB: Biên bản')[0])
-        self.assertEqual(tai_lieu.loai_theo_phan(['BB_ThepMienNam_2026-10-01']), 'Biên bản')         # sửa bảng là tìm kiếm hiểu ngay
+        self.assertEqual(tai_lieu.loai_theo_phan(['PT_ThepMienNam_2026-10-01']), '')     # BB, BG đầu tên tự hiểu từ B123: thử bằng mã PT
+        kkn.ghi_ten_chuan(goc, drive_nhac.ten_chuan_sua(drive_nhac.ten_chuan()['loai'], 'PT: Phiếu thu')[0])
+        self.assertEqual(tai_lieu.loai_theo_phan(['PT_ThepMienNam_2026-10-01']), 'Phiếu thu chi')    # sửa bảng là tìm kiếm hiểu ngay
 
     def test_ma_loai_theo_danh_muc(self):
         self.dat(DANH_MUC=None)
-        self.assertEqual(tai_lieu.loai_theo_phan(['BG_CoKhiHoaPhu_2026-11-20']), '')       # chưa có danh mục: BG không nói gì
+        self.assertEqual(tai_lieu.loai_theo_phan(['PC_CoKhiHoaPhu_2026-11-20']), '')       # chưa có danh mục: PC không nói gì
+        self.assertEqual(tai_lieu.loai_theo_phan(['BG_CoKhiHoaPhu_2026-11-20']), 'Báo giá')   # B123: BG, BB, CV, TB, QĐ đầu tên tự hiểu
         self.assertEqual(tai_lieu.loai_theo_phan(['BaoGia_CoKhiHoaPhu_2026-11-20']), 'Báo giá')   # viết đủ chữ thì tách ra vẫn hiểu
         self.dat(DANH_MUC=lambda: DM)
         for ten, loai in (('BG_CoKhiHoaPhu_2026-11-20', 'Báo giá'), ('PC_PheLieuThanhDat_2026-12-01', 'Phiếu cân'), ('BB_ThepMienNam_2026-10-01', 'Biên bản'),
@@ -67,7 +68,7 @@ class TenChuan(DatMoc):
         self.assertEqual(tai_lieu.loai_theo_phan(['BG_BangLuong_2026-11-30']), 'Bảng lương')   # dấu nhạy cảm vẫn thắng mã loại
         self.assertEqual(tai_lieu._loai_ten('HD 0457 moi'), ('Hợp đồng', True))            # ngoài tên chuẩn, HĐ trơn vẫn là dấu yếu
         self.dat(DANH_MUC=lambda: 1 / 0)
-        self.assertEqual(tai_lieu.loai_theo_phan(['BG_CoKhiHoaPhu_2026-11-20']), '')            # danh mục hỏng: như chưa có
+        self.assertEqual(tai_lieu.loai_theo_phan(['PC_CoKhiHoaPhu_2026-11-20']), '')            # danh mục hỏng: như chưa có
 
     def test_ngay_trong_cau_tim(self):
         tk = tai_lieu.tu_khoa
