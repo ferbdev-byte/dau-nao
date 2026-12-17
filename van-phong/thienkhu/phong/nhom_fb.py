@@ -362,6 +362,8 @@ class DuyetNhom:
             return cn.xet_trang(c, self.goc)[0]
         except cn.LoiChrome as e:
             return 'loi:' + str(e)[:150]
+        except (OSError, ValueError) as e:              # như _dn_mo: Chrome chết giữa chừng, DevTools trả chữ hỏng
+            return 'loi:Chrome lỗi (%s).' % type(e).__name__
         finally:
             if c:
                 c.dong()
