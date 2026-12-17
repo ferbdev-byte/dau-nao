@@ -3,6 +3,7 @@
 việc cần người báo chủ một lần qua kênh thông báo (B118). Graph và Chrome giả: không gọi mạng, không mở Chrome thật.
 Chạy riêng: python van-phong/test_server.py test_b127_suc_khoe_fb"""
 import io
+from unittest import mock
 
 from khung import *  # noqa: F401,F403
 from thienkhu.phong import facebook as fbm  # noqa: E402
@@ -190,6 +191,42 @@ class BaoMotLan(unittest.TestCase):
         c = k.chay(NOW)[3]
         self.assertTrue(c['ok'])
         self.assertIn('thử lại', c['sua'])
+
+
+class LoiLa(unittest.TestCase):
+    def test_loi_la_van_ghi_luot_khong_lap_lai(self):
+        class NhomHong(NhomGia):
+            def kiem_phien(self):
+                raise RuntimeError('lạ')
+        k, _, _ = moi(nhom=NhomHong('xong'))
+        c = k.chay(NOW)[3]
+        self.assertEqual((c['ma'], c['ok']), ('chrome', False))
+        self.assertEqual(k.kiem(None, NOW)['luc'], NOW)
+        k2, _, _ = moi()
+        k2.chay = lambda now: (_ for _ in ()).throw(RuntimeError('lạ'))
+        with mock.patch('threading.excepthook', lambda a: None):              # luồng nền ném lỗi: không in ra bài kiểm
+            self.assertIn('msg', k2.lam('sk_chay', {}))
+            het = time.time() + 5
+            while k2._chay.locked() and time.time() < het:
+                time.sleep(0.02)
+        tt = k2.kiem(None, time.time())
+        self.assertTrue(tt['luc'])                                              # vẫn ghi lượt
+        self.assertFalse(k2.den_gio(tt, time.time()))                           # lịch không chạy lại ngay
+
+
+    def test_kiem_phien_chrome_oserror(self):
+        d = tempfile.mkdtemp(dir=TMP)
+
+        class C:
+            def mo(s, u):
+                raise ConnectionResetError('mất')
+
+            def dong(s):
+                pass
+        n = nf.DuyetNhom(os.path.join(d, 'n.json'), d, nhom='123', chrome=lambda: C())
+        self.assertTrue(n.kiem_phien().startswith('loi:'))
+        self.assertTrue(n._chay.acquire(blocking=False))
+        n._chay.release()
 
 
 class GioKiem(unittest.TestCase):

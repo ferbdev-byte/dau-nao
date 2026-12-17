@@ -82,11 +82,13 @@ class SucKhoeFB:
     def kiem(self, truoc, now):
         with self._khoa:
             so = self._doc()
-            b = so.get('bao') or {}
-            if b.get('chu') and not b.get('gui') and not self._chay.locked():     # báo chưa tới (Telegram lỗi, chưa cài): thử lại mỗi lượt hỏi thăm
-                if self.bao(b['chu']):
-                    b['gui'] = int(now)
-                    self._ghi(so)
+        b = so.get('bao') or {}
+        if b.get('chu') and not b.get('gui') and not self._chay.locked() and self.bao(b['chu']):     # báo chưa tới (Telegram lỗi): thử lại mỗi lượt hỏi thăm
+            with self._khoa:                                                    # gửi ngoài khoá: Telegram chậm không chặn màn Truyền thông
+                so2 = self._doc()
+                if (so2.get('bao') or {}).get('khoa') == b.get('khoa'):
+                    so2['bao']['gui'] = int(now)
+                    self._ghi(so2)
         l = (so['luot'] or [{}])[0]
         return {'luc': l.get('luc', 0), 'muc': l.get('muc') or [], 'can': sum(1 for m in l.get('muc') or [] if m.get('can')), 'dang': self._chay.locked()}
 
@@ -128,8 +130,12 @@ class SucKhoeFB:
             return {'error': 'Đang kiểm sức khoẻ Facebook, chờ lượt đó xong.'}
 
         def chay():
+            now = time.time()
             try:
-                self.chay(time.time())
+                self.chay(now)
+            except Exception:
+                self._ghi_luot(now, [_m('ma', False, 'Không kiểm được: lỗi lạ trong máy chủ, mai kiểm lại.')])     # vẫn ghi lượt để lịch không chạy lại liên tục
+                raise
             finally:
                 self._chay.release()
         threading.Thread(target=chay, name='suc-khoe-fb', daemon=True).start()
@@ -172,10 +178,12 @@ class SucKhoeFB:
             except LoiFB as e:
                 chan = e.ma == 368 or (e.het_han and ma_tot)      # 368: Meta tạm chặn vì vi phạm; mã robot tốt mà ứng dụng báo hỏng: ứng dụng bị khoá
                 muc.append(_m('app', False, ('Meta đang chặn ứng dụng (lỗi %d).' if chan else 'Không đọc được thông tin ứng dụng (lỗi %d).') % e.ma, can=chan))
-        # 3. quyền đọc của page
-        muc.append(self._quyen(goi, ma_tot))
-        # 4. phiên Chrome đăng nhóm
-        muc.append(self._chrome())
+        # 3. quyền đọc của page, 4. phiên Chrome đăng nhóm. Lỗi lạ thì ghi mục đó "không kiểm được", lượt vẫn ghi sổ (không lặp lại liên tục)
+        for ma_muc, ham in (('quyen', lambda: self._quyen(goi, ma_tot)), ('chrome', self._chrome)):
+            try:
+                muc.append(ham())
+            except Exception:
+                muc.append(_m(ma_muc, False, 'Không kiểm được: lỗi lạ trong máy chủ, lượt sau kiểm lại.'))
         # 5. hạn mức
         muc.append(_m('han_muc', dung[0] < DUNG_CANH, 'Đã dùng %d%% hạn mức gọi API.' % dung[0]
                       + ('' if dung[0] < DUNG_CANH else ' Phần Truyền thông tự nghỉ phần đọc tới khi hạ.')))
@@ -217,7 +225,7 @@ class SucKhoeFB:
 
     def _ghi_luot(self, now, muc):
         can = [m for m in muc if m['can']]
-        khoa = '|'.join(m['ma'] + ':' + m['chu'] for m in can)
+        khoa = '|'.join(m['ma'] for m in can)          # theo mục, không theo chữ: "hết hạn sau N ngày" đổi mỗi ngày mà không báo lại
         with self._khoa:
             so = self._doc()
             so['luot'] = ([{'luc': int(now), 'muc': muc}] + so['luot'])[:GIU]
