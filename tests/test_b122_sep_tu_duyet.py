@@ -141,5 +141,68 @@ class TuDuyetMayChu(unittest.TestCase):
         self.assertIn('tl_tu_duyet()', inspect.getsource(TL.tl_gan_loop))           # chạy mỗi vòng, cả khi việc đặt tên bằng Claude tắt
 
 
+class ThemCotAnToan(unittest.TestCase):
+    """Sửa B122: lúc máy chủ khởi động 00:05:53 hai vòng mở sổ cùng lúc, cả hai thấy thiếu cột tu_duyet và cùng thêm: 'duplicate column'."""
+
+    def so_cu(self):
+        import sqlite3
+        db = os.path.join(tempfile.mkdtemp(dir=TMP), 'muc-luc.db')
+        c = sqlite3.connect(db)
+        c.execute('CREATE TABLE tl(id INTEGER PRIMARY KEY, duong TEXT UNIQUE, ten TEXT, thu_muc TEXT, chu TEXT, khu TEXT, mtime REAL, size INTEGER, '
+                  "nhan TEXT DEFAULT '', loai TEXT DEFAULT '', tom TEXT DEFAULT '', gan INTEGER DEFAULT 0, gan_luc REAL DEFAULT 0)")
+        c.execute("INSERT INTO tl(duong, ten, khu) VALUES('a/b.txt', 'b.txt', 'drive')")
+        c.commit()
+        c.close()
+        return db
+
+    def test_nhieu_luong_mo_so_cu_cung_luc(self):
+        db, loi, cho = self.so_cu(), [], threading.Barrier(8)
+
+        def mo():
+            try:
+                cho.wait()
+                tai_lieu.mo(db).close()
+            except Exception as e:      # noqa: BLE001  (bài cần thấy mọi lỗi)
+                loi.append(repr(e))
+        ts = [threading.Thread(target=mo) for _ in range(8)]
+        for t in ts:
+            t.start()
+        for t in ts:
+            t.join(30)
+        self.assertEqual(loi, [])
+        c = tai_lieu.mo(db)
+        try:
+            cot = [r[1] for r in c.execute('PRAGMA table_info(tl)')]
+            self.assertEqual([cot.count(t) for t, _k in tai_lieu.COT_THEM], [1, 1, 1, 1])
+            self.assertEqual(c.execute('SELECT ten, tu_duyet, sua FROM tl').fetchall(), [('b.txt', 0, 0)])      # dòng cũ còn, cột mới mặc định 0
+        finally:
+            c.close()
+
+    def test_tien_trinh_khac_vua_them_cot_thi_bo_qua(self):
+        import sqlite3
+
+        class KetNoiCu:
+            """Danh sách cột đã cũ: tiến trình khác thêm tu_duyet ngay sau lúc ta xem."""
+            def __init__(self, loi):
+                self.loi, self.alter = loi, []
+
+            def execute(self, sql):
+                if sql.startswith('PRAGMA'):
+                    return [(0, t) for t in ('id', 'bam', 'them', 'sua')]
+                self.alter.append(sql)
+                raise sqlite3.OperationalError(self.loi)
+        k = KetNoiCu('duplicate column name: tu_duyet')
+        tai_lieu.them_cot(k)
+        self.assertEqual(k.alter, ['ALTER TABLE tl ADD COLUMN tu_duyet INTEGER DEFAULT 0'])
+        with self.assertRaises(sqlite3.OperationalError):          # lỗi khác (sổ hỏng, bị khoá) vẫn báo lên
+            tai_lieu.them_cot(KetNoiCu('database is locked'))
+
+    def test_du_cot_thi_khong_khoa(self):
+        db = self.so_cu()
+        tai_lieu.mo(db).close()
+        with mock.patch.object(tai_lieu, '_COT_KHOA', None):        # đủ cột: không chạm tới khoá
+            tai_lieu.mo(db).close()
+
+
 if __name__ == '__main__':
     unittest.main()
