@@ -301,6 +301,7 @@ class CapNhat(unittest.TestCase):
             if a[0] == 'status':
                 return 0, dirty
             return 0, 'abc1234'
+        self.addCleanup(setattr, srv, 'git', mc.cap_nhat.git)      # B125: trước đây git giả sót lại cho cả các bài chạy sau
         srv.git = git
         return calls
 

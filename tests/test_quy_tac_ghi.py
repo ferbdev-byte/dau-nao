@@ -139,6 +139,8 @@ DUOC = (
      'đổi tên dấu app cũ sau khi nhập (C)'),
     ('van-phong/thienkhu/may_chu/cap_nhat.py', '_so_kiem', "open(os.path.join(LOG_DIR, KIEM_LOG), 'wb')", 1,
      'nhật ký tiến trình con của lượt kiểm, mở lại mỗi lượt (L)'),
+    ('van-phong/thienkhu/may_chu/cap_nhat.py', 'ghi_luot', "open(p, 'a', encoding='utf-8')", 1,
+     'B125: sổ lượt tự cập nhật nối dòng JSONL (N, như nhật ký); quá 512 KB thì giữ 1000 dòng cuối bằng ghi_de'),
     ('van-phong/thienkhu/may_chu/phat_hanh.py', '_chay_phat_hanh', "open(os.path.join(LOG_DIR, SO_LOG), 'wb')", 1,
      'nhật ký tiến trình con của lượt phát hành, mở lại mỗi lượt (L)'),
     ('van-phong/thienkhu/may_chu/chia_se.py', '_tam_cua', 'os.link(nguon, tam)', 1, 'liên kết cứng vào tệp tạm rồi thay_tam'),
