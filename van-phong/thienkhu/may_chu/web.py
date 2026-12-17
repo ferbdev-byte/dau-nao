@@ -318,6 +318,11 @@ def snapshot(since):
     except Exception:
         logerr()
         s['hoc_tim'] = {}
+    try:
+        s['su_dung'] = mc.tai_lieu.tl_su_dung()     # B124: Sử dụng Bàn Việc hôm nay (câu tìm, tệp mở, màn mở)
+    except Exception:
+        logerr()
+        s['su_dung'] = {}
     s['an_giang'] = mc.an_giang.ag_xem()
     s['doi_may'] = mc.doi_may.doi_may_xem()
     s['kinh_nghiem'] = mc.tro_ly.kn_xem()
@@ -454,6 +459,7 @@ class H(http.server.BaseHTTPRequestHandler):
                 s['so_lay'] = []                                              # B35: sổ ai lấy tài liệu nào cũng vậy
                 s['nk_duyet'] = []                                            # B59: nhật ký duyệt cũng vậy
                 s['hoc_tim'] = {}                                             # B72: câu các bàn đã tìm là dữ liệu nội bộ
+                s['su_dung'] = {}                                             # B124: nhật ký sử dụng Bàn Việc cũng vậy
             return self._json(200, s)
         if u.path in STATIC:
             name, ctype = STATIC[u.path]

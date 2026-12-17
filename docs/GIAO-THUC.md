@@ -888,6 +888,8 @@ Thêm vào mục 17h, không đổi gì đã có. Ô Tìm tài liệu trên tran
 - Mỗi lượt xem hộp thư (1,5 giây một lần), với từng bàn đã xác minh: tên file đổi ra mã tài liệu bằng `tai_lieu.ma_theo_ten`, chỉ trong file Drive của chính bàn gửi tin. Tên không có trong sổ thì bỏ. Lần tìm ghi vào sổ học với kênh `ban-viec`; lần tìm có tên file mà sổ không biết file nào thì bỏ qua, không ghi thành "không ra". Lần mở ghi là bàn đã lấy tài liệu đó.
 - Máy chủ nhớ mã tin mới nhất đã xét của từng bàn (trong bộ nhớ). Lượt đầu sau khi máy chủ khởi động chỉ đặt mốc, nên tin tới trong lúc máy chủ tắt không vào sổ học. Tắt phần học (`hoc_tim` = 0) thì máy chủ không đọc thư mục này.
 - Mẫu: `tests/mau-hop-thu/_hop-thu/tim/`.
+- **Một lần mở màn** (B124, Bàn Việc 146, chỉ thêm): `man` là mã màn người dùng vừa mở (chữ thường, số, gạch ngang, tối đa 24 ký tự, ví dụ `tin-nhan`); `cau`, `ten`, `lay` rỗng. Cùng một màn mở lại trong một phút thì không ghi lại. Máy chủ bản cũ bỏ qua tin chỉ có `man`.
+- B124: máy chủ đọc thư mục này cả khi tắt phần học, và ghi mọi lần tìm, mở, mở màn vào sổ sử dụng `Nhat-ky\muc-luc.db-su-dung.jsonl` (giữ 7 ngày; tên theo luật muc-luc.db* nên không vào bản sao lưu, Hỏi hệ thống và trợ lý tài liệu không đọc được). Sổ chỉ lên thẻ Sử dụng Bàn Việc hôm nay của màn Tài liệu, chỉ cho người đã vào trang điều hành (`/api/state` `su_dung`).
 
 ## 26. Xin xem tài liệu ở người khác (B80, Bàn Việc 136)
 
