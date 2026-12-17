@@ -25,6 +25,7 @@ _XUNG_DOT = re.compile(r' \(\d{1,3}\)(?=\.[^.]*$|$)')
 
 
 CON_TIM = 'tim'         # B72: tin báo câu tìm ở ô Tìm (GIAO-THUC mục 25)
+MAN = re.compile(r'^[a-z0-9-]{1,24}$')     # B124: mã màn Bàn Việc báo khi mở (GIAO-THUC mục 25)
 
 
 def bao(thu_muc, ten, now=None):
@@ -32,15 +33,16 @@ def bao(thu_muc, ten, now=None):
     return _ghi(thu_muc, CON, {'ten': str(ten)[:200]}, now)
 
 
-def bao_tim(thu_muc, cau='', ten=(), lay='', now=None):
+def bao_tim(thu_muc, cau='', ten=(), lay='', now=None, man=''):
     """B72: báo máy chủ một lần tìm ở ô Tìm (câu đã gõ, tên các file của bàn vừa hiện ra) hay một lần mở file từ kết quả (lay). Chỉ có chữ người
     dùng gõ và tên file của chính bàn, không có nội dung file. Không có gì để báo thì không ghi; hỏng thì thôi, việc tìm không phụ thuộc tin này."""
     cau = ' '.join(cau.split())[:80] if isinstance(cau, str) else ''
     lay = lay[:200] if isinstance(lay, str) else ''
-    if not (cau or lay):
+    man = man if isinstance(man, str) and MAN.match(man) else ''      # B124: một lần mở màn (mã màn của trang, không có gì khác)
+    if not (cau or lay or man):
         return False
     ten = [t[:200] for t in (ten if isinstance(ten, (list, tuple)) else ()) if isinstance(t, str) and t][:8] if cau else []
-    return _ghi(thu_muc, CON_TIM, {'cau': cau, 'ten': ten, 'lay': lay}, now)
+    return _ghi(thu_muc, CON_TIM, dict({'cau': cau, 'ten': ten, 'lay': lay}, **({'man': man} if man else {})), now)
 
 
 def _ghi(thu_muc, con, tin, now):

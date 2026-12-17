@@ -104,6 +104,15 @@ class So:
             return []
         return self._lam(lambda c: [r[0] for r in c.execute('SELECT cau FROM nk WHERE ban = ? AND luc >= ? ORDER BY id DESC LIMIT ?', (ban, sau, n))], [])
 
+    def nk_khoang(self, tu, den, kenh):
+        """B124: các lần tìm của bàn (ban khác rỗng) trong [tu, den] qua các kênh `kenh`, cũ trước: [{luc, ban, kenh, cau, so, lay}].
+        Chưa có sổ thì rỗng (không tạo sổ)."""
+        if not os.path.exists(self.db) or not kenh:
+            return []
+        return self._lam(lambda c: [dict(zip(('luc', 'ban', 'kenh', 'cau', 'so', 'lay'), r)) for r in c.execute(
+            "SELECT luc, ban, kenh, cau, so, lay FROM nk WHERE luc >= ? AND luc <= ? AND ban != '' AND kenh IN (%s) ORDER BY id LIMIT 5000"
+            % ','.join('?' * len(kenh)), (tu, den) + tuple(kenh))], [])
+
     # ---------- nhật ký tìm ----------
     def ghi(self, ban, kenh, hoi, bac, ids):
         """Ghi một lần tìm. ids: mã các tài liệu người tìm được thấy, theo thứ tự đã đưa (không bao giờ có tài liệu bị ẩn với họ)."""
