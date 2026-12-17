@@ -569,7 +569,7 @@ class TruyenThong:
         luot = self.cac_luot(so, now)
         nhap = [b for b in so['bai'] if b.get('tt') == 'nhap']
         ke = min([b['cho_luc'] for b in nhap if b.get('cho_luc')] + [x['luc'] for x in luot if x['luc'] > now] or [0])
-        soan = ttg.luot_can_soan(now, luot, so['bai'], so['thu'], self._truoc())
+        soan = ttg.luot_can_soan(now, luot, so['bai'], so['thu'], self._truoc(), self.media == 'video')
         doi = self._can_doi(so, now)
         da = [b for b in so['bai'] if b.get('tt') == 'da-dang']
         return {'noi': bool(page) and not can_noi, 'can_noi': bool(can_noi), 'loi': loi, 'page': (page or {}).get('ten', ''), 'sdt': so['ho_so'].get('sdt', ''),
@@ -583,9 +583,40 @@ class TruyenThong:
 
     def cac_luot(self, so, now):
         ls = [{'luc': x.get('luc'), 'tuong_tac': ttg.tuong_tac(x.get('so'))} for x in so['lich_su']]
-        if self.media == 'video':       # mỗi ngày một video, cùng giờ vàng tốt nhất
-            return ttg.cac_luot(now, ttg.gio_vang(ls)[:1], bool(self.linh_vat), ngay=range(7))
+        if self.media == 'video':       # mỗi ngày một video, một khung giờ (B120)
+            return ttg.cac_luot(now, [self._gio_reel()], bool(self.linh_vat), ngay=range(7))
         return ttg.cac_luot(now, ttg.gio_vang(ls), bool(self.linh_vat))
+
+    def _gio_reel(self):
+        """Khung đăng video (B120): giờ có điểm xem trung bình cao nhất trong số liệu Reel (từ hai video trở lên ở giờ đó), chưa đủ thì 08:00."""
+        nhom = {}
+        for b in self._nk().get('bai') or []:
+            d = reels.diem(b.get('so'))
+            if d is not None and isinstance(b.get('luc_dang'), (int, float)):
+                nhom.setdefault(time.localtime(b['luc_dang']).tm_hour, []).append(d)
+        tot = sorted((-sum(v) / len(v), h) for h, v in nhom.items() if len(v) >= 2)
+        return (tot[0][1], 0) if tot else (8, 0)
+
+    def _doi_ngay(self, so, b, now):
+        """B120: video đã xong mà đã đăng đủ thì dời sang ngày trống kế tiếp, cùng khung giờ. Trả (giờ mới, '') hay (None, lý do bỏ):
+        bài theo mùa mà ngày mới hết mùa đó (hết thời sự), hay ngày mới trùng tổ hợp một video khác trong 14 ngày."""
+        h, m = self._gio_reel()
+        hoat = [x for x in so['bai'] if x['ma'] != b['ma'] and x.get('tt') in ('nhap', 'dang-dang', 'da-dang')]
+        co = {ttg.ngay(x.get('luc_dang') or x.get('cho_luc') or 0) for x in hoat}     # không tính so['thu']: ngày soạn hỏng không tự soạn lại, video dời vào được
+        t = time.localtime(now)
+        moi = next((u for i in range(1, 61) for u in [time.mktime((t.tm_year, t.tm_mon, t.tm_mday + i, h, m, 0, 0, 0, -1))]
+                    if ttg.ngay(u) not in co), None)
+        if not moi:
+            return None, '60 ngày tới không còn ngày trống.'
+        kb = b.get('kich_ban') or {}
+        if kb.get('kieu') == 'theo-mua' and reels.MUA.get(time.localtime(moi).tm_mon, '') != kb.get('mua'):
+            return None, 'Ngày trống kế tiếp đã hết dịp %s (hết thời sự).' % reels.TEN_MUA.get(kb.get('mua'), 'theo mùa')
+        nk = {x.get('ma'): x for x in self._nk().get('bai') or []}
+        if b['ma'] in nk:
+            th = reels.to_hop(nk[b['ma']])
+            if any(abs((x.get('luc_dang') or x.get('cho_luc') or 0) - moi) < reels.GAN_NGAY and x['ma'] in nk and reels.to_hop(nk[x['ma']]) == th for x in hoat):
+                return None, 'Dời đi thì trùng một video khác trong 14 ngày.'
+        return moi, ''
 
     def _truoc(self):
         return REEL_TRUOC if self.media == 'video' else ttg.SOAN_TRUOC
@@ -1020,10 +1051,11 @@ class TruyenThong:
                 self._ghi(so)
                 doi, luot = dict(doi), {'luc': doi['cho_luc'], 'giong': 'A', 'tru_cot': doi.get('tru_cot', 'kien-thuc')}
             else:
-                luot = ttg.luot_can_soan(now, self.cac_luot(so, now), so['bai'], [] if tay else so['thu'], self._truoc())
+                luot = ttg.luot_can_soan(now, self.cac_luot(so, now), so['bai'], [] if tay else so['thu'], self._truoc(), self.media == 'video')
                 if not luot and tay:     # bấm tay: lượt sắp tới gần nhất chưa có bài, dù còn xa
                     co = {b.get('cho_luc') for b in so['bai'] if b.get('tt') != 'bo'}
-                    luot = next((x for x in self.cac_luot(so, now) if x['luc'] > now and x['luc'] not in co), None)
+                    co_ngay = {ttg.ngay(t) for t in co if t} if self.media == 'video' else set()     # B120: video mỗi ngày một bài
+                    luot = next((x for x in self.cac_luot(so, now) if x['luc'] > now and x['luc'] not in co and ttg.ngay(x['luc']) not in co_ngay), None)
                 if not luot:
                     return {'error': 'Các lượt đăng sắp tới đều đã có bài.'}
                 so['thu'].append(luot['luc'])
@@ -1410,6 +1442,13 @@ class TruyenThong:
             ok, ly = ttg.duoc_dang(now, so['bai'], self._tuan())
             b['kiem'] = self._kiem(so, b, now)
             ly = 'Lỡ giờ đăng quá %d giờ.' % (ttg.QUA_GIO // 3600) if now - b['cho_luc'] > ttg.QUA_GIO else ly if not ok else ' '.join(b['kiem'])
+            if not ok and not b['kiem'] and b.get('media') == 'video' and now - b['cho_luc'] <= ttg.QUA_GIO:     # B120: video xong mà đã đăng đủ thì dời, không bỏ
+                moi, vi = self._doi_ngay(so, b, now)
+                if moi:
+                    b.update(cho_luc=moi, ly='')
+                    self._ghi(so)
+                    return {'msg': '%s Video "%s" dời sang %s.' % (ly, b.get('tieu_de', '')[:60], _gio(moi))}
+                ly = '%s %s' % (ly, vi)
             if ly:
                 b.update(tt='truot', ly=ly)
                 self._ghi(so)
@@ -1565,7 +1604,8 @@ class TruyenThong:
                 'page': {'ten': tt.get('page', ''), 'theo_doi': tt.get('theo_doi', 0), 'link': so['ho_so'].get('link', '')}, 'tam_dung': bool(so.get('tam_dung')),
                 'cho': [bai(b) for b in cho], 'xong': [bai(b) for b in xong], 'bl': [bl(b) for b in so['bl'] if b.get('tt') == 'moi'],
                 'khach_hoi': [bl(b) for b in so['bl'] if b.get('khach_hoi')][:50], 'nhan_tin': NHAN_TIN, 'tuan': ttg.tom_tat_tuan(so['bai'], now),
-                'gio_vang': [gio_chu(g) for g in ttg.gio_vang(ls)], 'lich': [dict(x, co=x['luc'] in co) for x in self.cac_luot(so, now) if x['luc'] > now][:7 if self.media == 'video' else 4],
+                'gio_vang': [gio_chu(g) for g in ([self._gio_reel()] if self.media == 'video' else ttg.gio_vang(ls))],
+                'lich': [dict(x, co=x['luc'] in co or (self.media == 'video' and ttg.ngay(x['luc']) in {ttg.ngay(t) for t in co if t})) for x in self.cac_luot(so, now) if x['luc'] > now][:7 if self.media == 'video' else 4],
                 'nguon_anh': {'chon': self.chon_nguon(so), 'co': [{'ma': 'the', 'nhan': 'Thẻ đồ họa', 'co_khoa': True}] +
                               [{'ma': m, 'nhan': n.nhan, 'co_khoa': n.co_khoa()} for m, n in self.nguon_anh.items()],
                               'thang': so['anh_thang'].get(time.strftime('%Y-%m'), 0), 'tran': ttg.ANH_AI_THANG},
