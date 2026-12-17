@@ -134,10 +134,18 @@ def cac_luot(now, gio, co_linh_vat=True, ngay=NGAY_DANG):
     return ra
 
 
-def luot_can_soan(now, luot, bai, thu, truoc=SOAN_TRUOC):
-    """Lượt sắp tới (trong truoc giây) chưa có bài và chưa thử soạn lần nào (thử hỏng cũng tính: không lặp). None nếu không có."""
+def ngay(t):
+    return time.strftime('%Y%m%d', time.localtime(t))
+
+
+def luot_can_soan(now, luot, bai, thu, truoc=SOAN_TRUOC, mot_ngay=False):
+    """Lượt sắp tới (trong truoc giây) chưa có bài và chưa thử soạn lần nào (thử hỏng cũng tính: không lặp). None nếu không có.
+    mot_ngay (video, B120): ngày đã có bài hay đã thử soạn, dù khác giờ, cũng tính là có (giờ vàng đổi không sinh thêm khung trong ngày)."""
     co = {b.get('cho_luc') for b in bai or []}
+    co_ngay = {ngay(t) for t in list(co) + list(thu or []) if t} if mot_ngay else set()
     for x in luot:
+        if ngay(x['luc']) in co_ngay:
+            continue
         if now < x['luc'] <= now + truoc and x['luc'] not in co and x['luc'] not in set(thu or []):
             return x
     return None
