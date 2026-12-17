@@ -16,6 +16,7 @@ import os
 import re
 import shutil
 import sqlite3
+import threading
 import time
 import unicodedata
 import zipfile
@@ -459,6 +460,30 @@ def chup(db, bo=None):
     return n
 
 
+COT_THEM = (('bam', "TEXT DEFAULT ''"),           # mã băm nội dung, để nhận ra hai file giống hệt nhau
+            ('them', 'REAL DEFAULT 0'),            # lúc tài liệu vào sổ lần đầu: để chốt ngày biết hôm nay nhận gì
+            ('sua', 'INTEGER DEFAULT 0'),          # 1: người điều hành đã tự tay xếp
+            ('tu_duyet', 'INTEGER DEFAULT 0'))     # B122: 1: máy tự duyệt theo luật (tu_duyet), không đổi ai xem được
+_COT_KHOA = threading.Lock()
+
+
+def them_cot(c):
+    """Cột thêm sau vào bảng tl của sổ cũ. Đủ cột thì không khoá gì. Thiếu thì một luồng thêm (khoá trong tiến trình, xem lại cột sau khi
+    giữ khoá); tiến trình khác vừa thêm trước thì lỗi "duplicate column" bỏ qua (B122: hai vòng mở sổ cùng lúc lúc máy chủ khởi động)."""
+    if not {t for t, _k in COT_THEM} - {r[1] for r in c.execute('PRAGMA table_info(tl)')}:
+        return
+    with _COT_KHOA:
+        cot = {r[1] for r in c.execute('PRAGMA table_info(tl)')}
+        for ten, kieu in COT_THEM:
+            if ten in cot:
+                continue
+            try:
+                c.execute('ALTER TABLE tl ADD COLUMN %s %s' % (ten, kieu))
+            except sqlite3.OperationalError as e:
+                if 'duplicate column' not in str(e).lower():
+                    raise
+
+
 def mo(db):
     os.makedirs(os.path.dirname(db), exist_ok=True)
     anh = anh_cua(db)
@@ -469,15 +494,7 @@ def mo(db):
         c.execute('CREATE TABLE IF NOT EXISTS tl(id INTEGER PRIMARY KEY, duong TEXT UNIQUE, ten TEXT, thu_muc TEXT, chu TEXT, khu TEXT, mtime REAL, size INTEGER, '
                   "nhan TEXT DEFAULT '', loai TEXT DEFAULT '', tom TEXT DEFAULT '', gan INTEGER DEFAULT 0, gan_luc REAL DEFAULT 0)")
         c.execute('CREATE VIRTUAL TABLE IF NOT EXISTS tim USING fts5(ten, duong, chu, nhan)')
-        cot = [r[1] for r in c.execute('PRAGMA table_info(tl)')]
-        if 'bam' not in cot:
-            c.execute("ALTER TABLE tl ADD COLUMN bam TEXT DEFAULT ''")      # mã băm nội dung, để nhận ra hai file giống hệt nhau
-        if 'them' not in cot:
-            c.execute('ALTER TABLE tl ADD COLUMN them REAL DEFAULT 0')      # lúc tài liệu vào sổ lần đầu: để chốt ngày biết hôm nay nhận gì
-        if 'sua' not in cot:
-            c.execute('ALTER TABLE tl ADD COLUMN sua INTEGER DEFAULT 0')    # 1: người điều hành đã tự tay xếp
-        if 'tu_duyet' not in cot:
-            c.execute('ALTER TABLE tl ADD COLUMN tu_duyet INTEGER DEFAULT 0')    # B122: 1: máy tự duyệt theo luật (tu_duyet), không đổi ai xem được
+        them_cot(c)
         c.execute('CREATE TABLE IF NOT EXISTS mau(id INTEGER PRIMARY KEY, bam TEXT, loai TEXT, nhan TEXT, ten TEXT, chu TEXT, tu TEXT, luc REAL)')
         # nguồn của mỗi bản trong Luu-tru (bản 59): chép từ file nào của bàn nào, lúc nào, mã băm lúc chép. Rút lại chỉ thu hồi bản chép từ đúng lần gửi đó,
         # không thu hồi bản của người khác dù nội dung giống hệt
