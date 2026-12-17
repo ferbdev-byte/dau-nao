@@ -26,6 +26,7 @@ tai_lieu.DRIVE_BAN = lambda: dict(load_conf(CONF_KHO), **load_conf()).get('drive
 tai_lieu.DRIVE_CHUNG = lambda: dict(load_conf(CONF_KHO), **load_conf()).get('drive_chung') or []  # thư mục con chung của công ty: mọi bàn thấy
 _TC = [None, {}]
 from thienkhu import nhat_ky_nhan as _nkn  # noqa: E402  (B122: một chữ lý do cho cả trang và nhật ký)
+from thienkhu import su_dung, so_lay  # noqa: E402  (B124: nhật ký sử dụng Bàn Việc)
 TD_FILE = os.path.join(LOG_DIR, 'tu-duyet.jsonl')     # B122: mỗi tệp máy tự duyệt một dòng (mã sổ, bàn, mục; không có tên giấy tờ)
 
 
@@ -101,6 +102,23 @@ def hoc_xem(now=None):
     if now - HOC_NHO['luc'] > 20:
         HOC_NHO.update(luc=now, kq={'tu': h.cap(), 'khong_ra': {'7': h.khong_ra(7), '30': h.khong_ra(30)}, 'nguong': hoc_lan()})
     return HOC_NHO['kq']
+
+
+SD_NHO = {'luc': 0.0, 'kq': {}}
+
+
+def tl_su_dung(now=None):
+    """B124: thẻ Sử dụng Bàn Việc hôm nay (/api/state su_dung, chỉ gửi cho người đã vào trang điều hành): theo bàn, số lần tìm, tìm không ra,
+    tìm ra mà không mở, tệp mở hay được giao nhiều nhất, màn đã mở. Gộp sổ sử dụng (ô Tìm, màn), sổ học (Xin tài liệu, trợ lý) và sổ lấy. Nhớ 30 giây."""
+    now = time.time() if now is None else now
+    if now - SD_NHO['luc'] <= 30 and now >= SD_NHO['luc']:
+        return SD_NHO['kq']
+    dau = time.mktime(time.localtime(now)[:3] + (0, 0, 0, 0, 0, -1))
+    nk = tai_lieu.HOC.nk_khoang(dau, now, ('ban', 'hoi')) if tai_lieu.HOC else []
+    giao = [x for x in mc.duyet.sl_ds() if dau <= x.get('luc', 0) <= now]
+    kq = dict(su_dung.tong_hop(su_dung.doc(LOG_DIR, dau, now), nk, giao, che=lambda t: so_lay.che(t, mc.duyet._nhay)), luc=int(now))
+    SD_NHO.update(luc=now, kq=kq)
+    return kq
 
 
 def hoc_tim_trang(q, bac, ds, chac):
@@ -274,12 +292,17 @@ BT = {}         # B72: bàn -> mã tin báo tìm mới nhất máy chủ đã x�
 def tl_bao_tim(n, now):
     """B72: ô Tìm trên Bàn Việc dò tên file ngay trên máy bàn. Bàn Việc báo câu đã gõ và file đã mở qua _hop-thu\\tim, máy chủ ghi vào sổ học
     như mọi lần tìm khác. Lượt đầu sau khi máy chủ chạy chỉ đặt mốc: tin có sẵn có thể đã ghi trước lúc khởi động lại."""
-    if not tai_lieu.HOC:
-        return
     moc = BT.get(n)
     ds = hop_thu.bao_tim(KHO, n, now, sau=moc or '')
     BT[n] = max([x['ma'] for x in ds] + [moc or ''])
     if moc is None:
+        return
+    try:      # B124: nhật ký sử dụng Bàn Việc cho người điều hành, chạy cả khi tắt phần học; hỏng thì phần học vẫn chạy
+        su_dung.ghi(LOG_DIR, [d for x in ds for d in su_dung.dong_tu_tin(n, x, x.get('luc') or now)], now)
+        SD_NHO['luc'] = 0
+    except OSError:
+        logerr()
+    if not tai_lieu.HOC:
         return
     for x in ds:
         ma = tai_lieu.ma_theo_ten(TL_DB, n, x['ten'] + [x['lay']])

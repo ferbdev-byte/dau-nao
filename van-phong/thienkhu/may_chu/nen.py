@@ -220,7 +220,8 @@ if not re.fullmatch(r'[a-z0-9][a-z0-9.\-]{2,63}', AI_MODEL):
 ASK_MODEL = ('--model', AI_MODEL)
 ASK_DENY = ','.join(['Read(%s/**/%s)' % (KHO_RULE, g) for g in SENS_GLOBS] + ['Read(%s/_DAU-NAO/.dang-ghi/**)' % KHO_RULE] +   # .dang-ghi: tệp tạm của mọi lần ghi (phiếu, tài khoản, bản chụp chưa lọc)
                     ['Read(%s/%s)' % (KHO_RULE, x) for x in ('**/_hop-thu/tin-nhan.json', '**/_hop-thu/tin-gui/**', '_DAU-NAO/Nhat-ky/nhan-tin*', '**/_hop-thu/xin-tl.json', '_DAU-NAO/Nhat-ky/xin-tai-lieu*',
-                                                           '**/_hop-thu/theo-doi.json', '_DAU-NAO/Nhat-ky/nhan-tep/**')])   # B87: tên tệp từng bàn đã đẩy lên   # B73: tin nhắn giữa các bàn là chuyện riêng, trợ lý không đọc
+                                                           '**/_hop-thu/theo-doi.json', '_DAU-NAO/Nhat-ky/nhan-tep/**',
+                                                           '**/_hop-thu/tim/**', '_DAU-NAO/Nhat-ky/muc-luc.db-*')])   # B124: câu tìm, tệp mở, màn mở của từng bàn   # B87: tên tệp từng bàn đã đẩy lên   # B73: tin nhắn giữa các bàn là chuyện riêng, trợ lý không đọc
 # Hỏi hệ thống (/api/ask, che_do 'he-thong'): Claude chỉ đọc được vùng hệ thống của Host (_DAU-NAO: nhật ký, báo cáo, tài liệu và mã hệ thống);
 # KHÔNG đọc được tài liệu công việc: thư mục nhân sự, Chung, Luu-tru (cả bản kéo từ Drive và sổ phiên bản), mọi mục khác ở gốc kho, file chờ xoá,
 # sổ mục lục (giữ chữ của mọi tài liệu). Tài liệu chỉ hỏi qua kho tri thức (che_do 'tai-lieu'), có kiểm quyền và dẫn nguồn.

@@ -65,7 +65,7 @@ class BaoTimMayChu(unittest.TestCase):
         viet(os.path.join(d, '20261210-213050-0004.json'), json.dumps({'cau': 'y' * 300, 'ten': ['a.docx', 9] + ['t'] * 20, 'lay': '', 'luc': T + 50}))
         ds = hop_thu.bao_tim(kho, 'An', T + 60)
         self.assertEqual([x['ma'] for x in ds], ['20261210-213000-ab12', '20261210-213020-cd34', '20261210-213050-0004'])      # cũ trước, mới sau
-        self.assertEqual(ds[0], {'ma': '20261210-213000-ab12', 'cau': 'hđmb tuấn phát',
+        self.assertEqual({k: v for k, v in ds[0].items() if k != 'luc'}, {'ma': '20261210-213000-ab12', 'cau': 'hđmb tuấn phát', 'man': '',
                                  'ten': ['HDMB_TuanPhat_2026-12-01.docx', 'BG_ThepTuanPhat_2026-12-04.xlsx'], 'lay': ''})
         self.assertEqual((ds[1]['cau'], ds[1]['lay']), ('', 'HDMB_TuanPhat_2026-12-01.docx'))
         self.assertEqual((len(ds[2]['cau']), len(ds[2]['ten'])), (80, 8))
@@ -120,11 +120,11 @@ class BaoTimMayChu(unittest.TestCase):
         self.assertEqual(self.nk(), [('An', 'ban-viec', 'hdmb', 'khong-ra', '[]', None), ('An', 'ban-viec', 'hop dong mua ban', 'ten', '[501]', 501)])
         self.assertEqual(self.nk('SELECT a, b, ban FROM ung'), [('hdmb', 'hop dong mua ban', 'An')])       # một bằng chứng cho cặp từ cùng nghĩa
 
-    def test_tat_phan_hoc_thi_khong_doc_tin(self):
-        goi = []
-        with mock.patch.object(tai_lieu, 'HOC', None), mock.patch.object(hop_thu, 'bao_tim', lambda *a: goi.append(a) or []):
+    def test_tat_phan_hoc_thi_khong_ghi_so_hoc(self):
+        # B124: máy chủ vẫn đọc tin để ghi sổ sử dụng Bàn Việc (test_b124_su_dung), nhưng sổ học không có dòng nào
+        with mock.patch.object(tai_lieu, 'HOC', None), mock.patch.object(hop_thu, 'bao_tim', lambda *a, **k: []):
             self.tl.tl_bao_tim('An', T)
-        self.assertEqual(goi, [])
+        self.assertFalse(os.path.exists(self.tl.TL_HOC))
 
 
 class BaoTimNoi(unittest.TestCase):
