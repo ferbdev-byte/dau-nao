@@ -26,3 +26,5 @@ app/syncthing/
 # tạm cạnh đích khi chưa đặt được .dang-ghi (sập đúng lúc đó không làm cây git bẩn)
 *.dang-ghi.tmp
 tram/tram.log
+# B126: câu mở, phần thân và ảnh poster tin tuyển dụng chủ đặt trên máy host (dữ liệu, không phải mã nguồn)
+/tuyen-dung/

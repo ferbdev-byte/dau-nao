@@ -20,6 +20,7 @@ import urllib.parse
 import urllib.request
 
 from . import duyet_nhom as dn
+from . import tuyen_dung as td
 
 GOC = 'https://www.facebook.com'
 ANH_TOI_DA = 4 * 1024 * 1024
@@ -75,6 +76,10 @@ def _an_taskbar():
 
 class LoiChrome(Exception):
     pass
+
+
+class ChanFB(LoiChrome):
+    """B126: Facebook báo chặn, spam hay hết hạn mức khi đăng."""
 
 
 def tim_chrome():
@@ -177,8 +182,9 @@ function chu(k,ten){const m=k.querySelector('[data-ad-preview="message"],[data-a
 function docKhung(k){const tg=tacGia(k),c=chu(k,tg.ten);
   const anh=[...k.querySelectorAll('img')].filter(i=>i.naturalWidth>=150&&i.naturalHeight>=150&&/^https?:/.test(i.src)).map(i=>i.src);
   const them=[...k.querySelectorAll('div,span')].map(e=>N(e.innerText)).filter(t=>/^\+\d{1,3}$/.test(t)).map(t=>+t.slice(1))[0]||0;
-  const gio=[...k.querySelectorAll('a,span,abbr')].map(e=>N(e.innerText)).find(t=>t.length<40&&/^(\d+\s*(giây|phút|giờ|ngày|tuần|tháng|năm|s|m|h|d|w|min|mins|hr|hrs)(?!\p{L})|vừa xong|just now|hôm qua|yesterday)/iu.test(t))||'';
-  return {tac_gia:tg.ten,loai:tg.loai,chu:c.slice(0,3000),anh:[...new Set(anh)].slice(0,10),so_anh:anh.length+them,gio}}
+  return {tac_gia:tg.ten,loai:tg.loai,chu:c.slice(0,3000),anh:[...new Set(anh)].slice(0,10),so_anh:anh.length+them,gio:gioK(k)}}
+function gioK(k){return [...k.querySelectorAll('a,span,abbr')].map(e=>N(e.innerText)).find(t=>t.length<40&&(/^(\d+\s*(giây|phút|giờ|ngày|tuần|tháng|năm|s|m|h|d|w|min|mins|hr|hrs)(?!\p{L})|vừa xong|just now|hôm qua|yesterday)/iu.test(t)
+  ||/^\d{1,2} tháng \d{1,2}(?!\d)|^(january|february|march|april|may|june|july|august|september|october|november|december) \d{1,2}(?!\d)/iu.test(t)))||''}
 function timKhung(tg,d40){return cacKhung().filter(k=>{const x=docKhung(k);return L(x.tac_gia)===tg&&Array.from(L(x.chu)).slice(0,40).join('')===d40})}
 function hopMo(){const h=[...document.querySelectorAll('[role=dialog],[role=alertdialog]')].filter(e=>e.offsetParent!==null||e.getClientRects().length);return h[h.length-1]||null}
 function nutXN(d,XN){return nuts(d).filter(e=>XN.includes(L(nhan(e)).split(' bài viết của ')[0]))}
@@ -493,8 +499,22 @@ JS_HOP_SOAN = r'''(function(){%s;const ND=%s,viec=%s;
   if(!ds.length)return JSON.stringify({hop:false});if(ds.length>1)return JSON.stringify({hop:true,o:ds.length,nut:0});const d=ds[0];
   const o=[...d.querySelectorAll('[contenteditable=true][role=textbox]')],n=nutXN(d,ND);
   const ra={hop:true,o:o.length,nut:n.length,chu:o.length===1?N(o[0].innerText):'',tat:n.length===1&&(n[0].getAttribute('aria-disabled')==='true'||!!n[0].disabled),
-    tro:o.length===1&&!!document.activeElement&&o[0].contains(document.activeElement)};
+    tro:o.length===1&&!!document.activeElement&&o[0].contains(document.activeElement),img:d.querySelectorAll('img').length};
+  if(viec==='khung'){document.querySelectorAll('[data-may-soan]').forEach(e=>e.removeAttribute('data-may-soan'));d.setAttribute('data-may-soan','1')}
+  if(viec==='nut-anh'){const b=nuts(d).filter(e=>%s.includes(L(nhan(e))));ra.nut_anh=b.length;if(b.length===1)danh(b[0])}
   if(viec==='o'&&o.length===1)danh(o[0]);if(viec==='dang'&&o.length===1&&n.length===1&&!ra.tat)danh(n[0]);return JSON.stringify(ra)})()'''
+NUT_ANH = ('ảnh/video', 'photo/video')
+# B126: chữ của các hộp thoại, thông báo đang hiện (xét dấu hiệu Facebook chặn, báo spam, hết hạn mức). Không đọc chữ của trang nhóm: nội quy nhóm hay có chữ spam.
+JS_CHU_HOP = r'''(function(){return [...document.querySelectorAll('[role=dialog],[role=alertdialog],[role=alert]')].filter(e=>e.offsetParent!==null||e.getClientRects().length)
+  .map(e=>String(e.innerText||'')).join('\n').slice(0,3000)})()'''
+# B126: nhóm đã tham gia (trang /groups/joins/): mỗi link tới trang chính một nhóm, tên là dòng đầu chữ của link.
+JS_NHOM_DS = r'''(function(){const BO=['feed','discover','joins','create','notifications','search','browse','category','your_groups'];const ra=[];
+  for(const a of document.querySelectorAll('a[href*="/groups/"]')){const m=(a.getAttribute('href')||'').match(/\/groups\/([A-Za-z0-9.\-_]{3,80})\/?(?:[?#].*)?$/);
+    if(!m||BO.includes(m[1]))continue;const t=String(a.innerText||'').split('\n')[0].replace(/\s+/g,' ').trim();if(t&&t.length<=150)ra.push({id:m[1],ten:t})}
+  return JSON.stringify(ra)})()'''
+# B126: các bài trong mục Nội dung của bạn của nhóm (đang chờ hay đã đăng): mỗi khung bài ngoài cùng một dòng, kèm chữ giờ đăng.
+JS_BAI_TOI = '''(function(){%s;const m=document.querySelector('[role=main]')||document.body;
+  return JSON.stringify([...m.querySelectorAll('[role=article]')].filter(e=>!e.parentElement.closest('[role=article]')).slice(0,30).map(k=>({gio:gioK(k)})))})()'''
 
 
 class DangNhom(TrangNhom):
@@ -516,14 +536,45 @@ class DangNhom(TrangNhom):
         return 'ok'
 
     def _hop(self, viec=''):
-        return self.c.jj(JS_HOP_SOAN % (_js_chung(), json.dumps(list(NUT_DANG)), json.dumps(viec))) or {}
+        return self.c.jj(JS_HOP_SOAN % (_js_chung(), json.dumps(list(NUT_DANG)), json.dumps(viec), json.dumps(list(NUT_ANH), ensure_ascii=False))) or {}
 
     def _thoi(self, ly_do):
         self.c.esc()
+        self._xet_chan()
         raise LoiChrome(ly_do + ' Máy chủ đóng hộp soạn, không đăng.')
 
-    def dang(self, chu, thu=False):
-        """Trả 'xong' (đã đăng), 'thu' (thu=True, hộp soạn đúng như mong đợi); lạ thì ném LoiChrome."""
+    def _xet_chan(self):
+        """Facebook hiện hộp thoại hay thông báo chặn, spam, hết hạn mức: ném ChanFB (cả ngày không đăng nữa)."""
+        c = td.bi_chan(self.c.js(JS_CHU_HOP))
+        if c:
+            self.c.esc()
+            raise ChanFB('Facebook báo "%s".' % c)
+
+    def _o_tep(self):
+        goc = self.c.gui('DOM.getDocument', depth=0)['root']['nodeId']
+        return self.c.gui('DOM.querySelectorAll', nodeId=goc, selector='[data-may-soan] input[type=file][accept*="image"]').get('nodeIds') or []
+
+    def _gan_anh(self, duong):
+        """B126: gắn một ảnh vào hộp soạn qua ô chọn tệp của chính hộp đó (chưa có ô thì bấm nút Ảnh/video của hộp). Ảnh phải hiện trong hộp."""
+        so0 = self._hop('khung').get('img', 0)
+        o = self._o_tep()
+        if not o:
+            if self._hop('nut-anh').get('nut_anh') != 1:
+                self.c.jj(JS_XONG_BAM)
+                self._thoi('Không thấy nút gắn ảnh trong hộp soạn.')
+            self._bam_dau()
+            self.c.ngu(1, 2)
+            self._hop('khung')
+            o = self._o_tep()
+        if not o:
+            self._thoi('Không thấy chỗ gắn ảnh trong hộp soạn.')
+        self.c.gui('DOM.setFileInputFiles', files=[os.path.abspath(duong)], nodeId=o[0])
+        if self._cho_hop(lambda h: h.get('img', 0) > so0).get('img', 0) <= so0:
+            self._thoi('Ảnh chưa hiện trong hộp soạn.')
+
+    def dang(self, chu, thu=False, anh=''):
+        """Trả 'xong' (đã đăng), 'thu' (thu=True, hộp soạn đúng như mong đợi); lạ thì ném LoiChrome, Facebook chặn thì ChanFB.
+        anh (B126): đường dẫn một ảnh trên máy host gắn kèm bài."""
         self._dung_cho()
         r = self.c.jj(JS_MO_SOAN % (_js_chung(), json.dumps(list(SOAN), ensure_ascii=False))) or {}
         if r.get('kq') != 'ok':
@@ -537,6 +588,9 @@ class DangNhom(TrangNhom):
         if thu:
             self._thoi_thu()
             return 'thu'
+        if anh:
+            self._gan_anh(anh)
+            h = self._hop()
         if not h.get('tro'):                    # Facebook thường đặt con trỏ sẵn vào ô chữ; chưa có thì bấm vào ô
             self._hop('o')
             self._bam_dau()
@@ -549,7 +603,9 @@ class DangNhom(TrangNhom):
         self._bam_dau()
         h = self._cho_hop(lambda h: not h.get('hop'))
         if h.get('hop'):
+            self._xet_chan()
             self._thoi('Bấm Đăng rồi mà hộp soạn chưa đóng.')
+        self._xet_chan()                        # hộp soạn đóng rồi Facebook mới báo chặn: bài không lên
         return 'xong'
 
     def _thoi_thu(self):
@@ -565,6 +621,41 @@ class DangNhom(TrangNhom):
             if du(h):
                 break
         return h
+
+
+class NhomViec(DangNhom):
+    """B126: đăng tin tuyển dụng vào nhóm việc làm. Thêm hai việc chỉ đọc: danh sách nhóm tài khoản đã tham gia, và các bài của chính tài khoản
+    trong mục Nội dung của bạn của một nhóm (đang chờ duyệt, đã đăng). Trang đăng nhập thì trả None, không đọc gì."""
+
+    def ds_nhom(self, goc=GOC):
+        self.c.den(goc.rstrip('/') + '/groups/joins/?nav_source=tab')
+        k, t = xet_trang(self.c, goc)
+        if k == 'ngoai':
+            raise LoiChrome('Trang nhóm đã tham gia chuyển sang một trang ngoài Facebook, máy chủ dừng lượt này.')
+        if k == 'dang-nhap':
+            return None
+        ra = {}
+        for _ in range(12):
+            for x in self.c.jj(JS_NHOM_DS) or []:
+                ra.setdefault(x['id'], x['ten'])
+            if self.c.js(JS_CUOI):
+                break
+            self.c.js('window.scrollBy(0, innerHeight * 0.8)')
+            self.c.ngu(1, 2)
+        return [{'id': i, 'ten': t} for i, t in ra.items()]
+
+    def bai_toi(self, muc):
+        """muc 'my_pending_content' hay 'my_posted_content': [{gio}] các bài của tài khoản trong nhóm; trang đăng nhập thì None."""
+        self.c.den(self.url.rstrip('/') + '/' + muc)
+        k, t = xet_trang(self.c, self.url)
+        if k == 'ngoai':
+            raise LoiChrome('Trang nhóm chuyển sang một trang ngoài Facebook, máy chủ dừng lượt này.')
+        if k == 'dang-nhap':
+            return None
+        if not t.get('duong', '').rstrip('/').endswith('/' + muc):
+            raise LoiChrome('Facebook không mở mục Nội dung của bạn trong nhóm, máy chủ không đăng vào nhóm này.')
+        self.c.ngu(2, 3)                        # bài trong mục này nạp sau khi trang tải xong
+        return self.c.jj(JS_BAI_TOI % _js_chung()) or []
 
 
 class DangNhap:
