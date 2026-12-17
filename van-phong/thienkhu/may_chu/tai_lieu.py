@@ -25,6 +25,32 @@ tai_lieu.PHAN_QUYEN = tl_phan_quyen
 tai_lieu.DRIVE_BAN = lambda: dict(load_conf(CONF_KHO), **load_conf()).get('drive_ban') or {}     # thư mục con trên Drive -> bàn, khi tên khác tên bàn
 tai_lieu.DRIVE_CHUNG = lambda: dict(load_conf(CONF_KHO), **load_conf()).get('drive_chung') or []  # thư mục con chung của công ty: mọi bàn thấy
 _TC = [None, {}]
+from thienkhu import nhat_ky_nhan as _nkn  # noqa: E402  (B122: một chữ lý do cho cả trang và nhật ký)
+TD_FILE = os.path.join(LOG_DIR, 'tu-duyet.jsonl')     # B122: mỗi tệp máy tự duyệt một dòng (mã sổ, bàn, mục; không có tên giấy tờ)
+
+
+def tl_tu_duyet_ban():
+    """B122: bàn trong khoá tu_duyet_ban của cau-hinh.json (bàn sếp), cộng bàn phụ và bàn chính cùng người (cung_nguoi). Không đặt: rỗng."""
+    v = dict(load_conf(CONF_KHO), **load_conf()).get('tu_duyet_ban')
+    ds = {x for x in v if isinstance(x, str) and x} if isinstance(v, list) else set()
+    cn = mc.ban.cung_nguoi()
+    return ds | {p for p, c in cn.items() if c in ds} | {cn[b] for b in ds if b in cn}
+
+
+def tl_tu_duyet(now=None):
+    """B122 (luật chủ 17/12): giấy tờ nhạy cảm bàn sếp đẩy lên Drive không vào Chờ duyệt; mỗi tệp một dòng nhật ký, sự kiện chỉ có số đếm."""
+    now = time.time() if now is None else now
+    ra = tai_lieu.tu_duyet(TL_DB, tl_tu_duyet_ban(), now)
+    for i, ban, loai in ra:
+        try:
+            gat.noi_dong(TD_FILE, json.dumps({'luc': int(now), 'id': i, 'ban': ban, 'muc': loai, 'ly': _nkn.TU_DUYET}, ensure_ascii=False), ma_hoa='utf-8')
+        except OSError:
+            logerr()
+    if ra:
+        TL.update(tai_lieu.thong_ke(TL_DB))
+    for ban in sorted({b for _i, b, _l in ra}):
+        emit('doc', '%s: %d giấy tờ nhạy cảm của bàn %s' % (_nkn.TU_DUYET, sum(1 for _i, b, _l in ra if b == ban), ban), owner=ban)
+    return len(ra)
 
 
 def tl_danh_muc():
@@ -458,6 +484,7 @@ def tl_gan_loop():
     while True:
         try:
             lam = tl_gan() if TL_GAN else 0
+            tl_tu_duyet()
             if TL_XEP:
                 tl_xep()
             tl_chot()
