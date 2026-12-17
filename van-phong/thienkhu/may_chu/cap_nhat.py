@@ -5,6 +5,7 @@ from thienkhu.may_chu.nen import *  # noqa: F401,F403  (cấu hình, trạng th�
 from thienkhu import may_chu as mc  # noqa: E402  (phần khác của máy chủ gọi theo tên phần: mc.ke_hoach.kh_tick)
 
 from thienkhu.may_chu.nen import _BI_MAT_ND  # noqa: E402  (dạng bí mật: che trước khi ghi đầu ra lệnh kiểm vào nhật ký)
+import tempfile  # noqa: E402  (cây tạm của bản đang chạy để chạy lại bài hỏng, B125)
 
 REPO = os.path.dirname(HERE)
 AUTO_UPDATE = str(conf('tu_cap_nhat', 'THIENKHU_AUTO_UPDATE', '1')).lower() not in ('0', 'false')
@@ -12,6 +13,11 @@ updating = threading.Lock()
 KIEM_LOG, KIEM_HONG = 'cap-nhat-kiem.log', 'cap-nhat-kiem-hong.log'   # trong Nhat-ky: lượt kiểm gần nhất (ghi đè), bản giữ lại của lượt hỏng gần nhất
 KIEM_TOI_DA = 256 * 1024                                              # chỉ giữ chừng này byte cuối của đầu ra
 HAN_BUOC = 180                                                        # giây: biên dịch, bản dựng
+# B125: vòng xem main mỗi 5 phút (gộp xong chừng 5 phút máy host thấy, cộng chừng 20 phút bộ kiểm); tự phát hành Bàn Việc vẫn 30 phút một lần.
+CHO_LUOT, PHAT_HANH_MOI = 300, 6
+THU_LAI_HONG = 2 * 3600       # bản mới hỏng kiểm thì chờ chừng này mới kiểm lại đúng bản đó (bài chập chờn); main có bản mới hơn thì kiểm ngay
+SO_LUOT = 'cap-nhat.jsonl'    # trong Nhat-ky: mỗi lượt của vòng một dòng (đang chạy bản nào, main bản nào, làm gì, vì sao)
+_HONG = {}                    # {'moi': mã ngắn bản main vừa hỏng kiểm, 'luc': giờ}
 
 
 def han_kiem_thu():
@@ -94,6 +100,46 @@ def chay_buoc_kiem(cu, moi):
     return ok, ly_do, _xong_so_kiem(so, ok)
 
 
+def ghi_luot(**d):
+    """Một dòng vào sổ lượt Nhat-ky\\cap-nhat.jsonl; sổ quá 512 KB thì giữ 1000 dòng cuối. Lỗi ghi không đổi lượt cập nhật."""
+    p = os.path.join(LOG_DIR, SO_LUOT)
+    try:
+        os.makedirs(LOG_DIR, exist_ok=True)
+        if os.path.exists(p) and os.path.getsize(p) > 512 * 1024:
+            with open(p, encoding='utf-8', errors='replace') as f:
+                gat.ghi_de(p, ''.join(f.readlines()[-1000:]), ma_hoa='utf-8', xuong_dong='')
+        with open(p, 'a', encoding='utf-8') as f:
+            f.write(json.dumps(dict({'luc': int(time.time()), 'gio': time.strftime('%d/%m/%Y %H:%M:%S')}, **d), ensure_ascii=False) + '\n')
+    except OSError:
+        logerr()
+
+
+def hong_san(cu, bai):
+    """B125: các bài trong `bai` cũng hỏng ở bản đang chạy `cu` (sha đầy đủ). Chạy lại đúng các bài đó trong một cây tạm của bản cũ;
+    lỗi gì cũng trả tập rỗng (coi như bản cũ không hỏng: không cập nhật)."""
+    tam = os.path.join(tempfile.gettempdir(), 'kiem-ban-cu-%d' % os.getpid())
+    try:
+        shutil.rmtree(tam, True)
+        if git('worktree', 'add', '--detach', '-f', tam, cu, timeout=180)[0] != 0:
+            return set()
+        py = os.path.join(os.path.dirname(sys.executable), 'python.exe')
+        r = subprocess.run([py if os.path.exists(py) else sys.executable, '-X', 'utf8', '-m', 'unittest'] + list(bai), cwd=os.path.join(tam, 'tests'),
+                           stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=han_kiem_thu(), creationflags=NOWIN,
+                           env=dict(os.environ, THIENKHU_AUTO_UPDATE='0', KIEM_GIAO_DIEN='0'))
+        chu = (r.stdout or b'').decode('utf-8', 'replace')
+        return {m.group(1) for m in re.finditer(r'^(?:FAIL|ERROR): \S+ \(([\w.]+)\)', chu, re.M)}
+    except Exception:
+        logerr()
+        return set()
+    finally:
+        try:
+            git('worktree', 'remove', '--force', tam, timeout=180)
+            git('worktree', 'prune')
+        except Exception:
+            logerr()
+        shutil.rmtree(tam, True)
+
+
 DAU_KIEM = 'cap-nhat-dat.json'     # trong Nhat-ky: commit đầy đủ vừa qua đủ ba bước kiểm trên máy này (data-model mục 1)
 _SHA = re.compile(r'[0-9a-f]{40}')
 
@@ -136,10 +182,11 @@ def update_check(fetch=True):
     u = {'ok': False, 'branch': None, 'head': None, 'behind': 0, 'dirty': False, 'merged': False, 'checked': time.time(), 'auto': AUTO_UPDATE}
     try:
         if fetch:
-            git('fetch', '-q', 'origin', 'main')
+            u['tai'] = git('fetch', '-q', 'origin', 'main')[0] == 0      # B125: tải main hỏng thì ghi vào sổ lượt (không ghi lời git: có thể chứa địa chỉ kho)
         c, u['branch'] = git('rev-parse', '--abbrev-ref', 'HEAD')
         if c == 0:
             u['head'] = git('rev-parse', '--short', 'HEAD')[1]
+            u['moi'] = git('rev-parse', '--short', 'origin/main')[1]
             u['behind'] = int(git('rev-list', '--count', 'HEAD..origin/main')[1] or 0)
             u['dirty'] = bool(git('status', '--porcelain', '--untracked-files=no')[1])
             u['merged'] = u['branch'] != 'main' and git('merge-base', '--is-ancestor', 'HEAD', 'origin/main')[0] == 0
@@ -187,14 +234,24 @@ def update_apply(auto=False):
             return {'error': 'Không kéo được bản mới (không tiến thẳng được từ bản hiện tại).'}
         moi = git('rev-parse', '--short', 'HEAD')[1]
         ok, ly_do, bai = chay_buoc_kiem(u['head'], moi)
-        if not ok:
+        san = False
+        # B125: chỉ bước kiểm thử hỏng, ít bài (dưới 10: danh sách đủ), và bản đang chạy cũng hỏng đúng các bài đó (bài trượt theo ngày giờ
+        # như 17/12): bản mới không tệ hơn bản đang chạy nên vẫn cập nhật, không kẹt mãi ở bản cũ. Bài mới hỏng thì vẫn quay về.
+        if not ok and ly_do.startswith('bước kiểm thử, mã thoát') and 0 < len(bai) < 10:
+            san = set(bai) <= hong_san(old, bai)
+        if not ok and not san:
             git('reset', '--hard', old)
             update_check(fetch=False)
+            _HONG.update(moi=moi, luc=time.time())
             emit('update', 'Bản mới %s không qua được kiểm tra (%s) nên đã quay về bản cũ %s.%s Chi tiết: Nhat-ky\\%s' % (
                 moi, ly_do, u['head'], (' Bài hỏng: %s.' % ', '.join(bai)) if bai else '', KIEM_HONG))
             notify('Bản mới trên main không qua được kiểm tra nên đã quay về bản cũ.')
-            return {'error': 'Bản mới không qua được kiểm tra (%s). Đã quay về bản cũ. Chi tiết trong Nhat-ky\\%s.' % (ly_do, KIEM_HONG)}
-        ghi_dau_kiem(git('rev-parse', 'HEAD')[1])   # dấu kiểm đạt gắn đúng commit này: máy chủ khởi động bằng nó thì được tự phát hành Bàn Việc
+            return {'error': 'Bản mới không qua được kiểm tra (%s). Đã quay về bản cũ. Chi tiết trong Nhat-ky\\%s.' % (ly_do, KIEM_HONG), 'bai': bai}
+        if san:         # không ghi dấu kiểm đạt: bản này chưa qua đủ bộ kiểm nên không tự phát hành Bàn Việc
+            emit('update', 'Bản mới %s có %d bài kiểm hỏng, nhưng bản đang chạy %s cũng hỏng đúng các bài đó, nên vẫn cập nhật: %s.' % (
+                moi, len(bai), u['head'], ', '.join(bai)))
+        else:
+            ghi_dau_kiem(git('rev-parse', 'HEAD')[1])   # dấu kiểm đạt gắn đúng commit này: máy chủ khởi động bằng nó thì được tự phát hành Bàn Việc
         new = git('rev-parse', '--short', 'HEAD')[1]
         emit('update', 'Phần mềm cập nhật từ %s lên %s, máy chủ sẽ khởi động lại' % (u['head'], new))
         notify('Đã cập nhật từ %s lên %s%s. Máy chủ đang khởi động lại.' % (u['head'], new, ' (tự động)' if auto else ''))
@@ -205,15 +262,40 @@ def update_apply(auto=False):
         updating.release()
 
 
-def update_tick():
+def _vi_sao(u):
+    """Vì sao lượt này không kéo bản mới (chữ cho sổ lượt), hay rỗng khi kéo được."""
+    if not AUTO_UPDATE:
+        return 'tắt tự cập nhật (tu_cap_nhat trong cau-hinh.json)'
+    if not u.get('ok'):
+        return 'không đọc được trạng thái git'
+    if u.get('branch') != 'main':
+        return 'máy host đang ở nhánh %s, không phải main' % u.get('branch')
+    if u.get('dirty'):
+        return 'mã trên máy host có sửa đổi chưa lưu vào git'
+    return '' if u.get('behind') else 'đang ở bản mới nhất'
+
+
+def update_tick(phat_hanh=True):
     """Một lượt của vòng cập nhật: có bản mới trên main thì kéo, kiểm, khởi động lại; không có thì xét tự phát hành Bàn Việc
-    (mc.phat_hanh, lỗi ở đó không làm hỏng lượt cập nhật)."""
+    (mc.phat_hanh, lỗi ở đó không làm hỏng lượt cập nhật). Mỗi lượt một dòng vào sổ lượt (B125)."""
     u = ve_main(update_check())
-    if AUTO_UPDATE and u['ok'] and u['behind'] and u['branch'] == 'main' and not u['dirty']:
-        update_apply(auto=True)
+    dong = {k: u.get(k) for k in ('head', 'moi', 'behind', 'branch', 'dirty', 'tai')}
+    ly = _vi_sao(u)
+    if u.get('tai') is False:
+        ly = ('không tải được main từ kho mã; ' + ly).rstrip('; ')
+    if not ly:
+        if _HONG.get('moi') and _HONG['moi'] == u.get('moi') and time.time() - _HONG.get('luc', 0) < THU_LAI_HONG:
+            ghi_luot(kq='cho-thu-lai', ly='bản %s vừa hỏng kiểm lúc %s; kiểm lại sau %d phút hay khi main có bản mới hơn' % (
+                u.get('moi'), time.strftime('%H:%M', time.localtime(_HONG['luc'])), THU_LAI_HONG // 60), **dong)
+            return
+        ghi_luot(kq='bat-dau', ly='thấy bản mới, kéo và chạy bộ kiểm', **dong)
+        r = update_apply(auto=True) or {}
+        ghi_luot(kq='da-cap-nhat' if r.get('msg') and not r.get('error') else 'khong-cap-nhat', ly=r.get('error') or r.get('msg') or '',
+                 bai=r.get('bai') or [], **dong)
         return
+    ghi_luot(kq='khong-can' if ly == 'đang ở bản mới nhất' else 'bo-qua', ly=ly, **dong)
     ph = getattr(mc, 'phat_hanh', None)
-    if ph is None:
+    if ph is None or not phat_hanh:
         return
     try:
         ph.tu_phat_hanh(u)
@@ -227,9 +309,11 @@ def update_tick():
 
 def update_loop():
     time.sleep(45)
+    i = 0
     while True:
         try:
-            update_tick()
+            update_tick(phat_hanh=i % PHAT_HANH_MOI == 0)
         except Exception:
             logerr()
-        time.sleep(1800)
+        i += 1
+        time.sleep(CHO_LUOT)
