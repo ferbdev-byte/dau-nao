@@ -25,7 +25,8 @@ TT = {'nhan': 'Đã nhận', 'ml': 'Đã vào mục lục', 'ten': 'Đã đặt 
 BUOC = {'nhan': 1, 'ml': 2, 'ten': 3, 'tim': 4, 'cho_duyet': 2, 'bo': 1, 'chan': 1, 'loi': 2, 'mat': 1, 'nhap': 2}   # số bước đã xong
 DANG = ('nhan', 'ml', 'ten')       # đang xử lý
 HONG = ('chan', 'loi')             # lỗi hay bị chặn
-XONG = ('tim', 'cho_duyet', 'bo', 'chan', 'loi', 'mat', 'nhap')   # máy chủ không làm gì thêm (chờ người hay đã xong)
+TU_DUYET = 'Tự duyệt theo luật chủ 17/12'     # B122: lý do hiện cạnh tệp nhạy cảm của bàn sếp máy đã tự duyệt
+XONG = ('tim','cho_duyet', 'bo', 'chan', 'loi', 'mat', 'nhap')   # máy chủ không làm gì thêm (chờ người hay đã xong)
 CHUNG = 'Drive chung'              # người của tệp nằm ngoài thư mục bàn nào
 
 
@@ -170,7 +171,7 @@ def trang_thai(r, row, ctx):
         return 'nhap', 'Bản nháp - không ai tìm thấy'
     if row.get('gan') == 2:
         return 'loi', 'Không đọc được chữ trong tệp. Người điều hành đặt tên tay ở màn Tài liệu'
-    if tai_lieu.la_kin(row) and not row.get('sua'):
+    if tai_lieu.la_kin(row) and not row.get('sua') and not row.get('tu_duyet'):      # B122: tệp bàn sếp máy đã tự duyệt thì không chờ
         return 'cho_duyet', 'Tệp nhạy cảm (lương, chấm công, nhân sự...): chờ người điều hành duyệt'
     if row.get('gan') != 1:
         return 'ml', {'tat': 'Việc đặt tên đang tắt trên máy chủ', 'tran': 'Claude trên máy chủ hết lượt hôm nay, sẽ làm khi có lại',
@@ -178,7 +179,7 @@ def trang_thai(r, row, ctx):
     tri = ctx.get('tri')
     if tri is not None and tri < (row.get('gan_luc') or 0):
         return 'ten', 'Đang cập nhật ô tìm (khoảng 1 phút)'
-    return 'tim', ''
+    return 'tim', TU_DUYET if row.get('tu_duyet') else ''
 
 
 def xem_tl(r, row, ctx):
