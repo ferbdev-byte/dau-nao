@@ -476,6 +476,8 @@ def mo(db):
             c.execute('ALTER TABLE tl ADD COLUMN them REAL DEFAULT 0')      # lúc tài liệu vào sổ lần đầu: để chốt ngày biết hôm nay nhận gì
         if 'sua' not in cot:
             c.execute('ALTER TABLE tl ADD COLUMN sua INTEGER DEFAULT 0')    # 1: người điều hành đã tự tay xếp
+        if 'tu_duyet' not in cot:
+            c.execute('ALTER TABLE tl ADD COLUMN tu_duyet INTEGER DEFAULT 0')    # B122: 1: máy tự duyệt theo luật (tu_duyet), không đổi ai xem được
         c.execute('CREATE TABLE IF NOT EXISTS mau(id INTEGER PRIMARY KEY, bam TEXT, loai TEXT, nhan TEXT, ten TEXT, chu TEXT, tu TEXT, luc REAL)')
         # nguồn của mỗi bản trong Luu-tru (bản 59): chép từ file nào của bàn nào, lúc nào, mã băm lúc chép. Rút lại chỉ thu hồi bản chép từ đúng lần gửi đó,
         # không thu hồi bản của người khác dù nội dung giống hệt
@@ -1892,9 +1894,34 @@ def theo_duong(db, duongs):
         ra = {}
         for i in range(0, len(ds), 500):
             k = ds[i:i + 500]
-            for r in c.execute("SELECT duong, gan, loai, nhan, them, gan_luc, sua, khu, CASE WHEN bam = '' THEN 1 ELSE (SELECT COUNT(*) FROM tl t2 WHERE t2.bam = tl.bam) END "
-                               'FROM tl WHERE duong IN (%s)' % ','.join('?' * len(k)), k):
-                ra[r[0]] = dict(zip(('duong', 'gan', 'loai', 'nhan', 'them', 'gan_luc', 'sua', 'khu', 'n_bam'), r))
+            for r in c.execute("SELECT duong, gan, loai, nhan, them, gan_luc, sua, khu, CASE WHEN bam = '' THEN 1 ELSE (SELECT COUNT(*) FROM tl t2 WHERE t2.bam = tl.bam) END, "
+                               'tu_duyet FROM tl WHERE duong IN (%s)' % ','.join('?' * len(k)), k):
+                ra[r[0]] = dict(zip(('duong', 'gan', 'loai', 'nhan', 'them', 'gan_luc', 'sua', 'khu', 'n_bam', 'tu_duyet'), r))
+        return ra
+    finally:
+        c.close()
+
+
+def tu_duyet(db, ds_ban, now_ts):
+    """B122 (luật chủ 17/12): giấy tờ nhạy cảm trên Drive của các bàn ds_ban (bàn sếp) không chờ người điều hành duyệt. Dòng đã xếp mục
+    (can_gan), chưa ai tự tay xếp, còn kín: máy giữ tên file làm tên rõ ràng (khi chưa có) và đánh dấu tu_duyet. Mục, sua và la_kin giữ
+    nguyên, nên bàn khác không thấy thêm giấy tờ nào; người điều hành vẫn sửa tay được. Trả [(mã, bàn, mục)] vừa duyệt."""
+    ds_ban = sorted({b for b in ds_ban if isinstance(b, str) and b})
+    if not ds_ban or not os.path.exists(db):
+        return []
+    c = mo(db)
+    try:
+        rs = c.execute("SELECT id, duong, ten, chu, loai, nhan, khu, sua FROM tl WHERE khu = 'drive' AND gan = 1 AND sua = 0 AND tu_duyet = 0 "
+                       'AND chu IN (%s)' % ','.join('?' * len(ds_ban)), ds_ban).fetchall()
+        ra = []
+        for i, duong, ten, chu, loai, nhan, khu, sua in rs:
+            if not la_kin({'duong': duong, 'loai': loai, 'khu': khu, 'sua': sua}):
+                continue
+            nhan = nhan or _ten_sach(os.path.splitext(ten or '')[0])
+            c.execute('UPDATE tl SET nhan=?, tu_duyet=1, gan_luc=? WHERE id=?', (nhan, now_ts, i))
+            c.execute('UPDATE tim SET nhan=? WHERE rowid=?', (chuan(' '.join([loai or '', nhan])), i))
+            ra.append((i, chu, loai or ''))
+        c.commit()
         return ra
     finally:
         c.close()
