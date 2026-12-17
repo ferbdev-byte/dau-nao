@@ -87,6 +87,15 @@
         +(hu?'<p class="hm-mo">'+E('Bộ hiệu ứng bản '+hu.phien_ban+': '+hu.mo_ta+(hu.con?' Còn '+hu.con+' bậc làm sẵn, mỗi tuần mở một bậc.':' Đã dùng hết bậc làm sẵn, cần thêm bậc mới.'))+'</p>'
           +(hu.tep&&ANH[hu.tep]?'<img class="tt-fb-anh" src="'+ANH[hu.tep]+'" alt="'+E('Khung mẫu của bộ hiệu ứng bản '+hu.phien_ban)+'" width="135" height="240">':''):'')})}
 
+  // B127: Sức khoẻ Facebook, máy chủ tự kiểm mỗi ngày 06:00 (thienkhu/phong/suc_khoe_fb.py). Chỉ cờ và chữ máy chủ viết, không có mã.
+  function sucKhoe(){const s=D.suc_khoe;if(!s)return '';const l=(s.luot||[])[0],m=l?l.muc||[]:[],can=m.filter(x=>x.can).length;
+    return HM.ui.the({tieu:'Sức khoẻ Facebook',phai:l?m.filter(x=>x.ok).length+'/'+m.length+' mục ổn':'Chưa kiểm',lop:'tt-the',mau:can?'var(--dna-cho)':'var(--dna-p2)',
+      phu:'Máy chủ tự kiểm mỗi ngày lúc '+(s.gio||6)+':00: mã robot, ứng dụng, quyền đọc page, phiên Chrome đăng nhóm, hạn mức gọi API. Cái tự sửa được thì máy chủ tự sửa; việc cần người thì báo anh một lần qua tin nhắn.'
+        +(l?' Lần kiểm cuối: '+luc(l.luc)+'.':''),
+      noi:'<div class="tt-nut">'+HM.ui.nut(s.dang?'Đang kiểm…':'Kiểm ngay',{du:{tt:'sk'}})+'</div>'
+        +HM.ui.bang(['Mục','Tình trạng','Ghi chú'],m.map(x=>[E(x.ten),E(x.ok?'Ổn':x.can?'Cần người':'Chưa ổn'),E(x.chu+(x.sua?' '+x.sua:''))]),'Chưa có lần kiểm nào.')
+        +((s.luot||[]).length>1?'<p class="tt-ghi">Các ngày trước: '+s.luot.slice(1).map(x=>E(HM.ngay(x.luc))+' '+(x.muc||[]).filter(y=>y.ok).length+'/'+(x.muc||[]).length).join(', ')+'</p>':'')})}
+
   function nguon(){const n=D.nguon_anh||{co:[]};
     return HM.ui.the({tieu:'Nguồn ảnh',phai:(n.thang||0)+'/'+(n.tran||100)+' ảnh AI tháng này',lop:'tt-the',mau:'var(--dna-p6)',
       phu:'Ảnh AI chỉ để minh họa và luôn có chữ "Ảnh minh họa". Chạm '+(n.tran||100)+' ảnh AI một tháng thì máy chủ tự về thẻ đồ họa. Khoá do chủ tự lưu bằng tệp trên Desktop.',
@@ -115,7 +124,7 @@
       phu:'Meta đã bỏ cách đăng vào nhóm cho ứng dụng (22/4/2024). Ở mỗi bài, bấm Chép bài + mở nhóm, dán vào nhóm, rồi Tải ảnh và thêm ảnh.'
         +(D.video?' Video Reel chỉ đăng lên page. Chia sẻ video vào nhóm công ty mặc định tắt, công tắc ở màn Nhóm Facebook.':'')
         +((D.nhom||[]).length?'':' Muốn có nút mở nhóm thì thêm "facebook_nhom": ["https://www.facebook.com/groups/..."] vào cau-hinh.json.')});
-    HM.dat(w.querySelector('.tt-ds'),(D.noi?'':noi())+baiCho+binh+khach+reelTuan()+soLieu()+daDang+nguon()+nhomThe);
+    HM.dat(w.querySelector('.tt-ds'),(D.noi?'':noi())+sucKhoe()+baiCho+binh+khach+reelTuan()+soLieu()+daDang+nguon()+nhomThe);
     layAnh()}
 
   async function layAnh(){if(dangLay||!w||!D)return;const hu=(D.reel_tuan||{}).hieu_ung,n=[...(D.cho||[]),...(D.xong||[]),...(hu&&hu.ma?[{ma:hu.ma,anh:{tep:hu.tep}}]:[])].find(n=>n.anh&&n.anh.tep&&!(n.anh.tep in ANH));if(!n)return;
@@ -137,7 +146,7 @@
       if(j.error||!vidOk(j.video)){loi=j.error||'Không lấy được video.';ve();return}
       VID[ma]=j.video;loi='';ve();const d=w.querySelector('video.tt-fb-anh');d&&d.closest('details')&&(d.closest('details').open=true);return}
     let lenh='',gia=null;
-    if(k==='dung')lenh='fb_tam_dung';else if(k==='noi')lenh='fb_noi';else if(k==='soan')lenh='fb_soan';
+    if(k==='dung')lenh='fb_tam_dung';else if(k==='sk')lenh='sk_chay';else if(k==='noi')lenh='fb_noi';else if(k==='soan')lenh='fb_soan';
     else if(k==='bo'){lenh='fb_bo';gia=ma}else if(k==='anh'){lenh='fb_anh_khac';gia=ma}else if(k==='go'){lenh='fb_go';gia=ma;go=''}
     else if(k==='nguon'){lenh='fb_nguon';gia=ma}else if(k==='bo-bl'){lenh='fb_bo_bl';gia=ma}
     else if(k==='sua'){const o=w.querySelector('#tt-sua-chu'),c=(o&&o.value||'').trim();if(c.length<4){loi='Ghi điều cần sửa trước khi gửi.';ve();return}lenh='fb_sua';gia=ma+': '+c}
@@ -147,7 +156,7 @@
     const j=await lam(lenh,gia);if(!w)return;b.disabled=false;
     loi=j.error||'';if(!j.error)sua='';await nap();if(!j.error&&j.msg)HM.dat(w.querySelector('.tt-tt'),E(j.msg))}
 
-  HM.dangKy({ten:'truyen-thong',nhan:'Truyền thông Facebook',nhom:'Phòng ban',tu:'truyen thong facebook page nhom bai dang binh luan khach hoi anh tam dung tu dang',
+  HM.dangKy({ten:'truyen-thong',nhan:'Truyền thông Facebook',nhom:'Phòng ban',tu:'truyen thong facebook page nhom bai dang binh luan khach hoi anh tam dung tu dang suc khoe ma robot',
     mount(noi,a){api=a;w=document.createElement('div');w.className='m-c m-truyen-thong';
       w.innerHTML='<header class="m-dau"><i class="dna-cham" aria-hidden="true"></i><h3>Truyền thông Facebook</h3><span class="tt-dung"></span>'
         +'<a class="dna-nut" href="#/man/website-seo">Website &amp; SEO</a><a class="dna-nut" href="#/man/nhom-facebook">Duyệt bài nhóm</a><p class="tt-tt" role="status"></p></header><div class="tt-ds"></div>';
