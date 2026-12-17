@@ -321,6 +321,16 @@ def ban_viec_thu(tc, bo='du-man', dang_nhap=True, trang=True):
     nha = os.path.join(kho, 'Nhan-vien', 'Lan')
     shutil.copytree(os.path.join(GOC, 'tests', 'mau-hop-thu', '_hop-thu'), os.path.join(nha, '_hop-thu'), copy_function=shutil.copyfile,
                     ignore=shutil.ignore_patterns('cap-nhat'))
+    # B125: báo cáo file đã xoá mẫu ghi giờ cố định (17/11/2026); Bàn Việc chỉ giữ báo cáo 30 ngày (lay_lai.GIU_BAO), nên quá hạn thì danh sách
+    # lấy lại trống và bài so dạng /api trượt theo ngày (chặn cả lượt tự cập nhật của máy host). Dời báo cáo về một tiếng trước: cả giờ ghi
+    # trong tệp lẫn giờ trong tên (lay_lai.don dọn theo tên), giữ đuôi mã.
+    xoa, luc = os.path.join(nha, '_hop-thu', ll_bv.DA_XOA), int(time.time()) - 3600
+    for f in os.listdir(xoa) if os.path.isdir(xoa) else []:
+        with open(os.path.join(xoa, f), encoding='utf-8') as g:
+            j = json.load(g)
+        j['ma'], j['luc'] = time.strftime('%Y%m%d-%H%M%S', time.localtime(luc)) + f[15:-5], luc
+        os.remove(os.path.join(xoa, f))
+        viet(os.path.join(xoa, j['ma'] + '.json'), json.dumps(j, ensure_ascii=False))
     for rel in ('Tai-lieu-nhan/Hop-dong-mua-ban-Nguyen-Van-A.docx', 'Tai-lieu-nhan/Bien-ban-giao-hang-0457.pdf', 'Gui-len/Phieu-can-0457.pdf',
                 'Ke-toan/%s/So-quy-thang-11.xlsx' % time.strftime('%Y-%m-%d'), 'Ke-toan/Cong-no-thang-11.xlsx'):
         viet(os.path.join(nha, *rel.split('/')), 'x' * 3000)
