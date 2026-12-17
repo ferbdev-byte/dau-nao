@@ -70,13 +70,13 @@ HD_KIEU = ('mb', 'kt', 'nt', 'dv', 'vc', 'tm', 'cc', 'gc')       # mua bán, kin
 HD_KIEU_DAI = ('mua ban', 'kinh te', 'nguyen tac', 'dich vu', 'van chuyen', 'thuong mai', 'cung cap', 'gia cong')
 SO_HOA_DON = re.compile(r' hd (?:so )?0[0-9]{4,} ')
 UU_TIEN = ('thanh ly hop dong', 'thanh ly hd')                  # "Biên bản thanh lý hợp đồng" thuộc hợp đồng, dù chữ biên bản đứng trước
-LUAT_TEN = 4                     # đổi luật xếp mục theo tên thì tăng số này: máy chủ xếp lại một lần các giấy tờ đã xếp theo tên (xep_lai_theo_ten)
+LUAT_TEN = 5                     # đổi luật xếp mục theo tên thì tăng số này: máy chủ xếp lại một lần các giấy tờ đã xếp theo tên (xep_lai_theo_ten)
 QUY_LOAI = (    # cụm từ (đã bỏ dấu) cho biết mục của một file theo tên; cụm đứng trước nhất trong tên thắng, bằng nhau thì mục đứng trước trong danh sách thắng
     ('Bảng lương', ('bang luong', 'phieu luong', 'luong thang', 'tien luong', 'quy luong', 'ung luong', 'luong nhan vien', 'thuong tet')),
     ('Chấm công', ('cham cong', 'bang cong')),
     ('Hồ sơ nhân sự', ('nhan su', 'hop dong lao dong', 'hdld', 'hd lao dong', 'hop dong thu viec', 'hd thu viec', 'hdtv', 'so yeu ly lich', 'ly lich',
                        'cccd', 'cmnd', 'can cuoc', 'ho chieu', 'ho so nhan vien', 'bhxh', 'bao hiem xa hoi')),
-    ('Giấy tờ pháp lý', ('giay phep', 'dang ky kinh doanh', 'dkkd', 'giay chung nhan', 'phap ly', 'dieu le')),
+    ('Giấy tờ pháp lý', ('giay phep', 'dang ky kinh doanh', 'dkkd', 'gpkd', 'giay chung nhan', 'phap ly', 'dieu le', 'gpmt', 'dkmt', 'dang ky moi truong')),
     ('Phiếu cân', ('phieu can', 've can')),
     ('Phiếu thu chi', ('phieu thu', 'phieu chi', 'uy nhiem chi', 'unc')),
     ('Hoá đơn', ('hoa don', 'gtgt', 'invoice', 'hddt', 'hd dien tu', 'hdgtgt')),
@@ -84,10 +84,21 @@ QUY_LOAI = (    # cụm từ (đã bỏ dấu) cho biết mục của một file
     ('Biên bản', ('bien ban',)),
     ('Hợp đồng', ('hop dong', 'phu luc', 'thanh ly hop dong', 'thanh ly hd', HD_TRON) + tuple('hd' + x for x in HD_KIEU) + tuple('hd ' + x for x in HD_KIEU + HD_KIEU_DAI)),
     ('Công nợ', ('cong no', 'doi chieu')),
-    ('Công văn', ('cong van', 'thong bao', 'quyet dinh', 'to trinh', 'giay de nghi')),
+    ('Công văn', ('cong van', 'thong bao', 'quyet dinh', 'to trinh', 'giay de nghi', 'nghi quyet', 'ubnd', 'hdnd')),
     ('Danh sách', ('danh sach', 'bang ke', 'theo doi')),
     ('Báo cáo', ('bao cao', 'tong hop')),
 )
+# B123: hồ sơ môi trường (ĐKMT, GPMT) là giấy tờ pháp lý nhưng không thắng loại văn bản đứng trước: "CV xác nhận ĐKMT..." là công văn
+KIN_NHE = ('gpmt', 'dkmt', 'dang ky moi truong')
+# chữ viết tắt loại văn bản chỉ tính khi là chữ đầu của tên (bỏ số thứ tự): "5. TB chấp thuận", "(800). CV xác nhận", "BBGN";
+# đứng giữa tên thì dễ là chữ khác ("Danh sách TB" là thiết bị, "CV Nguyễn Văn A" là lý lịch, xem chu_ly_lich)
+VIET_TAT = {'cv': 'Công văn', 'tb': 'Công văn', 'qd': 'Công văn', 'kh': 'Công văn', 'ttr': 'Công văn', 'nq': 'Công văn', 'ct': 'Công văn',
+            'bg': 'Báo giá', 'bb': 'Biên bản', 'bbgn': 'Biên bản', 'bbnt': 'Biên bản', 'bbbg': 'Biên bản', 'bbtl': 'Biên bản', 'bc': 'Báo cáo'}
+CHI_SO_HIEU = ('kh', 'ct')      # "KH" đầu tên hay là khách hàng, "CT" là công trình: chỉ tính khi nằm trong số hiệu (81-KH-UBND)
+# số hiệu văn bản hành chính viết trong tên hay ở dòng "Số:": 652-QĐ-UBND, 92-TTr-KT, 81/KH-UBND, KH-UBND, NQ-10-2025
+SO_HIEU = re.compile(r' (?:[0-9]+ (qd|kh|tb|cv|ttr|nq|ct|bc|bb) [a-z]+|(qd|kh|tb|cv|ttr|nq|ct|bc) (?:ubnd|hdnd)|(qd|nq|ct) [0-9]+ [0-9]{4}) ')
+QUOC_HIEU = ' cong hoa xa hoi chu nghia viet nam '
+CO_QUAN = (' uy ban nhan dan ', ' ubnd ', ' hoi dong nhan dan ', ' hdnd ', ' so nong nghiep ', ' so tai nguyen ', ' bo nong nghiep ', ' bo tai nguyen ')
 KIN_THU_MUC = ('mat', 'bi mat', 'rieng', 'rieng tu', 'ca nhan', 'private', 'confidential', 'luong', 'nhan su', 'ke toan')
 # chữ trong file cho biết đó là bảng lương dù tên file là gì: một cụm mạnh, hoặc hai cụm yếu
 LUONG_MANH = ('luong co ban', 'thuc linh', 'thuc lanh', 'tong luong', 'luong thuc nhan', 'tam ung luong')
@@ -703,7 +714,7 @@ def _loai_ten(ten, kin_truoc=True, ma=True, tach=False):
     kin_truoc: dấu nhạy cảm (lương, chấm công, nhân sự, pháp lý) thắng dù đứng sau ("Phụ lục HĐLĐ Nguyễn Văn A" là hồ sơ nhân sự).
     ma: tên theo luật Loai_DoiTac_Ngay có mã loại trong danh mục (DANH_MUC) thì mã đó nói rõ loại, như viết đủ chữ.
     tach: tách chữ dính ("BangLuong" là bảng lương); chỉ cho tên file, không cho thư mục ("01_LamViec_NhanSu" là chỗ làm việc) hay chữ trong file."""
-    t = _cum(ten, tach=tach)
+    t = _cum(ten, tach=tach).replace(' t tr ', ' ttr ')      # tach_chu cắt "TTr" thành "T Tr"
     if t.startswith(' luong '):          # "Lương T10", "Lương nhân viên": tên bắt đầu bằng chữ lương
         return 'Bảng lương', False
     gap = []                             # (vị trí, thứ tự mục, mục, cụm)
@@ -723,9 +734,15 @@ def _loai_ten(ten, kin_truoc=True, ma=True, tach=False):
     m = SO_HOA_DON.search(t)
     if m:
         gap.append((m.start(), -1, 'Hoá đơn', 'so hoa don'))
+    dau = next((w for w in t.split() if not w.isdigit()), '')
+    if dau in VIET_TAT and dau not in CHI_SO_HIEU:
+        gap.append((t.find(' %s ' % dau), -1, VIET_TAT[dau], '#viet-tat'))
+    m = SO_HIEU.search(t)
+    if m:
+        gap.append((m.start(), -1, VIET_TAT[next(g for g in m.groups() if g)], '#so-hieu'))
     if not gap:
         return '', False
-    kin = [g for g in gap if g[2] in KIN_DRIVE]
+    kin = [g for g in gap if g[2] in KIN_DRIVE and g[3] not in KIN_NHE]
     if kin and kin_truoc:
         return min(kin)[2], False
     uu = [g for g in gap if g[3] in UU_TIEN]
@@ -774,13 +791,45 @@ def _loai_tieu_de(chu):
     return ''
 
 
+def _loai_noi_dung(chu):
+    """B123: mục theo phần đầu văn bản hành chính (có quốc hiệu): tiêu đề ngay sau "Độc lập - Tự do - Hạnh phúc", rồi số hiệu ở dòng "Số:",
+    rồi nơi ban hành là UBND, HĐND, sở, bộ thì là công văn. Không có quốc hiệu thì rỗng: chữ thường trong thân văn bản không đủ để xếp."""
+    t = _cum(chu[:3000])
+    i = t.find(QUOC_HIEU)
+    if i < 0:
+        return ''
+    tu = t[i:].split()[7:]
+    j = next((k + 1 for k, w in enumerate(tu[:15]) if w == 'phuc'), 0)
+    sau = ' %s ' % ' '.join(tu[j:j + 40])
+    gon = sau
+    for x in KIN_NHE:       # "V/v tiếp nhận đăng ký môi trường" của UBND là công văn: hồ sơ môi trường chỉ tính khi không có gì rõ hơn
+        gon = gon.replace(' %s ' % x, ' ')
+    loai, yeu = _loai_ten(gon, kin_truoc=False, ma=False)
+    if loai and not yeu:
+        return loai
+    m = SO_HIEU.search(t.replace(' t tr ', ' ttr '))
+    if m:
+        return VIET_TAT[next(g for g in m.groups() if g)]
+    if any(x in t[:i + 400] for x in CO_QUAN):
+        return 'Công văn'
+    return 'Giấy tờ pháp lý' if any(' %s ' % x in sau for x in KIN_NHE) else ''
+
+
+def chu_ly_lich(chu):
+    """Chữ trong file là lý lịch xin việc ("CV Nguyễn Văn A.pdf" không phải công văn)."""
+    t = _cum((chu or '')[:5000])
+    return ' curriculum vitae ' in t or ' so yeu ly lich ' in t or (' kinh nghiem lam viec ' in t and ' hoc van ' in t)
+
+
 def drive_loai(duong, chu=''):
     """Mục của một file kéo từ Drive: đoán từ tên file, rồi tới tên các thư mục chứa nó từ trong ra ngoài; không gọi đầu não.
     Chữ trong file mang dấu bảng lương thì xếp Bảng lương, tên file là gì cũng vậy."""
     thu, ten = _phan_drive(duong)
     loai = loai_theo_phan([os.path.splitext(ten)[0]] + thu[::-1]) or 'Khác'
     if loai == 'Khác' and chu:          # tên không nói gì (scan_0012.pdf): theo tiêu đề ở đầu chữ ("PHIẾU CÂN XE"), để bàn được giao mục đó thấy (B41)
-        loai = _loai_tieu_de(chu) or 'Khác'
+        loai = _loai_tieu_de(chu) or _loai_noi_dung(chu) or 'Khác'
+    if loai == 'Công văn' and chu and chu_ly_lich(chu):
+        loai = 'Hồ sơ nhân sự'
     if loai not in KIN_DRIVE and chu and chu_luong(chu):
         loai = 'Bảng lương'
     return loai
