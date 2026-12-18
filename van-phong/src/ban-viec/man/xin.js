@@ -86,7 +86,9 @@ function xMotDong(the,v,d){const k=(v.viec||'')+v.ma,mo=XM.mo===k,id='xm-ct-'+XE
     +(mo?'<div class="m-xin-ct" id="'+id+'">'+xChiTiet(the,v,d)+'</div>':'')
     +(XM.tc===v.ma&&the==='duyet'&&!v.viec?'<form class="m-xin-tc" data-ma="'+XE(v.ma)+'"><label class="bv-nhan" for="xin-tc">Lý do không đồng ý</label><input class="bv-o" id="xin-tc" name="ly" maxlength="200" required data-go>'
       +'<div class="bv-hang"><button type="submit" class="dna-nut hm-nut-chinh">Gửi</button><button type="button" class="dna-nut" data-lam="xm-thoi">Thôi</button></div></form>':'')+'</li>'}
-const XRONG={duyet:'Chưa ai xin tài liệu của bộ phận bạn.',cua:'Bạn chưa xin tài liệu nào. Tìm ở ô Tìm tài liệu rồi bấm Xin xem.',nk:'Chưa có ai xin tài liệu.'};
+const XRONG={duyet:'Chưa ai xin tài liệu của bộ phận bạn. Có người xin thì yêu cầu hiện ở đây, bạn bấm Đồng ý hay Không đồng ý.',
+  cua:'Bạn chưa xin tài liệu nào. Muốn xem tài liệu của bàn khác: gõ tên vào ô Tìm tài liệu ở trang chính, rồi bấm Xin xem. Người giữ đồng ý là bạn mở được.',
+  nk:'Chưa có ai xin tài liệu. Mỗi lần có người xin xem, dòng ghi lại hiện ở đây.'};
 function xVe(){const g=XM.goc,d=XT.ds;if(!g)return;
   if(!d||!d.ten){delete g.dataset.khung;return HM.dat(g,HM.tp.rong('nguoi',d?'Máy này chưa gắn với ai trong danh sách người của công ty. Nhờ người điều hành thêm.':'Đang lấy danh sách từ công ty…'))}
   const the=xCacThe(d);if(!the.some(t=>t[0]===XM.the))XM.the=the[0][2]>0?'duyet':'cua';
@@ -101,7 +103,7 @@ function xVe(){const g=XM.goc,d=XT.ds;if(!g)return;
   const p=g.querySelector('#xm-noi');p.setAttribute('aria-labelledby','xm-t-'+XM.the);p.style.setProperty('--mau',XMAU[XM.the]);
   const ds=xLocDong(xDong(XM.the,d)),nk=XM.the==='nk',so=Math.max(1,Math.ceil(ds.length/XTRANG));if(XM.trang>=so)XM.trang=so-1;
   const hien=nk?ds.slice(XM.trang*XTRANG,(XM.trang+1)*XTRANG):ds;
-  HM.dat(p,!ds.length?HM.tp.rong(XM.loc||XM.q?'tim':'tep',XM.loc||XM.q?'Không có yêu cầu nào khớp.':XRONG[XM.the])
+  HM.dat(p,!ds.length?HM.tp.rong(XM.loc||XM.q?'tim':'tep',XM.loc||XM.q?'Không có yêu cầu nào khớp. Gõ ít chữ hơn hay bỏ lọc bộ phận.':XRONG[XM.the])
     :'<ul class="m-xin-ds">'+hien.map(v=>xMotDong(XM.the,v,d)).join('')+'</ul>'
       +(nk&&so>1?'<div class="bv-hang m-xin-trang"><button type="button" class="dna-nut" data-lam="xm-trang" data-b="-1"'+(XM.trang?'':' disabled')+'>Trang trước</button><span>'
         +(XM.trang*XTRANG+1)+' tới '+Math.min(ds.length,(XM.trang+1)*XTRANG)+' trong '+ds.length+'</span><button type="button" class="dna-nut" data-lam="xm-trang" data-b="1"'+(XM.trang<so-1?'':' disabled')+'>Trang sau</button></div>':''))}
