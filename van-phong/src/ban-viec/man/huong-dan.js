@@ -126,7 +126,7 @@ HM.dangKy({ten:'huong-dan',nhan:'Hướng dẫn',them:true,thu:45,luon:true,
       HM.dat($('hd-kq'),kq.length?'<ul class="m-hd-luoi">'+kq.map(c=>{const dn=c.doan.map((d,j)=>[d,j]).filter(x=>du(q,x[0].chu));
         return THE(theo[c.ma],'',dn.length&&dn.length<c.doan.length?'<ul class="m-hd-kq-doan">'+dn.slice(0,3).map(x=>'<li><a href="'+DC+'/'+c.ma+'" data-doan="'+x[1]+'">'+e(x[0].ten)+'</a></li>').join('')+'</ul>':'')}).join('')+'</ul>':'');
       $('hd-ml').hidden=co;$('hd-kq').hidden=!kq.length;$('hd-rong').hidden=!co||kq.length>0;
-      $('hd-dem').textContent=!co?'':kq.length?'Có '+kq.length+' bài khớp.':'Không có bài nào chứa chữ đó.'};
+      $('hd-dem').textContent=!co?'':kq.length?'Có '+kq.length+' bài khớp.':'Không có bài nào chứa chữ đó. Gõ ít chữ hơn, ví dụ “bỏ file” hay “tìm”. Hoặc hỏi ở ô Hỏi trợ lý trên cùng.'};
     /* bày đúng trang: danh sách hay một bài; bài vừa mở thì ghi nhớ đã đọc và xem gần đây */
     const bay=()=>{if(chon&&chon!=='gop-y'&&gan[0]!==chon){daDoc.add(chon);gan=[chon].concat(gan.filter(x=>x!==chon)).slice(0,4);HM.nho.ghi('bv-hd-doc',JSON.stringify([...daDoc]));HM.nho.ghi('bv-hd-gan',JSON.stringify(gan))}
       goc.querySelectorAll('.m-hd-muc').forEach(s=>{s.hidden=s.dataset.ma!==chon});$('hd-trang').hidden=!!chon;$('hd-bai').hidden=!chon;veDs();if(chon)veBai();else loc()};

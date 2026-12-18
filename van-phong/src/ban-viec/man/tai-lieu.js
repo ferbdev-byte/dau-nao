@@ -91,7 +91,7 @@ function tdVe(){const g=TD.goc;if(!g)return;const t=HM.api.ban()||{},td=HM.td.la
   const so=Math.max(1,Math.ceil(hop.length/TD_TRANG));TD.trang=Math.min(TD.trang,so-1);
   const lan=HM.td.lanGui(hop.slice(TD.trang*TD_TRANG,(TD.trang+1)*TD_TRANG)),ngay=[];
   lan.forEach(l=>{const n=tdNgay(l.dau),c=ngay[ngay.length-1];if(c&&c.ten===n)c.lan.push(l);else ngay.push({ten:n,lan:[l]})});
-  HM.dat($('td-ds'),!hop.length?'<p class="bv-phu">'+(ds.length?'Không có file nào khớp.':'Công ty chưa nhận file nào của bạn.')+'</p>'
+  HM.dat($('td-ds'),!hop.length?'<p class="bv-phu">'+(ds.length?'Không có file nào khớp. Gõ ít chữ hơn hay bỏ lọc loại để xem hết.':'Công ty chưa nhận file nào của bạn. Về trang chính, bấm Bỏ file vào Drive rồi chọn file; vài phút sau file hiện ở đây.')+'</p>'
     :ngay.map(n=>'<h3 class="dna-nhan m-td-ngay">'+TE(n.ten)+'</h3>'+n.lan.map(l=>{const mo=TD.mo.has(l.khoa)||!!q;
       return'<details class="m-td-lg" data-khoa="'+l.khoa+'"'+(mo?' open':'')+'><summary>'+TE(HM.td.tomLan(l))+'</summary><ul class="m-td-ds">'+l.ds.map(x=>tdDong(x,t)).join('')+'</ul></details>'}).join('')).join('')
     +(so>1?'<div class="bv-hang m-td-trang"><button type="button" class="dna-nut" data-lam="td-trang" data-b="-1"'+(TD.trang?'':' disabled')+'>Trang trước</button><span>Trang '+(TD.trang+1)+' / '+so
