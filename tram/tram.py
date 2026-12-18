@@ -31,11 +31,13 @@ from xml.sax.saxutils import escape
 
 import ghi_an_toan as gat
 
-PHIEN_BAN = 148
+PHIEN_BAN = 149
 # B83: phiếu phát hành ghi toi_thieu = PHIEN_BAN (dong_goi.py, cong-cu/phat-hanh.py): bàn nào chạy bản thấp hơn bản vừa phát đều phải lên ngay
 # Mỗi bản có gì mới, viết cho người dùng Bàn Việc đọc: màn hình cập nhật bày những dòng này trước khi họ bấm, và nhắc lại một lần sau khi lên bản mới.
 # Thêm bản mới thì thêm một mục ở đây; dong_goi.py chép các mục gần nhất vào phiếu phien-ban.json đi cùng file cài.
 THAY_DOI = {
+    149: ['Lần đầu mở mỗi màn có hướng dẫn từng bước chỉ vào đúng nút. Bấm nút dấu hỏi cạnh tên màn để xem lại.',
+          'Hỏi trợ lý "làm sao..." thì được trả lời bằng các bước đánh số. Chỗ trống hay lỗi đều nói vì sao và làm gì tiếp.'],
     148: ['Ô Hỏi trợ lý trả lời được câu về chính hệ thống: có bao nhiêu file, file mới nhất, file chờ duyệt, việc của tôi, kỹ năng ở đâu, cách dùng một màn.'],
     147: ['Màn Quản lý có thẻ Tài liệu công ty: số tệp theo loại, bấm một loại là thấy đúng các tệp đó, và ô Tìm ngay trên thẻ.'],
     146: ['Bàn Việc báo cho công ty biết những lần bạn tìm, mở file và mở màn nào (không gửi nội dung file), để công ty sửa chỗ còn khó dùng.'],
