@@ -136,7 +136,7 @@ class DongNgan(unittest.TestCase):
         """Chủ (10/12): khối Việc và Tóm tắt cuối ngày "trống trải, lỏng lẻo", dồn về bên trái. Mỗi khối là một thẻ có viền và nền; trên màn rộng
         Tóm tắt nằm cạnh khối Việc và chạm mép phải của lưới; Cần bạn quyết và bản đồ cao bằng nhau."""
         td = self.mo_quan_ly()
-        self.assertEqual(td.tinh(self.KHOI), 'ql-k-can:true sao:true ql-k-ng:true ql-k-viec:true ql-cuoi:true')
+        self.assertEqual(td.tinh(self.KHOI), 'ql-k-tl:true ql-k-can:true sao:true ql-k-ng:true ql-k-viec:true ql-cuoi:true')
         r = json.loads(td.tinh(self.LUOI))
         self.assertGreater(r['rong'], 1200, r)                                      # màn dùng hết bề ngang, không bó ở 1040 px của vỏ
         self.assertEqual((r['viec_cuoi'], r['cuoi_sau'], r['ho_cuoi']), (0, True, 0), r)
@@ -201,7 +201,7 @@ class DongNgan(unittest.TestCase):
         self.assertIn('Chưa có việc nào đang chạy.', td.tinh("document.querySelector('#ql-bang .m-ql-huong').textContent"))
         self.assertEqual(td.tinh("document.querySelectorAll('#ql-cuoi .m-ql-tom').length+'|'+document.querySelector('#ql-cuoi .m-ql-tom-khong').textContent"
                                  "+'|'+document.querySelector('#ql-cuoi .m-ql-giup [data-lam=ql-mo]').textContent"), '0|Hôm nay chưa có việc nào.|Cường: máy cần giúp')
-        self.assertEqual(td.tinh(self.KHOI), 'ql-k-can:true sao:true ql-k-ng:true ql-k-viec:true ql-cuoi:true')
+        self.assertEqual(td.tinh(self.KHOI), 'ql-k-tl:true ql-k-can:true sao:true ql-k-ng:true ql-k-viec:true ql-cuoi:true')
         r = json.loads(td.tinh(self.LUOI))
         self.assertEqual((r['viec_cuoi'], r['ho_cuoi'], r['ngang']), (0, 0, 0), r)
         self.assertEqual(td.loi, [], td.loi)
