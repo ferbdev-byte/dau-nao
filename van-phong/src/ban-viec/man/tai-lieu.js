@@ -4,7 +4,7 @@
    rồi theo lần gửi, gập sẵn; lọc, tìm theo tên, chia trang). Trang chính chỉ còn một dòng tóm tắt lần gửi gần nhất (HM.td.lan, HM.td.dong).
    Số liệu từ /api/state: tram.theo_doi (Bàn Việc đọc tệp công ty ghi riêng cho bạn, tram/theo_doi.py; null khi chưa có) và tram.up_drive (B57:
    file bỏ qua Bàn Việc, chặng drive / nhan / tim / mat). Nút Kéo ngay gọi cổng keo-ngay: hai phút một lần. Tên file là dữ liệu: luôn qua HM.esc. */
-const TE=HM.esc,TD={goc:null,bo:null,the:'dang',loc:'',q:'',trang:0,mo:new Set(),cho:null,bam:0};
+const TE=HM.esc,TD={goc:null,bo:null,the:'dang',loc:'',loai:'',q:'',trang:0,mo:new Set(),cho:null,bam:0};
 const tdGio=s=>{if(!s)return'';const d=new Date(s*1000),p=n=>String(n).padStart(2,'0');return p(d.getHours())+':'+p(d.getMinutes())};
 const tdNgay=s=>{const d=new Date(s*1000),p=n=>String(n).padStart(2,'0'),h=new Date();h.setHours(0,0,0,0);const k=Math.round((h-new Date(d).setHours(0,0,0,0))/864e5);
   return k===0?'Hôm nay':k===1?'Hôm qua':p(d.getDate())+'/'+p(d.getMonth()+1)+'/'+d.getFullYear()};
@@ -26,6 +26,9 @@ HM.td={
       const b={drive:1,nhan:2,tim:5,mat:1}[x.chang]||1,tt=x.chang==='tim'?'tim':x.chang==='nhan'?'nhan':x.chang==='mat'?'mat':'drive';
       ds.push({ten:x.ten,tt,ly:(x.cau||'')+(tt==='drive'&&k.toi?' Lượt lấy kế tiếp khoảng '+tdGio(k.toi)+'.':''),buoc:b,luc:+x.luc||0,ma:x.tep||'',ten_moi:'',loai:'',gio:[x.luc,0,0,0,0]})});
     return ds.sort((a,b)=>b.luc-a.luc)},
+  /* thẻ Tài liệu công ty ở màn Quản lý: số tệp theo loại công ty đã xếp, nhiều trước, "Khác" cuối. [[loại, số]] */
+  loai(ds){const n={};(ds||[]).forEach(x=>{if(x.loai)n[x.loai]=(n[x.loai]||0)+1});
+    return Object.keys(n).map(k=>[k,n[k]]).sort((a,b)=>(a[0]==='Khác')-(b[0]==='Khác')||b[1]-a[1]||(a[0]<b[0]?-1:1))},
   /* nhóm theo lần gửi: các file liền nhau (mới nhất trước) cách nhau dưới TD_GAP giây */
   lanGui(ds){const ra=[];ds.forEach(x=>{const g=ra[ra.length-1];if(g&&g.dau-x.luc<=TD_GAP&&tdNgay(g.dau)===tdNgay(x.luc)){g.ds.push(x);g.dau=x.luc}else ra.push({dau:x.luc,cuoi:x.luc,ds:[x]})});
     return ra.map(g=>Object.assign(g,{khoa:Math.round(g.dau),n:g.ds.length,tim:g.ds.filter(x=>x.tt==='tim').length,
@@ -70,7 +73,7 @@ const TD_KHUNG='<div class="bv-cot m-td"><section class="dna-the m-td-tom" id="t
   +'<div class="bv-hang m-td-thanh" role="tablist" aria-label="Xem"><button type="button" class="dna-chip" role="tab" id="td-t-dang" data-lam="td-the" data-the="dang"></button>'
   +'<button type="button" class="dna-chip" role="tab" id="td-t-ls" data-lam="td-the" data-the="ls">Lịch sử</button></div>'
   +'<div class="bv-hang m-td-loc" id="td-loc"><div class="bv-hang" role="group" aria-label="Lọc">'+TD_LOC.map(l=>'<button type="button" class="dna-chip" data-lam="td-loc" data-loc="'+l[0]+'">'+l[1]+'</button>').join('')+'</div>'
-  +'<input class="bv-o m-td-q" id="td-q" type="search" autocomplete="off" maxlength="120" aria-label="Tìm theo tên file" placeholder="Tìm theo tên file" data-go></div>'
+  +'<input class="bv-o m-td-q" id="td-q" type="search" autocomplete="off" maxlength="120" aria-label="Tìm theo tên file" placeholder="Tìm theo tên file" data-go><span id="td-loai"></span></div>'
   +'<div id="td-ds"></div></div>';
 function tdVe(){const g=TD.goc;if(!g)return;const t=HM.api.ban()||{},td=HM.td.lay(t),k=(td&&td.keo)||{},ds=HM.td.dong(t),$=i=>g.querySelector('#'+i);
   const now=Date.now()/1000,con=Math.max(0,Math.round((k.cach||120)-(now-Math.max(k.xin||0,TD.bam)))),dang=ds.filter(x=>TD_DANG.indexOf(x.tt)>=0);
@@ -83,7 +86,8 @@ function tdVe(){const g=TD.goc;if(!g)return;const t=HM.api.ban()||{},td=HM.td.la
   $('td-loc').hidden=TD.the!=='ls';g.querySelectorAll('[data-lam=td-loc]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.loc===TD.loc)));
   if(TD.the==='dang')return HM.dat($('td-ds'),dang.length?'<ul class="m-td-ds" aria-label="File đang xử lý, mới nhất trước">'+dang.map(x=>tdDong(x,t)).join('')+'</ul>'
     :'<p class="bv-phu">Không có file nào đang xử lý. '+(ds.length?'Xem các lần gửi trước ở thẻ Lịch sử.':'Bỏ file vào thư mục 1_DangLam trên Drive là công ty tự lấy.')+'</p>');
-  const loc=(TD_LOC.find(l=>l[0]===TD.loc)||TD_LOC[0])[2],q=TD.q.trim(),hop=ds.filter(x=>loc(x)&&(!q||HM.bv.khop(q,x.ten)||x.ten_moi&&HM.bv.khop(q,x.ten_moi)));
+  HM.dat($('td-loai'),TD.loai?'<button type="button" class="dna-chip" data-lam="td-bo-loai" aria-pressed="true">'+TE(TD.loai)+' ✕<span class="vh"> bỏ lọc loại</span></button>':'');
+  const loc=(TD_LOC.find(l=>l[0]===TD.loc)||TD_LOC[0])[2],q=TD.q.trim(),hop=ds.filter(x=>loc(x)&&(!TD.loai||x.loai===TD.loai)&&(!q||HM.bv.khop(q,x.ten)||x.ten_moi&&HM.bv.khop(q,x.ten_moi)));
   const so=Math.max(1,Math.ceil(hop.length/TD_TRANG));TD.trang=Math.min(TD.trang,so-1);
   const lan=HM.td.lanGui(hop.slice(TD.trang*TD_TRANG,(TD.trang+1)*TD_TRANG)),ngay=[];
   lan.forEach(l=>{const n=tdNgay(l.dau),c=ngay[ngay.length-1];if(c&&c.ten===n)c.lan.push(l);else ngay.push({ten:n,lan:[l]})});
@@ -92,10 +96,12 @@ function tdVe(){const g=TD.goc;if(!g)return;const t=HM.api.ban()||{},td=HM.td.la
       return'<details class="m-td-lg" data-khoa="'+l.khoa+'"'+(mo?' open':'')+'><summary>'+TE(HM.td.tomLan(l))+'</summary><ul class="m-td-ds">'+l.ds.map(x=>tdDong(x,t)).join('')+'</ul></details>'}).join('')).join('')
     +(so>1?'<div class="bv-hang m-td-trang"><button type="button" class="dna-nut" data-lam="td-trang" data-b="-1"'+(TD.trang?'':' disabled')+'>Trang trước</button><span>Trang '+(TD.trang+1)+' / '+so
       +'</span><button type="button" class="dna-nut" data-lam="td-trang" data-b="1"'+(TD.trang<so-1?'':' disabled')+'>Trang sau</button></div>':''))}
-const tdTham=p=>{TD.the=p==='lich-su'?'ls':'dang';TD.trang=0};
+/* tham: lich-su, loai:<loại> (lọc một loại), tim:<chữ> (tìm theo tên); hai cái sau từ thẻ Tài liệu công ty ở màn Quản lý */
+const tdTham=p=>{p=String(p||'');const l=/^loai:/.test(p),q=/^tim:/.test(p);TD.loai=l?p.slice(5):'';if(q)TD.q=p.slice(4);
+  TD.the=p==='lich-su'||l||q?'ls':'dang';TD.trang=0;const o=TD.goc&&TD.goc.querySelector('#td-q');if(o)o.value=TD.q};
 HM.dangKy({ten:'tai-lieu-cua-toi',nhan:'Tài liệu của tôi',them:true,thu:4,
   mount(goc,api,dh,tham){TD.goc=goc;tdTham(tham);if(!tham&&!HM.td.dong(api.ban()).some(x=>TD_DANG.indexOf(x.tt)>=0))TD.the='ls';HM.td.xem();
-    goc.innerHTML=TD_KHUNG;tdVe();this.bo=api.nghe(tdVe);TD.hen=setInterval(tdVe,1000);
+    goc.innerHTML=TD_KHUNG;goc.querySelector('#td-q').value=TD.q;tdVe();this.bo=api.nghe(tdVe);TD.hen=setInterval(tdVe,1000);
     goc.addEventListener('toggle',e=>{const d=e.target;if(d.classList&&d.classList.contains('m-td-lg')){const k=+d.dataset.khoa;if(d.open)TD.mo.add(k);else TD.mo.delete(k)}},true);
     goc.addEventListener('input',e=>{if(e.target.id==='td-q'){TD.q=e.target.value;TD.trang=0;tdVe()}});
     HM.bam(goc,{'td-keo':async b=>{const j=await HM.lam(b,'keo-ngay',{});if(!j)return;
@@ -104,8 +110,9 @@ HM.dangKy({ten:'tai-lieu-cua-toi',nhan:'Tài liệu của tôi',them:true,thu:4,
         else{TD.bam=Date.now()/1000;HM.bao('Đã nhờ công ty lấy file ngay. Chờ chừng một phút.')}tdVe()},
       'td-the':b=>{TD.the=b.dataset.the;TD.trang=0;tdVe()},
       'td-loc':b=>{TD.loc=b.dataset.loc;TD.trang=0;tdVe()},
+      'td-bo-loai':()=>{TD.loai='';TD.trang=0;tdVe()},
       'td-trang':b=>{TD.trang+=+b.dataset.b;tdVe();const d=goc.querySelector('#td-ds');if(d)d.scrollIntoView({block:'start'})},
       'dv-gui':async b=>{if(await HM.bv.lamDv(b,api))tdVe()},      /* B59: nút duyệt chuyển từ trang chính sang đây, cùng một hàm */
       'dv-sua':b=>HM.bv.lamDv(b,api)})},
   doi(tham){tdTham(tham);tdVe()},
-  unmount(){this.bo&&this.bo();clearInterval(TD.hen);TD.goc=null;TD.q=''}});
+  unmount(){this.bo&&this.bo();clearInterval(TD.hen);TD.goc=null;TD.q='';TD.loai=''}});
