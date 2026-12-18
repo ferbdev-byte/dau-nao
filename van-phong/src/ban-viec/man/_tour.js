@@ -55,10 +55,13 @@ HM.tour={
     const cu=document.querySelector('dialog.bv-tour');if(cu)cu.close();
     const d=document.createElement('dialog');let i=0,chi=null;d.className='bv-tour dna';d.setAttribute('aria-label','Hướng dẫn từng bước');
     const bo=()=>{if(chi)chi.classList.remove('bv-tour-chi');chi=null};
-    const dat=()=>{const w=d.offsetWidth,h=d.offsetHeight,r=chi&&chi!==document.body?chi.getBoundingClientRect():null;
+    /* toạ độ tính theo khung nhìn thật rồi chia mức "Chữ to hơn" (#bv phóng 1,15 lần); đổi cỡ cửa sổ thì đặt lại */
+    const dat=()=>{if(!d.open)return;const z=HM.$('bv').classList.contains('chu-to')?1.15:1,o=d.getBoundingClientRect(),w=o.width,h=o.height,
+        r=chi&&chi!==document.body?chi.getBoundingClientRect():null;
       let x=(innerWidth-w)/2,y=(innerHeight-h)/2;
       if(r){x=Math.min(Math.max(16,r.left),innerWidth-w-16);y=innerHeight-r.bottom>h+24?r.bottom+12:Math.max(16,r.top-h-12)}
-      d.style.left=Math.round(x)+'px';d.style.top=Math.round(y)+'px'};
+      d.style.left=Math.round(Math.max(0,x)/z)+'px';d.style.top=Math.round(Math.max(0,Math.min(y,innerHeight-h))/z)+'px'};
+    addEventListener('resize',dat);
     const ve=()=>{bo();const b=ds[i],e=HM.tour.cho(b[0]);if(e&&e!==document.body){chi=e;e.classList.add('bv-tour-chi');e.scrollIntoView({block:'center',behavior:'instant'})}
       d.innerHTML='<p class="bv-tour-so">Bước '+(i+1)+' trong '+ds.length+'</p><p class="bv-tour-chu">'+HM.esc(b[1])+'</p><div class="bv-hang">'
         +'<button type="button" class="dna-nut" value="bo">Bỏ qua</button>'+(i?'<button type="button" class="dna-nut" value="lui">Quay lại</button>':'')
@@ -70,6 +73,6 @@ HM.tour={
       if(b.value==='tiep'){if(i<ds.length-1){i++;ve()}else dong()}else if(b.value==='lui'){i=Math.max(0,i-1);ve()}
       else if(b.value==='tat'){HM.nho.ghi('bv-tour-tat','1');dong();HM.bao('Đã tắt. Cần xem lại thì bấm nút dấu hỏi cạnh tên màn.')}else dong()});
     d.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();dong()}});
-    d.addEventListener('close',()=>{bo();d.remove()});
+    d.addEventListener('close',()=>{bo();removeEventListener('resize',dat);d.remove()});
     HM.$('bv').appendChild(d);d.show();ve()}
 };
