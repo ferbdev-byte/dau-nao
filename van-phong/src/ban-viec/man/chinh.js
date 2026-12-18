@@ -280,17 +280,21 @@ function baoTim(t){try{Promise.resolve(HM.api.lam('ho-so',Object.assign({lenh:'b
 function baoLay(ma){const f=C.tra&&C.tra.cau&&C.tra.tai.find(x=>x.ma===ma);if(f)baoTim({lay:f.ten})}
 function hoi(q,ma,kieu,bo,tep){const t=C.api.ban(),B=HM.bv,r=C.tra={q,kieu:kieu||'hoi',tl:'',tai:[],dm:B.tc(t),nguon:'',goi:null};
   /* B80: tìm cả ở người khác (công ty trả tên, bộ phận, người duyệt; tài liệu kín chỉ ghi bộ phận). Câu hỏi trợ lý "... ở đâu" cũng hỏi như vậy */
-  const qk=r.kieu==='tim'?(bo&&bo.q)||'':r.kieu==='hoi'&&!ma&&HM.xin?HM.xin.cau(q):'';if(qk&&HM.xin)r.khac={q:qk,loc:'',dang:true,kq:[],mo:'',da:{}};
+  /* B130: câu hỏi về chính hệ thống (đếm file, file mới nhất, chờ duyệt, việc, kỹ năng, cách dùng): trả lời từ dữ liệu thật của bàn (man/_hoi.js), không hỏi công ty */
+  const he=r.kieu==='hoi'&&!ma&&HM.hoiHe?HM.hoiHe.tra(q,t,t.now):null;
+  const qk=he?'':r.kieu==='tim'?(bo&&bo.q)||'':r.kieu==='hoi'&&!ma&&HM.xin?HM.xin.cau(q):'';if(qk&&HM.xin)r.khac={q:qk,loc:'',dang:true,kq:[],mo:'',da:{}};
   if(kieu==='gan'){const ds=B.tep(t);r.tai=ganDay().map(m=>ds.find(f=>f.ma===m)).filter(Boolean).map(f=>Object.assign({chuan:B.tach(f.ten)},f))}
+  else if(he){r.tl=he.tl;r.nguon=he.nguon;r.tai=he.tai.map(f=>Object.assign({chuan:B.tach(f.ten)},f))}
   else if(ma&&TRA[ma]){r.tl=TRA[ma](t,tep);r.nguon=NGUON[ma];const f=tep&&B.tep(t).find(x=>x.ma===tep);if(f)r.tai=[Object.assign({chuan:B.tach(f.ten)},f)]}      /* hỏi về một file: kèm chính dòng file đó để bấm Mở */
-  else{r.tai=B.tim(B.tep(t),bo||{q},r.dm).slice(0,bo?8:5);HM.cd.ban(C.D,1,-1);
+  else{r.tai=B.tim(B.tep(t),bo||{q:r.kieu==='hoi'&&qk||q},r.dm).slice(0,bo?8:5);HM.cd.ban(C.D,1,-1);      /* B130: câu "... ở đâu" tìm theo phần tên giấy tờ */
     r.cau=kieu==='tim'&&bo?bo.q:'';if(r.cau&&r.cau!==C.cauBao){C.cauBao=r.cau;baoTim({cau:r.cau,ten:r.tai.map(f=>f.ten)})}
-    if(r.tai.length){if(r.kieu==='hoi'){r.tl='Em tìm theo tên file và thấy '+r.tai.length+' file dưới đây.';r.nguon='tên file trên Drive của bạn'}}
-    else{r.tl=(kieu==='tim'?'Không thấy file nào của bạn có tên như vậy.':'Em chưa trả lời được câu này. Thử một câu gợi ý trong ô Hỏi trợ lý.')+(r.khac?'':' Tài liệu của người khác thì hỏi người điều hành.');
+    if(r.tai.length){if(r.kieu==='hoi'){r.tl='Em tìm theo tên file và thấy '+r.tai.length+' file dưới đây.'+(qk&&HM.hoiHe?' File đầu tiên nằm ở '+HM.hoiHe.o(r.tai[0])+' trên Drive của bạn. Bấm Mở để xem.':'');r.nguon='tên file trên Drive của bạn'}}
+    else{r.tl=(kieu==='tim'?'Không thấy file nào của bạn có tên như vậy.':'Em chưa hiểu câu này. Thử hỏi theo một trong các kiểu dưới đây.')+(r.khac?'':' Tài liệu của người khác thì hỏi người điều hành.');
+      if(kieu!=='tim'&&HM.hoiHe)r.goi=HM.hoiHe.MAU;      /* B130: câu không hiểu: ba câu mẫu đúng kiểu trợ lý trả lời được */
       /* B53: không ra kết quả thì chỉ cách gõ khác, kèm lối sang ô Hỏi trợ lý */
       if(kieu==='tim')r.goi=['Gõ ít chữ hơn, ví dụ chỉ tên khách: tuan phat.','Gõ không dấu cũng được: hop dong, bao gia, phieu can.'].concat(r.dm?['Hoặc bấm một loại giấy tờ ở phần chọn nhanh trong thẻ Tìm tài liệu.']:[])}}
   /* B57: câu tìm khớp file vừa bỏ mà công ty chưa nhận: nói file đang tới, không nói "không thấy". Không khớp thì vẫn "không thấy", kèm một câu nhắc */
-  if(r.kieu!=='gan'&&!ma){const cho=vua(t).filter(x=>x.chang==='drive'||x.chang==='mat'),khop=B.tim(cho,bo||{q},r.dm).slice(0,3),
+  if(r.kieu!=='gan'&&!ma&&!he){const cho=vua(t).filter(x=>x.chang==='drive'||x.chang==='mat'),khop=B.tim(cho,bo||{q},r.dm).slice(0,3),
     noi=HM.daNoi(C.s)?'':' Bàn đang chưa nối được với công ty, nối lại xong danh sách mới cập nhật.';
     if(khop.length)r.tl=(r.tai.length&&r.tl?r.tl+' ':'')+khop.map(x=>'File vừa bỏ “'+HM.ngan(x.ten,40)+'”: '+x.cau).join(' ')+noi+(r.tai.length?'':' Chờ ít phút rồi tìm lại.');
     else if(cho.length&&!r.tai.length)r.tl+=' Bạn vừa bỏ '+cho.length+' file công ty chưa nhận: đang tìm file đó thì chờ ít phút rồi tìm lại.'+noi}
