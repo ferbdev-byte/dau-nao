@@ -40,7 +40,7 @@ HM.dangKy({ten:'khoa',nhan:'Đăng nhập',uu:2,
       nut.disabled=true;const j=await api.lam(doi?'doi-mat-khau':'dang-nhap',than);nut.disabled=false;
       if(j&&j.ok){location.reload();return}
       if(!doi&&mk)mk.value='';
-      const chu=j&&j.loi?HM.loiDoc(j.loi):doi?'Chưa lưu được.':'Chưa vào được.';
+      const chu=j&&j.loi?HM.loiDoc(j.loi):doi?'Chưa lưu được mật khẩu mới. Thử lại sau vài giây; vẫn không được thì báo người điều hành.':'Chưa vào được. Gõ lại mật khẩu, để ý phím viết hoa. Quên mật khẩu thì báo người điều hành.';
       loi(chu==='Mật khẩu không đúng.'?'Mật khẩu không đúng. Gõ lại, bấm Hiện để xem chữ vừa gõ, rồi bấm Đăng nhập.':chu,mk)});
     this.bo=api.nghe(ve);
   },
