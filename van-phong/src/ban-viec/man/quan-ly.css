@@ -229,3 +229,7 @@ div.m-ql-hd-mo{cursor:default}
 @media (max-width:640px){.m-ql-so{padding:12px 14px;column-gap:12px}.m-ql-so small{display:none}}
 /* hiệu ứng tắt theo nút Thêm (.bv.tinh) như cả Bàn Việc, không theo cài đặt Windows */
 .bv.tinh .m-ql-sos>li,.bv.tinh .m-ql-so.doi,.bv.tinh .m-ql-ngan{animation:none!important}.bv.tinh .m-ql-so,.bv.tinh .m-ql-ng,.bv.tinh .m-ql-v{transition:none}
+/* thẻ Tài liệu công ty (màn Quản lý của sếp): ô tìm một hàng, các loại là nút có số */
+.m-ql-tl-f{display:flex;gap:8px;margin:0 0 12px}.m-ql-tl-f .bv-o{flex:1;min-width:0}
+.m-ql-tl{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+.m-ql-tl b{margin-left:4px;font-variant-numeric:tabular-nums}

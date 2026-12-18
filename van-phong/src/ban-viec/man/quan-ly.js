@@ -199,11 +199,16 @@ function veNgan(goc,r,ds){const o=goc.querySelector('#ql-ngan'),x=Q.ngan;
   /* B73: gỡ hẳn lớp hoạt cảnh vào màn (vo.js gắn 'vao', fill both để lại transform làm ngăn position:fixed trôi theo trang).
      Trước đây tắt bằng CSS :has lúc ngăn mở, nên lúc đóng cả màn chạy lại hoạt cảnh từ mờ 0: trang chính lộ ra như một lớp bóng. */
   if(moi){HM.$('hm-man').classList.remove('vao');o.hidden=false;goc.querySelector('#ql-mo-nen').hidden=false;o.scrollTop=0;o.querySelector('#ql-ngan-t').focus({preventScroll:true})}}
+/* ---------- thẻ Tài liệu công ty: số tệp theo loại (công ty đã xếp loại tệp trên Drive của bàn này); bấm loại hay Tìm là mở Tài liệu của tôi đã lọc ---------- */
+function veTl(goc,t){const l=HM.td?HM.td.loai(HM.td.dong(t)):[],n=l.reduce((s,x)=>s+x[1],0);
+  HM.dat(goc.querySelector('#ql-tl-dem'),n?n+' tệp':'');
+  HM.dat(goc.querySelector('#ql-tl'),!l.length?'<li class="bv-phu">Chưa có tài liệu nào được công ty xếp loại. Bỏ file vào Drive là công ty tự lấy và xếp.</li>'
+    :l.map(x=>'<li><button type="button" class="dna-nut" data-lam="ql-tl" data-loai="'+QE(x[0])+'">'+QE(x[0])+' <b>'+x[1]+'</b></button></li>').join(''))}
 /* ---------- vẽ cả màn ---------- */
 function ve(goc,t){const r=ql(t),ds=QV.ds(t)||{};
   HM.dat(goc.querySelector('#ql-tat'),QV.ds(t)&&!ds.quan_ly&&!QV.laQL(t)?'<p class="bv-canh">Chỉ người quản lý xem được màn này.</p>':!r?QV.dangLay(t):'');
   goc.querySelector('#ql-than').hidden=!r;if(!r)return;
-  veSo(goc,r);veCan(goc,r,t,ds);veBanDo(goc,r);veNguoi(goc,r);veViec(goc,r,ds);veCuoi(goc,r,ds);veNgan(goc,r,ds);
+  veSo(goc,r);veTl(goc,t);veCan(goc,r,t,ds);veBanDo(goc,r);veNguoi(goc,r);veViec(goc,r,ds);veCuoi(goc,r,ds);veNgan(goc,r,ds);
   Q.vao=true}
 /* gửi một thao tác (B65 giao_bam), rồi hỏi lại bảng ngay để số liệu đổi theo */
 async function bam(nut,api){const ma=nut.dataset.ma,l=nut.dataset.ql,t=api.ban(),r=ql(t)||{viec:[]},ds=QV.ds(t)||{},v=r.viec.find(x=>x.ma===ma);
@@ -228,6 +233,9 @@ HM.dangKy({ten:'quan-ly',nhan:'Quản lý',them:true,thu:14,duoc:t=>QV.laQL(t),
     const khoi=(id,tid,mau,ten,o_goc,than,them)=>'<section class="m-ql-khoi" id="'+id+'" aria-labelledby="'+tid+'" style="--mau:var(--dna-'+mau+')"'+(them||'')+'><div class="m-ql-khoi-dau"><h2 class="dna-nhan" id="'+tid+'">'+ten+'</h2><div class="m-ql-khoi-goc">'+o_goc+'</div></div>'+than+'</section>';
     goc.innerHTML='<div class="bd m-chinh m-ql" id="bd"><div id="ql-tat"></div>'
       +'<div id="ql-than" hidden><ul class="m-ql-sos" id="ql-so" aria-label="Tình hình hôm nay"></ul>'
+      +khoi('ql-k-tl','ql-tl-t','p6','Tài liệu công ty','<span class="bv-phu" id="ql-tl-dem"></span>',
+        '<form class="m-ql-tl-f" id="ql-tl-f" role="search"><input class="bv-o" type="search" name="q" maxlength="120" autocomplete="off" aria-label="Tìm tài liệu công ty" placeholder="Ví dụ: giay phep kinh doanh, hop dong">'
+        +'<button type="submit" class="dna-nut hm-nut-chinh">Tìm</button></form><ul class="m-ql-tl" id="ql-tl" aria-label="Số tệp theo loại"></ul>')
       +khoi('ql-k-can','ql-can-t','p3','Cần bạn quyết','<span class="bv-phu" id="ql-can-dem"></span>','<div id="ql-can"></div>')
       +'<div class="bd-sao-o m-ql-sao"><div class="bd-zoom"><canvas id="bd-hat" aria-hidden="true"></canvas>'
         +'<svg id="bd-sao" viewBox="0 0 '+K.W+' '+K.H+'" role="img" aria-label="Bản đồ người: công ty ở giữa, mỗi người một vòng tròn. Vòng to là giữ nhiều việc, vòng đỏ là có việc trễ hạn, vòng sáng là máy đang mở."></svg>'
@@ -246,7 +254,9 @@ HM.dangKy({ten:'quan-ly',nhan:'Quản lý',them:true,thu:14,duoc:t=>QV.laQL(t),
     HM.bam(goc,{'ql-so':b=>{const k=b.dataset.k;if(k==='can')return cuon('#ql-k-can');Object.assign(Q,{tre:k==='tre',khi:'',nguoi:'',loai:'',xong:false});v();cuon('#ql-k-viec')},
       'ql-them':()=>{Q.them=!Q.them;v()},'ql-mo':mo,'ql-xem-viec':b=>{Object.assign(Q,{nguoi:b.dataset.ng,tre:false,khi:'',loai:'',tim:'',ngan:null});goc.querySelector('#ql-tim').value='';v();cuon('#ql-k-viec')},'ql-dong':()=>{Q.ngan=null;v()},
       'ql-chip':b=>{const k=b.dataset.k,g=b.dataset.v;if(k==='tre'||k==='xong')Q[k]=!Q[k];else if(k==='khi')Q.khi=Q.khi===g?'':g;else Q[k]=g;v()},
+      'ql-tl':b=>HM.dh.mo('tai-lieu-cua-toi','loai:'+b.dataset.loai),
       ql:b=>bam(b,api)});
+    goc.querySelector('#ql-tl-f').addEventListener('submit',e=>{e.preventDefault();const q=e.target.q.value.trim();HM.dh.mo('tai-lieu-cua-toi',q?'tim:'+q:'lich-su')});
     goc.querySelector('#ql-tim').addEventListener('input',e=>{Q.tim=e.target.value.trim();v()});
     goc.querySelector('#ql-than').addEventListener('change',e=>{const s=e.target.closest('select.m-ql-chon');if(!s)return;const k=s.dataset.k;Q[k]=k==='ngay'?+s.value:s.value;v()});      /* hộp chọn người, loại việc, ngày tóm tắt */
     /* bấm vòng người trên bản đồ là mở ngăn của người đó (bàn phím: thẻ người ngay dưới làm cùng việc) */
