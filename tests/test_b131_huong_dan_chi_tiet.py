@@ -71,12 +71,14 @@ class HuongDanTungBuocTrinhDuyet(unittest.TestCase):
         T("localStorage.setItem('bv-hd','1')")
         td.tai_lai()
         T("location.hash='#/man/huong-dan'")
-        self.cho("document.querySelector('dialog.bv-tour[open]')")
-        hop = "document.querySelector('dialog.bv-tour')"
+        self.cho("document.querySelector('.bv-tour[role=dialog]')")
+        hop = "document.querySelector('.bv-tour[role=dialog]')"
         n = int(re.search(r'Bước 1 trong (\d)', T(hop + ".textContent")).group(1))
         self.assertTrue(3 <= n <= 5, n)
         self.assertTrue(T("!!document.querySelector('.bv-tour-chi')"))                 # chỉ vào đúng chỗ
-        kq = json.loads(T("JSON.stringify([].map.call(document.querySelectorAll('dialog.bv-tour p,dialog.bv-tour button'),function(e){var s=getComputedStyle(e);"
+        self.assertFalse(T("!!document.querySelector('dialog[open]')"))               # không chặn phím tắt của màn (các màn ngưng phím khi có dialog[open])
+        self.assertFalse(T("!!document.activeElement.closest('.bv-tour')"))           # tự mở thì không giành bàn phím
+        kq = json.loads(T("JSON.stringify([].map.call(document.querySelectorAll('.bv-tour[role=dialog] p,.bv-tour[role=dialog] button'),function(e){var s=getComputedStyle(e);"
                           "return [parseFloat(s.fontSize),e.tagName==='BUTTON'?e.getBoundingClientRect().height:99]}))"))
         self.assertTrue(all(c >= 16 and h >= 44 for c, h in kq), kq)                  # chữ từ 16 px, chỗ bấm từ 44 px
         for _ in range(n - 1):
@@ -84,25 +86,25 @@ class HuongDanTungBuocTrinhDuyet(unittest.TestCase):
         self.assertEqual(T(hop + ".querySelector('[value=tiep]').textContent"), 'Xong')
         self.assertIn('nút dấu hỏi', T(hop + ".textContent"))
         T(hop + ".querySelector('[value=tiep]').click()")
-        self.cho("!document.querySelector('dialog.bv-tour')")
+        self.cho("!document.querySelector('.bv-tour[role=dialog]')")
         self.assertIsNone(T("document.querySelector('.bv-tour-chi')"))
         T("location.hash='#/';")
         T("location.hash='#/man/huong-dan'")
         time.sleep(1.2)
-        self.assertFalse(T("!!document.querySelector('dialog.bv-tour')"))             # lần sau không tự mở
+        self.assertFalse(T("!!document.querySelector('.bv-tour[role=dialog]')"))             # lần sau không tự mở
         self.assertFalse(T("document.getElementById('hm-tour').hidden"))
         T("document.getElementById('hm-tour').click()")                               # nút ? mở lại
-        self.cho("document.querySelector('dialog.bv-tour[open]')")
-        self.assertFalse(T("!!document.querySelector('dialog.bv-tour [value=tat]')"))
-        T("document.querySelector('dialog.bv-tour [value=bo]').click()")
-        self.cho("!document.querySelector('dialog.bv-tour')")
+        self.cho("document.querySelector('.bv-tour[role=dialog]')")
+        self.assertFalse(T("!!document.querySelector('.bv-tour[role=dialog] [value=tat]')"))
+        T("document.querySelector('.bv-tour[role=dialog] [value=bo]').click()")
+        self.cho("!document.querySelector('.bv-tour[role=dialog]')")
         T("location.hash='#/man/tai-lieu-cua-toi'")                                   # tắt hẳn: màn khác cũng không tự mở
-        self.cho("document.querySelector('dialog.bv-tour [value=tat]')")
-        T("document.querySelector('dialog.bv-tour [value=tat]').click()")
+        self.cho("document.querySelector('.bv-tour[role=dialog] [value=tat]')")
+        T("document.querySelector('.bv-tour[role=dialog] [value=tat]').click()")
         self.assertEqual(T("localStorage.getItem('bv-tour-tat')"), '1')
         T("location.hash='#/man/viec'")
         time.sleep(1.2)
-        self.assertFalse(T("!!document.querySelector('dialog.bv-tour')"))
+        self.assertFalse(T("!!document.querySelector('.bv-tour[role=dialog]')"))
 
 
 if __name__ == '__main__':
