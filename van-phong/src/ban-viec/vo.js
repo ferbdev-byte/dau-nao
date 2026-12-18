@@ -102,6 +102,7 @@ function voDinhTuyen(){
   HM.$('hm-man-t').textContent=o.nhan;HM.$('hm-ve-chu').textContent=VO.goc&&VO.goc.chan?'Quay lại':'Về trang chính';
   try{o.mount(voKhung(noi),HM.api,HM.dh,tham);VO.dang={ten:m[1],o};voBaoMan(m[1])}catch(e){HM.baoLoi(e,o.nhan);noi.innerHTML=HM.ui.rong('Phần này đang gặp trục trặc. Bấm "Về trang chính" để dùng tiếp.')}
   voKhuVe();HM.$('hm-man-t').focus({preventScroll:true});
+  HM.$('hm-tour').hidden=!(HM.tour&&HM.tour.co(m[1]));if(HM.tour)HM.tour.tu(m[1]);      /* B131: hướng dẫn từng bước lần đầu mở màn; nút ? mở lại */
 }
 /* B124: báo công ty màn vừa mở (chỉ mã màn, cùng tin bao-tim của ô Tìm); một màn mở lại trong một phút thì không báo lại; hỏng thì thôi */
 function voBaoMan(t){const n=Date.now();if(VO.bao&&VO.bao[t]&&n-VO.bao[t]<60000)return;(VO.bao=VO.bao||{})[t]=n;try{Promise.resolve(HM.api.lam('ho-so',{lenh:'bao-tim',man:t},false,true)).catch(()=>{})}catch(e){}}
@@ -181,6 +182,7 @@ function voHieuUng(){const b=HM.cd.bat();HM.$('bv').classList.toggle('tinh',!b);
 HM.chay=()=>{
   voHieuUng();HM.$('bv').classList.toggle('chu-to',voChuTo());HM.co();addEventListener('resize',HM.co,true);HM.$('hm-chinh').innerHTML='<p class="hm-rong bv-cho">Đang mở Bàn Việc…</p>';
   HM.$('bv-them').addEventListener('click',()=>voThem(HM.$('bv-them-bang').hidden));
+  HM.$('hm-tour').addEventListener('click',()=>{if(HM.tour)HM.tour.mo(HM.dh.hien(),true)});      /* B131 */
   /* ô Hỏi trợ lý: câu hỏi chuyển cho trang chính (HM.hoiTroLy, do man/chinh.js đặt); ô nhận tiêu điểm thì hiện các câu gợi ý (HM.goiY) */
   const hoi=HM.$('bv-hoi'),oHoi=HM.$('bv-hoi-o'),goi=HM.$('bv-goi'),gui=(q,ma)=>{goi.hidden=true;HM.dh.ve();if(HM.hoiTroLy)HM.hoiTroLy(q,ma)};
   hoi.addEventListener('submit',e=>{e.preventDefault();const q=oHoi.value.trim();if(!q)return oHoi.focus();oHoi.value='';gui(q)});

@@ -81,14 +81,14 @@ HM.dangKy({ten:'viec',nhan:'Việc của tôi',
         if(!x.thay||x.thay[ds.ten]||M.thay.has(x.ma)||['cho','nhan','nop','xem'].indexOf(x.tt)<0||(x.kieu==='ai_truoc'&&x.den&&x.den!==ds.ten))return;
         M.thay.add(x.ma);api.lam('giao-viec',{loai:'giao_bam',d:{ma:x.ma,lenh:'thay'}})});
       $('#v-can-dem').textContent=c.can.length?c.can.length+' việc':'';$('#v-can-loi').hidden=!c.can.length;
-      HM.dat($('#v-can-ds'),c.can.length?UL(c.can):P('Không có gì cần làm lúc này.'));
+      HM.dat($('#v-can-ds'),c.can.length?UL(c.can):P('Không có gì cần làm lúc này. Có việc mới thì trang chính báo và việc hiện ở đây.'));
       TAB.forEach(x=>{const b=$('#v-t-'+x[0]),chu=x[1]+' ('+c.so[x[0]]+')';if(b.textContent!==chu)b.textContent=chu});
       HM.dat($('#v-p-giao'),(ds&&ds.nhieu_nguoi?'<p class="bv-canh">'+e(ds.nhieu_nguoi)+'</p>':'')+G.cho(t)
-        +(c.giao.length?P('Việc người khác giao cho bạn. Bạn nhận, làm, rồi bấm Đã làm xong.')+UL(c.giao):P('Chưa có việc nào người khác giao cho bạn.')));
+        +(c.giao.length?P('Việc người khác giao cho bạn. Bạn nhận, làm, rồi bấm Đã làm xong.')+UL(c.giao):P('Chưa có việc nào người khác giao cho bạn. Sếp hay đồng nghiệp giao việc thì việc hiện ở đây, kèm nút Nhận việc.')));
       HM.dat($('#v-p-tro-ly'),c.troLy.length?P('Việc trợ lý tự làm lần lượt. Bạn không phải bấm gì.')+UL(c.troLy)+(c.conTroLy?P('Còn '+c.conTroLy+' việc nữa chưa kể ở đây.'):'')
         :P(c.so['tro-ly']?'Trợ lý đang có '+c.so['tro-ly']+' việc, chưa kể được ở đây.':'Trợ lý không có việc nào đang làm hay đang chờ.'));
       HM.dat($('#v-p-xong'),(c.nhom.length?P('Việc trợ lý làm xong trong 7 ngày qua. Kết quả sai thì bấm ba chấm, chọn Chưa đúng.')+c.nhom.map(n=>'<h3 class="m-v-ngay">'+n.ngay+'</h3>'+UL(n.ds)).join('')
-          :P(c.soCu?'Bảy ngày qua chưa có việc nào xong.':'Chưa có việc nào xong.'))
+          :P(c.soCu?'Bảy ngày qua chưa có việc nào xong. Việc cũ hơn vẫn được giữ, bấm Xem việc cũ hơn ở dưới.':'Chưa có việc nào xong. Làm xong một việc thì bấm Đã làm xong, việc chuyển sang đây.'))
         +(c.soCu?'<details class="m-v-cu" data-ma="v-cu"><summary>Xem việc cũ ('+c.soCu+')</summary>'+(c.cu.length?UL(c.cu):'')+(c.conCu?P('Còn '+c.conCu+' việc cũ hơn chưa kể ở đây.'):'')+'</details>':''));
       veNgan();if(M.menu&&!M.menu.isConnected)dongMenu();
       HM.dat($('#v-duoi'),NHAN(t,e,now)+DUYET(t,e));
