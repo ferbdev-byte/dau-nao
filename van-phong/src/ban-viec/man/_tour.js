@@ -49,30 +49,32 @@ HM.tour={
   /* các bước còn chỗ chỉ của màn, cộng bước cuối chỉ nút ?; ít hơn hai bước thật thì không mở */
   buoc(ten){const ds=(HM.TOUR[ten]||[]).filter(b=>HM.tour.cho(b[0]));return ds.length?ds.concat([TU_CUOI]):[]},
   /* lần đầu mở màn: tự mở sau khi màn vẽ xong, nếu người dùng chưa tắt và không có hộp nào đang mở */
-  tu(ten){if(!HM.tour.co(ten)||HM.nho.doc('bv-tour-tat')==='1'||HM.nho.doc('bv-tour-'+ten)==='1')return;
+  tu(ten){const cu=document.querySelector('.bv-tour');if(cu&&cu.dong)cu.dong();
+    if(!HM.tour.co(ten)||HM.nho.doc('bv-tour-tat')==='1'||HM.nho.doc('bv-tour-'+ten)==='1')return;
     setTimeout(()=>{if(HM.dh.hien()===ten&&!document.querySelector('dialog[open]'))HM.tour.mo(ten,false)},700)},
   mo(ten,lai){const ds=HM.tour.buoc(ten);if(!ds.length){HM.bao('Màn này chưa có hướng dẫn từng bước. Bấm nút Hướng dẫn ở góc trên bên phải.');return}
-    const cu=document.querySelector('dialog.bv-tour');if(cu)cu.close();
-    const d=document.createElement('dialog');let i=0,chi=null;d.className='bv-tour dna';d.setAttribute('aria-label','Hướng dẫn từng bước');
+    const cu=document.querySelector('.bv-tour');if(cu&&cu.dong)cu.dong();
+    /* div role=dialog, không phải <dialog>: các màn tạm ngưng phím tắt khi có dialog[open], hộp này không được chặn màn */
+    const d=document.createElement('div');let i=0,chi=null;d.className='bv-tour dna';d.setAttribute('role','dialog');d.setAttribute('aria-label','Hướng dẫn từng bước');
     const bo=()=>{if(chi)chi.classList.remove('bv-tour-chi');chi=null};
     /* toạ độ tính theo khung nhìn thật rồi chia mức "Chữ to hơn" (#bv phóng 1,15 lần); đổi cỡ cửa sổ thì đặt lại */
-    const dat=()=>{if(!d.open)return;const z=HM.$('bv').classList.contains('chu-to')?1.15:1,o=d.getBoundingClientRect(),w=o.width,h=o.height,
+    const dat=()=>{if(!d.isConnected)return;const z=HM.$('bv').classList.contains('chu-to')?1.15:1,o=d.getBoundingClientRect(),w=o.width,h=o.height,
         r=chi&&chi!==document.body?chi.getBoundingClientRect():null;
       let x=(innerWidth-w)/2,y=(innerHeight-h)/2;
       if(r){x=Math.min(Math.max(16,r.left),innerWidth-w-16);y=innerHeight-r.bottom>h+24?r.bottom+12:Math.max(16,r.top-h-12)}
       d.style.left=Math.round(Math.max(0,x)/z)+'px';d.style.top=Math.round(Math.max(0,Math.min(y,innerHeight-h))/z)+'px'};
     addEventListener('resize',dat);
-    const ve=()=>{bo();const b=ds[i],e=HM.tour.cho(b[0]);if(e&&e!==document.body){chi=e;e.classList.add('bv-tour-chi');e.scrollIntoView({block:'center',behavior:'instant'})}
+    const ve=()=>{const vao=lai||d.contains(document.activeElement);bo();const b=ds[i],e=HM.tour.cho(b[0]);if(e&&e!==document.body){chi=e;e.classList.add('bv-tour-chi');e.scrollIntoView({block:'center',behavior:'instant'})}
       d.innerHTML='<p class="bv-tour-so">Bước '+(i+1)+' trong '+ds.length+'</p><p class="bv-tour-chu">'+HM.esc(b[1])+'</p><div class="bv-hang">'
         +'<button type="button" class="dna-nut" value="bo">Bỏ qua</button>'+(i?'<button type="button" class="dna-nut" value="lui">Quay lại</button>':'')
         +'<button type="button" class="dna-nut hm-nut-chinh" value="tiep">'+(i===ds.length-1?'Xong':'Tiếp')+'</button></div>'
         +(lai?'':'<button type="button" class="dna-nut bv-tour-tat" value="tat">Không tự mở hướng dẫn nữa</button>');
-      requestAnimationFrame(dat);const n=d.querySelector('[value=tiep]');if(n)n.focus()};
-    const dong=()=>{bo();HM.nho.ghi('bv-tour-'+ten,'1');d.close()};
+      /* tự mở thì không giành bàn phím: người dùng đang bấm phím trên màn (lên xuống, Esc) vẫn điều khiển màn */
+      requestAnimationFrame(dat);const n=d.querySelector('[value=tiep]');if(n&&vao)n.focus()};
+    const dong=d.dong=()=>{bo();HM.nho.ghi('bv-tour-'+ten,'1');removeEventListener('resize',dat);d.remove()};
     d.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
       if(b.value==='tiep'){if(i<ds.length-1){i++;ve()}else dong()}else if(b.value==='lui'){i=Math.max(0,i-1);ve()}
       else if(b.value==='tat'){HM.nho.ghi('bv-tour-tat','1');dong();HM.bao('Đã tắt. Cần xem lại thì bấm nút dấu hỏi cạnh tên màn.')}else dong()});
     d.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();dong()}});
-    d.addEventListener('close',()=>{bo();removeEventListener('resize',dat);d.remove()});
-    HM.$('bv').appendChild(d);d.show();ve()}
+    HM.$('bv').appendChild(d);ve()}
 };
