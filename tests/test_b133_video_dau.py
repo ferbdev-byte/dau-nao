@@ -51,6 +51,23 @@ class VideoDauMayChu(unittest.TestCase):
             self.assertEqual(f.read(), DAY)
         self.assertEqual(g.tep_cua('Cuong', '../x'), g.tep_cua('Cuong'))      # loại lạ: về video của chính bàn
 
+    def test_dat_video_vao_hop_thu(self):
+        # B138: video đi theo hộp thư như Tram.exe; bàn người điều hành nhận cả hai bản xem thử
+        g = mc.video_dau
+        with mock.patch.object(g, 'KHO', self.d):
+            self.assertTrue(g.dat_hop('Lan'))
+            self.assertFalse(g.dat_hop('Lan'))                       # đã có đúng tệp: không chép lại
+            self.assertTrue(g.dat_hop('Cuong'))
+        hop = lambda b, *p: os.path.join(self.d, 'Nhan-vien', b, '_hop-thu', 'video', *p)
+        with open(hop('Lan', 'nhan-vien.mp4'), 'rb') as f:
+            self.assertEqual(f.read(), NV)
+        self.assertFalse(os.path.exists(hop('Lan', 'day-du.mp4')))
+        ph = json.load(open(hop('Lan', 'video.json'), encoding='utf-8'))
+        self.assertEqual((ph['can'], ph['loai'], ph['sha'], ph['co']), ('nhan-vien', 'nhan-vien', hashlib.sha256(NV).hexdigest(), len(NV)))
+        self.assertEqual(sorted(f for f in os.listdir(hop('Cuong')) if f.endswith('.mp4')), ['day-du.mp4', 'nhan-vien.mp4'])
+        self.assertIn('!/_hop-thu/video/*.mp4', mien.STIGNORE_BAN)
+        self.assertNotIn('Doi-may-chu', os.listdir(os.path.join(self.d, 'Nhan-vien')))
+
     def test_khoa_bo_qua_thay_mac_dinh(self):
         with mock.patch.object(mc.video_dau, 'load_conf', return_value={'drive_chi_ban': ['Cuong'], 'video_bo_qua': ['Lan']}):
             self.assertEqual((mc.video_dau.bat_buoc('Lan'), mc.video_dau.bat_buoc('Cuong')), (False, True))
@@ -161,6 +178,28 @@ class VideoDauBanViec(unittest.TestCase):
             self.assertEqual(f.read(), NV)
         self.assertIsNone(v.tep_thu('..'))
 
+    def test_ngoai_mang_cong_ty_dung_video_trong_hop_thu(self):
+        # B138: kênh không nối được: đọc phiếu và tệp máy chủ đặt trong hộp thư (Syncthing chở), không đòi tải qua HTTP
+        tm = os.path.join(self.d, 'ban')
+        hop = os.path.join(tm, '_hop-thu', 'video')
+        os.makedirs(hop)
+        k = KenhGia(NV)
+        k.gui = lambda loai, d: {'error': 'Chưa nối được máy chủ.'}
+        v = tram_vd.VideoDau(os.path.join(self.d, 'tai'), k, thu_muc=tm)
+        self.assertFalse(v.luot())
+        self.assertIn('đang về máy', v.xem()['loi'])
+        with open(os.path.join(hop, 'nhan-vien.mp4'), 'wb') as f:
+            f.write(NV)
+        with open(os.path.join(hop, 'video.json'), 'w', encoding='utf-8') as f:
+            json.dump({'v': 1, 'can': 'nhan-vien', 'loai': 'nhan-vien', 'sha': hashlib.sha256(NV).hexdigest(), 'co': len(NV), 'xong': False, 'thu': {}}, f)
+        self.assertTrue(v.luot())
+        x = v.xem()
+        self.assertEqual((x['co'], x['can'], x['loi']), (True, 'nhan-vien', ''))
+        self.assertEqual(v.tep(), os.path.join(hop, 'nhan-vien.mp4'))
+        with open(os.path.join(hop, 'nhan-vien.mp4'), 'wb') as f:      # tệp hỏng giữa đường: không dùng
+            f.write(b'hong')
+        self.assertIsNone(v.tep())
+
     def test_dang_tai_bao_phan_tram(self):
         k = KenhGia(NV)
         v = tram_vd.VideoDau(self.d, k)
@@ -187,7 +226,7 @@ class VideoDauBanViec(unittest.TestCase):
         v = tram_vd.VideoDau(self.d, k)
         self.assertFalse(v.luot())
         self.assertEqual(v.xem()['can'], '')            # mất kênh: trang không khoá
-        self.assertIn('Chưa nối được máy chủ', v.xem()['loi'])
+        self.assertIn('đang về máy', v.xem()['loi'])
         v.ghi(het=True)                                 # xem hết lúc mất kênh: giữ dấu, lượt sau báo
         self.assertTrue(v.so.get('bao'))
 

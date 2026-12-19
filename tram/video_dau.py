@@ -27,8 +27,10 @@ def _kenh():
 
 
 class VideoDau:
-    def __init__(self, goc=None, kenh=None):
+    def __init__(self, goc=None, kenh=None, thu_muc=''):
         self.goc = goc or os.path.join(os.environ.get('LOCALAPPDATA') or tempfile.gettempdir(), 'BanViec', 'video')
+        self.hop = os.path.join(thu_muc, '_hop-thu', 'video') if thu_muc else ''      # B138: máy chủ đặt video ở đây (Syncthing chở, như Tram.exe)
+        self._bam = {}         # đường -> (giờ sửa, cỡ, sha256): băm tệp hộp thư một lần
         self.k = kenh or _kenh()
         self.lk = threading.Lock()
         self.so = gat.doc_json(self._p('so.json'))[0] if os.path.exists(self._p('so.json')) else {}
@@ -41,8 +43,36 @@ class VideoDau:
     def _p(self, *p):
         return os.path.join(self.goc, *p)
 
+    def _sha_hop(self, loai):
+        """Mã băm của _hop-thu/video/<loai>.mp4 khi có (băm lại chỉ khi tệp đổi), không thì ''."""
+        if not self.hop or loai not in ('day-du', 'nhan-vien'):
+            return ''
+        p = os.path.join(self.hop, loai + '.mp4')
+        try:
+            st = os.stat(p)
+        except OSError:
+            return ''
+        k = (st.st_mtime, st.st_size)
+        if self._bam.get(p, (None,))[:2] != k:
+            h = hashlib.sha256()
+            with open(p, 'rb') as f:
+                for b in iter(lambda: f.read(1 << 20), b''):
+                    h.update(b)
+            self._bam[p] = k + (h.hexdigest(),)
+        return self._bam[p][2]
+
+    def _tu_hop(self, loai, sha):
+        """Tệp video trong hộp thư khớp sha, không thì None."""
+        try:
+            return os.path.join(self.hop, loai + '.mp4') if sha and self._sha_hop(loai) == sha else None
+        except OSError:
+            return None
+
     def tep(self):
-        """Tệp video đã tải và khớp mã băm máy chủ kể, không thì None."""
+        """Tệp video khớp mã băm máy chủ kể: bản hộp thư (B138) hay bản đã tải qua kênh; không thì None."""
+        h = self._tu_hop(self.tt['loai'], self.tt['sha'])
+        if h:
+            return h
         p = self._p('video.mp4')
         return p if self.tt['sha'] and self.so.get('sha') == self.tt['sha'] and os.path.isfile(p) else None
 
@@ -76,9 +106,13 @@ class VideoDau:
     def luot(self):
         """Một lượt: hỏi máy chủ, tải tệp khi cần. Trả True khi không còn việc (đã xong hay bàn không cần video)."""
         r = self._gui('video_tt', {})
-        if r.get('error'):
-            self.loi = 'Chưa nối được máy chủ qua mạng công ty để tải video. Bàn Việc tự thử lại mỗi phút.'
-            return False
+        if r.get('error'):      # B138: ngoài mạng công ty: theo phiếu máy chủ đặt trong hộp thư cùng tệp video
+            r = gat.doc_json(os.path.join(self.hop, 'video.json'), {})[0] if self.hop else {}
+            r = r if isinstance(r, dict) and r.get('sha') else {}
+            if not r:
+                self.loi = 'Video hướng dẫn đang về máy, chờ vài phút. Bàn Việc tự kiểm lại mỗi phút.'
+                return False
+            r = dict(r, hop=True)
         ok = ('day-du', 'nhan-vien')
         with self.lk:
             can = r.get('can') if r.get('can') in ok else ''
@@ -91,11 +125,11 @@ class VideoDau:
         if self.tt['loai'] and not self.tt['sha']:
             self.loi = 'Máy chủ chưa có video hướng dẫn. Báo người điều hành.'
         if not self.tt['loai'] or not self.tt['sha'] or self.tep():
-            return (bool(self.tep()) or not self.tt['loai']) and self._tai_thu(r.get('thu'))
+            return (bool(self.tep()) or not self.tt['loai']) and self._tai_thu(r.get('thu'), r.get('hop'))
         co = r.get('co')
         kc = self.k._K.get('k') if self.k else None
-        if not isinstance(co, int) or not 0 < co <= TOI_DA or not kc or not kc.phien:
-            self.loi = 'Chưa nối được máy chủ qua mạng công ty để tải video. Bàn Việc tự thử lại mỗi phút.'
+        if r.get('hop') or not isinstance(co, int) or not 0 < co <= TOI_DA or not kc or not kc.phien:
+            self.loi = 'Video hướng dẫn đang về máy, chờ vài phút. Bàn Việc tự kiểm lại mỗi phút.'
             return False
         os.makedirs(self.goc, exist_ok=True)
         tam = self._p('video.tai')
@@ -128,10 +162,13 @@ class VideoDau:
         x = (self.tt.get('thu') or {}).get(loai) or {}
         if x.get('sha') and x['sha'] == self.tt['sha'] and self.tep():
             return self.tep()
+        h = self._tu_hop(loai, x.get('sha'))
+        if h:
+            return h
         p = self._p('thu-%s.mp4' % loai)
         return p if loai in ('day-du', 'nhan-vien') and x.get('sha') and (self.so.get('thu') or {}).get(loai) == x['sha'] and os.path.isfile(p) else None
 
-    def _tai_thu(self, thu):
+    def _tai_thu(self, thu, hop=False):
         """Tải một bản xem thử còn thiếu mỗi lượt. True khi không còn bản nào phải tải."""
         thu = {l: x for l, x in (thu.items() if isinstance(thu, dict) else []) if l in ('day-du', 'nhan-vien') and isinstance(x, dict)
                and isinstance(x.get('sha'), str) and isinstance(x.get('co'), int) and 0 < x['co'] <= TOI_DA}
@@ -141,6 +178,8 @@ class VideoDau:
             if self.tep_thu(l):
                 continue
             kc = self.k._K.get('k') if self.k else None
+            if hop:
+                return False       # ngoài mạng công ty: chờ bản trong hộp thư
             if not kc or not kc.phien:
                 return False
             tam = self._p('thu.tai')
