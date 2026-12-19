@@ -38,16 +38,24 @@ function vdMo(v){
   d.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.lam==='tieng')vi.muted=!vi.muted;else if(vi.paused)phat();else vi.pause()});
   np.focus()}
 HM.api.nghe(s=>{const v=s&&s.tram&&s.tram.video_dau,n=document.getElementById('c-video-bv');
-  if(n)n.hidden=!(v&&v.co);
+  if(n)n.hidden=!(v&&(v.co||v.loai));      /* B135: đang tải cũng hiện nút, màn mở ra cho thấy phần trăm */
   if(v&&v.can&&v.co&&!v.xong&&!vdLop&&!vdHong&&!s.tram.ban_moi)vdMo(v)});
-HM.dangKy({ten:'video-ban-viec',nhan:'Video hướng dẫn Bàn Việc',luon:true,
-  mount(goc,api){const vd=((api.trang()||{}).tram||{}).video_dau||{};
-    goc.innerHTML='<div class="bv-cot m-video"><section class="dna-the bd-pb" style="--mau:var(--dna-p2)"><span class="bd-pb-dau"><i class="dna-cham" aria-hidden="true"></i><h2 class="dna-nhan">Video hướng dẫn dùng Bàn Việc</h2></span>'
-      +(vd.co?'<div class="m-video-khung"><video controls playsinline preload="metadata" src="/huong-dan-ban-viec.mp4" aria-label="Video hướng dẫn dùng Bàn Việc"></video></div>'
-        +'<p class="bv-phu">Bấm tên một chương để nhảy tới chương đó, hay kéo thanh dưới video để tua.</p>'
-        +'<ol class="m-video-ch">'+(VD_CHUONG[vd.can]||[]).map(c=>'<li><button type="button" class="dna-nut" data-lam="v-nhay" data-t="'+c[0]+'">'+HM.esc(c[1])+'</button></li>').join('')+'</ol>'
-        :'<p>Máy này chưa có video. Video tự tải về khi Bàn Việc nối được máy chủ.</p>')+'</section></div>';
-    const v=this.v=goc.querySelector('video');
-    if(v)HM.bam(goc,{'v-nhay':b=>{v.currentTime=+b.dataset.t;const p=v.play();if(p&&p.catch)p.catch(()=>{});v.focus()}})},
-  unmount(){if(this.v){this.v.pause();this.v.removeAttribute('src');this.v.load();this.v=null}}
+/* B135: màn xem lại. Chưa có tệp thì báo đang tải bao nhiêu phần trăm (thanh tiến độ) hay vì sao chưa tải được; tệp vừa về thì tự hiện video. */
+HM.dangKy({ten:'video-ban-viec',nhan:'Video hướng dẫn',luon:true,
+  mount(goc,api){
+    goc.innerHTML='<div class="bv-cot m-video"><section class="dna-the bd-pb" style="--mau:var(--dna-p2)"><span class="bd-pb-dau"><i class="dna-cham" aria-hidden="true"></i><h2 class="dna-nhan">Video hướng dẫn dùng Bàn Việc</h2></span><div id="vd-noi"></div></section></div>';
+    const noi=goc.querySelector('#vd-noi');let co=null;
+    const ve=vd=>{
+      if(vd.co){if(co)return;co=true;
+        noi.innerHTML='<div class="m-video-khung"><video controls playsinline preload="metadata" src="/huong-dan-ban-viec.mp4" aria-label="Video hướng dẫn dùng Bàn Việc"></video></div>'
+          +'<p class="bv-phu">Bấm tên một chương để nhảy tới chương đó, hay kéo thanh dưới video để tua.</p>'
+          +'<ol class="m-video-ch">'+(VD_CHUONG[vd.loai||vd.can]||[]).map(c=>'<li><button type="button" class="dna-nut" data-lam="v-nhay" data-t="'+c[0]+'">'+HM.esc(c[1])+'</button></li>').join('')+'</ol>';
+        const v=this.v=noi.querySelector('video');
+        HM.bam(noi,{'v-nhay':b=>{v.currentTime=+b.dataset.t;const p=v.play();if(p&&p.catch)p.catch(()=>{});v.focus()}});return}
+      co=false;
+      if(typeof vd.tai==='number')noi.innerHTML='<p role="status">Đang tải video về máy này: <b>'+vd.tai+'%</b>. Tải xong video tự hiện ở đây.</p>'
+        +'<progress class="m-vd-tai" max="100" value="'+vd.tai+'" aria-label="Đang tải video">'+vd.tai+'%</progress>';
+      else noi.innerHTML='<p role="status">'+HM.esc(vd.loi||(vd.loai?'Đang chuẩn bị tải video về máy này. Chờ một phút.':'Đang hỏi máy chủ video cho bàn này. Chờ một phút.'))+'</p>'};
+    this.bo=api.nghe(s=>ve(((s||{}).tram||{}).video_dau||{}))},
+  unmount(){if(this.bo)this.bo();this.bo=null;if(this.v){this.v.pause();this.v.removeAttribute('src');this.v.load();this.v=null}}
 });
