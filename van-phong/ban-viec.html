@@ -1454,6 +1454,12 @@ div.m-ql-hd-mo{cursor:default}
 /* nút xem lại trên thẻ Bỏ file vào Drive: hình tam giác phát vẽ bằng CSS, chữ của nút giữ nguyên là tên nút */
 .m-chinh-video{align-self:flex-start;text-decoration:none}
 .m-chinh-video::before{content:"";border-style:solid;border-width:6px 0 6px 10px;border-color:transparent transparent transparent var(--mau)}
+/* B133: video lần đầu mở Bàn Việc phủ kín màn hình; video co theo cửa sổ, nút luôn thấy không phải cuộn */
+.bv-vd{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;gap:10px;box-sizing:border-box;padding:16px 20px;background:var(--dna-nen);color:var(--dna-chu);overflow:auto}
+.bv-vd h2{margin:0;font-size:22px;font-weight:650}
+.bv-vd p{margin:0}
+.bv-vd video{flex:1 1 auto;min-height:0;width:100%;object-fit:contain;background:#000;border-radius:var(--dna-r2)}
+.bv-vd .bv-hang{align-items:center}
 /* B73: màn Việc của tôi theo "tôi cần làm gì bây giờ". Thẻ có viền, lưới đầy màn như màn Quản lý; khung .m-viec là mốc đặt menu ba chấm.
    Viết div.m-viec: nhãn "VIỆC CỦA TÔI" trên bản đồ sao của trang chính là span cũng mang lớp m-viec, luật này mà dính vào là nhãn lệch chỗ */
 div.m-viec{--mau:var(--dna-p4);position:relative;display:flex;flex-direction:column;gap:20px}
@@ -1752,7 +1758,7 @@ HM.api=(()=>{
   let S=null,lan=0,mat=false,hen=0,truoc=null,nhip=5000,gui=0;const nghe=new Set();
   /* cổng ghi (POST) và cổng đọc (GET) mà trang được gọi; cổng khác bị từ chối ngay ở trang */
   const CONG=['dang-nhap','doi-mat-khau','dang-xuat','dung','cap-nhat','da-hieu','lo-drive','mo-drive','claude','ho-so','gop-y','mo','duyet',
-    'ke-toan/giai-trinh','ke-toan/so','an-giang/sua','ky-nang','ky-nang-them','chon-ky-nang','phan-hoi','mo-thung-rac','gui-duyet','sep-day','giao-viec','xin-tai-lieu','keo-ngay'];
+    'ke-toan/giai-trinh','ke-toan/so','an-giang/sua','ky-nang','ky-nang-them','chon-ky-nang','phan-hoi','mo-thung-rac','gui-duyet','sep-day','giao-viec','xin-tai-lieu','keo-ngay','video-dau'];
   const LAI=['da-hieu','lo-drive','mo-drive','claude','ho-so','mo','mo-thung-rac'];      /* B53: cổng được tự thử lại khi máy chưa trả lời */
   const DOC=['ke-toan','ke-toan/huong-dan','an-giang'];
   const TINH={'an-giang':'/an-giang.json'};      /* danh sách xã là tệp đặt sẵn cạnh trang, không phải cổng /api */
@@ -2680,6 +2686,7 @@ const KHUNG=()=>'<div class="bd m-chinh" id="bd">'
       +THE(0,'<p>File đi thẳng vào Drive của bạn. Hệ thống không tự lấy file.</p><div class="m-chinh-chua" id="c-bo-chua" role="status" hidden></div>'
         +'<div class="bv-hang"><button type="button" class="dna-nut hm-nut-chinh" data-lam="chon-file">Chọn file</button><button type="button" class="dna-nut" data-lam="mo-drive">Mở Drive của tôi</button></div>'
         +'<div class="bv-hang"><a class="dna-nut m-chinh-video" href="#/man/xem-video">Xem video hướng dẫn</a>'      /* B74: xem lại video bất cứ lúc nào (man/video.js) */
+        +'<a class="dna-nut m-chinh-video" id="c-video-bv" href="#/man/video-ban-viec" hidden>Xem video hướng dẫn Bàn Việc</a>'      /* B133: xem lại, tua được (man/video-dau.js) */
         +'<a class="dna-nut" href="#/man/tai-lieu-cua-toi">Tài liệu của tôi</a></div>'      /* B87: file công ty đã nhận, tới bước nào (man/tai-lieu.js) */
         +'<label class="m-chinh-luon" id="c-luon-o"><input type="checkbox" id="c-luon"><span>Bỏ vào và gửi sếp duyệt luôn</span></label>'      /* B59: file vào thẳng Chờ duyệt */
         /* B59 phần 2: người duyệt bỏ file thì chọn: chỉ mình tôi (mặc định), đã duyệt đưa vào kho công ty, hay gửi cho người khác kèm việc và hạn */
@@ -4751,6 +4758,54 @@ let tnTruoc=null;
 HM.api.nghe(s=>{const t=(s&&s.tram&&s.tram.tin)||null;if(!t)return;
   const so=t.moi?t.moi.so:0;if(tnTruoc!==null&&so>tnTruoc&&HM.dh.hien()!=='tin-nhan')HM.bao(t.moi.tu+' vừa nhắn tin cho bạn. Bấm Thêm, chọn Việc, rồi thẻ Tin nhắn để đọc.',false,9000);
   tnTruoc=Math.max(so,tnTruoc||0)});
+}
+{
+/* ================= man/video-dau.js: video hướng dẫn lần đầu mở Bàn Việc (B133) =================
+   Máy chủ chọn video cho bàn (bản đầy đủ cho người quyền cao nhất, bản nhân viên cho các bàn khác, bàn người điều hành không cần) và gửi qua
+   kênh bàn; Bàn Việc tải về rồi phát ở /huong-dan-ban-viec.mp4 (tram/video_dau.py). Trạng thái ở t.video_dau = {can, co, xong, vi_tri}.
+   Lần đầu (can, co, chưa xong): lớp phủ toàn màn hình, phần còn lại của trang khoá (inert). Không thanh tua, không đóng, không xem nhanh;
+   phát tiếp từ chỗ đã xem; xem hết thì báo máy (het) và mở trang. Video lỗi hay không tải được: không khoá, báo máy chủ (loi).
+   Xem lại: màn #/man/video-ban-viec, thanh phát của trình duyệt, tua thoải mái. Nút trên thẻ Bỏ file vào Drive hiện khi tệp đã có. */
+let vdLop=null;
+function vdKhoa(bat){[...document.body.children].forEach(e=>{if(e!==vdLop)e.inert=bat})}
+function vdMo(v){
+  const d=vdLop=document.createElement('div');d.className='dna bv-vd';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');d.setAttribute('aria-labelledby','vd-t');
+  d.innerHTML='<h2 id="vd-t">Video hướng dẫn dùng Bàn Việc</h2><p class="bv-phu" id="vd-p" role="status">Xem hết một lần rồi vào Bàn Việc. Lần sau xem lại và tua thoải mái.</p>'
+    +'<video playsinline muted preload="auto" src="/huong-dan-ban-viec.mp4" aria-label="Video hướng dẫn dùng Bàn Việc"></video>'
+    +'<div class="bv-hang"><button type="button" class="dna-nut hm-nut-chinh" data-lam="phat">Tạm dừng</button><button type="button" class="dna-nut" data-lam="tieng">Bật tiếng</button>'
+    +'<span class="bv-phu" id="vd-con"></span></div>';
+  document.body.appendChild(d);vdKhoa(true);
+  const vi=d.querySelector('video'),np=d.querySelector('[data-lam=phat]'),nt=d.querySelector('[data-lam=tieng]'),con=d.querySelector('#vd-con');
+  let xa=Math.max(0,+v.vi_tri||0),luu=xa,da=false,chay=false;
+  const dong=()=>{vdKhoa(false);vi.pause();vi.removeAttribute('src');vi.load();d.remove();vdLop=null};
+  const loi=async ly=>{if(da)return;da=true;dong();HM.bao('Không phát được video hướng dẫn. Bạn cứ dùng Bàn Việc, máy chủ đã được báo.',true);await HM.api.lam('video-dau',{loi:ly},false,true)};
+  const phat=()=>{const p=vi.play();if(p&&p.catch)p.catch(()=>{np.textContent='Phát'})};
+  vi.addEventListener('loadedmetadata',()=>{chay=true;if(xa>0&&xa<vi.duration-1)vi.currentTime=xa;phat()},{once:true});
+  vi.addEventListener('seeking',()=>{if(vi.currentTime>xa+1)vi.currentTime=xa});
+  vi.addEventListener('ratechange',()=>{if(vi.playbackRate>1)vi.playbackRate=1});
+  vi.addEventListener('timeupdate',()=>{if(vi.seeking||vi.currentTime>xa+1.5)return;xa=Math.max(xa,vi.currentTime);
+    if(vi.duration)con.textContent='Còn '+Math.max(1,Math.ceil((vi.duration-xa)/60))+' phút';
+    if(xa-luu>=5){luu=xa;HM.api.lam('video-dau',{vi_tri:Math.round(xa*10)/10},false,true)}});
+  vi.addEventListener('play',()=>{np.textContent='Tạm dừng'});vi.addEventListener('pause',()=>{np.textContent='Phát'});
+  vi.addEventListener('volumechange',()=>{nt.textContent=vi.muted?'Bật tiếng':'Tắt tiếng'});
+  vi.addEventListener('ended',async()=>{if(da)return;da=true;const j=await HM.api.lam('video-dau',{het:true});dong();HM.bao((j&&j.msg)||'Đã xem hết video.')});
+  vi.addEventListener('error',()=>loi('Không phát được tệp video (mã '+((vi.error&&vi.error.code)||0)+').'));
+  setTimeout(()=>{if(!chay)loi('Video không tải được sau 30 giây.')},30000);      /* tệp hỏng không báo error: không giữ người dùng chờ mãi */
+  d.addEventListener('keydown',e=>{if(e.key==='Escape')e.preventDefault()});
+  d.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.lam==='tieng')vi.muted=!vi.muted;else if(vi.paused)phat();else vi.pause()});
+  np.focus()}
+HM.api.nghe(s=>{const v=s&&s.tram&&s.tram.video_dau,n=document.getElementById('c-video-bv');
+  if(n)n.hidden=!(v&&v.co);
+  if(v&&v.can&&v.co&&!v.xong&&!vdLop&&!s.tram.ban_moi)vdMo(v)});
+HM.dangKy({ten:'video-ban-viec',nhan:'Video hướng dẫn Bàn Việc',luon:true,
+  mount(goc,api){const vd=((api.trang()||{}).tram||{}).video_dau||{};
+    goc.innerHTML='<div class="bv-cot m-video"><section class="dna-the bd-pb" style="--mau:var(--dna-p2)"><span class="bd-pb-dau"><i class="dna-cham" aria-hidden="true"></i><h2 class="dna-nhan">Video hướng dẫn dùng Bàn Việc</h2></span>'
+      +(vd.co?'<div class="m-video-khung"><video controls playsinline preload="metadata" src="/huong-dan-ban-viec.mp4" aria-label="Video hướng dẫn dùng Bàn Việc"></video></div>'
+        +'<p class="bv-phu">Kéo thanh dưới video để tua tới đoạn cần xem.</p>'
+        :'<p>Máy này chưa có video. Video tự tải về khi Bàn Việc nối được máy chủ.</p>')+'</section></div>';
+    this.v=goc.querySelector('video')},
+  unmount(){if(this.v){this.v.pause();this.v.removeAttribute('src');this.v.load();this.v=null}}
+});
 }
 {
 /* ================= man/video.js: video hướng dẫn bỏ file vào Drive (B74) =================
