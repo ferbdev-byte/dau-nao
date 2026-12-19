@@ -1411,6 +1411,7 @@ def su_kien_tram(loai, ban, viec, nhan, luc):
 STIGNORE_BAN = ('// Bàn Việc tự ghi (B49), đừng sửa: thư mục này chỉ đồng bộ tin nhắn hệ thống. File của bạn đi qua Google Drive.\n'
                 '/_hop-thu/kenh.json\n'
                 '!/_hop-thu/cap-nhat/Tram.exe\n'
+                '!/_hop-thu/video/*.mp4\n'
                 '!/_hop-thu/**.json\n'
                 '!/_hop-thu/**.md\n'
                 '*\n')
@@ -1422,7 +1423,7 @@ KENH_PHIEN = 900                 # giây sống của một phiên bàn
 KENH_TOC = (240, 60)             # mỗi địa chỉ: tối đa 240 yêu cầu mỗi 60 giây
 KENH_SAI = (5, 300)              # mỗi địa chỉ: tối đa 5 lần vào sai mỗi 300 giây
 KENH_GOC = ('hop', 'chung', 'nhan')      # hộp thư của bàn; Chung\Claude; Tai-lieu-nhan của bàn
-KENH_HOP_H = ('viec-moi', 'huy', 'ban-nay.json', 'tai-khoan', 'cap-nhat', 'gop-y-tra', 'ngan-hang', 'quy-trinh', 'duyet.json', 'duyet-tra',
+KENH_HOP_H = ('viec-moi', 'huy', 'ban-nay.json', 'tai-khoan', 'cap-nhat', 'video', 'gop-y-tra', 'ngan-hang', 'quy-trinh', 'duyet.json', 'duyet-tra',
               'an-giang-tt.json', 'tra', 'sep-day.json', 'giao-ds.json', 'giao-ql.json', 'tin-nhan.json', 'kn-ds.json', 'kn-muc', 'xin-tl.json', 'theo-doi.json')                 # trong hộp thư: máy chủ ghi, bàn nhận
 KENH_HOP_B = ('dang-lam', 'viec-xong', 'trang-thai', 'may-nay.json', 'mat-khau', 'gop-y', 'giai-trinh', 'duyet-gui', 'an-giang', 'xin', 'bo-file', 'sep-day', 'giao-hoi', 'kn-hoi',
               'tin-gui', 'tim', 'xin-tl-gui', 'keo-ngay')   # bàn ghi
