@@ -31,11 +31,12 @@ from xml.sax.saxutils import escape
 
 import ghi_an_toan as gat
 
-PHIEN_BAN = 154
+PHIEN_BAN = 155
 # B83: phiếu phát hành ghi toi_thieu = PHIEN_BAN (dong_goi.py, cong-cu/phat-hanh.py): bàn nào chạy bản thấp hơn bản vừa phát đều phải lên ngay
 # Mỗi bản có gì mới, viết cho người dùng Bàn Việc đọc: màn hình cập nhật bày những dòng này trước khi họ bấm, và nhắc lại một lần sau khi lên bản mới.
 # Thêm bản mới thì thêm một mục ở đây; dong_goi.py chép các mục gần nhất vào phiếu phien-ban.json đi cùng file cài.
 THAY_DOI = {
+    155: ['Bàn Việc tự lên bản mới nhanh hơn: máy đang bận thì một phút sau thử lại, không chờ nửa giờ.', 'Nút Thêm có dòng cho biết máy đang chạy Bàn Việc phiên bản nào.'],
     154: ['Bàn người điều hành có hai nút Xem như sếp và Xem như nhân viên ở màn Video hướng dẫn, xem thử đúng như người đó thấy lần đầu.'],
     153: ['Mọi bàn đều tải được video hướng dẫn. Đang tải thì màn video báo phần trăm; tải chưa được thì nói rõ vì sao.',
           'Khu Hướng dẫn chỉ còn một mục Video hướng dẫn.'],

@@ -673,7 +673,10 @@ def ban_moi(chung, thu_muc=''):
     (máy chủ đặt bản mới vào đó khi thấy bàn này chạy bản cũ quá lâu, thường vì máy chưa thấy thư mục Chung). Có cả hai thì lấy bản số lớn hơn."""
     if not getattr(sys, 'frozen', False):
         return None
+    # B137: thêm chỗ kênh bàn chép thư mục Chung về (cạnh thư mục làm việc, kenh.thu_muc_goc): máy có c['chung'] trỏ vào chỗ cũ (thư mục Syncthing bỏ dở) vẫn thấy bản mới
+    kc = os.path.join(os.path.dirname(os.path.normpath(thu_muc)), 'Chung', 'Claude') if thu_muc else ''
     ung = [x for x in ((_ban_trong(os.path.join(chung, BAN_MOI)) if chung else None),
+                       (_ban_trong(os.path.join(kc, BAN_MOI)) if kc and os.path.normcase(kc) != os.path.normcase(os.path.normpath(chung or '.')) else None),
                        (_ban_trong(os.path.join(thu_muc, tram.HOP_THU, CAP_NHAT)) if thu_muc else None)) if x]
     return max(ung, key=lambda x: x[1])[0] if ung else None
 
@@ -1390,8 +1393,10 @@ def lam_cap_nhat(tim, thu_muc, han=600, nhip=2, may=None, lai=1800):
         p = None if os.path.exists(_o(LUOT)) else tim()     # còn tệp lượt (bản mới chưa có dấu): không bắt đầu, không đụng cờ ngừng nhận
         if p:
             dc = giao_dien.S['dang_cap'] = {'so': ban_moi_so(p), 'cho': '', 'buoc': 'cho'}     # B83: trang khoá thao tác, hiện màn Đang cập nhật
+            ranh = False
             try:
                 if buoc_dung(thu_muc, giu, han, nhip):
+                    ranh = True
                     dc.update(buoc='thay', cho='')
                     l.ket_qua = cap_nhat(p, True, may)
             except Exception as e:
@@ -1399,9 +1404,12 @@ def lam_cap_nhat(tim, thu_muc, han=600, nhip=2, may=None, lai=1800):
             if not l.ket_qua:
                 _nha(giu)
                 giao_dien.S.pop('dang_cap', None)
-                giao_dien.S['hong'] = giao_dien.S.get('hong', 0) + 1          # B83: kể về máy chủ; 3 lần hỏng thì thôi khoá, nửa giờ sau mới thử
+                if ranh:            # bản mới hỏng khi thay: đếm hỏng, mời lại sau lai giây
+                    giao_dien.S['hong'] = giao_dien.S.get('hong', 0) + 1          # B83: kể về máy chủ; 3 lần hỏng thì thôi khoá, nửa giờ sau mới thử
+                else:               # B137: chỉ là máy đang bận (việc dở, lượt Drive, lượt gửi): không tính hỏng, một phút sau thử lại
+                    lai = 60
                 giao_dien.S.update(ban_moi=False, ban_moi_tu=time.time() + lai)
-                ghi_tram_log('cap-nhat: chưa thay được, trợ lý nhận việc lại, %d phút sau mời lại' % (lai // 60))
+                ghi_tram_log('cap-nhat: chưa thay được (%s), trợ lý nhận việc lại, %d phút sau mời lại' % ('bản mới hỏng' if ranh else 'máy đang bận', lai // 60))
     finally:
         if not l.ket_qua:               # đã thay thì giữ lượt tới khi tiến trình thoát: lần bấm sau cũng nhận True
             with _DUNG_KHOA:
