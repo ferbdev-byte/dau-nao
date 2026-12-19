@@ -207,6 +207,8 @@ def tin(ban, d):
         return 200, mc.nhan_tin.kenh(ban, loai, d.get('d'))
     if loai.startswith('xin_'):           # B80: xin xem tài liệu của bộ phận khác (mục 26)
         return 200, mc.xin_tai_lieu.kenh(ban, loai, d.get('d'))
+    if loai.startswith('video_'):         # B133: video hướng dẫn lần đầu mở Bàn Việc
+        return 200, mc.video_dau.kenh(ban, loai, d.get('d'))
     ra = mc.ky_nang_tt.kenh(ban, loai, d.get('d'))
     bao_tin(ban, loai, ra)
     return 200, ra
@@ -296,6 +298,9 @@ class _H(http.server.BaseHTTPRequestHandler):
                 return self._tra(*gui(ban, d, now))
             if self.path == '/ban/tin':
                 return self._tra(*tin(ban, d))
+            if self.path == '/ban/video':      # B133: tệp video của đúng bàn này (máy chủ chọn theo sơ đồ người)
+                tep = mc.video_dau.tep_cua(ban)
+                return self._tra(200, tep=tep) if tep else self._tra(404, {'error': 'Chưa có video cho bàn này.'})
             return self._tra(404, {'error': 'Không có.'})
         except Exception:
             logerr()

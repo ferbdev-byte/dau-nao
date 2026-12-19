@@ -355,6 +355,10 @@ def snapshot(since):
     moi = (hop_thu.ban_phat_hanh(mc.phat_hanh.PH_DIR) or {}).get('phien_ban')     # B83: bản Bàn Việc mới nhất, cho dòng bản trên thẻ bàn
     for u in staff:
         u['ban_viec'] = mien.ban_viec_dong(u.get('may_nay'), moi)
+        try:
+            u['video_dau'] = mc.video_dau.dong(u['name'])      # B133: bàn đã xem hết video hướng dẫn lúc nào
+        except Exception:
+            logerr()
         if u['name'] in cung:
             u['cung_nguoi'] = cung[u['name']]
         u['devices'] = []          # B43: không còn Syncthing nên máy chủ không biết máy nào của bàn đang nối

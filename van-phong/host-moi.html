@@ -1893,6 +1893,7 @@ function blLuoi(s){const ds=s.staff||[];
       return HM.ui.the({bam:true,tieu:'Bàn '+u.name,phai:n?n+' trợ lý đang trực':'',mau:HM.mau(i),khoa:'bl-'+u.name,du:{mo:u.name},
         noi:'<span class="m-dong"><span><i class="dna-cham '+HM.ui.lop(tt==='ready'?'ok':tt==='wait'?'cho':'')+'" aria-hidden="true"></i> '+blE(may)+'</span></span>'
           +(u.ban_viec?'<span class="m-dong"><span>'+blE(u.ban_viec)+'</span></span>':'')      /* B83: bản Bàn Việc, chưa lên bản mới vì sao */
+          +(u.video_dau?'<span class="m-dong"><span>'+blE(u.video_dau)+'</span></span>':'')      /* B133: đã xem hết video hướng dẫn lúc nào */
           +'<span class="m-dong"><span>Chờ <b>'+HM.so(u.inbox)+'</b></span><span>Đang làm <b>'+HM.so(u.doing)+'</b></span><span>Xong <b>'+HM.so(u.done)+'</b></span><span>File hôm nay <b>'+HM.so(u.today)+'</b></span></span>'})}).join('')+'</div>'
       :HM.ui.rong('Chưa có bàn nhân viên nào trong kho.'));
 }
@@ -1925,7 +1926,7 @@ function blMot(s,u){
     trai:HM.ui.the({tieu:'Trợ lý Claude của bàn',phai:ag.length?String(ag.length):'',mau,lop:ag.some(a=>a.active)?'m-noi':'',noi:tro})
       +HM.ui.the({tieu:'Kỹ năng của bàn',phai:sk.length?String(sk.length):'',noi:kn}),
     phai:HM.ui.the({tieu:'Máy và tài khoản',noi:(dv?'<div class="m-chip">'+dv+'</div>':HM.ui.rong('Chưa có máy nhân viên nào ghép vào thư mục này.'))
-      +'<span class="hm-mo">'+blE(tk)+'</span>'+(u.ban_viec?'<span class="hm-mo">'+blE(u.ban_viec)+'</span>':'')+(gvChu?'<span class="hm-mo">'+blE(gvChu)+'</span>':'')+'<div class="m-nut">'+HM.ui.nut('Mở thư mục bàn trên máy host',{khoa:'bl-mo',du:{'mo-tm':u.name},icon:'tep'})
+      +'<span class="hm-mo">'+blE(tk)+'</span>'+(u.ban_viec?'<span class="hm-mo">'+blE(u.ban_viec)+'</span>':'')+(u.video_dau?'<span class="hm-mo">'+blE(u.video_dau)+'</span>':'')+(gvChu?'<span class="hm-mo">'+blE(gvChu)+'</span>':'')+'<div class="m-nut">'+HM.ui.nut('Mở thư mục bàn trên máy host',{khoa:'bl-mo',du:{'mo-tm':u.name},icon:'tep'})
       +(u.name===(s.doi_may||{}).nguoi?'':HM.ui.nut('Tài khoản ở màn Quản lý',{khoa:'bl-ql',du:{'mo-ql':'1'},icon:'mui'}))+'</div>'})};
 }
 HM.dangKy({ten:'ban-lam-viec',nhan:'Bàn làm việc',nhom:'Phòng ban',tu:'ban lam viec nhan vien agent tro ly claude giao viec ky nang may',
