@@ -184,8 +184,7 @@ S = {'thu_muc': '', 'chung': '', 'tac_nhan': [], 'luong': [], 'bat_dau': time.ti
 TRANG = 'ban-viec.html'                   # trang duy nhất của Bàn Việc (B24-7): giao diện mới cho mọi ca, không đường về trang cũ
 TEP = {'/': (TRANG, 'text/html; charset=utf-8'), '/index.html': (TRANG, 'text/html; charset=utf-8'),
        '/an-giang.json': ('vendor/an-giang.json', 'application/json; charset=utf-8'),   # danh sách xã nằm trong thư mục vendor cạnh trang; trang không còn cảnh 3D (B45)
-       '/huong-dan-ky-nang.mp4': ('vendor/huong-dan-ky-nang.mp4', 'video/mp4'),        # B81: video quay màn Kỹ năng thật, màn xem-video/ky-nang phát
-       '/huong-dan-bo-file.mp4': ('vendor/huong-dan-bo-file.mp4', 'video/mp4')}        # B74: video hướng dẫn bỏ file, màn xem-video phát; nhạc và tiếng bấm tự tổng hợp, không dữ liệu thật
+       '/huong-dan-ky-nang.mp4': ('vendor/huong-dan-ky-nang.mp4', 'video/mp4')}        # B81: video quay màn Kỹ năng thật, màn xem-video/ky-nang phát; video bỏ file B74 đã bỏ (B134)
 DAU_TRANG = b'name="ban-viec-giao-dien"'   # dấu build_b24 đặt trong <head> của trang mới (P4)
 
 

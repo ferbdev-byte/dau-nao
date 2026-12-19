@@ -18,7 +18,7 @@ HM.KHU=[{ma:'viec',nhan:'Việc',ds:['viec','giao','quan-ly','tin-nhan','so-sach
   {ma:'tai-lieu',nhan:'Tài liệu',ds:['tai-lieu-cua-toi','xin-tai-lieu','duyet','bo-phan']},
   {ma:'ky-nang',nhan:'Kỹ năng',ds:['ky-nang']},
   {ma:'may',nhan:'Máy & bản',ds:['may-nay','phien-ban']},
-  {ma:'huong-dan',nhan:'Hướng dẫn',ds:['huong-dan','xem-video']}];
+  {ma:'huong-dan',nhan:'Hướng dẫn',ds:['huong-dan','xem-video','video-ban-viec']}];
 const voThay=(o,t)=>{try{return!!o&&(!o.duoc||!!o.duoc(t))}catch(e){return false}};
 const voKhu=ten=>HM.KHU.find(k=>k.ds.indexOf(ten)>=0);
 const voKhuDs=(k,t)=>k.ds.map(n=>HM.man[n]).filter(o=>voThay(o,t));
