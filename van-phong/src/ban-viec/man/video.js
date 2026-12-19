@@ -11,7 +11,7 @@ const HET_KN=149;
 const laSep=t=>!!(t&&t.sep_day&&t.sep_day.sep);
 /* B81: chế độ bắt buộc (bb = {vi_tri, luu(giây), het()}): màn Kỹ năng gắn màn này lên trên chính nó ở lần đầu. Phát tiếp từ vi_tri, tạm dừng và tua lui
    được, không tua tới quá chỗ đã xem, không xem nhanh. Lưu chỗ đang xem mỗi 5 giây và khi tạm dừng; xem tới hết phần của mình thì gọi het(). */
-HM.dangKy({ten:'xem-video',nhan:'Video hướng dẫn',luon:true,
+HM.dangKy({ten:'xem-video',nhan:'Video màn Kỹ năng',luon:true,duoc:()=>false,      /* B135: không thành mục riêng trong khu Hướng dẫn (trùng tên với video mới); mở từ màn Kỹ năng */
   mount(goc,api,dh,tham,bb){
     if(tham!=='ky-nang'){goc.innerHTML='';location.replace('#/man/video-ban-viec');return}      /* B134: link cũ của video bỏ file */
     const sep=laSep((api.trang()||{}).tram);
