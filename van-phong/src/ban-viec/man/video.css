@@ -22,5 +22,5 @@
 .bv-vd{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;gap:10px;box-sizing:border-box;padding:16px 20px;background:var(--dna-nen);color:var(--dna-chu);overflow:auto}
 .bv-vd h2{margin:0;font-size:22px;font-weight:650}
 .bv-vd p{margin:0}
-.bv-vd video{flex:1 1 auto;min-height:0;width:100%;object-fit:contain;background:#000;border-radius:var(--dna-r2)}
+.bv-vd video{flex:1 1 auto;min-height:0;width:100%;object-fit:contain;background:var(--dna-nen2);border-radius:var(--dna-r2)}
 .bv-vd .bv-hang{align-items:center}

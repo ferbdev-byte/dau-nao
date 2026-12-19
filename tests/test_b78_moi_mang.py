@@ -18,9 +18,10 @@ TRAM = os.path.join(GOC, 'tram')
 MO_DUN_CHI_LAN = {
     'khoi_dong.py': 'chỉ chạy kenh.chay và đọc kenh.KT để báo đã nối máy chủ chưa',
     'giao_dien.py': 'chỉ gọi kenh.nho_mat_khau, kenh.day và đọc kenh.KT; tin tính năng đi qua giao_viec, tin_nhan, luat_ky_nang',
+    'video_dau.py': 'B133: tệp video hàng chục MB, hộp thư đồng bộ chỉ chở .json, .md; không có kênh thì không khoá trang, không mất gì',
 }
 # Loại tin chỉ đi mạng nội bộ (hiện không có loại nào).
-LOAI_CHI_LAN = {}
+LOAI_CHI_LAN = {'/ban/video': 'B133: tệp video không đi hộp thư được; không có kênh thì Bàn Việc không khoá trang'}
 # Loại tin không đi phiếu: máy chủ tự đẩy sẵn tệp này vào hộp thư mọi bàn.
 DAY_SAN = {'ky_nang_lay': mc.ky_nang_hop.KH_MUC, 'giao_ds': mc.giao_hop.GH_DS, 'giao_ql': mc.giao_hop.GH_QL, 'tin_ds': mc.nhan_tin.NT_NHAN}
 PHIEU_HOP = set(mc.ky_nang_hop.KH_LOAI) | set(gn.PHIEU_LOAI) | set(nt.PHIEU_LOAI) | set(mc.xin_tai_lieu.LOAI)      # loại tin vòng hộp thư của máy chủ nhận bằng phiếu

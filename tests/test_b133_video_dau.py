@@ -24,7 +24,7 @@ class VideoDauMayChu(unittest.TestCase):
         g = mc.video_dau
         for x in (mock.patch.object(g, 'VD_DIR', os.path.join(self.d, 'video')), mock.patch.object(g, 'VD_SO', os.path.join(self.d, 'so.json')),
                   mock.patch.object(g, 'load_conf', return_value={'drive_chi_ban': ['Cuong']}),
-                  mock.patch.object(mc.giao_nguoi, 'so_do', return_value=SD), mock.patch.object(mc.ban, 'cung_nguoi', return_value={})):
+                  mock.patch.object(mc.giao_nguoi, 'so_do', return_value=SD), mock.patch.object(mc.giao_nguoi, 'GN_SO_DO', __file__), mock.patch.object(mc.ban, 'cung_nguoi', return_value={})):
             x.start()
             self.addCleanup(x.stop)
 
