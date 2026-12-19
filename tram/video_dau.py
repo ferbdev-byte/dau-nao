@@ -57,13 +57,15 @@ class VideoDau:
             tai = None
             if self.tai:
                 try:
-                    tai = min(99, int(os.path.getsize(self._p('video.tai')) * 100 / self.tai))
+                    tam = self._p('video.tai') if os.path.exists(self._p('video.tai')) else self._p('thu.tai')
+                    tai = min(99, int(os.path.getsize(tam) * 100 / self.tai))
                 except OSError:
                     tai = 0
             xong = bool(self.tt['xong'] or (self.so.get('xong') and self.so.get('xong') == self.tt['sha']))
             hong = bool(self.so.get('loi')) and self.so.get('loi') == self.tt['sha']      # tệp này đã báo lỗi phát: không khoá lại
             return {'can': self.tt['can'], 'loai': self.tt['loai'], 'co': bool(self.tep()) and not hong, 'xong': xong,
-                    'vi_tri': float(self.so.get('vi_tri') or 0), 'tai': tai, 'loi': '' if self.tep() else self.loi}
+                    'vi_tri': float(self.so.get('vi_tri') or 0), 'tai': tai, 'loi': '' if self.tep() else self.loi,
+                    'thu': {l: bool(self.tep_thu(l)) for l in (self.tt.get('thu') or {})}}      # B136: bản xem thử nào đã sẵn trên máy
 
     def _gui(self, loai, d):
         try:
@@ -89,7 +91,7 @@ class VideoDau:
         if self.tt['loai'] and not self.tt['sha']:
             self.loi = 'Máy chủ chưa có video hướng dẫn. Báo người điều hành.'
         if not self.tt['loai'] or not self.tt['sha'] or self.tep():
-            return bool(self.tep()) or not self.tt['loai']
+            return (bool(self.tep()) or not self.tt['loai']) and self._tai_thu(r.get('thu'))
         co = r.get('co')
         kc = self.k._K.get('k') if self.k else None
         if not isinstance(co, int) or not 0 < co <= TOI_DA or not kc or not kc.phien:
@@ -119,6 +121,51 @@ class VideoDau:
         finally:
             self.tai = 0
         return False
+
+    # ---- B136: bàn người điều hành xem thử như sếp, như nhân viên: máy chủ kể {loại: {sha, co}}, máy tải cả hai ----
+    def tep_thu(self, loai):
+        """Tệp video xem thử của loại đó khi đã có, không thì None. Trùng video chính của bàn thì dùng luôn tệp đó, không tải hai lần."""
+        x = (self.tt.get('thu') or {}).get(loai) or {}
+        if x.get('sha') and x['sha'] == self.tt['sha'] and self.tep():
+            return self.tep()
+        p = self._p('thu-%s.mp4' % loai)
+        return p if loai in ('day-du', 'nhan-vien') and x.get('sha') and (self.so.get('thu') or {}).get(loai) == x['sha'] and os.path.isfile(p) else None
+
+    def _tai_thu(self, thu):
+        """Tải một bản xem thử còn thiếu mỗi lượt. True khi không còn bản nào phải tải."""
+        thu = {l: x for l, x in (thu.items() if isinstance(thu, dict) else []) if l in ('day-du', 'nhan-vien') and isinstance(x, dict)
+               and isinstance(x.get('sha'), str) and isinstance(x.get('co'), int) and 0 < x['co'] <= TOI_DA}
+        with self.lk:
+            self.tt['thu'] = thu
+        for l, x in thu.items():
+            if self.tep_thu(l):
+                continue
+            kc = self.k._K.get('k') if self.k else None
+            if not kc or not kc.phien:
+                return False
+            tam = self._p('thu.tai')
+            self.tai = x['co']
+            try:
+                code, _ = kc._goi('/ban/video', {'loai': l}, ra_tep=tam, het_gio=600)
+                h = hashlib.sha256()
+                with open(tam, 'rb') as f:
+                    for b in iter(lambda: f.read(1 << 20), b''):
+                        h.update(b)
+                if code != 200 or h.hexdigest() != x['sha']:
+                    raise OSError('mã băm không khớp')
+                gat.thay_tam(tam, self._p('thu-%s.mp4' % l))
+                with self.lk:
+                    self.so['thu'] = dict(self.so.get('thu') or {}, **{l: x['sha']})
+                    self._luu()
+            except Exception:
+                try:
+                    os.remove(tam)
+                except OSError:
+                    pass
+            finally:
+                self.tai = 0
+            return False
+        return True
 
     def ghi(self, vi_tri=None, het=False, loi=None):
         """Trang báo: giây đang xem, đã xem hết, hay video lỗi. Lỗi thì báo máy chủ, không khoá."""

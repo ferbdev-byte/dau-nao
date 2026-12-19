@@ -63,9 +63,9 @@ def _sha(p):
     return _SHA[p][2]
 
 
-def tep_cua(ban):
-    """Đường tệp video của bàn khi có, không thì None."""
-    l = loai_cua(ban)
+def tep_cua(ban, loai=None):
+    """Đường tệp video của bàn khi có, không thì None. loai: bàn bỏ qua (người điều hành, B136) xin được cả hai video để xem thử."""
+    l = loai if loai in VD_TEP and ban in _bo_qua() and loai_cua(ban) else loai_cua(ban)
     p = os.path.join(VD_DIR, VD_TEP[l]) if l else None
     return p if p and os.path.isfile(p) else None
 
@@ -86,6 +86,18 @@ def _ghi(ban, **k):
         gat.ghi_json(VD_SO, d, ma_hoa='utf-8', ensure_ascii=False)
 
 
+def _thu(ban):
+    """B136: bàn người điều hành xem thử như sếp, như nhân viên: {loại: {sha, co}} của các tệp đang có. Bàn khác: {}."""
+    if ban not in _bo_qua() or not loai_cua(ban):
+        return {}
+    ra = {}
+    for l in VD_TEP:
+        p = tep_cua(ban, l)
+        if p:
+            ra[l] = {'sha': _sha(p), 'co': os.path.getsize(p)}
+    return ra
+
+
 def kenh(ban, loai, d, now=None):
     """Tin video_* của bàn (dữ liệu từ máy nhân viên: chỉ nhận sha và câu lỗi, cắt ngắn)."""
     now = now or time.time()
@@ -94,7 +106,7 @@ def kenh(ban, loai, d, now=None):
         l, p = loai_cua(ban), tep_cua(ban)
         # can: video bàn phải xem (rỗng: không khoá); loai: video bàn tải về để xem lại (B135: cả bàn bỏ qua cũng tải)
         return {'can': l if bat_buoc(ban) else '', 'loai': l, 'sha': _sha(p) if p else '', 'co': os.path.getsize(p) if p else 0,
-                'xong': bool((_doc().get(ban) or {}).get('xong'))}
+                'xong': bool((_doc().get(ban) or {}).get('xong')), 'thu': _thu(ban)}
     if loai == 'video_xong':
         _ghi(ban, xong=int(now), sha=''.join(c for c in str(d.get('sha') or '') if c in '0123456789abcdef')[:64], loi='', loi_luc=0)
         mc.su_kien_tram.phat('tram-gui', ban, 'video', 'Bàn đã xem hết video hướng dẫn')
