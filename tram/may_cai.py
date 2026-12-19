@@ -33,6 +33,7 @@ CHO_GIAY = 60
 STIGNORE = ('// Bàn Việc tự ghi (B49), đừng sửa: thư mục này chỉ đồng bộ tin nhắn hệ thống. File của bạn đi qua Google Drive.\n'
             '/_hop-thu/kenh.json\n'
             '!/_hop-thu/cap-nhat/Tram.exe\n'                  # gói cập nhật máy chủ đặt (phiếu phien-ban.json đã khớp **.json)
+            '!/_hop-thu/video/*.mp4\n'                        # B138: video hướng dẫn máy chủ đặt (phiếu video.json)
             '!/_hop-thu/**.json\n'
             '!/_hop-thu/**.md\n'
             '*\n')
@@ -95,7 +96,7 @@ def tep_la_hop(thu_muc, toi_da=20):
     """Tệp không phải tin nhắn nằm trong _hop-thu (người dùng bỏ nhầm): Syncthing không gửi chúng (STIGNORE), Bàn Việc báo BO_FILE_VAO_DRIVE."""
     goc, ra = os.path.join(thu_muc, '_hop-thu'), []
     for root, _ds, fs in os.walk(goc):
-        ra += [r for r in (os.path.relpath(os.path.join(root, f), goc) for f in fs if not hop_duoc(f)) if r != GOI_CAP_NHAT]
+        ra += [r for r in (os.path.relpath(os.path.join(root, f), goc) for f in fs if not hop_duoc(f)) if r != GOI_CAP_NHAT and not (os.path.dirname(r) == 'video' and r.lower().endswith('.mp4'))]      # B138: video máy chủ đặt
         if len(ra) >= toi_da:
             break
     return ra[:toi_da]

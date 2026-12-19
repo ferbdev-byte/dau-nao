@@ -129,3 +129,54 @@ def dong(ban):
     if r.get('loi'):
         return 'Video hướng dẫn lỗi lúc %s: %s' % (time.strftime('%H:%M %d/%m', time.localtime(r.get('loi_luc') or 0)), r['loi'])
     return 'Chưa xem video hướng dẫn'
+
+
+# ---- B138: video đi theo hộp thư của bàn (cùng đường với Tram.exe, Syncthing chở được cả khi máy ở ngoài mạng công ty); kênh HTTP chỉ là đường phụ ----
+VD_HOP = 'video'          # _hop-thu\video\<loại>.mp4 và phiếu video.json (tệp ghi trước, phiếu ghi sau cùng)
+
+
+def _phieu(ban):
+    l = loai_cua(ban)
+    p = tep_cua(ban)
+    if not l or not p:
+        return None
+    return {'v': 1, 'can': l if bat_buoc(ban) else '', 'loai': l, 'sha': _sha(p), 'co': os.path.getsize(p),
+            'xong': bool((_doc().get(ban) or {}).get('xong')), 'thu': _thu(ban)}
+
+
+def dat_hop(ban):
+    """Đặt video của bàn (bàn người điều hành: cả hai bản xem thử) vào _hop-thu\video của bàn đó, rồi phiếu. Trả True khi vừa chép tệp."""
+    ph = _phieu(ban)
+    if not ph:
+        return False
+    d = os.path.join(KHO, 'Nhan-vien', ban, '_hop-thu', VD_HOP)
+    can = {ph['loai']: ph} if not ph['thu'] else ph['thu']
+    chep = False
+    for l, x in can.items():
+        nguon, dich = os.path.join(VD_DIR, VD_TEP[l]), os.path.join(d, l + '.mp4')
+        try:
+            st = os.stat(dich)
+            # shortcut: cùng cỡ và mới hơn tệp nguồn thì coi là cùng tệp, không băm lại 40 MB mỗi phút; bàn vẫn băm trước khi dùng
+            if st.st_size == x['co'] and st.st_mtime >= os.stat(nguon).st_mtime:
+                continue
+        except OSError:
+            pass
+        os.makedirs(d, exist_ok=True)
+        gat.chep(nguon, dich)
+        chep = True
+    p = os.path.join(d, 'video.json')
+    if chep or gat.doc_json(p, {})[0] != ph:
+        os.makedirs(d, exist_ok=True)
+        gat.ghi_json(p, ph, ma_hoa='utf-8', ensure_ascii=False)
+    return chep
+
+
+def dat_tat_ca():
+    with lock:
+        ds = [u['name'] for u in snap.get('staff_base', [])]
+    for ban in ds:
+        try:
+            if dat_hop(ban):
+                emit('sys', 'Máy chủ đặt video hướng dẫn vào hộp thư của bàn %s' % ban)
+        except OSError:
+            logerr()
