@@ -135,7 +135,7 @@ def dong(ban):
 VD_HOP = 'video'          # _hop-thu\video\<loại>.mp4 và phiếu video.json (tệp ghi trước, phiếu ghi sau cùng)
 
 
-def _phieu(ban):
+def _vd_phieu(ban):
     l = loai_cua(ban)
     p = tep_cua(ban)
     if not l or not p:
@@ -144,9 +144,9 @@ def _phieu(ban):
             'xong': bool((_doc().get(ban) or {}).get('xong')), 'thu': _thu(ban)}
 
 
-def dat_hop(ban):
+def vd_dat_hop(ban):
     """Đặt video của bàn (bàn người điều hành: cả hai bản xem thử) vào _hop-thu\video của bàn đó, rồi phiếu. Trả True khi vừa chép tệp."""
-    ph = _phieu(ban)
+    ph = _vd_phieu(ban)
     if not ph:
         return False
     d = os.path.join(KHO, 'Nhan-vien', ban, '_hop-thu', VD_HOP)
@@ -171,12 +171,12 @@ def dat_hop(ban):
     return chep
 
 
-def dat_tat_ca():
+def vd_dat_tat_ca():
     with lock:
         ds = [u['name'] for u in snap.get('staff_base', [])]
     for ban in ds:
         try:
-            if dat_hop(ban):
+            if vd_dat_hop(ban):
                 emit('sys', 'Máy chủ đặt video hướng dẫn vào hộp thư của bàn %s' % ban)
         except OSError:
             logerr()

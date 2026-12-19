@@ -55,9 +55,9 @@ class VideoDauMayChu(unittest.TestCase):
         # B138: video đi theo hộp thư như Tram.exe; bàn người điều hành nhận cả hai bản xem thử
         g = mc.video_dau
         with mock.patch.object(g, 'KHO', self.d):
-            self.assertTrue(g.dat_hop('Lan'))
-            self.assertFalse(g.dat_hop('Lan'))                       # đã có đúng tệp: không chép lại
-            self.assertTrue(g.dat_hop('Cuong'))
+            self.assertTrue(g.vd_dat_hop('Lan'))
+            self.assertFalse(g.vd_dat_hop('Lan'))                       # đã có đúng tệp: không chép lại
+            self.assertTrue(g.vd_dat_hop('Cuong'))
         hop = lambda b, *p: os.path.join(self.d, 'Nhan-vien', b, '_hop-thu', 'video', *p)
         with open(hop('Lan', 'nhan-vien.mp4'), 'rb') as f:
             self.assertEqual(f.read(), NV)
