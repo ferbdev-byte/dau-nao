@@ -167,7 +167,8 @@ function voThem(mo){
       +'<a href="#/man/huong-dan/bao-mat">Bảo mật &amp; dữ liệu</a>'      /* B61: thẳng tới mục Hệ thống làm việc thế nào, bảo mật và dữ liệu */
       +'<hr><button type="button" data-lam="chu-to" aria-pressed="'+voChuTo()+'">'+(voChuTo()?'Chữ cỡ thường':'Chữ to hơn')+'</button>'
       +'<button type="button" data-lam="hieu-ung" aria-pressed="'+HM.cd.bat()+'">'+(HM.cd.bat()?'Tắt hiệu ứng chuyển động':'Bật hiệu ứng chuyển động')+'</button>'
-      +'<button type="button" data-lam="dang-xuat">Đăng xuất</button><button type="button" data-lam="thoat">Thoát Bàn Việc</button>'}
+      +'<button type="button" data-lam="dang-xuat">Đăng xuất</button><button type="button" data-lam="thoat">Thoát Bàn Việc</button>'
+      +(t.phien_ban?'<a class="bv-them-ban" href="#/man/phien-ban">Bàn Việc '+HM.esc(HM.banHien(t.phien_ban).toLowerCase())+' (mã '+(+t.phien_ban)+')</a>':'')}      /* B137: chủ thấy ngay máy đang chạy bản nào */
   bang.hidden=!mo;b.setAttribute('aria-expanded',String(mo));
   if(mo){const a=bang.querySelector('a,button');if(a)a.focus()}
 }

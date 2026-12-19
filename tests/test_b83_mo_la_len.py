@@ -82,9 +82,17 @@ class B83MoLaLen(B83Nen):
         self.assertIn("S.update(mo_luc=now, xet_ngay=True)", doc_chu('tram', 'giao_dien.py'))
         self.assertIn('xet_ban(giao_dien.S, dem, time.time()) or (noi and not noi_cu)', doc_chu('tram', 'khoi_dong.py'))
 
-    def test_hong_thi_dem_hong_va_bo_khoa(self):
+    def test_ban_thi_thu_lai_sau_mot_phut_khong_tinh_hong(self):
+        # B137: bước dừng quá hạn (việc dở, lượt Drive) chỉ là máy bận: không đếm hỏng, không hẹn nửa giờ
         with mock.patch.object(khoi_dong, 'buoc_dung', lambda *a: False), mock.patch.object(khoi_dong, '_nha', lambda g: None), \
                 mock.patch.object(khoi_dong, '_o', lambda t: os.path.join(self.d, 'khong-co-' + t)):
+            self.assertFalse(_LAM(lambda: self.p, 'ban', lai=1800))
+        self.assertNotIn('hong', giao_dien.S)
+        self.assertAlmostEqual(giao_dien.S['ban_moi_tu'], time.time() + 60, delta=5)
+
+    def test_hong_thi_dem_hong_va_bo_khoa(self):
+        with mock.patch.object(khoi_dong, 'buoc_dung', lambda *a: True), mock.patch.object(khoi_dong, 'cap_nhat', lambda *a: False), \
+                mock.patch.object(khoi_dong, '_nha', lambda g: None), mock.patch.object(khoi_dong, '_o', lambda t: os.path.join(self.d, 'khong-co-' + t)):
             self.assertFalse(_LAM(lambda: self.p, 'ban', lai=60))
         self.assertEqual(giao_dien.S['hong'], 1)
         self.assertNotIn('dang_cap', giao_dien.S)
@@ -195,3 +203,22 @@ class B83GhiChuVideo(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class B137ChungCuaKenh(unittest.TestCase):
+    def test_ban_moi_tim_ca_cho_kenh_chep_chung_ve(self):
+        # B137: c['chung'] trỏ vào thư mục Syncthing cũ; kênh bàn chép Chung về cạnh thư mục làm việc: vẫn thấy bản mới ở đó
+        d = tempfile.mkdtemp(prefix='b137-', dir=TMP)
+        self.addCleanup(shutil.rmtree, d, True)
+        tm = os.path.join(d, 'ThienKhu')
+        kenh_chung = os.path.join(d, 'Chung', 'Claude', khoi_dong.BAN_MOI)
+        xem = []
+
+        def ban_trong(p):
+            xem.append(os.path.normcase(p))
+            return (os.path.join(p, 'Tram.exe'), 155) if os.path.normcase(p) == os.path.normcase(kenh_chung) else None
+        with mock.patch.object(khoi_dong, '_ban_trong', ban_trong), mock.patch.object(khoi_dong.sys, 'frozen', True, create=True):
+            self.assertEqual(khoi_dong.ban_moi(os.path.join(d, 'cu', 'Chung', 'Claude'), tm), os.path.join(kenh_chung, 'Tram.exe'))
+            xem.clear()
+            khoi_dong.ban_moi(os.path.join(d, 'Chung', 'Claude'), tm)       # trùng chỗ: không xét hai lần
+            self.assertEqual(xem.count(os.path.normcase(kenh_chung)), 1)
