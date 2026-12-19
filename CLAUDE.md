@@ -73,6 +73,9 @@ Những điều AI tuyệt đối không được làm:
 - Trang có bảng lệnh: Ctrl K hoặc phím `/`. Mọi nút mới thêm vào `ACT` hay lệnh của một phòng ban tự có mặt trong bảng lệnh, không cần đăng ký riêng.
 - Máy chủ đọc lại `index.html` mỗi lần tải trang nên sửa giao diện không cần khởi động lại. Sửa mã Python của máy chủ (`server.py`, `thienkhu/`) thì phải khởi động lại tiến trình `pythonw` đang chạy nó.
 - Kiểm thử: `python cong-cu/kiem-thu.py`. Triển khai một gói thay đổi: `cong-cu\trien-khai.ps1`. Phát hành Bàn Việc: `python cong-cu/phat-hanh.py`. Cách dùng ở `cong-cu/README.md`; công cụ nằm trong repo, không để trong `Cho-xoa`.
+- Giữ file này dưới 200 dòng. Luật chỉ dính một vùng tệp thì để ở `.claude/rules/<tên>.md` với `paths:`; luật an toàn (Quy tắc bắt buộc, bí mật, sao lưu) luôn ở đây.
+- Ngữ cảnh: đọc nhiều tệp chỉ để trả lời một câu hỏi thì giao subagent (Explore), nhận kết luận, không nhận nội dung tệp. Duyệt mã giao cho một phiên khác, đưa mã chứ không đưa kết luận của mình.
+- Một hướng làm hỏng thì đừng sửa chồng mãi trong phiên dài: ghi vào `b<n>-xong.md` mục tiêu, tệp cần đọc, hướng đã loại và vì sao; lượt sau mở phiên mới từ lời giao đó.
 - Vòng lặp nền mới chạy bằng `vong.chay(ten, ham)` (`van-phong/thienkhu/vong.py`), lỗi ghi bằng `logerr()`: cùng một lỗi chỉ ghi một lần mỗi giờ, `server.log` tự xoay vòng, vòng lỗi liên tục tự lên mục Cần để ý.
 
 ## Hộp thư `_hop-thu` trong thư mục của từng người
@@ -91,11 +94,7 @@ Claude trên máy nhân viên và trung tâm trao đổi qua `C:\Kho\Nhan-vien\<
 
 ## Phòng ban là mô-đun
 
-- Mỗi hệ thống bên ngoài mà trung tâm canh (kế toán, Tự Động, sau này là ngân hàng, website, bàn cân) là một lớp con của `Phong` trong `van-phong/thienkhu/phong/`. Khuôn và quy ước ghi ở đầu `phong/__init__.py` và mục 10 của `docs/KIEN-TRUC.md`.
-- Nối thêm một hệ thống: viết một file trong `phong/`, ghi tên lớp vào `PHONG` trong `thienkhu/may_chu/phong.py`, viết kiểm thử. Không sửa vòng lặp của máy chủ, không sửa `/api/state`, không sửa trang: phòng kính trên sàn văn phòng, thẻ, nút, mục “Cần để ý”, bảng lệnh và dòng báo cáo sáng tự có từ những gì lớp đó trả về.
-- Chỉ `kiem` và `lam` được đụng đĩa hay mạng. Trạng thái `kiem` trả về sẽ lên trang: không bao giờ để khoá, token, số tiền hay tên người trong đó.
-- Trang chỉ gửi được lệnh mà phòng tự khai trong `lenh()`; đừng nhận địa chỉ, đường dẫn hay tham số tự do từ trang.
-- Không viết cứng tên một phòng ban vào phần lắp ráp (`server.py`, `thienkhu/may_chu`) hay `van-phong/src`. Ba toà có sẵn (Đồng Bộ, Sao Lưu, Báo Cáo) đã theo khuôn: chạy trong vòng lặp chung (`phong.co_san()`), thẻ lên trang dưới khoá `toa`, việc đến giờ ở `hen`. Bảo Mật còn phần riêng trong `thienkhu/may_chu` và trang; khi sửa nó thì chuyển sang khuôn này.
+- Luật viết phòng ban nằm ở `.claude/rules/phong-ban.md`: Claude Code chỉ nạp khi phiên đụng `van-phong/`. Máy khác (Codex, Antigravity) đọc thẳng tệp đó trước khi sửa `van-phong/`.
 
 ## Gọi Claude tự động
 
