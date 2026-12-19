@@ -34,8 +34,9 @@ def loai_cua(ban):
     if ban in _bo_qua() or ban == mc.doi_may.DOI_NGUOI:      # bàn của đội máy chủ không có người xem
         return ''
     try:
-        sd = mc.giao_nguoi.so_do()
-        p = gn.nguoi_cua_ban(sd, ban, mc.ban.cung_nguoi())
+        # chỉ đọc: so_do() chép tệp mẫu vào kho khi chưa có, mà dong() chạy mỗi lần dựng trạng thái
+        sd = mc.giao_nguoi.so_do() if os.path.exists(mc.giao_nguoi.GN_SO_DO) else None
+        p = gn.nguoi_cua_ban(sd, ban, mc.ban.cung_nguoi()) if sd else None
     except Exception:
         logerr()
         p = None

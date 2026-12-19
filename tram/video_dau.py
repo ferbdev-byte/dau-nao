@@ -90,7 +90,7 @@ class VideoDau:
                     h.update(b)
             if code != 200 or h.hexdigest() != self.tt['sha']:
                 raise OSError('Tệp video tải về không khớp mã băm.')
-            os.replace(tam, self._p('video.mp4'))
+            gat.thay_tam(tam, self._p('video.mp4'))
             with self.lk:
                 self.so = {'sha': self.tt['sha'], 'vi_tri': 0}
                 self._luu()
