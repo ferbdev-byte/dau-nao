@@ -1,5 +1,5 @@
 {
- "goc": "fd11355deaa30aeb7ac162586261ada41e1aa69e",
+ "goc": "be042d3e61c6516c0f698e93fc8d8bb40571a21e",
  "duong": {
   "GET": [
    "/api/ke-toan",
@@ -51,6 +51,7 @@
    "/api/skill",
    "/api/tin-nhan",
    "/api/up-drive",
+   "/api/video-dau",
    "/api/xin",
    "/api/xin-tai-lieu"
   ]
@@ -1507,6 +1508,7 @@
       "tu": "null"
      },
      "ver": "int",
+     "video_dau": "null",
      "viec": {
       "cho": {
        "ds": [
@@ -2816,6 +2818,7 @@
     "tin": "null",
     "tro_ly": "bool",
     "van_de": [],
+    "video_dau": "null",
     "viec": {
      "cho": {
       "ds": [
