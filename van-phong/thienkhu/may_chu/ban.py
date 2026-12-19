@@ -149,6 +149,10 @@ def ban_viec_bu_loop():
             ban_viec_bu()
         except Exception:
             logerr()
+        try:
+            mc.video_dau.dat_tat_ca()      # B138: video đi theo hộp thư như Tram.exe
+        except Exception:
+            logerr()
         time.sleep(60)
 
 

@@ -1776,7 +1776,7 @@ def chay_ca(c, nen=False, vua_cai=False, luot=None):
     except Exception as e:
         print('Không bật được phần nhắn tin: %s' % e, flush=True)
     try:                       # B133: video hướng dẫn lần đầu mở Bàn Việc (máy chủ chọn video, giữ sổ xem xong)
-        giao_dien.S['video_dau'] = vd = video_dau.VideoDau()
+        giao_dien.S['video_dau'] = vd = video_dau.VideoDau(thu_muc=c['thu_muc'])
         threading.Thread(target=video_dau.vong, args=(vd,), daemon=True).start()
     except Exception as e:
         print('Không bật được phần video hướng dẫn: %s' % e, flush=True)
