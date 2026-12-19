@@ -851,7 +851,8 @@ class H(http.server.BaseHTTPRequestHandler):
                 return None
         if duong == '/huong-dan-ban-viec.mp4':      # B133: video lần đầu, tệp máy chủ gửi qua kênh bàn (video_dau.py), đọc từng khúc theo Range
             vd = S.get('video_dau')
-            p = vd.tep() if vd else None
+            thu = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query).get('loai', [''])[0]      # B136: ?loai=day-du|nhan-vien, bản xem thử của người điều hành
+            p = (vd.tep_thu(thu) if thu else vd.tep()) if vd else None
             if not p:
                 return self._json(404, {'loi': 'Chưa có video.'})
             n = os.path.getsize(p)
