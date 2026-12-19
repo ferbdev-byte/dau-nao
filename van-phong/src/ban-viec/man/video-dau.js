@@ -3,7 +3,12 @@
    kênh bàn; Bàn Việc tải về rồi phát ở /huong-dan-ban-viec.mp4 (tram/video_dau.py). Trạng thái ở t.video_dau = {can, co, xong, vi_tri}.
    Lần đầu (can, co, chưa xong): lớp phủ toàn màn hình, phần còn lại của trang khoá (inert). Không thanh tua, không đóng, không xem nhanh;
    phát tiếp từ chỗ đã xem; xem hết thì báo máy (het) và mở trang. Video lỗi hay không tải được: không khoá, báo máy chủ (loi).
-   Xem lại: màn #/man/video-ban-viec, thanh phát của trình duyệt, tua thoải mái. Nút trên thẻ Bỏ file vào Drive hiện khi tệp đã có. */
+   Xem lại: màn #/man/video-ban-viec, thanh phát của trình duyệt và hàng nút chương (B134), tua thoải mái; lớp phủ lần đầu không có nút chương. Nút trên thẻ Bỏ file vào Drive hiện khi tệp đã có. */
+/* B134: mốc chương (giây) của hai video, lấy từ moc.json của bộ dựng (độ dài khớp tệp đã xuất: 786,16 và 548,28 giây); tests/test_b74_video.py giữ số chương */
+const VD_CHUONG={'day-du':[[18,'Mở Bàn Việc, trang chính'],[47,'Các màn của Bàn Việc'],[107,'Quản lý, theo dõi việc'],[138,'Giao việc và duyệt'],[182,'Tìm và mở tài liệu'],
+    [228,'File nằm ở đâu'],[266,'Kiến thức và kỹ năng chung'],[311,'Gửi file lên'],[337,'Nhắn tin'],[359,'Lỗi thường gặp'],[402,'Hỏi đáp nhanh']],
+  'nhan-vien':[[19,'Mở Bàn Việc'],[47,'Việc được giao'],[139,'Gửi file cho công ty'],[216,'Gửi sếp duyệt'],[268,'Tìm và xin file'],[326,'File của tôi ai thấy'],
+    [374,'Hỏi trợ lý'],[421,'Nhắn tin'],[448,'Hỏi đáp nhanh']]};
 let vdLop=null,vdHong=false;      /* vdHong: phiên trang này đã gặp video lỗi, không mở lại lớp phủ */
 function vdKhoa(bat){[...document.body.children].forEach(e=>{if(e!==vdLop)e.inert=bat})}
 function vdMo(v){
@@ -39,8 +44,10 @@ HM.dangKy({ten:'video-ban-viec',nhan:'Video hướng dẫn Bàn Việc',luon:tru
   mount(goc,api){const vd=((api.trang()||{}).tram||{}).video_dau||{};
     goc.innerHTML='<div class="bv-cot m-video"><section class="dna-the bd-pb" style="--mau:var(--dna-p2)"><span class="bd-pb-dau"><i class="dna-cham" aria-hidden="true"></i><h2 class="dna-nhan">Video hướng dẫn dùng Bàn Việc</h2></span>'
       +(vd.co?'<div class="m-video-khung"><video controls playsinline preload="metadata" src="/huong-dan-ban-viec.mp4" aria-label="Video hướng dẫn dùng Bàn Việc"></video></div>'
-        +'<p class="bv-phu">Kéo thanh dưới video để tua tới đoạn cần xem.</p>'
+        +'<p class="bv-phu">Bấm tên một chương để nhảy tới chương đó, hay kéo thanh dưới video để tua.</p>'
+        +'<ol class="m-video-ch">'+(VD_CHUONG[vd.can]||[]).map(c=>'<li><button type="button" class="dna-nut" data-lam="v-nhay" data-t="'+c[0]+'">'+HM.esc(c[1])+'</button></li>').join('')+'</ol>'
         :'<p>Máy này chưa có video. Video tự tải về khi Bàn Việc nối được máy chủ.</p>')+'</section></div>';
-    this.v=goc.querySelector('video')},
+    const v=this.v=goc.querySelector('video');
+    if(v)HM.bam(goc,{'v-nhay':b=>{v.currentTime=+b.dataset.t;const p=v.play();if(p&&p.catch)p.catch(()=>{});v.focus()}})},
   unmount(){if(this.v){this.v.pause();this.v.removeAttribute('src');this.v.load();this.v=null}}
 });
