@@ -745,8 +745,8 @@ def trang_thai():
             'ho_so': ho_so.xem(S['thu_muc'], drive_cua_ban(bn), time.time()), 'giao_dien': 'moi' if giao_dien_moi(bn) else '',
             'duyet': _duyet_xem(), 'sep_day': ho_so.doc_sep_day(S['thu_muc']), 'giao': S['giao_viec'].xem() if S.get('giao_viec') else None,
             'xin': S['xin_tl'].tom() if S.get('xin_tl') else None,     # B80: số yêu cầu xin xem chờ mình; chi tiết đi cổng /api/xin-tai-lieu
-            'tin': S['tin_nhan'].tom() if S.get('tin_nhan') else None,
-            'video_dau': S['video_dau'].xem() if S.get('video_dau') else None,     # B133: video lần đầu mở Bàn Việc: cần không, tệp có chưa, đã xem hết chưa     # B73: chỉ số tin chưa đọc và tên người gửi tin mới nhất; chữ của tin đi cổng /api/tin-nhan
+            'tin': S['tin_nhan'].tom() if S.get('tin_nhan') else None,     # B73: chỉ số tin chưa đọc và tên người gửi tin mới nhất; chữ của tin đi cổng /api/tin-nhan
+            'video_dau': S['video_dau'].xem() if S.get('video_dau') else None,     # B133: video lần đầu mở Bàn Việc: cần không, tệp có chưa, đã xem hết chưa
             'may_chu_luc': int((bn or {}).get('luc') or 0),
             'viec': viec, 'nhan': nhan[:12], 'so_nhan': len(nhan), 'gui': gui[:5], 'so_gui': len(gui),
             'nhat_ky': [{'luc': a, 'ai': b, 'loi': c} for a, b, c in list(NHAT)[-40:]][::-1]}
