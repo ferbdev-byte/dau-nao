@@ -199,7 +199,7 @@ class B62BanViec(_Khung, unittest.TestCase):
         self.addCleanup(td.dong)
         self.anh, loi = {}, []
         td.den(url)
-        td.tinh("localStorage.setItem('bv-hd','1');localStorage.setItem('hm-hieu-ung','tat')")     # không hộp hướng dẫn lần đầu; bản đồ đứng yên để hai lần đo cho cùng một kết quả
+        td.tinh("localStorage.setItem('bv-hd','1');localStorage.setItem('bv-tour-tat','1');localStorage.setItem('hm-hieu-ung','tat')")     # không hộp hướng dẫn lần đầu (cả hộp từng bước B131: nó cuộn màn tới nút nó chỉ giữa lúc đo); bản đồ đứng yên để hai lần đo cho cùng một kết quả
         td.tai_lai()
         self.cho("document.querySelector('#bd-sao .bd-nut')")
         td.tinh(BOC)
