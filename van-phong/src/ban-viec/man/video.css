@@ -19,3 +19,4 @@
 .bv-vd video{flex:1 1 auto;min-height:0;width:100%;object-fit:contain;background:var(--dna-nen2);border-radius:var(--dna-r2)}
 .bv-vd .bv-hang{align-items:center}
 .m-vd-tai{display:block;width:100%;height:14px;accent-color:var(--dna-p2)}
+.m-vd-thoat{margin-left:auto;min-height:36px;font-size:14px;opacity:.75}

@@ -299,7 +299,7 @@ class _H(http.server.BaseHTTPRequestHandler):
             if self.path == '/ban/tin':
                 return self._tra(*tin(ban, d))
             if self.path == '/ban/video':      # B133: tệp video của đúng bàn này (máy chủ chọn theo sơ đồ người)
-                tep = mc.video_dau.tep_cua(ban)
+                tep = mc.video_dau.tep_cua(ban, d.get('loai') if isinstance(d.get('loai'), str) else None)      # B136: loai chỉ có tác dụng với bàn người điều hành
                 return self._tra(200, tep=tep) if tep else self._tra(404, {'error': 'Chưa có video cho bàn này.'})
             return self._tra(404, {'error': 'Không có.'})
         except Exception:
