@@ -2,9 +2,9 @@
 """B133: video hướng dẫn bắt buộc xem lần đầu mở Bàn Việc, phần máy chủ.
 
 - Hai tệp video nằm ngoài git, cạnh tệp cài: app\\video\\huong-dan-ban-viec.mp4 (bản đầy đủ, cho bàn của người quyền cao nhất) và
-  app\\video\\huong-dan-ban-viec-nhan-vien.mp4 (cho các bàn khác). Bàn thí điểm (drive_chi_ban[0], bàn người điều hành) bỏ qua; khoá
+  app\\video\\huong-dan-ban-viec-nhan-vien.mp4 (cho các bàn khác). Bàn thí điểm (drive_chi_ban[0], bàn người điều hành) không bị khoá nhưng vẫn tải để xem lại (B135); khoá
   video_bo_qua (danh sách tên bàn) thay danh sách bỏ qua khi có.
-- Bàn hỏi qua kênh bàn: tin video_tt -> {can, sha, co, xong}; POST /ban/video -> tệp video của đúng bàn đó; tin video_xong {sha}, video_loi {loi}.
+- Bàn hỏi qua kênh bàn: tin video_tt -> {can, loai, sha, co, xong}; POST /ban/video -> tệp video của đúng bàn đó; tin video_xong {sha}, video_loi {loi}.
 - Sổ Nhat-ky\\video-dau.json: {bàn: {xong: lúc, sha, loi, loi_luc}}. Thẻ bàn trên trang Host đọc qua dong().
 Đặc tả ở docs/GIAO-THUC.md mục 22 (kênh bàn)."""
 import hashlib
@@ -29,9 +29,14 @@ def _bo_qua():
     return {dau[0]} if isinstance(dau, list) and dau and isinstance(dau[0], str) else set()
 
 
+def bat_buoc(ban):
+    """Bàn phải xem hết một lần mới vào được. Bàn bỏ qua (người điều hành) vẫn tải và xem lại được video, chỉ không bị khoá (B135)."""
+    return bool(loai_cua(ban)) and ban not in _bo_qua()
+
+
 def loai_cua(ban):
-    """'' (bàn bỏ qua), 'day-du' (bàn của người quyền cao nhất) hay 'nhan-vien'."""
-    if ban in _bo_qua() or ban == mc.doi_may.DOI_NGUOI:      # bàn của đội máy chủ không có người xem
+    """'' (bàn đội máy chủ), 'day-du' (bàn của người quyền cao nhất) hay 'nhan-vien'."""
+    if ban == mc.doi_may.DOI_NGUOI:      # bàn của đội máy chủ không có người xem
         return ''
     try:
         # chỉ đọc: so_do() chép tệp mẫu vào kho khi chưa có, mà dong() chạy mỗi lần dựng trạng thái
@@ -87,7 +92,9 @@ def kenh(ban, loai, d, now=None):
     d = d if isinstance(d, dict) else {}
     if loai == 'video_tt':
         l, p = loai_cua(ban), tep_cua(ban)
-        return {'can': l, 'sha': _sha(p) if p else '', 'co': os.path.getsize(p) if p else 0, 'xong': bool((_doc().get(ban) or {}).get('xong'))}
+        # can: video bàn phải xem (rỗng: không khoá); loai: video bàn tải về để xem lại (B135: cả bàn bỏ qua cũng tải)
+        return {'can': l if bat_buoc(ban) else '', 'loai': l, 'sha': _sha(p) if p else '', 'co': os.path.getsize(p) if p else 0,
+                'xong': bool((_doc().get(ban) or {}).get('xong'))}
     if loai == 'video_xong':
         _ghi(ban, xong=int(now), sha=''.join(c for c in str(d.get('sha') or '') if c in '0123456789abcdef')[:64], loi='', loi_luc=0)
         mc.su_kien_tram.phat('tram-gui', ban, 'video', 'Bàn đã xem hết video hướng dẫn')
@@ -102,7 +109,7 @@ def kenh(ban, loai, d, now=None):
 
 def dong(ban):
     """Một dòng cho thẻ bàn trên trang Host: đã xem lúc nào, video lỗi, hay chưa xem. Bàn bỏ qua thì ''."""
-    if not loai_cua(ban):
+    if not bat_buoc(ban):
         return ''
     r = _doc().get(ban) or {}
     if r.get('xong'):

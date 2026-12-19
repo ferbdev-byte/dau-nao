@@ -34,8 +34,9 @@ class VideoDau:
         self.so = gat.doc_json(self._p('so.json'))[0] if os.path.exists(self._p('so.json')) else {}
         if not isinstance(self.so, dict):
             self.so = {}
-        self.tt = {'can': '', 'sha': '', 'xong': False}     # lần hỏi máy chủ gần nhất
+        self.tt = {'can': '', 'loai': '', 'sha': '', 'xong': False}     # lần hỏi máy chủ gần nhất; can: phải xem, loai: video để tải (B135)
         self.loi = ''
+        self.tai = 0           # số byte của lượt tải đang chạy (0: không tải)
 
     def _p(self, *p):
         return os.path.join(self.goc, *p)
@@ -50,11 +51,19 @@ class VideoDau:
         gat.ghi_json(self._p('so.json'), self.so, ma_hoa='utf-8', ensure_ascii=False)
 
     def xem(self):
-        """Cho trang: can ('' là không cần), co (tệp sẵn sàng), xong (đã xem hết), vi_tri (giây đang xem dở)."""
+        """Cho trang: can ('' là không khoá), loai (video của bàn), co (tệp sẵn sàng), xong (đã xem hết), vi_tri (giây đang xem dở),
+        tai (phần trăm đang tải, None khi không tải), loi (vì sao chưa có video, lời cho người đọc)."""
         with self.lk:
+            tai = None
+            if self.tai:
+                try:
+                    tai = min(99, int(os.path.getsize(self._p('video.tai')) * 100 / self.tai))
+                except OSError:
+                    tai = 0
             xong = bool(self.tt['xong'] or (self.so.get('xong') and self.so.get('xong') == self.tt['sha']))
             hong = bool(self.so.get('loi')) and self.so.get('loi') == self.tt['sha']      # tệp này đã báo lỗi phát: không khoá lại
-            return {'can': self.tt['can'], 'co': bool(self.tep()) and not hong, 'xong': xong, 'vi_tri': float(self.so.get('vi_tri') or 0)}
+            return {'can': self.tt['can'], 'loai': self.tt['loai'], 'co': bool(self.tep()) and not hong, 'xong': xong,
+                    'vi_tri': float(self.so.get('vi_tri') or 0), 'tai': tai, 'loi': '' if self.tep() else self.loi}
 
     def _gui(self, loai, d):
         try:
@@ -66,22 +75,29 @@ class VideoDau:
         """Một lượt: hỏi máy chủ, tải tệp khi cần. Trả True khi không còn việc (đã xong hay bàn không cần video)."""
         r = self._gui('video_tt', {})
         if r.get('error'):
+            self.loi = 'Chưa nối được máy chủ qua mạng công ty để tải video. Bàn Việc tự thử lại mỗi phút.'
             return False
+        ok = ('day-du', 'nhan-vien')
         with self.lk:
-            self.tt = {'can': r.get('can') if r.get('can') in ('day-du', 'nhan-vien') else '', 'sha': str(r.get('sha') or ''), 'xong': r.get('xong') is True}
+            can = r.get('can') if r.get('can') in ok else ''
+            self.tt = {'can': can, 'loai': r.get('loai') if r.get('loai') in ok else can, 'sha': str(r.get('sha') or ''), 'xong': r.get('xong') is True}
         if self.so.get('bao') and not self.tt['xong'] and self._gui('video_xong', {'sha': self.so.get('xong')}).get('ok'):
             with self.lk:           # xem hết lúc mất kênh: lượt này mới báo được
                 self.so.pop('bao', None)
                 self.tt['xong'] = True
                 self._luu()
-        if not self.tt['can'] or not self.tt['sha'] or self.tep():
-            return not self.tt['can'] or self.tt['xong']
+        if self.tt['loai'] and not self.tt['sha']:
+            self.loi = 'Máy chủ chưa có video hướng dẫn. Báo người điều hành.'
+        if not self.tt['loai'] or not self.tt['sha'] or self.tep():
+            return bool(self.tep()) or not self.tt['loai']
         co = r.get('co')
         kc = self.k._K.get('k') if self.k else None
         if not isinstance(co, int) or not 0 < co <= TOI_DA or not kc or not kc.phien:
+            self.loi = 'Chưa nối được máy chủ qua mạng công ty để tải video. Bàn Việc tự thử lại mỗi phút.'
             return False
         os.makedirs(self.goc, exist_ok=True)
         tam = self._p('video.tai')
+        self.tai, self.loi = co, ''
         try:
             code, _ = kc._goi('/ban/video', {}, ra_tep=tam, het_gio=600)
             h = hashlib.sha256()
@@ -89,17 +105,19 @@ class VideoDau:
                 for b in iter(lambda: f.read(1 << 20), b''):
                     h.update(b)
             if code != 200 or h.hexdigest() != self.tt['sha']:
-                raise OSError('Tệp video tải về không khớp mã băm.')
+                raise OSError('Tệp video tải về bị lỗi giữa đường (mã %s). Bàn Việc tự tải lại sau một phút.' % code)
             gat.thay_tam(tam, self._p('video.mp4'))
             with self.lk:
                 self.so = {'sha': self.tt['sha'], 'vi_tri': 0}
                 self._luu()
         except Exception as e:
-            self.loi = str(e)[:200]
+            self.loi = str(e)[:200] if isinstance(e, OSError) and 'giữa đường' in str(e) else 'Tải video chưa được: %s. Bàn Việc tự thử lại sau một phút.' % str(e)[:150]
             try:
                 os.remove(tam)
             except OSError:
                 pass
+        finally:
+            self.tai = 0
         return False
 
     def ghi(self, vi_tri=None, het=False, loi=None):
