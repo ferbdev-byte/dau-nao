@@ -33,6 +33,7 @@ import giu_tam
 import gop_y
 import theo_doi
 import tin_nhan
+import video_dau
 import xin_tai_lieu
 import hop as htv
 import khay
@@ -1766,6 +1767,11 @@ def chay_ca(c, nen=False, vua_cai=False, luot=None):
         threading.Thread(target=tin_nhan.vong, args=(tn,), daemon=True).start()
     except Exception as e:
         print('Không bật được phần nhắn tin: %s' % e, flush=True)
+    try:                       # B133: video hướng dẫn lần đầu mở Bàn Việc (máy chủ chọn video, giữ sổ xem xong)
+        giao_dien.S['video_dau'] = vd = video_dau.VideoDau()
+        threading.Thread(target=video_dau.vong, args=(vd,), daemon=True).start()
+    except Exception as e:
+        print('Không bật được phần video hướng dẫn: %s' % e, flush=True)
     try:                       # B80: xin xem tài liệu thuộc bộ phận khác, luôn qua máy chủ
         giao_dien.S['xin_tl'] = xt = xin_tai_lieu.XinTaiLieu(c['thu_muc'])
         threading.Thread(target=xin_tai_lieu.vong, args=(xt,), daemon=True).start()

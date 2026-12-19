@@ -61,6 +61,7 @@ const KHUNG=()=>'<div class="bd m-chinh" id="bd">'
       +THE(0,'<p>File đi thẳng vào Drive của bạn. Hệ thống không tự lấy file.</p><div class="m-chinh-chua" id="c-bo-chua" role="status" hidden></div>'
         +'<div class="bv-hang"><button type="button" class="dna-nut hm-nut-chinh" data-lam="chon-file">Chọn file</button><button type="button" class="dna-nut" data-lam="mo-drive">Mở Drive của tôi</button></div>'
         +'<div class="bv-hang"><a class="dna-nut m-chinh-video" href="#/man/xem-video">Xem video hướng dẫn</a>'      /* B74: xem lại video bất cứ lúc nào (man/video.js) */
+        +'<a class="dna-nut m-chinh-video" id="c-video-bv" href="#/man/video-ban-viec" hidden>Xem video hướng dẫn Bàn Việc</a>'      /* B133: xem lại, tua được (man/video-dau.js) */
         +'<a class="dna-nut" href="#/man/tai-lieu-cua-toi">Tài liệu của tôi</a></div>'      /* B87: file công ty đã nhận, tới bước nào (man/tai-lieu.js) */
         +'<label class="m-chinh-luon" id="c-luon-o"><input type="checkbox" id="c-luon"><span>Bỏ vào và gửi sếp duyệt luôn</span></label>'      /* B59: file vào thẳng Chờ duyệt */
         /* B59 phần 2: người duyệt bỏ file thì chọn: chỉ mình tôi (mặc định), đã duyệt đưa vào kho công ty, hay gửi cho người khác kèm việc và hạn */

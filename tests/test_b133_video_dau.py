@@ -1,0 +1,136 @@
+# -*- coding: utf-8 -*-
+"""B133: video hướng dẫn bắt buộc lần đầu mở Bàn Việc. Máy chủ chọn video theo sơ đồ người (may_chu/video_dau.py), giữ sổ xem xong;
+Bàn Việc (tram/video_dau.py) tải qua kênh, kiểm mã băm, chỉ khoá khi tệp đã có, lỗi thì báo máy chủ và không khoá.
+Chạy: python van-phong/test_server.py test_b133_video_dau"""
+from khung import *  # noqa: F401,F403
+from unittest import mock
+import hashlib
+import types
+
+import video_dau as tram_vd  # noqa: E402  (tram/)
+
+SD = {'nguoi': [{'ten': 'Nhân viên A', 'quyen': 'cao-nhat', 'ban': ['NhanvienA', 'Admin']}, {'ten': 'NhanvienD', 'quyen': 'thuong', 'ban': ['NhanvienD']},
+                {'ten': 'Cường', 'quyen': 'cao-nhat', 'ban': ['Cuong']}]}
+DAY, NV = b'video-day-du' * 100, b'video-nhan-vien' * 100
+
+
+class VideoDauMayChu(unittest.TestCase):
+    def setUp(self):
+        self.d = tempfile.mkdtemp(prefix='b133-', dir=TMP)
+        os.makedirs(os.path.join(self.d, 'video'))
+        for ten, b in (('huong-dan-ban-viec.mp4', DAY), ('huong-dan-ban-viec-nhan-vien.mp4', NV)):
+            with open(os.path.join(self.d, 'video', ten), 'wb') as f:
+                f.write(b)
+        g = mc.video_dau
+        for x in (mock.patch.object(g, 'VD_DIR', os.path.join(self.d, 'video')), mock.patch.object(g, 'VD_SO', os.path.join(self.d, 'so.json')),
+                  mock.patch.object(g, 'load_conf', return_value={'drive_chi_ban': ['Cuong']}),
+                  mock.patch.object(mc.giao_nguoi, 'so_do', return_value=SD), mock.patch.object(mc.ban, 'cung_nguoi', return_value={})):
+            x.start()
+            self.addCleanup(x.stop)
+
+    def test_chon_video_theo_nguoi(self):
+        g = mc.video_dau
+        self.assertEqual([g.loai_cua(b) for b in ('NhanvienA', 'Admin', 'NhanvienD', 'Cuong', 'Doi-may-chu')], ['day-du', 'day-du', 'nhan-vien', '', ''])
+        with open(g.tep_cua('NhanvienD'), 'rb') as f:
+            self.assertEqual(f.read(), NV)
+        self.assertIsNone(g.tep_cua('Cuong'))
+        self.assertEqual(g.dong('Cuong'), '')
+
+    def test_khoa_bo_qua_thay_mac_dinh(self):
+        with mock.patch.object(mc.video_dau, 'load_conf', return_value={'drive_chi_ban': ['Cuong'], 'video_bo_qua': ['NhanvienD']}):
+            self.assertEqual((mc.video_dau.loai_cua('NhanvienD'), mc.video_dau.loai_cua('Cuong')), ('', 'day-du'))
+
+    def test_tt_xong_loi_va_dong(self):
+        g = mc.video_dau
+        tt = g.kenh('NhanvienA', 'video_tt', {})
+        self.assertEqual(tt, {'can': 'day-du', 'sha': hashlib.sha256(DAY).hexdigest(), 'co': len(DAY), 'xong': False})
+        self.assertEqual(g.dong('NhanvienA'), 'Chưa xem video hướng dẫn')
+        g.kenh('NhanvienA', 'video_loi', {'loi': 'mã 4' * 200})
+        self.assertIn('Video hướng dẫn lỗi', g.dong('NhanvienA'))
+        self.assertLessEqual(len(g._doc()['NhanvienA']['loi']), 200)
+        g.kenh('NhanvienA', 'video_xong', {'sha': tt['sha'] + '<x>'}, now=1797000000)
+        self.assertTrue(g.dong('NhanvienA').startswith('Đã xem hết video hướng dẫn lúc '))
+        self.assertEqual(g._doc()['NhanvienA']['sha'], tt['sha'])
+        self.assertTrue(g.kenh('NhanvienA', 'video_tt', {})['xong'])
+        self.assertIn('error', g.kenh('NhanvienA', 'video_la', {}))
+
+    def test_chua_co_tep(self):
+        os.remove(os.path.join(self.d, 'video', 'huong-dan-ban-viec-nhan-vien.mp4'))
+        self.assertEqual(mc.video_dau.kenh('NhanvienD', 'video_tt', {}), {'can': 'nhan-vien', 'sha': '', 'co': 0, 'xong': False})
+
+    def test_kenh_ban_noi_vao(self):
+        self.assertEqual(mc.kenh_ban.tin('NhanvienD', {'loai': 'video_tt', 'd': {}})[1]['can'], 'nhan-vien')
+
+
+class KenhGia:
+    """Kênh giả của Bàn Việc: gui() trả lời như máy chủ, _K['k']._goi() ghi tệp video."""
+
+    def __init__(self, b, can='nhan-vien', hong=False):
+        self.b, self.can, self.hong, self.gui_ds, self.xong = b, can, hong, [], False
+        self._K = {'k': types.SimpleNamespace(phien='p', _goi=self._goi)}
+
+    def _goi(self, duong, than, ra_tep=None, het_gio=30):
+        with open(ra_tep, 'wb') as f:
+            f.write(b'hong' if self.hong else self.b)
+        return 200, None
+
+    def gui(self, loai, d):
+        self.gui_ds.append((loai, d))
+        if loai == 'video_tt':
+            return {'can': self.can, 'sha': hashlib.sha256(self.b).hexdigest(), 'co': len(self.b), 'xong': self.xong}
+        if loai == 'video_xong':
+            self.xong = True
+        return {'ok': True}
+
+
+class VideoDauBanViec(unittest.TestCase):
+    def setUp(self):
+        self.d = tempfile.mkdtemp(prefix='b133-bv-', dir=TMP)
+
+    def test_tai_xem_het_bao_may_chu(self):
+        k = KenhGia(NV)
+        v = tram_vd.VideoDau(self.d, k)
+        self.assertFalse(v.xem()['co'])                 # chưa hỏi máy chủ: không khoá
+        self.assertFalse(v.luot())
+        self.assertEqual(v.xem(), {'can': 'nhan-vien', 'co': True, 'xong': False, 'vi_tri': 0.0})
+        v.ghi(vi_tri=42.5)
+        self.assertEqual(tram_vd.VideoDau(self.d, k).so['vi_tri'], 42.5)      # mở lại Bàn Việc: xem tiếp từ chỗ cũ
+        self.assertTrue(v.ghi(het=True)['ok'])
+        self.assertIn(('video_xong', {'sha': hashlib.sha256(NV).hexdigest()}), k.gui_ds)
+        self.assertTrue(v.xem()['xong'])
+        self.assertTrue(v.luot())                       # đã xong: vòng nghỉ dài
+
+    def test_tep_hong_khong_khoa(self):
+        v = tram_vd.VideoDau(self.d, KenhGia(NV, hong=True))
+        v.luot()
+        self.assertFalse(v.xem()['co'])
+        self.assertIn('mã băm', v.loi)
+        self.assertFalse(os.path.exists(os.path.join(self.d, 'video.tai')))
+
+    def test_loi_phat_bao_may_chu(self):
+        k = KenhGia(NV)
+        tram_vd.VideoDau(self.d, k).ghi(loi='Không phát được tệp video (mã 4).')
+        self.assertEqual(k.gui_ds[-1][0], 'video_loi')
+
+    def test_ban_khong_can_va_mat_kenh(self):
+        self.assertTrue(tram_vd.VideoDau(self.d, KenhGia(NV, can='')).luot())
+        k = KenhGia(NV)
+
+        def mat(loai, d):
+            raise OSError('Chưa kết nối được máy chủ.')
+        k.gui = mat
+        v = tram_vd.VideoDau(self.d, k)
+        self.assertFalse(v.luot())
+        self.assertEqual(v.xem()['can'], '')            # mất kênh: trang không khoá
+        v.ghi(het=True)                                 # xem hết lúc mất kênh: giữ dấu, lượt sau báo
+        self.assertTrue(v.so.get('bao'))
+
+
+class TrangB133(unittest.TestCase):
+    def test_lan_dau_khong_thanh_tua_xem_lai_co(self):
+        s = open(os.path.join(GOC, 'van-phong', 'src', 'ban-viec', 'man', 'video-dau.js'), encoding='utf-8').read()
+        lop = s[s.index('function vdMo'):s.index('HM.api.nghe')]
+        self.assertNotIn('controls', lop)
+        self.assertIn("'video-dau',{loi:", lop)
+        self.assertIn('<video controls', s[s.index("HM.dangKy({ten:'video-ban-viec'"):])
+        self.assertIn("'video-dau'", open(os.path.join(GOC, 'van-phong', 'src', 'ban-viec', 'api.js'), encoding='utf-8').read())
