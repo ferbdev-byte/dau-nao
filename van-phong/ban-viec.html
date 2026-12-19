@@ -4766,7 +4766,7 @@ HM.api.nghe(s=>{const t=(s&&s.tram&&s.tram.tin)||null;if(!t)return;
    Lần đầu (can, co, chưa xong): lớp phủ toàn màn hình, phần còn lại của trang khoá (inert). Không thanh tua, không đóng, không xem nhanh;
    phát tiếp từ chỗ đã xem; xem hết thì báo máy (het) và mở trang. Video lỗi hay không tải được: không khoá, báo máy chủ (loi).
    Xem lại: màn #/man/video-ban-viec, thanh phát của trình duyệt, tua thoải mái. Nút trên thẻ Bỏ file vào Drive hiện khi tệp đã có. */
-let vdLop=null;
+let vdLop=null,vdHong=false;      /* vdHong: phiên trang này đã gặp video lỗi, không mở lại lớp phủ */
 function vdKhoa(bat){[...document.body.children].forEach(e=>{if(e!==vdLop)e.inert=bat})}
 function vdMo(v){
   const d=vdLop=document.createElement('div');d.className='dna bv-vd';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');d.setAttribute('aria-labelledby','vd-t');
@@ -4778,7 +4778,7 @@ function vdMo(v){
   const vi=d.querySelector('video'),np=d.querySelector('[data-lam=phat]'),nt=d.querySelector('[data-lam=tieng]'),con=d.querySelector('#vd-con');
   let xa=Math.max(0,+v.vi_tri||0),luu=xa,da=false,chay=false;
   const dong=()=>{vdKhoa(false);vi.pause();vi.removeAttribute('src');vi.load();d.remove();vdLop=null};
-  const loi=async ly=>{if(da)return;da=true;dong();HM.bao('Không phát được video hướng dẫn. Bạn cứ dùng Bàn Việc, máy chủ đã được báo.',true);await HM.api.lam('video-dau',{loi:ly},false,true)};
+  const loi=async ly=>{if(da)return;da=true;vdHong=true;dong();HM.bao('Không phát được video hướng dẫn. Bạn cứ dùng Bàn Việc, máy chủ đã được báo.',true);await HM.api.lam('video-dau',{loi:ly},false,true)};
   const phat=()=>{const p=vi.play();if(p&&p.catch)p.catch(()=>{np.textContent='Phát'})};
   vi.addEventListener('loadedmetadata',()=>{chay=true;if(xa>0&&xa<vi.duration-1)vi.currentTime=xa;phat()},{once:true});
   vi.addEventListener('seeking',()=>{if(vi.currentTime>xa+1)vi.currentTime=xa});
@@ -4796,7 +4796,7 @@ function vdMo(v){
   np.focus()}
 HM.api.nghe(s=>{const v=s&&s.tram&&s.tram.video_dau,n=document.getElementById('c-video-bv');
   if(n)n.hidden=!(v&&v.co);
-  if(v&&v.can&&v.co&&!v.xong&&!vdLop&&!s.tram.ban_moi)vdMo(v)});
+  if(v&&v.can&&v.co&&!v.xong&&!vdLop&&!vdHong&&!s.tram.ban_moi)vdMo(v)});
 HM.dangKy({ten:'video-ban-viec',nhan:'Video hướng dẫn Bàn Việc',luon:true,
   mount(goc,api){const vd=((api.trang()||{}).tram||{}).video_dau||{};
     goc.innerHTML='<div class="bv-cot m-video"><section class="dna-the bd-pb" style="--mau:var(--dna-p2)"><span class="bd-pb-dau"><i class="dna-cham" aria-hidden="true"></i><h2 class="dna-nhan">Video hướng dẫn dùng Bàn Việc</h2></span>'

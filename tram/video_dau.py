@@ -53,7 +53,8 @@ class VideoDau:
         """Cho trang: can ('' là không cần), co (tệp sẵn sàng), xong (đã xem hết), vi_tri (giây đang xem dở)."""
         with self.lk:
             xong = bool(self.tt['xong'] or (self.so.get('xong') and self.so.get('xong') == self.tt['sha']))
-            return {'can': self.tt['can'], 'co': bool(self.tep()), 'xong': xong, 'vi_tri': float(self.so.get('vi_tri') or 0)}
+            hong = bool(self.so.get('loi')) and self.so.get('loi') == self.tt['sha']      # tệp này đã báo lỗi phát: không khoá lại
+            return {'can': self.tt['can'], 'co': bool(self.tep()) and not hong, 'xong': xong, 'vi_tri': float(self.so.get('vi_tri') or 0)}
 
     def _gui(self, loai, d):
         try:
@@ -104,6 +105,9 @@ class VideoDau:
     def ghi(self, vi_tri=None, het=False, loi=None):
         """Trang báo: giây đang xem, đã xem hết, hay video lỗi. Lỗi thì báo máy chủ, không khoá."""
         if loi:
+            with self.lk:
+                self.so['loi'] = self.so.get('sha') or self.tt['sha']
+                self._luu()
             self._gui('video_loi', {'loi': str(loi)[:200]})
             return {'ok': True}
         with self.lk:

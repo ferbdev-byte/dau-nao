@@ -109,8 +109,13 @@ class VideoDauBanViec(unittest.TestCase):
 
     def test_loi_phat_bao_may_chu(self):
         k = KenhGia(NV)
-        tram_vd.VideoDau(self.d, k).ghi(loi='Không phát được tệp video (mã 4).')
+        v = tram_vd.VideoDau(self.d, k)
+        v.luot()
+        self.assertTrue(v.xem()['co'])
+        v.ghi(loi='Không phát được tệp video (mã 4).')
         self.assertEqual(k.gui_ds[-1][0], 'video_loi')
+        self.assertFalse(v.xem()['co'])                 # trang hỏi lại 5 giây sau: không khoá lại
+        self.assertFalse(tram_vd.VideoDau(self.d, k).xem()['co'])
 
     def test_ban_khong_can_va_mat_kenh(self):
         self.assertTrue(tram_vd.VideoDau(self.d, KenhGia(NV, can='')).luot())
