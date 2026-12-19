@@ -3298,3 +3298,17 @@ class PhatThangB67(_LuotThu, unittest.TestCase):
         p = [x for x in tt if x['ma'] == 'ban-thu']
         if p and isinstance(p[0].get('the'), dict):                            # thẻ phòng nếu vòng phòng đã chạy
             self.assertNotIn('đang thử', p[0]['the'].get('text', ''))
+
+
+class B138cThuLai(unittest.TestCase):
+    def test_hong_tren_commit_cu_thi_xet_lai_ngay(self):
+        ph = mc.phat_hanh
+        cu = dict(ph.TPH['luot'])
+        self.addCleanup(lambda: ph.TPH.__setitem__('luot', cu))
+        with mock.patch.object(ph, 'BOOT_HEAD', 'eb01299c' + '0' * 32):
+            ph.TPH['luot'] = {'commit': 'ae57f9a', 'kq': 'kiem-hong'}
+            self.assertTrue(ph.can_thu_lai())
+            ph.TPH['luot'] = {'commit': 'eb01299', 'kq': 'kiem-hong'}         # cùng commit: chờ như cũ, không chạy bộ kiểm mỗi 5 phút
+            self.assertFalse(ph.can_thu_lai())
+            ph.TPH['luot'] = {'commit': 'ae57f9a', 'kq': 'khong-can'}
+            self.assertFalse(ph.can_thu_lai())
