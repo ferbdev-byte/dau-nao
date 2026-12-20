@@ -100,7 +100,7 @@ class VongNgay(unittest.TestCase):
                 f.write('{}')
             return 0
         self.p = ws.Website(self.tep, goc=lambda: GOC_WEB, nghi=lambda loi: ('', 'hỏng'), lay=Web(), ten_cong_ty=lambda: 'Công ty ví dụ', gsc=Gsc(),
-                            chay_kiem=chay_kiem, hop=lambda: self.hop)
+                            chay_kiem=chay_kiem, hop=lambda: self.hop, lay_day=lambda url: None)     # B143 canh() không gọi mạng thật
         # như sổ thật 15/12: một việc tranh từ khoá ghi "Chờ chủ làm"
         gat.ghi_json(self.tep, {'nhap': [], 'thu': [THU_BA], 'viec': [{'luc': THU_HAI - 6 * 86400, 'ngay': '2026-12-08', 'loai': 'trung', 'muc': '/',
                                                                         'cum': 'c', 'tu_dong': False, 'kq': 'Chờ chủ làm.', 'chu': 'Bài x tranh cụm c.'}]}, ma_hoa='utf-8')
