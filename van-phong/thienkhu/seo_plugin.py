@@ -9,7 +9,7 @@ import subprocess
 import sys
 
 GOC = os.path.join(os.path.expanduser('~'), '.claude', 'plugins', 'cache', 'agricidaniel-claude-seo', 'claude-seo')
-HET_GIO = 600
+HET_GIO = 300               # mỗi lần chạy; vòng ngày chạy tối đa 5 lần (page_checks)
 
 
 def _ban(p):
