@@ -62,7 +62,8 @@ class Website(Phong):
     icon = 'tim'
 
     def __init__(self, tep, goc=lambda: '', nghi=lambda loi: ('', 'Chưa nối Claude.'), lay=lay_trang, ten_cong_ty=lambda: '', quan_tri=lambda: '', fb=None, nhom=None,
-                 ghi=None, gsc=None, ky=None, hd=None, ht=None, sk=None):
+                 ghi=None, gsc=None, ky=None, hd=None, ht=None, sk=None, rh=None):
+        self.rh = rh            # B140: Repo hot hằng tuần (phong/repo_hot.py), Chủ nhật 20:17; None thì không có
         self.sk = sk            # B127: Sức khoẻ Facebook (phong/suc_khoe_fb.py), mỗi ngày 06:00; None thì không có
         self.gsc = gsc          # B98: Search Console (thienkhu/search_console.py); None thì chỉ hiện ba bước cho chủ
         self._gbp, self._gbp_luc = [], 0.0      # B98: thông tin soạn sẵn cho hồ sơ Google, đọc trang chủ mỗi ngày một lần
@@ -98,7 +99,7 @@ class Website(Phong):
     def dau(self):
         return dict({'goc': '', 'nhap': [], 'thu': [], 'trang': [], 'loi_site': '', 'noi': 'tat', 'tam_dung': False, 'gsc': {}, 'gbp': []}, **({'fb': self.fb.dau()} if self.fb else {}),
                     **({'nhom': self.nhom.dau()} if self.nhom else {}), **({'ky': self.ky.dau()} if self.ky else {}), **({'hd': self.hd.dau()} if self.hd else {}),
-                    **({'ht': self.ht.dau()} if self.ht else {}), **({'sk': self.sk.dau()} if self.sk else {}))
+                    **({'ht': self.ht.dau()} if self.ht else {}), **({'sk': self.sk.dau()} if self.sk else {}), **({'rh': self.rh.dau()} if self.rh else {}))
 
     def kiem(self, truoc, now):
         tt = self._kiem_web(truoc, now)
@@ -116,6 +117,8 @@ class Website(Phong):
             tt['ht'] = self.ht.kiem((truoc or {}).get('ht'), now)
         if self.sk:
             tt['sk'] = self.sk.kiem((truoc or {}).get('sk'), now)
+        if self.rh:
+            tt['rh'] = self.rh.kiem((truoc or {}).get('rh'), now)
         moi = (self._bc_ds() or [{}])[0]
         tt['bc_den'], tt['bc_luc'] = moi.get('den', 0), moi.get('luc', 0)
         return tt
@@ -377,7 +380,8 @@ class Website(Phong):
             + self._su_kien_web(truoc, tt, now) + (self.fb.su_kien((truoc or {}).get('fb'), tt.get('fb'), now) if self.fb else []) \
             + (self.nhom.su_kien((truoc or {}).get('nhom'), tt.get('nhom'), now) if self.nhom else []) \
             + (self.ky.su_kien((truoc or {}).get('ky'), tt.get('ky'), now) if self.ky else []) \
-            + (self.sk.su_kien((truoc or {}).get('sk'), tt.get('sk'), now) if self.sk else [])
+            + (self.sk.su_kien((truoc or {}).get('sk'), tt.get('sk'), now) if self.sk else []) \
+            + (self.rh.su_kien((truoc or {}).get('rh'), tt.get('rh'), now) if self.rh else [])
 
     def the(self, tt, now):
         w = self._the_mot(tt, now)
@@ -412,7 +416,7 @@ class Website(Phong):
     def hen(self, tt, now):
         return self._hen_web(tt, now) + (self.fb.hen(tt.get('fb'), now) if self.fb else []) + (self.nhom.hen(tt.get('nhom'), now) if self.nhom else []) \
             + (self.ky.hen(tt.get('ky'), now) if self.ky else []) + (self.hd.hen(tt.get('hd'), now) if self.hd else []) \
-            + (self.sk.hen(tt.get('sk'), now) if self.sk else []) \
+            + (self.sk.hen(tt.get('sk'), now) if self.sk else []) + (self.rh.hen(tt.get('rh'), now) if self.rh else []) \
             + (['bc_tuan'] if self._co_bc() and time.localtime(now).tm_wday == 0 and bct.den_gio(now, self._bc_ds()) else [])
 
     def hom_nay(self, tt, now):
@@ -459,6 +463,8 @@ class Website(Phong):
             return self.bao_tuan(tt)
         if lenh == 'bc_xem':
             return {'msg': 'Đã lấy báo cáo tuần.', 'bc': self._bc_ds()}
+        if self.rh and str(lenh).startswith('rh_'):
+            return self.rh.lam(lenh, tt.get('rh') or {}, gia_tri)
         if self.sk and str(lenh).startswith('sk_'):
             return self.sk.lam(lenh, tt.get('sk') or {}, gia_tri)
         if self.fb and str(lenh).startswith('fb_'):

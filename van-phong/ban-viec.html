@@ -1310,6 +1310,14 @@ div.m-ql-hd-mo{cursor:default}
 .m-ql-tl-f{display:flex;gap:8px;margin:0 0 12px}.m-ql-tl-f .bv-o{flex:1;min-width:0}
 .m-ql-tl{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
 .m-ql-tl b{margin-left:4px;font-variant-numeric:tabular-nums}
+/* B140: thẻ Repo hot tuần (chỉ bàn người duyệt): mỗi repo một ô, ba mục chữ, một nút */
+.m-ql-rh{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+.m-ql-rh-mot{display:flex;flex-direction:column;gap:10px;align-items:flex-start;padding:14px 16px;border:1px solid var(--dna-vien);border-radius:var(--dna-r);background:var(--dna-the)}
+.m-ql-rh-dau{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.m-ql-rh-dau a{font-size:17px;font-weight:600;color:var(--dna-chu);overflow-wrap:anywhere}
+.m-ql-rh dl{margin:0;display:grid;gap:4px;font-size:16px;line-height:1.5}
+.m-ql-rh dt{color:var(--dna-chu2);font-weight:600}
+.m-ql-rh dd{margin:0 0 6px;color:var(--dna-chu)}
 /* ---------- màn Sổ sách: ba thẻ xếp dọc, mỗi thẻ một việc ---------- */
 .m-so-sach .dna-the{display:flex;flex-direction:column;gap:12px}
 .m-so-sach .dna-the>.hm-nut-chinh{align-self:flex-start}
@@ -4362,11 +4370,19 @@ function veTl(goc,t){const l=HM.td?HM.td.loai(HM.td.dong(t)):[],n=l.reduce((s,x)
   HM.dat(goc.querySelector('#ql-tl-dem'),n?n+' tệp':'');
   HM.dat(goc.querySelector('#ql-tl'),!l.length?'<li class="bv-phu">Chưa có tài liệu nào được công ty xếp loại. Bỏ file vào Drive là công ty tự lấy và xếp.</li>'
     :l.map(x=>'<li><button type="button" class="dna-nut" data-lam="ql-tl" data-loai="'+QE(x[0])+'">'+QE(x[0])+' <b>'+x[1]+'</b></button></li>').join(''))}
+/* ---------- B140: thẻ Repo hot tuần, chỉ bàn người duyệt (máy chủ chỉ gửi repo_hot cho bàn đó); bấm Đưa cho worker là máy chủ ghi một đề xuất việc, không cài gì ---------- */
+function veRh(goc,r){const x=r.repo_hot,k=goc.querySelector('#ql-k-rh');k.hidden=!x;if(!x)return;const ds=x.ds||[];
+  HM.dat(goc.querySelector('#ql-rh-dem'),ds.length&&x.luc?'Tìm lúc '+luc(x.luc):'');
+  HM.dat(goc.querySelector('#ql-rh'),!ds.length?'<li class="bv-phu">Chưa có bản tin. Máy chủ tìm mỗi Chủ nhật lúc 20:17.</li>'
+    :ds.map((p,i)=>'<li class="m-ql-rh-mot"><div class="m-ql-rh-dau"><a href="'+QE(/^https:\/\/github\.com\//.test(p.link||'')?p.link:'#')+'" target="_blank" rel="noopener noreferrer">'+QE(p.ten)+'</a><span class="bv-phu">'+(+p.sao||0)+' sao</span></div>'
+      +'<dl><dt>Repo này là gì</dt><dd>'+QE(p.la||'')+'</dd><dt>Tác dụng</dt><dd>'+QE(p.tac_dung||'')+'</dd><dt>Làm được gì cho công ty</dt><dd>'+QE(p.cong_ty||'')+'</dd></dl>'
+      +(p.dua?'<span class="bv-phu">Đã đưa cho worker ngày '+ngayD(p.dua)+'.</span>'
+        :'<button type="button" class="dna-nut hm-nut-chinh" data-lam="ql-rh" data-so="'+(i+1)+'" data-khoa="ql:rh:'+(i+1)+'">Đưa cho worker</button>')+'</li>').join(''))}
 /* ---------- vẽ cả màn ---------- */
 function ve(goc,t){const r=ql(t),ds=QV.ds(t)||{};
   HM.dat(goc.querySelector('#ql-tat'),QV.ds(t)&&!ds.quan_ly&&!QV.laQL(t)?'<p class="bv-canh">Chỉ người quản lý xem được màn này.</p>':!r?QV.dangLay(t):'');
   goc.querySelector('#ql-than').hidden=!r;if(!r)return;
-  veSo(goc,r);veTl(goc,t);veCan(goc,r,t,ds);veBanDo(goc,r);veNguoi(goc,r);veViec(goc,r,ds);veCuoi(goc,r,ds);veNgan(goc,r,ds);
+  veSo(goc,r);veTl(goc,t);veRh(goc,r);veCan(goc,r,t,ds);veBanDo(goc,r);veNguoi(goc,r);veViec(goc,r,ds);veCuoi(goc,r,ds);veNgan(goc,r,ds);
   Q.vao=true}
 /* gửi một thao tác (B65 giao_bam), rồi hỏi lại bảng ngay để số liệu đổi theo */
 async function bam(nut,api){const ma=nut.dataset.ma,l=nut.dataset.ql,t=api.ban(),r=ql(t)||{viec:[]},ds=QV.ds(t)||{},v=r.viec.find(x=>x.ma===ma);
@@ -4394,6 +4410,7 @@ HM.dangKy({ten:'quan-ly',nhan:'Quản lý',them:true,thu:14,duoc:t=>QV.laQL(t),
       +khoi('ql-k-tl','ql-tl-t','p6','Tài liệu công ty','<span class="bv-phu" id="ql-tl-dem"></span>',
         '<form class="m-ql-tl-f" id="ql-tl-f" role="search"><input class="bv-o" type="search" name="q" maxlength="120" autocomplete="off" aria-label="Tìm tài liệu công ty" placeholder="Ví dụ: giay phep kinh doanh, hop dong">'
         +'<button type="submit" class="dna-nut hm-nut-chinh">Tìm</button></form><ul class="m-ql-tl" id="ql-tl" aria-label="Số tệp theo loại"></ul>')
+      +khoi('ql-k-rh','ql-rh-t','p5','Repo hot tuần','<span class="bv-phu" id="ql-rh-dem"></span>','<ul class="m-ql-rh" id="ql-rh" aria-label="Repo hot tuần này"></ul>',' hidden')
       +khoi('ql-k-can','ql-can-t','p3','Cần bạn quyết','<span class="bv-phu" id="ql-can-dem"></span>','<div id="ql-can"></div>')
       +'<div class="bd-sao-o m-ql-sao"><div class="bd-zoom"><canvas id="bd-hat" aria-hidden="true"></canvas>'
         +'<svg id="bd-sao" viewBox="0 0 '+K.W+' '+K.H+'" role="img" aria-label="Bản đồ người: công ty ở giữa, mỗi người một vòng tròn. Vòng to là giữ nhiều việc, vòng đỏ là có việc trễ hạn, vòng sáng là máy đang mở."></svg>'
@@ -4413,6 +4430,8 @@ HM.dangKy({ten:'quan-ly',nhan:'Quản lý',them:true,thu:14,duoc:t=>QV.laQL(t),
       'ql-them':()=>{Q.them=!Q.them;v()},'ql-mo':mo,'ql-xem-viec':b=>{Object.assign(Q,{nguoi:b.dataset.ng,tre:false,khi:'',loai:'',tim:'',ngan:null});goc.querySelector('#ql-tim').value='';v();cuon('#ql-k-viec')},'ql-dong':()=>{Q.ngan=null;v()},
       'ql-chip':b=>{const k=b.dataset.k,g=b.dataset.v;if(k==='tre'||k==='xong')Q[k]=!Q[k];else if(k==='khi')Q.khi=Q.khi===g?'':g;else Q[k]=g;v()},
       'ql-tl':b=>HM.dh.mo('tai-lieu-cua-toi','loai:'+b.dataset.loai),
+      'ql-rh':b=>QV.gui(b,'giao_bam',{them:'repo_hot',so:+b.dataset.so,id:QV.id()},'Đã tạo đề xuất việc cho worker. Chưa cài gì.')
+        .then(j=>{if(j)HM.api.lam('giao-viec',{loai:'giao_ql',d:{}}).then(()=>api.hoiNgay())}),
       ql:b=>bam(b,api)});
     goc.querySelector('#ql-tl-f').addEventListener('submit',e=>{e.preventDefault();const q=e.target.q.value.trim();HM.dh.mo('tai-lieu-cua-toi',q?'tim:'+q:'lich-su')});
     goc.querySelector('#ql-tim').addEventListener('input',e=>{Q.tim=e.target.value.trim();v()});
