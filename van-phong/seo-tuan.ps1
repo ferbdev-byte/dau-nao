@@ -5,7 +5,7 @@
 #   -> claude -p with file tools + WebFetch only (no shell) scores and edits a fresh worktree of the site repo
 #   -> this script checks the changed paths, commits, opens a de-xuat/seo-* PR, waits for the Vercel build,
 #   merges, waits for the live deploy -> one line in Nhat-ky\seo\tom-tat.jsonl.
-# Errors go to Nhat-ky\seo\seo-tuan.log; nothing is retried. ASCII only: PowerShell 5.1 reads BOM-less files as ANSI.
+# Errors go to Nhat-ky\seo\seo-tuan.log; only git push is retried (once). ASCII only: PowerShell 5.1 reads BOM-less files as ANSI.
 param(
     [switch]$KhongGop,      # stop after the PR is opened (manual test run)
     [switch]$ChiAudit,      # plugin scripts + Claude report only: no edits, no PR
@@ -31,6 +31,15 @@ function Ghi-Log([string]$s) {
 
 function Ghi-TomTat($o) {
     [IO.File]::AppendAllText($TomTat, (ConvertTo-Json $o -Compress -Depth 5) + "`n", $Utf8)
+}
+
+function Lenh([string]$exe, [string[]]$a) {
+    # PS 5.1: under 'Stop', any stderr line of a native program (git push prints 'remote: ...') throws, even with 2>$null.
+    # Keep stderr as data: returns stdout lines, the stderr text goes to $script:LenhLoi, the exit code to $LASTEXITCODE.
+    $ErrorActionPreference = 'Continue'
+    $tat = @(& $exe @a 2>&1)
+    $script:LenhLoi = @($tat | Where-Object { $_ -is [Management.Automation.ErrorRecord] } | ForEach-Object { "$_".Trim() }) -join ' | '
+    $tat | Where-Object { $_ -isnot [Management.Automation.ErrorRecord] } | ForEach-Object { "$_" }
 }
 
 function Chay([string]$exe, [string[]]$thamSo, [string]$thuMuc, [int]$phut, [string]$vao = '', [string]$ra = '') {
@@ -121,11 +130,11 @@ try {
     # ---------- fresh worktree of the site repo ----------
     $Nhanh = 'de-xuat/seo-' + ($Ngay -replace '-', '')
     $Wt = Join-Path (Split-Path -Parent $RepoSite) 'wt-seo-tuan'
-    git -C $RepoSite fetch -q origin 2>&1 | Out-Null
+    Lenh git @('-C', $RepoSite, 'fetch', '-q', 'origin') | Out-Null
     $Goc0 = (git -C $RepoSite symbolic-ref --short refs/remotes/origin/HEAD) -replace '^origin/', ''
-    if (Test-Path $Wt) { git -C $RepoSite worktree remove --force $Wt 2>&1 | Out-Null }
-    git -C $RepoSite worktree add -q -B $Nhanh $Wt "origin/$Goc0" 2>&1 | Out-Null
-    if (-not (Test-Path (Join-Path $Wt '.git'))) { throw "worktree $Wt not created" }
+    if (Test-Path $Wt) { Lenh git @('-C', $RepoSite, 'worktree', 'remove', '--force', $Wt) | Out-Null }
+    Lenh git @('-C', $RepoSite, 'worktree', 'add', '-q', '-B', $Nhanh, $Wt, "origin/$Goc0") | Out-Null
+    if (-not (Test-Path (Join-Path $Wt '.git'))) { throw "worktree $Wt not created: $script:LenhLoi" }
 
     # ---------- Claude: file tools + WebFetch only, prompt on stdin ----------
     $Loi = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'seo-tuan-loi-dan.md'), $Utf8)
@@ -176,10 +185,16 @@ try {
         git add -A -- src public next.config.js
         git commit -q -F $TepMsg
         if ($LASTEXITCODE -ne 0) { throw 'git commit failed' }
-        git push -q -u origin $Nhanh 2>&1 | Out-Null
-        if ($LASTEXITCODE -ne 0) { throw 'git push failed' }
-        $PrUrl = (gh pr create --base $Goc0 --head $Nhanh --title ([string]$Kq.tieu_de_pr) --body-file $TepPr) | Select-Object -Last 1
-        if (-not $PrUrl) { throw 'gh pr create failed' }
+        # one retry: a network blip should not cost the week's fixes; the full stderr goes to the log
+        foreach ($lan in 1, 2) {
+            Lenh git @('push', '-u', 'origin', $Nhanh) | Out-Null
+            if ($LASTEXITCODE -eq 0) { break }
+            Ghi-Log "git push try $lan exit ${LASTEXITCODE}: $script:LenhLoi"
+            if ($lan -eq 2) { throw 'git push failed twice (stderr above)' }
+            Start-Sleep -Seconds 60
+        }
+        $PrUrl = Lenh gh @('pr', 'create', '--base', $Goc0, '--head', $Nhanh, '--title', ([string]$Kq.tieu_de_pr), '--body-file', $TepPr) | Select-Object -Last 1
+        if (-not $PrUrl) { throw "gh pr create failed: $script:LenhLoi" }
         $KetQuaRun.pr = $PrUrl
         Ghi-Log "PR $PrUrl"
         if ($KhongGop) { $KetQuaRun.trang_thai = 'cho-gop'; return }
@@ -189,12 +204,12 @@ try {
         while ((Get-Date) -lt $Den) {
             Start-Sleep -Seconds 60
             # PS 5.1 ConvertFrom-Json passes a JSON array on as ONE object: ForEach-Object unrolls it, or .state is every check's state
-            $V = gh pr checks $PrUrl --json name,state 2>$null | ConvertFrom-Json | ForEach-Object { $_ } | Where-Object { $_.name -eq 'Vercel' } | Select-Object -First 1
+            $V = Lenh gh @('pr', 'checks', $PrUrl, '--json', 'name,state') | ConvertFrom-Json | ForEach-Object { $_ } | Where-Object { $_.name -eq 'Vercel' } | Select-Object -First 1
             if ($V -and $V.state -in 'SUCCESS', 'FAILURE', 'ERROR', 'CANCELLED') { $Build = $V.state; break }
         }
         if ($Build -ne 'SUCCESS') { $KetQuaRun.trang_thai = 'build-hong'; throw "Vercel build: $(if ($Build) { $Build } else { 'timeout' }); PR left open" }
-        gh pr merge $PrUrl --merge 2>&1 | Out-Null
-        if ($LASTEXITCODE -ne 0) { $KetQuaRun.trang_thai = 'chua-gop'; throw 'gh pr merge failed; PR left open' }
+        Lenh gh @('pr', 'merge', $PrUrl, '--merge') | Out-Null
+        if ($LASTEXITCODE -ne 0) { $KetQuaRun.trang_thai = 'chua-gop'; throw "gh pr merge failed; PR left open: $script:LenhLoi" }
         $KetQuaRun.gop = $true
         Ghi-Log 'merged'
 
@@ -204,7 +219,7 @@ try {
         $Den = (Get-Date).AddMinutes(20); $Live = ''
         while ((Get-Date) -lt $Den -and -not $Live) {
             Start-Sleep -Seconds 60
-            $St = gh api "repos/$Ten/commits/$Sha/status" 2>$null | ConvertFrom-Json
+            $St = Lenh gh @('api', "repos/$Ten/commits/$Sha/status") | ConvertFrom-Json
             if ($St.state -in 'success', 'failure', 'error') { $Live = $St.state }
         }
         try { $Ok = (Invoke-WebRequest $Url -UseBasicParsing -TimeoutSec 30).StatusCode -eq 200 } catch { $Ok = $false }
@@ -220,5 +235,5 @@ catch {
 finally {
     if ($KetQuaRun) { Ghi-TomTat $KetQuaRun }
     if ((Get-Content $Khoa -ErrorAction SilentlyContinue | Select-Object -First 1) -eq [string]$PID) { Remove-Item $Khoa -ErrorAction SilentlyContinue }
-    if ($Wt -and (Test-Path $Wt) -and $KetQuaRun -and $KetQuaRun.trang_thai -in 'xong', 'khong-sua') { git -C $RepoSite worktree remove --force $Wt 2>&1 | Out-Null }
+    if ($Wt -and (Test-Path $Wt) -and $KetQuaRun -and $KetQuaRun.trang_thai -in 'xong', 'khong-sua') { Lenh git @('-C', $RepoSite, 'worktree', 'remove', '--force', $Wt) | Out-Null }
 }
