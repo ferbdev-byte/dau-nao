@@ -174,6 +174,7 @@ try {
     $KetQuaRun.chu_can_lam = @($Kq.chu_can_lam)
     $KetQuaRun.doi_thu = @($Kq.doi_thu)
     $KetQuaRun.trang_moi = @($Kq.trang_moi)
+    $KetQuaRun.bo_qua = @($Kq.bo_qua)
     if (-not $ChiAudit) { $KetQuaRun.hang_sua_xong = @($Kq.hang_sua_xong) }
 
     # ---------- what changed ----------
