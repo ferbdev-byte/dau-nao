@@ -28,24 +28,24 @@ class LuatThuan(unittest.TestCase):
         for k in ('schema', 'tieu-de', 'trung', 'noi-dung'):
             self.assertTrue(loai[k]['sua_site'], k)
             self.assertEqual(sn.kq_dau(loai[k]), sn.KQ['sua'])
-        self.assertFalse(loai['trang-dich-vu']['sua_site'])                 # chất thải nguy hại cần giấy phép thật: chủ quyết
-        self.assertEqual(sn.kq_dau(loai['trang-dich-vu']), 'Chờ chủ làm.')
-        self.assertIn('canonical', loai['trung']['chu'])
-        self.assertNotIn('ẩn bài', loai['trung']['chu'])                   # không xoá, không ẩn trang khi chưa duyệt
+        self.assertTrue(loai['trang-dich-vu']['sua_site'])                  # chủ 21/12: tự làm hết; thiếu giấy phép thật thì lượt tuần bỏ qua
+        self.assertEqual({sn.kq_dau(x) for x in u} - {sn.KQ['bai-moi']}, {sn.KQ['sua']})   # không việc nào còn "Chờ chủ làm"
+        self.assertIn('301', loai['trung']['chu'])
+        self.assertIn('không để 404', loai['trung']['chu'])
 
     def test_viec_cu_cho_chu_chuyen_sang_hang_sua_roi_danh_xong(self):
         viec = [{'luc': 100 + i, 'ngay': '2026-12-1%d' % (5 + i), 'loai': l, 'muc': m, 'cum': '', 'tu_dong': False, 'kq': 'Chờ chủ làm.', 'chu': 'x'}
                 for i, (l, m) in enumerate((('trung', '/'), ('tieu-de', '/b'), ('schema', '/a'), ('schema', '/a'), ('trang-dich-vu', '')))]
         self.assertTrue(sn.chuyen_cu(viec))
-        self.assertEqual([v['kq'] for v in viec], [sn.KQ['sua']] * 4 + ['Chờ chủ làm.'])
+        self.assertEqual([v['kq'] for v in viec], [sn.KQ['sua']] * 5)
         hs = sn.hang_sua(viec)
-        self.assertEqual([h['ma'] for h in hs], ['trung-100', 'tieu-de-101', 'schema-102'])    # schema trùng chỉ một lần
+        self.assertEqual([h['ma'] for h in hs], ['trung-100', 'tieu-de-101', 'schema-102', 'trang-dich-vu-104'])    # schema trùng chỉ một lần
         self.assertFalse(sn.danh_xong(viec, {'ngay': '2026-12-28', 'trang_thai': 'build-hong', 'hang_sua_xong': ['trung-100']}))
         self.assertTrue(sn.danh_xong(viec, {'ngay': '2026-12-28', 'trang_thai': 'xong', 'pr': 'https://github.com/a/b/pull/9',
                                             'hang_sua_xong': ['trung-100', 'schema-102', 7]}))
         self.assertTrue(viec[0]['xong'])
         self.assertIn('2026-12-28 (https://github.com/a/b/pull/9)', viec[0]['kq'])
-        self.assertEqual([h['ma'] for h in sn.hang_sua(viec)], ['tieu-de-101', 'schema-103'])
+        self.assertEqual([h['ma'] for h in sn.hang_sua(viec)], ['tieu-de-101', 'schema-103', 'trang-dich-vu-104'])
         self.assertFalse(sn.danh_xong(viec, 'hong'))
 
     def test_schema_long_ben_trong_khong_bao_thieu(self):
@@ -77,10 +77,10 @@ class LuatThuan(unittest.TestCase):
     def test_tin_tuan(self):
         b = {'ngay': '2026-12-28', 'trang_thai': 'xong', 'diem': 70, 'diem_sau': 80, 'diem_truoc': 78, 'so_muc_sua': 2, 'gop': True,
              'pr': 'https://github.com/a/b/pull/9', 'da_sua': ['Thêm LocalBusiness cho /a'], 'doi_thu': ['Họ có trang hỏi đáp riêng'],
-             'trang_moi': ['/thu-mua-phe-lieu-long-xuyen: thu mua phế liệu Long Xuyên'], 'chu_can_lam': ['Chờ duyệt: đổi URL /x'], 'hang_sua_xong': ['a', 'b']}
+             'trang_moi': ['/thu-mua-phe-lieu-long-xuyen: thu mua phế liệu Long Xuyên'], 'chu_can_lam': ['Xác minh Google Business'], 'bo_qua': ['Trang chất thải nguy hại: thiếu giấy phép'], 'hang_sua_xong': ['a', 'b']}
         t = sn.tin_tuan(b, 'Công ty ví dụ')
         for x in ('# SEO tuần 2026-12-28 · Công ty ví dụ', 'điểm 70 lên 80 sau khi sửa', 'pull/9 (đã gộp)', '## Đối thủ top 3 làm gì hơn mình',
-                  '- Họ có trang hỏi đáp riêng', '## Trang hay bài mới tuần này', '- Chờ duyệt: đổi URL /x', 'Xong 2 việc'):
+                  '- Họ có trang hỏi đáp riêng', '## Trang hay bài mới tuần này', '## Bỏ qua vì thiếu thông tin thật', '- Trang chất thải nguy hại: thiếu giấy phép', '## Việc cần người thật làm', '- Xác minh Google Business', 'Xong 2 việc'):
             self.assertIn(x, t)
         self.assertEqual(sn.tin_tuan({'ngay': 'x'}), '')
         self.assertNotIn('PR:', sn.tin_tuan(dict(b, pr='javascript:x')))
@@ -167,9 +167,11 @@ class LoiDanTuan(unittest.TestCase):
 
     def test_doi_thu_brief_va_luat_duyet(self):
         for x in ('thu mua phế liệu Kiên Giang', 'thu mua phế liệu An Giang', 'thu mua phế liệu Rạch Giá', 'DOI-THU.md', 'BRIEF.md',
-                  'Chờ duyệt:', 'Không xoá trang, không đổi URL', 'không chèn schema Review', 'hang_sua_xong', 'không mua link'):
+                  'Không có bước chờ duyệt', '301 về trang đúng', 'Không để trang nào ra 404', 'không chèn schema Review', 'hang_sua_xong',
+                  'không mua link', '`bo_qua`'):
             self.assertIn(x, self.l)
-        for k in ('doi_thu', 'trang_moi', 'hang_sua_xong'):
+        self.assertNotIn('Chờ duyệt', self.l)
+        for k in ('doi_thu', 'trang_moi', 'hang_sua_xong', 'bo_qua'):
             self.assertIn('$Kq.%s' % k, self.s)
         self.assertIn("'drift_baseline.py'", self.s)
         self.assertIn("'keyword_discover.py'", self.s)

@@ -20,6 +20,7 @@ Có ba lượt chạy:
 | seo-agentic, `agent_ux_check.py` | Trang cho trợ lý AI đọc được | Chỉ `agentic_check.py` | Thêm kiểm nhỏ thứ Bảy |
 | seo-geo, llms.txt | AI search, `public/llms.txt` | Lượt tuần | Lượt tuần, có mục rà riêng |
 | seo-schema | JSON-LD LocalBusiness, Service, FAQPage | Đề xuất cho chủ | Vòng ngày đưa vào hàng sửa site, lượt tuần sửa |
+| Trang dịch vụ còn thiếu | Thêm trang dịch vụ theo khuôn trang khu vực | Đề xuất cho chủ | Hàng sửa site; thiếu giấy phép thật thì bỏ qua, ghi vào bản tin |
 | On-page tiêu đề, mô tả | CTR thấp so với vị trí | Đề xuất cho chủ | Hàng sửa site, lượt tuần sửa |
 | Trang tranh từ khoá | Hai trang cùng nhắm một cụm | Đề xuất cho chủ | Hàng sửa site: đổi góc bài, liên kết về trang đích, canonical hay gộp nội dung |
 | seo-local | Tên, địa chỉ, số điện thoại giống nhau, khu vực phục vụ | Lượt tuần (điểm Local) | Lượt tuần, có mục rà riêng |
@@ -47,14 +48,17 @@ Có ba lượt chạy:
 
 ## Việc nào máy tự làm, việc nào chờ chủ
 
-- Máy tự sửa và tự gộp ở lượt tuần: schema, tiêu đề, mô tả, gộp trang tranh từ khoá (đổi góc bài, liên kết, canonical, gộp nội dung), bổ sung nội dung từ thông tin thật.
-- Chờ chủ duyệt: xoá trang, ẩn trang đang có người vào, đổi URL, nội dung có giá, giấy phép hay cam kết pháp lý, trang dịch vụ mới cần giấy phép (chất thải nguy hại). Lượt tuần ghi những việc này vào `chu_can_lam` với chữ "Chờ duyệt:".
+Chủ dặn 21/12: SEO tự làm hết, không còn bước chờ duyệt.
+- Máy tự sửa và tự gộp ở lượt tuần: schema, tiêu đề, mô tả, trang tranh từ khoá (đổi góc bài, liên kết, gộp nội dung), bổ sung nội dung, trang dịch vụ mới.
+- Xoá trang, ẩn trang, đổi URL, gộp trang: máy tự làm, nhưng bắt buộc 301 về trang đúng, cập nhật sitemap và liên kết nội bộ, không để 404.
+- Thiếu thông tin thật về giá, số liệu, giấy phép, cam kết pháp lý: bỏ qua mục đó, ghi vào `bo_qua`, lên bản tin tuần mục "Bỏ qua vì thiếu thông tin thật".
+- Việc cần người thật (xác minh Google Business, xin đánh giá khách, chụp ảnh thật, khoá API): chỉ liệt kê trong bản tin tuần gửi bàn Cuong.
 - Không bao giờ làm: mua link, chữ ẩn, trang cửa ngõ, đánh giá giả, schema Review không có đánh giá thật, chép chữ hay giá của đối thủ.
 
 ## Tệp
 
 - `Nhat-ky\seo\hang-sua.json`: hàng sửa site, vòng ngày ghi mỗi ngày: `{luc, viec: [{ma, loai, trang, cum, ngay, viec}]}`.
 - `Nhat-ky\seo\ngay\<ngày>-<script>[-n].json`: kết quả kiểm nhỏ.
-- `Nhat-ky\seo\tom-tat.jsonl`: mỗi lượt tuần một dòng; từ B144 thêm `hang_sua_xong`, `doi_thu`, `trang_moi`.
+- `Nhat-ky\seo\tom-tat.jsonl`: mỗi lượt tuần một dòng; từ B144 thêm `hang_sua_xong`, `doi_thu`, `trang_moi`, `bo_qua`.
 - `Nhat-ky\seo\<ngày>\audit\`: `FULL-AUDIT-REPORT.md`, `DOI-THU.md`, `BRIEF.md`, `raw\`.
 - `_hop-thu\seo-tuan\seo-tuan-<ngày>.md` trong bàn nhận cảnh báo SEO (khoá `canh_bao_seo_ban`, mặc định bàn Cuong; B143): bản tin tuần, máy chủ viết bằng luật từ dòng cuối `tom-tat.jsonl`.

@@ -5,9 +5,10 @@ Không đụng đĩa, không đụng mạng: phần đó ở phong/website.py.
 
 Máy chủ chỉ tự làm được việc đi qua cổng ghi bài blog (viết bài mới cho cụm chưa có trang đích, giữ bài nháp ăn thịt lại). Sửa tiêu đề, mô tả,
 schema hay thêm trang khu vực là sửa mã của website.
-B144 (chủ 21/12): việc sửa site an toàn (SUA_SITE: schema, tiêu đề, mô tả, gộp trang tranh từ khoá bằng canonical hay gộp nội dung, bổ sung nội dung)
+B144 (chủ 21/12, "SEO tự làm hết, bỏ mọi bước chờ duyệt"): mọi việc sửa site (SUA_SITE: schema, tiêu đề, mô tả, trang tranh từ khoá, bổ sung nội dung,
+trang dịch vụ mới; xoá trang hay đổi URL thì kèm 301, sitemap, liên kết nội bộ)
 vào hàng sửa site (hang-sua.json); lượt SEO tuần (van-phong/seo-tuan.ps1) sửa, mở PR và tự gộp. Chỉ việc xoá trang, đổi URL, hay nội dung có giá,
-giấy phép, cam kết pháp lý mới chờ chủ. Mỗi ngày thêm một việc kiểm nhỏ bằng script luật của plugin claude-seo (VIEC_NHO), không tốn lượt Claude."""
+giấy phép, cam kết pháp lý thiếu thông tin thật thì lượt tuần bỏ qua mục đó và ghi vào bản tin tuần. Mỗi ngày thêm một việc kiểm nhỏ bằng script luật của plugin claude-seo (VIEC_NHO), không tốn lượt Claude."""
 import re
 import time
 
@@ -21,7 +22,7 @@ SCHEMA_CAN = ('LocalBusiness', 'Service', 'FAQPage')
 DO_SAU = 7 * 86400          # đo lại sau chừng ấy
 KHONG_LAP = 14 * 86400      # một đề xuất không nêu lại trong chừng ấy
 GIU_VIEC, GIU_TUAN = 90, 8
-SUA_SITE = ('schema', 'tieu-de', 'trung', 'noi-dung')     # B144: máy tự sửa ở lượt SEO tuần, tự gộp
+SUA_SITE = ('schema', 'tieu-de', 'trung', 'noi-dung', 'trang-dich-vu')     # B144: máy tự sửa ở lượt SEO tuần, tự gộp
 KQ = {'bai-moi': 'Đang viết bài.', 'sua': 'Chờ lượt SEO tuần tự sửa và gộp.', 'chu': 'Chờ chủ làm.'}
 NGOAI_TRANG = re.compile(r'/(?:blogs?$|categories|careers|chinh-sach|about$|contact$)')
 
@@ -101,7 +102,7 @@ def ung_vien(bd, bang, thieu_schema, viet_duoc):
         if c['trung'] and c['dich']:
             ra.append({'loai': 'trung', 'muc': c['dich'], 'cum': c['cum'], 'diem': 2 * c['hien'] + 5, 'tu_dong': False,
                        'chu': 'Bài %s cùng nhắm cụm "%s" với trang %s nên Google chia điểm cho cả hai. Đổi tiêu đề bài sang góc khác (hỏi đáp, kinh nghiệm) '
-                              'và thêm liên kết về %s; bài trùng hẳn thì đặt canonical về %s hay gộp nội dung vào đó. Không xoá bài, không đổi URL.'
+                              'và thêm liên kết về %s; bài trùng hẳn thì gộp nội dung vào %s rồi chuyển 301 bài cũ về đó (cập nhật sitemap, liên kết nội bộ, không để 404).'
                               % (', '.join(c['trung'][:3]), c['cum'], c['dich'], c['dich'], c['dich'])})
         v7, v28 = c['vt7'], c['vt28']
         if c['dich'] and c['hien'] >= 20 and v7 is not None and v28 is not None and v7 - v28 >= 3:
@@ -113,8 +114,8 @@ def ung_vien(bd, bang, thieu_schema, viet_duoc):
                        'chu': 'Viết bài blog cho cụm "%s" (chưa có trang nào nhắm cụm này).' % c['cum']})
     if not any(c['dich'] for c in bd if not c['co_trang']):
         ra.append({'loai': 'trang-dich-vu', 'muc': '', 'cum': DICH_VU[-1][1], 'diem': 8, 'tu_dong': False,
-                   'chu': 'Website chưa có trang dịch vụ %s. Nếu công ty làm dịch vụ này, thêm một trang dịch vụ (cách làm, khu vực phục vụ, hỏi đáp) '
-                          'giống ba trang khu vực đang có. Có trang rồi máy chủ mới viết bài cho từng khu vực.' % DICH_VU[-1][1]})
+                   'chu': 'Website chưa có trang dịch vụ %s. Lượt SEO tuần thêm trang dịch vụ (cách làm, khu vực phục vụ, hỏi đáp) giống các trang khu vực '
+                          'đang có, chỉ từ thông tin thật trên site; thiếu giấy phép hay thông tin thật thì bỏ qua và ghi vào bản tin tuần.' % DICH_VU[-1][1]})
     for r in (bang or {}).get('trang') or []:
         h, n, v = int(r[4] or 0), int(r[5] or 0), so(r[2])
         if h >= 100 and v is not None and v <= 10 and n < 0.03 * h:
@@ -235,7 +236,7 @@ def tin_tuan(ban_ghi, ten_cty=''):
     if isinstance(ban_ghi.get('pr'), str) and ban_ghi['pr'].startswith('https://github.com/'):
         dong.append('PR: %s%s' % (ban_ghi['pr'], ' (đã gộp)' if ban_ghi.get('gop') else ' (chưa gộp)'))
     for k, tieu in (('da_sua', 'Máy đã sửa'), ('doi_thu', 'Đối thủ top 3 làm gì hơn mình'), ('trang_moi', 'Trang hay bài mới tuần này'),
-                    ('chu_can_lam', 'Việc anh cần làm')):
+                    ('bo_qua', 'Bỏ qua vì thiếu thông tin thật'), ('chu_can_lam', 'Việc cần người thật làm')):
         if ds(k):
             dong += ['', '## ' + tieu] + ['- ' + x for x in ds(k)]
     n = len(ban_ghi.get('hang_sua_xong') or [])
