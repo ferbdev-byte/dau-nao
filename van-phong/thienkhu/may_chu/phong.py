@@ -81,6 +81,13 @@ def _hop_repo_hot():
     return d if _ban_repo_hot() and os.path.isdir(d) else ''
 
 
+def _hop_canh_seo():
+    """B143: _hop-thu của bàn nhận cảnh báo SEO (khoá canh_bao_seo_ban, mặc định bàn Cuong); bàn chưa có thì ''."""
+    ban = str(conf('canh_bao_seo_ban', None, 'Cuong') or '')
+    d = os.path.join(KHO, 'Nhan-vien', ban, '_hop-thu')
+    return d if ban and os.path.isdir(d) else ''
+
+
 # B140: Repo hot hằng tuần, Chủ nhật 20:17: chỉ GET GitHub API và README, không clone, không cài; một lượt Claude không công cụ cho 5 repo cuối
 REPO_HOT = repo_hot.RepoHot(os.path.join(LOG_DIR, 'repo-hot.json'), ban=_ban_repo_hot, hop=_hop_repo_hot,
                             thu_de_xuat=str(conf('repo_hot_de_xuat', None, '') or os.path.join(LOG_DIR, 'repo-hot-de-xuat')),
@@ -121,7 +128,8 @@ HOP_THU_KHACH = hop_thu_khach.HopThuKhach(os.path.join(LOG_DIR, 'hop-thu-khach.j
 WEBSITE = Website(os.path.join(LOG_DIR, 'website-seo.json'), goc=lambda: WEB_URL, ten_cong_ty=lambda: TEN_CONG_TY,     # B94: mỗi bài một lượt Claude không công cụ
                   nghi=lambda loi: mc.tro_ly.dau_nao_nghi(loi, doc_kho=False, het_gio=600, viec='seo-blog'),
                   quan_tri=lambda: KT_WEB + '/website' if KT_WEB else '', fb=TRUYEN_THONG, nhom=NHOM_FB,     # bài viết của site nằm trong trang quản trị của hệ thống tracking
-                  ghi=_blog_ghi if KT_API else None, gsc=GSC, ky=KHACH_Y_TE, hd=KHACH_HOI, ht=HOP_THU_KHACH, sk=SUC_KHOE_FB, rh=REPO_HOT)     # B97: tự đăng blog qua cổng ghi riêng của hệ thống đó
+                  ghi=_blog_ghi if KT_API else None, gsc=GSC, ky=KHACH_Y_TE, hd=KHACH_HOI, ht=HOP_THU_KHACH, sk=SUC_KHOE_FB, rh=REPO_HOT,
+                  hop=_hop_canh_seo)     # B97: tự đăng blog qua cổng ghi riêng của hệ thống đó
 
 
 def ban_thu_moi(**doi):

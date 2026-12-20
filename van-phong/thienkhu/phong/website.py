@@ -56,13 +56,24 @@ def lay_trang(url, het_gio=20):
         return None
 
 
+def lay_day(url, het_gio=20):
+    """B143: GET một trang công khai kèm địa chỉ cuối (sau chuyển hướng) và header X-Robots-Tag: {url, xr, chu}; không lấy được thì None."""
+    try:
+        with urllib.request.urlopen(urllib.request.Request(url, headers=TAC_NHAN), timeout=het_gio) as r:
+            return {'url': r.geturl(), 'xr': r.headers.get('X-Robots-Tag') or '', 'chu': r.read(TRANG_TOI_DA).decode('utf-8', 'replace')} if r.status == 200 else None
+    except Exception:
+        return None
+
+
 class Website(Phong):
     ma, ten, mau, nhip = 'website', 'Website & SEO', '#2f9e8f', 3600
     vai_tro = 'Phòng Website & SEO: canh website công ty, bộ từ khoá theo khu vực, mỗi tuần hai bài blog nháp để chủ duyệt'
     icon = 'tim'
 
     def __init__(self, tep, goc=lambda: '', nghi=lambda loi: ('', 'Chưa nối Claude.'), lay=lay_trang, ten_cong_ty=lambda: '', quan_tri=lambda: '', fb=None, nhom=None,
-                 ghi=None, gsc=None, ky=None, hd=None, ht=None, sk=None, rh=None):
+                 ghi=None, gsc=None, ky=None, hd=None, ht=None, sk=None, rh=None, hop=None, lay_day=lay_day):
+        # B143: hop(): thư mục _hop-thu của bàn nhận cảnh báo SEO ('' khi chưa có); None thì không chạy cảnh báo
+        self.hop, self.lay_day, self._xml = hop, lay_day, None
         self.rh = rh            # B140: Repo hot hằng tuần (phong/repo_hot.py), Chủ nhật 20:17; None thì không có
         self.sk = sk            # B127: Sức khoẻ Facebook (phong/suc_khoe_fb.py), mỗi ngày 06:00; None thì không có
         self.gsc = gsc          # B98: Search Console (thienkhu/search_console.py); None thì chỉ hiện ba bước cho chủ
@@ -121,7 +132,44 @@ class Website(Phong):
             tt['rh'] = self.rh.kiem((truoc or {}).get('rh'), now)
         moi = (self._bc_ds() or [{}])[0]
         tt['bc_den'], tt['bc_luc'] = moi.get('den', 0), moi.get('luc', 0)
+        if self.hop and tt.get('goc'):
+            self.canh(tt, now)
         return tt
+
+    def canh(self, tt, now):
+        """B143: cảnh báo SEO bằng luật (không gọi Claude). Search Console mỗi lần có số liệu mới; toàn vẹn site (noindex, robots.txt, chuyển hướng,
+        sitemap, trang chủ) mỗi CANH_NHIP. Cảnh báo mới (chưa gửi trong 7 ngày) thành một tệp .md trong _hop-thu/canh-bao-seo của bàn người duyệt.
+        Chỉ đọc website và báo, không sửa gì. Trả số cảnh báo đã gửi."""
+        tep = self._tep('canh-bao-seo.json')
+        so = gat.doc_json(tep, mac_dinh={})[0]
+        so = so if isinstance(so, dict) else {}
+        ds, g = [], tt.get('gsc') or {}
+        if g.get('tt') == 'ok' and g.get('luc_keo') and g['luc_keo'] != so.get('gsc_luc'):
+            ds += sn.canh_gsc(g.get('bang'))
+            so['gsc_luc'] = g['luc_keo']
+        if now - so.get('luc', 0) >= sn.CANH_NHIP and tt.get('trang'):
+            goc = tt['goc'].rstrip('/')
+            chinh = ['/'] + [p for p in tt['trang'] if p != '/' and sn.hang(p) == 0 and not sn.NGOAI_TRANG.search(p)][:8]
+            trang = {p: self.lay_day(goc + p) for p in chinh}
+            if trang.get('/'):      # trang chủ không mở được: mất mạng hay site sập, không xét gì để khỏi báo nhầm
+                rb = self.lay_day(goc + '/robots.txt')
+                moi, so['site'] = sn.canh_site(goc, trang, rb['chu'] if rb else None, self._xml, so.get('site'))
+                ds += moi
+            so['luc'] = now
+        gui = so['gui'] = {k: v for k, v in (so.get('gui') or {}).items() if now - v < sn.KHONG_BAO_LAI}
+        ds = sn.loc_moi(ds, gui, now)
+        hop = self.hop() if ds else ''
+        if hop:
+            try:
+                p = os.path.join(hop, 'canh-bao-seo')
+                os.makedirs(p, exist_ok=True)
+                gat.ghi_de(os.path.join(p, 'canh-bao-seo-%s.md' % time.strftime('%Y-%m-%d-%H%M', time.localtime(now))), sn.ban_tin_canh(ds, now), ma_hoa='utf-8')
+                gui.update({c['ma']: now for c in ds})
+                so['cuoi'] = [dict(c, luc=now) for c in ds][-20:]
+            except OSError:
+                ds = []
+        gat.ghi_json(tep, so, ma_hoa='utf-8', xuong_dong='\n', ensure_ascii=False)
+        return len(ds) if hop else 0
 
     def nghi(self, tt):
         return min(self.nhip, self.fb.nghi(tt.get('fb'), time.time())) if self.fb else self.nhip
@@ -241,7 +289,7 @@ class Website(Phong):
         with self._khoa:
             so = self._doc()
             if goc:
-                xml = self.lay(goc + '/sitemap.xml')
+                xml = self._xml = self.lay(goc + '/sitemap.xml')
                 if xml is None:
                     tt['loi_site'] = 'Không đọc được sitemap.xml của website.'
                     tt['trang'] = list((truoc or {}).get('trang') or [])

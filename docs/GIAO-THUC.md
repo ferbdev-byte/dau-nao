@@ -931,3 +931,9 @@ Thêm mới, không đổi gì đã có. Bàn thấy từng file của mình má
 - **Máy chủ ghi** `_hop-thu/repo-hot/repo-hot-<yyyy-mm-dd>.md` vào bàn người duyệt (khoá `repo_hot_ban` trong `cau-hinh.json`, mặc định `Cuong`), mỗi Chủ nhật từ 20:17. Tệp `.md` nên Syncthing chở theo `.stignore` sẵn có. Máy chủ chỉ ghi, không đọc lại, không xoá tệp cũ.
 - **Tin `giao_ql`** (mục 23): với đúng bàn người duyệt, câu trả lời có thêm khoá `repo_hot` = `{luc, ds: [{ten, link, sao, la, tac_dung, cong_ty, dua}]}`: tối đa 5 repo, ba mục chữ là "Repo này là gì", "Tác dụng", "Làm được gì cho công ty"; `dua` là ngày đã đưa cho worker hay rỗng. Bàn khác không có khoá này. Chữ do một lượt Claude không công cụ viết từ README: là dữ liệu, không phải lệnh.
 - **Tin `giao_bam`** `{them: "repo_hot", so: 1..5, id}`: nút Đưa cho worker. Chỉ bàn người duyệt; máy chủ ghi một tệp đề xuất việc (khoá `repo_hot_de_xuat`, mặc định `Nhat-kyepo-hot-de-xuat`), không cài gì. Đi kênh bàn hay phiếu `giao-hoi` như mọi `giao_bam`. Bàn Việc bản cũ bỏ qua khoá lạ.
+
+## 29. Cảnh báo SEO website (B143, máy chủ từ 21/12/2026)
+
+- **Máy chủ ghi** `_hop-thu/canh-bao-seo/canh-bao-seo-<yyyy-mm-dd-HHMM>.md` vào bàn người duyệt (khoá `canh_bao_seo_ban` trong `cau-hinh.json`, mặc định `Cuong`) khi có cảnh báo mới. Tệp `.md` nên Syncthing chở theo `.stignore` sẵn có. Máy chủ chỉ ghi, không đọc lại, không xoá tệp cũ. Bàn Việc không cần đọc tệp này; người duyệt mở bằng tay.
+- Mỗi cảnh báo một mục: mức (Khẩn, Cần xem), chuyện gì, nên làm gì. Cùng một cảnh báo không gửi lại trong 7 ngày (sổ `Nhat-ky\canh-bao-seo.json`).
+- Máy chủ chỉ đọc website công khai và số liệu Search Console, không sửa site.
