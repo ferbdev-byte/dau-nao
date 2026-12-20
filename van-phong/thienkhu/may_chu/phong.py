@@ -71,16 +71,21 @@ SUC_KHOE_FB = suc_khoe_fb.SucKhoeFB(os.path.join(LOG_DIR, 'suc-khoe-fb.json'), T
                                     bao=lambda chu: notify(chu))
 
 
+def _ban_repo_hot():
+    """B140: bàn người duyệt Repo hot (khoá repo_hot_ban, mặc định bàn Cuong): nhận bản tin, duy nhất có nút Đưa cho worker."""
+    return str(conf('repo_hot_ban', None, 'Cuong') or '')
+
+
 def _hop_repo_hot():
-    """B140: _hop-thu của bàn nhận bản tin Repo hot (khoá repo_hot_ban, mặc định bàn Admin); bàn chưa có thì ''."""
-    d = os.path.join(KHO, 'Nhan-vien', str(conf('repo_hot_ban', None, 'Admin') or ''), '_hop-thu')
-    return d if os.path.isdir(d) else ''
+    d = os.path.join(KHO, 'Nhan-vien', _ban_repo_hot(), '_hop-thu')
+    return d if _ban_repo_hot() and os.path.isdir(d) else ''
 
 
 # B140: Repo hot hằng tuần, Chủ nhật 20:17: chỉ GET GitHub API và README, không clone, không cài; một lượt Claude không công cụ cho 5 repo cuối
-REPO_HOT = repo_hot.RepoHot(os.path.join(LOG_DIR, 'repo-hot.json'), hop=_hop_repo_hot,
+REPO_HOT = repo_hot.RepoHot(os.path.join(LOG_DIR, 'repo-hot.json'), ban=_ban_repo_hot, hop=_hop_repo_hot,
                             thu_de_xuat=str(conf('repo_hot_de_xuat', None, '') or os.path.join(LOG_DIR, 'repo-hot-de-xuat')),
                             nghi=lambda loi: mc.tro_ly.dau_nao_nghi(loi, doc_kho=False, het_gio=300, viec='repo-hot'))
+mc.giao_nguoi.QL_THEM['repo_hot'] = (REPO_HOT.xem_ban, REPO_HOT.bam_ban)     # thẻ Repo hot tuần ở màn Quản lý của bàn người duyệt
 def _blog_ghi(phuong, duong, than=None):
     """B97: cổng ghi bài blog của hệ thống quản trị (ke_toan.bai_blog). Khoá chủ đặt trong hub-write-key.txt; chưa có tệp thì mã 0, không gọi ra ngoài."""
     khoa = _khoa_fb(phong_web.TEP_KHOA_GHI, phong_web.MA_KHOA_GHI)[0]
