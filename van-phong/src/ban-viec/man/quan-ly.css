@@ -233,3 +233,11 @@ div.m-ql-hd-mo{cursor:default}
 .m-ql-tl-f{display:flex;gap:8px;margin:0 0 12px}.m-ql-tl-f .bv-o{flex:1;min-width:0}
 .m-ql-tl{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
 .m-ql-tl b{margin-left:4px;font-variant-numeric:tabular-nums}
+/* B140: thẻ Repo hot tuần (chỉ bàn người duyệt): mỗi repo một ô, ba mục chữ, một nút */
+.m-ql-rh{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+.m-ql-rh-mot{display:flex;flex-direction:column;gap:10px;align-items:flex-start;padding:14px 16px;border:1px solid var(--dna-vien);border-radius:var(--dna-r);background:var(--dna-the)}
+.m-ql-rh-dau{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.m-ql-rh-dau a{font-size:17px;font-weight:600;color:var(--dna-chu);overflow-wrap:anywhere}
+.m-ql-rh dl{margin:0;display:grid;gap:4px;font-size:16px;line-height:1.5}
+.m-ql-rh dt{color:var(--dna-chu2);font-weight:600}
+.m-ql-rh dd{margin:0 0 6px;color:var(--dna-chu)}

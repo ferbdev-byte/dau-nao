@@ -450,12 +450,12 @@ class Website(Phong):
             ra.append({'nhom': 'loi', 'ma': 'facebook-truot', 'text': '%d bài Facebook không đăng được' % len(f['truot']), 'nut': 'Xem lý do', 'man': 'truyen-thong'})
         if self.ky and k.get('loi'):
             ra.append({'nhom': 'loi', 'ma': 'khach-y-te-loi', 'text': 'Chưa lấy được khách mới từ website', 'nut': 'Xem lỗi', 'man': 'khach-y-te'})
-        return ra + (self.rh.hom_nay(tt.get('rh'), now) if self.rh else [])
+        return ra
 
     def lenh(self, tt):
         return ([('bc_xem', 'Xem báo cáo tuần'), ('bc_lap', 'Lập lại báo cáo tuần trước ngay')] if self._co_bc() else []) + self._lenh_web(tt) + (self.fb.lenh(tt.get('fb')) if self.fb else []) + (self.nhom.lenh(tt.get('nhom')) if self.nhom else []) \
             + (self.ky.lenh(tt.get('ky')) if self.ky else []) + (self.hd.lenh(tt.get('hd')) if self.hd else []) \
-            + (self.ht.lenh(tt.get('ht')) if self.ht else []) + (self.sk.lenh(tt.get('sk')) if self.sk else []) + (self.rh.lenh(tt.get('rh')) if self.rh else [])
+            + (self.ht.lenh(tt.get('ht')) if self.ht else []) + (self.sk.lenh(tt.get('sk')) if self.sk else [])
 
     # ---------- lệnh ----------
     def lam(self, lenh, tt, gia_tri=''):

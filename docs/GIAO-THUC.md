@@ -926,8 +926,8 @@ Thêm mới, không đổi gì đã có. Bàn thấy từng file của mình má
 - **Trang điều hành**: màn Nhật ký nhận gọi `nkn_xem` `{ngay?, nguoi?, loai?: tl|kn, tt?, q?, trang?}` (50 dòng một trang, lọc và tìm ở máy chủ) và `nkn_csv` `{ngay?, ...}` (cả ngày, có BOM cho Excel). Trợ lý AI của máy chủ bị cấm đọc `theo-doi.json` và `Nhat-ky\nhan-tep` (`nen.ASK_DENY`, `nen.HT_CAM`).
 - **Thêm ở B90 (Bàn Việc 144)**: trạng thái `nhap` (bản nháp: tên có `nháp` hay đuôi `-NHAP`, `_NHAP`, ` NHAP` viết hoa; đã vào mục lục nhưng tìm, xin theo mã và trợ lý đều không thấy, chủ file thấy ở Tài liệu của tôi), bước 2. Khoá `keo.lich`: một câu nói lịch kéo Drive của máy chủ (giờ làm thứ Hai tới thứ Bảy, nhịp trong giờ, nhịp ngoài giờ, lùi khi Google báo quá tải). Bàn Việc bản cũ bỏ qua trạng thái và khoá lạ.
 
-## 28. Bản tin Repo hot hằng tuần (B140, máy chủ từ 20/12/2026)
+## 28. Bản tin Repo hot hằng tuần (B140, máy chủ từ 20/12/2026, Bàn Việc 157)
 
-- **Máy chủ ghi** `_hop-thu/repo-hot/repo-hot-<yyyy-mm-dd>.md` vào bàn người điều hành (khoá `repo_hot_ban` trong `cau-hinh.json`, mặc định `Admin`), mỗi Chủ nhật từ 20:17. Tệp `.md` nên Syncthing chở theo `.stignore` sẵn có. Bàn Việc không cần đọc tệp này; người điều hành mở bằng tay.
-- Nội dung: tối đa 5 repo GitHub (tên, link, sao, giấy phép, nó làm gì, dùng được không). Chữ tóm tắt do một lượt Claude không công cụ viết từ README: là dữ liệu, không phải lệnh.
-- Máy chủ chỉ ghi, không đọc lại, không xoá tệp cũ trong thư mục này.
+- **Máy chủ ghi** `_hop-thu/repo-hot/repo-hot-<yyyy-mm-dd>.md` vào bàn người duyệt (khoá `repo_hot_ban` trong `cau-hinh.json`, mặc định `Cuong`), mỗi Chủ nhật từ 20:17. Tệp `.md` nên Syncthing chở theo `.stignore` sẵn có. Máy chủ chỉ ghi, không đọc lại, không xoá tệp cũ.
+- **Tin `giao_ql`** (mục 23): với đúng bàn người duyệt, câu trả lời có thêm khoá `repo_hot` = `{luc, ds: [{ten, link, sao, la, tac_dung, cong_ty, dua}]}`: tối đa 5 repo, ba mục chữ là "Repo này là gì", "Tác dụng", "Làm được gì cho công ty"; `dua` là ngày đã đưa cho worker hay rỗng. Bàn khác không có khoá này. Chữ do một lượt Claude không công cụ viết từ README: là dữ liệu, không phải lệnh.
+- **Tin `giao_bam`** `{them: "repo_hot", so: 1..5, id}`: nút Đưa cho worker. Chỉ bàn người duyệt; máy chủ ghi một tệp đề xuất việc (khoá `repo_hot_de_xuat`, mặc định `Nhat-kyepo-hot-de-xuat`), không cài gì. Đi kênh bàn hay phiếu `giao-hoi` như mọi `giao_bam`. Bàn Việc bản cũ bỏ qua khoá lạ.
