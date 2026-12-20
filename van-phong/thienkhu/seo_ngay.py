@@ -4,7 +4,10 @@ chọn một việc mỗi ngày từ số liệu Search Console, đo trước v�
 Không đụng đĩa, không đụng mạng: phần đó ở phong/website.py.
 
 Máy chủ chỉ tự làm được việc đi qua cổng ghi bài blog (viết bài mới cho cụm chưa có trang đích, giữ bài nháp ăn thịt lại). Sửa tiêu đề, mô tả,
-schema hay thêm trang khu vực là sửa mã của website: vòng này soạn việc đó thành đề xuất cụ thể cho chủ, không tự làm."""
+schema hay thêm trang khu vực là sửa mã của website.
+B144 (chủ 21/12): việc sửa site an toàn (SUA_SITE: schema, tiêu đề, mô tả, gộp trang tranh từ khoá bằng canonical hay gộp nội dung, bổ sung nội dung)
+vào hàng sửa site (hang-sua.json); lượt SEO tuần (van-phong/seo-tuan.ps1) sửa, mở PR và tự gộp. Chỉ việc xoá trang, đổi URL, hay nội dung có giá,
+giấy phép, cam kết pháp lý mới chờ chủ. Mỗi ngày thêm một việc kiểm nhỏ bằng script luật của plugin claude-seo (VIEC_NHO), không tốn lượt Claude."""
 import re
 import time
 
@@ -17,7 +20,9 @@ CO_TRANG = {m for m, _ in seo.DICH_VU}       # dịch vụ site có trang: chỉ
 SCHEMA_CAN = ('LocalBusiness', 'Service', 'FAQPage')
 DO_SAU = 7 * 86400          # đo lại sau chừng ấy
 KHONG_LAP = 14 * 86400      # một đề xuất không nêu lại trong chừng ấy
-GIU_VIEC, GIU_TUAN = 60, 8
+GIU_VIEC, GIU_TUAN = 90, 8
+SUA_SITE = ('schema', 'tieu-de', 'trung', 'noi-dung')     # B144: máy tự sửa ở lượt SEO tuần, tự gộp
+KQ = {'bai-moi': 'Đang viết bài.', 'sua': 'Chờ lượt SEO tuần tự sửa và gộp.', 'chu': 'Chờ chủ làm.'}
 NGOAI_TRANG = re.compile(r'/(?:blogs?$|categories|careers|chinh-sach|about$|contact$)')
 
 
@@ -95,8 +100,9 @@ def ung_vien(bd, bang, thieu_schema, viet_duoc):
     for c in bd:
         if c['trung'] and c['dich']:
             ra.append({'loai': 'trung', 'muc': c['dich'], 'cum': c['cum'], 'diem': 2 * c['hien'] + 5, 'tu_dong': False,
-                       'chu': 'Bài %s cùng nhắm cụm "%s" với trang %s nên Google chia điểm cho cả hai. Trong trang quản trị website, đổi tiêu đề bài sang '
-                              'góc khác (hỏi đáp, kinh nghiệm) và thêm liên kết về %s, hay ẩn bài.' % (', '.join(c['trung'][:3]), c['cum'], c['dich'], c['dich'])})
+                       'chu': 'Bài %s cùng nhắm cụm "%s" với trang %s nên Google chia điểm cho cả hai. Đổi tiêu đề bài sang góc khác (hỏi đáp, kinh nghiệm) '
+                              'và thêm liên kết về %s; bài trùng hẳn thì đặt canonical về %s hay gộp nội dung vào đó. Không xoá bài, không đổi URL.'
+                              % (', '.join(c['trung'][:3]), c['cum'], c['dich'], c['dich'], c['dich'])})
         v7, v28 = c['vt7'], c['vt28']
         if c['dich'] and c['hien'] >= 20 and v7 is not None and v28 is not None and v7 - v28 >= 3:
             ra.append({'loai': 'noi-dung', 'muc': c['dich'], 'cum': c['cum'], 'diem': c['hien'] + 10, 'tu_dong': False,
@@ -118,12 +124,131 @@ def ung_vien(bd, bang, thieu_schema, viet_duoc):
     for p, thieu in sorted((thieu_schema or {}).items()):
         ra.append({'loai': 'schema', 'muc': p, 'cum': '', 'diem': 15, 'tu_dong': False,
                    'chu': 'Trang %s chưa có dữ liệu có cấu trúc %s. Thêm vào trang để Google hiểu đây là dịch vụ tại địa phương.' % (p, ', '.join(thieu))})
+    for u in ra:
+        u['sua_site'] = u['loai'] in SUA_SITE
     return ra
+
+
+def kq_dau(u):
+    """Kết quả ghi lúc chọn việc: viết bài, chờ lượt tuần sửa site, hay chờ chủ (trang mới cần thông tin thật, giấy phép)."""
+    return KQ['bai-moi'] if u.get('loai') == 'bai-moi' else KQ['sua'] if u.get('sua_site') else KQ['chu']
+
+
+def loai_ld(khoi):
+    """Mọi @type trong các khối JSON-LD, kể cả lồng bên trong (LocalBusiness nằm ở Service.provider vẫn tính)."""
+    ra, ds = set(), list(khoi or [])
+    while ds:
+        x = ds.pop()
+        if isinstance(x, list):
+            ds += x
+        elif isinstance(x, dict):
+            t = x.get('@type')
+            ra.update(str(y) for y in (t if isinstance(t, list) else [t]) if y)
+            ds += list(x.values())
+    return ra
+
+
+def het_thieu(viec, thieu, da_doc):
+    """Việc schema trong hàng sửa site mà trang đọc được hôm nay và không còn thiếu gì thì xong. Trả True nếu có việc đổi."""
+    doi = False
+    for v in viec or []:
+        if v.get('sua_site') and not v.get('xong') and v.get('loai') == 'schema' and v.get('muc') in (da_doc or ()) and v.get('muc') not in (thieu or {}):
+            v['xong'], v['kq'], doi = True, 'Trang đã có đủ dữ liệu có cấu trúc.', True
+    return doi
+
+
+def ma_viec(v):
+    return '%s-%d' % (v.get('loai', ''), int(v.get('luc') or 0))
+
+
+def chuyen_cu(viec):
+    """Việc sửa site an toàn đã ghi "Chờ chủ làm" trước B144 chuyển sang hàng sửa site. Trả True nếu có việc đổi."""
+    doi = False
+    for v in viec or []:
+        if v.get('loai') in SUA_SITE and v.get('kq') == KQ['chu'] and not v.get('sua_site'):
+            v['sua_site'], v['kq'], doi = True, KQ['sua'], True
+    return doi
+
+
+def hang_sua(viec):
+    """Hàng sửa site cho lượt SEO tuần: việc sửa site chưa xong, mỗi (loại, trang, cụm) một lần, cũ trước."""
+    ra, thay = [], set()
+    for v in sorted((v for v in viec or [] if v.get('sua_site') and not v.get('xong')), key=lambda v: v.get('luc', 0)):
+        k = (v.get('loai'), v.get('muc'), v.get('cum'))
+        if k not in thay:
+            thay.add(k)
+            ra.append({'ma': ma_viec(v), 'loai': v['loai'], 'trang': v.get('muc', ''), 'cum': v.get('cum', ''), 'ngay': v.get('ngay', ''), 'viec': v.get('chu', '')})
+    return ra
+
+
+def danh_xong(viec, ban_ghi):
+    """Đánh dấu xong các việc lượt SEO tuần báo đã sửa (hang_sua_xong), chỉ khi lượt đó gộp được hay không cần đổi gì. Trả True nếu có việc đổi."""
+    if not isinstance(ban_ghi, dict) or ban_ghi.get('trang_thai') not in ('xong', 'khong-sua'):
+        return False
+    ma = {str(x) for x in ban_ghi.get('hang_sua_xong') or [] if isinstance(x, str)}
+    pr = str(ban_ghi.get('pr') or '')
+    doi = False
+    for v in viec or []:
+        if v.get('sua_site') and not v.get('xong') and ma_viec(v) in ma:
+            v['xong'] = True
+            v['kq'] = 'Máy đã sửa ở lượt SEO tuần %s%s.' % (ban_ghi.get('ngay', ''), ' (%s)' % pr if pr.startswith('https://github.com/') else '')
+            doi = True
+    return doi
+
+
+# B144: mỗi ngày một việc kiểm nhỏ bằng script luật của plugin claude-seo (không tốn lượt Claude); thứ Hai là lượt tuần nên nghỉ.
+# thứ (0 = thứ Hai): (tên script, việc cho người đọc). Kết quả ở Nhat-ky\seo\ngay, lượt tuần đọc và sửa.
+VIEC_NHO = {1: ('page_checks', 'Kiểm 49 mục on-page của trang chủ và các trang dịch vụ'),
+            2: ('image_duplicates', 'Kiểm ảnh trùng, ảnh nặng trên trang chủ'),
+            3: ('keyword_discover', 'Gom cụm từ khoá và tìm trang tranh từ khoá từ bản crawl tuần'),
+            4: ('drift_compare', 'So trang chủ với mốc tuần trước (tiêu đề, canonical, schema bị mất)'),
+            5: ('agent_ux_check', 'Kiểm trang chủ cho trợ lý AI đọc được (nút, nhãn, cấu trúc)'),
+            6: ('crawl_site', 'Quét cả site tìm liên kết hỏng, trang lỗi')}
+
+
+def lenh_nho(thu, goc, trang_dv, crawl):
+    """Các lần chạy script cho việc kiểm nhỏ hôm nay: [(script, tham số)]. Thứ Hai hay thiếu dữ liệu thì [].
+    trang_dv: đường dẫn các trang dịch vụ khu vực; crawl: tệp crawl-summary.json mới nhất của lượt tuần ('' khi chưa có)."""
+    v = VIEC_NHO.get(thu)
+    if not v or not goc:
+        return []
+    ten = v[0]
+    if ten == 'page_checks':
+        return [(ten, ['--url', goc + p]) for p in ['/'] + list(trang_dv or [])[:4]]
+    if ten == 'image_duplicates':
+        return [(ten, ['--url', goc + '/'])]
+    if ten == 'keyword_discover':
+        return [(ten, ['--crawl', crawl, '--json'])] if crawl else []
+    if ten == 'crawl_site':
+        return [(ten, [goc, '--json'])]
+    return [(ten, [goc + '/', '--json'])]
+
+
+def tin_tuan(ban_ghi, ten_cty=''):
+    """Bản tin SEO tuần (markdown) cho hộp thư bàn người duyệt, viết từ dòng cuối tom-tat.jsonl. Bản ghi sai dạng thì ''."""
+    if not isinstance(ban_ghi, dict) or not re.fullmatch(r'\d{4}-\d\d-\d\d', str(ban_ghi.get('ngay', ''))):
+        return ''
+
+    def ds(k):
+        return [str(x)[:300] for x in ban_ghi.get(k) or [] if isinstance(x, str) and x.strip()][:12]
+    dong = ['# SEO tuần %s%s' % (ban_ghi['ngay'], ' · ' + ten_cty if ten_cty else ''), '', dong_seo_tuan(ban_ghi)]
+    if isinstance(ban_ghi.get('pr'), str) and ban_ghi['pr'].startswith('https://github.com/'):
+        dong.append('PR: %s%s' % (ban_ghi['pr'], ' (đã gộp)' if ban_ghi.get('gop') else ' (chưa gộp)'))
+    for k, tieu in (('da_sua', 'Máy đã sửa'), ('doi_thu', 'Đối thủ top 3 làm gì hơn mình'), ('trang_moi', 'Trang hay bài mới tuần này'),
+                    ('chu_can_lam', 'Việc anh cần làm')):
+        if ds(k):
+            dong += ['', '## ' + tieu] + ['- ' + x for x in ds(k)]
+    n = len(ban_ghi.get('hang_sua_xong') or [])
+    if n:
+        dong += ['', 'Xong %d việc trong hàng sửa site của vòng SEO hằng ngày.' % n]
+    return '\n'.join(dong) + '\n'
+
 
 
 def chon(ung, viec, now):
     """Việc có điểm cao nhất, bỏ đề xuất đã nêu trong KHONG_LAP ngày qua. None khi không còn việc nào."""
-    da = {(v.get('loai'), v.get('muc'), v.get('cum')) for v in viec or [] if now - v.get('luc', 0) < KHONG_LAP}
+    # việc đã sửa xong không nêu lại: bài blog chỉ nhận diện theo đường dẫn, đổi tiêu đề xong luật vẫn thấy trùng
+    da = {(v.get('loai'), v.get('muc'), v.get('cum')) for v in viec or [] if now - v.get('luc', 0) < KHONG_LAP or v.get('xong')}
     con = [u for u in ung if (u['loai'], u['muc'], u['cum']) not in da]
     return max(con, key=lambda u: (u['diem'], u['tu_dong'])) if con else None
 

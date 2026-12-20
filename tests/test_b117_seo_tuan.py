@@ -65,7 +65,7 @@ class HangRaoScript(unittest.TestCase):
     def test_claude_co_rao_va_khong_co_lenh_shell(self):
         self.assertIn("'--restricted', '--strict-mcp-config'", self.s)
         tools = re.search(r"\$Tools = '([^']*)'", self.s).group(1).split(',')
-        self.assertEqual(tools, ['Read', 'Glob', 'Grep', 'Edit', 'Write', 'WebFetch'])
+        self.assertEqual(tools, ['Read', 'Glob', 'Grep', 'Edit', 'Write', 'WebFetch', 'WebSearch'])
         for cam in ('bypassPermissions', 'dangerously', 'Bash', 'PowerShell'):
             self.assertNotIn(cam, re.search(r'\$ThamSo = @\((.*?)\)\n', self.s, re.S).group(1))
         self.assertIn("$Model = 'claude-opus-5-5'", self.s)

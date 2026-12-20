@@ -937,3 +937,7 @@ Thêm mới, không đổi gì đã có. Bàn thấy từng file của mình má
 - **Máy chủ ghi** `_hop-thu/canh-bao-seo/canh-bao-seo-<yyyy-mm-dd-HHMM>.md` vào bàn người duyệt (khoá `canh_bao_seo_ban` trong `cau-hinh.json`, mặc định `Cuong`) khi có cảnh báo mới. Tệp `.md` nên Syncthing chở theo `.stignore` sẵn có. Máy chủ chỉ ghi, không đọc lại, không xoá tệp cũ. Bàn Việc không cần đọc tệp này; người duyệt mở bằng tay.
 - Mỗi cảnh báo một mục: mức (Khẩn, Cần xem), chuyện gì, nên làm gì. Cùng một cảnh báo không gửi lại trong 7 ngày (sổ `Nhat-ky\canh-bao-seo.json`).
 - Máy chủ chỉ đọc website công khai và số liệu Search Console, không sửa site.
+
+## 30. Bản tin SEO tuần (B144, máy chủ từ 21/12/2026)
+
+- **Máy chủ ghi** `_hop-thu/seo-tuan/seo-tuan-<yyyy-mm-dd>.md` vào bàn nhận cảnh báo SEO (mục 29, khoá `canh_bao_seo_ban`, mặc định `Cuong`), mỗi lượt SEO tuần một lần, trong vòng SEO hằng ngày đầu tiên sau lượt đó. Chữ viết bằng luật từ dòng cuối `Nhat-ky/seo/tom-tat.jsonl`: điểm, PR, việc đã sửa, đối thủ top 3 làm gì hơn, trang mới, việc chủ cần làm. Tệp `.md` nên Syncthing chở theo `.stignore` sẵn có. Máy chủ chỉ ghi, không đọc lại, không xoá tệp cũ. Bàn Việc không cần đổi: tệp nằm trong hộp thư như cảnh báo SEO.
