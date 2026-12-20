@@ -11,6 +11,7 @@ from thienkhu.phong import facebook  # noqa: E402
 from thienkhu.phong import nhom_fb  # noqa: E402
 from thienkhu.phong import suc_khoe_fb  # noqa: E402
 from thienkhu.phong import repo_hot  # noqa: E402
+from thienkhu import seo_plugin  # noqa: E402
 from thienkhu.phong import khach_y_te  # noqa: E402
 from thienkhu.phong import khach_hoi  # noqa: E402
 from thienkhu.phong import hop_thu_khach  # noqa: E402
@@ -129,7 +130,7 @@ WEBSITE = Website(os.path.join(LOG_DIR, 'website-seo.json'), goc=lambda: WEB_URL
                   nghi=lambda loi: mc.tro_ly.dau_nao_nghi(loi, doc_kho=False, het_gio=600, viec='seo-blog'),
                   quan_tri=lambda: KT_WEB + '/website' if KT_WEB else '', fb=TRUYEN_THONG, nhom=NHOM_FB,     # bài viết của site nằm trong trang quản trị của hệ thống tracking
                   ghi=_blog_ghi if KT_API else None, gsc=GSC, ky=KHACH_Y_TE, hd=KHACH_HOI, ht=HOP_THU_KHACH, sk=SUC_KHOE_FB, rh=REPO_HOT,
-                  hop=_hop_canh_seo)     # B97: tự đăng blog qua cổng ghi riêng của hệ thống đó
+                  hop=_hop_canh_seo, chay_kiem=seo_plugin.chay)     # B144: kiểm nhỏ hằng ngày bằng plugin claude-seo; B97: tự đăng blog qua cổng ghi riêng của hệ thống đó
 
 
 def ban_thu_moi(**doi):
