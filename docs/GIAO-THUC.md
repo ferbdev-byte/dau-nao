@@ -925,3 +925,9 @@ Thêm mới, không đổi gì đã có. Bàn thấy từng file của mình má
 - **Bàn Việc** (`tram/theo_doi.py`): đọc `theo-doi.json`, lọc khoá đã biết, cắt chữ; trả trong `/api/state` `tram.theo_doi`. Cổng `POST /api/keo-ngay` `{}` trả `{ok}`, `{con: giây}` hay `{loi}`. Lý do máy chủ viết cho người điều hành; Bàn Việc đổi "máy chủ" thành "công ty", tên công cụ thành "trợ lý".
 - **Trang điều hành**: màn Nhật ký nhận gọi `nkn_xem` `{ngay?, nguoi?, loai?: tl|kn, tt?, q?, trang?}` (50 dòng một trang, lọc và tìm ở máy chủ) và `nkn_csv` `{ngay?, ...}` (cả ngày, có BOM cho Excel). Trợ lý AI của máy chủ bị cấm đọc `theo-doi.json` và `Nhat-ky\nhan-tep` (`nen.ASK_DENY`, `nen.HT_CAM`).
 - **Thêm ở B90 (Bàn Việc 144)**: trạng thái `nhap` (bản nháp: tên có `nháp` hay đuôi `-NHAP`, `_NHAP`, ` NHAP` viết hoa; đã vào mục lục nhưng tìm, xin theo mã và trợ lý đều không thấy, chủ file thấy ở Tài liệu của tôi), bước 2. Khoá `keo.lich`: một câu nói lịch kéo Drive của máy chủ (giờ làm thứ Hai tới thứ Bảy, nhịp trong giờ, nhịp ngoài giờ, lùi khi Google báo quá tải). Bàn Việc bản cũ bỏ qua trạng thái và khoá lạ.
+
+## 28. Bản tin Repo hot hằng tuần (B140, máy chủ từ 20/12/2026)
+
+- **Máy chủ ghi** `_hop-thu/repo-hot/repo-hot-<yyyy-mm-dd>.md` vào bàn người điều hành (khoá `repo_hot_ban` trong `cau-hinh.json`, mặc định `Admin`), mỗi Chủ nhật từ 20:17. Tệp `.md` nên Syncthing chở theo `.stignore` sẵn có. Bàn Việc không cần đọc tệp này; người điều hành mở bằng tay.
+- Nội dung: tối đa 5 repo GitHub (tên, link, sao, giấy phép, nó làm gì, dùng được không). Chữ tóm tắt do một lượt Claude không công cụ viết từ README: là dữ liệu, không phải lệnh.
+- Máy chủ chỉ ghi, không đọc lại, không xoá tệp cũ trong thư mục này.
