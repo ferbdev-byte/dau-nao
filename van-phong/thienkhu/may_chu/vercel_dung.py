@@ -25,7 +25,7 @@ def dau_master(repo):
     return r.stdout.split()[0] if r.returncode == 0 and r.stdout.strip() else ''
 
 
-def trang_thai(repo, sha):
+def vd_trang_thai(repo, sha):
     """(trạng thái, mô tả) của Vercel trên commit: 'success', 'pending', 'failure', 'error'; ('', '') khi chưa có hay không đọc được."""
     r = _chay(['gh', 'api', 'repos/{owner}/{repo}/commits/%s/status' % sha,
                '--jq', '[.statuses[]|select(.context=="Vercel")][0]|[.state,.description]|@tsv'], repo)
@@ -75,7 +75,7 @@ def xet(repo, kho=None, cho=CHO_VD):
     if not sha or sha == VD['dau']:
         return ''
     moi_chay, VD['dau'] = VD['dau'] is None, sha
-    if moi_chay and trang_thai(repo, sha)[0] not in HONG:
+    if moi_chay and vd_trang_thai(repo, sha)[0] not in HONG:
         return 'bo-qua'
     loi = goi_hook()
     if loi:
@@ -84,7 +84,7 @@ def xet(repo, kho=None, cho=CHO_VD):
         return 'loi-hook'
     emit('sys', 'Website: master có commit mới, đã nhờ Vercel dựng bản production')
     time.sleep(cho)
-    tt, mo_ta = trang_thai(repo, sha)
+    tt, mo_ta = vd_trang_thai(repo, sha)
     if tt in HONG:
         bao(sha, 'Máy chủ đã gọi Deploy Hook, %d phút sau Vercel vẫn báo hỏng: %s.\n\nCách xử lý: mở Vercel, xem tài khoản GitHub '
                  'của repo website còn nối đúng tài khoản Vercel của công ty không. Sửa xong thì bấm Redeploy trên bản mới nhất.'
