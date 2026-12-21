@@ -65,7 +65,7 @@ class HangRaoScript(unittest.TestCase):
     def test_claude_co_rao_va_khong_co_lenh_shell(self):
         self.assertIn("'--restricted', '--strict-mcp-config'", self.s)
         tools = re.search(r"\$Tools = '([^']*)'", self.s).group(1).split(',')
-        self.assertEqual(tools, ['Read', 'Glob', 'Grep', 'Edit', 'Write', 'WebFetch'])
+        self.assertEqual(tools, ['Read', 'Glob', 'Grep', 'Edit', 'Write', 'WebFetch', 'WebSearch'])
         for cam in ('bypassPermissions', 'dangerously', 'Bash', 'PowerShell'):
             self.assertNotIn(cam, re.search(r'\$ThamSo = @\((.*?)\)\n', self.s, re.S).group(1))
         self.assertIn("$Model = 'claude-opus-5-5'", self.s)
@@ -77,8 +77,28 @@ class HangRaoScript(unittest.TestCase):
         self.assertIn(r"$ChoSua = '^(src/|public/|next\.config\.js$)'", self.s)
         self.assertNotIn('--admin', self.s)                     # không gộp vượt luật bảo vệ nhánh
         # PowerShell 5.1 đưa cả mảng JSON đi như một đối tượng: không trải ra thì không bao giờ thấy Vercel xanh
-        self.assertRegex(self.s, r"gh pr checks .*\| ConvertFrom-Json \| ForEach-Object \{ \$_ \} \| Where-Object \{ \$_\.name -eq 'Vercel' \}")
+        self.assertRegex(self.s, r"Lenh gh @\('pr', 'checks', .*\| ConvertFrom-Json \| ForEach-Object \{ \$_ \} \| Where-Object \{ \$_\.name -eq 'Vercel' \}")
         self.assertNotIn('push origin master', self.s)
+
+    def test_b142_stderr_lenh_ngoai_khong_nem_loi(self):
+        # 21/12: git push đã lên nhưng dòng 'remote: ...' trên stderr bị PowerShell 5.1 (Stop) ném thành lỗi, log chỉ có "error: remote:"
+        ham = re.search(r'function Lenh\(.*?\n}\n', self.s, re.S).group(0)
+        ngoai = self.s.replace(ham, '')
+        self.assertNotRegex(ngoai, r'2>(&1|\$null)')            # mọi lệnh ngoài có stderr đi qua Lenh
+        self.assertIn("foreach ($lan in 1, 2)", self.s)          # push thử lại một lần
+        self.assertIn('Ghi-Log "git push try $lan exit ${LASTEXITCODE}: $script:LenhLoi"', self.s)
+        ps = shutil.which('powershell')
+        if not ps:
+            self.skipTest('không có PowerShell')
+        kich = ("$ErrorActionPreference = 'Stop'\n" + ham +
+                "$o = Lenh cmd @('/c', 'echo remote: dong 1 1>&2 & echo remote: dong 2 1>&2 & echo ra & exit 3')\n"
+                "Write-Output \"ma=$LASTEXITCODE ra=$o loi=$script:LenhLoi\"\n")
+        with tempfile.TemporaryDirectory() as d:
+            tep = os.path.join(d, 'k.ps1')
+            with open(tep, 'w', encoding='ascii') as f:
+                f.write(kich)
+            r = subprocess.run([ps, '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', tep], capture_output=True, text=True, timeout=60)
+        self.assertEqual(r.stdout.split(), 'ma=3 ra=ra loi=remote: dong 1 | remote: dong 2'.split(), r.stderr)
 
     def test_loi_dan_co_du_cho_dien(self):
         with open(os.path.join(VP, 'seo-tuan-loi-dan.md'), encoding='utf-8') as f:

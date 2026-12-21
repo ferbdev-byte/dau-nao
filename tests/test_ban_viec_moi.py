@@ -611,7 +611,8 @@ class BanViecMoiTrinhDuyet(unittest.TestCase):
         T("document.getElementById('bv-them').click()")
         muc = json.loads(T("JSON.stringify([].map.call(document.querySelectorAll('#bv-them-bang a,#bv-them-bang button'),function(e){var b=e.querySelector('b');return b&&e.classList.contains('bv-khu-vao')?b.textContent:e.textContent}))"))
         self.assertEqual([m for m in muc if m in THEM], THEM, muc)
-        self.assertEqual(muc[-4:], ['Chữ to hơn', 'Tắt hiệu ứng chuyển động', 'Đăng xuất', 'Thoát Bàn Việc'], muc)
+        self.assertEqual(muc[-5:-1], ['Chữ to hơn', 'Tắt hiệu ứng chuyển động', 'Đăng xuất', 'Thoát Bàn Việc'], muc)
+        self.assertRegex(muc[-1], r'^Bàn Việc phiên bản \d+ \(mã \d+\)$')          # B137: dòng cuối cho biết máy đang chạy bản nào
         self.assertEqual(T("document.querySelector('#bv-them-bang a[href=\"#/man/huong-dan/bao-mat\"]').textContent"), 'Bảo mật & dữ liệu')    # B61
         for x in ('Sổ sách', 'An Giang', 'Hồ sơ', 'Gửi lên', 'File đã xoá', 'chia sẻ'):                       # bàn không có quyền thì không thấy mục theo quyền; mục đã bỏ thì không còn
             self.assertFalse([m for m in muc if x in m], muc)

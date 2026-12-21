@@ -5,7 +5,7 @@
 #   -> claude -p with file tools + WebFetch only (no shell) scores and edits a fresh worktree of the site repo
 #   -> this script checks the changed paths, commits, opens a de-xuat/seo-* PR, waits for the Vercel build,
 #   merges, waits for the live deploy -> one line in Nhat-ky\seo\tom-tat.jsonl.
-# Errors go to Nhat-ky\seo\seo-tuan.log; nothing is retried. ASCII only: PowerShell 5.1 reads BOM-less files as ANSI.
+# Errors go to Nhat-ky\seo\seo-tuan.log; only git push is retried (once). ASCII only: PowerShell 5.1 reads BOM-less files as ANSI.
 param(
     [switch]$KhongGop,      # stop after the PR is opened (manual test run)
     [switch]$ChiAudit,      # plugin scripts + Claude report only: no edits, no PR
@@ -18,7 +18,7 @@ $Log = Join-Path $Seo 'seo-tuan.log'
 $Khoa = Join-Path $Seo 'seo-tuan.khoa'
 $TomTat = Join-Path $Seo 'tom-tat.jsonl'
 $Model = 'claude-opus-5-5'
-$Tools = 'Read,Glob,Grep,Edit,Write,WebFetch'
+$Tools = 'Read,Glob,Grep,Edit,Write,WebFetch,WebSearch'   # B144: WebSearch for the weekly top-3 competitor look
 $Utf8 = New-Object System.Text.UTF8Encoding($false)
 # Paths Claude may change in the site repo; anything else cancels the run
 $ChoSua = '^(src/|public/|next\.config\.js$)'
@@ -33,6 +33,15 @@ function Ghi-TomTat($o) {
     [IO.File]::AppendAllText($TomTat, (ConvertTo-Json $o -Compress -Depth 5) + "`n", $Utf8)
 }
 
+function Lenh([string]$exe, [string[]]$a) {
+    # PS 5.1: under 'Stop', any stderr line of a native program (git push prints 'remote: ...') throws, even with 2>$null.
+    # Keep stderr as data: returns stdout lines, the stderr text goes to $script:LenhLoi, the exit code to $LASTEXITCODE.
+    $ErrorActionPreference = 'Continue'
+    $tat = @(& $exe @a 2>&1)
+    $script:LenhLoi = @($tat | Where-Object { $_ -is [Management.Automation.ErrorRecord] } | ForEach-Object { "$_".Trim() }) -join ' | '
+    $tat | Where-Object { $_ -isnot [Management.Automation.ErrorRecord] } | ForEach-Object { "$_" }
+}
+
 function Chay([string]$exe, [string[]]$thamSo, [string]$thuMuc, [int]$phut, [string]$vao = '', [string]$ra = '') {
     # Runs one program with a time limit; returns the exit code (-1 on timeout). Output goes to $ra (or is dropped).
     $tam = [IO.Path]::GetTempFileName()
@@ -44,6 +53,12 @@ function Chay([string]$exe, [string[]]$thamSo, [string]$thuMuc, [int]$phut, [str
     if (-not $p.WaitForExit($phut * 60000)) { try { $p.Kill() } catch {}; return -1 }
     Remove-Item $tam, "$tam.err" -ErrorAction SilentlyContinue
     return $p.ExitCode
+}
+
+function Moc-Drift {
+    # B144: new drift baseline of the live home page; the server's Friday check compares against it
+    $c = Chay $Py @($Rt, 'run', 'drift_baseline.py', $Url) $Audit 10 '' (Join-Path $Raw 'drift-baseline.json')
+    if ($c -ne 0) { Ghi-Log "plugin drift_baseline.py exit $c" }
 }
 
 # ---------- lock: one run at a time ----------
@@ -93,7 +108,9 @@ try {
         @(@('crawl_site.py', $Url, '--output', "`"$Raw\crawl-summary.json`"", '--json'), 'crawl-stdout.json'),
         @(@('sitemap_discovery.py', $Url, '--json'), 'sitemap-discovery.json'),
         @(@('agentic_check.py', $Url, '--json'), 'agentic-check.json'),
-        @(@('transport_check.py', $Url, '--json'), 'transport.json')
+        @(@('transport_check.py', $Url, '--json'), 'transport.json'),
+        # B144: offline keyword clusters and cannibalization candidates from this crawl (no network, no key)
+        @(@('keyword_discover.py', '--crawl', "`"$Raw\crawl-summary.json`"", '--json'), 'keywords.json')
     )
     foreach ($b in $Buoc) {
         $c = Chay $Py (@($Rt, 'run') + $b[0]) $Audit 20 '' (Join-Path $Raw $b[1])
@@ -101,6 +118,8 @@ try {
     }
     try { [IO.File]::WriteAllText("$Raw\robots.txt", (Invoke-WebRequest "$Url/robots.txt" -UseBasicParsing -TimeoutSec 30).Content, $Utf8) } catch {}
     if (-not (Test-Path "$Raw\crawl-summary.json")) { throw 'crawl failed: no crawl-summary.json' }
+    # B144: the server's keyword map (one target page per cluster) for the weekly new page; Claude may only read under Nhat-ky\seo
+    Copy-Item (Join-Path $Goc 'Nhat-ky\seo-ban-do.json') $Raw -ErrorAction SilentlyContinue
 
     # ---------- last week ----------
     $Truoc = $null
@@ -121,17 +140,19 @@ try {
     # ---------- fresh worktree of the site repo ----------
     $Nhanh = 'de-xuat/seo-' + ($Ngay -replace '-', '')
     $Wt = Join-Path (Split-Path -Parent $RepoSite) 'wt-seo-tuan'
-    git -C $RepoSite fetch -q origin 2>&1 | Out-Null
+    Lenh git @('-C', $RepoSite, 'fetch', '-q', 'origin') | Out-Null
     $Goc0 = (git -C $RepoSite symbolic-ref --short refs/remotes/origin/HEAD) -replace '^origin/', ''
-    if (Test-Path $Wt) { git -C $RepoSite worktree remove --force $Wt 2>&1 | Out-Null }
-    git -C $RepoSite worktree add -q -B $Nhanh $Wt "origin/$Goc0" 2>&1 | Out-Null
-    if (-not (Test-Path (Join-Path $Wt '.git'))) { throw "worktree $Wt not created" }
+    if (Test-Path $Wt) { Lenh git @('-C', $RepoSite, 'worktree', 'remove', '--force', $Wt) | Out-Null }
+    Lenh git @('-C', $RepoSite, 'worktree', 'add', '-q', '-B', $Nhanh, $Wt, "origin/$Goc0") | Out-Null
+    if (-not (Test-Path (Join-Path $Wt '.git'))) { throw "worktree $Wt not created: $script:LenhLoi" }
 
     # ---------- Claude: file tools + WebFetch only, prompt on stdin ----------
     $Loi = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'seo-tuan-loi-dan.md'), $Utf8)
     $Loi = $Loi.Replace('{{URL}}', $Url).Replace('{{NGAY}}', $Ngay).Replace('{{AUDIT}}', ($Audit -replace '\\', '/')).Replace('{{NHANH}}', $Goc0)
     $Loi = $Loi.Replace('{{KET_QUA}}', ($KetQua -replace '\\', '/'))
     $Loi = $Loi.Replace('{{TRUOC_BAO_CAO}}', $(if ($BaoCaoTruoc) { $BaoCaoTruoc -replace '\\', '/' } else { '-' }))
+    # B144: site-fix queue from the daily loop and the daily rule-based check results
+    $Loi = $Loi.Replace('{{HANG_SUA}}', ((Join-Path $Seo 'hang-sua.json') -replace '\\', '/')).Replace('{{NGAY_KIEM}}', ((Join-Path $Seo 'ngay') -replace '\\', '/'))
     $Loi = $Loi.Replace('{{TRUOC_DIEM}}', $(if ($Truoc) { [string]$KetQuaRun.diem_truoc } else { '-' }))
     if ($ChiAudit) { $Loi += "`n`nAUDIT ONLY: write the report and ket-qua.json, change no file in the repo.`n" }
     $TepLoi = Join-Path $Thang 'loi-dan.md'
@@ -151,6 +172,10 @@ try {
     $KetQuaRun.da_sua = @($Kq.da_sua)
     $KetQuaRun.so_muc_sua = @($Kq.da_sua).Count
     $KetQuaRun.chu_can_lam = @($Kq.chu_can_lam)
+    $KetQuaRun.doi_thu = @($Kq.doi_thu)
+    $KetQuaRun.trang_moi = @($Kq.trang_moi)
+    $KetQuaRun.bo_qua = @($Kq.bo_qua)
+    if (-not $ChiAudit) { $KetQuaRun.hang_sua_xong = @($Kq.hang_sua_xong) }
 
     # ---------- what changed ----------
     $Doi = @(git -C $Wt status --porcelain --untracked-files=all | ForEach-Object { (($_.Substring(3)) -replace '^.* -> ', '') -replace '^"|"$', '' })
@@ -159,6 +184,7 @@ try {
         $KetQuaRun.trang_thai = 'khong-sua'; $KetQuaRun.so_muc_sua = 0; $KetQuaRun.da_sua = @()
         $KetQuaRun.diem_sau = $KetQuaRun.diem; $KetQuaRun.diem_muc_sau = $KetQuaRun.diem_muc
         Ghi-Log "done: score $($KetQuaRun.diem), nothing changed"
+        Moc-Drift
         return
     }
     $Ngoai = @($Doi | Where-Object { $_ -notmatch $ChoSua })
@@ -176,10 +202,16 @@ try {
         git add -A -- src public next.config.js
         git commit -q -F $TepMsg
         if ($LASTEXITCODE -ne 0) { throw 'git commit failed' }
-        git push -q -u origin $Nhanh 2>&1 | Out-Null
-        if ($LASTEXITCODE -ne 0) { throw 'git push failed' }
-        $PrUrl = (gh pr create --base $Goc0 --head $Nhanh --title ([string]$Kq.tieu_de_pr) --body-file $TepPr) | Select-Object -Last 1
-        if (-not $PrUrl) { throw 'gh pr create failed' }
+        # one retry: a network blip should not cost the week's fixes; the full stderr goes to the log
+        foreach ($lan in 1, 2) {
+            Lenh git @('push', '-u', 'origin', $Nhanh) | Out-Null
+            if ($LASTEXITCODE -eq 0) { break }
+            Ghi-Log "git push try $lan exit ${LASTEXITCODE}: $script:LenhLoi"
+            if ($lan -eq 2) { throw 'git push failed twice (stderr above)' }
+            Start-Sleep -Seconds 60
+        }
+        $PrUrl = Lenh gh @('pr', 'create', '--base', $Goc0, '--head', $Nhanh, '--title', ([string]$Kq.tieu_de_pr), '--body-file', $TepPr) | Select-Object -Last 1
+        if (-not $PrUrl) { throw "gh pr create failed: $script:LenhLoi" }
         $KetQuaRun.pr = $PrUrl
         Ghi-Log "PR $PrUrl"
         if ($KhongGop) { $KetQuaRun.trang_thai = 'cho-gop'; return }
@@ -189,12 +221,12 @@ try {
         while ((Get-Date) -lt $Den) {
             Start-Sleep -Seconds 60
             # PS 5.1 ConvertFrom-Json passes a JSON array on as ONE object: ForEach-Object unrolls it, or .state is every check's state
-            $V = gh pr checks $PrUrl --json name,state 2>$null | ConvertFrom-Json | ForEach-Object { $_ } | Where-Object { $_.name -eq 'Vercel' } | Select-Object -First 1
+            $V = Lenh gh @('pr', 'checks', $PrUrl, '--json', 'name,state') | ConvertFrom-Json | ForEach-Object { $_ } | Where-Object { $_.name -eq 'Vercel' } | Select-Object -First 1
             if ($V -and $V.state -in 'SUCCESS', 'FAILURE', 'ERROR', 'CANCELLED') { $Build = $V.state; break }
         }
         if ($Build -ne 'SUCCESS') { $KetQuaRun.trang_thai = 'build-hong'; throw "Vercel build: $(if ($Build) { $Build } else { 'timeout' }); PR left open" }
-        gh pr merge $PrUrl --merge 2>&1 | Out-Null
-        if ($LASTEXITCODE -ne 0) { $KetQuaRun.trang_thai = 'chua-gop'; throw 'gh pr merge failed; PR left open' }
+        Lenh gh @('pr', 'merge', $PrUrl, '--merge') | Out-Null
+        if ($LASTEXITCODE -ne 0) { $KetQuaRun.trang_thai = 'chua-gop'; throw "gh pr merge failed; PR left open: $script:LenhLoi" }
         $KetQuaRun.gop = $true
         Ghi-Log 'merged'
 
@@ -204,12 +236,13 @@ try {
         $Den = (Get-Date).AddMinutes(20); $Live = ''
         while ((Get-Date) -lt $Den -and -not $Live) {
             Start-Sleep -Seconds 60
-            $St = gh api "repos/$Ten/commits/$Sha/status" 2>$null | ConvertFrom-Json
+            $St = Lenh gh @('api', "repos/$Ten/commits/$Sha/status") | ConvertFrom-Json
             if ($St.state -in 'success', 'failure', 'error') { $Live = $St.state }
         }
         try { $Ok = (Invoke-WebRequest $Url -UseBasicParsing -TimeoutSec 30).StatusCode -eq 200 } catch { $Ok = $false }
         $KetQuaRun.trang_that = if ($Live -eq 'success' -and $Ok) { 'ok' } else { "deploy=$Live home200=$Ok" }
         $KetQuaRun.trang_thai = 'xong'
+        Moc-Drift
         Ghi-Log "done: score $($KetQuaRun.diem), $($KetQuaRun.so_muc_sua) fixes, live $($KetQuaRun.trang_that)"
     }
     finally { Pop-Location }
@@ -220,5 +253,5 @@ catch {
 finally {
     if ($KetQuaRun) { Ghi-TomTat $KetQuaRun }
     if ((Get-Content $Khoa -ErrorAction SilentlyContinue | Select-Object -First 1) -eq [string]$PID) { Remove-Item $Khoa -ErrorAction SilentlyContinue }
-    if ($Wt -and (Test-Path $Wt) -and $KetQuaRun -and $KetQuaRun.trang_thai -in 'xong', 'khong-sua') { git -C $RepoSite worktree remove --force $Wt 2>&1 | Out-Null }
+    if ($Wt -and (Test-Path $Wt) -and $KetQuaRun -and $KetQuaRun.trang_thai -in 'xong', 'khong-sua') { Lenh git @('-C', $RepoSite, 'worktree', 'remove', '--force', $Wt) | Out-Null }
 }

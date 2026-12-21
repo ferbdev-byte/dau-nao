@@ -499,11 +499,16 @@ JS_HOP_SOAN = r'''(function(){%s;const ND=%s,viec=%s;
   if(!ds.length)return JSON.stringify({hop:false});if(ds.length>1)return JSON.stringify({hop:true,o:ds.length,nut:0});const d=ds[0];
   const o=[...d.querySelectorAll('[contenteditable=true][role=textbox]')],n=nutXN(d,ND);
   const ra={hop:true,o:o.length,nut:n.length,chu:o.length===1?N(o[0].innerText):'',tat:n.length===1&&(n[0].getAttribute('aria-disabled')==='true'||!!n[0].disabled),
-    tro:o.length===1&&!!document.activeElement&&o[0].contains(document.activeElement),img:d.querySelectorAll('img').length};
+    tro:o.length===1&&!!document.activeElement&&o[0].contains(document.activeElement),img:d.querySelectorAll('img').length,
+    tep:d.querySelectorAll('input[type=file]').length,hinh:[...d.querySelectorAll('img,video,canvas,[style*="background-image"]')].filter(e=>{const r=e.getBoundingClientRect();
+      return /^(blob|data):/.test(e.currentSrc||e.src||'')||/url\(["']?(blob|data):/.test(e.style.backgroundImage||'')||(r.width>=80&&r.height>=80)}).length};
   if(viec==='khung'){document.querySelectorAll('[data-may-soan]').forEach(e=>e.removeAttribute('data-may-soan'));d.setAttribute('data-may-soan','1')}
   if(viec==='nut-anh'){const b=nuts(d).filter(e=>%s.includes(L(nhan(e))));ra.nut_anh=b.length;if(b.length===1)danh(b[0])}
   if(viec==='o'&&o.length===1)danh(o[0]);if(viec==='dang'&&o.length===1&&n.length===1&&!ra.tat)danh(n[0]);return JSON.stringify(ra)})()'''
 NUT_ANH = ('ảnh/video', 'photo/video')
+# B141: ảnh xem trước trong hộp soạn (hinh): ảnh, video, canvas hay nền ảnh nguồn blob:/data: (tệp vừa chọn), hoặc hình từ 80x80 px (ảnh đại diện, biểu tượng nhỏ hơn).
+ANH_THU = 3             # số lần chọn tệp: Facebook có khi bỏ qua lần chọn đầu
+ANH_CHO = 20            # số lần xem lại (1-2 giây mỗi lần) chờ ảnh hiện
 # B126: chữ của các hộp thoại, thông báo đang hiện (xét dấu hiệu Facebook chặn, báo spam, hết hạn mức). Không đọc chữ của trang nhóm: nội quy nhóm hay có chữ spam.
 JS_CHU_HOP = r'''(function(){return [...document.querySelectorAll('[role=dialog],[role=alertdialog],[role=alert]')].filter(e=>e.offsetParent!==null||e.getClientRects().length)
   .map(e=>String(e.innerText||'')).join('\n').slice(0,3000)})()'''
@@ -555,22 +560,31 @@ class DangNhom(TrangNhom):
         return self.c.gui('DOM.querySelectorAll', nodeId=goc, selector='[data-may-soan] input[type=file][accept*="image"]').get('nodeIds') or []
 
     def _gan_anh(self, duong):
-        """B126: gắn một ảnh vào hộp soạn qua ô chọn tệp của chính hộp đó (chưa có ô thì bấm nút Ảnh/video của hộp). Ảnh phải hiện trong hộp."""
-        so0 = self._hop('khung').get('img', 0)
-        o = self._o_tep()
-        if not o:
-            if self._hop('nut-anh').get('nut_anh') != 1:
-                self.c.jj(JS_XONG_BAM)
-                self._thoi('Không thấy nút gắn ảnh trong hộp soạn.')
-            self._bam_dau()
-            self.c.ngu(1, 2)
+        """B126: gắn một ảnh vào hộp soạn qua ô chọn tệp của chính hộp đó (chưa có ô thì bấm nút Ảnh/video của hộp). Ảnh phải hiện trong hộp.
+        B141: chờ tới ANH_CHO lần xem, chưa hiện thì chọn tệp lại (tối đa ANH_THU lần, lần sau dùng ô tệp kế tiếp nếu hộp có nhiều ô)."""
+        h0 = None
+        for lan in range(ANH_THU):
             self._hop('khung')
             o = self._o_tep()
-        if not o:
-            self._thoi('Không thấy chỗ gắn ảnh trong hộp soạn.')
-        self.c.gui('DOM.setFileInputFiles', files=[os.path.abspath(duong)], nodeId=o[0])
-        if self._cho_hop(lambda h: h.get('img', 0) > so0).get('img', 0) <= so0:
-            self._thoi('Ảnh chưa hiện trong hộp soạn.')
+            if not o:
+                if self._hop('nut-anh').get('nut_anh') != 1:
+                    self.c.jj(JS_XONG_BAM)
+                    self._thoi('Không thấy nút gắn ảnh trong hộp soạn.')
+                self._bam_dau()
+                self.c.ngu(1, 2)
+                self._hop('khung')
+                o = self._o_tep()
+            if not o:
+                self._thoi('Không thấy chỗ gắn ảnh trong hộp soạn.')
+            if h0 is None:                      # mốc đo sau khi mở chỗ gắn ảnh, trước lần chọn tệp đầu: lần thử sau vẫn so với mốc này
+                h0 = self._hop()
+            else:                               # chọn lại đúng tệp cũ thì Chrome không báo change: xoá ô trước
+                self.c.js("document.querySelectorAll('[data-may-soan] input[type=file]').forEach(i=>i.value='')")
+            self.c.gui('DOM.setFileInputFiles', files=[os.path.abspath(duong)], nodeId=o[lan % len(o)])
+            h = self._cho_hop(lambda h: h.get('hinh', 0) > h0.get('hinh', 0), ANH_CHO)
+            if h.get('hinh', 0) > h0.get('hinh', 0):
+                return
+        self._thoi('Ảnh chưa hiện trong hộp soạn (đã thử %d lần, hộp có %d ô chọn tệp, %d hình).' % (ANH_THU, h.get('tep', 0), h.get('hinh', 0)))
 
     def dang(self, chu, thu=False, anh=''):
         """Trả 'xong' (đã đăng), 'thu' (thu=True, hộp soạn đúng như mong đợi); lạ thì ném LoiChrome, Facebook chặn thì ChanFB.
@@ -614,8 +628,8 @@ class DangNhom(TrangNhom):
         if self._hop().get('hop'):              # Facebook hỏi bỏ bài nháp: hộp rỗng nên thường không hỏi; còn hộp thì Esc lần nữa
             self.c.esc()
 
-    def _cho_hop(self, du):
-        for _ in range(SAU_BAM):
+    def _cho_hop(self, du, lan=SAU_BAM):
+        for _ in range(lan):
             self.c.ngu(1, 2)
             h = self._hop()
             if du(h):

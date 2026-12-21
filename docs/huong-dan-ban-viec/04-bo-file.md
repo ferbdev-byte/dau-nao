@@ -3,7 +3,7 @@ nhom: Việc hằng ngày
 
 Muốn công ty nhận giấy tờ nào thì bạn bỏ file đó vào Drive. Drive (tên đầy đủ là Google Drive) là kho giấy tờ trên mạng của công ty.
 
-Muốn xem bằng hình thì bấm [Xem video hướng dẫn](#/man/xem-video). Video dài chừng 2 phút. Lần đầu video tắt tiếng; muốn nghe nhạc nền thì bấm **Bật tiếng** phía trên hình.
+Muốn xem bằng hình thì bấm [Xem video hướng dẫn](#/man/video-ban-viec). Video dài chừng 2 phút. Lần đầu video tắt tiếng; muốn nghe nhạc nền thì bấm **Bật tiếng** phía trên hình.
 
 1. Ở trang chính, tìm thẻ **Bỏ file vào Drive** rồi bấm **Chọn file**.
 ![Nút Chọn file ở thẻ Bỏ file vào Drive](anh/bo-file-chon.webp)
