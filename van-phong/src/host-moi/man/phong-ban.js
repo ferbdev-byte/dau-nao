@@ -30,7 +30,7 @@ function pbMot(s,x,api){
   return'<header class="m-dau" style="--mau:'+mau+'"><i class="dna-cham" aria-hidden="true"></i><h3>'+pbE(x.ten)+'</h3>'+HM.ui.chip({ten:pbTtChu(x),tt,mau})
       +(x.vai_tro?'<p>'+pbE(x.vai_tro)+'</p>':'')+'</header>'
     +'<div class="m-hai"><div class="m-cot">'
-      +HM.ui.the({tieu:'Tình hình',mau,lop:'m-noi',noi:'<span>'+pbE(x.text||'Chưa có tin.')+'</span>'+(x.detail?'<span class="hm-mo">'+pbE(x.detail)+'</span>':'')})
+      +HM.ui.the({tieu:'Tình hình',mau,lop:'m-noi',noi:'<span>'+pbE(x.text||'Chưa có tin.')+'</span>'+(x.detail?'<span class="hm-mo pb-ct">'+pbE(x.detail)+'</span>':'')})
       +HM.ui.the({tieu:'Nhật ký của phòng',phai:ev.length?String(ev.length):'',noi:HM.ui.nhatKy(ev.map(e=>({t:e.t,ai:x.ten,viec:e.text})),'Từ lúc mở trang chưa có việc gì của phòng này.')})
     +'</div><div class="m-cot">'
       +HM.ui.the({tieu:'Lệnh',phai:L.length?String(L.length):'',noi:L.length?'<div class="m-nut">'+L.map((l,i)=>HM.ui.nut(l[0],{khoa:'pbl-'+x.ma+'-'+i,du:{lam:i},loai:PB_NGUY.test(l[0])?'nguy':i?'':'chinh'})).join('')+'</div>'
