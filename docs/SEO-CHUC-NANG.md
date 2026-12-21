@@ -55,8 +55,15 @@ Chủ dặn 21/12: SEO tự làm hết, không còn bước chờ duyệt.
 - Việc cần người thật (xác minh Google Business, xin đánh giá khách, chụp ảnh thật, khoá API): chỉ liệt kê trong bản tin tuần gửi bàn Cuong.
 - Không bao giờ làm: mua link, chữ ẩn, trang cửa ngõ, đánh giá giả, schema Review không có đánh giá thật, chép chữ hay giá của đối thủ.
 
+## Luật chung và chính sách Google (B181)
+
+- Mọi lượt SEO đọc `docs/LUAT-SEO.md` trước khi làm. Lượt blog và lượt Maps do máy chủ tự ghép, lượt tuần do `seo-tuan.ps1` ghép.
+- Mỗi ngày 06:00 máy chủ đọc nguồn chính thức của Google. Có tin mới thì báo bàn Cường và nối mục vào `Nhat-ky\luat-seo-tu-dong.md`.
+
 ## Tệp
 
+- `Nhat-ky\chinh-sach-google.json`: sổ chính sách Google: `{luc, loi, da: {mã băm: giờ thấy}, trang: {gbp, maps-ugc: {bam, chu, luc}}, muc: [{nguon, tieu, link, ngay, tom, core}], theo_doi: [{dot, ten, tu, den}]}`.
+- `Nhat-ky\luat-seo-tu-dong.md`: phần luật SEO máy tự thêm, chỉ nối thêm.
 - `Nhat-ky\seo\hang-sua.json`: hàng sửa site, vòng ngày ghi mỗi ngày: `{luc, viec: [{ma, loai, trang, cum, ngay, viec}]}`.
 - `Nhat-ky\seo\ngay\<ngày>-<script>[-n].json`: kết quả kiểm nhỏ.
 - `Nhat-ky\seo\tom-tat.jsonl`: mỗi lượt tuần một dòng; từ B144 thêm `hang_sua_xong`, `doi_thu`, `trang_moi`, `bo_qua`.
