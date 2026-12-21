@@ -15,7 +15,7 @@ import time
 from .. import ghi_an_toan as gat
 from .. import seo_map as sm
 from .. import seo
-from . import VUA, THAP
+from . import CAO, VUA, THAP
 
 GIO = 7
 GIU = 60
@@ -64,7 +64,7 @@ class MapsChrome:
             if not href:
                 return {}
             self._den(href)
-        return self.c.jj(JS_HS) or {}
+        return dict(self.c.jj(JS_HS) or {}, ftid=sm.ftid(self.c.js('location.href')))
 
 
 def moc(now, gio):
@@ -74,9 +74,11 @@ def moc(now, gio):
 
 class SeoMap:
     def __init__(self, tep, maps, ten, web=lambda: [], fb=lambda: {}, blog=lambda: [], goc=lambda: '', lay=lambda url: None,
-                 nghi=lambda loi: ('', 'Chưa nối Claude.'), bao=lambda chu: False, gio=GIO):
+                 nghi=lambda loi: ('', 'Chưa nối Claude.'), bao=lambda chu: False, gio=GIO, ten_cho=lambda: '', link=lambda: ''):
         self.tep, self.maps, self.ten, self.web, self.fb, self.blog, self.goc, self.lay, self.nghi, self.bao, self.gio = \
             tep, maps, ten, web, fb, blog, goc, lay, nghi, bao, gio
+        self.ten_cho = ten_cho      # tên chủ đã gửi Google duyệt (maps_ten_cho trong cau-hinh.json); '' là không chờ
+        self.link = link            # link Yêu cầu đánh giá chủ chép từ hồ sơ (maps_link_danh_gia); '' thì máy chủ tự dựng từ mã nơi trên Maps
         self._chay, self._khoa = threading.Lock(), threading.Lock()
 
     # ---------- sổ ----------
@@ -99,12 +101,65 @@ class SeoMap:
         with self._khoa:
             so = self._doc()
         l = (so['luot'] or [{}])[0]
+        t = so.get('ten') or {}
         return {'luc': l.get('luc', 0), 'hang': l.get('hang') or {}, 'tut': l.get('tut') or [], 'nap': l.get('nap') or [], 'loi': l.get('loi', ''),
+                'ten': {k: t.get(k) for k in ('cho', 'hien', 'kq', 'tu', 'luc')} if t.get('cho') == self.ten_cho() and t.get('cho') else {},
                 'dang': self._chay.locked()}
 
     def hen(self, tt, now):
-        luc = (tt or {}).get('luc') or 0
-        return ['sm_chay'] if not (tt or {}).get('dang') and (not luc or now >= moc(now, self.gio) > luc) else []
+        tt = tt or {}
+        if tt.get('dang'):
+            return []
+        luc, t = tt.get('luc') or 0, tt.get('ten') or {}
+        if not luc or now >= moc(now, self.gio) > luc:
+            return ['sm_chay']
+        cho = self.ten_cho() and t.get('kq') not in ('len', 'qua_han')       # tên đang chờ duyệt: xem lại mỗi giờ để báo ngay khi có kết quả
+        return ['sm_ten'] if cho and now - (t.get('luc') or 0) >= 3600 else []
+
+    def danh_gia(self):
+        """Cho Bàn Việc (khoá danh_gia của ban-nay.json): link viết đánh giá và lời nhắn mẫu. {} khi chưa có link."""
+        with self._khoa:
+            so = self._doc()
+        m = next((l.get('maps') for l in so['luot'] if (l.get('maps') or {}).get('ftid')), {}) or {}
+        ten = m.get('ten') or self.ten()
+        link = self.link() or sm.link_danh_gia(ten, m.get('ftid'))
+        return {'link': link, 'loi': sm.loi_nhan(ten, link)} if link else {}
+
+    def _xet_ten(self, so, hien, now):
+        """Ghi kết quả chờ tên mới vào sổ (trong khoá); báo anh Cường một lần khi tên lên hay quá 24 giờ chưa lên. Trả (chữ cần báo hay '', kết quả cũ)."""
+        cho = self.ten_cho()
+        t = so.get('ten') if (so.get('ten') or {}).get('cho') == cho else {}
+        if not cho:
+            so.pop('ten', None)
+            return '', None
+        t = dict(t or {'cho': cho, 'tu': int(now)}, hien=hien or (t or {}).get('hien', ''), luc=int(now))
+        kq = sm.xet_ten(cho, hien, t['tu'], now) if hien else t.get('kq') or 'cho'
+        bao, cu = '', t.get('kq')
+        if kq != t.get('kq') and kq == 'len':
+            bao = 'Tên mới đã lên Google Maps: %s.' % cho
+        elif kq != t.get('kq') and kq == 'qua_han':
+            bao = ('Tên mới gửi Google duyệt đã quá 24 giờ mà chưa lên Maps (có thể bị từ chối). Maps vẫn hiện: %s. Tên chờ: %s. '
+                   'Mở hồ sơ doanh nghiệp xem thông báo của Google.' % (hien, cho))
+        t['kq'] = kq
+        so['ten'] = t
+        return bao, cu
+
+    def _ten_bao(self, so, hien, now):
+        bao, cu = self._xet_ten(so, hien, now)
+        if bao and not self.bao(bao):
+            so['ten']['kq'] = cu        # báo chưa tới anh Cường: lượt sau (một giờ) báo lại
+
+    def kiem_ten(self, now):
+        """Lượt nhỏ mỗi giờ khi có tên chờ duyệt: chỉ đọc tên trên hồ sơ Maps."""
+        try:
+            with self.maps() as m:
+                hien = (m.ho_so(self.ten()) or {}).get('ten', '')
+        except Exception:
+            hien = ''               # Chrome lỗi: vẫn ghi giờ xem để không mở lại liên tục; quá hạn vẫn tính theo giờ gửi
+        with self._khoa:
+            so = self._doc()
+            self._ten_bao(so, hien, now)
+            self._ghi(so)
 
     @staticmethod
     def _tut_chu(x):
@@ -126,6 +181,10 @@ class SeoMap:
         if tt.get('nap'):
             ra.append({'muc': VUA, 'ma': 'maps-nap', 'text': 'Thông tin công ty lệch giữa Maps, website, Facebook: ' + ' '.join(tt['nap']),
                        'goi_y': 'Anh Cường chọn thông tin đúng rồi sửa bên sai. Máy chủ không tự đổi tên hay giờ trên Maps.'})
+        t = tt.get('ten') or {}
+        if t.get('kq') == 'qua_han':
+            ra.append({'muc': CAO, 'ma': 'maps-ten', 'text': 'Tên mới gửi Google duyệt quá 24 giờ chưa lên Maps: ' + str(t.get('cho') or ''),
+                       'goi_y': 'Mở hồ sơ doanh nghiệp trên Google xem thông báo duyệt tên. Maps vẫn hiện: ' + str(t.get('hien') or '')})
         if tt.get('loi'):
             ra.append({'muc': THAP, 'ma': 'maps-loi', 'text': 'Chưa đọc được Google Maps: ' + tt['loi'], 'goi_y': 'Bấm "Kiểm hạng Google Maps ngay" để thử lại.'})
         return ra
@@ -143,14 +202,14 @@ class SeoMap:
             return {'msg': 'Đã lấy hạng Google Maps.', 'maps': self.xem()}
         if lenh == 'sm_tl':
             return self.tra_loi(gia_tri)
-        if lenh not in ('sm_chay', 'sm_bai'):
+        if lenh not in ('sm_chay', 'sm_bai', 'sm_ten'):
             return {'error': 'Lệnh lạ.'}
         if not self._chay.acquire(blocking=False):
             return {'error': 'Đang làm việc Google Maps, chờ lượt đó xong.'}
 
         def chay():
             try:
-                self.chay(time.time()) if lenh == 'sm_chay' else self.soan_bai(time.time(), ep=True)
+                {'sm_chay': self.chay, 'sm_ten': self.kiem_ten}.get(lenh, lambda n: self.soan_bai(n, ep=True))(time.time())
             finally:
                 self._chay.release()
         threading.Thread(target=chay, name='seo-map', daemon=True).start()
@@ -178,7 +237,7 @@ class SeoMap:
         with self._khoa:
             so = self._doc()
             cu = next((l.get('hang') for l in so['luot'] if l.get('hang')), {})
-            moi = {'luc': int(now), 'hang': hang, 'dau': dau, 'nap': lech, 'maps': {k: maps.get(k) for k in ('ten', 'dia_chi', 'sdt', 'gio', 'sao')} if maps else {},
+            moi = {'luc': int(now), 'hang': hang, 'dau': dau, 'nap': lech, 'maps': {k: maps.get(k) for k in ('ten', 'dia_chi', 'sdt', 'gio', 'sao', 'ftid')} if maps else {},
                    'tut': sm.tut(cu, hang) if hang else []}
             if loi:
                 moi['loi'] = loi
@@ -188,6 +247,8 @@ class SeoMap:
                 so['nap_bao'] = khoa        # cùng bộ lệch không báo lại; báo chưa tới thì lượt sau báo lại
             elif not lech and maps:
                 so.pop('nap_bao', None)
+            if maps:
+                self._ten_bao(so, maps.get('ten', ''), now)
             self._ghi(so)
         if time.localtime(now).tm_wday == 0:
             self.soan_bai(now)

@@ -199,5 +199,88 @@ class MapsGanWebsite(unittest.TestCase):
         self.assertIn('maps', w.lam('sm_xem', w.dau()))
 
 
+
+FT = '0x31a0b554b75f0c41:0xbd4d768eeec11fb3'
+CHO = 'Công Ty TNHH Bảo Long Scrap - Phế Liệu -Tv Xử lý rác thải y tế - Nguy hại - Công nghiệp'
+
+
+class MapsDanhGia(unittest.TestCase):
+    def test_link_tu_ma_noi(self):
+        self.assertEqual(sm.ftid('https://www.google.com/maps/place/X/data=!4m6!3m5!1s' + FT + '!8m2'), FT)
+        l = sm.link_danh_gia(MINH, FT)
+        self.assertTrue(l.startswith('https://www.google.com/search?q=') and l.endswith('#lrd=' + FT + ',3,,,,'))
+        self.assertEqual(sm.link_danh_gia(MINH, ''), '')
+        loi = sm.loi_nhan(MINH, l)
+        self.assertIn(l, loi)
+        for cam in ('quà', 'tặng', '5 sao', 'giảm giá'):
+            self.assertNotIn(cam, loi)
+
+    def test_danh_gia_tu_so_va_cau_hinh(self):
+        d = tempfile.mkdtemp(dir=TMP)
+        s, _ = lam(d, MapsGia({c: [MINH] for c in sm.CUM}, hs=dict(HS, ftid=FT)))
+        self.assertEqual(s.danh_gia(), {})                       # chưa đọc Maps lần nào
+        s.chay(NOW + 86400)
+        self.assertIn(FT, s.danh_gia()['link'])
+        s.link = lambda: 'https://g.page/r/abc/review'
+        self.assertEqual(s.danh_gia()['link'], 'https://g.page/r/abc/review')
+
+    def test_ban_viec_chi_nhan_link_google(self):
+        import giao_dien as gd
+        l = sm.link_danh_gia(MINH, FT)
+        self.assertEqual(gd.danh_gia({'danh_gia': {'link': l, 'loi': sm.loi_nhan(MINH, l)}})['link'], l)
+        for xau in ({'link': 'https://lua-dao.vn/x', 'loi': 'https://lua-dao.vn/x'}, {'link': 'javascript:alert(1)', 'loi': 'javascript:alert(1)'},
+                    {'link': l, 'loi': 'không có link'}, 'chuoi', None):
+            self.assertIsNone(gd.danh_gia({'danh_gia': xau}))
+        self.assertIsNone(gd.danh_gia(None))
+
+    def test_the_ban_viec_khong_tu_nhan(self):
+        with open(os.path.join(HERE, 'src', 'ban-viec', 'man', 'chinh.js'), encoding='utf-8') as f:
+            js = f.read()
+        i = js.index("'dg-chep'")
+        doan = js[i:i + 400]
+        self.assertIn('clipboard.writeText(d.loi)', doan)
+        self.assertNotIn('fetch', doan)
+
+
+class MapsTenCho(unittest.TestCase):
+    def test_xet_ten(self):
+        self.assertEqual(sm.xet_ten('', MINH, 0, NOW), '')
+        self.assertEqual(sm.xet_ten(CHO, CHO.replace(' -Tv', ' - Tv'), NOW, NOW), 'len')     # khác dấu cách, gạch vẫn là đã lên
+        self.assertEqual(sm.xet_ten(CHO, MINH, NOW, NOW + 3600), 'cho')
+        self.assertEqual(sm.xet_ten(CHO, MINH, NOW, NOW + 86400), 'qua_han')
+
+    def test_qua_24_gio_bao_mot_lan_roi_canh_moi_gio(self):
+        d = tempfile.mkdtemp(dir=TMP)
+        s, bao = lam(d, MapsGia({c: [MINH] for c in sm.CUM}), ten_cho=lambda: CHO)
+        s.chay(NOW + 86400)
+        tt = s.kiem(None, NOW + 86400)
+        self.assertEqual(tt['ten']['kq'], 'cho')
+        self.assertEqual(s.hen(tt, NOW + 86400 + 600), [])
+        self.assertEqual(s.hen(tt, NOW + 86400 + 3600), ['sm_ten'])
+        s.kiem_ten(NOW + 2 * 86400 + 60)
+        tt = s.kiem(None, NOW)
+        self.assertEqual(tt['ten']['kq'], 'qua_han')
+        bao_ten = [b for b in bao if 'quá 24 giờ' in b]
+        self.assertEqual(len(bao_ten), 1)
+        self.assertIn(MINH, bao_ten[0])
+        self.assertTrue(any(x['ma'] == 'maps-ten' and x['muc'] == 'cao' for x in s.can_de_y(tt, NOW)))
+        self.assertNotIn('sm_ten', s.hen(tt, NOW + 2 * 86400 + 7200))       # đã báo: thôi xem mỗi giờ, lượt hằng ngày vẫn xem
+        s.kiem_ten(NOW + 2 * 86400 + 7200)
+        self.assertEqual(len([b for b in bao if 'quá 24 giờ' in b]), 1)
+
+    def test_ten_len_bao_tin_vui(self):
+        d = tempfile.mkdtemp(dir=TMP)
+        s, bao = lam(d, MapsGia({}, hs=dict(HS, ten=CHO)), ten_cho=lambda: CHO)
+        s.kiem_ten(NOW)
+        self.assertEqual(s.kiem(None, NOW)['ten']['kq'], 'len')
+        self.assertTrue(any('đã lên Google Maps' in b for b in bao))
+
+    def test_bao_khong_toi_thi_bao_lai(self):
+        d = tempfile.mkdtemp(dir=TMP)
+        s = psm.SeoMap(os.path.join(d, 'm.json'), maps=lambda: MapsGia({}, hs=dict(HS, ten=CHO)), ten=lambda: TEN, ten_cho=lambda: CHO, bao=lambda c: False)
+        s.kiem_ten(NOW)
+        self.assertNotEqual(s.kiem(None, NOW)['ten']['kq'], 'len')
+
+
 if __name__ == '__main__':
     unittest.main()
