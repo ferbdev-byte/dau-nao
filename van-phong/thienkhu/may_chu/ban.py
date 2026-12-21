@@ -100,6 +100,9 @@ def gy_can_de_y():
             for g in gy_ds() if not g['xem']][:8]
 
 
+BV_LEN = {}         # B137: số bản Bàn Việc mỗi bàn tự kể ở lượt trước
+
+
 def ban_viec_bu(now=None):
     """Ban nao dang truc ma con chay Ban Viec cu hon ban dang phat hanh qua thu muc Chung, sau khi da cho du lau: dat ban moi vao hop thu cua chinh ban do
     (thu muc lam viec cua ban luon dong bo duoc, ke ca khi may do chua thay thu muc Chung). Tra ve ten cac ban vua duoc dat."""
@@ -127,9 +130,15 @@ def ban_viec_bu(now=None):
         try:
             if hop_thu.dat_ban_moi(KHO, ten, nguon, ph):
                 ra.append(ten)
-                emit('sys', 'Bàn %s còn chạy Bàn Việc bản cũ và chưa tự cập nhật được qua thư mục Chung: máy chủ đặt %s vào hộp thư của bàn đó' % (ten, mien.ban_chu(ph['phien_ban'])))
+                emit('sys', 'Máy chủ đặt Bàn Việc %s vào hộp thư của bàn %s (đang chạy %s) để bàn đó tự lên bản mới' % (mien.ban_chu(ph['phien_ban']), ten, mien.ban_chu(ban_ke) if ban_ke else 'bản cũ'))
         except OSError:
             logerr()
+    for ten, _, _, ban_ke in ds:       # B137: bàn vừa lên bản mới: một dòng nhật ký có số phút từ lúc phát hành, để biết bàn tự lên nhanh hay chậm
+        cu = BV_LEN.get(ten)
+        BV_LEN[ten] = ban_ke if isinstance(ban_ke, int) and ban_ke > 0 else cu
+        if cu and BV_LEN[ten] and BV_LEN[ten] > cu:
+            phut = int((now - ph['luc']) // 60) if ph and ph.get('phien_ban') == BV_LEN[ten] and isinstance(ph.get('luc'), (int, float)) else None
+            emit('sys', 'Bàn %s đã lên Bàn Việc %s%s' % (ten, mien.ban_chu(BV_LEN[ten]), ', %d phút sau khi phát hành' % phut if phut is not None and phut >= 0 else ''))
     return ra
 
 
@@ -138,6 +147,10 @@ def ban_viec_bu_loop():
     while True:
         try:
             ban_viec_bu()
+        except Exception:
+            logerr()
+        try:
+            mc.video_dau.vd_dat_tat_ca()      # B138: video đi theo hộp thư như Tram.exe
         except Exception:
             logerr()
         time.sleep(60)

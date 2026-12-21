@@ -502,6 +502,12 @@ def tep_cai_lech_chung():
     return bool(ph) and _tep_cai_lech(ph)
 
 
+def can_thu_lai():
+    """B138c: lượt gần nhất hỏng (kiểm hỏng, dựng hỏng...) trên một commit khác commit máy chủ đang chạy: có mã mới, nên xét lại ngay."""
+    l = TPH['luot']
+    return bool(BOOT_HEAD) and l.get('kq') in mien.TPH_HONG_DA_CHAY and l.get('commit') != BOOT_HEAD[:7]
+
+
 def tu_phat_hanh(u):
     """Một lượt xét tự phát hành Bàn Việc, gọi từ mc.cap_nhat.update_tick khi không có bản mới trên main. u: kết quả update_check.
     Lượt bị bỏ (git chưa sạch, sao lưu đang chạy, khoá bận, đủ lượt) thì không ghi gì, không báo."""
