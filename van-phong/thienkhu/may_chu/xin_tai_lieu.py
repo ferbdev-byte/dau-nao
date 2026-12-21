@@ -255,7 +255,7 @@ def _xu_ly(hs, cac, now):
             luc = j.get('luc') if isinstance(j, dict) else None
             if not isinstance(j, dict) or j.get('loai') not in LOAI or not isinstance(j.get('d'), dict):
                 tra = {'error': 'Phiếu không đúng dạng.'}
-            elif not isinstance(luc, (int, float)) or isinstance(luc, bool) or now - luc > PHIEU_TUOI:
+            elif not isinstance(luc, (int, float)) or isinstance(luc, bool) or not 0 <= luc < 1e11 or now - luc > PHIEU_TUOI:     # NaN, vô cực, số quá lớn (B160)
                 tra = {'error': 'Yêu cầu này ghi đã quá hai ngày nên công ty không xét. Gửi lại nếu vẫn cần.'}
             else:
                 r = kenh(ban, j['loai'], j['d'], now)
