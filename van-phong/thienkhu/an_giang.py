@@ -102,6 +102,8 @@ def sua(so, ma, thay, ai, luc, ds=None):
         raise ValueError('Không có xã này trong danh sách An Giang.')
     thay = kiem(thay)
     luc = float(luc)
+    if not math.isfinite(luc):          # NaN lọt mọi phép so: sổ giữ nó rồi phan_loai ném lỗi mỗi lần đọc (B160)
+        raise ValueError('Giờ sửa không hợp lệ.')
     e = so.setdefault('tt', {}).setdefault(ma, {})
     lu, ng = e.setdefault('_luc', {}), e.setdefault('_ai', {})
     doi = {}
