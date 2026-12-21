@@ -60,6 +60,6 @@ def doc_phieu(j, now):
     if not isinstance(j, dict) or j.get('loai') not in PHIEU_LOAI or not isinstance(j.get('d'), dict):
         return 'Phiếu không đúng dạng.'
     luc = j.get('luc')
-    if not isinstance(luc, (int, float)) or isinstance(luc, bool) or now - luc > PHIEU_TUOI:
+    if not isinstance(luc, (int, float)) or isinstance(luc, bool) or not 0 <= luc < 1e11 or now - luc > PHIEU_TUOI:     # NaN, vô cực, số quá lớn: không nhận (B160)
         return 'Tin này ghi đã quá hai ngày nên công ty không gửi. Gửi lại nếu vẫn cần.'
     return j['loai'], j['d']
