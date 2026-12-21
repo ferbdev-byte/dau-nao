@@ -36,6 +36,7 @@ PHIEN_BAN = 159
 # Mỗi bản có gì mới, viết cho người dùng Bàn Việc đọc: màn hình cập nhật bày những dòng này trước khi họ bấm, và nhắc lại một lần sau khi lên bản mới.
 # Thêm bản mới thì thêm một mục ở đây; dong_goi.py chép các mục gần nhất vào phiếu phien-ban.json đi cùng file cài.
 THAY_DOI = {
+    159: ['Nhật ký báo rõ khi Claude Code đã chạy lại bình thường sau một lúc hỏng.'],
     158: ['Trang chính có thẻ Nhờ khách đánh giá: thu mua xong, bấm chép lời nhắn có link đánh giá Google rồi dán gửi khách qua Zalo.'],
     157: ['Bàn người duyệt có thẻ Repo hot tuần ở màn Quản lý: mỗi tuần tới 5 công cụ mới trên GitHub, nói rõ là gì, giúp gì cho công ty.'],
     156: ['Video hướng dẫn về máy theo hộp thư như bản cập nhật, máy ở ngoài mạng công ty vẫn xem được.'],
