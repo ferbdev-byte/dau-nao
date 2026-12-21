@@ -153,6 +153,8 @@ DUOC = (
     ('van-phong/thienkhu/phong/drive.py', 'TaiLieuDrive._rut', 'os.replace(os.path.join(goc, rel), den)', 1,
      'dời bản bị rút vào Rut: đổi tên một bước (C)'),
     ('van-phong/thienkhu/phong/so_sach.py', 'giu', 'shutil.copyfile(os.path.join(goc, rel), tam)', 1, 'chép vào tệp tạm rồi thay_tam'),
+    ('van-phong/thienkhu/seo_plugin.py', 'chay', "open(ra_tep, 'wb')", 1,
+     'B144: stdout của script kiểm nhỏ claude-seo vào Nhat-ky/seo/ngay (L: kết quả đọc lại được, hỏng thì lượt sau chạy lại; không phải sổ)'),
     ('van-phong/thienkhu/reels.py', 'dung', 'shutil.copytree(os.path.join(goc, x), os.path.join(tam, x))', 1, 'B101: dựng trong thư mục làm việc mkdtemp riêng của lượt dựng, xoá khi xong; không phải dữ liệu'),
     ('van-phong/thienkhu/reels.py', 'dung', 'shutil.copy2(os.path.join(goc, x), tam)', 1, 'B101: dựng trong thư mục làm việc mkdtemp riêng của lượt dựng, xoá khi xong; không phải dữ liệu'),
     ('van-phong/thienkhu/reels.py', 'dung', "open(os.path.join(tam, 'assets', 'logo.png'), 'wb')", 1, 'B101: dựng trong thư mục làm việc mkdtemp riêng của lượt dựng, xoá khi xong; không phải dữ liệu'),
