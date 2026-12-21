@@ -7,6 +7,7 @@
 Chạy: python van-phong/test_server.py test_b91_host"""
 import fnmatch
 import sqlite3
+from unittest import mock
 
 from khung import *  # noqa: F401,F403
 
@@ -25,9 +26,17 @@ class B91Host(unittest.TestCase):
         p = os.path.join(TMP, 'b91-so-hong.db')
         with open(p, 'wb') as f:
             f.write(b'khong phai so sqlite' * 100)
-        with self.assertRaises(sqlite3.DatabaseError) as cm:
+        goc, mo_ra = sqlite3.connect, []
+
+        def ket_noi(*a, **k):
+            mo_ra.append(goc(*a, **k))
+            return mo_ra[-1]
+        with mock.patch.object(sqlite3, 'connect', ket_noi), self.assertRaises(sqlite3.DatabaseError) as cm:
             tai_lieu.mo(p)
-        self.assertIsNotNone(cm.exception)      # giữ lỗi (và khung của mo) còn sống: kết nối chưa đóng thì Windows không cho xoá tệp
+        self.assertIsNotNone(cm.exception)      # giữ lỗi (và khung của mo) còn sống: kết nối chỉ đóng khi mo tự đóng
+        self.assertEqual(len(mo_ra), 1)
+        with self.assertRaises(sqlite3.ProgrammingError):   # B150: kết nối đã đóng, hỏng được trên cả Linux (Linux cho xoá tệp đang mở)
+            mo_ra[0].execute('SELECT 1')
         os.remove(p)
         self.assertFalse(os.path.exists(p))
 
