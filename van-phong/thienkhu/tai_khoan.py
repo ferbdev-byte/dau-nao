@@ -84,7 +84,7 @@ def moi_nhat(kho, nguoi):
     try:
         with open(os.path.join(d, ten[-1]), encoding='utf-8') as f:
             tk = json.load(f)
-    except (OSError, ValueError):
+    except (OSError, ValueError, RecursionError):       # RecursionError: JSON lồng quá sâu (B160)
         return None
     return tk if isinstance(tk, dict) and tk.get('kieu') == KIEU and tk.get('muoi') and tk.get('bam') else None
 
@@ -126,8 +126,9 @@ def rieng(kho, nguoi, cap):
             r = json.loads(f.read(4000))
         if cap is None or r.get('goc') != cap:
             return '', None
-        return ' '.join(str(r.get('ten') or '').split())[:40], float(r.get('luc') or 0) or None
-    except (OSError, ValueError, IndexError, AttributeError, TypeError):
+        luc = float(r.get('luc') or 0)
+        return ' '.join(str(r.get('ten') or '').split())[:40], luc if 0 < luc < 1e11 else None      # NaN, vô cực không lên /api/state (B160)
+    except (OSError, ValueError, IndexError, AttributeError, TypeError, RecursionError, OverflowError):     # B160: JSON lồng quá sâu, số quá lớn
         return '', None
 
 
@@ -154,12 +155,12 @@ def kiem(kho, nguoi, mat_khau):
             x = json.loads(f.read(4000))
         if isinstance(x, dict) and x.get('kieu') == KIEU and x.get('goc') == tk.get('cap') and tk.get('cap') is not None:
             r = x
-    except (OSError, ValueError, IndexError):
+    except (OSError, ValueError, IndexError, RecursionError):
         pass
     ban = r or (None if tk.get('tu_dat') is True else tk)
     try:
         if ban and 100000 <= int(ban.get('vong') or 0) <= 5000000 and secrets.compare_digest(bam(mat_khau, ban['muoi'], ban['vong']), str(ban['bam'])):
             return tk
-    except (KeyError, ValueError, TypeError):
+    except (KeyError, ValueError, TypeError, OverflowError):     # OverflowError: vong vô cực (B160)
         pass
     return None
