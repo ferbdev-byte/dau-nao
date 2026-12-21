@@ -60,7 +60,14 @@ def luot(now, lay_=lay, nghi=_nghi, bao=_bao, tep=TEP_CS, tep_luat=TEP_LUAT_MOI)
         if ly:
             m['loi_tom'] = ly
     so['theo_doi'] = cs.theo_doi(so.get('theo_doi'), moi, now)
-    if moi:
+    so['muc'] = ([{k: m.get(k) for k in ('nguon', 'tieu', 'link', 'ngay', 'tom', 'core')} for m in moi] + list(so.get('muc') or []))[:cs.GIU_MUC]
+    so['loi'] = loi
+    if doc:             # mọi nguồn lỗi (mất mạng): chưa tính là đã chạy, vòng thử lại sau NHIP_CS
+        so['luc'] = int(now)
+    gat.ghi_json(tep, so, ma_hoa='utf-8', ensure_ascii=False)      # ghi sổ trước: nối luật hay báo hỏng cũng không báo lặp mỗi 10 phút
+    if not moi:
+        return moi
+    try:
         os.makedirs(os.path.dirname(tep_luat), exist_ok=True)
         with open(tep_luat, 'a', encoding='utf-8', newline='\n') as f:     # chỉ nối thêm: không xoá, không sửa mục cũ
             if f.tell() == 0:
@@ -68,9 +75,8 @@ def luot(now, lay_=lay, nghi=_nghi, bao=_bao, tep=TEP_CS, tep_luat=TEP_LUAT_MOI)
             f.write(''.join(cs.dong_luat(m, so['theo_doi'], now) for m in moi))
         da_bao = bool(bao(cs.tin(moi, so['theo_doi'], now)))
         emit('sys', 'Chính sách Google: %d mục mới, %s' % (len(moi), 'đã báo vào hộp thư bàn nhận cảnh báo SEO' if da_bao else 'chưa báo được'))
-    so['muc'] = ([{k: m.get(k) for k in ('nguon', 'tieu', 'link', 'ngay', 'tom', 'core')} for m in moi] + list(so.get('muc') or []))[:cs.GIU_MUC]
-    so['luc'], so['loi'] = int(now), loi
-    gat.ghi_json(tep, so, ma_hoa='utf-8', ensure_ascii=False)
+    except Exception:
+        logerr()
     return moi
 
 
