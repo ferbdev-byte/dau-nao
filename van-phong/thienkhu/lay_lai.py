@@ -173,7 +173,7 @@ def doc(p, toi_da=64000):
             return None
         with open(p, encoding='utf-8-sig') as f:
             j = json.load(f)
-    except (OSError, ValueError):
+    except (OSError, ValueError, RecursionError):       # RecursionError: JSON lồng quá sâu (B160)
         return None
     return j if isinstance(j, dict) else None
 
