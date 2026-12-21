@@ -108,6 +108,7 @@ class HangRaoScript(unittest.TestCase):
             self.assertIn(k, self.s)
         self.assertIn('bỏ qua vì thiếu thông tin thật', loi)     # tự làm hết, nhưng không bịa
         self.assertIn('Không bịa giá', loi)
+        self.assertIn('Cấm đăng số năm kinh nghiệm, sản lượng (tấn) hay số khách hàng khi chưa có nguồn thật', loi)  # B191
         for k in ('diem_muc', 'diem_sau', 'diem_muc_sau'):        # điểm trước/sau từng mục vào tom-tat.jsonl
             self.assertIn(k, loi)
             self.assertIn('$Kq.' + k, self.s)
