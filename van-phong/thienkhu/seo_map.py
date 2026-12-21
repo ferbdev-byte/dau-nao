@@ -90,6 +90,40 @@ def nap(maps, web, fb):
     return ra
 
 
+FTID = re.compile(r'!1s(0x[0-9a-f]{6,20}:0x[0-9a-f]{6,20})')
+CHO_TEN = 86400         # tên mới gửi Google duyệt: quá chừng này chưa lên Maps thì báo
+
+
+def ftid(url):
+    """Mã nơi trong địa chỉ trang Maps ('!1s0x31a0...:0xbd4d...'); '' khi không có."""
+    m = FTID.search(url or '')
+    return m.group(1) if m else ''
+
+
+def link_danh_gia(ten, ma):
+    """Link mở thẳng ô viết đánh giá của hồ sơ trên Google (#lrd=<mã nơi>,3). '' khi chưa có mã nơi."""
+    return 'https://www.google.com/search?q=%s#lrd=%s,3,,,,' % (urllib.parse.quote_plus(ten or ''), ma) if ma and ten else ''
+
+
+def loi_nhan(ten, link):
+    """Lời nhắn mẫu nhân viên chép gửi khách qua Zalo sau lần thu mua: chỉ xin đánh giá thật, không tặng quà, không xin số sao."""
+    return ('Cảm ơn anh/chị đã giao dịch với %s. Nếu anh/chị thấy hài lòng, xin dành một phút viết vài dòng nhận xét về chúng tôi trên Google tại đây: %s'
+            % (ten, link)) if link else ''
+
+
+def _gon(s):
+    return re.sub(r'[^a-z0-9]', '', seo.bo_dau(s))
+
+
+def xet_ten(cho, hien, tu, now):
+    """Tên chờ Google duyệt so với tên đang hiện trên Maps: 'len' khi đã lên, 'qua_han' khi quá CHO_TEN chưa lên, 'cho' khi còn chờ, '' khi không chờ gì."""
+    if not cho:
+        return ''
+    if hien and _gon(cho) == _gon(hien):
+        return 'len'
+    return 'qua_han' if tu and now - tu >= CHO_TEN else 'cho'
+
+
 def chon_bai(blog, da_dung):
     """Bài web cho bài đăng hồ sơ Google tuần này: bài blog đầu tiên (danh sách xếp mới trước) chưa dùng. None khi hết bài mới."""
     dung = set(da_dung or [])

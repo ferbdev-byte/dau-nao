@@ -924,3 +924,11 @@ Thêm mới, không đổi gì đã có. Bàn thấy từng file của mình má
 - **Bàn Việc** (`tram/theo_doi.py`): đọc `theo-doi.json`, lọc khoá đã biết, cắt chữ; trả trong `/api/state` `tram.theo_doi`. Cổng `POST /api/keo-ngay` `{}` trả `{ok}`, `{con: giây}` hay `{loi}`. Lý do máy chủ viết cho người điều hành; Bàn Việc đổi "máy chủ" thành "công ty", tên công cụ thành "trợ lý".
 - **Trang điều hành**: màn Nhật ký nhận gọi `nkn_xem` `{ngay?, nguoi?, loai?: tl|kn, tt?, q?, trang?}` (50 dòng một trang, lọc và tìm ở máy chủ) và `nkn_csv` `{ngay?, ...}` (cả ngày, có BOM cho Excel). Trợ lý AI của máy chủ bị cấm đọc `theo-doi.json` và `Nhat-ky\nhan-tep` (`nen.ASK_DENY`, `nen.HT_CAM`).
 - **Thêm ở B90 (Bàn Việc 144)**: trạng thái `nhap` (bản nháp: tên có `nháp` hay đuôi `-NHAP`, `_NHAP`, ` NHAP` viết hoa; đã vào mục lục nhưng tìm, xin theo mã và trợ lý đều không thấy, chủ file thấy ở Tài liệu của tôi), bước 2. Khoá `keo.lich`: một câu nói lịch kéo Drive của máy chủ (giờ làm thứ Hai tới thứ Bảy, nhịp trong giờ, nhịp ngoài giờ, lùi khi Google báo quá tải). Bàn Việc bản cũ bỏ qua trạng thái và khoá lạ.
+
+## 28. Nhờ khách đánh giá trên Google (B146, Bàn Việc 148)
+
+Thêm mới, không đổi gì đã có.
+
+- `ban-nay.json` của mỗi bàn có thêm khoá `danh_gia` = `{link, loi}` khi máy chủ có link viết đánh giá Google của công ty. `link` là link Yêu cầu đánh giá chủ chép từ hồ sơ doanh nghiệp (`maps_link_danh_gia` trong `cau-hinh.json`). Chưa có thì máy chủ dựng link mở ô viết đánh giá từ mã nơi trên Maps (`https://www.google.com/search?q=<tên>#lrd=<mã nơi>,3,,,,`). `loi` là lời nhắn mẫu có link đó. Lời nhắn chỉ xin nhận xét thật: không hứa quà, không xin số sao.
+- Bàn Việc chỉ nhận link `https` của `www.google.com`, `search.google.com` hay `g.page`, tối đa 500 ký tự, và chỉ khi `loi` chứa đúng link đó; sai dạng thì thẻ ẩn. Thẻ Nhờ khách đánh giá ở trang chính có một nút chép `loi` vào bộ nhớ tạm; người dùng tự dán gửi khách. Bàn Việc và máy chủ không bao giờ tự nhắn cho khách.
+- Bàn Việc 147 trở về trước bỏ qua khoá lạ.

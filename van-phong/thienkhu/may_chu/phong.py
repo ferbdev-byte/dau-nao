@@ -77,7 +77,8 @@ SEO_MAP = seo_map.SeoMap(
                                                               ngu=lambda a, b: time.sleep(a), them_co=['--headless=new', '--window-size=1280,900', '--lang=vi'])),
     ten=lambda: str(conf('maps_ten', None, '') or TEN_CONG_TY), web=lambda: (phong_tt.get('website') or {}).get('gbp') or [],
     fb=lambda: (phong_tt.get('website') or {}).get('fb') or {}, blog=lambda: WEBSITE.blog(), goc=lambda: WEB_URL, lay=phong_web.lay_trang,
-    nghi=lambda loi: mc.tro_ly.dau_nao_nghi(loi, doc_kho=False, het_gio=300, viec='seo-map'), bao=lambda chu: notify(chu))
+    nghi=lambda loi: mc.tro_ly.dau_nao_nghi(loi, doc_kho=False, het_gio=300, viec='seo-map'), bao=lambda chu: notify(chu),
+    ten_cho=lambda: str(conf('maps_ten_cho', None, '') or ''), link=lambda: str(conf('maps_link_danh_gia', None, '') or ''))     # tên chờ Google duyệt; link đánh giá chép từ hồ sơ
 
 
 def _blog_ghi(phuong, duong, than=None):
