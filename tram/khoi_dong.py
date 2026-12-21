@@ -49,6 +49,7 @@ import may_cai
 import tram
 
 GOC = os.path.dirname(sys.executable if getattr(sys, 'frozen', False) else os.path.abspath(__file__))
+_GOC_MA = GOC
 TEN_EXE = os.path.basename(sys.executable) if getattr(sys, 'frozen', False) else 'BanViec.exe'   # tên file đang chạy: BanViec.exe, hoặc Tram.exe ở máy cài từ trước khi đổi tên
 TEN_MOI = os.path.splitext(TEN_EXE)[0] + '.moi.exe'
 CAU_HINH = os.path.join(GOC, 'tram.json')
@@ -1577,7 +1578,10 @@ def don_tam_vao_ca(thu_muc, kho):
 def ghi_tram_log(d):
     """Một dòng vào tram.log cạnh BanViec.exe, không lên nhật ký trên giao diện (mã máy, chữ cho người gỡ lỗi)."""
     try:
-        p = os.path.join(GOC, 'tram.log')
+        g = GOC
+        if g == _GOC_MA and os.environ.get('TRAM_LOG_KIEM'):     # B152: bộ kiểm đặt; luồng nền còn sống sau bài không ghi vào tram.log thật cạnh mã
+            g = os.environ['TRAM_LOG_KIEM']
+        p = os.path.join(g, 'tram.log')
         if os.path.exists(p) and os.path.getsize(p) > 1024 * 1024:
             os.replace(p, p + '.cu')
         gat.noi_dong(p, ('%s %s\n' % (time.strftime('%Y-%m-%d %H:%M:%S'), d)).replace('\n', os.linesep), dong_bo=False, ma_hoa='utf-8')
