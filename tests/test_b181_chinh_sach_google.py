@@ -253,16 +253,16 @@ class Lay(unittest.TestCase):
     def test_chi_get_dia_chi_co_dinh(self):
         with mock.patch.object(g.urllib.request, 'urlopen') as m:
             with self.assertRaises(ValueError):
-                g.lay('https://example.com/x')
+                g.lay_nguon('https://example.com/x')
         self.assertFalse(m.called)
 
     def test_qua_co_thi_bo(self):
         url = cs.NGUON[0][3]
         with mock.patch.object(g.urllib.request, 'urlopen', return_value=self._TL(b'x' * (g.TOI_DA + 5))):
             with self.assertRaises(ValueError):
-                g.lay(url)
+                g.lay_nguon(url)
         with mock.patch.object(g.urllib.request, 'urlopen', return_value=self._TL(b'ok')) as m:
-            self.assertEqual(g.lay(url), 'ok')
+            self.assertEqual(g.lay_nguon(url), 'ok')
         self.assertEqual(m.call_args[0][0].get_method(), 'GET')
 
 
@@ -274,7 +274,7 @@ class NoiVao(unittest.TestCase):
 
     def test_vong_va_luat_seo_da_noi(self):
         with open(os.path.join(HERE, 'server.py'), encoding='utf-8') as f:
-            self.assertIn("vong.chay('chinh_sach', mc.chinh_sach_google.cs_loop)", f.read())
+            self.assertIn("vong.chay('chinh_sach', mc.chinh_sach_google.csg_loop)", f.read())
         with open(os.path.join(HERE, 'thienkhu', 'may_chu', 'phong.py'), encoding='utf-8') as f:
             s = f.read()
         self.assertIn("luat_seo() + loi, doc_kho=False, het_gio=300, viec='seo-map'", s)
