@@ -50,14 +50,19 @@ def _xoay(duong):
             return
     except OSError:
         return
-    for i in range(LOG_GIU - 1, 0, -1):
-        cu = '%s.%d' % (duong, i)
-        if os.path.exists(cu):
-            if i + 1 >= LOG_GIU:
-                os.remove(cu)
-            else:
-                os.replace(cu, '%s.%d' % (duong, i + 1))
-    os.replace(duong, duong + '.1')
+    def dich():
+        for i in range(LOG_GIU - 1, -1, -1):
+            cu = '%s.%d' % (duong, i)
+            if os.path.exists(cu):
+                if i + 1 >= LOG_GIU:
+                    os.remove(cu)
+                else:
+                    os.replace(cu, '%s.%d' % (duong, i + 1))
+    if os.path.exists(duong + '.0'):     # lần xoay trước dở dang (một tệp cũ đang bị giữ): dời .0 đi trước, không ghi đè
+        dich()
+    # B150: dời tệp chính trước rồi mới dời tệp cũ; tệp chính đang bị giữ (Windows) thì dừng ở đây, không mất tệp cũ nhất mỗi lần thử
+    os.replace(duong, duong + '.0')
+    dich()
 
 
 def ghi_loi(duong=None, ten=None, bay_gio=None):
