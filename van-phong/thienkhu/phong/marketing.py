@@ -29,14 +29,16 @@ class Marketing(Phong):
         co = [self._co(d) for d in self.kn_dirs]
         kn = list(v.get('skills') or []) if v else []
         d = self.doi() or {}
-        truc = self.vai in (d.get('vai') or [])
-        return {'vai': bool(v), 'kn': kn, 'thieu': [k for k in kn if not any(k in c for c in co)], 'kho': len(co[0]) if co else 0,
-                'doi': bool(d.get('bat')), 'truc': truc, 'nguoi': str(d.get('nguoi') or '')[:40],
-                'da_truc': truc or bool((truoc or {}).get('da_truc'))}     # B91: đã trực ít nhất một lần từ lúc máy chủ lên
+        truc, thieu, bat = self.vai in (d.get('vai') or []), [k for k in kn if not any(k in c for c in co)], bool(d.get('bat'))
+        # B150: chỉ lần mở lại trợ lý ngay sau khi máy chủ lên (đội đã bật, đủ kỹ năng, chưa trực) mới không phải tin mới;
+        # đội tắt, thiếu kỹ năng hay trợ lý đã vào ca thì hết chờ, lần vào ca sau đó vẫn ghi
+        cho = (truoc is None or bool(truoc.get('cho_mo'))) and bat and not truc and not thieu
+        return {'vai': bool(v), 'kn': kn, 'thieu': thieu, 'kho': len(co[0]) if co else 0,
+                'doi': bat, 'truc': truc, 'nguoi': str(d.get('nguoi') or '')[:40], 'cho_mo': cho}
 
     def su_kien(self, truoc, tt, now):
         # B91: máy chủ vừa lên thì đội mở lại trợ lý sau vài giây; lần vào ca đó không phải tin mới (trước đây mỗi lần khởi động một dòng)
-        if truoc and truoc.get('vai') and tt.get('truc') != truoc.get('truc') and (truoc.get('da_truc') or not truoc.get('doi')):
+        if truoc and truoc.get('vai') and tt.get('truc') != truoc.get('truc') and not (tt.get('truc') and truoc.get('cho_mo')):
             return ['Trợ lý marketing vào ca' if tt.get('truc') else 'Trợ lý marketing rời ca']
         return []
 
