@@ -16,7 +16,7 @@ TEP_LUAT = os.path.join(os.path.dirname(HERE), 'docs', 'LUAT-SEO.md')
 TAC_NHAN = {'User-Agent': 'Mozilla/5.0 (compatible; may-chu-noi-bo)'}
 
 
-def lay(url):
+def lay_nguon(url):
     """GET một địa chỉ trong NGUON. Lỗi mạng, mã khác 200 hay quá TOI_DA thì ném lỗi."""
     if url not in cs.URL.values():
         raise ValueError('địa chỉ ngoài danh sách nguồn')
@@ -27,7 +27,7 @@ def lay(url):
     return b.decode('utf-8', 'replace')
 
 
-def doc_nguon(lay_=lay):
+def doc_nguon(lay_=lay_nguon):
     """{mã nguồn: mục} của các nguồn đọc được, {mã nguồn: lỗi} của nguồn hỏng (lỗi ghi server.log qua logerr)."""
     doc, loi = {}, {}
     for ma, _, kieu, url in cs.NGUON:
@@ -48,7 +48,7 @@ def _bao(chu):
     return mc.phong._bao_maps(chu, 'chinh-sach-google', 'Chính sách Google')
 
 
-def luot(now, lay_=lay, nghi=_nghi, bao=_bao, tep=TEP_CS, tep_luat=TEP_LUAT_MOI):
+def luot(now, lay_=lay_nguon, nghi=_nghi, bao=_bao, tep=TEP_CS, tep_luat=TEP_LUAT_MOI):
     """Một lượt. Trả các mục mới (cho kiểm thử)."""
     doc, loi = doc_nguon(lay_)
     so = gat.doc_json(tep, mac_dinh={})[0]
@@ -69,10 +69,8 @@ def luot(now, lay_=lay, nghi=_nghi, bao=_bao, tep=TEP_CS, tep_luat=TEP_LUAT_MOI)
         return moi
     try:
         os.makedirs(os.path.dirname(tep_luat), exist_ok=True)
-        with open(tep_luat, 'a', encoding='utf-8', newline='\n') as f:     # chỉ nối thêm: không xoá, không sửa mục cũ
-            if f.tell() == 0:
-                f.write(cs.DAU_LUAT)
-            f.write(''.join(cs.dong_luat(m, so['theo_doi'], now) for m in moi))
+        dau = '' if os.path.isfile(tep_luat) and os.path.getsize(tep_luat) else cs.DAU_LUAT
+        gat.noi_dong(tep_luat, dau + ''.join(cs.dong_luat(m, so['theo_doi'], now) for m in moi), ma_hoa='utf-8', xuong_dong='\n')   # chỉ nối thêm
         da_bao = bool(bao(cs.tin(moi, so['theo_doi'], now)))
         emit('sys', 'Chính sách Google: %d mục mới, %s' % (len(moi), 'đã báo vào hộp thư bàn nhận cảnh báo SEO' if da_bao else 'chưa báo được'))
     except Exception:
@@ -101,7 +99,7 @@ def den_gio(now, luc, gio=GIO_CS):
     return not luc or now >= moc > luc
 
 
-def cs_loop():
+def csg_loop():
     while True:
         try:
             so = gat.doc_json(TEP_CS, mac_dinh={})[0]
