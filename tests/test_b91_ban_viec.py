@@ -27,7 +27,8 @@ class B91BanViec(unittest.TestCase):
         lo.nhip, lo.ngu = nhip, ngu
         with self.assertRaises(_Dung):
             lo.vong()
-        self.assertEqual(nhat, ['Claude Code: nhịp kiểm hỏng (OSError).'] * 2 + ['Claude Code: nhịp kiểm hỏng (ValueError).'])
+        hong, lanh = 'Claude Code: nhịp kiểm hỏng (%s).', 'Claude Code: nhịp kiểm chạy lại bình thường.'
+        self.assertEqual(nhat, [hong % 'OSError', lanh, hong % 'OSError', hong % 'ValueError'])     # B151: hết lỗi thì có dòng báo
 
 
 if __name__ == '__main__':

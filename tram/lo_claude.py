@@ -750,6 +750,8 @@ class LoClaude:
         while True:
             try:
                 self.nhip()
+                if cu is not None:      # B151: lỗi kéo dài thì phải có dòng báo đã hết, không để người đọc tưởng còn hỏng
+                    self.ghi('Claude Code: nhịp kiểm chạy lại bình thường.')
                 cu = None
             except Exception as e:
                 if type(e).__name__ != cu:      # B91: cùng lỗi lặp mỗi giây chỉ ghi một lần, không đẩy trôi nhật ký 120 dòng trên màn
