@@ -9,12 +9,14 @@
 .m-video-ch{display:flex;flex-wrap:wrap;gap:10px;margin:0;padding:0;list-style:none;counter-reset:ch}
 .m-video-ch li{counter-increment:ch}
 .m-video-ch .dna-nut::before{content:counter(ch);display:grid;place-items:center;width:24px;height:24px;border-radius:50%;border:1px solid var(--mau);font-size:14px;font-weight:650}
-/* trái, phải và lề tự động chứ không dùng vw: Chữ to hơn phóng cả trang, vw không co theo nên thẻ thò ra ngoài (tests/test_b62_responsive.py) */
-.bv-video-moi{position:fixed;left:16px;right:16px;bottom:20px;z-index:28;box-sizing:border-box;max-width:520px;margin:0 auto;padding:18px 20px;
-  border:1px solid color-mix(in srgb,var(--dna-p2) 70%,transparent);border-radius:var(--dna-r);background:var(--dna-the);color:var(--dna-chu);font-size:16px;line-height:1.5;box-shadow:0 18px 60px rgba(0,0,0,.6)}
-.bv-video-moi h2{margin:0 0 4px;font-size:20px;font-weight:650}
-.bv-video-moi p{margin:0 0 14px;color:var(--dna-chu2)}
-.bv-video-moi .bv-hang{justify-content:flex-end}
 /* nút xem lại trên thẻ Bỏ file vào Drive: hình tam giác phát vẽ bằng CSS, chữ của nút giữ nguyên là tên nút */
 .m-chinh-video{align-self:flex-start;text-decoration:none}
 .m-chinh-video::before{content:"";border-style:solid;border-width:6px 0 6px 10px;border-color:transparent transparent transparent var(--mau)}
+/* B133: video lần đầu mở Bàn Việc phủ kín màn hình; video co theo cửa sổ, nút luôn thấy không phải cuộn */
+.bv-vd{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;gap:10px;box-sizing:border-box;padding:16px 20px;background:var(--dna-nen);color:var(--dna-chu);overflow:auto}
+.bv-vd h2{margin:0;font-size:22px;font-weight:650}
+.bv-vd p{margin:0}
+.bv-vd video{flex:1 1 auto;min-height:0;width:100%;object-fit:contain;background:var(--dna-nen2);border-radius:var(--dna-r2)}
+.bv-vd .bv-hang{align-items:center}
+.m-vd-tai{display:block;width:100%;height:14px;accent-color:var(--dna-p2)}
+.m-vd-thoat{margin-left:auto;min-height:36px;font-size:14px;opacity:.75}

@@ -63,7 +63,7 @@ HM.dangKy({ten:'duyet',nhan:'Duyệt tài liệu',them:true,duoc:t=>!!t.duyet,
     const veLoat=()=>{const n=D.ds.filter(x=>CHON.has(x.tep)&&!GUI.some(g=>g.tep===x.tep&&g.sha===x.sha&&!g.kq)).length;
       $('d-loat').hidden=D.ds.length<2;$('d-loat-so').textContent=n?'Đã chọn '+n+' file.':'Chọn nhiều file rồi duyệt một lần.';$('d-loat').querySelector('[data-lam="duyet-loat"]').disabled=!n};
     const veDs=()=>{[...CHON].forEach(t=>{if(!D.ds.some(x=>x.tep===t))CHON.delete(t)});veLoat();
-      const h=(D.ds.length?theoNgay(D.ds):'<li class="m-duyet-rong">'+HM.tp.rong('tep','Không có tài liệu nào chờ bạn duyệt.')+'</li>')+'\u0000'+theoNgay(D.xet);
+      const h=(D.ds.length?theoNgay(D.ds):'<li class="m-duyet-rong">'+HM.tp.rong('tep','Không có tài liệu nào chờ bạn duyệt. Khi có người gửi file hay xin xem tài liệu, việc hiện ở đây và nút Duyệt ở trang chính sáng lên.')+'</li>')+'\u0000'+theoNgay(D.xet);
       if(h===dsH)return;dsH=h;
       const go=ly.contains(document.activeElement);ly.remove();const p=h.split('\u0000');HM.dat(ds,p[0]);HM.dat(xet,p[1]);$('d-xet-o').hidden=!D.xet.length;
       const li=traTep?dongCua(traTep):null;

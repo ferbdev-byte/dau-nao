@@ -2413,7 +2413,7 @@ class BuocDungB27(_GocB27, unittest.TestCase):
         self.assertFalse(self.lam(han=600))
         self.assertLess(time.monotonic() - bd, 5)
         self.da_nha()
-        self.assertGreater(self.kd.giao_dien.S['ban_moi_tu'], time.time() + 1700)
+        self.assertLess(self.kd.giao_dien.S['ban_moi_tu'], time.time() + 120)                          # B137: máy bận hay đọc dang-lam lỗi: một phút sau thử lại, không chờ nửa giờ
         self.assertEqual(self.thay, [])
 
     def test_lan_bam_thu_hai_nhap_luot_cho_cung_ket_qua(self):

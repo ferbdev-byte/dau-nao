@@ -159,7 +159,9 @@ class VongNgayB99(unittest.TestCase):
         bt = gat.doc_json(os.path.join(self.goc, 'seo-tuan.json'))[0]['tuan'][0]
         self.assertEqual((bt['tuan'], bt['hien'], bt['nhap']), ('2026-12-14', 1389, 43))
         self.assertEqual(bt['tu_khoa'][0]['cum'], 'thu mua phế liệu Kiên Giang')
-        self.assertTrue(any('442 lượt hiện' in x for x in bt['viec_chu']))
+        self.assertFalse(any('442 lượt hiện' in x for x in bt['viec_chu']))           # B144: sửa tiêu đề là việc máy, không phải của chủ
+        hs = gat.doc_json(os.path.join(self.goc, 'seo', 'hang-sua.json'))[0]['viec']
+        self.assertEqual([(v['loai'], v['trang']) for v in hs], [('tieu-de', '/')])
         self.assertTrue(any('Google Maps' in x for x in bt['viec_chu']))
         x = self.p.lam('seo_xem', tt)['seo']['ngay']
         self.assertTrue(x['chay'])
@@ -172,7 +174,7 @@ class VongNgayB99(unittest.TestCase):
         self.assertIn('seo_ngay', hen)
         so = gat.doc_json(self.tep)[0]
         self.assertEqual(so['viec'][-1]['loai'], 'trung')
-        self.assertEqual(so['viec'][-1]['kq'], 'Chờ chủ làm.')
+        self.assertEqual(so['viec'][-1]['kq'], sn.KQ['sua'])
 
     def test_ngay_khong_co_de_xuat_moi_thi_tu_viet_bai_cho_cum_chua_co_trang(self):
         now = THU_HAI + 86400                                                         # thứ Ba: hôm nay chưa viết, tuần còn chỗ

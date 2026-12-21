@@ -17,6 +17,7 @@
   luật chống ăn thịt từ khoá khi viết, trước khi đăng và trên bài nháp đang chờ; mỗi ngày chọn một việc theo số liệu (viết bài cho cụm chưa có trang
   đích thì tự làm, sửa tiêu đề, nội dung, schema của trang thì soạn đề xuất cho chủ), ghi số đo trước và sau 7 ngày, báo cáo tuần seo-tuan.json.
 Sổ bài nháp: một tệp JSON trong Nhat-ky (dữ liệu chạy, được sao lưu)."""
+import glob
 import json
 import os
 import re
@@ -56,14 +57,28 @@ def lay_trang(url, het_gio=20):
         return None
 
 
+def lay_day(url, het_gio=20):
+    """B143: GET một trang công khai kèm địa chỉ cuối (sau chuyển hướng) và header X-Robots-Tag: {url, xr, chu}; không lấy được thì None."""
+    try:
+        with urllib.request.urlopen(urllib.request.Request(url, headers=TAC_NHAN), timeout=het_gio) as r:
+            return {'url': r.geturl(), 'xr': r.headers.get('X-Robots-Tag') or '', 'chu': r.read(TRANG_TOI_DA).decode('utf-8', 'replace')} if r.status == 200 else None
+    except Exception:
+        return None
+
+
 class Website(Phong):
     ma, ten, mau, nhip = 'website', 'Website & SEO', '#2f9e8f', 3600
     vai_tro = 'Phòng Website & SEO: canh website công ty, bộ từ khoá theo khu vực, mỗi tuần hai bài blog nháp để chủ duyệt'
     icon = 'tim'
 
     def __init__(self, tep, goc=lambda: '', nghi=lambda loi: ('', 'Chưa nối Claude.'), lay=lay_trang, ten_cong_ty=lambda: '', quan_tri=lambda: '', fb=None, nhom=None,
-                 ghi=None, gsc=None, ky=None, hd=None, ht=None, sk=None, sm=None):
+                 ghi=None, gsc=None, ky=None, hd=None, ht=None, sk=None, rh=None, hop=None, lay_day=lay_day, chay_kiem=None, sm=None):
         self.sm = sm            # B146: giữ hạng Google Maps (phong/seo_map.py), mỗi ngày 07:00; None thì không có
+        # B143: hop(): thư mục _hop-thu của bàn nhận cảnh báo SEO ('' khi chưa có); None thì không chạy cảnh báo
+        self.hop, self.lay_day, self._xml = hop, lay_day, None
+        # B144: chay_kiem(script, tham số, tệp ra) -> mã thoát (seo_plugin.chay); None thì không có việc kiểm nhỏ hằng ngày. Bản tin SEO tuần dùng chung hop
+        self.chay_kiem = chay_kiem
+        self.rh = rh            # B140: Repo hot hằng tuần (phong/repo_hot.py), Chủ nhật 20:17; None thì không có
         self.sk = sk            # B127: Sức khoẻ Facebook (phong/suc_khoe_fb.py), mỗi ngày 06:00; None thì không có
         self.gsc = gsc          # B98: Search Console (thienkhu/search_console.py); None thì chỉ hiện ba bước cho chủ
         self._gbp, self._gbp_luc = [], 0.0      # B98: thông tin soạn sẵn cho hồ sơ Google, đọc trang chủ mỗi ngày một lần
@@ -78,6 +93,7 @@ class Website(Phong):
         self.nhom = nhom        # B96: duyệt bài chờ nhóm Facebook (phong/nhom_fb.py); None thì không có
         self.fb = fb            # B95: phần Truyền thông Facebook (phong/facebook.py) chạy trong vòng của phòng này; None thì không có
         self._trang = []        # đường dẫn trên website theo sitemap lượt trước (phần Facebook dẫn link bài blog)
+        self._da_doc = set()   # B144: trang đọc được ở lần dựng bản đồ gần nhất (đọc hỏng thì không kết luận hết thiếu schema)
         self._bd, self._thieu, self._bd_luc = [], {}, 0.0      # B99: bản đồ từ khoá, trang thiếu schema; dựng lại mỗi ngày
         self._khoa = threading.Lock()
 
@@ -99,7 +115,7 @@ class Website(Phong):
     def dau(self):
         return dict({'goc': '', 'nhap': [], 'thu': [], 'trang': [], 'loi_site': '', 'noi': 'tat', 'tam_dung': False, 'gsc': {}, 'gbp': []}, **({'fb': self.fb.dau()} if self.fb else {}),
                     **({'nhom': self.nhom.dau()} if self.nhom else {}), **({'ky': self.ky.dau()} if self.ky else {}), **({'hd': self.hd.dau()} if self.hd else {}),
-                    **({'ht': self.ht.dau()} if self.ht else {}), **({'sk': self.sk.dau()} if self.sk else {}), **({'sm': self.sm.dau()} if self.sm else {}))
+                    **({'ht': self.ht.dau()} if self.ht else {}), **({'sk': self.sk.dau()} if self.sk else {}), **({'rh': self.rh.dau()} if self.rh else {}), **({'sm': self.sm.dau()} if self.sm else {}))
 
     def kiem(self, truoc, now):
         tt = self._kiem_web(truoc, now)
@@ -117,11 +133,50 @@ class Website(Phong):
             tt['ht'] = self.ht.kiem((truoc or {}).get('ht'), now)
         if self.sk:
             tt['sk'] = self.sk.kiem((truoc or {}).get('sk'), now)
+        if self.rh:
+            tt['rh'] = self.rh.kiem((truoc or {}).get('rh'), now)
         if self.sm:
             tt['sm'] = self.sm.kiem((truoc or {}).get('sm'), now)
         moi = (self._bc_ds() or [{}])[0]
         tt['bc_den'], tt['bc_luc'] = moi.get('den', 0), moi.get('luc', 0)
+        if self.hop and tt.get('goc'):
+            self.canh(tt, now)
         return tt
+
+    def canh(self, tt, now):
+        """B143: cảnh báo SEO bằng luật (không gọi Claude). Search Console mỗi lần có số liệu mới; toàn vẹn site (noindex, robots.txt, chuyển hướng,
+        sitemap, trang chủ) mỗi CANH_NHIP. Cảnh báo mới (chưa gửi trong 7 ngày) thành một tệp .md trong _hop-thu/canh-bao-seo của bàn người duyệt.
+        Chỉ đọc website và báo, không sửa gì. Trả số cảnh báo đã gửi."""
+        tep = self._tep('canh-bao-seo.json')
+        so = gat.doc_json(tep, mac_dinh={})[0]
+        so = so if isinstance(so, dict) else {}
+        ds, g = [], tt.get('gsc') or {}
+        if g.get('tt') == 'ok' and g.get('luc_keo') and g['luc_keo'] != so.get('gsc_luc'):
+            ds += sn.canh_gsc(g.get('bang'))
+            so['gsc_luc'] = g['luc_keo']
+        if now - so.get('luc', 0) >= sn.CANH_NHIP and tt.get('trang'):
+            goc = tt['goc'].rstrip('/')
+            chinh = ['/'] + [p for p in tt['trang'] if p != '/' and sn.hang(p) == 0 and not sn.NGOAI_TRANG.search(p)][:8]
+            trang = {p: self.lay_day(goc + p) for p in chinh}
+            if trang.get('/'):      # trang chủ không mở được: mất mạng hay site sập, không xét gì để khỏi báo nhầm
+                rb = self.lay_day(goc + '/robots.txt')
+                moi, so['site'] = sn.canh_site(goc, trang, rb['chu'] if rb else None, self._xml, so.get('site'))
+                ds += moi
+            so['luc'] = now
+        gui = so['gui'] = {k: v for k, v in (so.get('gui') or {}).items() if now - v < sn.KHONG_BAO_LAI}
+        ds = sn.loc_moi(ds, gui, now)
+        hop = self.hop() if ds else ''
+        if hop:
+            try:
+                p = os.path.join(hop, 'canh-bao-seo')
+                os.makedirs(p, exist_ok=True)
+                gat.ghi_de(os.path.join(p, 'canh-bao-seo-%s.md' % time.strftime('%Y-%m-%d-%H%M', time.localtime(now))), sn.ban_tin_canh(ds, now), ma_hoa='utf-8')
+                gui.update({c['ma']: now for c in ds})
+                so['cuoi'] = [dict(c, luc=now) for c in ds][-20:]
+            except OSError:
+                ds = []
+        gat.ghi_json(tep, so, ma_hoa='utf-8', xuong_dong='\n', ensure_ascii=False)
+        return len(ds) if hop else 0
 
     def nghi(self, tt):
         return min(self.nhip, self.fb.nghi(tt.get('fb'), time.time())) if self.fb else self.nhip
@@ -241,7 +296,7 @@ class Website(Phong):
         with self._khoa:
             so = self._doc()
             if goc:
-                xml = self.lay(goc + '/sitemap.xml')
+                xml = self._xml = self.lay(goc + '/sitemap.xml')
                 if xml is None:
                     tt['loi_site'] = 'Không đọc được sitemap.xml của website.'
                     tt['trang'] = list((truoc or {}).get('trang') or [])
@@ -310,15 +365,20 @@ class Website(Phong):
             return {'st': 'wait', 'off': False, 'pill': 'Chờ chủ', 'text': '%d bài nháp chờ duyệt, %d chờ chép' % (cho, chep), 'detail': chi_tiet}
         return {'st': 'ready', 'off': False, 'pill': '', 'text': 'Website %d trang, %d bài blog' % (n_trang, bai), 'detail': chi_tiet}
 
-    def _seo_tuan(self):
-        """B117: dòng "SEO tuần" từ bản ghi cuối của seo/tom-tat.jsonl (van-phong/seo-tuan.ps1 ghi mỗi thứ Hai). Chỉ đọc 16 KB cuối tệp."""
+    def _ban_ghi_tuan(self):
+        """B117: bản ghi cuối của seo/tom-tat.jsonl (van-phong/seo-tuan.ps1 ghi mỗi thứ Hai), {} khi chưa có hay hỏng. Chỉ đọc 16 KB cuối tệp."""
         try:
             with open(self._tep(os.path.join('seo', 'tom-tat.jsonl')), 'rb') as f:
                 f.seek(max(0, f.seek(0, 2) - 16384))
                 dong = [d for d in f.read().decode('utf-8', 'replace').splitlines() if d.strip()]
-            return sn.dong_seo_tuan(json.loads(dong[-1])) if dong else ''
+            b = json.loads(dong[-1]) if dong else {}
+            return b if isinstance(b, dict) else {}
         except (OSError, ValueError):
-            return ''
+            return {}
+
+    def _seo_tuan(self):
+        b = self._ban_ghi_tuan()
+        return sn.dong_seo_tuan(b) if b else ''
 
     def _can_de_y_web(self, tt, now):
         ds = tt.get('nhap') or []
@@ -381,6 +441,7 @@ class Website(Phong):
             + (self.nhom.su_kien((truoc or {}).get('nhom'), tt.get('nhom'), now) if self.nhom else []) \
             + (self.ky.su_kien((truoc or {}).get('ky'), tt.get('ky'), now) if self.ky else []) \
             + (self.sk.su_kien((truoc or {}).get('sk'), tt.get('sk'), now) if self.sk else []) \
+            + (self.rh.su_kien((truoc or {}).get('rh'), tt.get('rh'), now) if self.rh else []) \
             + (self.sm.su_kien((truoc or {}).get('sm'), tt.get('sm'), now) if self.sm else [])
 
     def the(self, tt, now):
@@ -417,7 +478,7 @@ class Website(Phong):
     def hen(self, tt, now):
         return self._hen_web(tt, now) + (self.fb.hen(tt.get('fb'), now) if self.fb else []) + (self.nhom.hen(tt.get('nhom'), now) if self.nhom else []) \
             + (self.ky.hen(tt.get('ky'), now) if self.ky else []) + (self.hd.hen(tt.get('hd'), now) if self.hd else []) \
-            + (self.sk.hen(tt.get('sk'), now) if self.sk else []) + (self.sm.hen(tt.get('sm'), now) if self.sm else []) \
+            + (self.sk.hen(tt.get('sk'), now) if self.sk else []) + (self.rh.hen(tt.get('rh'), now) if self.rh else []) + (self.sm.hen(tt.get('sm'), now) if self.sm else []) \
             + (['bc_tuan'] if self._co_bc() and time.localtime(now).tm_wday == 0 and bct.den_gio(now, self._bc_ds()) else [])
 
     def hom_nay(self, tt, now):
@@ -456,8 +517,7 @@ class Website(Phong):
     def lenh(self, tt):
         return ([('bc_xem', 'Xem báo cáo tuần'), ('bc_lap', 'Lập lại báo cáo tuần trước ngay')] if self._co_bc() else []) + self._lenh_web(tt) + (self.fb.lenh(tt.get('fb')) if self.fb else []) + (self.nhom.lenh(tt.get('nhom')) if self.nhom else []) \
             + (self.ky.lenh(tt.get('ky')) if self.ky else []) + (self.hd.lenh(tt.get('hd')) if self.hd else []) \
-            + (self.ht.lenh(tt.get('ht')) if self.ht else []) + (self.sk.lenh(tt.get('sk')) if self.sk else []) \
-            + (self.sm.lenh(tt.get('sm')) if self.sm else [])
+            + (self.ht.lenh(tt.get('ht')) if self.ht else []) + (self.sk.lenh(tt.get('sk')) if self.sk else []) + (self.sm.lenh(tt.get('sm')) if self.sm else [])
 
     # ---------- lệnh ----------
     def lam(self, lenh, tt, gia_tri=''):
@@ -465,6 +525,8 @@ class Website(Phong):
             return self.bao_tuan(tt)
         if lenh == 'bc_xem':
             return {'msg': 'Đã lấy báo cáo tuần.', 'bc': self._bc_ds()}
+        if self.rh and str(lenh).startswith('rh_'):
+            return self.rh.lam(lenh, tt.get('rh') or {}, gia_tri)
         if self.sm and str(lenh).startswith('sm_'):
             return self.sm.lam(lenh, tt.get('sm') or {}, gia_tri)
         if self.sk and str(lenh).startswith('sk_'):
@@ -599,7 +661,7 @@ class Website(Phong):
         trang = list(tt.get('trang') or [])
         if not trang or not tt.get('goc') or (self._bd and now - self._bd_luc < 86400):
             return self._bd
-        tieu, thieu = {}, {}
+        tieu, thieu, da_doc = {}, {}, set()
         for p in trang:
             if p.startswith('/blogs/'):
                 tieu[p] = ''
@@ -607,10 +669,12 @@ class Website(Phong):
                 t = self.lay(tt['goc'] + ('/' if p == '/' else p)) or ''
                 m = re.search(r'<title[^>]*>(.*?)</title>', t, re.S | re.I)
                 tieu[p] = m.group(1) if m else ''
-                loai = {str(y) for x in seo._ld(t) for y in (x.get('@type') if isinstance(x.get('@type'), list) else [x.get('@type')])}
+                loai = sn.loai_ld(seo._ld(t))
+                if t:
+                    da_doc.add(p)
                 if t and p != '/' and [k for k in sn.SCHEMA_CAN if k not in loai]:
                     thieu[p] = [k for k in sn.SCHEMA_CAN if k not in loai]
-        self._bd, self._thieu, self._bd_luc = sn.ban_do(tieu, (tt.get('gsc') or {}).get('bang')), thieu, now
+        self._bd, self._thieu, self._bd_luc, self._da_doc = sn.ban_do(tieu, (tt.get('gsc') or {}).get('bang')), thieu, now, da_doc
         gat.ghi_json(self._tep('seo-ban-do.json'), {'luc': now, 'goc': tt['goc'], 'cum': self._bd, 'thieu_schema': thieu},
                      ma_hoa='utf-8', xuong_dong='\n', ensure_ascii=False)
         return self._bd
@@ -634,6 +698,9 @@ class Website(Phong):
         with self._khoa:
             so = self._doc()
             viec = [v for v in so.get('viec') or [] if isinstance(v, dict)]
+            sn.chuyen_cu(viec)
+            sn.danh_xong(viec, self._ban_ghi_tuan())
+            sn.het_thieu(viec, self._thieu, self._da_doc)
             for n in so['nhap']:
                 ly = self._an_thit_ly(n, bd) if n.get('tt') in CHO else ''
                 if ly:
@@ -645,10 +712,11 @@ class Website(Phong):
                 1 for n in so['nhap'] if n.get('tu_dong') and n.get('luc', 0) >= seo.dau_tuan(now)) < seo.BAI_TUAN
             u = sn.chon(sn.ung_vien(bd, bang, self._thieu, viet_duoc), viec, now)
             if u:
-                u = dict(u, luc=now, ngay=hom_nay, truoc=sn.do(u, bd, bang), sau=None, kq='Đang viết bài.' if u['tu_dong'] else 'Chờ chủ làm.')
+                u = dict(u, luc=now, ngay=hom_nay, truoc=sn.do(u, bd, bang), sau=None, kq=sn.kq_dau(u))
                 viec.append(u)
             so['viec'], so['ngay_seo'] = viec[-sn.GIU_VIEC:], hom_nay
             self._ghi(so)
+            self._ghi_seo('hang-sua.json', {'luc': now, 'viec': sn.hang_sua(so['viec'])})
         if u and u['loai'] == 'bai-moi':
             r = self.viet(tt, cum_ma=u['ma_cum'])
             with self._khoa:
@@ -657,12 +725,61 @@ class Website(Phong):
                 if v:
                     v['kq'] = r.get('msg') or r.get('error') or ''
                     self._ghi(so)
+        kiem = self._kiem_nho(tt, bd, now)
+        self._gui_tuan(tt)
         self._bao_tuan(tt, now)
-        return {'msg': 'Vòng SEO hôm nay: %s' % (u['chu'] if u else 'không còn việc nào mới.'), 'hoi_ngay': True}
+        return {'msg': 'Vòng SEO hôm nay: %s%s' % (u['chu'] if u else 'không còn việc nào mới.', (' ' + kiem) if kiem else ''), 'hoi_ngay': True}
+
+    def _ghi_seo(self, ten, du_lieu):
+        os.makedirs(self._tep('seo'), exist_ok=True)
+        gat.ghi_json(self._tep(os.path.join('seo', ten)), du_lieu, ma_hoa='utf-8', xuong_dong='\n', ensure_ascii=False)
+
+    def _kiem_nho(self, tt, bd, now):
+        """B144: việc kiểm nhỏ hôm nay bằng script luật của plugin claude-seo (không tốn lượt Claude). Kết quả ở seo/ngay, lượt tuần đọc và sửa.
+        Ghi một việc 'kiem-nho' vào sổ; trả câu cho người đọc ('' khi hôm nay không có việc kiểm)."""
+        lt = time.localtime(now)
+        ngay = time.strftime('%Y-%m-%d', lt)
+        crawl = sorted(glob.glob(self._tep(os.path.join('seo', '20*', 'audit', 'raw', 'crawl-summary.json'))))
+        ds = sn.lenh_nho(lt.tm_wday, tt.get('goc', '').rstrip('/'), sorted({c['dich'] for c in bd if c.get('dich') and sn.hang(c['dich']) == 0}),
+                         crawl[-1] if crawl else '')
+        if not self.chay_kiem or not ds:
+            return ''
+        loi = []
+        os.makedirs(self._tep(os.path.join('seo', 'ngay')), exist_ok=True)
+        for i, (ten, ts) in enumerate(ds):
+            ma = self.chay_kiem(ten, ts, self._tep(os.path.join('seo', 'ngay', '%s-%s%s.json' % (ngay, ten, '-%d' % i if len(ds) > 1 else ''))))
+            if ma != 0:
+                loi.append(str(ma))
+        viec = sn.VIEC_NHO[lt.tm_wday][1]
+        kq = 'Xong, kết quả ở Nhat-ky\\seo\\ngay, lượt SEO tuần sẽ sửa.' if not loi else 'Có %d/%d lần chạy hỏng (mã %s).' % (len(loi), len(ds), ', '.join(loi))
+        with self._khoa:
+            so = self._doc()
+            so['viec'] = (list(so.get('viec') or []) + [{'luc': now, 'ngay': ngay, 'loai': 'kiem-nho', 'muc': ds[0][0], 'cum': '', 'tu_dong': True,
+                                                        'chu': viec + '.', 'kq': kq, 'truoc': {}, 'sau': {}}])[-sn.GIU_VIEC:]
+            self._ghi(so)
+        return 'Kiểm nhỏ: %s. %s' % (viec.lower(), kq)
+
+    def _gui_tuan(self, tt):
+        """B144: bản tin SEO tuần vào hộp thư bàn người duyệt (_hop-thu\\seo-tuan), mỗi lượt tuần một lần. Chỉ ghi, không đọc lại."""
+        b, hop = self._ban_ghi_tuan(), self.hop() if self.hop else ''
+        chu = sn.tin_tuan(b, self.ten_cong_ty())
+        if not chu or not hop:
+            return
+        with self._khoa:
+            so = self._doc()
+            if so.get('tin_tuan') == b.get('thu_muc', b['ngay']):
+                return
+            try:
+                os.makedirs(os.path.join(hop, 'seo-tuan'), exist_ok=True)
+                gat.ghi_de(os.path.join(hop, 'seo-tuan', 'seo-tuan-%s.md' % b['ngay']), chu, ma_hoa='utf-8')
+            except OSError:
+                return
+            so['tin_tuan'] = b.get('thu_muc', b['ngay'])
+            self._ghi(so)
 
     def _viec_chu(self, tt, so, now):
         """Việc chủ cần làm: đề xuất 14 ngày qua, tên và số điện thoại lệch giữa page Facebook và website, việc trên hồ sơ Google."""
-        ra = [v['chu'] for v in so.get('viec') or [] if not v.get('tu_dong') and now - v.get('luc', 0) < sn.KHONG_LAP]
+        ra = [v['chu'] for v in so.get('viec') or [] if not v.get('tu_dong') and not v.get('sua_site') and now - v.get('luc', 0) < sn.KHONG_LAP]
         f = tt.get('fb') or {}
         ra += sn.nap_lech(tt.get('gbp'), f.get('page'), f.get('sdt'))
         gbp = {x['ma'] for x in tt.get('gbp') or []}

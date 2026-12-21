@@ -300,7 +300,7 @@ HM.dangKy({ten:'ky-nang',nhan:'Kỹ năng của trợ lý',them:true,thu:30,luon
             +(ht.length?nhomKhoi('tv:he-thong','Hệ thống soạn','',ht,la&&choSep?'<em class="bv-canh">'+choSep+' chờ bạn xem</em>':'',tim_,x=>dongTv(x,false)):'')
             +(sd.length?nhomBoc('tv:sep','Sếp đưa lên',sd.length,'',tim_,()=>ten.map(g=>{const ds=nhom.get(g),n=ds.filter(chuaKeo).length;
               return nhomKhoi('tv:'+g,g?e(g):'Khác','',ds,n?'<button type="button" class="dna-nut" data-lam="keo-nhom" data-nhom="'+e(g)+'"'+(dang?' disabled':'')+'>Kéo về cả nhóm ('+n+')</button>':'',tim_||ten.length===1,x=>dongTv(x,false))}).join('')):'')      /* một nhóm con thì mở sẵn */
-          :'<p class="bv-phu">'+(tim_?'Không có kỹ năng nào khớp “'+e(tim)+'”.':locTv==='chua'?'Máy này đã có mọi kỹ năng trong thư viện.':'Chưa có kỹ năng nào ở đây.')+'</p>')+'</section>'};
+          :'<p class="bv-phu">'+(tim_?'Không có kỹ năng nào khớp “'+e(tim)+'”. Gõ ít chữ hơn, ví dụ “báo giá”, hay xoá chữ trong ô tìm để xem hết.':locTv==='chua'?'Máy này đã có mọi kỹ năng trong thư viện.':'Chưa có kỹ năng nào ở đây. Bấm sang nhóm khác ở hàng trên để xem kỹ năng công ty có sẵn.')+'</p>')+'</section>'};
     const ve=s=>{const K=((s&&s.tram)||{}).ky_nang,co=!!K&&typeof K==='object',D=co?(K.dang||[]).filter(x=>x&&x.ma):[],kho=co?(K.kho||[]).filter(x=>x&&x.ma):[];
       const L=co?(K.luat||[]).filter(x=>x&&x.ma):[],rong=co&&K.tong===0;      /* rong: cả thư viện công ty chưa có mục nào */
       const vai=co&&Array.isArray(K.vai)?K.vai.filter(v=>typeof v==='string'&&v):[];      /* B77: các vai công ty đang chọn cho bàn này */

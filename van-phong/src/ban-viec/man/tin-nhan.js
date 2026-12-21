@@ -39,7 +39,7 @@ function tTin(r,x){const ds=x.ds,h=r.h,tin=h?h.tin:[],da=new Set(tin.map(t=>t.id
     ra.push(tBong(t,{toi,ai:!toi&&r.loai!=='n',tt:toi&&t.so===cuoiToi?tDaXem(h,t.so):''}))});
   const cho=(x.cho||[]).concat(TN.tam.filter(c=>!(x.cho||[]).some(y=>y.id===c.id)&&!(x.hong||[]).some(y=>y.id===c.id))).filter(c=>c.hoi===r.ma&&!da.has(c.id));
   cho.forEach(c=>ra.push(tBong({tu:ds.ten,chu:c.chu,luc:c.luc,id:c.id},{toi:true,lop:'cho',tt:Date.now()/1000-c.luc>60?'Chưa gửi được. Máy đang chờ nối với công ty, nối được là tự gửi.':'Đang gửi…'})));
-  (x.hong||[]).filter(c=>c.hoi===r.ma).forEach(c=>ra.push(tBong({tu:ds.ten,chu:c.chu,luc:c.luc,id:c.id},{toi:true,lop:'hong',tt:'Chưa gửi được: '+c.loi})));
+  (x.hong||[]).filter(c=>c.hoi===r.ma).forEach(c=>ra.push(tBong({tu:ds.ten,chu:c.chu,luc:c.luc,id:c.id},{toi:true,lop:'hong',tt:'Chưa gửi được: '+c.loi+' Gõ lại rồi bấm Gửi.'})));
   return ra.join('')||'<li class="m-tn-chon">Chưa có tin nào.'+(r.loai==='n'&&!r.p.co_ban||r.loai==='c'&&!ds.cao_nhat?'':' Gõ ở ô bên dưới để bắt đầu.')+'</li>'}
 function tDau(r){const p=r.p;
   const phu=r.loai==='n'?(!p.co_ban?'Chưa có Bàn Việc':(p.mo?'Đang mở Bàn Việc.':'Bàn Việc đang tắt, tin tới khi họ mở lại.')+' Chỉ bạn và '+p.ten+' đọc được.')
