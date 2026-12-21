@@ -72,13 +72,21 @@ def doc_dong_kem(p):
     (tai_lieu.doc_chu_kem). Ai dùng các dòng này để kết luận "thiếu" thì phải xét câu đó trước."""
     if p.lower().endswith('.docx'):
         try:
+            han = {'con': tai_lieu.TOI_DA_BUNG, 'cat': False}
             with zipfile.ZipFile(p) as z:
-                x = z.read('word/document.xml').decode('utf-8', 'replace')
-            dong = [html.unescape(''.join(re.findall(r'<w:t(?:\s[^>]*)?>([^<]*)</w:t>', d))).strip() for d in re.findall(r'<w:p[\s>].*?</w:p>', x, re.S)]
+                x = tai_lieu._xml(z, 'word/document.xml', han)      # có trần: tệp nén nhỏ có thể bung ra rất lớn (B160)
+            # Mỗi đoạn: từ thẻ mở <w:p đầu tiên tới </w:p> kế tiếp, như regex lười trước đây (sha_chu các bản đã ghi tính theo nó), nhưng cắt bằng
+            # split và khớp trong một thẻ ([^<>]) nên chạy tuyến tính: tệp lạ có thẻ không đóng không làm treo trong lúc giữ khoá sổ.
+            dong = []
+            for d in x.split('</w:p>')[:-1]:
+                m = re.search(r'<w:p[\s>]', d)
+                if m:
+                    dong.append(html.unescape(''.join(re.findall(r'<w:t(?:\s[^<>]*)?>([^<]*)</w:t>', d[m.start():]))).strip())
             dong = [d for d in dong if d]
             if dong:
-                return dong[:TOI_DA_DONG], ('Chỉ đọc một phần: %d/%d đoạn đầu' % (TOI_DA_DONG, len(dong)) if len(dong) > TOI_DA_DONG else '')
-        except (OSError, KeyError, zipfile.BadZipFile):
+                return dong[:TOI_DA_DONG], ('Chỉ đọc một phần: %d/%d đoạn đầu' % (TOI_DA_DONG, len(dong)) if len(dong) > TOI_DA_DONG
+                                            else tai_lieu.MOT_PHAN_BUNG if han['cat'] else '')
+        except Exception:       # tệp hỏng mọi kiểu (dòng nén hỏng ném zlib.error, có mật khẩu ném RuntimeError): đọc theo bộ đọc của sổ mục lục
             pass
     chu, mp = tai_lieu.doc_chu_kem(p, zip_truoc=False)      # giữ bộ đọc cũ: sha_chu các bản đã ghi tính theo nó (tai_lieu.doc_chu_kem)
     dong = [d.strip() for d in chu.splitlines() if d.strip()]
