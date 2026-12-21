@@ -2,6 +2,8 @@
 """B146: giữ hạng Google Maps: hạng 6 cụm mỗi ngày, báo tụt hạng, đối chiếu tên, địa chỉ, số điện thoại, giờ (Maps, website, Facebook),
 bài hồ sơ Google mỗi tuần từ bài blog kèm ảnh thật của site, câu trả lời đánh giá không lặp, không nêu giá. Maps và Claude giả: không mở Chrome, không gọi mạng.
 Chạy riêng: python van-phong/test_server.py test_b146_seo_map"""
+from unittest import mock
+
 from khung import *  # noqa: F401,F403
 from thienkhu import seo_map as sm  # noqa: E402
 from thienkhu.phong import seo_map as psm  # noqa: E402
@@ -280,6 +282,21 @@ class MapsTenCho(unittest.TestCase):
         s = psm.SeoMap(os.path.join(d, 'm.json'), maps=lambda: MapsGia({}, hs=dict(HS, ten=CHO)), ten=lambda: TEN, ten_cho=lambda: CHO, bao=lambda c: False)
         s.kiem_ten(NOW)
         self.assertNotEqual(s.kiem(None, NOW)['ten']['kq'], 'len')
+
+
+
+class MapsBaoBanCuong(unittest.TestCase):
+    def test_bao_vao_hop_thu_ban_cuong(self):
+        hop = os.path.join(KHO, 'Nhan-vien', 'Cuong', '_hop-thu')
+        os.makedirs(hop, exist_ok=True)
+        with mock.patch.object(mc.phong, 'notify', lambda chu: False):
+            self.assertTrue(mc.phong._bao_maps('Google Maps tụt hạng: phế liệu Rạch Giá từ hạng 1 xuống hạng 2.'))
+        ds = os.listdir(os.path.join(hop, 'canh-bao-seo'))
+        tep = [x for x in ds if x.startswith('canh-bao-maps-') and x.endswith('.md')]
+        self.assertEqual(len(tep), 1)
+        with open(os.path.join(hop, 'canh-bao-seo', tep[0]), encoding='utf-8') as f:
+            self.assertIn('từ hạng 1 xuống hạng 2', f.read())
+        self.assertIs(mc.phong.SEO_MAP.bao, mc.phong._bao_maps)
 
 
 if __name__ == '__main__':
