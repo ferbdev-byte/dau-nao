@@ -351,7 +351,8 @@ def bang_gsc(q7, q28, p7, p28, bo, goc):
     tu_khoa = [[c['cum']] + dong(a7.get(c['ma'], trong), a28.get(c['ma'], trong)) for c in bo]
     trang = [[p] + dong(b7.get(p, trong), b28[p]) for p in sorted(b28, key=lambda p: -b28[p][0])[:10]]
     tong = [sum(x[i] for x in b28.values()) for i in (0, 1)]
-    return {'tu_khoa': tu_khoa, 'trang': trang, 'hien': tong[0], 'nhap': tong[1], 'co_so': sum(1 for c in bo if a28.get(c['ma']))}
+    tuan = [sum(x[i] for x in b7.values()) for i in (0, 1)]       # B143: so tuần này với trung bình 4 tuần
+    return {'tu_khoa': tu_khoa, 'trang': trang, 'hien': tong[0], 'nhap': tong[1], 'hien7': tuan[0], 'nhap7': tuan[1], 'co_so': sum(1 for c in bo if a28.get(c['ma']))}
 
 
 # ---------- B98: Hồ sơ Google (soạn sẵn từ dữ liệu có cấu trúc trên trang chủ) ----------

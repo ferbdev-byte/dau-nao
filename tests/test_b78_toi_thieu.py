@@ -71,7 +71,7 @@ class BanDuoiToiThieu(NenB78TT):
 class ThayHong(NenB78TT):
     def test_lam_cap_nhat_hong_hen_lai_theo_lai(self):
         self.phieu(toi_thieu=131)
-        with mock.patch.object(khoi_dong, 'buoc_dung', lambda *a: False), mock.patch.object(khoi_dong, '_nha', lambda g: None), \
+        with mock.patch.object(khoi_dong, 'buoc_dung', lambda *a: True), mock.patch.object(khoi_dong, 'cap_nhat', lambda *a: False), mock.patch.object(khoi_dong, '_nha', lambda g: None), \
                 mock.patch.object(khoi_dong, '_o', lambda t: os.path.join(self.d, 'khong-co-' + t)):
             now = time.time()
             self.assertFalse(khoi_dong.lam_cap_nhat(lambda: self.p, 'ban', lai=60))

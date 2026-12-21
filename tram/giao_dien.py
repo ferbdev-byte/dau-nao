@@ -184,8 +184,7 @@ S = {'thu_muc': '', 'chung': '', 'tac_nhan': [], 'luong': [], 'bat_dau': time.ti
 TRANG = 'ban-viec.html'                   # trang duy nhất của Bàn Việc (B24-7): giao diện mới cho mọi ca, không đường về trang cũ
 TEP = {'/': (TRANG, 'text/html; charset=utf-8'), '/index.html': (TRANG, 'text/html; charset=utf-8'),
        '/an-giang.json': ('vendor/an-giang.json', 'application/json; charset=utf-8'),   # danh sách xã nằm trong thư mục vendor cạnh trang; trang không còn cảnh 3D (B45)
-       '/huong-dan-ky-nang.mp4': ('vendor/huong-dan-ky-nang.mp4', 'video/mp4'),        # B81: video quay màn Kỹ năng thật, màn xem-video/ky-nang phát
-       '/huong-dan-bo-file.mp4': ('vendor/huong-dan-bo-file.mp4', 'video/mp4')}        # B74: video hướng dẫn bỏ file, màn xem-video phát; nhạc và tiếng bấm tự tổng hợp, không dữ liệu thật
+       '/huong-dan-ky-nang.mp4': ('vendor/huong-dan-ky-nang.mp4', 'video/mp4')}        # B81: video quay màn Kỹ năng thật, màn xem-video/ky-nang phát; video bỏ file B74 đã bỏ (B134)
 DAU_TRANG = b'name="ban-viec-giao-dien"'   # dấu build_b24 đặt trong <head> của trang mới (P4)
 
 
@@ -746,9 +745,23 @@ def trang_thai():
             'duyet': _duyet_xem(), 'sep_day': ho_so.doc_sep_day(S['thu_muc']), 'giao': S['giao_viec'].xem() if S.get('giao_viec') else None,
             'xin': S['xin_tl'].tom() if S.get('xin_tl') else None,     # B80: số yêu cầu xin xem chờ mình; chi tiết đi cổng /api/xin-tai-lieu
             'tin': S['tin_nhan'].tom() if S.get('tin_nhan') else None,     # B73: chỉ số tin chưa đọc và tên người gửi tin mới nhất; chữ của tin đi cổng /api/tin-nhan
+            'video_dau': S['video_dau'].xem() if S.get('video_dau') else None,     # B133: video lần đầu mở Bàn Việc: cần không, tệp có chưa, đã xem hết chưa
             'may_chu_luc': int((bn or {}).get('luc') or 0),
+            'danh_gia': danh_gia(bn),
             'viec': viec, 'nhan': nhan[:12], 'so_nhan': len(nhan), 'gui': gui[:5], 'so_gui': len(gui),
             'nhat_ky': [{'luc': a, 'ai': b, 'loi': c} for a, b, c in list(NHAT)[-40:]][::-1]}
+
+
+def danh_gia(bn):
+    """B146: thẻ Nhờ khách đánh giá: link viết đánh giá Google và lời nhắn mẫu máy chủ gửi trong ban-nay.json (khoá danh_gia).
+    Chỉ nhận link https của Google; sai dạng thì None (thẻ ẩn). Bàn Việc không tự gửi gì: người dùng tự chép rồi dán cho khách."""
+    d = (bn or {}).get('danh_gia')
+    if not isinstance(d, dict) or not isinstance(d.get('link'), str) or not isinstance(d.get('loi'), str):
+        return None
+    l = urllib.parse.urlsplit(d['link'])
+    if l.scheme != 'https' or l.netloc not in ('www.google.com', 'g.page', 'search.google.com') or len(d['link']) > 500 or len(d['loi']) > 800 or d['link'] not in d['loi']:
+        return None
+    return {'link': d['link'], 'loi': d['loi']}
 
 
 def ten_vai(chung, vai):
@@ -849,6 +862,36 @@ class H(http.server.BaseHTTPRequestHandler):
                 self.send_header('Content-Length', '0')
                 self.end_headers()
                 return None
+        if duong == '/huong-dan-ban-viec.mp4':      # B133: video lần đầu, tệp máy chủ gửi qua kênh bàn (video_dau.py), đọc từng khúc theo Range
+            vd = S.get('video_dau')
+            thu = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query).get('loai', [''])[0]      # B136: ?loai=day-du|nhan-vien, bản xem thử của người điều hành
+            p = (vd.tep_thu(thu) if thu else vd.tep()) if vd else None
+            if not p:
+                return self._json(404, {'loi': 'Chưa có video.'})
+            n = os.path.getsize(p)
+            kh = khoang_tep(self.headers.get('Range'), n)
+            dau, cuoi = kh or (0, n - 1)
+            self.send_response(206 if kh else 200)
+            self.send_header('Content-Type', 'video/mp4')
+            self.send_header('Accept-Ranges', 'bytes')
+            if kh:
+                self.send_header('Content-Range', 'bytes %d-%d/%d' % (dau, cuoi, n))
+            self.send_header('Content-Length', str(cuoi - dau + 1))
+            self.send_header('Cache-Control', 'no-store')
+            self.end_headers()
+            try:
+                with open(p, 'rb') as f:
+                    f.seek(dau)
+                    con = cuoi - dau + 1
+                    while con > 0:
+                        b = f.read(min(con, 1 << 20))
+                        if not b:
+                            break
+                        self.wfile.write(b)
+                        con -= len(b)
+            except (ConnectionError, OSError):      # người xem tua: trình duyệt bỏ ngang lượt tải, không phải lỗi
+                pass
+            return None
         if duong in TEP:
             ten, kieu = TEP[duong]                  # B24-7: mọi ca một trang mới (chưa đăng nhập, bàn kế toán, phần riêng hỏng đều vậy)
             web = thu_muc_web()
@@ -1209,6 +1252,11 @@ class H(http.server.BaseHTTPRequestHandler):
                 return self._json(200, {'loi': str(r['error'])[:300]} if r.get('error') else dict(r, ok=True))
             except ConnectionError:              # trang hỏi 3 giây một lần: người dùng rời màn giữa lượt thì trình duyệt bỏ ngang, không phải lỗi
                 return
+        if self.path == '/api/video-dau':        # B133: giây đang xem, đã xem hết, hay video lỗi (báo máy chủ, không khoá trang)
+            vd = S.get('video_dau')
+            if not vd:
+                return self._json(200, {'loi': 'Phần video hướng dẫn chưa chạy trên máy này.'})
+            return self._json(200, vd.ghi(b.get('vi_tri'), b.get('het') is True, b.get('loi') if isinstance(b.get('loi'), str) else None))
         if self.path == '/api/keo-ngay':         # B87: nhờ máy chủ kéo Drive ngay, hai phút một lần
             td = S.get('theo_doi')
             if not td:

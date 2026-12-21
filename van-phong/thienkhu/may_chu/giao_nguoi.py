@@ -156,6 +156,10 @@ def _chung(sd, p, now, ql=False):
             'nguoi': [nguoi(q) for q in sd['nguoi']], 'luc': int(now)}
 
 
+# B140: phần thêm cho bảng Quản lý, phần khác của máy chủ đăng ký (may_chu/phong.py): khoá -> (xem(bàn) -> dữ liệu hay None, bam(bàn, d) -> dict)
+QL_THEM = {}
+
+
 def kenh(ban, loai, d, now=None):
     """Một tin `giao_*` của bàn `ban` (đã xác thực ở kênh). Trả dict JSON; lỗi thì {'error': câu cho người đọc}."""
     now = time.time() if now is None else now
@@ -166,7 +170,16 @@ def kenh(ban, loai, d, now=None):
             p = gn.nguoi_cua_ban(sd, ban, cn)
             ql = la_quan_ly(sd, p, ban, cn)
             if loai == 'giao_ql':           # B70: bàn thường không được hỏi bảng tổng quan
-                return _ql(sd, now, bool(p and p['quyen'] == 'cao-nhat')) if ql else {'error': 'Chỉ người quản lý xem được bảng này.'}
+                if not ql:
+                    return {'error': 'Chỉ người quản lý xem được bảng này.'}
+                r = _ql(sd, now, bool(p and p['quyen'] == 'cao-nhat'))
+                for k, (xem, _) in QL_THEM.items():      # B140: phần thêm của một bàn (xem trả None với bàn khác)
+                    x = xem(ban)
+                    if x is not None:
+                        r[k] = x
+                return r
+            if loai == 'giao_bam' and ql and d.get('them') in QL_THEM:     # B140: nút của phần thêm; phần đó tự xét bàn
+                return QL_THEM[d['them']][1](ban, d)
             if not p:                       # bàn ngoài sơ đồ: không thấy tên người, bảng năng lực hay việc nào
                 if loai == 'giao_ds':
                     return dict({'bat': False, 'ten': '', 'cao_nhat': False}, **({'quan_ly': True} if ql else {}))

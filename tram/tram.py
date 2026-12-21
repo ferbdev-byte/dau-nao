@@ -31,11 +31,24 @@ from xml.sax.saxutils import escape
 
 import ghi_an_toan as gat
 
-PHIEN_BAN = 147
+PHIEN_BAN = 158
 # B83: phiếu phát hành ghi toi_thieu = PHIEN_BAN (dong_goi.py, cong-cu/phat-hanh.py): bàn nào chạy bản thấp hơn bản vừa phát đều phải lên ngay
 # Mỗi bản có gì mới, viết cho người dùng Bàn Việc đọc: màn hình cập nhật bày những dòng này trước khi họ bấm, và nhắc lại một lần sau khi lên bản mới.
 # Thêm bản mới thì thêm một mục ở đây; dong_goi.py chép các mục gần nhất vào phiếu phien-ban.json đi cùng file cài.
 THAY_DOI = {
+    158: ['Trang chính có thẻ Nhờ khách đánh giá: thu mua xong, bấm chép lời nhắn có link đánh giá Google rồi dán gửi khách qua Zalo.'],
+    157: ['Bàn người duyệt có thẻ Repo hot tuần ở màn Quản lý: mỗi tuần tới 5 công cụ mới trên GitHub, nói rõ là gì, giúp gì cho công ty.'],
+    156: ['Video hướng dẫn về máy theo hộp thư như bản cập nhật, máy ở ngoài mạng công ty vẫn xem được.'],
+    155: ['Bàn Việc tự lên bản mới nhanh hơn: máy đang bận thì một phút sau thử lại, không chờ nửa giờ.', 'Nút Thêm có dòng cho biết máy đang chạy Bàn Việc phiên bản nào.'],
+    154: ['Bàn người điều hành có hai nút Xem như sếp và Xem như nhân viên ở màn Video hướng dẫn, xem thử đúng như người đó thấy lần đầu.'],
+    153: ['Mọi bàn đều tải được video hướng dẫn. Đang tải thì màn video báo phần trăm; tải chưa được thì nói rõ vì sao.',
+          'Khu Hướng dẫn chỉ còn một mục Video hướng dẫn.'],
+    152: ['Nút Xem video hướng dẫn và màn Hướng dẫn mở video mới dùng Bàn Việc. Video bỏ file 2 phút cũ đã bỏ.',
+          'Màn xem lại video có hàng nút chương. Bấm tên chương là nhảy tới đoạn đó.'],
+    150: ['Lần đầu mở Bàn Việc có video hướng dẫn. Xem hết một lần rồi vào; sau đó bấm Xem video hướng dẫn Bàn Việc để xem lại và tua.'],
+    149: ['Lần đầu mở mỗi màn có hướng dẫn từng bước chỉ vào đúng nút. Bấm nút dấu hỏi cạnh tên màn để xem lại.',
+          'Hỏi trợ lý "làm sao..." thì được trả lời bằng các bước đánh số. Chỗ trống hay lỗi đều nói vì sao và làm gì tiếp.'],
+    148: ['Ô Hỏi trợ lý trả lời được câu về chính hệ thống: có bao nhiêu file, file mới nhất, file chờ duyệt, việc của tôi, kỹ năng ở đâu, cách dùng một màn.'],
     147: ['Màn Quản lý có thẻ Tài liệu công ty: số tệp theo loại, bấm một loại là thấy đúng các tệp đó, và ô Tìm ngay trên thẻ.'],
     146: ['Bàn Việc báo cho công ty biết những lần bạn tìm, mở file và mở màn nào (không gửi nội dung file), để công ty sửa chỗ còn khó dùng.'],
     145: ['Khi bạn làm ở nơi khác mạng công ty, đường nối với công ty gặp lỗi lạ sẽ tự thử lại, không tắt hẳn.'],

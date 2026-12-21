@@ -10,6 +10,9 @@ from thienkhu.phong.website import Website  # noqa: E402
 from thienkhu.phong import facebook  # noqa: E402
 from thienkhu.phong import nhom_fb  # noqa: E402
 from thienkhu.phong import suc_khoe_fb  # noqa: E402
+from thienkhu.phong import seo_map  # noqa: E402
+from thienkhu.phong import repo_hot  # noqa: E402
+from thienkhu import seo_plugin  # noqa: E402
 from thienkhu.phong import khach_y_te  # noqa: E402
 from thienkhu.phong import khach_hoi  # noqa: E402
 from thienkhu.phong import hop_thu_khach  # noqa: E402
@@ -68,6 +71,57 @@ NHOM_FB = nhom_fb.DuyetNhom(
 # B127: Sức khoẻ Facebook mỗi ngày 06:00 (mã robot, ứng dụng, quyền đọc page, phiên Chrome nhóm, hạn mức); việc cần người báo một lần qua kênh thông báo (B118)
 SUC_KHOE_FB = suc_khoe_fb.SucKhoeFB(os.path.join(LOG_DIR, 'suc-khoe-fb.json'), TRUYEN_THONG, nhom=NHOM_FB, app_id=str(conf('facebook_app_id', None, '') or ''),
                                     bao=lambda chu: notify(chu))
+
+
+def _ban_repo_hot():
+    """B140: bàn người duyệt Repo hot (khoá repo_hot_ban, mặc định bàn Cuong): nhận bản tin, duy nhất có nút Đưa cho worker."""
+    return str(conf('repo_hot_ban', None, 'Cuong') or '')
+
+
+def _hop_repo_hot():
+    d = os.path.join(KHO, 'Nhan-vien', _ban_repo_hot(), '_hop-thu')
+    return d if _ban_repo_hot() and os.path.isdir(d) else ''
+
+
+def _hop_canh_seo():
+    """B143: _hop-thu của bàn nhận cảnh báo SEO (khoá canh_bao_seo_ban, mặc định bàn Cuong); bàn chưa có thì ''."""
+    ban = str(conf('canh_bao_seo_ban', None, 'Cuong') or '')
+    d = os.path.join(KHO, 'Nhan-vien', ban, '_hop-thu')
+    return d if ban and os.path.isdir(d) else ''
+
+
+# B140: Repo hot hằng tuần, Chủ nhật 20:17: chỉ GET GitHub API và README, không clone, không cài; một lượt Claude không công cụ cho 5 repo cuối
+REPO_HOT = repo_hot.RepoHot(os.path.join(LOG_DIR, 'repo-hot.json'), ban=_ban_repo_hot, hop=_hop_repo_hot,
+                            thu_de_xuat=str(conf('repo_hot_de_xuat', None, '') or os.path.join(LOG_DIR, 'repo-hot-de-xuat')),
+                            nghi=lambda loi: mc.tro_ly.dau_nao_nghi(loi, doc_kho=False, het_gio=300, viec='repo-hot'))
+mc.giao_nguoi.QL_THEM['repo_hot'] = (REPO_HOT.xem_ban, REPO_HOT.bam_ban)     # thẻ Repo hot tuần ở màn Quản lý của bàn người duyệt
+def _bao_maps(chu):
+    """B146: báo vào bàn Cường: một tệp .md trong _hop-thu/canh-bao-seo của bàn nhận cảnh báo SEO (mục 29 GIAO-THUC), và tin qua kênh thông báo (B118).
+    True khi ít nhất một đường tới."""
+    hop, ok = _hop_canh_seo(), False
+    if hop:
+        try:
+            p = os.path.join(hop, 'canh-bao-seo')
+            os.makedirs(p, exist_ok=True)
+            gat.ghi_de(os.path.join(p, 'canh-bao-maps-%s.md' % time.strftime('%Y-%m-%d-%H%M%S')), '# Google Maps\n\n' + chu + '\n', ma_hoa='utf-8')
+            ok = True
+        except OSError:
+            logerr()
+    return notify(chu) or ok
+
+
+# B146: giữ hạng Google Maps mỗi ngày 07:00 (6 cụm từ khoá, đối chiếu tên, địa chỉ, số điện thoại, giờ; bài hồ sơ Google mỗi tuần soạn sẵn).
+# Chrome headless hồ sơ riêng ngoài kho, không đăng nhập: thấy Maps như khách lạ. Tên tìm trên Maps: maps_ten trong cau-hinh.json, mặc định tên công ty.
+SEO_MAP = seo_map.SeoMap(
+    os.path.join(LOG_DIR, 'seo-map.json'),
+    maps=lambda: seo_map.MapsChrome(lambda: chrome_nhom.Chrome(chrome_nhom.tim_chrome(), os.path.join(os.environ.get('LOCALAPPDATA') or tempfile.gettempdir(), 'may-chu-chrome-maps'),
+                                                              ngu=lambda a, b: time.sleep(a), them_co=['--headless=new', '--window-size=1280,900', '--lang=vi'])),
+    ten=lambda: str(conf('maps_ten', None, '') or TEN_CONG_TY), web=lambda: (phong_tt.get('website') or {}).get('gbp') or [],
+    fb=lambda: (phong_tt.get('website') or {}).get('fb') or {}, blog=lambda: WEBSITE.blog(), goc=lambda: WEB_URL, lay=phong_web.lay_trang,
+    nghi=lambda loi: mc.tro_ly.dau_nao_nghi(loi, doc_kho=False, het_gio=300, viec='seo-map'), bao=_bao_maps,
+    ten_cho=lambda: str(conf('maps_ten_cho', None, '') or ''), link=lambda: str(conf('maps_link_danh_gia', None, '') or ''))     # tên chờ Google duyệt; link đánh giá chép từ hồ sơ
+
+
 def _blog_ghi(phuong, duong, than=None):
     """B97: cổng ghi bài blog của hệ thống quản trị (ke_toan.bai_blog). Khoá chủ đặt trong hub-write-key.txt; chưa có tệp thì mã 0, không gọi ra ngoài."""
     khoa = _khoa_fb(phong_web.TEP_KHOA_GHI, phong_web.MA_KHOA_GHI)[0]
@@ -103,7 +157,8 @@ HOP_THU_KHACH = hop_thu_khach.HopThuKhach(os.path.join(LOG_DIR, 'hop-thu-khach.j
 WEBSITE = Website(os.path.join(LOG_DIR, 'website-seo.json'), goc=lambda: WEB_URL, ten_cong_ty=lambda: TEN_CONG_TY,     # B94: mỗi bài một lượt Claude không công cụ
                   nghi=lambda loi: mc.tro_ly.dau_nao_nghi(loi, doc_kho=False, het_gio=600, viec='seo-blog'),
                   quan_tri=lambda: KT_WEB + '/website' if KT_WEB else '', fb=TRUYEN_THONG, nhom=NHOM_FB,     # bài viết của site nằm trong trang quản trị của hệ thống tracking
-                  ghi=_blog_ghi if KT_API else None, gsc=GSC, ky=KHACH_Y_TE, hd=KHACH_HOI, ht=HOP_THU_KHACH, sk=SUC_KHOE_FB)     # B97: tự đăng blog qua cổng ghi riêng của hệ thống đó
+                  ghi=_blog_ghi if KT_API else None, gsc=GSC, ky=KHACH_Y_TE, hd=KHACH_HOI, ht=HOP_THU_KHACH, sk=SUC_KHOE_FB, rh=REPO_HOT, sm=SEO_MAP,
+                  hop=_hop_canh_seo, chay_kiem=seo_plugin.chay)     # B144: kiểm nhỏ hằng ngày bằng plugin claude-seo; B97: tự đăng blog qua cổng ghi riêng của hệ thống đó
 
 
 def ban_thu_moi(**doi):

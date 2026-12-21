@@ -95,7 +95,7 @@ class ManViecCuaToi(unittest.TestCase):
     def test_khong_co_gi_thi_mot_dong(self):
         td = self.mo(RONG)
         self.assertEqual(self.the('#v-than'), [])
-        self.assertEqual(td.tinh("document.getElementById('v-can-ds').textContent"), 'Không có gì cần làm lúc này.')
+        self.assertEqual(td.tinh("document.getElementById('v-can-ds').textContent"), 'Không có gì cần làm lúc này. Có việc mới thì trang chính báo và việc hiện ở đây.')      # B131: nói làm gì tiếp
         self.assertEqual(td.tinh("[].map.call(document.querySelectorAll('#v-tab [role=tab]'),function(b){return b.textContent}).join('|')"),
                          'Người giao (0)|Trợ lý (0)|Đã xong (0)')
         self.assertLess(td.tinh("document.getElementById('v-than').offsetHeight"), 420)      # màn rỗng gọn, không ba thẻ lớn trống

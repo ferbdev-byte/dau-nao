@@ -312,7 +312,9 @@ def update_loop():
     i = 0
     while True:
         try:
-            update_tick(phat_hanh=i % PHAT_HANH_MOI == 0)
+            ph = getattr(mc, 'phat_hanh', None)
+            # B138c: lượt tự phát hành hỏng mà máy chủ đã chạy commit khác: xét lại ngay lượt này, không chờ đủ PHAT_HANH_MOI lượt
+            update_tick(phat_hanh=i % PHAT_HANH_MOI == 0 or bool(ph and ph.can_thu_lai()))
         except Exception:
             logerr()
         i += 1

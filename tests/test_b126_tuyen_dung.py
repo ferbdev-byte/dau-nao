@@ -210,17 +210,20 @@ class LuotTuyenDung(unittest.TestCase):
 SOAN = '''<!DOCTYPE html><html><head><meta charset="utf-8"><title>Nhóm</title></head><body style="margin:0">
 <div style="padding:40px"><div role="button" tabindex="0" id="soan" style="padding:20px;width:400px"><span>Bạn viết gì đi...</span></div></div>
 <script>
-const NUT=%s,CHAN=%s;window.daDang=[];
+const NUT=%s,CHAN=%s,KIEU=%s;window.daDang=[];window.chon=0;
 document.getElementById('soan').onclick=()=>{const d=document.createElement('div');d.setAttribute('role','dialog');
   d.innerHTML='<h2>Tạo bài viết</h2><div contenteditable="true" role="textbox" id="o" style="min-height:80px;width:500px"></div>'
     +(NUT?'<div role="button" aria-label="Ảnh/video" id="nutanh" style="padding:10px;width:200px">Ảnh</div>':'<input type="file" accept="image/*,video/*" multiple style="display:none">')
     +'<div role="button" aria-label="Đăng" aria-disabled="true" id="dang" style="padding:10px;width:200px">Đăng</div>';
   document.body.appendChild(d);const o=d.querySelector('#o'),b=d.querySelector('#dang');o.focus();
-  const gan=i=>i.addEventListener('change',()=>{for(const f of i.files){const im=document.createElement('img');im.src=URL.createObjectURL(f);im.width=100;d.insertBefore(im,b);window.tep=f.name}});
+  const gan=i=>i.addEventListener('change',()=>{window.chon++;if(KIEU==='khong'||(KIEU==='bo1'&&window.chon===1))return;
+    for(const f of i.files){const u=URL.createObjectURL(f);window.tep=f.name;
+      if(KIEU==='nen')setTimeout(()=>{const n=document.createElement('div');n.style.cssText='width:300px;height:200px;background-image:url('+u+')';d.insertBefore(n,b)},600);
+      else{const im=document.createElement('img');im.src=u;im.width=100;d.insertBefore(im,b)}}});
   const i0=d.querySelector('input[type=file]');if(i0)gan(i0);
   const na=d.querySelector('#nutanh');if(na)na.onclick=()=>{const i=document.createElement('input');i.type='file';i.accept='image/*';i.style.display='none';d.appendChild(i);gan(i);na.remove()};
   o.addEventListener('input',()=>b.setAttribute('aria-disabled',o.innerText.trim()?'false':'true'));
-  b.onclick=()=>{if(b.getAttribute('aria-disabled')==='true')return;daDang.push({chu:o.innerText,anh:d.querySelectorAll('img').length,tep:window.tep||''});d.remove();
+  b.onclick=()=>{if(b.getAttribute('aria-disabled')==='true')return;daDang.push({chu:o.innerText,anh:d.querySelectorAll('img,[style*="background-image"]').length,tep:window.tep||''});d.remove();
     if(CHAN){const a=document.createElement('div');a.setAttribute('role','dialog');a.innerText='Bạn tạm thời bị chặn. Chúng tôi giới hạn tần suất đăng bài.';document.body.appendChild(a)}};
   addEventListener('keydown',e=>{if(e.key==='Escape'&&d.isConnected){daDang.push('Esc');d.remove()}})};
 </script></body></html>'''
@@ -230,7 +233,8 @@ TRANG = {
     '/groups/200/my_pending_content': '<div role="main"><div role="article"><a href="#">2 giờ</a><div>Bài đang chờ</div></div></div>',
     '/groups/201/my_posted_content': '<div role="main"><div role="article"><span>17 tháng 12 lúc 08:00</span><div role="article"><span>1 giờ</span>bình luận</div></div></div>',
     '/groups/205/my_pending_content': '<div role="main"><span>Không có bài viết nào</span></div>',
-    '/groups/202': SOAN % ('false', 'false'), '/groups/203': SOAN % ('false', 'true'), '/groups/204': SOAN % ('true', 'false'),
+    '/groups/202': SOAN % ('false', 'false', '""'), '/groups/203': SOAN % ('false', 'true', '""'), '/groups/204': SOAN % ('true', 'false', '""'),
+    '/groups/206': SOAN % ('true', 'false', '"nen"'), '/groups/207': SOAN % ('false', 'false', '"bo1"'), '/groups/208': SOAN % ('true', 'false', '"khong"'),
 }
 
 
@@ -299,6 +303,24 @@ class TuyenDungGiaLap(unittest.TestCase):
             da = self.c.jj('JSON.stringify(window.daDang)')               # ô soạn có thể thêm dòng trống: mã so chữ đã chuẩn hoá, bài kiểm cũng vậy
             self.assertEqual([(dn.chuan(x['chu']), x['anh'], x['tep']) for x in da], [('câu mở a phần thân', 1, 'poster.png')])
             self.assertIsNone(self.c.js('window.__bam'))
+        self.c.dong()
+
+    def test_anh_hien_cham_hay_can_chon_lai(self):
+        # B141: ảnh xem trước là nền ảnh hiện sau 0,6 giây; Facebook bỏ qua lần chọn tệp đầu
+        for nhom, chon in (('206', 1), ('207', 2)):
+            t = self.dang(nhom)
+            self.assertEqual(t.dang('Câu mở C\n\nPhần thân', anh=self.anh), 'xong')
+            da = self.c.jj('JSON.stringify(window.daDang)')
+            self.assertEqual([(x['anh'], x['tep']) for x in da], [(1, 'poster.png')])
+            self.assertEqual(self.c.js('window.chon'), chon)
+        self.c.dong()
+
+    def test_anh_khong_hien_thi_khong_dang(self):
+        t = self.dang('208')
+        with self.assertRaisesRegex(cn.LoiChrome, 'Ảnh chưa hiện trong hộp soạn .đã thử 3 lần'):
+            t.dang('Câu mở D\n\nPhần thân', anh=self.anh)
+        self.assertEqual(self.c.jj('JSON.stringify(window.daDang)'), ['Esc'])
+        self.assertEqual(self.c.js('window.chon'), cn.ANH_THU)
         self.c.dong()
 
     def test_facebook_chan_sau_khi_bam_dang(self):
