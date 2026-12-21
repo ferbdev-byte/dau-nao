@@ -24,9 +24,9 @@ function ve(){
   const nang=W.filter(w=>w.muc==='cao').length;g.dem.textContent=nang?nang+' cần làm ngay':'';
   const dg=document.activeElement,dgMa=dg&&dg.dataset&&g.ul.contains(dg)?(dg.dataset.nhap||''):'',dgCho=dgMa?[dg.selectionStart,dg.selectionEnd]:null;
   const chinh=[],nhe=[];W.forEach((w,i)=>(w.muc==='thap'?nhe:chinh).push(mot(w,i)));
-  g.ul.replaceChildren(...(chinh.length?chinh:[h('li.cv-watch-mot.ok',h('p',h('b.cv-muc','Ổn'),'Không có gì cần xử lý.'))]),
-    nhe.length?h('li.cv-watch-them',(()=>{const d=h('details',{open:g.moNhe},h('summary',nhe.length+' ghi chú khác'),h('ul.cv-watch',nhe));
-      d.addEventListener('toggle',()=>{if(G)G.moNhe=d.open});return d})()):null);
+  g.ul.replaceChildren(...(chinh.length?chinh:[h('li.cv-watch-mot.ok',h('p',h('b.cv-muc','Ổn'),'Không có gì cần xử lý.'))]),     /* replaceChildren gốc biến null thành chữ "null": chỉ trải mảng */
+    ...(nhe.length?[h('li.cv-watch-them',(()=>{const d=h('details',{open:g.moNhe},h('summary',nhe.length+' ghi chú khác'),h('ul.cv-watch',nhe));
+      d.addEventListener('toggle',()=>{if(G)G.moNhe=d.open});return d})())]:[]));
   g.dong([...g.ul.querySelectorAll('li[data-ma]')],li=>li.dataset.ma);
   if(dgMa){const t=g.ul.querySelector('[data-nhap="'+CSS.escape(dgMa)+'"]');if(t){t.focus();try{t.setSelectionRange(dgCho[0],dgCho[1])}catch(e){}}}
 }
