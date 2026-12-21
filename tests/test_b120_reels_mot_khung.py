@@ -3,6 +3,7 @@
 ngày đã có bài. Video đã xong mà hôm nay đã đăng đủ thì dời sang ngày trống kế tiếp, trừ bài hết thời sự hay trùng tổ hợp trong 14 ngày.
 Không gọi Facebook thật: Graph giả của B95/B101."""
 from khung import *  # noqa: F401,F403
+from unittest import mock
 import test_b101_reels as b101
 from thienkhu import truyen_thong as ttg
 from thienkhu.phong import facebook as fbm
@@ -10,6 +11,17 @@ from thienkhu.phong import facebook as fbm
 
 def _ngay(t):
     return time.strftime('%Y%m%d', time.localtime(t))
+
+
+def _luc_7_gio(f):
+    """Dời đồng hồ về 07:00 hôm nay (vẫn trôi): giữa 08:00 và 10:00 khung 10:00 hôm nay còn trống nên kết quả đổi theo giờ chạy (B148)."""
+    def boc(self):
+        t = time.localtime()
+        lech = time.mktime((t.tm_year, t.tm_mon, t.tm_mday, 7, 0, 0, 0, 0, -1)) - time.time()
+        that = time.time
+        with mock.patch('time.time', side_effect=lambda: that() + lech):
+            f(self)
+    return boc
 
 
 def _hai_video(p):
@@ -46,6 +58,7 @@ class MotKhungMoiNgay(unittest.TestCase):
         self.assertEqual(p._gio_reel(), (10, 0))                                   # 19:00 chỉ một video: chưa tính
         self.assertEqual({time.strftime('%H:%M', time.localtime(x['luc'])) for x in p.cac_luot(p._doc(), time.time())}, {'10:00'})
 
+    @_luc_7_gio
     def test_gio_vang_doi_khong_tao_them_khung_trung(self):
         p, _, _, _, d = b101.reel_moi()
         p.kiem(None, time.time())
@@ -128,6 +141,7 @@ class DoiNgayKhiDaDangDu(unittest.TestCase):
         self.assertIn('dời sang', p.dang_den_han(time.time()).get('msg', ''))
         self.assertEqual(_ngay(b101.bai(p, a)['cho_luc']), _ngay(mai))
 
+    @_luc_7_gio
     def test_man_xem_page_video_dung_gio_va_ngay_co_bai(self):
         p, _, _, _, d = b101.reel_moi()
         p.kiem(None, time.time())
