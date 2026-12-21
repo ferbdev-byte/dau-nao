@@ -2725,6 +2725,10 @@ const KHUNG=()=>'<div class="bd m-chinh" id="bd">'
       +'<li class="m-chinh-dv" id="c-dv" style="--mau:var(--dna-p3)" hidden><section class="dna-the bd-pb" aria-labelledby="c-dv-t"><span class="bd-pb-dau"><i class="dna-cham" aria-hidden="true"></i>'
         +'<h2 class="dna-nhan" id="c-dv-t">Chờ duyệt (<span id="c-dv-so">0</span>)</h2>'+HOI('gui-duyet','Duyệt file')+'</span><p class="bd-pb-mo" id="c-dv-phu" aria-live="polite"></p>'
         +'<a class="dna-nut hm-nut-chinh" href="#/man/duyet">Mở màn Duyệt</a></section></li>'
+      /* B146: nhờ khách đánh giá trên Google: nhân viên tự chép lời nhắn có link rồi dán gửi khách qua Zalo; máy không tự nhắn cho ai */
+      +'<li class="m-chinh-dv" id="c-dg" style="--mau:var(--dna-p6)" hidden><section class="dna-the bd-pb" aria-labelledby="c-dg-t"><span class="bd-pb-dau"><i class="dna-cham" aria-hidden="true"></i>'
+        +'<h2 class="dna-nhan" id="c-dg-t">Nhờ khách đánh giá</h2></span><p class="bd-pb-mo">Thu mua xong, chép lời nhắn này rồi dán gửi khách qua Zalo. Không hứa quà, không xin số sao.</p>'
+        +'<button type="button" class="dna-nut hm-nut-chinh" data-lam="dg-chep">Chép lời nhắn gửi khách</button></section></li>'
       +'<li class="m-chinh-can" style="--mau:var(--dna-p5)"><section aria-labelledby="c-can-t"><span class="bd-pb-dau"><h2 class="dna-nhan" id="c-can-t">Cần bạn làm</h2>'+HOI('viec','Cần bạn làm')+'</span><ul id="c-can"></ul></section></li>'
     +'</ul></div>'
   +'<aside class="dna-the bd-pb m-chinh-tra" id="c-tra" aria-live="polite" aria-label="Trợ lý trả lời" hidden></aside></div>';
@@ -2782,7 +2786,7 @@ function ve(s){C.s=s;const t=(s&&s.tram)||{},B=HM.bv,v=B.viec(t),ten=HM.tenGoi(t
   if(tr&&(dem.mo>tr.mo||dem.xong>tr.xong)){HM.cd.ban(C.D,3,-1,()=>loe(2));      /* B53: kèm một dòng báo nhẹ ở đáy trang, không bật hộp chặn */
     HM.bao(dem.xong>tr.xong?'Trợ lý vừa làm xong một việc. Bấm Việc của tôi để xem kết quả.':'Công ty vừa giao việc mới. Trợ lý tự làm, bạn không phải bấm gì.','',9000)}
   if(tr&&dem.nhan>tr.nhan)HM.cd.ban(C.D,3,-1,()=>loe(1));
-  veDv(t);veQl(t);
+  veDv(t);veQl(t);$('c-dg').hidden=!t.danh_gia;
   const gan=ganDay().filter(ma=>B.tep(t).some(f=>f.ma===ma)).length;$('c-gan').hidden=!gan;$('c-gan').textContent='Gần đây đã mở ('+gan+')';
   HM.$('bv-hoi').classList.toggle('dang',v.lam>0);      /* trợ lý đang làm việc: biểu tượng ở ô hỏi thở */
   /* B52: chip loại theo bảng tên chuẩn; gợi ý khách và tháng lấy từ chính các file đúng chuẩn của bàn (chỉ thứ có thật) */
@@ -2962,7 +2966,10 @@ HM.dangKy({ten:'chinh',nhan:'Trang chính',goc:true,
       'dong-tra':()=>{C.tra=null;veTra()},
       /* B59: nhân viên tự bấm gửi duyệt hay sửa và gửi lại; gửi xong hạt chạy từ lõi lên Công ty */
       'dv-gui':async b=>{if(await HM.bv.lamDv(b,C.api)){HM.cd.ban(C.D,3,1);if(C.s)ve(C.s);if(C.tra)veTra()}},
-      'dv-sua':b=>HM.bv.lamDv(b,C.api)
+      'dv-sua':b=>HM.bv.lamDv(b,C.api),
+      'dg-chep':()=>{const d=C.s&&C.s.tram&&C.s.tram.danh_gia;if(!d)return;
+        (navigator.clipboard?navigator.clipboard.writeText(d.loi):Promise.reject()).then(()=>HM.bao('Đã chép lời nhắn. Mở Zalo, vào khung chat của khách, bấm Ctrl V rồi gửi.'),
+          ()=>HM.bao('Chưa chép được. Lời nhắn: '+d.loi,true,20000))}
     });
     bd.addEventListener('click',e=>{if(e.target.closest('button,a,input,label,form,fieldset,[data-lam],#c-tra'))return;const n=e.target.closest('#bd-sao .bd-nut,.bd-cot>li[data-i]');if(n)lamNut(+n.dataset.i)});
     /* B52: chữ gõ tự do ghép với ba ô chọn nhanh thành một câu tìm; cau là câu đó viết bằng lời để bày trên thẻ kết quả */

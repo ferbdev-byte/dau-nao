@@ -941,3 +941,11 @@ Thêm mới, không đổi gì đã có. Bàn thấy từng file của mình má
 ## 30. Bản tin SEO tuần (B144, máy chủ từ 21/12/2026)
 
 - **Máy chủ ghi** `_hop-thu/seo-tuan/seo-tuan-<yyyy-mm-dd>.md` vào bàn nhận cảnh báo SEO (mục 29, khoá `canh_bao_seo_ban`, mặc định `Cuong`), mỗi lượt SEO tuần một lần, trong vòng SEO hằng ngày đầu tiên sau lượt đó. Chữ viết bằng luật từ dòng cuối `Nhat-ky/seo/tom-tat.jsonl`: điểm, PR, việc đã sửa, đối thủ top 3 làm gì hơn, trang mới, việc chủ cần làm. Tệp `.md` nên Syncthing chở theo `.stignore` sẵn có. Máy chủ chỉ ghi, không đọc lại, không xoá tệp cũ. Bàn Việc không cần đổi: tệp nằm trong hộp thư như cảnh báo SEO.
+
+## 31. Giữ hạng Google Maps và nhờ khách đánh giá (B146, máy chủ từ 21/12/2026, Bàn Việc 158)
+
+Thêm mới, không đổi gì đã có.
+
+- `ban-nay.json` của mỗi bàn có thêm khoá `danh_gia` = `{link, loi}` khi máy chủ có link viết đánh giá Google của công ty. `link` là link Yêu cầu đánh giá chủ chép từ hồ sơ doanh nghiệp (`maps_link_danh_gia` trong `cau-hinh.json`). Chưa có thì máy chủ dựng link mở ô viết đánh giá từ mã nơi trên Maps (`https://www.google.com/search?q=<tên>#lrd=<mã nơi>,3,,,,`). `loi` là lời nhắn mẫu có link đó. Lời nhắn chỉ xin nhận xét thật: không hứa quà, không xin số sao.
+- Bàn Việc chỉ nhận link `https` của `www.google.com`, `search.google.com` hay `g.page`, tối đa 500 ký tự, và chỉ khi `loi` chứa đúng link đó; sai dạng thì thẻ ẩn. Thẻ Nhờ khách đánh giá ở trang chính có một nút chép `loi` vào bộ nhớ tạm; người dùng tự dán gửi khách. Bàn Việc và máy chủ không bao giờ tự nhắn cho khách. Bàn Việc 157 trở về trước bỏ qua khoá lạ.
+- Cảnh báo Google Maps (tụt hạng, thông tin lệch giữa Maps, website, Facebook, tên chờ Google duyệt đã lên hay quá 24 giờ chưa lên) đi cùng đường mục 29: tệp `_hop-thu/canh-bao-seo/canh-bao-maps-<yyyy-mm-dd-HHMMSS>.md` vào bàn nhận cảnh báo SEO, kèm tin qua kênh thông báo. Máy chủ chỉ ghi, không đọc lại, không xoá.
