@@ -132,7 +132,7 @@ def sd_tick(now=None):
                 try:
                     with open(os.path.join(d, f), encoding='utf-8-sig') as fh:
                         j = json.loads(fh.read(4000))
-                except (OSError, ValueError):
+                except (OSError, ValueError, RecursionError):       # RecursionError: JSON lồng quá sâu (B160)
                     j = None
                 tt, loi = _xet(so, ai, ma, j, dv_quy.khoa(ai) in q, cac, nap, now)
                 dau = (so['phieu'].get(k) or [int(now)])[0]

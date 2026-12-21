@@ -40,7 +40,7 @@ def _claude(base, now):
             ds.append({'name': f[:-5][:30], 'viec': str(j.get('viec', ''))[:120], 't': mt, 'active': now - mt < SONG,
                        'tram': ban if isinstance(ban, int) and not isinstance(ban, bool) and 0 < ban < 100000 else 0,   # số bản Bàn Việc đang chạy ở bàn đó
                        'vai': re.sub(r'[^a-z0-9\-]', '', str(j.get('vai') or ''))[:40], 'nguon': re.sub(r'[^a-z0-9\-]', '', str(j.get('nguon') or 'claude'))[:20],
-                       'ky_nang': [re.sub(r'[^a-z0-9\-]', '', str(k))[:40] for k in (j.get('ky_nang') or [])[:12] if isinstance(k, str)]})
+                       'ky_nang': [re.sub(r'[^a-z0-9\-]', '', str(k))[:40] for k in (j.get('ky_nang') if isinstance(j.get('ky_nang'), list) else [])[:12] if isinstance(k, str)]})
     except OSError:
         pass
     return ds
@@ -63,10 +63,10 @@ def bo_file(kho, nguoi, now):
                 continue
             with open(os.path.join(d, f), encoding='utf-8-sig') as fh:
                 j = json.load(fh)
-        except (OSError, ValueError):
+        except (OSError, ValueError, RecursionError):
             continue
         luc = j.get('luc') if isinstance(j, dict) else None
-        if isinstance(luc, (int, float)) and not isinstance(luc, bool) and -600 <= now - luc < BO_FILE_GIU and isinstance(j.get('ten'), str) and j['ten']:
+        if isinstance(luc, (int, float)) and not isinstance(luc, bool) and now - BO_FILE_GIU < luc <= now + 600 and isinstance(j.get('ten'), str) and j['ten']:
             ds.append({'ten': j['ten'][:200], 'luc': int(luc)})      # -600: đồng hồ máy bàn nhanh hơn máy chủ vài phút vẫn nhận
     return sorted(ds, key=lambda x: -x['luc'])
 
@@ -90,10 +90,10 @@ def bao_tim(kho, nguoi, now, sau=''):
                 continue
             with open(os.path.join(d, f), encoding='utf-8-sig') as fh:
                 j = json.load(fh)
-        except (OSError, ValueError):
+        except (OSError, ValueError, RecursionError):
             continue
         luc = j.get('luc') if isinstance(j, dict) else None
-        if not isinstance(luc, (int, float)) or isinstance(luc, bool) or not -600 <= now - luc < BO_FILE_GIU:
+        if not isinstance(luc, (int, float)) or isinstance(luc, bool) or not now - BO_FILE_GIU < luc <= now + 600:      # so thẳng, không trừ: số nguyên quá lớn không ném lỗi (B160)
             continue
         cau = ' '.join(j['cau'].split())[:80] if isinstance(j.get('cau'), str) else ''
         lay = j['lay'][:200] if isinstance(j.get('lay'), str) else ''
@@ -266,7 +266,7 @@ def can_giup(base, now):
         return None
     if not isinstance(j, dict) or not isinstance(j.get('luc'), (int, float)) or isinstance(j.get('luc'), bool):
         return None
-    if j['luc'] > now + 600 or now - j['luc'] > CAN_GIUP_TUOI:
+    if not now - CAN_GIUP_TUOI <= j['luc'] <= now + 600:        # viết bằng một phép so kép: NaN cũng bị loại (B160)
         return None
 
     def chu(x, n):
@@ -304,7 +304,7 @@ def _loc_may_nay(j, mt):
         return None
     ban = j.get('phien_ban')
     vd = [{'ma': x['ma'], 'so': x['so'] if isinstance(x.get('so'), int) and not isinstance(x.get('so'), bool) else 1}
-          for x in (j.get('van_de') if isinstance(j.get('van_de'), list) else [])[:10] if isinstance(x, dict) and x.get('ma') in VAN_DE]
+          for x in (j.get('van_de') if isinstance(j.get('van_de'), list) else [])[:10] if isinstance(x, dict) and isinstance(x.get('ma'), str) and x['ma'] in VAN_DE]
     ra = {'may': re.sub(r'[^A-Za-z0-9_\-]', '', str(j.get('may') or ''))[:40], 'ban': ban if isinstance(ban, int) and not isinstance(ban, bool) and 0 < ban < 100000 else 0,
           'thay': j.get('thay') is True, 'luc': mt, 'van_de': vd}
     g = j.get('giao')                    # B71: giao việc đang đi đường nào, lần cuối bàn nhận danh sách việc
@@ -312,7 +312,7 @@ def _loc_may_nay(j, mt):
         so = lambda x: int(x) if isinstance(x, (int, float)) and not isinstance(x, bool) and 0 <= x < 1e11 else 0
         ra['giao'] = {'kenh': g['kenh'], 'luc': so(g.get('luc')), 'cho': so(g.get('cho')), 'mo': g.get('mo') is True}
     cn = j.get('cap_nhat')               # B83: chưa lên bản mới vì sao (bàn tự kể)
-    if isinstance(cn, dict) and cn.get('ly') in mien.LY_CHUA_LEN:
+    if isinstance(cn, dict) and isinstance(cn.get('ly'), str) and cn['ly'] in mien.LY_CHUA_LEN:
         h, m = cn.get('hong'), cn.get('moi')
         ra['cap_nhat'] = {'ly': cn['ly'], 'hong': h if type(h) is int and 0 <= h < 1000 else 0, 'moi': m if type(m) is int and 0 < m < 100000 else 0}
     return ra
