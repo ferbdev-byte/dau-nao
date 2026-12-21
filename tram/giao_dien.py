@@ -747,8 +747,21 @@ def trang_thai():
             'tin': S['tin_nhan'].tom() if S.get('tin_nhan') else None,     # B73: chỉ số tin chưa đọc và tên người gửi tin mới nhất; chữ của tin đi cổng /api/tin-nhan
             'video_dau': S['video_dau'].xem() if S.get('video_dau') else None,     # B133: video lần đầu mở Bàn Việc: cần không, tệp có chưa, đã xem hết chưa
             'may_chu_luc': int((bn or {}).get('luc') or 0),
+            'danh_gia': danh_gia(bn),
             'viec': viec, 'nhan': nhan[:12], 'so_nhan': len(nhan), 'gui': gui[:5], 'so_gui': len(gui),
             'nhat_ky': [{'luc': a, 'ai': b, 'loi': c} for a, b, c in list(NHAT)[-40:]][::-1]}
+
+
+def danh_gia(bn):
+    """B146: thẻ Nhờ khách đánh giá: link viết đánh giá Google và lời nhắn mẫu máy chủ gửi trong ban-nay.json (khoá danh_gia).
+    Chỉ nhận link https của Google; sai dạng thì None (thẻ ẩn). Bàn Việc không tự gửi gì: người dùng tự chép rồi dán cho khách."""
+    d = (bn or {}).get('danh_gia')
+    if not isinstance(d, dict) or not isinstance(d.get('link'), str) or not isinstance(d.get('loi'), str):
+        return None
+    l = urllib.parse.urlsplit(d['link'])
+    if l.scheme != 'https' or l.netloc not in ('www.google.com', 'g.page', 'search.google.com') or len(d['link']) > 500 or len(d['loi']) > 800 or d['link'] not in d['loi']:
+        return None
+    return {'link': d['link'], 'loi': d['loi']}
 
 
 def ten_vai(chung, vai):

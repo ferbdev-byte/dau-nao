@@ -839,6 +839,12 @@ def tt_ghi():
             except Exception:
                 logerr()
         try:
+            dg = mc.phong.SEO_MAP.danh_gia()
+            if dg:
+                r['danh_gia'] = dg                         # B146: link viết đánh giá Google và lời nhắn mẫu, nhân viên tự chép gửi khách
+        except Exception:
+            logerr()
+        try:
             cs = chia_se(nguon, (r.get('thu_muc_drive') or {}).get('ten'), (r.get('tai_khoan_google') or {}).get('gmail'))
             if cs is not None:
                 r['thu_muc_drive']['chia_se'] = cs          # B69: False là Gmail đăng ký của bàn chưa có quyền sửa thư mục bàn trên Drive

@@ -72,7 +72,8 @@ class Website(Phong):
     icon = 'tim'
 
     def __init__(self, tep, goc=lambda: '', nghi=lambda loi: ('', 'Chưa nối Claude.'), lay=lay_trang, ten_cong_ty=lambda: '', quan_tri=lambda: '', fb=None, nhom=None,
-                 ghi=None, gsc=None, ky=None, hd=None, ht=None, sk=None, rh=None, hop=None, lay_day=lay_day, chay_kiem=None):
+                 ghi=None, gsc=None, ky=None, hd=None, ht=None, sk=None, rh=None, hop=None, lay_day=lay_day, chay_kiem=None, sm=None):
+        self.sm = sm            # B146: giữ hạng Google Maps (phong/seo_map.py), mỗi ngày 07:00; None thì không có
         # B143: hop(): thư mục _hop-thu của bàn nhận cảnh báo SEO ('' khi chưa có); None thì không chạy cảnh báo
         self.hop, self.lay_day, self._xml = hop, lay_day, None
         # B144: chay_kiem(script, tham số, tệp ra) -> mã thoát (seo_plugin.chay); None thì không có việc kiểm nhỏ hằng ngày. Bản tin SEO tuần dùng chung hop
@@ -114,7 +115,7 @@ class Website(Phong):
     def dau(self):
         return dict({'goc': '', 'nhap': [], 'thu': [], 'trang': [], 'loi_site': '', 'noi': 'tat', 'tam_dung': False, 'gsc': {}, 'gbp': []}, **({'fb': self.fb.dau()} if self.fb else {}),
                     **({'nhom': self.nhom.dau()} if self.nhom else {}), **({'ky': self.ky.dau()} if self.ky else {}), **({'hd': self.hd.dau()} if self.hd else {}),
-                    **({'ht': self.ht.dau()} if self.ht else {}), **({'sk': self.sk.dau()} if self.sk else {}), **({'rh': self.rh.dau()} if self.rh else {}))
+                    **({'ht': self.ht.dau()} if self.ht else {}), **({'sk': self.sk.dau()} if self.sk else {}), **({'rh': self.rh.dau()} if self.rh else {}), **({'sm': self.sm.dau()} if self.sm else {}))
 
     def kiem(self, truoc, now):
         tt = self._kiem_web(truoc, now)
@@ -134,6 +135,8 @@ class Website(Phong):
             tt['sk'] = self.sk.kiem((truoc or {}).get('sk'), now)
         if self.rh:
             tt['rh'] = self.rh.kiem((truoc or {}).get('rh'), now)
+        if self.sm:
+            tt['sm'] = self.sm.kiem((truoc or {}).get('sm'), now)
         moi = (self._bc_ds() or [{}])[0]
         tt['bc_den'], tt['bc_luc'] = moi.get('den', 0), moi.get('luc', 0)
         if self.hop and tt.get('goc'):
@@ -438,7 +441,8 @@ class Website(Phong):
             + (self.nhom.su_kien((truoc or {}).get('nhom'), tt.get('nhom'), now) if self.nhom else []) \
             + (self.ky.su_kien((truoc or {}).get('ky'), tt.get('ky'), now) if self.ky else []) \
             + (self.sk.su_kien((truoc or {}).get('sk'), tt.get('sk'), now) if self.sk else []) \
-            + (self.rh.su_kien((truoc or {}).get('rh'), tt.get('rh'), now) if self.rh else [])
+            + (self.rh.su_kien((truoc or {}).get('rh'), tt.get('rh'), now) if self.rh else []) \
+            + (self.sm.su_kien((truoc or {}).get('sm'), tt.get('sm'), now) if self.sm else [])
 
     def the(self, tt, now):
         w = self._the_mot(tt, now)
@@ -463,17 +467,18 @@ class Website(Phong):
             if tt.get('bc_luc') and now - tt['bc_luc'] < 86400 else []
         return bc + self._can_de_y_web(tt, now) + (self.fb.can_de_y(tt.get('fb'), now) if self.fb else []) + (self.nhom.can_de_y(tt.get('nhom'), now) if self.nhom else []) \
             + (self.ky.can_de_y(tt.get('ky'), now) if self.ky else []) + (self.hd.can_de_y(tt.get('hd'), now) if self.hd else []) \
-            + (self.ht.can_de_y(tt.get('ht'), now) if self.ht else []) + (self.sk.can_de_y(tt.get('sk'), now) if self.sk else [])
+            + (self.ht.can_de_y(tt.get('ht'), now) if self.ht else []) + (self.sk.can_de_y(tt.get('sk'), now) if self.sk else []) \
+            + (self.sm.can_de_y(tt.get('sm'), now) if self.sm else [])
 
     def bao_cao(self, tt):
         return ' '.join(x for x in (self._bao_cao_web(tt), self.fb.bao_cao(tt.get('fb')) if self.fb else '', self.nhom.bao_cao(tt.get('nhom')) if self.nhom else '',
                                     self.ky.bao_cao(tt.get('ky')) if self.ky else '', self.hd.bao_cao(tt.get('hd')) if self.hd else '',
-                                    self.ht.bao_cao(tt.get('ht')) if self.ht else '', self.sk.bao_cao(tt.get('sk')) if self.sk else '') if x)
+                                    self.ht.bao_cao(tt.get('ht')) if self.ht else '', self.sk.bao_cao(tt.get('sk')) if self.sk else '', self.sm.bao_cao(tt.get('sm')) if self.sm else '') if x)
 
     def hen(self, tt, now):
         return self._hen_web(tt, now) + (self.fb.hen(tt.get('fb'), now) if self.fb else []) + (self.nhom.hen(tt.get('nhom'), now) if self.nhom else []) \
             + (self.ky.hen(tt.get('ky'), now) if self.ky else []) + (self.hd.hen(tt.get('hd'), now) if self.hd else []) \
-            + (self.sk.hen(tt.get('sk'), now) if self.sk else []) + (self.rh.hen(tt.get('rh'), now) if self.rh else []) \
+            + (self.sk.hen(tt.get('sk'), now) if self.sk else []) + (self.rh.hen(tt.get('rh'), now) if self.rh else []) + (self.sm.hen(tt.get('sm'), now) if self.sm else []) \
             + (['bc_tuan'] if self._co_bc() and time.localtime(now).tm_wday == 0 and bct.den_gio(now, self._bc_ds()) else [])
 
     def hom_nay(self, tt, now):
@@ -512,7 +517,7 @@ class Website(Phong):
     def lenh(self, tt):
         return ([('bc_xem', 'Xem báo cáo tuần'), ('bc_lap', 'Lập lại báo cáo tuần trước ngay')] if self._co_bc() else []) + self._lenh_web(tt) + (self.fb.lenh(tt.get('fb')) if self.fb else []) + (self.nhom.lenh(tt.get('nhom')) if self.nhom else []) \
             + (self.ky.lenh(tt.get('ky')) if self.ky else []) + (self.hd.lenh(tt.get('hd')) if self.hd else []) \
-            + (self.ht.lenh(tt.get('ht')) if self.ht else []) + (self.sk.lenh(tt.get('sk')) if self.sk else [])
+            + (self.ht.lenh(tt.get('ht')) if self.ht else []) + (self.sk.lenh(tt.get('sk')) if self.sk else []) + (self.sm.lenh(tt.get('sm')) if self.sm else [])
 
     # ---------- lệnh ----------
     def lam(self, lenh, tt, gia_tri=''):
@@ -522,6 +527,8 @@ class Website(Phong):
             return {'msg': 'Đã lấy báo cáo tuần.', 'bc': self._bc_ds()}
         if self.rh and str(lenh).startswith('rh_'):
             return self.rh.lam(lenh, tt.get('rh') or {}, gia_tri)
+        if self.sm and str(lenh).startswith('sm_'):
+            return self.sm.lam(lenh, tt.get('sm') or {}, gia_tri)
         if self.sk and str(lenh).startswith('sk_'):
             return self.sk.lam(lenh, tt.get('sk') or {}, gia_tri)
         if self.fb and str(lenh).startswith('fb_'):
