@@ -62,7 +62,7 @@ Chủ dặn 21/12: SEO tự làm hết, không còn bước chờ duyệt.
 
 ## Tệp
 
-- `Nhat-ky\chinh-sach-google.json`: sổ chính sách Google: `{luc, loi, da: {mã băm: giờ thấy}, trang: {gbp, maps-ugc: {bam, chu, luc}}, muc: [{nguon, tieu, link, ngay, tom, core}], theo_doi: [{dot, ten, tu, den}]}`.
+- `Nhat-ky\chinh-sach-google.json`: sổ chính sách Google: `{luc, loi, moc: [nguồn đã có mốc], da: {mã băm: giờ thấy}, trang: {gbp, maps-ugc: {bam, chu, luc}}, muc: [{nguon, tieu, link, ngay, tom, core}], theo_doi: [{dot, ten, tu, den}]}`.
 - `Nhat-ky\luat-seo-tu-dong.md`: phần luật SEO máy tự thêm, chỉ nối thêm.
 - `Nhat-ky\seo\hang-sua.json`: hàng sửa site, vòng ngày ghi mỗi ngày: `{luc, viec: [{ma, loai, trang, cum, ngay, viec}]}`.
 - `Nhat-ky\seo\ngay\<ngày>-<script>[-n].json`: kết quả kiểm nhỏ.
