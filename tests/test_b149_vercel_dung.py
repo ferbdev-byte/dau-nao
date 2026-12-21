@@ -62,12 +62,12 @@ class TrangThai(unittest.TestCase):
     def test_doc_trang_thai_vercel(self):
         r = subprocess.CompletedProcess([], 0, 'failure\tDeployment was blocked\n', '')
         with mock.patch.object(vd, '_chay', return_value=r) as m:
-            self.assertEqual(vd.trang_thai('repo', 'abc'), ('failure', 'Deployment was blocked'))
+            self.assertEqual(vd.vd_trang_thai('repo', 'abc'), ('failure', 'Deployment was blocked'))
         self.assertIn('repos/{owner}/{repo}/commits/abc/status', m.call_args[0][0])
 
     def test_khong_doc_duoc(self):
         with mock.patch.object(vd, '_chay', return_value=subprocess.CompletedProcess([], 1, '', 'x')):
-            self.assertEqual(vd.trang_thai('repo', 'abc'), ('', ''))
+            self.assertEqual(vd.vd_trang_thai('repo', 'abc'), ('', ''))
 
     def test_dau_master_that_qua_ls_remote(self):
         d = tempfile.mkdtemp(dir=TMP)
@@ -86,7 +86,7 @@ class Xet(unittest.TestCase):
         self.hop = os.path.join(self.kho, 'Nhan-vien', 'Cuong', '_hop-thu', 'canh-bao-seo')
         vd.VD['dau'] = 'sha-cu'
         self.tt = []
-        p = [mock.patch.object(vd, 'trang_thai', side_effect=lambda r, s: self.tt.pop(0)),
+        p = [mock.patch.object(vd, 'vd_trang_thai', side_effect=lambda r, s: self.tt.pop(0)),
              mock.patch.object(vd, 'goi_hook', return_value=''),
              mock.patch.object(vd, 'dau_master', return_value='sha-moi-1234567')]
         for x in p:
