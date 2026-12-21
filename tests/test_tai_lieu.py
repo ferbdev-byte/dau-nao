@@ -1222,6 +1222,42 @@ class SoMucLucNhieuTep(unittest.TestCase):
         _zip(x, {'xl/styles.xml': kieu, 'xl/workbook.xml': '<workbook><workbookPr date1904="1"/></workbook>',
                  'xl/worksheets/sheet1.xml': '<worksheet><sheetData><row r="1"><c r="A1" s="1"><v>43844</v></c></row></sheetData></worksheet>'})
         self.assertEqual(tai_lieu.doc_chu(x), '15/01/2024')
+        x = os.path.join(self.d, 'ngay-hiem.xlsx')                                   # nháy đơn (XML cho phép) và ô t="d" (ISO 8601, Strict Open XML)
+        _zip(x, {'xl/styles.xml': kieu, 'xl/workbook.xml': "<workbook><workbookPr date1904='1'/></workbook>",
+                 'xl/worksheets/sheet1.xml': "<worksheet><sheetData><row r='1'><c r='A1' s='1'><v>43844</v></c><c r='B1' t='d'><v>2024-01-15T00:00:00Z</v></c>"
+                 "<c r='C1' t='d'><v>2024-03-05T14:45:00</v></c><c r='D1' t='d'><v>chưa rõ</v></c></row></sheetData></worksheet>"})
+        self.assertEqual(tai_lieu.doc_chu(x), '15/01/2024 | 15/01/2024 | 05/03/2024 14:45:00 | chưa rõ')
+
+    def test_xlsx_chu_dai_dung_bang_tran_van_doc_tiep(self):
+        """Chữ đúng bằng TOI_DA_CHU sau một hàng: chưa vượt trần, đọc tiếp; hàng sau làm vượt thì báo chỉ đọc một phần."""
+        from unittest import mock
+        x = os.path.join(self.d, 'dai.xlsx')
+        _zip(x, {'xl/worksheets/sheet1.xml': '<worksheet><sheetData>' + ''.join(
+            '<row><c t="inlineStr"><is><t>%s</t></is></c></row>' % s for s in ('a' * 10, 'b' * 9, 'CUOI')) + '</sheetData></worksheet>'})
+        with mock.patch.object(tai_lieu, 'TOI_DA_CHU', 20):
+            self.assertEqual(tai_lieu.doc_chu_kem(x), ('a' * 10 + '\n' + 'b' * 9, 'Chỉ đọc một phần: 20 ký tự đầu'))
+
+    def test_tran_so_phan(self):
+        """Trần byte không đếm số phần: tệp nhiều trang chiếu, trang tính chỉ đọc TOI_DA_PHAN phần đầu và báo chỉ đọc một phần."""
+        from unittest import mock
+        s = os.path.join(self.d, 'nhieu-phan.pptx')
+        _zip(s, {'ppt/slides/slide%d.xml' % i: '<p:sld><a:p><a:r><a:t>Trang %d</a:t></a:r></a:p></p:sld>' % i for i in range(1, 6)})
+        x = os.path.join(self.d, 'nhieu-phan.xlsx')
+        _zip(x, {'xl/worksheets/sheet%d.xml' % i: '<worksheet><sheetData><row><c><v>%d</v></c></row></sheetData></worksheet>' % i for i in range(1, 6)})
+        with mock.patch.object(tai_lieu, 'TOI_DA_PHAN', 3):
+            self.assertEqual(tai_lieu.doc_chu_kem(s), ('Trang 1\nTrang 2\nTrang 3', 'Chỉ đọc một phần: 3 trang đầu'))
+            self.assertEqual(tai_lieu.doc_chu_kem(x), ('1\n2\n3', 'Chỉ đọc một phần: 3 trang đầu'))
+            _zip(s, {'ppt/slides/slide%d.xml' % i: '<p:sld><a:p><a:r><a:t>Trang %d</a:t></a:r></a:p></p:sld>' % i for i in range(1, 4)})
+            self.assertEqual(tai_lieu.doc_chu_kem(s), ('Trang 1\nTrang 2\nTrang 3', ''))                  # đúng bằng trần: đọc đủ
+
+    def test_tran_chung_xlsx_khong_doc_trang_sau(self):
+        """xlsx: một trang tính vượt trần thì không bung các trang tính sau (trần chung cả tệp), giữ chữ đã đọc và báo chỉ đọc một phần."""
+        from unittest import mock
+        x = os.path.join(self.d, 'tran.xlsx')
+        _zip(x, {'xl/worksheets/sheet1.xml': '<worksheet><sheetData><row><c t="inlineStr"><is><t>ĐẦU</t></is></c></row>' + ' ' * 2000 + '</sheetData></worksheet>',
+                 'xl/worksheets/sheet2.xml': '<worksheet><sheetData><row><c t="inlineStr"><is><t>SAU</t></is></c></row></sheetData></worksheet>'})
+        with mock.patch.object(tai_lieu, 'TOI_DA_XML', 1000):
+            self.assertEqual(tai_lieu.doc_chu_kem(x), ('ĐẦU', tai_lieu.MOT_PHAN_BUNG))
 
     def test_markitdown_du_phong_chi_chay_mot_luong(self):
         try:
