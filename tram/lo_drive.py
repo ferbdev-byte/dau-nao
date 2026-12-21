@@ -1430,6 +1430,7 @@ class LoDrive:
         self.nhanh_den = 0
         self.mat_lien = 0
         self.ban = None                   # {goc, duong, lam, theo, o_goc}: thư mục bàn trên máy khi Sẵn sàng, chỉ trong bộ nhớ
+        self.da_don = set()               # B152: thư mục bàn đã dọn tệp tạm .tram sót trong lần chạy này
         self.thieu = ''                   # 'ma' / 'ten': thấy thư mục mà chưa đủ ngăn
         self.lap_truoc = False            # lượt chạy bắt đầu từ loi-tat-lap và chưa có kết quả dò mới: van_de() vẫn kể mã (Codex 5)
         self._kiem_toi = 0
@@ -1664,6 +1665,9 @@ class LoDrive:
         """Ghi kết quả một lần nhận biết: thư mục bàn, mốc thời gian, bước; lối tắt Desktop: tạo hay sửa khi Sẵn sàng, gỡ khi lối tắt lặp."""
         now = self.gio()
         self.ban = nb['ban'] if buoc == 'san-sang' else None
+        if self.ban and self.ban['duong'] not in self.da_don:   # B152: lần đầu thấy thư mục bàn: dọn tệp tạm của lần tắt ngang giữa lúc chép (/api/up-drive)
+            self.da_don.add(self.ban['duong'])
+            gat.don_tam([os.path.join(self.ban['duong'], n) for n in NGAN[:2]])   # chỉ *.<pid>.<n>.tram cũ hơn 1 phút, ngăn Làm và Chờ duyệt
         self.thieu = nb['thieu']
         if nb['cai']:
             self.tt['loi'] = ''
