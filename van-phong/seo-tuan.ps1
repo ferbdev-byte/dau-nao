@@ -18,7 +18,7 @@ $Log = Join-Path $Seo 'seo-tuan.log'
 $Khoa = Join-Path $Seo 'seo-tuan.khoa'
 $TomTat = Join-Path $Seo 'tom-tat.jsonl'
 $Model = 'claude-opus-5-5'
-$Tools = 'Read,Glob,Grep,Edit,Write,WebFetch'
+$Tools = 'Read,Glob,Grep,Edit,Write,WebFetch,WebSearch'   # B144: WebSearch for the weekly top-3 competitor look
 $Utf8 = New-Object System.Text.UTF8Encoding($false)
 # Paths Claude may change in the site repo; anything else cancels the run
 $ChoSua = '^(src/|public/|next\.config\.js$)'
@@ -53,6 +53,12 @@ function Chay([string]$exe, [string[]]$thamSo, [string]$thuMuc, [int]$phut, [str
     if (-not $p.WaitForExit($phut * 60000)) { try { $p.Kill() } catch {}; return -1 }
     Remove-Item $tam, "$tam.err" -ErrorAction SilentlyContinue
     return $p.ExitCode
+}
+
+function Moc-Drift {
+    # B144: new drift baseline of the live home page; the server's Friday check compares against it
+    $c = Chay $Py @($Rt, 'run', 'drift_baseline.py', $Url) $Audit 10 '' (Join-Path $Raw 'drift-baseline.json')
+    if ($c -ne 0) { Ghi-Log "plugin drift_baseline.py exit $c" }
 }
 
 # ---------- lock: one run at a time ----------
@@ -102,7 +108,9 @@ try {
         @(@('crawl_site.py', $Url, '--output', "`"$Raw\crawl-summary.json`"", '--json'), 'crawl-stdout.json'),
         @(@('sitemap_discovery.py', $Url, '--json'), 'sitemap-discovery.json'),
         @(@('agentic_check.py', $Url, '--json'), 'agentic-check.json'),
-        @(@('transport_check.py', $Url, '--json'), 'transport.json')
+        @(@('transport_check.py', $Url, '--json'), 'transport.json'),
+        # B144: offline keyword clusters and cannibalization candidates from this crawl (no network, no key)
+        @(@('keyword_discover.py', '--crawl', "`"$Raw\crawl-summary.json`"", '--json'), 'keywords.json')
     )
     foreach ($b in $Buoc) {
         $c = Chay $Py (@($Rt, 'run') + $b[0]) $Audit 20 '' (Join-Path $Raw $b[1])
@@ -110,6 +118,8 @@ try {
     }
     try { [IO.File]::WriteAllText("$Raw\robots.txt", (Invoke-WebRequest "$Url/robots.txt" -UseBasicParsing -TimeoutSec 30).Content, $Utf8) } catch {}
     if (-not (Test-Path "$Raw\crawl-summary.json")) { throw 'crawl failed: no crawl-summary.json' }
+    # B144: the server's keyword map (one target page per cluster) for the weekly new page; Claude may only read under Nhat-ky\seo
+    Copy-Item (Join-Path $Goc 'Nhat-ky\seo-ban-do.json') $Raw -ErrorAction SilentlyContinue
 
     # ---------- last week ----------
     $Truoc = $null
@@ -141,6 +151,8 @@ try {
     $Loi = $Loi.Replace('{{URL}}', $Url).Replace('{{NGAY}}', $Ngay).Replace('{{AUDIT}}', ($Audit -replace '\\', '/')).Replace('{{NHANH}}', $Goc0)
     $Loi = $Loi.Replace('{{KET_QUA}}', ($KetQua -replace '\\', '/'))
     $Loi = $Loi.Replace('{{TRUOC_BAO_CAO}}', $(if ($BaoCaoTruoc) { $BaoCaoTruoc -replace '\\', '/' } else { '-' }))
+    # B144: site-fix queue from the daily loop and the daily rule-based check results
+    $Loi = $Loi.Replace('{{HANG_SUA}}', ((Join-Path $Seo 'hang-sua.json') -replace '\\', '/')).Replace('{{NGAY_KIEM}}', ((Join-Path $Seo 'ngay') -replace '\\', '/'))
     $Loi = $Loi.Replace('{{TRUOC_DIEM}}', $(if ($Truoc) { [string]$KetQuaRun.diem_truoc } else { '-' }))
     if ($ChiAudit) { $Loi += "`n`nAUDIT ONLY: write the report and ket-qua.json, change no file in the repo.`n" }
     $TepLoi = Join-Path $Thang 'loi-dan.md'
@@ -160,6 +172,10 @@ try {
     $KetQuaRun.da_sua = @($Kq.da_sua)
     $KetQuaRun.so_muc_sua = @($Kq.da_sua).Count
     $KetQuaRun.chu_can_lam = @($Kq.chu_can_lam)
+    $KetQuaRun.doi_thu = @($Kq.doi_thu)
+    $KetQuaRun.trang_moi = @($Kq.trang_moi)
+    $KetQuaRun.bo_qua = @($Kq.bo_qua)
+    if (-not $ChiAudit) { $KetQuaRun.hang_sua_xong = @($Kq.hang_sua_xong) }
 
     # ---------- what changed ----------
     $Doi = @(git -C $Wt status --porcelain --untracked-files=all | ForEach-Object { (($_.Substring(3)) -replace '^.* -> ', '') -replace '^"|"$', '' })
@@ -168,6 +184,7 @@ try {
         $KetQuaRun.trang_thai = 'khong-sua'; $KetQuaRun.so_muc_sua = 0; $KetQuaRun.da_sua = @()
         $KetQuaRun.diem_sau = $KetQuaRun.diem; $KetQuaRun.diem_muc_sau = $KetQuaRun.diem_muc
         Ghi-Log "done: score $($KetQuaRun.diem), nothing changed"
+        Moc-Drift
         return
     }
     $Ngoai = @($Doi | Where-Object { $_ -notmatch $ChoSua })
@@ -225,6 +242,7 @@ try {
         try { $Ok = (Invoke-WebRequest $Url -UseBasicParsing -TimeoutSec 30).StatusCode -eq 200 } catch { $Ok = $false }
         $KetQuaRun.trang_that = if ($Live -eq 'success' -and $Ok) { 'ok' } else { "deploy=$Live home200=$Ok" }
         $KetQuaRun.trang_thai = 'xong'
+        Moc-Drift
         Ghi-Log "done: score $($KetQuaRun.diem), $($KetQuaRun.so_muc_sua) fixes, live $($KetQuaRun.trang_that)"
     }
     finally { Pop-Location }
