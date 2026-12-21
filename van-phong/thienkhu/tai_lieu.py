@@ -1383,7 +1383,7 @@ def phieu_cho(kho, nguoi, hop_thu='_hop-thu'):
         try:
             with open(os.path.join(hop, XIN, f), encoding='utf-8-sig') as fh:
                 j = json.loads(fh.read(4000))
-        except (OSError, ValueError):
+        except (OSError, ValueError, RecursionError):       # RecursionError: JSON lồng quá sâu (B160)
             j = None
         ds.append((f[:-5], j if isinstance(j, dict) else {}))
     return ds
@@ -1472,7 +1472,7 @@ def xu_ly(kho, db, nguoi, phieu):
     if 'chon' in phieu:
         try:
             d = lay(db, phieu['chon'])
-        except (TypeError, ValueError):
+        except (TypeError, ValueError, OverflowError):      # OverflowError: số vô cực hay quá lớn cho SQLite (B160)
             d = None
         if not d or not os.path.isfile(os.path.join(kho, d['duong'])) or quyen(nguoi, d) == 'an':
             return {'tt': 'khong-thay', 'loi': 'Tài liệu đó không còn trong kho. Bạn tìm lại giúp.'}, None, None

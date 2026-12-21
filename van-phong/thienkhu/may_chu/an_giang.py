@@ -240,7 +240,7 @@ def ag_tick(now=None):
             if isinstance(j, dict):
                 try:
                     ag_sua(str(j.get('xa', '')), j.get('thay'), ban, min(float(j.get('luc') or now), now))
-                except (ValueError, TypeError):
+                except (ValueError, TypeError, OverflowError):      # OverflowError: luc là số nguyên quá lớn (B160)
                     pass
             with ag_lock:
                 AG['phieu'][k] = now
