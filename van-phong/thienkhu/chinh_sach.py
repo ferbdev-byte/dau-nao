@@ -58,6 +58,7 @@ def doc_rss(xml):
     for it in ET.fromstring(xml.encode('utf-8')).iter('item'):
         g = {c.tag: (c.text or '') for c in it}
         tieu, link, ngay = _chu(g.get('title'))[:200], g.get('link', '').strip()[:300], g.get('pubDate', '')
+        link = link if re.match(r'https://[\w.-]+\.google\.com/[^\s<>()\[\]]*$', link) else ''      # link vào thư và tệp luật: chỉ https của Google
         ra.append({'ma': bam(tieu, link, ngay), 'tieu': tieu, 'link': link, 'ngay': _ngay(ngay), 'chu': _chu(g.get('description'))[:CHU_TOI_DA]})
     return ra
 
@@ -118,7 +119,7 @@ def xet(so, doc, now):
                 continue
             da[m['ma']] = int(now)
             if not dau or (m.get('core') and now - (m.get('ngay') or 0) < THEO_DOI):
-                moi.append(dict(m, nguon=ng))
+                moi.append(dict(m, nguon=ng, link=m.get('link') or URL.get(ng, '')))
     so['da'] = dict(sorted(da.items(), key=lambda kv: -kv[1])[:GIU_DA])
     so['trang'] = trang
     return so, moi

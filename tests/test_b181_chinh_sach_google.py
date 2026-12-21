@@ -55,6 +55,12 @@ class DocNguon(unittest.TestCase):
         self.assertEqual(a[0]['chu'], 'Noi dung x')
         self.assertGreater(a[0]['ngay'], 0)
 
+    def test_rss_link_la_bi_bo(self):
+        x = rss('a').replace('https://developers.google.com/search/blog/a', 'javascript:alert(1)')
+        self.assertEqual(cs.doc_rss(x)[0]['link'], '')
+        self.assertEqual(cs.xet({'da': {}}, {'blog': cs.doc_rss(x)}, NOW)[1][0]['link'], cs.URL['blog'])     # thư vẫn có link: địa chỉ nguồn
+        self.assertEqual(cs.doc_rss(rss('a'))[0]['link'], 'https://developers.google.com/search/blog/a')
+
     def test_rss_tu_choi_doctype_entity(self):
         with self.assertRaises(ValueError):
             cs.doc_rss('<?xml version="1.0"?><!DOCTYPE r [<!ENTITY a "aaaa">]><rss><channel/></rss>')
@@ -175,10 +181,10 @@ class Luot(unittest.TestCase):
 
     def test_tom_hong_van_bao_ten_va_link(self):
         self.chay()
-        self.ng.d['blog'] = rss('a', 'Bài lạ')
+        self.ng.d['blog'] = rss('a', 'Bai-la')
         self.chay(NOW + 86400, tom='Tôi là trợ lý. Xem https://la.example')
         self.assertIn('Chưa tóm được', self.bao[0])
-        self.assertIn('Nguồn: https://developers.google.com/search/blog/Bài lạ', self.bao[0])
+        self.assertIn('Nguồn: https://developers.google.com/search/blog/Bai-la', self.bao[0])
         self.assertNotIn('la.example', self.bao[0])
 
     def test_loi_mang_mot_nguon_khong_chan_nguon_khac(self):
