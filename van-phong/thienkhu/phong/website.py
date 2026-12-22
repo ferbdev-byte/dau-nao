@@ -817,7 +817,7 @@ class Website(Phong):
         # B214: bài mới theo danh sách chủ đề hai nhóm (tiêu hủy tài liệu, chất thải y tế), mỗi chủ đề một lần; không còn bài theo cụm phế liệu
         cum = next((c for c in seo.CHU_DE_BLOG if c['ma'] == cu.get('cum_ma')), None) if cu else seo.chon_cum(seo.CHU_DE_BLOG, nhap)
         if not cum:
-            return {'error': 'Bài này không thuộc chủ đề blog nào còn dùng (tiêu hủy tài liệu, chất thải y tế), nên máy chủ không viết lại. Bấm Bỏ nếu không cần bài.'
+            return {'error': 'Bài này thuộc chủ đề cũ nên máy chủ không viết lại. Bấm Bỏ nếu không cần bài.'
                     if cu else 'Máy chủ đã viết đủ các chủ đề blog. Cần thêm chủ đề thì báo người làm máy chủ.'}
         dich = cum['dich'] if cum['dich'] in trang else ''
         chu, loi = self.nghi_ai(seo.loi_dan(cum, su_that, trang, anh, sua=(cu, yeu_cau) if cu else None, dich=dich))
