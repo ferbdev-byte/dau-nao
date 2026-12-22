@@ -83,6 +83,16 @@ class B24Co(unittest.TestCase):
                 with urllib.request.urlopen(url + duong, timeout=10) as r:
                     self.assertEqual((r.read(), r.headers.get('Cache-Control')), (moi, 'no-store'), '/%s (đăng nhập %s, %s)' % (duong, dang_nhap, gd))
 
+    def test_giao_thuc_ghi_mot_trang(self):
+        """B202: mục 17b của GIAO-THUC còn câu "Giao diện cũ luôn có ở /cu" (giao thức chỉ thêm, không xoá); phải có dòng thêm của B24-7
+        nói /cu không còn trang cũ, bàn kế toán cũng nhận trang mới, và khoá giao_dien từ đó chỉ quyết luồng Drive."""
+        with open(os.path.join(GOC, 'docs', 'GIAO-THUC.md'), encoding='utf-8') as f:
+            muc = f.read().split('## 17b.', 1)[1].split('\n## ', 1)[0]
+        dong = [d for d in muc.splitlines() if 'B24-7' in d]
+        self.assertTrue(dong, 'mục 17b thiếu dòng thêm của B24-7')
+        for y in ('`/cu`', 'kế toán', 'Drive'):
+            self.assertIn(y, dong[0])
+
     def test_goi_exe_mang_trang_moi_va_bieu_tuong_moi(self):
         with open(os.path.join(GOC, 'tram', 'dong_goi.py'), encoding='utf-8') as f:
             s = f.read()
