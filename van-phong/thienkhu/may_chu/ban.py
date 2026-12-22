@@ -101,6 +101,17 @@ def gy_can_de_y():
 
 
 BV_LEN = {}         # B137: số bản Bàn Việc mỗi bàn tự kể ở lượt trước
+BV_LEN_FILE = os.path.join(LOG_DIR, 'ban-viec-len.json')    # B215: giữ BV_LEN qua lần khởi động lại; bàn tắt máy lúc máy chủ khởi động lại vẫn được ghi "đã lên"
+
+
+def _bv_len_nap():
+    if BV_LEN:
+        return
+    try:
+        j = gat.doc_json(BV_LEN_FILE, mac_dinh={}, kiem=lambda j: isinstance(j, dict))[0] or {}
+    except (OSError, TypeError):
+        j = {}
+    BV_LEN.update({k: v for k, v in j.items() if isinstance(k, str) and type(v) is int and 0 < v < 100000})
 
 
 def ban_viec_bu(now=None):
@@ -133,12 +144,20 @@ def ban_viec_bu(now=None):
                 emit('sys', 'Máy chủ đặt Bàn Việc %s vào hộp thư của bàn %s (đang chạy %s) để bàn đó tự lên bản mới' % (mien.ban_chu(ph['phien_ban']), ten, mien.ban_chu(ban_ke) if ban_ke else 'bản cũ'))
         except OSError:
             logerr()
+    _bv_len_nap()
+    truoc = dict(BV_LEN)
     for ten, _, _, ban_ke in ds:       # B137: bàn vừa lên bản mới: một dòng nhật ký có số phút từ lúc phát hành, để biết bàn tự lên nhanh hay chậm
         cu = BV_LEN.get(ten)
         BV_LEN[ten] = ban_ke if isinstance(ban_ke, int) and ban_ke > 0 else cu
         if cu and BV_LEN[ten] and BV_LEN[ten] > cu:
             phut = int((now - ph['luc']) // 60) if ph and ph.get('phien_ban') == BV_LEN[ten] and isinstance(ph.get('luc'), (int, float)) else None
             emit('sys', 'Bàn %s đã lên Bàn Việc %s%s' % (ten, mien.ban_chu(BV_LEN[ten]), ', %d phút sau khi phát hành' % phut if phut is not None and phut >= 0 else ''))
+    if BV_LEN != truoc:
+        try:
+            os.makedirs(os.path.dirname(BV_LEN_FILE), exist_ok=True)
+            gat.ghi_json(BV_LEN_FILE, {k: v for k, v in BV_LEN.items() if v}, ma_hoa='utf-8')
+        except OSError:
+            logerr()
     return ra
 
 

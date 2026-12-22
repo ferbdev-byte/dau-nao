@@ -1067,6 +1067,29 @@ class BanViecTuLo(unittest.TestCase):
         kd.sys = types.SimpleNamespace(frozen=False, executable=toi)
         self.assertIsNone(kd.ban_moi(os.path.dirname(nguon), nha))                # chạy từ mã nguồn thì không tự thay mình
 
+    def test_da_len_giu_qua_khoi_dong_lai(self):
+        """B215: bàn tắt máy lúc máy chủ khởi động lại, mở lên đã ở bản mới: vẫn có dòng "đã lên" (trước đây BV_LEN chỉ nằm trong bộ nhớ nên mất)."""
+        from unittest import mock
+        from thienkhu import so_phat_hanh
+        cu_file, cu_snap = srv.BV_LEN_FILE, srv.snap.get('staff_base')
+        srv.BV_LEN_FILE = os.path.join(tempfile.mkdtemp(dir=TMP), 'ban-viec-len.json')
+        self.addCleanup(lambda: (setattr(srv, 'BV_LEN_FILE', cu_file), srv.snap.__setitem__('staff_base', cu_snap), mc.ban.BV_LEN.clear()))
+
+        def chay(ban):
+            srv.snap['staff_base'] = [{'name': 'Xa', 'agents': [], 'may_nay': {'ban': ban, 'thay': True} if ban else None}]
+            with mock.patch.object(so_phat_hanh, 'kiem_chung', return_value=('khop', None)), \
+                    mock.patch.object(so_phat_hanh, 'doc_luot_may_chu', return_value=(None, None)), \
+                    mock.patch.object(hop_thu, 'ban_phat_hanh', return_value=None):
+                srv.ban_viec_bu(time.time())
+            return sum(1 for e in list(srv.events) if e['text'] == 'Bàn Xa đã lên Bàn Việc ' + mien.ban_chu(161))
+        mc.ban.BV_LEN.clear()
+        self.assertEqual(chay(160), 0)
+        mc.ban.BV_LEN.clear()                  # máy chủ khởi động lại
+        self.assertEqual(chay(None), 0)        # bàn đang tắt máy
+        mc.ban.BV_LEN.clear()                  # khởi động lại lần nữa
+        self.assertEqual(chay(161), 1)
+        self.assertEqual(chay(161), 1)         # không báo lại
+
 
 class HoSoBanSauMuoi(unittest.TestCase):
     """Bản 60: hồ sơ có mã riêng do người dùng mở; file chỉ vào hồ sơ khi người dùng gắn; trạng thái lấy từ phần drive máy chủ gửi.
