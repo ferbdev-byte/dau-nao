@@ -146,9 +146,12 @@ def ban_viec_bu(now=None):
             logerr()
     _bv_len_nap()
     truoc = dict(BV_LEN)
-    for ten, _, _, ban_ke in ds:       # B137: bàn vừa lên bản mới: một dòng nhật ký có số phút từ lúc phát hành, để biết bàn tự lên nhanh hay chậm
+    for ten, agents, _, ban_ke in ds:  # B137: bàn vừa lên bản mới: một dòng nhật ký có số phút từ lúc phát hành, để biết bàn tự lên nhanh hay chậm
+        if ten == mc.doi_may.DOI_NGUOI:      # đội máy chủ không dùng Bàn Việc
+            continue
         cu = BV_LEN.get(ten)
-        BV_LEN[ten] = ban_ke if isinstance(ban_ke, int) and ban_ke > 0 else cu
+        # B215b: may-nay đã cũ (máy tắt) thì lấy mốc từ nhịp trợ lý cuối, chỉ cho tăng: Bàn Việc thay bản ngay lúc khởi động (B83), trước khi kể bản cũ
+        BV_LEN[ten] = ban_ke if isinstance(ban_ke, int) and ban_ke > 0 else max([cu or 0] + [a['tram'] for a in agents if type(a.get('tram')) is int and 0 < a['tram'] < 100000]) or cu
         if cu and BV_LEN[ten] and BV_LEN[ten] > cu:
             phut = int((now - ph['luc']) // 60) if ph and ph.get('phien_ban') == BV_LEN[ten] and isinstance(ph.get('luc'), (int, float)) else None
             emit('sys', 'Bàn %s đã lên Bàn Việc %s%s' % (ten, mien.ban_chu(BV_LEN[ten]), ', %d phút sau khi phát hành' % phut if phut is not None and phut >= 0 else ''))
