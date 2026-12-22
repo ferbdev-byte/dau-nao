@@ -415,6 +415,7 @@ button.hm-the:focus-visible{outline:2px solid var(--mau,var(--dna-chu));outline-
 .m-c .m-ds code{font:600 15px var(--dna-mono);letter-spacing:.06em;color:var(--dna-chu);background:var(--dna-nen2);border:1px solid var(--dna-vien2);border-radius:var(--dna-r2);padding:4px 10px;align-self:flex-start;user-select:all}
 .m-c .m-tam{display:flex;flex-direction:column;gap:6px;padding:10px 12px;border:1px solid color-mix(in srgb,var(--dna-cho) 50%,transparent);border-radius:var(--dna-r2);background:color-mix(in srgb,var(--dna-cho) 8%,transparent)}
 /* bảng một phòng gửi kèm thẻ (phong-ban.js, pbBang): cuộn ngang trên màn hẹp, cột tầng không gãy dòng */
+.m-c .pb-ct{white-space:pre-line}   /* chi tiết phòng có thể là danh sách nhiều dòng (Giao Việc, Kỹ Năng) */
 .m-c .pb-bang{overflow-x:auto}.m-c .pb-bang .dna-bang{min-width:640px}.m-c .pb-bang td:nth-child(3){white-space:nowrap;color:var(--dna-chu)}.m-c .pb-bang td:nth-child(2){color:var(--dna-chu)}
 /* dòng báo kết quả lệnh */
 .m-c .m-bao{margin:0;min-height:1.45em;font-size:12.5px;color:var(--dna-chu2)}
@@ -2238,9 +2239,9 @@ function ve(){
   const nang=W.filter(w=>w.muc==='cao').length;g.dem.textContent=nang?nang+' cần làm ngay':'';
   const dg=document.activeElement,dgMa=dg&&dg.dataset&&g.ul.contains(dg)?(dg.dataset.nhap||''):'',dgCho=dgMa?[dg.selectionStart,dg.selectionEnd]:null;
   const chinh=[],nhe=[];W.forEach((w,i)=>(w.muc==='thap'?nhe:chinh).push(mot(w,i)));
-  g.ul.replaceChildren(...(chinh.length?chinh:[h('li.cv-watch-mot.ok',h('p',h('b.cv-muc','Ổn'),'Không có gì cần xử lý.'))]),
-    nhe.length?h('li.cv-watch-them',(()=>{const d=h('details',{open:g.moNhe},h('summary',nhe.length+' ghi chú khác'),h('ul.cv-watch',nhe));
-      d.addEventListener('toggle',()=>{if(G)G.moNhe=d.open});return d})()):null);
+  g.ul.replaceChildren(...(chinh.length?chinh:[h('li.cv-watch-mot.ok',h('p',h('b.cv-muc','Ổn'),'Không có gì cần xử lý.'))]),     /* replaceChildren gốc biến null thành chữ "null": chỉ trải mảng */
+    ...(nhe.length?[h('li.cv-watch-them',(()=>{const d=h('details',{open:g.moNhe},h('summary',nhe.length+' ghi chú khác'),h('ul.cv-watch',nhe));
+      d.addEventListener('toggle',()=>{if(G)G.moNhe=d.open});return d})())]:[]));
   g.dong([...g.ul.querySelectorAll('li[data-ma]')],li=>li.dataset.ma);
   if(dgMa){const t=g.ul.querySelector('[data-nhap="'+CSS.escape(dgMa)+'"]');if(t){t.focus();try{t.setSelectionRange(dgCho[0],dgCho[1])}catch(e){}}}
 }
@@ -2909,7 +2910,8 @@ CV.dang({ten:'giao-viec',nhan:'Giao việc',nhom:'Điều hành',tu:'giao viec k
     staff:['Bàn mẫu An','Bàn mẫu Bình','Bàn mẫu Chi','Bàn mẫu Dũng'].map((t,i)=>ban(i,t)),tasks:[],watch:[],hom_nay:[{nhom:'khach',ma:'mp-khach',text:'(mô phỏng) 2 khách mới hỏi báo giá qua website',nut:'Trả lời khách',man:'khach-y-te',phong:'Website & SEO'}],events:[],ke_hoach:[],so_lay:[],lich:[],phong:[],models:[],
     toa:[['backup','Sao Lưu','#3b82f6'],['report','Báo Cáo','#e3a008']].map(([ma,ten,mau])=>({ma,ten,vai_tro:'Phòng '+ten+' (mô phỏng)',mau,noi:'brain',st:'ready',off:false,pill:'',text:'Mô phỏng: đang chạy bình thường',detail:'Số liệu ví dụ.',lenh:[]})),
     kho:{files:96,bytes:3.1e8,today:0,free:4.2e11},cookie:{count:0},hourly:Array(24).fill(0),
-    backup:{installed:true,cloud:true,goc:true,running:false,noi:'',noi_link:'',tu_dong:true,tiep:null,ma_hoa:true,ma_tt:'',ung_dung:'dung',ban_ro:[],lac:[],thu:{luc:T0-3600*8,dich:'cloud',chu:'đạt, hai tệp lấy về khớp mã băm (mẫu)'},
+    backup:{installed:true,cloud:true,goc:true,running:false,noi:'',noi_link:'',tu_dong:true,tiep:(()=>{const d=new Date();d.setHours(22,0,0,0);if(d<=Date.now())d.setDate(d.getDate()+1);return d/1000})(),   /* thử khôi phục đã đạt: có lần kế tiếp, như máy chủ thật */
+ma_hoa:true,ma_tt:'',ung_dung:'dung',ban_ro:[],lac:[],thu:{luc:T0-3600*8,dich:'cloud',chu:'đạt, hai tệp lấy về khớp mã băm (mẫu)'},
       dich:{cloud:{ok:T0-3600*9,thu_dat:true,chep:96,hong_gan_nhat:false,loi:null,chu_loi:'',lich:true}}},
     brain:{cli:true,active:false,busy:false,last:T0-1800},update:{ok:true,branch:'main',head:'mo-phong',behind:0,dirty:false,auto:false,checked:T0},notify:false,
     ao:{installed:false,ok:false,project:'',projects:[],loi:''},guard:true,tin_hieu_song:{tt:'tat',ly_do:'bản mô phỏng',lan_cuoi:null,lan_duoc:null},
@@ -3091,7 +3093,8 @@ CV.dang({ten:'nhat-ky-nhan',nhan:'Nhật ký nhận',nhom:'Đầu vào',tu:'nhat
    Lọc theo loại (chip) và theo chữ (không cần dấu). Chỉ đọc: màn này không gửi lệnh nào. */
 const NK_LOAI={sys:'Hệ thống',update:'Cập nhật',plan:'Kế hoạch',manager:'Quản lý',ask:'Hỏi đáp',hub:'Đầu não',brain_on:'Đầu não',device:'Máy nhân viên',doc:'Tài liệu',
   skill:'Kỹ năng',model:'Trợ lý',claude:'Claude',lay_lai:'Lấy lại',drive_chia:'Drive',phuc_hoi:'Phục hồi',remind:'Nhắc việc',duyet:'Duyệt',cookie:'Tên nhạy cảm',
-  chong_pha:'Chống phá',bulk:'Hàng loạt',xoa_nhieu:'Xoá nhiều',act:'Lệnh',phong:'Phòng ban',me:'Người điều hành'};
+  chong_pha:'Chống phá',bulk:'Hàng loạt',xoa_nhieu:'Xoá nhiều',act:'Lệnh',phong:'Phòng ban',me:'Người điều hành',
+  file_add:'Kho',file_mod:'Kho',file_del:'Kho',file_new:'Kho',an_giang:'An Giang',kenh_ban:'Kênh bàn',task:'Giao việc',standup:'Giao ban'};
 const nkBo=s=>String(s).normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/đ/g,'d').replace(/Đ/g,'D').toLowerCase();
 /* tên hiện ở cột "ai": phòng ban hay toà lấy tên từ trạng thái (không viết cứng), loại khác theo bảng trên */
 function nkAi(e,s){const ma=e.phong||e.kind,p=(s.toa||[]).concat(s.phong||[]).find(x=>x.ma===ma);return p?p.ten:NK_LOAI[e.kind]||e.kind||'Máy chủ'}
@@ -3296,7 +3299,7 @@ function pbMot(s,x,api){
   return'<header class="m-dau" style="--mau:'+mau+'"><i class="dna-cham" aria-hidden="true"></i><h3>'+pbE(x.ten)+'</h3>'+HM.ui.chip({ten:pbTtChu(x),tt,mau})
       +(x.vai_tro?'<p>'+pbE(x.vai_tro)+'</p>':'')+'</header>'
     +'<div class="m-hai"><div class="m-cot">'
-      +HM.ui.the({tieu:'Tình hình',mau,lop:'m-noi',noi:'<span>'+pbE(x.text||'Chưa có tin.')+'</span>'+(x.detail?'<span class="hm-mo">'+pbE(x.detail)+'</span>':'')})
+      +HM.ui.the({tieu:'Tình hình',mau,lop:'m-noi',noi:'<span>'+pbE(x.text||'Chưa có tin.')+'</span>'+(x.detail?'<span class="hm-mo pb-ct">'+pbE(x.detail)+'</span>':'')})
       +HM.ui.the({tieu:'Nhật ký của phòng',phai:ev.length?String(ev.length):'',noi:HM.ui.nhatKy(ev.map(e=>({t:e.t,ai:x.ten,viec:e.text})),'Từ lúc mở trang chưa có việc gì của phòng này.')})
     +'</div><div class="m-cot">'
       +HM.ui.the({tieu:'Lệnh',phai:L.length?String(L.length):'',noi:L.length?'<div class="m-nut">'+L.map((l,i)=>HM.ui.nut(l[0],{khoa:'pbl-'+x.ma+'-'+i,du:{lam:i},loai:PB_NGUY.test(l[0])?'nguy':i?'':'chinh'})).join('')+'</div>'

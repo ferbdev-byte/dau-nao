@@ -137,6 +137,7 @@ def chuan(s):
 TOI_DA_XML = 32 * 1024 * 1024  # byte tối đa đọc ra từ một phần XML của docx, xlsx, pptx: tệp nén nhỏ có thể bung ra rất lớn
 TOI_DA_BUNG = 64 * 1024 * 1024  # byte tối đa bung ra từ cả một tệp, mọi phần cộng lại (pptx nhiều trang chiếu, xlsx nhiều trang tính)
 MOT_PHAN_BUNG = 'Chỉ đọc một phần: tệp nén bung ra quá lớn'
+TOI_DA_PHAN = 2000              # số trang chiếu, trang tính tối đa đọc từ một tệp: trần byte không đếm số phần (tệp 60 MB chứa ~470.000 phần)
 _NEN_DUOC = (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED)   # Office chỉ ghi hai kiểu này; bzip2, lzma bung cả khúc nén một lúc, không dừng được ở trần
 # chữ của Word (w:) và PowerPoint (a:): đoạn chạy chữ, dấu tab, xuống dòng, hết đoạn. Mọi regex đọc tệp nén khớp trong một thẻ: phần
 # trong thẻ là [^<>] (dừng ở dấu < kế tiếp, kể cả thẻ không đóng), chữ là [^<]; thuộc tính chỉ bắt đầu sau khoảng trắng. Mỗi lần thử
@@ -173,13 +174,14 @@ def _zip_chu(p, duoi):
     """(chữ, '' hay câu "Chỉ đọc một phần: ...") của docx, xlsx, pptx đọc thẳng từ tệp nén, chỉ thư viện chuẩn; loại khác thì rỗng."""
     if duoi not in ('.docx', '.xlsx', '.pptx'):
         return '', ''
-    han = {'con': TOI_DA_BUNG, 'cat': False}
+    han = {'con': TOI_DA_BUNG, 'cat': False, 'phan': False}
     with zipfile.ZipFile(p) as z:
         if duoi == '.xlsx':
             chu = _xlsx_chu(z, han)
         else:
             ten = ('word/document.xml', 'word/footnotes.xml', 'word/endnotes.xml') if duoi == '.docx' else sorted(
                 (n for n in z.namelist() if re.match(r'ppt/slides/slide\d+\.xml$', n)), key=lambda n: int(re.findall(r'\d+', n)[-1]))
+            ten = _toi_da_phan(ten, han)
             phan, dai = [], 0
             for n in ten:
                 if han['cat'] or dai > TOI_DA_CHU:      # đủ chữ hay hết phần bung của cả tệp: không bung tiếp các phần sau
@@ -189,7 +191,15 @@ def _zip_chu(p, duoi):
                     dai += len(c) + bool(phan)
                     phan.append(c)
             chu = '\n'.join(phan)
-    return chu[:TOI_DA_CHU], mot_phan_chu(chu) or (MOT_PHAN_BUNG if han['cat'] else '')
+    return chu[:TOI_DA_CHU], mot_phan_chu(chu) or (MOT_PHAN_BUNG if han['cat'] else '') or (
+        'Chỉ đọc một phần: %s trang đầu' % format(TOI_DA_PHAN, ',').replace(',', '.') if han['phan'] else '')
+
+
+def _toi_da_phan(ten, han):
+    """TOI_DA_PHAN phần đầu của danh sách trang chiếu hay trang tính; cắt bớt thì han['phan'] = True."""
+    if len(ten) > TOI_DA_PHAN:
+        han['phan'] = True
+    return ten[:TOI_DA_PHAN]
 
 
 def _mid_chu(p, duoi=None):
@@ -222,7 +232,7 @@ _NGAY_SAN = set(range(14, 23)) | {45, 47}      # mã định dạng ngày giờ 
 
 
 def _thuoc(x):
-    return {k: html.unescape(v) for k, v in re.findall(r'\s([\w:]+)="([^"]*)"', x)}      # formatCode ghi " là &quot;
+    return {k: html.unescape(v[1:-1]) for k, v in re.findall(r'\s([\w:]+)=("[^"]*"|\'[^\']*\')', x)}   # formatCode ghi " là &quot;; XML cho cả nháy đơn
 
 
 def _la_ngay(f):
@@ -260,6 +270,16 @@ def _ngay(v, f1904):
         return v
 
 
+def _ngay_iso(v):
+    """Ô kiểu ngày t="d" (ISO 8601, Excel lưu kiểu Strict Open XML) thành dd/mm/yyyy như _ngay; không đúng dạng thì để nguyên."""
+    m = re.match(r'\s*(\d{4})-(\d\d)-(\d\d)(?:T(\d\d):(\d\d)(?::(\d\d))?)?', v)
+    if not m:
+        return v
+    y, mo, d, h, mi, se = m.groups()
+    gio = '%s:%s:%s' % (h, mi, se or '00') if h else ''
+    return '%s/%s/%s' % (d, mo, y) + (' ' + gio if gio and gio != '00:00:00' else '')
+
+
 def _xlsx_chu(z, han):
     """Chữ của file Excel đọc thẳng từ tệp nén: mỗi hàng một dòng, các ô cách nhau bằng " | ", giữ cả chữ lẫn số (sharedStrings chỉ có chữ);
     ô định dạng ngày ra dd/mm/yyyy. Đủ TOI_DA_CHU ký tự thì thôi (trả hơn một chút để bên gọi biết là chỉ đọc một phần)."""
@@ -274,10 +294,11 @@ def _xlsx_chu(z, han):
         else:
             cur = []
     wb = _xml(z, 'xl/workbook.xml', han)
-    f1904 = re.search(r'\bdate1904="(1|true)"', wb) is not None
+    f1904 = re.search(r'\bdate1904=["\'](1|true)["\']', wb) is not None
     ngay = _kieu_ngay(_xml(z, 'xl/styles.xml', han))
     ra, dai = [], 0
-    tang = sorted((n for n in z.namelist() if re.match(r'xl/worksheets/sheet\d+\.xml$', n)), key=lambda n: int(re.findall(r'\d+', n)[-1]))
+    tang = _toi_da_phan(sorted((n for n in z.namelist() if re.match(r'xl/worksheets/sheet\d+\.xml$', n)),
+                               key=lambda n: int(re.findall(r'\d+', n)[-1])), han)
     for n in tang:
         if han['cat']:
             break
@@ -301,6 +322,8 @@ def _xlsx_chu(z, han):
                     gt = ss[int(v)] if v.strip().isdecimal() and int(v) < len(ss) else ''
                 elif kieu == 'b':
                     gt = 'TRUE' if v.strip() == '1' else 'FALSE'
+                elif kieu == 'd':
+                    gt = _ngay_iso(v)
                 elif kieu in ('', 'n') and o_c.get('s') in ngay:
                     gt = _ngay(v, f1904)
                 else:
@@ -311,7 +334,7 @@ def _xlsx_chu(z, han):
             elif dong_the == 'row' and o:
                 ra.append(' | '.join(o))
                 dai, o = dai + len(ra[-1]) + 1, []
-                if dai > TOI_DA_CHU:
+                if dai - 1 > TOI_DA_CHU:                # dai đếm cả dấu xuống dòng sau hàng cuối
                     return '\n'.join(ra)
     ten = [html.unescape(t) for t in re.findall(r'<(?:\w+:)?sheet\b[^<>]*?\sname="([^"<>]*)"', wb)]   # tên trang tính, như markitdown: tìm được theo tên đó
     return '\n'.join((ra or ss) + ([' | '.join(ten)] if ten else []))          # không đọc được trang tính nào: như trước, chỉ chữ trong sharedStrings
