@@ -26,6 +26,7 @@ CONG = 8770
 HOI = b'TIM-MAY-CHU 1'
 NHIP = 15                    # giây giữa hai lượt khi thông
 NGHI_TOI_DA = 120            # giây nghỉ tối đa khi không thông
+HOI_LAI = 20                 # B155: thông lâu thì cứ chừng ấy lượt (5 phút) hỏi dừng Syncthing đi kèm lần nữa (lúc mở có thể bật nó sau lượt đầu)
 GOC = ('hop', 'chung', 'nhan')
 HOP_H = ('viec-moi', 'huy', 'ban-nay.json', 'tai-khoan', 'cap-nhat', 'video', 'gop-y-tra', 'ngan-hang', 'quy-trinh', 'duyet.json', 'duyet-tra',
          'an-giang-tt.json', 'tra', 'sep-day.json', 'giao-ds.json', 'giao-ql.json', 'tin-nhan.json', 'kn-ds.json', 'kn-muc', 'xin-tl.json', 'theo-doi.json')
@@ -410,10 +411,13 @@ def nho_mat_khau(mat_khau):
     day()
 
 
-def chay(thu_muc, dung=None, ghi=None, k=None):
-    """Vòng của kênh: một lượt mỗi NHIP giây khi thông; không thông thì nghỉ lâu dần. Tệp chờ gửi nằm yên trên đĩa tới lượt thông sau."""
+def chay(thu_muc, dung=None, ghi=None, k=None, doi_duong=None):
+    """Vòng của kênh: một lượt mỗi NHIP giây khi thông; không thông thì nghỉ lâu dần. Tệp chờ gửi nằm yên trên đĩa tới lượt thông sau.
+    doi_duong(noi) (B155): chọn một đường chở hộp thư. Vừa thông thì gọi True (dừng Syncthing đi kèm); không thông thì gọi False mỗi lượt
+    (bật lại Syncthing, việc đó tự bỏ qua khi đang chạy). Hai đường cùng chở thì một tệp có thể về hai lần."""
     k, nghi = k or Kenh(thu_muc), NHIP
     _K['k'] = k
+    truoc, kq_truoc, dem = None, None, 0
     while not (dung and dung.is_set()):
         try:
             with _lk:
@@ -436,5 +440,16 @@ def chay(thu_muc, dung=None, ghi=None, k=None):
             if ghi:
                 ghi('kenh: %s' % chu)
             nghi = min(NGHI_TOI_DA, nghi * 2)
+        noi = KT['noi']
+        dem += 1
+        if doi_duong and (noi != truoc or not noi or dem >= HOI_LAI):
+            dem = 0
+            try:
+                kq = 'duong-%s: %s' % ('lan' if noi else 'syncthing', doi_duong(noi))
+            except Exception as e:      # không chọn được đường thì kênh vẫn chạy; lượt hỏng sau thử lại
+                kq = 'duong-%s: %s' % ('lan' if noi else 'syncthing', type(e).__name__)
+            if ghi and kq != kq_truoc:
+                ghi(kq)
+            truoc, kq_truoc = noi, kq
         _DANH.wait(nghi)
         _DANH.clear()
