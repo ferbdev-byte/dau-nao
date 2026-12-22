@@ -40,6 +40,13 @@ class KenhChonDuong(unittest.TestCase):
         # lượt đầu thông: dừng Syncthing một lần; hỏng: mỗi lượt đều bảo bật (bật lại được thì thôi); thông lại: dừng lại
         self.assertEqual(goi, [True, False, False, True])
 
+    def test_thong_lau_thi_hoi_lai_dinh_ky(self):
+        """Lúc mở bật Syncthing chậm hơn lượt kênh đầu (dừng thì 'khong-kem', rồi Syncthing mới lên): không có lần đổi trạng thái nào nữa,
+        nên khi thông lâu vẫn hỏi dừng lại mỗi HOI_LAI lượt."""
+        goi = []
+        chay_het(KenhGia([True] * (2 * kenh.HOI_LAI + 1)), doi_duong=lambda noi: goi.append(noi) or 'ok')
+        self.assertEqual(goi, [True, True, True])
+
     def test_doi_duong_hong_khong_lam_hong_kenh(self):
         ghi = []
 
