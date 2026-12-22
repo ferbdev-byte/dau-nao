@@ -25,7 +25,12 @@ if 'launch' in sys.argv:
         f.write(json.dumps(sys.argv[1:]) + '\\n')
     print(json.dumps({'ok': True, 'result': {}}))
 elif os.path.exists(os.path.join(d, 'agents.json')):
-    print(json.dumps({'ok': True, 'result': {'agents': json.load(open(os.path.join(d, 'agents.json'), encoding='utf-8'))}}))
+    dem = os.path.join(d, 'dem.txt')
+    n = int(open(dem).read()) + 1 if os.path.exists(dem) else 1
+    open(dem, 'w').write(str(n))
+    sau = os.path.join(d, 'agents-sau.json')  # Orca noi lai phien cu tu lan goi thu 3
+    p = sau if os.path.exists(sau) and n >= 3 else os.path.join(d, 'agents.json')
+    print(json.dumps({'ok': True, 'result': {'agents': json.load(open(p, encoding='utf-8'))}}))
 else:
     sys.exit(1)
 '''
@@ -81,7 +86,7 @@ class ChongSap(unittest.TestCase):
 
     def khoi_phuc(self):
         return cs.main(['khoi-phuc', '--goc', self.goc, '--orca-cau-hinh', self.orca_dir, '--orca', self.gia, '--cho-orca', '1',
-                        '--gia-sap', self.sap])
+                        '--cho-noi-lai', '3', '--gia-sap', self.sap])
 
     def so_buoc(self):
         with open(os.path.join(self.goc, 'BaoLong', 'SO-BUOC.md'), encoding='utf-8') as f:
@@ -170,6 +175,31 @@ class ChongSap(unittest.TestCase):
         self.khoi_phuc()
         self.assertEqual(self.lan_mo(), [])
         self.assertIn('Khong mo dieu phoi moi: con dieu-phoi-x', self.so_buoc())
+
+    def test_cho_orca_noi_lai_dieu_phoi_cu_khong_mo_trung(self):
+        # sập thật 12:28: Orca trả lời trước khi nối lại phiên cũ, tác vụ thấy trống và mở trùng điều phối
+        dp = {'orcaSessionId': 'dp', 'state': 'working', 'repo': 'dau-nao', 'workspace': 'dieu-phoi-2212c', 'title': 'DIEU PHOI 2212c'}
+        self.phien([dp])
+        cs.sao_luu(self.goc, self.dich, self.orca_dir, self.gia)
+        os.remove(os.path.join(os.path.dirname(self.gia), 'dem.txt'))
+        self.phien([])
+        ghi(os.path.join(os.path.dirname(self.gia), 'agents-sau.json'), json.dumps([dp]).encode())
+        self.khoi_phuc()
+        self.assertEqual(self.lan_mo(), [])
+        dong = [d for d in self.so_buoc().splitlines() if ' MAY SAP ' in d][0]
+        self.assertIn('Khong mo dieu phoi moi: con dieu-phoi-2212c', dong)
+        self.assertIn('phien chet: khong', dong)
+
+    def test_dieu_phoi_cu_khong_noi_lai_thi_mo_sau_khi_cho(self):
+        dp = {'orcaSessionId': 'dp', 'state': 'working', 'repo': 'dau-nao', 'workspace': 'dieu-phoi-2212c', 'title': 'DIEU PHOI 2212c'}
+        self.phien([dp])
+        cs.sao_luu(self.goc, self.dich, self.orca_dir, self.gia)
+        self.phien([])
+        t0 = time.time()
+        self.khoi_phuc()
+        self.assertGreaterEqual(time.time() - t0, 2.5, 'da cho Orca noi lai')
+        self.assertEqual(len(self.lan_mo()), 1)
+        self.assertIn('dieu-phoi-2212c', self.so_buoc())
 
     def test_luat_han_muc_85(self):
         p = os.path.join(self.orca_dir, 'orca-usage-readings.json')
