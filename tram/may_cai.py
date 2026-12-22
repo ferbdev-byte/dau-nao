@@ -10,6 +10,7 @@ Gỡ hai lối tắt "Gửi lên máy chủ" do Bàn Việc bản cũ đặt v�
 import os
 import socket
 import subprocess
+import threading
 import xml.etree.ElementTree as ET
 
 import ghi_an_toan as gat
@@ -178,6 +179,17 @@ def tao_cau_hinh(may):
     return True
 
 
+_LK_ST = threading.Lock()      # B155: lúc mở và kênh LAN có thể cùng bật/dừng Syncthing: một việc một lúc, không sinh hai cấu hình hay hai serve
+
+
+def _mot_luc(ham):
+    def boc(*a, **k):
+        with _LK_ST:
+            return ham(*a, **k)
+    return boc
+
+
+@_mot_luc
 def bat_dong_bo(thu_muc, may=None):
     """Đặt .stignore danh sách trắng rồi mới bật Syncthing đi kèm. Trả một chữ ngắn để ghi nhật ký.
     Không đặt được .stignore thì không bật (không để Syncthing nào chở cả thư mục làm việc). Đã có Syncthing chạy (đi kèm hay người dùng
@@ -207,6 +219,7 @@ def bat_dong_bo(thu_muc, may=None):
     return 'chua-tra-loi ' + dat
 
 
+@_mot_luc
 def dung_dong_bo(may=None):
     """B155: kênh LAN thông thì dừng Syncthing đi kèm (chỉ bản ở ST_EXE; Syncthing người dùng tự cài để yên). Trả một chữ ngắn để ghi nhật ký.
     Dừng bằng lệnh cli của chính Syncthing: nó tự đọc cấu hình của mình, Bàn Việc không đọc khoá giao diện."""
