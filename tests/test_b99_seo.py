@@ -75,7 +75,10 @@ class BanDoB99(unittest.TestCase):
         loi = seo.loi_dan(seo.CHU_DE_BLOG[0], 'x', [], [], dich=seo.TRANG_TIEU_HUY)
         self.assertIn('liên kết tới trang dịch vụ /tieu-huy-tai-lieu-an-giang', loi)
         self.assertIn('tiêu hủy chứng từ kế toán', loi)                                              # tiêu đề không được chứa cụm của trang đích
-        self.assertNotIn('xử lý', seo.loi_dan(seo.BAI_Y_TE[0], 'x', [], [], dich=seo.TRANG_Y_TE).split('=== TRANG')[0].replace('"xử lý"', ''))
+        # chủ 23/12: được viết xử lý chất thải y tế; lời dặn mang luật đó, và cổng kiểm vẫn chặn chất thải nguy hại chung chung
+        loi_y_te = seo.loi_dan(seo.BAI_Y_TE[0], 'x', [], [], dich=seo.TRANG_Y_TE)
+        self.assertIn(seo.LUAT_CHAT_THAI, loi_y_te)
+        self.assertIsNone(seo.XU_LY_CHAT_THAI.search(loi_y_te.split('=== TRANG')[0].replace(seo.LUAT_CHAT_THAI, '')))
 
     def test_chon_viec_tac_dong_lon_nhat_khong_lap_de_xuat(self):
         u = sn.ung_vien(self.bd, BANG, {'/tieu-huy-tai-lieu-an-giang': ['FAQPage']})

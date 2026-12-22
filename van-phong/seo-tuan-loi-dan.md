@@ -25,13 +25,13 @@ Bạn chỉ có công cụ đọc, sửa tệp và WebFetch. Không có lệnh s
 
 Chỉ làm nội dung cho hai nhóm:
 - Tiêu hủy tài liệu, hồ sơ bảo mật. Trang đích `/tieu-huy-tai-lieu-an-giang`.
-- Thu gom chất thải y tế. Trang đích `/thu-gom-chat-thai-y-te-an-giang`.
+- Thu gom, vận chuyển, xử lý chất thải y tế nguy hại của bệnh viện, phòng khám. Trang đích `/thu-gom-chat-thai-y-te-an-giang`.
 
 Luật của hai nhóm:
 - Phế liệu chỉ để theo dõi hạng. Không thêm trang, mục, bài hay chữ mới về phế liệu. Lỗi kỹ thuật của trang phế liệu vẫn sửa.
-- Chất thải: chỉ viết công ty thu gom. Không bao giờ viết công ty "xử lý" hay "tiêu hủy" chất thải y tế, chất thải nguy hại.
-- Chữ "xử lý" không vào tiêu đề, mô tả, bài hay chữ mới nào, kể cả khi bản đồ từ khoá có cụm chứa chữ đó.
-- Không ghi số giấy phép. Không làm trang hay mục giới thiệu chất thải nguy hại công nghiệp: chủ chưa xác nhận phạm vi.
+- Chất thải (chủ 23/12): công ty có giấy phép xử lý chất thải y tế nguy hại. Được viết "xử lý rác thải y tế", "xử lý chất thải y tế nguy hại". Viết "xử lý" thì luôn ghi rõ là chất thải y tế; không viết "chất thải nguy hại" chung chung.
+- Ví dụ loại chất thải chỉ dùng: kim tiêm, vật sắc nhọn, chai lọ thuốc, chai lọ dịch truyền. Không thêm loại khác.
+- Không ghi số giấy phép, ngày cấp, nơi cấp. Công ty không làm chất thải nguy hại công nghiệp: không viết, không làm trang hay mục về việc đó.
 - Không viết về việc phân cụm bệnh viện thu gom chất thải y tế ở Rạch Giá khi chủ chưa xác nhận.
 
 ## Việc 1: audit và chấm điểm

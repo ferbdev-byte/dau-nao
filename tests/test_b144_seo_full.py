@@ -171,8 +171,9 @@ class LoiDanTuan(unittest.TestCase):
                   'không mua link', '`bo_qua`'):
             self.assertIn(x, self.l)
         self.assertNotIn('Chờ duyệt', self.l)
-        # B214: phế liệu chỉ theo dõi, chất thải chỉ thu gom, không chữ "xử lý", không phân cụm khi chủ chưa xác nhận
-        for x in ('Phế liệu chỉ để theo dõi hạng', 'chỉ viết công ty thu gom', 'Chữ "xử lý" không vào', '`theo_doi`', 'phân cụm bệnh viện'):
+        # B214: phế liệu chỉ theo dõi, không phân cụm khi chủ chưa xác nhận. Chủ 23/12: "xử lý" chỉ đi với chất thải y tế, không công nghiệp
+        for x in ('Phế liệu chỉ để theo dõi hạng', 'luôn ghi rõ là chất thải y tế', 'không làm chất thải nguy hại công nghiệp', 'kim tiêm',
+                  '`theo_doi`', 'phân cụm bệnh viện'):
             self.assertIn(x, self.l)
         self.assertNotIn('/thu-mua-phe-lieu-long-xuyen', self.l)
         for k in ('doi_thu', 'trang_moi', 'hang_sua_xong', 'bo_qua'):

@@ -24,12 +24,13 @@ CHINH = (('tieu-huy', 'tiêu hủy tài liệu', TRANG_TIEU_HUY,
            'hủy tài liệu hết hạn lưu trữ', 'tiêu hủy chứng từ kế toán')),
          ('chat-thai', 'thu gom chất thải y tế', TRANG_Y_TE,
           ('thu gom chất thải y tế An Giang', 'thu gom rác thải y tế An Giang', 'thu gom rác thải y tế Kiên Giang', 'thu gom chất thải y tế Rạch Giá',
-           'hợp đồng thu gom rác thải y tế', 'giá thu gom rác thải y tế', 'thu gom chất thải nguy hại An Giang', 'xử lý rác thải y tế phòng khám')))
+           'hợp đồng thu gom rác thải y tế', 'giá thu gom rác thải y tế', 'xử lý chất thải y tế nguy hại An Giang', 'xử lý rác thải y tế phòng khám',
+           'xử lý rác thải y tế Kiên Giang', 'thu gom kim tiêm phòng khám Rạch Giá')))
 PHU = (('phe-lieu', 'thu mua phế liệu', TRANG_PHE_LIEU, ('thu mua phế liệu Rạch Giá', 'thu mua phế liệu Kiên Giang', 'mua phế liệu gần đây')),)
-# từ khoá chính chỉ theo dõi hạng: chưa có trang riêng, hay có chữ "xử lý" không bao giờ được vào bài, tiêu đề, đề xuất sửa web
-CHI_THEO_DOI = ('thu gom chất thải nguy hại An Giang', 'xử lý rác thải y tế phòng khám')
+# từ khoá chính chỉ theo dõi hạng, không làm nội dung. Chủ 23/12 04:44-04:45: công ty có giấy phép xử lý chất thải y tế nguy hại, nên cụm "xử lý" y tế được làm nội dung
+CHI_THEO_DOI = ()
 # Chủ đề bài blog tự động, hai nhóm xen nhau, mỗi chủ đề viết một lần. Tiêu đề không ghi địa danh, không chứa cụm của trang đích, và dẫn liên kết về đó.
-# Nhóm chất thải chỉ viết về chất thải y tế và kiến thức chung: chủ chưa xác nhận phạm vi chất thải nguy hại công nghiệp. Không chủ đề phế liệu.
+# Nhóm chất thải chỉ viết về chất thải y tế (bệnh viện, phòng khám): công ty không làm chất thải nguy hại công nghiệp (chủ 23/12). Không chủ đề phế liệu.
 # B102: y-te-0, y-te-1 là hai bài hỏi đáp kéo khách y tế đã có từ trước, giữ mã để không viết lại.
 BAI_TIEU_HUY = tuple({'ma': 'th-%d' % i, 'cum': c, 'dich_vu': 'tiêu hủy tài liệu', 'dia_danh': '', 'nhom': 'Hỏi đáp', 'dich': TRANG_TIEU_HUY} for i, c in enumerate((
     'cách lập danh mục hồ sơ trước khi đem hủy', 'cách giữ kín thông tin khi dọn kho hồ sơ cũ', 'đốt giấy tờ cũ tại chỗ có an toàn không',
@@ -38,10 +39,12 @@ BAI_Y_TE = tuple({'ma': 'y-te-%d' % i, 'cum': c, 'dich_vu': 'thu gom chất th�
     'phòng khám nha khoa phân loại chất thải y tế', 'hợp đồng thu gom chất thải y tế cho phòng khám', 'lưu giữ chất thải y tế tại phòng khám trước khi thu gom',
     'biên bản bàn giao chất thải y tế gồm những gì', 'chất thải y tế gồm những loại nào', 'hộp đựng vật sắc nhọn ở phòng khám dùng thế nào')))
 CHU_DE_BLOG = tuple(c for cap in zip(BAI_TIEU_HUY, BAI_Y_TE) for c in cap) + BAI_Y_TE[len(BAI_TIEU_HUY):]
-# công ty chỉ thu gom chất thải: bài không được nói công ty xử lý hay tiêu hủy chất thải (luật pháp lý B214)
-XU_LY_CHAT_THAI = re.compile(r'(?:xử lý|tiêu hủy|tiêu huỷ)\s+(?:\w+\s+){0,2}?(?:chất|rác)\s+thải', re.I)
-LUAT_CHAT_THAI = ('- Chất thải: chỉ viết công ty thu gom. Không bao giờ viết công ty "xử lý" hay "tiêu hủy" chất thải y tế, chất thải nguy hại. '
-                  'Không ghi số giấy phép. Không viết bài giới thiệu dịch vụ chất thải nguy hại công nghiệp. '
+# chủ 23/12: công ty xử lý chất thải Y TẾ nguy hại, không làm chất thải công nghiệp. "Xử lý" chỉ được đi với chất thải/rác thải y tế;
+# chặn "xử lý chất thải nguy hại" chung chung và mọi chữ chất thải công nghiệp
+XU_LY_CHAT_THAI = re.compile(r'(?:xử lý|tiêu hủy|tiêu huỷ)\s+(?:\w+\s+){0,2}?(?:chất|rác)\s+thải(?!\s+y\s+tế)|(?:chất|rác)\s+thải\s+(?:nguy\s+hại\s+)?công\s+nghiệp', re.I)
+LUAT_CHAT_THAI = ('- Chất thải: công ty thu gom, vận chuyển, xử lý chất thải y tế nguy hại của bệnh viện, phòng khám. Viết "xử lý" thì luôn ghi rõ '
+                  '"chất thải y tế" hay "rác thải y tế"; không viết "chất thải nguy hại" chung chung, không viết chất thải công nghiệp. '
+                  'Ví dụ loại chất thải chỉ dùng: kim tiêm, vật sắc nhọn, chai lọ thuốc, chai lọ dịch truyền. Không ghi số giấy phép. '
                   'Không viết về việc phân cụm bệnh viện thu gom chất thải y tế ở Rạch Giá hay quyết định phân cụm của tỉnh.')
 LUAT_PHE_LIEU = '- Không viết bài về thu mua phế liệu.'
 BAI_TUAN = 2                 # bài nháp mỗi tuần
@@ -247,7 +250,7 @@ def kiem_dang(bai, bai_co):
         return 'Bài nhắc "%s". Site không có giấy tờ làm nguồn nên bài không được nói về giấy phép, chứng nhận hay xếp hạng.' % m.group(0)
     m = XU_LY_CHAT_THAI.search(tieu + ' ' + mo + ' ' + noi)
     if m:
-        return 'Bài ghi "%s". Công ty chỉ thu gom chất thải, bài không được nói xử lý hay tiêu hủy chất thải.' % m.group(0)
+        return 'Bài ghi "%s". Chỉ được nói xử lý chất thải y tế, không nói chất thải nguy hại chung chung hay chất thải công nghiệp.' % m.group(0)
     if MDX_HONG.search(noi):
         return 'Bài có dấu < > { } làm hỏng trang của site.'
     hop = set(bai_co)
