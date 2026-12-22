@@ -335,14 +335,16 @@ def _may(sd, now):
             mn = hop_thu.may_nay(hop, now, cho_cu=True) or {}   # B71: không có kênh bàn thì Bàn Việc kể cửa sổ đang mở qua may-nay.json (B73: nhận cả tệp cũ để máy đang tắt vẫn biết bản; "mở" vẫn xét tuổi ở dưới)
             mo = now - (kb.get(b) or 0) < 90 or bool((mn.get('giao') or {}).get('mo') and now - (mn.get('luc') or 0) < 180)
             ra[b] = {'luc': lb.get(b, 0), 'mo': mo, 'drive': mc.ban.drive_ban(b), 'ban': mn.get('ban') or 0,   # B73: bản Bàn Việc máy tự kể
-                     'giup': hop_thu.can_giup(hop, now)}
+                     'giup': hop_thu.can_giup(hop, now), 'ke': mn.get('luc') or 0}
     return ra
 
 
 def _ql(sd, now, cao_nhat=False):
     """Bảng tổng quan, kèm file đã nhắc người duyệt hôm nay; tóm tắt cuối ngày chỉ cho người quyền cao nhất."""
-    so, cd = _doc(), _cho_duyet(now)
-    ra = bql.tong_quan(so, sd, _may(sd, now), cd, now)
+    so, cd, may = _doc(), _cho_duyet(now), _may(sd, now)
+    ra = bql.tong_quan(so, sd, may, cd, now)
+    ph = hop_thu.ban_phat_hanh(mc.phat_hanh.PH_DIR) or {}       # B171: bàn đang mở máy mà chạy bản cũ quá 24 giờ, cho thẻ Cần bạn quyết
+    ra['can']['ban_cu'] = mien.ban_cu_lau({b: m['ban'] for b, m in may.items() if mien.loi_ke_con_moi(m['ke'], now)}, ph.get('phien_ban'), ph.get('luc'), now)
     ra['nhac_duyet'] = bql.duyet_hom_nay(cd, so.get('nhac_duyet') or {}, now)
     ra['cuoi_ngay'] = tt_doc() if cao_nhat else []
     return ra
