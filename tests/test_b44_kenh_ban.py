@@ -256,13 +256,17 @@ class KenhCho(_NenKenh):
             if len(lan) == 1:
                 raise TypeError('máy chủ trả dạng lạ')
 
+        loi = []
+
         def cho(t):
+            loi.append(kenh.KT['loi'])
             if len(lan) >= 2:
                 dung.set()
         k.luot = luot
         with mock.patch.object(kenh._DANH, 'wait', cho):
             kenh.chay(self.tm, dung=dung, k=k, ghi=ghi.append)
         self.assertEqual(len(lan), 2)                  # lượt sau vẫn chạy
+        self.assertEqual(loi[0], 'TypeError')          # B151: trạng thái chỉ mang tên loại lỗi, thông điệp chỉ vào nhật ký máy
         self.assertTrue(kenh.KT['noi'])
         self.assertTrue(any('TypeError' in x for x in ghi), ghi)
 
