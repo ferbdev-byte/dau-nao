@@ -162,8 +162,8 @@ DUOC = (
     ('van-phong/thienkhu/reels.py', 'dung', "open(os.path.join(tam, 'film.js'), 'w', encoding='utf-8', newline='\\n')", 1, 'B101: dựng trong thư mục làm việc mkdtemp riêng của lượt dựng, xoá khi xong; không phải dữ liệu'),
     ('van-phong/thienkhu/tai_lieu.py', 'xep', 'shutil.copyfile(nguon, tam)', 1, 'chép vào tệp tạm rồi so mã băm, thay_tam'),
     ('van-phong/thienkhu/tai_lieu.py', 'sua', 'os.replace(nguon, dich)', 1, 'xếp tài liệu vào mục: đổi tên một bước (C)'),
-    ('van-phong/thienkhu/vong.py', '_xoay', "os.replace(cu, '%s.%d' % (duong, i + 1))", 1, 'server.log xoay vòng (L)'),
-    ('van-phong/thienkhu/vong.py', '_xoay', "os.replace(duong, duong + '.1')", 1, 'server.log xoay vòng (L)'),
+    ('van-phong/thienkhu/vong.py', '_xoay.dich', "os.replace(cu, '%s.%d' % (duong, i + 1))", 1, 'server.log xoay vòng (L)'),
+    ('van-phong/thienkhu/vong.py', '_xoay', "os.replace(duong, duong + '.0')", 1, 'server.log xoay vòng (L); B150: dời tệp chính trước tệp cũ'),
     ('van-phong/server.py', '<mo-dun>', "open(os.path.join(mc.nen.HERE, 'server.log.sap'), 'a')", 1,
      'faulthandler ghi thêm dấu vết lúc máy chủ chết cứng, chỉ là nhật ký (L)'),
     ('cong-cu/phat-hanh.py', 'lay_syncthing', "open(dich, 'wb')", 1, 'bung zip Syncthing vào tệp tạm ten_tam rồi thay_tam'),   # B49: trở lại
