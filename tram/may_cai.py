@@ -10,6 +10,7 @@ Gỡ hai lối tắt "Gửi lên máy chủ" do Bàn Việc bản cũ đặt v�
 import os
 import socket
 import subprocess
+import threading
 import xml.etree.ElementTree as ET
 
 import ghi_an_toan as gat
@@ -178,6 +179,17 @@ def tao_cau_hinh(may):
     return True
 
 
+_LK_ST = threading.Lock()      # B155: lúc mở và kênh LAN có thể cùng bật/dừng Syncthing: một việc một lúc, không sinh hai cấu hình hay hai serve
+
+
+def _mot_luc(ham):
+    def boc(*a, **k):
+        with _LK_ST:
+            return ham(*a, **k)
+    return boc
+
+
+@_mot_luc
 def bat_dong_bo(thu_muc, may=None):
     """Đặt .stignore danh sách trắng rồi mới bật Syncthing đi kèm. Trả một chữ ngắn để ghi nhật ký.
     Không đặt được .stignore thì không bật (không để Syncthing nào chở cả thư mục làm việc). Đã có Syncthing chạy (đi kèm hay người dùng
@@ -205,6 +217,28 @@ def bat_dong_bo(thu_muc, may=None):
             return 'da-bat ' + dat
         may.ngu(1)
     return 'chua-tra-loi ' + dat
+
+
+@_mot_luc
+def dung_dong_bo(may=None):
+    """B155: kênh LAN thông thì dừng Syncthing đi kèm (chỉ bản ở ST_EXE; Syncthing người dùng tự cài để yên). Trả một chữ ngắn để ghi nhật ký.
+    Dừng bằng lệnh cli của chính Syncthing: nó tự đọc cấu hình của mình, Bàn Việc không đọc khoá giao diện."""
+    may = may or May()
+    if may.la_may_chu():
+        return 'may-chu'
+    kem = os.path.normcase(os.path.normpath(ST_EXE))
+    if not any(os.path.normcase(os.path.normpath(d)) == kem for _p, d in may.syncthing_dang_chay()):
+        return 'khong-kem'
+    try:
+        ma = may.chay_cho([ST_EXE, 'cli', '--home=' + ST_HOME, 'operations', 'shutdown'], moi_truong_st(), 30)
+    except Exception:
+        return 'loi-dung'
+    return 'da-dung' if ma == 0 else 'loi-dung'
+
+
+def chon_duong(thu_muc, lan, may=None):
+    """B155: một đường chở hộp thư. lan: kênh LAN vừa thông thì dừng Syncthing đi kèm, không thì bật lại (bat_dong_bo, như lúc mở)."""
+    return dung_dong_bo(may) if lan else bat_dong_bo(thu_muc, may)
 
 
 class May(lo_drive.MayWindows):
