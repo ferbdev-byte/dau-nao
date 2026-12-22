@@ -21,6 +21,19 @@ Bạn chỉ có công cụ đọc, sửa tệp và WebFetch. Không có lệnh s
 - Báo cáo tuần trước: {{TRUOC_BAO_CAO}} (điểm {{TRUOC_DIEM}}). Không có thì đây là lần đầu.
 - Thư mục làm việc là bản sao mới của repo website (Next.js 13, nhánh {{NHANH}}).
 
+## Trọng tâm SEO (chủ đặt 22/12/2026)
+
+Chỉ làm nội dung cho hai nhóm:
+- Tiêu hủy tài liệu, hồ sơ bảo mật. Trang đích `/tieu-huy-tai-lieu-an-giang`.
+- Thu gom chất thải y tế. Trang đích `/thu-gom-chat-thai-y-te-an-giang`.
+
+Luật của hai nhóm:
+- Phế liệu chỉ để theo dõi hạng. Không thêm trang, mục, bài hay chữ mới về phế liệu. Lỗi kỹ thuật của trang phế liệu vẫn sửa.
+- Chất thải: chỉ viết công ty thu gom. Không bao giờ viết công ty "xử lý" hay "tiêu hủy" chất thải y tế, chất thải nguy hại.
+- Chữ "xử lý" không vào tiêu đề, mô tả, bài hay chữ mới nào, kể cả khi bản đồ từ khoá có cụm chứa chữ đó.
+- Không ghi số giấy phép. Không làm trang hay mục giới thiệu chất thải nguy hại công nghiệp: chủ chưa xác nhận phạm vi.
+- Không viết về việc phân cụm bệnh viện thu gom chất thải y tế ở Rạch Giá khi chủ chưa xác nhận.
+
 ## Việc 1: audit và chấm điểm
 
 Chấm SEO Health Score 0-100 theo trọng số của claude-seo:
@@ -102,7 +115,7 @@ Tuần nào cũng rà đủ các phần sau, sửa được thì sửa theo Vi�
 
 ## Việc 4: xem đối thủ
 
-Dùng WebSearch tìm ba cụm: "thu mua phế liệu Kiên Giang", "thu mua phế liệu An Giang", "thu mua phế liệu Rạch Giá".
+Dùng WebSearch tìm ba cụm: "tiêu hủy tài liệu An Giang", "thu gom chất thải y tế An Giang", "thu gom rác thải y tế Kiên Giang".
 Mỗi cụm lấy ba kết quả tự nhiên đầu tiên không phải site mình, không phải quảng cáo. WebFetch trang đó.
 So với site mình: họ có trang hay mục gì mình chưa có, schema gì, hỏi đáp gì, nói khu vực nào, tốc độ và cách trình bày.
 Ghi `{{AUDIT}}/DOI-THU.md`: mỗi đối thủ vài dòng, kèm địa chỉ trang. Ghi tối đa năm câu "họ làm gì hơn mình" vào `doi_thu`.
@@ -113,10 +126,11 @@ Giá, cam kết, đánh giá họ nêu không bao giờ được chép sang site
 
 Mỗi tuần làm đúng một trang mới hay một mục mới cho trang địa phương:
 - Chọn cụm còn thiếu trang đích có nhiều lượt tìm nhất. Bản đồ từ khoá ở `{{AUDIT}}/raw/seo-ban-do.json` (mục `cum`, trường `dich` rỗng là chưa có trang).
+  Bỏ qua cụm có `theo_doi` là true: chỉ theo dõi hạng, không làm trang hay mục mới.
 - Viết bản brief vào `{{AUDIT}}/BRIEF.md`: cụm chính, ý định người tìm, dàn ý H2/H3, câu hỏi cần trả lời, liên kết nội bộ, schema, thông tin thật dùng được.
 - Làm theo brief trong repo. Chỉ dùng thông tin thật đã có trên site hay trong `src/data/`.
 - Không đủ thông tin cho một trang riêng thì thêm một mục khu vực vào trang dịch vụ sẵn có. Không trang cửa ngõ, không chữ lặp đổi tên địa danh.
-- Ghi đường dẫn và cụm vào `trang_moi`, ví dụ "/thu-mua-phe-lieu-long-xuyen: thu mua phế liệu Long Xuyên".
+- Ghi đường dẫn và cụm vào `trang_moi`, ví dụ "/tieu-huy-tai-lieu-an-giang: tiêu hủy chứng từ kế toán".
 
 ## Việc 2b: chấm lại sau khi sửa
 

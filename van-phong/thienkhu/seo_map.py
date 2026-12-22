@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Quy tắc thuần của việc giữ hạng Google Maps (B146): sáu cụm từ khoá theo dõi mỗi ngày, xét tụt hạng, đối chiếu tên, địa chỉ, số điện thoại,
+"""Quy tắc thuần của việc giữ hạng Google Maps (B146): các cụm từ khoá theo dõi mỗi ngày (B214: từ khoá chính trước, từ khoá phụ sau), xét tụt hạng, đối chiếu tên, địa chỉ, số điện thoại,
 giờ mở cửa giữa Maps, website và page Facebook, chọn bài web cho bài đăng hồ sơ Google mỗi tuần, lời dặn soạn bài và soạn câu trả lời đánh giá.
 Không đụng đĩa, không đụng mạng: phần đó ở phong/seo_map.py.
 
@@ -9,8 +9,9 @@ import urllib.parse
 
 from . import seo
 
-CUM = ('thu mua phế liệu Rạch Giá', 'phế liệu Rạch Giá', 'thu mua phế liệu An Giang', 'thu mua phế liệu Kiên Giang',
-       'xử lý chất thải y tế Rạch Giá', 'tiêu hủy tài liệu Rạch Giá')
+CHINH = tuple(c['cum'] for c in seo.bo_tu_khoa(phu=False))      # B214: cùng bộ từ khoá với Search Console
+PHU = tuple(c['cum'] for c in seo.bo_tu_khoa() if c['phu'])     # chỉ để biết trang phế liệu còn đứng đầu Maps không
+CUM = CHINH + PHU
 TAM = '@10.0125,105.0809,13z'       # tâm Rạch Giá: cùng một chỗ nhìn mỗi ngày thì hạng so được với nhau
 TOI_DA = 20                          # đọc chừng ấy kết quả đầu; ngoài đó ghi 0 (không thấy)
 BAI_TOI_DA = 1500                    # giới hạn chữ một bài cập nhật hồ sơ Google

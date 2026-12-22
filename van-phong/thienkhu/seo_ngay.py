@@ -83,9 +83,9 @@ def _ty(n, h):
 
 def ung_vien(bd, bang, thieu_schema):
     """Mọi việc có thể làm hôm nay, mỗi việc kèm điểm tác động (theo lượt hiển thị 28 ngày). Từ khoá phụ chỉ theo dõi: không ra việc nội dung.
-    Bài blog viết theo lịch (seo.CHU_DE_BLOG), không do vòng này: cụm nào cũng thuộc trang dịch vụ của nhóm."""
+    Cụm chỉ theo dõi (seo.CHI_THEO_DOI) cũng không ra việc nội dung. Bài blog viết theo lịch (seo.CHU_DE_BLOG), không do vòng này."""
     ra = []
-    for c in (c for c in bd if not c.get('phu')):
+    for c in (c for c in bd if not c.get('theo_doi')):
         if c['trung'] and c['dich']:
             ra.append({'loai': 'trung', 'muc': c['dich'], 'cum': c['cum'], 'diem': 2 * c['hien'] + 5, 'tu_dong': False,
                        'chu': 'Bài %s cùng nhắm cụm "%s" với trang %s nên Google chia điểm cho cả hai. Đổi tiêu đề bài sang góc khác (hỏi đáp, kinh nghiệm) '
@@ -284,7 +284,7 @@ def reel(bd, gbp):
     m = {x['ma']: x['chu'] for x in gbp or []}
     ra = []
     for ma, cum, _, _ in seo.CHINH:
-        c = max((c for c in bd if c['ma'].startswith(ma + '-') and c['dia_danh'] and c['nhom'] != 'Tỉnh cũ'),
+        c = max((c for c in bd if c['ma'].startswith(ma + '-') and c['dia_danh'] and not c.get('theo_doi') and c['nhom'] != 'Tỉnh cũ'),
                 key=lambda c: (c['hien'], c['dia_danh'] == 'Rạch Giá'), default=None)
         if not c:
             continue

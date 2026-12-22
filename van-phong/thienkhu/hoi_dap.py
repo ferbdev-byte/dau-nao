@@ -110,9 +110,10 @@ def viec_chu(h, loi_sua=None):
 
 
 # ---------- câu khách hay hỏi ----------
-CAU_CHUNG = ('Phế liệu có cần phân loại trước khi bán không?', 'Giấy tờ, hồ sơ cũ của công ty nên tiêu hủy thế nào cho kín?',
-             'Phòng khám nhỏ có cần hợp đồng thu gom chất thải y tế không?', 'Đồ điện tử hư có bán phế liệu được không?',
-             'Pin, ắc quy cũ bỏ chung rác được không?', 'Thùng carton, giấy vụn đem bán thì nên xếp thế nào?')
+# B214: câu chung theo hai nhóm, tiêu hủy tài liệu và chất thải y tế; không còn câu về phế liệu
+CAU_CHUNG = ('Giấy tờ, hồ sơ cũ của công ty nên tiêu hủy thế nào cho kín?', 'Phòng khám nhỏ có cần hợp đồng thu gom chất thải y tế không?',
+             'Chứng từ kế toán hết hạn lưu trữ thì làm gì?', 'Chất thải y tế ở phòng khám để chờ thu gom thế nào cho đúng?',
+             'Hủy tài liệu xong có biên bản không?', 'Mỗi lần thu gom chất thải y tế có giấy bàn giao không?')
 RAC = re.compile(r'https?://\S+|www\.\S+|[\w.+-]+@[\w-]+\.[\w.]+|(?:\+?84|0)[\d .\-]{8,13}\d|@\S+')
 
 
