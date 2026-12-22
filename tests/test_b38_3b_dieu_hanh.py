@@ -26,7 +26,10 @@ BAO_CAO = {'luu': True, 'luc': '03/12 06:00', 'dong_bo': {'xong': '03/12 05:50'}
            'chu': 'BÁO CÁO ĐIỀU HÀNH', 'qd': {}, 'qd_tran': {'goi': 0, 'tran': 5}}
 
 # chèn trước mọi mã của app: /api/tai-lieu trả báo cáo mẫu; rồi đi qua bốn màn, ghi kết quả vào <pre id="__ket-qua">
-CHEN = r"""<script>(function(){var loi=[],kq={},BC=__BC__,goi=[];addEventListener('error',function(e){loi.push('JS: '+e.message)},true);
+# rAF chạy bằng setTimeout: Chrome không cửa sổ trên Windows đứng khung hình dưới --virtual-time-budget (rAF, ResizeObserver không gọi),
+# trên Linux thì chạy; không có dòng này thì màn An Giang chỉ đặt ô bản đồ nền (mạng ngoài bị chặn, tải hỏng) trên CI Linux (B203).
+CHEN = r"""<script>(function(){var loi=[],kq={},BC=__BC__,goi=[],lan;window.requestAnimationFrame=function(f){return setTimeout(function(){f(performance.now())},16)};window.cancelAnimationFrame=clearTimeout;
+addEventListener('error',function(e){var t=e.target;if(e instanceof ErrorEvent)loi.push('JS: '+e.message);else loi.push('TAI: '+(t&&(t.currentSrc||t.src||(t.href&&t.href.baseVal)||t.href||t.tagName)))},true);
 var f0=window.fetch;window.fetch=function(u,o){if(String(u)==='/api/tai-lieu'){var b=JSON.parse(o.body);goi.push(b.viec);
   var j=b.viec==='dieu_hanh'?BC:b.viec==='qd_ds'?{ds:[],goi:0,tran:5}:{error:'Bài kiểm không gọi Claude.'};return Promise.resolve({json:function(){return Promise.resolve(j)}})}return f0.apply(this,arguments)};
 var n=function(s){return document.querySelectorAll(s).length},q=function(s){return document.querySelector(s)},mo=function(h){location.hash=h},
@@ -35,9 +38,8 @@ var n=function(s){return document.querySelectorAll(s).length},q=function(s){retu
    function(){kq.tq={so:n('.m-tong-quan .tq-so .hm-so'),dong:n('.m-tong-quan .tq-dong .hm-so'),chip:n('.m-tong-quan .tq-tt .hm-chip'),tieu:q('#hm-man-t').textContent};mo('#/man/bao-cao')},
    function(){kq.bc={so:n('.m-bao-cao .dh-so .hm-so'),vd:n('.m-bao-cao .dh-vd:not(.dh-qd-ds)>li'),bd:n('.m-bao-cao .dh-bd-ds li'),nhom:n('.m-bao-cao .dh-nhom-o'),
      the_b:n('.m-bao-cao .dh-vd .dh-chu b'),an:q('.m-bao-cao .dh-than').hidden};q('[data-dh-loc="moi"]').click();kq.bc.moi=n('.m-bao-cao .dh-vd:not(.dh-qd-ds)>li');mo('#/man/an-giang')},
-   function(){},
-   function(){var d=q('.m-an-giang .ag-c[data-ag-loc="tat"] b');kq.ag={duong:n('.m-an-giang .ag-bd path'),ds:n('.m-an-giang .ag-ds li'),tat:d?+d.textContent:-1};
-     var sv=q('.m-an-giang .ag-bd svg'),v0=sv.getAttribute('viewBox');sv.dispatchEvent(new WheelEvent('wheel',{deltaY:-100,clientX:300,clientY:300,bubbles:true,cancelable:true}));kq.ag.lan=sv.getAttribute('viewBox')!==v0;
+   function(){var sv=q('.m-an-giang .ag-bd svg'),v0=sv.getAttribute('viewBox');sv.dispatchEvent(new WheelEvent('wheel',{deltaY:-100,clientX:300,clientY:300,bubbles:true,cancelable:true}));lan=sv.getAttribute('viewBox')!==v0},
+   function(){var d=q('.m-an-giang .ag-c[data-ag-loc="tat"] b');kq.ag={duong:n('.m-an-giang .ag-bd path'),ds:n('.m-an-giang .ag-ds li'),tat:d?+d.textContent:-1,lan:lan,anh:n('.m-an-giang .ag-nen image')};
      var c=q('.m-an-giang [data-ag-loc="chot"]');c.click();kq.ag.chot=+c.querySelector('b').textContent;kq.ag.ds_chot=n('.m-an-giang .ag-ds li:not(.hm-rong)');
      q('.m-an-giang [data-ag-loc="tat"]').click();var h=q('.m-an-giang .ag-ds .ag-h');h.click();kq.ag.the=n('.m-an-giang .ag-the');kq.ag.ten=q('.m-an-giang .ag-the h3').textContent===h.querySelector('.ten').textContent;
      mo('#/man/ke-toan')},
@@ -68,7 +70,10 @@ class BonManNhomB(unittest.TestCase):
         m = re.search(rb'<pre id="__ket-qua">(.*?)</pre>', ra, re.S)
         self.assertTrue(m, 'trang không chạy tới cuối đoạn kiểm tra')
         kq = json.loads(_html.unescape(m.group(1).decode('utf-8')))
-        self.assertEqual(kq['loi'], [], kq)
+        o = [x for x in kq['loi'] if x.startswith('TAI: https://tile.openstreetmap.org/')]   # ô bản đồ nền: bài chặn mạng ngoài nên tải hỏng
+        self.assertEqual([x for x in kq['loi'] if x not in o], [], kq)
+        self.assertTrue(o, kq)                                                    # màn An Giang có thử tải nền (cùng một đường trên Windows và CI Linux)
+        self.assertEqual(kq['ag']['anh'], 0, kq)                                  # ô tải hỏng tự gỡ: không mạng thì chỉ còn các xã
         for ma in BON:
             self.assertIn(ma, kq['man'])                                            # đủ bốn màn đăng ký với vỏ (bảng lệnh Ctrl K tự có)
         self.assertEqual((kq['tq']['so'], kq['tq']['dong'], kq['tq']['tieu']), (4, 3, 'Tổng quan'), kq)
