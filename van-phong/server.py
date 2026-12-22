@@ -100,7 +100,7 @@ if __name__ == '__main__':
     nap('doi_may_nap', mc.doi_may.doi_may_nap)
     vong.chay('doi_may', mc.doi_may.doi_may_loop)
     vong.chay('ban_viec_bu', mc.ban.ban_viec_bu_loop)
-    vong.chay('vercel_dung', mc.vercel_dung.vd_loop)   # B149: master website đổi thì gọi Deploy Hook Vercel, hỏng thì báo hộp thư
+    vong.chay('vercel_dung', mc.vercel_dung.vd_loop)   # B149, B194: master website đổi thì tạo bản dựng qua Vercel API, hỏng thì báo hộp thư
     vong.chay('kenh_ban', mc.kenh_ban.kb_loop)       # B44: kênh bàn qua mạng nội bộ, chỉ khi người điều hành bật (kenh_ban)
     for ph in mc.phong.PHONG + mc.phong.co_san():          # mọi phòng ban, kể cả các toà có sẵn, chạy cùng một vòng lặp
         vong.chay('phong-' + ph.ma, mc.phong.phong_loop, ph)
