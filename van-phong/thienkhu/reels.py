@@ -22,29 +22,26 @@ GAN_NGAY = 14 * 86400       # B115: cùng tổ hợp (chủ đề, kiểu kể, 
 GIAY_MIN, GIAY_MAX = 16, 28  # độ dài video (giây), trong khung 15-30 của luật
 
 # kho chủ đề: (mã, loại, đề tài, vật gợi ý, bối cảnh hợp)
+# B214 (chủ 22/12/2026): page chỉ còn hai nhóm, tiêu hủy tài liệu, hồ sơ và chất thải y tế; không còn chủ đề phế liệu, đồ cũ.
+# Chất thải: chỉ nói thu gom và kiến thức chung, không nói công ty xử lý hay tiêu hủy chất thải.
 CHU_DE = (
-    ('phan-loai', 'kien-thuc', 'phân loại phế liệu tại nhà: sắt, nhôm, đồng, inox, nhựa, giấy', ('sat', 'lon', 'dong', 'chai-nhua', 'giay'), ('phong-khach', 'san-nha')),
-    ('nhan-biet-kim-loai', 'kien-thuc', 'cách nhận biết đồng và nhôm, inox có hút nam châm hay không', ('dong', 'lon', 'noi', 'nam-cham'), ('kho-xuong', 'san-nha', 'bai-phe-lieu')),
-    ('dien-tu-cu', 'kien-thuc', 'đồ điện tử cũ: không tự đốt, không tự tháo pin', ('tv', 'dien-thoai', 'pin', 'quat'), ('phong-khach', 'kho-xuong')),
-    ('ban-thay-vut', 'kien-thuc', 'vì sao nên bán đồ cũ thay vì vứt: môi trường, nhà gọn', ('thung', 'tv', 'quat', 'banh-xe'), ('san-nha', 'duong-pho', 'bai-phe-lieu')),
-    ('cat-do-cu', 'kien-thuc', 'mẹo cất đồ cũ để không ẩm, không gỉ', ('thung', 'sat', 'noi'), ('kho-xuong', 'phong-khach')),
-    ('chat-thai-nguy-hai', 'kien-thuc', 'chất thải nguy hại là gì; phòng khám, nha khoa cần hợp đồng thu gom (nói chung, không dọa)', ('thung-y-te', 'chai-thuoc'), ('phong-kham', 'mat-tien-pk')),
-    ('kim-tiem', 'kien-thuc', 'kim tiêm, chai lọ y tế phải được thu gom đúng quy định (nói chung, không dọa)', ('kim-tiem', 'chai-thuoc', 'thung-y-te'), ('phong-kham', 'mat-tien-pk')),
-    ('phan-loai-y-te', 'kien-thuc', 'phòng khám, nha khoa phân loại chất thải y tế: thùng riêng, hộp vật sắc nhọn, thu gom định kỳ (nói chung, không dọa)', ('thung-y-te', 'kim-tiem', 'chai-thuoc'), ('phong-kham', 'mat-tien-pk')),
-    ('don-kho-xuong', 'kien-thuc', 'dọn kho xưởng hay công trình: nên gọi thu gom tận nơi', ('sat', 'ong', 'thung', 'banh-xe'), ('kho-xuong', 'cong-trinh', 'bai-phe-lieu')),
-    ('pin-ac-quy', 'kien-thuc', 'pin và ắc quy cũ: để riêng, không bỏ chung rác', ('pin', 'ac-quy'), ('phong-khach', 'duong-pho')),
     ('tieu-huy-ho-so', 'kien-thuc', 'hồ sơ, giấy tờ hết hạn: không vứt chung rác, không tự đốt; tiêu hủy đúng cách để giữ kín thông tin', ('giay', 'thung'), ('kho-xuong', 'phong-khach')),
-    ('giay-carton', 'kien-thuc', 'giấy và thùng carton: xếp phẳng cho gọn', ('giay', 'thung'), ('phong-khach', 'kho-xuong')),
-    ('do-cu-biet-noi', 'vui', 'đồ cũ trong nhà biết nói, kể khổ vì bị bỏ xó', ('quat', 'tv', 'noi', 'banh-xe'), ('phong-khach', 'kho-xuong')),
-    ('doi-tra-sua', 'vui', 'Scrapoo đổi đồ cũ lấy trà sữa', ('tra-sua', 'lon', 'chai-nhua', 'thung'), ('duong-pho', 'san-nha')),
-    ('thi-do-cu', 'vui', 'thi xem nhà ai nhiều đồ cũ nhất', ('tv', 'thung', 'quat', 'banh-xe', 'noi'), ('san-nha', 'duong-pho')),
-    ('me-thay-goc-sach', 'vui', 'phản ứng của mẹ khi thấy góc nhà sạch bong', ('thung', 'quat', 'tv'), ('phong-khach',)),
-    ('tet-don-nha', 'vui', 'dọn nhà đón Tết, đồ cũ đi đâu', ('thung', 'tv', 'quat', 'giay'), ('phong-khach', 'san-nha')),
-    ('de-mai', 'vui', '"Để mai..." mà đồ cũ cứ chất cao (đã làm, chỉ quay lại khi hết đề tài)', ('tv', 'thung', 'banh-xe', 'noi'), ('phong-khach',)),
+    ('chat-thai-nguy-hai', 'kien-thuc', 'chất thải nguy hại là gì; phòng khám, nha khoa cần hợp đồng thu gom (nói chung, không dọa)', ('thung-y-te', 'chai-thuoc'), ('phong-kham', 'mat-tien-pk')),
+    ('tai-lieu-mat', 'kien-thuc', 'giấy tờ có thông tin khách hàng: không bán giấy vụn, không bỏ thùng rác; hủy sao cho không ai đọc lại được', ('giay', 'thung'), ('kho-xuong', 'phong-khach')),
+    ('kim-tiem', 'kien-thuc', 'kim tiêm, chai lọ y tế phải được thu gom đúng quy định (nói chung, không dọa)', ('kim-tiem', 'chai-thuoc', 'thung-y-te'), ('phong-kham', 'mat-tien-pk')),
+    ('danh-muc-ho-so', 'kien-thuc', 'trước khi đem hủy hồ sơ cũ: gom riêng từng loại, lập danh mục, có người chứng kiến (nói chung, không nêu số năm hay điều luật)', ('giay', 'thung'), ('kho-xuong', 'phong-khach')),
+    ('phan-loai-y-te', 'kien-thuc', 'phòng khám, nha khoa phân loại chất thải y tế: thùng riêng, hộp vật sắc nhọn, thu gom định kỳ (nói chung, không dọa)', ('thung-y-te', 'kim-tiem', 'chai-thuoc'), ('phong-kham', 'mat-tien-pk')),
+    ('dot-giay-to', 'kien-thuc', 'tự đốt giấy tờ cũ: khói, tro bay và chữ còn đọc được; nên gom lại hủy kín', ('giay', 'thung'), ('san-nha', 'phong-khach')),
+    ('luu-giu-y-te', 'kien-thuc', 'lưu giữ chất thải y tế tại phòng khám: thùng có nắp, để chỗ riêng, chờ ngày thu gom (nói chung, không dọa)', ('thung-y-te', 'chai-thuoc'), ('phong-kham', 'mat-tien-pk')),
+    ('ban-giao-y-te', 'kien-thuc', 'mỗi lần thu gom chất thải y tế có giấy bàn giao: phòng khám giữ lại để đối chiếu (nói chung, không dọa)', ('thung-y-te', 'giay'), ('phong-kham', 'mat-tien-pk')),
+    ('giay-to-than', 'vui', 'xấp giấy tờ cũ biết nói, sợ bị người lạ đọc lén, xin được đem đi hủy kín', ('giay', 'thung'), ('kho-xuong', 'phong-khach')),
+    ('nui-ho-so', 'vui', 'núi hồ sơ cũ trong văn phòng cứ cao dần, ai cũng "để mai dọn"', ('giay', 'thung'), ('kho-xuong', 'phong-khach')),
+    ('thung-y-te-nhac', 'vui', 'thùng rác y tế biết nói, nhắc mọi người bỏ đúng thùng, đúng ngăn', ('thung-y-te', 'kim-tiem', 'chai-thuoc'), ('phong-kham', 'mat-tien-pk')),
+    ('tet-don-ho-so', 'vui', 'dọn văn phòng đón Tết: thùng hồ sơ cũ đi đâu', ('giay', 'thung'), ('kho-xuong', 'phong-khach')),
 )
-DA_LAM = {'de-mai'}
+DA_LAM = set()
 # B102 (chủ 14/12/2026): mỗi tuần một video kiến thức về chất thải y tế để kéo khách phòng khám, nha khoa; xoay trong các đề tài này
-Y_TE = ('chat-thai-nguy-hai', 'kim-tiem', 'phan-loai-y-te')
+Y_TE = ('chat-thai-nguy-hai', 'kim-tiem', 'phan-loai-y-te', 'luu-giu-y-te', 'ban-giao-y-te')
 VAT = ('tv', 'thung', 'banh-xe', 'noi', 'lon', 'ong', 'quat', 'pin', 'ac-quy', 'giay', 'chai-nhua', 'dong', 'sat', 'nam-cham', 'dien-thoai',
        'kim-tiem', 'chai-thuoc', 'thung-y-te', 'tra-sua')
 
@@ -240,7 +237,7 @@ def loi_dan_reel(luot, su_that, gan_day=(), sua=None):
            'canh': [{k: '...' for k in sorted(x)} for x in o], 'ket': '...'}
     if luot['kieu'] == 'do-vui':
         mau['dap_an'] = 1
-    return ('Bạn viết kịch bản cho MỘT video Reel 9:16 dài chừng 20 giây trên page Facebook của một công ty thu mua phế liệu, xử lý chất thải.\n'
+    return ('Bạn viết kịch bản cho MỘT video Reel 9:16 dài chừng 20 giây trên page Facebook của một công ty tiêu hủy tài liệu và thu gom chất thải y tế.\n'
             'Linh vật là Scrapoo (tròn, vàng, đội mũ xanh). Video không có giọng đọc: chỉ có nhạc, tiếng động và bong bóng thoại, chữ trên màn.\n\n'
             'Đề tài: %s (loại: %s).\nKiểu kể: %s. %s%s\n%s%s\n'
             'Danh sách vật được vẽ: %s. Vật gợi ý cho đề tài: %s.\n\n'
@@ -249,6 +246,7 @@ def loi_dan_reel(luot, su_that, gan_day=(), sua=None):
             '- Tiếng Việt có dấu, lời thường, vui, ngắn. Mỗi câu phải đọc kịp trong 2 giây.\n'
             '- Không ghi giá, số tiền, giấy phép, chứng nhận, địa chỉ, số điện thoại, tên người thật. Không cam kết, không "rẻ nhất", "số 1".\n'
             '- Chỉ nói điều chung, đúng, có trong hiểu biết phổ thông hay trong dữ kiện dưới đây. Không bịa số liệu.\n'
+            '- Chất thải: chỉ nói thu gom. Không nói công ty xử lý hay tiêu hủy chất thải. Không nói về phế liệu, đồ cũ.\n'
             '- "tieu_de": tiêu đề bài, tối đa %d ký tự, có thể có 1 biểu tượng cảm xúc. "chu_bai": 1-2 câu cho phần chữ của bài, tối đa %d ký tự.\n'
             '- "ket": câu chốt trên thẻ cuối, tối đa %d ký tự (máy chủ tự thêm số liên hệ).\n'
             '- Không trùng ý với các bài gần đây: %s\n\n'

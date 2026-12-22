@@ -29,9 +29,16 @@ class CanhBaoLuatGsc(unittest.TestCase):
         self.assertEqual(sn.canh_gsc({'hien': 4000, 'nhap': 200}), [])                                # bảng cũ chưa có số 7 ngày
 
     def test_tu_khoa_chinh_tut_hon_5_bac(self):
-        bang = {'tu_khoa': [['thu mua phế liệu Kiên Giang', '19,6', '11,6', '', '56', '0'], ['thu mua phế liệu An Giang', '10,0', '6,0', '', '4', '0'],
-                            ['thu mua phế liệu Rạch Giá', '30,0', '5,0', '', '9', '0']]}
-        self.assertEqual(ma(sn.canh_gsc(bang)), ['tu-khoa:thu mua phe lieu kien giang'])     # An Giang tụt 4 bậc; Rạch Giá không phải từ khoá chính
+        bang = {'tu_khoa': [['tiêu hủy tài liệu Kiên Giang', '19,6', '11,6', '', '56', '0'], ['tiêu hủy tài liệu An Giang', '10,0', '6,0', '', '4', '0'],
+                            ['thu mua phế liệu An Giang', '30,0', '5,0', '', '9', '0']],
+                'tu_khoa_phu': [['thu mua phế liệu Rạch Giá', '12,0', '1,0', '', '80', '5']]}
+        ds = sn.canh_gsc(bang)
+        # An Giang tụt 4 bậc; "thu mua phế liệu An Giang" không còn trong bộ từ khoá (B214); từ khoá phụ báo mức vừa, ở mục riêng
+        self.assertEqual(ma(ds), ['tu-khoa:thu mua phe lieu rach gia', 'tu-khoa:tieu huy tai lieu kien giang'])
+        self.assertEqual([(c['muc'], c.get('phu', False)) for c in ds], [('cao', False), ('vua', True)])
+        tin = sn.ban_tin_canh(ds, 1797210000)
+        self.assertLess(tin.index('tiêu hủy tài liệu Kiên Giang'), tin.index('## Từ khoá phụ'))
+        self.assertLess(tin.index('## Từ khoá phụ'), tin.index('thu mua phế liệu Rạch Giá'))
 
 
 class CanhBaoLuatSite(unittest.TestCase):

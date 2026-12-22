@@ -26,15 +26,12 @@ SUA_TOI_DA = 3
 TRA_LOI_MOI_LUOT = 10               # một lượt Claude soạn trả lời cho tối đa chừng ấy bình luận
 RONG, CAO = 1080, 1350              # khổ ảnh dọc 4:5
 
-# dịch vụ (mã, cụm, trọng số): tiêu hủy hồ sơ và chất thải y tế là hai đề tài được quan tâm nhất trên page nên xoay nhiều gấp đôi
-DICH_VU = (('tieu-huy-ho-so', 'tiêu hủy hồ sơ, tài liệu dạng giấy', 2), ('chat-thai-y-te', 'xử lý chất thải nguy hại y tế và công nghiệp', 2),
-           ('pha-do', 'thu mua, phá dỡ xác nhà và công trình xây dựng', 1), ('phe-lieu', 'thu mua phế liệu và hàng thanh lý', 1))
-KIEN_THUC = (('thuoc-het-han', 'thuốc và dược phẩm hết hạn trong nhà'), ('pin-thai', 'pin cũ và vì sao không bỏ chung rác'),
-             ('dot-giay', 'đốt giấy tờ tại nhà và khói độc'), ('chai-lo-y-te', 'chai lọ, kim tiêm y tế dùng ở nhà'),
-             ('thuy-tinh', 'rác thủy tinh vỡ'), ('dien-tu', 'đồ điện tử hỏng'), ('phan-loai', 'phân loại rác tại nguồn'),
-             ('tai-lieu-mat', 'bỏ tài liệu mật sao cho an toàn'))
-LINH_VAT = (('pin', '{lv} gặp một bạn pin cũ bị vứt bừa'), ('dot-giay', '{lv} thấy hàng xóm đốt giấy tờ'), ('tu-thuoc', '{lv} dọn tủ thuốc cũ'),
-            ('thuy-tinh', '{lv} và cái chai thủy tinh vỡ'), ('dien-tu', '{lv} và chiếc điện thoại hỏng'), ('phan-loai', '{lv} tập phân loại rác'))
+# dịch vụ (mã, cụm, trọng số). B214 (chủ 22/12/2026): page chỉ còn hai nhóm, tiêu hủy tài liệu và thu gom chất thải y tế; không còn phế liệu, phá dỡ.
+# Chất thải: chỉ nói thu gom, không nói công ty xử lý hay tiêu hủy chất thải; chưa giới thiệu chất thải nguy hại công nghiệp.
+DICH_VU = (('tieu-huy-ho-so', 'tiêu hủy hồ sơ, tài liệu dạng giấy', 1), ('chat-thai-y-te', 'thu gom chất thải y tế cho phòng khám, nha khoa', 1))
+KIEN_THUC = (('thuoc-het-han', 'thuốc và dược phẩm hết hạn trong nhà'), ('dot-giay', 'đốt giấy tờ tại nhà và khói độc'),
+             ('chai-lo-y-te', 'chai lọ, kim tiêm y tế dùng ở nhà'), ('tai-lieu-mat', 'bỏ tài liệu mật sao cho an toàn'))
+LINH_VAT = (('dot-giay', '{lv} thấy hàng xóm đốt giấy tờ'), ('tu-thuoc', '{lv} dọn tủ thuốc cũ'))
 TEN_TRU_COT = {'dich-vu': 'Dịch vụ', 'kien-thuc': 'Kiến thức môi trường', 'linh-vat': 'Kể chuyện'}
 # cảnh minh họa an toàn cho từng đề tài: chỉ vật thể chung chung, không xe, kho, lò, nhân viên, giấy tờ có dấu, logo
 CANH = {'thuoc-het-han': 'a neat pile of expired medicine blister packs and pill bottles on a table', 'pin-thai': 'used household batteries in a small recycling box',
@@ -558,7 +555,7 @@ SVG_CAM = re.compile(r'<\s*(?:script|image|foreignObject|iframe|object|embed|aud
 def loi_svg(chu_de, tieu=''):
     """Lời dặn Claude vẽ một ảnh minh họa vector cho bài (B95, chủ 14/12/2026: Gemini cần trả tiền nên Claude vẽ thay)."""
     canh = CANH_SVG.get(chu_de, 'recycling bins and a clean green environment')
-    return ('Vẽ MỘT ảnh minh họa vector SVG cho bài Facebook của một công ty thu gom, xử lý chất thải và phế liệu.\n'
+    return ('Vẽ MỘT ảnh minh họa vector SVG cho bài Facebook của một công ty tiêu hủy tài liệu và thu gom chất thải y tế.\n'
             'Cảnh cần vẽ: %s.\nTiêu đề bài (chỉ để hiểu ý, không viết lên ảnh): %s\n\n'
             'Yêu cầu:\n'
             '- Chỉ trả về đúng một khối <svg>...</svg>. Không lời giải thích, không ```.\n'

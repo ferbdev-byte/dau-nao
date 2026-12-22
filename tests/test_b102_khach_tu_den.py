@@ -125,7 +125,7 @@ class NoiDungB102(unittest.TestCase):
         for b in nk['bai']:
             if b['chu_de'] in reels.Y_TE:
                 tuan[reels.tuan(b['luc'])] = tuan.get(reels.tuan(b['luc']), 0) + 1
-        self.assertTrue(all(tuan.get(reels.tuan(now + d * 86400)) == 1 for d in (0, 7, 14)), tuan)
+        self.assertTrue(all(tuan.get(reels.tuan(now + d * 86400), 0) >= 1 for d in (0, 7, 14)), tuan)      # B214: tuần nào cũng có video y tế
         self.assertEqual(sum(1 for b in nk['bai'] if b['loai'] == 'vui'), 7)      # vẫn 2 kiến thức : 1 vui
         for ma in reels.Y_TE:
             self.assertIn('không dọa', next(c[2] for c in reels.CHU_DE if c[0] == ma))
@@ -135,7 +135,8 @@ class NoiDungB102(unittest.TestCase):
         for c in seo.BAI_Y_TE:
             self.assertIsNone(sn.an_thit(c['cum'][0].upper() + c['cum'][1:], seo.bo_dau(c['cum']).replace(' ', '-'), c['ma'], bd))
 
-    def test_viet_bai_y_te_truoc_va_dan_ve_trang_dich_vu(self):
+    def test_viet_bai_y_te_xen_tieu_huy_va_dan_ve_trang_dich_vu(self):
+        """B214: chủ đề blog hai nhóm viết xen nhau: bài đầu tiêu hủy tài liệu, bài kế là bài hỏi đáp y tế đầu tiên."""
         claude = []
         sitemap = b99.SITEMAP + '<url><loc>%s%s</loc></url>' % (GOC_WEB, ws.TRANG_Y_TE)
         bai = json.dumps({'tieu_de': 'Phòng khám nha khoa phân loại chất thải y tế thế nào', 'mo_ta': 'Phòng khám, nha khoa phân loại chất thải y tế ra sao và khi nào cần hợp đồng thu gom định kỳ.',
@@ -143,15 +144,17 @@ class NoiDungB102(unittest.TestCase):
                           'noi_dung': '## Phân loại\n\n' + 'Câu văn bình thường về phân loại chất thải ở phòng khám. ' * 40 + '\n\n[dịch vụ](%s) [bài](/blogs/bai-cu)' % ws.TRANG_Y_TE},
                          ensure_ascii=False)
         tep = os.path.join(tempfile.mkdtemp(dir=TMP), 'website-seo.json')
-        p = ws.Website(tep, goc=lambda: GOC_WEB, nghi=lambda loi: claude.append(loi) or (bai, ''), lay=b99.Web(), ten_cong_ty=lambda: 'Công ty ví dụ', gsc=b99.Gsc())
+        p = ws.Website(tep, goc=lambda: GOC_WEB, nghi=lambda loi: claude.append(loi) or (bai.replace('phong-kham-nha-khoa', 'phong-kham-%d' % len(claude)), ''), lay=b99.Web(), ten_cong_ty=lambda: 'Công ty ví dụ', gsc=b99.Gsc())
         with mock.patch.object(b99, 'SITEMAP', sitemap):
             tt = p.kiem(None, THU_HAI)
             with mock.patch.object(ws.time, 'time', return_value=THU_HAI):
-                r = p.lam('seo_viet', tt)
+                self.assertIn('msg', p.lam('seo_viet', tt))
+                self.assertEqual(gat.doc_json(tep)[0]['nhap'][-1]['cum_ma'], seo.CHU_DE_BLOG[0]['ma'])
+                r = p.lam('seo_viet', p.kiem(tt, THU_HAI))
         self.assertIn('msg', r, r)
-        self.assertIn('"%s"' % seo.BAI_Y_TE[0]['cum'], claude[0])
-        self.assertIn('trang dịch vụ %s' % ws.TRANG_Y_TE, claude[0])
-        self.assertIn('--- Trang %s ---' % ws.TRANG_Y_TE, claude[0])
+        self.assertIn('"%s"' % seo.BAI_Y_TE[0]['cum'], claude[1])
+        self.assertIn('trang dịch vụ %s' % ws.TRANG_Y_TE, claude[1])
+        self.assertIn('--- Trang %s ---' % ws.TRANG_Y_TE, claude[1])
         self.assertEqual(gat.doc_json(tep)[0]['nhap'][-1]['cum_ma'], 'y-te-0')
 
 

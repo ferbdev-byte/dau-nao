@@ -214,8 +214,9 @@ class Lich(unittest.TestCase):
             ma, _ = ttg.chon_chu_de('dich-vu', bai)
             bai.append({'tru_cot': 'dich-vu', 'chu_de': ma})
             ra.append(ma)
-        self.assertEqual(sorted(ra).count('tieu-huy-ho-so'), 2)
-        self.assertEqual(sorted(ra).count('pha-do'), 1)
+        self.assertEqual(sorted(ra).count('tieu-huy-ho-so'), 3)          # B214: page chỉ còn hai nhóm, xen đều
+        self.assertEqual(sorted(ra).count('chat-thai-y-te'), 3)
+        self.assertFalse({'pha-do', 'phe-lieu'} & set(ra))
 
 
 class Graph(unittest.TestCase):

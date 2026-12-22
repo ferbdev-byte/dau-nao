@@ -1,5 +1,5 @@
 /* ================= host-moi/man/website-seo.js: màn Website & SEO (B94) =================
-   Chỉ trên trang điều hành Host. Dữ liệu lấy bằng lệnh seo_xem của phòng website (thienkhu/phong/website.py): bài nháp, bộ từ khoá khu vực,
+   Chỉ trên trang điều hành Host. Dữ liệu lấy bằng lệnh seo_xem của phòng website (thienkhu/phong/website.py): bài nháp, từ khoá theo dõi (B214: chính, phụ) và chủ đề blog,
    Search Console, việc ngoài website. Lấy lại mỗi phút khi màn đang mở và ngay sau mỗi lần bấm.
    Bài nháp: Duyệt đăng (bài vào hàng chờ chép sang trang quản trị website, chủ đăng ở đó), Nhờ viết lại (một lượt Claude), Bỏ.
    Chưa nối cổng ghi: bài chỉ lên site khi chủ đăng trong trang quản trị; sitemap có bài thì máy chủ tự ghi "Đã lên site".
@@ -30,6 +30,7 @@
       :'Máy host chưa có ứng dụng Google của công ty nên chưa nối được.';
     const bang=ok&&b.tu_khoa?'<h4 class="ws-nhom">'+E('Từ khoá, '+(g.tu||'')+' đến '+(g.den||'')+(g.site?' · '+g.site:''))+'</h4>'
       +HM.ui.bang(['Cụm tìm kiếm'].concat(COT),b.tu_khoa.map(r=>r.map(E)))
+      +((b.tu_khoa_phu||[]).length?'<h4 class="ws-nhom">Từ khoá phụ, chỉ theo dõi hạng</h4>'+HM.ui.bang(['Cụm tìm kiếm'].concat(COT),b.tu_khoa_phu.map(r=>r.map(E))):'')
       +'<h4 class="ws-nhom">Trang</h4>'+HM.ui.bang(['Trang'].concat(COT),(b.trang||[]).map(r=>r.map(E)),'Chưa có trang nào hiện trên Google.'):'';
     return HM.ui.the({tieu:'Theo dõi thứ hạng (Google Search Console)',phai:g.chu||'Chưa nối',lop:'ws-the',mau:g.tt==='loi'?'var(--dna-loi)':'var(--dna-cho)',phu,
       noi:(nut?'':'<ol class="ws-buoc">'+(g.buoc||[]).map(x=>'<li>'+E(x)+'</li>').join('')+'</ol>')+bang
@@ -78,9 +79,11 @@
   function ngay(n){if(!n)return'';const t=n.tuan||{};
     const viec=(n.viec||[]).map(v=>'<li><b>'+E(v.ngay||'')+'</b><span>'+E(v.chu+(v.kq?' '+v.kq:'')+(so(v.truoc)?' Trước: '+so(v.truoc)+'.':'')+(so(v.sau)?' Sau 7 ngày: '+so(v.sau)+'.':''))+'</span></li>').join('');
     return HM.ui.the({tieu:'SEO hằng ngày',phai:n.chay?(n.ngay?'Chạy lần cuối '+n.ngay:'Chưa chạy'):'Chờ nối Search Console',lop:'ws-the',mau:'var(--dna-p1)',
-      phu:'Mỗi sáng máy chủ đọc Search Console và chọn một việc có tác động lớn nhất. Viết bài cho cụm chưa có trang thì máy chủ tự làm. Sửa trang của website thì máy chủ ghi đề xuất cho chủ.',
+      phu:'Mỗi sáng máy chủ đọc Search Console và chọn một việc có tác động lớn nhất. Sửa trang của website thì máy chủ ghi đề xuất cho chủ.',
       noi:(t.tuan?'<h4 class="ws-nhom">'+E('Tuần từ '+t.tuan+': '+t.hien+' lượt hiện, '+t.nhap+' lượt bấm trong 28 ngày')+'</h4>'
-          +HM.ui.bang(['Cụm tìm kiếm','Trang đích','Vị trí 7 ngày','Vị trí 28 ngày','Xu hướng','Hiển thị','Nhấp'],(t.tu_khoa||[]).map(c=>[c.cum,c.dich||'chưa có',vt(c.vt7),vt(c.vt28),c.xu_huong,String(c.hien),String(c.nhap)].map(E))):'')
+          +HM.ui.bang(['Cụm tìm kiếm','Trang đích','Vị trí 7 ngày','Vị trí 28 ngày','Xu hướng','Hiển thị','Nhấp'],(t.tu_khoa||[]).map(c=>[c.cum,c.dich||'chưa có',vt(c.vt7),vt(c.vt28),c.xu_huong,String(c.hien),String(c.nhap)].map(E)))
+          +((t.tu_khoa_phu||[]).length?'<h4 class="ws-nhom">Từ khoá phụ, chỉ theo dõi hạng</h4>'
+            +HM.ui.bang(['Cụm tìm kiếm','Trang đích','Vị trí 7 ngày','Vị trí 28 ngày','Xu hướng','Hiển thị','Nhấp'],t.tu_khoa_phu.map(c=>[c.cum,c.dich||'chưa có',vt(c.vt7),vt(c.vt28),c.xu_huong,String(c.hien),String(c.nhap)].map(E))):''):'')
         +(viec?'<h4 class="ws-nhom">Việc gần đây</h4><ul class="ws-ngoai">'+viec+'</ul>':'')
         +((t.viec_chu||[]).length?'<h4 class="ws-nhom">Việc chủ cần làm</h4><ul class="ws-ngoai">'+t.viec_chu.map(x=>'<li><span>'+E(x)+'</span></li>').join('')+'</ul>':'')
         +((n.ban_do||[]).length?'<details><summary>Bản đồ từ khoá: mỗi cụm một trang đích</summary>'+HM.ui.bang(['Cụm tìm kiếm','Trang đích','Bài trùng cụm','Vị trí 28 ngày','Hiển thị'],n.ban_do.map(r=>r.map(E)))+'</details>':'')
@@ -118,10 +121,12 @@
       +'<details><summary>Schema Article</summary><pre class="ws-pre">'+E(n.schema||'')+'</pre></details>'
       +(nut?'<div class="ws-nut">'+nut+'</div>':'')+o+'</article>'}
 
-  function tuKhoa(ds,ke){return HM.ui.the({tieu:'Bộ từ khoá khu vực',phai:ds.reduce((a,g)=>a+g.cum.length,0)+' cụm',lop:'ws-the',mau:'var(--dna-p4)',
-    phu:'Mỗi dịch vụ nhân với mỗi địa danh. Mỗi bài nháp nhắm một cụm.'+(ke?' Cụm kế tiếp: '+ke+'.':''),
-    noi:ds.map(g=>'<h4 class="ws-nhom">'+E(g.dich_vu)+'</h4>'+HM.ui.bang(['Cụm tìm kiếm','Địa danh','Bài đã viết'],
-      g.cum.map(c=>[E(c.cum),E(c.dia_danh+' ('+c.nhom.toLowerCase()+')'),E(String(c.bai))]))).join('')})}
+  /* B214: từ khoá chính hai nhóm (mỗi nhóm một trang đích), từ khoá phụ chỉ theo dõi; bài blog viết theo danh sách chủ đề */
+  function tuKhoa(ds,cd,ke){return HM.ui.the({tieu:'Từ khoá theo dõi',phai:ds.reduce((a,g)=>a+g.cum.length,0)+' cụm',lop:'ws-the',mau:'var(--dna-p4)',
+    phu:'Mỗi nhóm có một trang đích. Bài blog viết theo chủ đề, không nhắm các cụm này.'+(ke?' Chủ đề kế tiếp: '+ke+'.':''),
+    noi:ds.map(g=>'<h4 class="ws-nhom">'+E((g.phu?'Từ khoá phụ, chỉ theo dõi hạng: ':'Từ khoá chính: ')+g.dich_vu+' · '+g.trang)+'</h4>'
+      +HM.ui.bang(['Cụm tìm kiếm','Theo dõi'],g.cum.map(c=>[E(c.cum),E(c.theo_doi?'chỉ theo dõi hạng':'có làm nội dung')]))).join('')
+      +((cd||[]).length?'<h4 class="ws-nhom">Chủ đề bài blog tự động</h4>'+HM.ui.bang(['Chủ đề','Trang đích','Bài đã viết'],cd.map(c=>[E(c.cum),E(c.dich),E(String(c.bai))])):'')})}
 
   function ngoai(ds){return HM.ui.the({tieu:'Việc ngoài website chủ cần làm',lop:'ws-the',mau:'var(--dna-p6)',
     phu:'Thứ hạng ở khu vực còn tuỳ những việc này. Máy chủ chỉ nhắc, không tự đăng ký gì.',
@@ -136,7 +141,7 @@
       noi:(D.goc?'<div class="ws-nut">'+HM.ui.nut('Viết một bài nháp ngay',{du:{ws:'viet'}})+'</div>':'')
         +(cho.length?cho.map(bai).join(''):HM.ui.rong('Chưa có bài nháp nào chờ duyệt.'))
         +(xong.length?'<details class="ws-cu"'+(D.blog&&D.blog.noi==='ok'?' open':'')+'><summary>'+E('Nhật ký: bài đã đăng, đã ẩn hay đã bỏ ('+xong.length+')')+'</summary>'+xong.map(bai).join('')+'</details>':'')});
-    HM.dat(w.querySelector('.ws-ds'),khachHoi(D.hd)+blog(D.blog)+gsc(D.gsc)+ngay(D.ngay)+hoSo(D.gbp)+hoSoFb(D.fb_hs)+nhap+tuKhoa(D.tu_khoa||[],D.ke)+ngoai(D.ngoai_site||[]))}
+    HM.dat(w.querySelector('.ws-ds'),khachHoi(D.hd)+blog(D.blog)+gsc(D.gsc)+ngay(D.ngay)+hoSo(D.gbp)+hoSoFb(D.fb_hs)+nhap+tuKhoa(D.tu_khoa||[],D.chu_de,D.ke)+ngoai(D.ngoai_site||[]))}
 
   async function nap(){clearTimeout(hen);const j=await lam('seo_xem');if(!w)return;
     if(j.error)loi=j.error;else{loi='';D=j.seo||null}ve();hen=setTimeout(nap,60000)}

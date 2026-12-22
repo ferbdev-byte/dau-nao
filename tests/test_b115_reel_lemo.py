@@ -145,14 +145,14 @@ class KhongNham(unittest.TestCase):
     def test_to_hop_trung_thi_doi_mau(self):
         """Mọi kiểu kể của chủ đề đã dùng trong 14 ngày và mọi lựa chọn khác đều trùng: máy đổi màu cho tổ hợp mới."""
         now = b101.THANG7
-        cd = next(c for c in reels.CHU_DE if c[0] == 'pin-ac-quy')
+        cd = next(c for c in reels.CHU_DE if c[0] == 'tai-lieu-mat')
         dau = {'boi_canh': cd[4][0], 'bang_mau': list(reels.BANG_MAU)[0], 'nhan_vat': reels.NHAN_VAT[0], 'cau_dua': list(reels.CAU_DUA)[0],
                'nhac': '%s %d' % reels.NHAC[0]}
-        nk = {'bai': [dict(dau, ma='p%d' % i, tt='nhap', loai='kien-thuc', chu_de='pin-ac-quy', kieu=k, luc=now - NGAY) for i, k in enumerate(reels.KIEU)]}
+        nk = {'bai': [dict(dau, ma='p%d' % i, tt='nhap', loai='kien-thuc', chu_de='tai-lieu-mat', kieu=k, luc=now - NGAY) for i, k in enumerate(reels.KIEU)]}
         cu = reels._it_dung
         reels._it_dung = lambda ds_chon, *a, **k: ds_chon[0]
         try:
-            lr = reels.chon_luot(nk, now, chu_de='pin-ac-quy')
+            lr = reels.chon_luot(nk, now, chu_de='tai-lieu-mat')
         finally:
             reels._it_dung = cu
         self.assertEqual({k: lr[k] for k in ('boi_canh', 'nhan_vat', 'cau_dua')}, {k: dau[k] for k in ('boi_canh', 'nhan_vat', 'cau_dua')})
