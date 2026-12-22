@@ -26,6 +26,7 @@ CONG = 8770
 HOI = b'TIM-MAY-CHU 1'
 NHIP = 15                    # giây giữa hai lượt khi thông
 NGHI_TOI_DA = 120            # giây nghỉ tối đa khi không thông
+HOI_LAI = 20                 # B155: thông lâu thì cứ chừng ấy lượt (5 phút) hỏi dừng Syncthing đi kèm lần nữa (lúc mở có thể bật nó sau lượt đầu)
 GOC = ('hop', 'chung', 'nhan')
 HOP_H = ('viec-moi', 'huy', 'ban-nay.json', 'tai-khoan', 'cap-nhat', 'video', 'gop-y-tra', 'ngan-hang', 'quy-trinh', 'duyet.json', 'duyet-tra',
          'an-giang-tt.json', 'tra', 'sep-day.json', 'giao-ds.json', 'giao-ql.json', 'tin-nhan.json', 'kn-ds.json', 'kn-muc', 'xin-tl.json', 'theo-doi.json')
@@ -416,7 +417,7 @@ def chay(thu_muc, dung=None, ghi=None, k=None, doi_duong=None):
     (bật lại Syncthing, việc đó tự bỏ qua khi đang chạy). Hai đường cùng chở thì một tệp có thể về hai lần."""
     k, nghi = k or Kenh(thu_muc), NHIP
     _K['k'] = k
-    truoc, kq_truoc = None, None
+    truoc, kq_truoc, dem = None, None, 0
     while not (dung and dung.is_set()):
         try:
             with _lk:
@@ -440,7 +441,9 @@ def chay(thu_muc, dung=None, ghi=None, k=None, doi_duong=None):
                 ghi('kenh: %s' % chu)
             nghi = min(NGHI_TOI_DA, nghi * 2)
         noi = KT['noi']
-        if doi_duong and (noi != truoc or not noi):
+        dem += 1
+        if doi_duong and (noi != truoc or not noi or dem >= HOI_LAI):
+            dem = 0
             try:
                 kq = 'duong-%s: %s' % ('lan' if noi else 'syncthing', doi_duong(noi))
             except Exception as e:      # không chọn được đường thì kênh vẫn chạy; lượt hỏng sau thử lại
