@@ -143,12 +143,15 @@ def _gui(sd, cf, cn, ban, d, now):
     b = bp_quy.bp_ho_so(cf, sd, x, cn)
     giu = gn.nguoi_cua_ban(sd, x['chu'], cn)
     ma = 'xn-%s-%s' % (time.strftime('%Y%m%d%H%M%S', time.localtime(now)), secrets.token_hex(3))
-    so['yc'][ma] = {'ma': ma, 'tu': ban, 'nguoi': p['ten'], 'tep': tep, 'ten': x['ten'], 'bp': b, 'chu': x['chu'], 'giu': giu['ten'] if giu else x['chu'],
-                    'an': not bp_quy.thay_ten(cf, sd, ban, x, b, cn), 'ly': ly, 'luc': int(now), 'tt': 'cho'}
+    v = so['yc'][ma] = {'ma': ma, 'tu': ban, 'nguoi': p['ten'], 'tep': tep, 'ten': x['ten'], 'bp': b, 'chu': x['chu'], 'giu': giu['ten'] if giu else x['chu'],
+                        'an': not bp_quy.thay_ten(cf, sd, ban, x, b, cn), 'ly': ly, 'luc': int(now), 'tt': 'cho'}
+    sep = tai_lieu.la_sep(ban)
+    if sep:         # B199 (chủ 22/12): nhóm không cần xin (lay_file_khong_xin) lấy file không cần xin: đồng ý ngay, người giữ chỉ còn bước chia sẻ trên Drive
+        v.update(tt='dong-y', ai=p['ten'], ai_ban=ban, luc_xet=int(now), han=int(now + bp_quy.HAN))
     _ghi(so)
     XL['doi'] = True
-    emit('phong', '%s xin xem một hồ sơ của bộ phận %s' % (p['ten'], bp_quy.ten_bp(cf, b) or 'chưa gán'), phong=mc.giao_nguoi.MA_PHONG)
-    return {'ma': ma, 'tt': 'cho', 'gop': False}
+    emit('phong', '%s %s một hồ sơ của bộ phận %s' % (p['ten'], 'lấy' if sep else 'xin xem', bp_quy.ten_bp(cf, b) or 'chưa gán'), phong=mc.giao_nguoi.MA_PHONG)
+    return {'ma': ma, 'tt': v['tt'], 'gop': False}
 
 
 def _bam(sd, cf, cn, ban, d, now):

@@ -1286,6 +1286,28 @@ def lay(db, rid):
 CHUNG = None     # CHUNG(nguoi, duong) -> True khi file nằm trong bản máy chủ giữ của một mục Drive người đó được chia sẻ (máy chủ đặt)
 
 
+SEP = None     # B199: SEP(bàn) -> True khi bàn của sếp (quyền cao nhất trong sơ đồ người): máy chủ đặt
+CHINH = None   # B199: CHINH(bàn) -> bàn chính của người ngồi bàn đó (cung_nguoi), không có thì chính nó: máy chủ đặt
+
+
+def la_sep(ban):
+    """Móc SEP chưa đặt hay hỏng thì coi như không phải sếp: phải xin như nhân viên."""
+    try:
+        return bool(ban and SEP and SEP(ban))
+    except Exception:
+        return False
+
+
+def cua_nguoi_khac(nguoi, d):
+    """File nằm trong thư mục của người khác (bàn phụ và bàn chính của cùng một người là một)."""
+    if not d['chu'] or d['chu'] == nguoi:
+        return False
+    try:
+        return not CHINH or CHINH(d['chu']) != CHINH(nguoi)
+    except Exception:
+        return True
+
+
 PHAN_QUYEN = None   # PHAN_QUYEN() -> {"<bàn>": "*" hay [mục]}: máy chủ đặt, đọc phan_quyen trong cau-hinh.json mỗi lần
 NHOM = {'Chứng từ': ('Hoá đơn', 'Phiếu thu chi', 'Phiếu cân', 'Công nợ')}   # tên gọn dùng được trong phan_quyen
 
@@ -1316,6 +1338,8 @@ def quyen(nguoi, d):
     kể cả nằm trong Luu-tru hay Drive công ty, bàn khác không thấy. Kho mật (Luu-tru\\Mat) chỉ người điều hành."""
     if la_nhap(d):          # B90: bản nháp không ai lấy được qua tìm, xin theo mã hay trợ lý
         return 'an'
+    if d['khu'] != 'mat' and cua_nguoi_khac(nguoi, d) and la_sep(nguoi):     # B199 (chủ 22/12): sếp lấy file nhân viên không cần xin
+        return 'thang'
     duoc = muc_duoc(nguoi)
     if duoc is None:
         return _quyen_cu(nguoi, d)
@@ -1351,7 +1375,7 @@ def _quyen_cu(nguoi, d):
         return 'duyet' if la_kin(d) else 'thang'
     if d['khu'] == 'drive':
         kin = d.get('loai') in KIN_DRIVE or (not d.get('sua') and drive_kin(d['duong']))
-        return 'duyet' if kin else 'thang'
+        return 'duyet' if kin or cua_nguoi_khac(nguoi, d) else 'thang'     # B199: file nhân viên khác hay của sếp thì phải xin
     return 'thang' if d['khu'] in ('chung', 'luu') or (d['chu'] and d['chu'] == nguoi) else 'duyet'
 
 
@@ -1526,7 +1550,8 @@ def xu_ly(kho, db, nguoi, phieu):
     d = ds[0]
     if quyen(nguoi, d) == 'duyet':
         loi = ('File này trên Drive thuộc loại phải có người điều hành duyệt (lương, chấm công, nhân sự, kế toán, giấy tờ pháp lý). Duyệt xong nó tự về thư mục %s.' % NHAN
-               if d['khu'] == 'drive' else 'Tài liệu này nằm trong %s nên cần người điều hành duyệt. Duyệt xong nó tự về thư mục %s.' % (noi_o(d), NHAN))
+               if d['khu'] == 'drive' and la_kin(d) else 'File này của %s nên phải xin. Người điều hành duyệt xong, file tự về thư mục %s.' % (d['chu'], NHAN)
+               if d['khu'] == 'drive' and d['chu'] else 'Tài liệu này nằm trong %s nên cần người điều hành duyệt. Duyệt xong nó tự về thư mục %s.' % (noi_o(d), NHAN))
         return {'tt': 'cho-duyet', 'ds': [_gon(d, nguoi)], 'loi': loi}, d, None
     try:
         tra = {'tt': 'da-giao', 'ds': [_gon(d, nguoi)], 'file': giao(kho, nguoi, d)}
