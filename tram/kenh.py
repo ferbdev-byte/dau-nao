@@ -410,10 +410,13 @@ def nho_mat_khau(mat_khau):
     day()
 
 
-def chay(thu_muc, dung=None, ghi=None, k=None):
-    """Vòng của kênh: một lượt mỗi NHIP giây khi thông; không thông thì nghỉ lâu dần. Tệp chờ gửi nằm yên trên đĩa tới lượt thông sau."""
+def chay(thu_muc, dung=None, ghi=None, k=None, doi_duong=None):
+    """Vòng của kênh: một lượt mỗi NHIP giây khi thông; không thông thì nghỉ lâu dần. Tệp chờ gửi nằm yên trên đĩa tới lượt thông sau.
+    doi_duong(noi) (B155): chọn một đường chở hộp thư. Vừa thông thì gọi True (dừng Syncthing đi kèm); không thông thì gọi False mỗi lượt
+    (bật lại Syncthing, việc đó tự bỏ qua khi đang chạy). Hai đường cùng chở thì một tệp có thể về hai lần."""
     k, nghi = k or Kenh(thu_muc), NHIP
     _K['k'] = k
+    truoc, kq_truoc = None, None
     while not (dung and dung.is_set()):
         try:
             with _lk:
@@ -436,5 +439,14 @@ def chay(thu_muc, dung=None, ghi=None, k=None):
             if ghi:
                 ghi('kenh: %s' % chu)
             nghi = min(NGHI_TOI_DA, nghi * 2)
+        noi = KT['noi']
+        if doi_duong and (noi != truoc or not noi):
+            try:
+                kq = 'duong-%s: %s' % ('lan' if noi else 'syncthing', doi_duong(noi))
+            except Exception as e:      # không chọn được đường thì kênh vẫn chạy; lượt hỏng sau thử lại
+                kq = 'duong-%s: %s' % ('lan' if noi else 'syncthing', type(e).__name__)
+            if ghi and kq != kq_truoc:
+                ghi(kq)
+            truoc, kq_truoc = noi, kq
         _DANH.wait(nghi)
         _DANH.clear()
