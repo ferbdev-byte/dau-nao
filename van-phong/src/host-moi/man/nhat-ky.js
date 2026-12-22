@@ -3,7 +3,8 @@
    Lọc theo loại (chip) và theo chữ (không cần dấu). Chỉ đọc: màn này không gửi lệnh nào. */
 const NK_LOAI={sys:'Hệ thống',update:'Cập nhật',plan:'Kế hoạch',manager:'Quản lý',ask:'Hỏi đáp',hub:'Đầu não',brain_on:'Đầu não',device:'Máy nhân viên',doc:'Tài liệu',
   skill:'Kỹ năng',model:'Trợ lý',claude:'Claude',lay_lai:'Lấy lại',drive_chia:'Drive',phuc_hoi:'Phục hồi',remind:'Nhắc việc',duyet:'Duyệt',cookie:'Tên nhạy cảm',
-  chong_pha:'Chống phá',bulk:'Hàng loạt',xoa_nhieu:'Xoá nhiều',act:'Lệnh',phong:'Phòng ban',me:'Người điều hành'};
+  chong_pha:'Chống phá',bulk:'Hàng loạt',xoa_nhieu:'Xoá nhiều',act:'Lệnh',phong:'Phòng ban',me:'Người điều hành',
+  file_add:'Kho',file_mod:'Kho',file_del:'Kho',file_new:'Kho',an_giang:'An Giang',kenh_ban:'Kênh bàn',task:'Giao việc',standup:'Giao ban'};
 const nkBo=s=>String(s).normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/đ/g,'d').replace(/Đ/g,'D').toLowerCase();
 /* tên hiện ở cột "ai": phòng ban hay toà lấy tên từ trạng thái (không viết cứng), loại khác theo bảng trên */
 function nkAi(e,s){const ma=e.phong||e.kind,p=(s.toa||[]).concat(s.phong||[]).find(x=>x.ma===ma);return p?p.ten:NK_LOAI[e.kind]||e.kind||'Máy chủ'}
