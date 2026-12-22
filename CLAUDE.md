@@ -24,6 +24,7 @@ Gốc repo chỉ có bốn file: `README.md`, file này, `TASKS.md`, `PROGRESS.m
   - `HUONG-DAN-TIN-HIEU-SONG.md`: tín hiệu sống của máy host (dịch vụ canh ngoài báo khi cả máy host im lặng): đặt khoá bằng Notepad, chạy lại lính canh, đọc thẻ "Máy chủ". Viết cho chủ máy.
   - `HUONG-DAN-TIM-TU-HOC.md`: ô tìm tự học (B72): thẻ "Tìm không ra và từ cùng nghĩa" ở màn Tài liệu, duyệt, xoá, thêm cặp từ cùng nghĩa, khoá `hoc_tim`. Viết cho người điều hành.
   - `HUONG-DAN-TU-GAN-VAI.md`: máy chủ tự gán kỹ năng theo vai cho từng bàn từ sơ đồ người (B77): bảng "Bàn nào giữ vai nào" ở phòng Kỹ Năng, gán thêm hay loại vai bằng tay, khoá `ky_nang_tu_gan`. Viết cho người điều hành.
+  - `LUAT-SEO.md`: luật SEO chung (website, hồ sơ Google Maps, core update). Việc SEO nào cũng đọc trước, kể cả worker SEO trên repo website; máy chủ nối tin chính sách Google vào `Nhat-ky\luat-seo-tu-dong.md` (B181).
   - `SEO-CHUC-NANG.md`: chức năng của plugin claude-seo Host dùng ở vòng ngày, kiểm nhỏ và lượt SEO tuần (B144), chức năng không dùng và lý do, việc máy tự sửa và việc chờ chủ.
   - `SUC-CHIU-TAI-KHO.md`: số đo sức chịu tải của sổ mục lục trên kho giả 10.000 và 100.000 tệp (B72), chỗ nghẽn, mức cảnh báo ở màn Tài liệu, việc để bước sau.
   - `KET-NOI-KE-TOAN.md`, `KET-NOI-NGAN-HANG.md`: hợp đồng với hệ thống kế toán và với ngân hàng (SePay).

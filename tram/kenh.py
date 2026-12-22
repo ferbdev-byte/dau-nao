@@ -432,7 +432,7 @@ def chay(thu_muc, dung=None, ghi=None, k=None):
             la = not isinstance(e, (LoiKenh, OSError, ssl.SSLError, http.client.HTTPException, ValueError))
             chu = ('%s: %s' % (type(e).__name__, e) if la else str(e))[:200]
             k.dia_chi, k.phien = '', ''
-            bao(False, chu, k)
+            bao(False, type(e).__name__[:60] if la else chu, k)     # B151: lỗi lạ chỉ đưa tên loại lên trạng thái; chi tiết chỉ vào nhật ký máy
             if ghi:
                 ghi('kenh: %s' % chu)
             nghi = min(NGHI_TOI_DA, nghi * 2)

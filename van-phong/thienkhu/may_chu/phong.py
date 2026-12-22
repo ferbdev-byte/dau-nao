@@ -95,15 +95,15 @@ REPO_HOT = repo_hot.RepoHot(os.path.join(LOG_DIR, 'repo-hot.json'), ban=_ban_rep
                             thu_de_xuat=str(conf('repo_hot_de_xuat', None, '') or os.path.join(LOG_DIR, 'repo-hot-de-xuat')),
                             nghi=lambda loi: mc.tro_ly.dau_nao_nghi(loi, doc_kho=False, het_gio=300, viec='repo-hot'))
 mc.giao_nguoi.QL_THEM['repo_hot'] = (REPO_HOT.xem_ban, REPO_HOT.bam_ban)     # thẻ Repo hot tuần ở màn Quản lý của bàn người duyệt
-def _bao_maps(chu):
+def _bao_maps(chu, ten='canh-bao-maps', tieu='Google Maps'):
     """B146: báo vào bàn Cường: một tệp .md trong _hop-thu/canh-bao-seo của bàn nhận cảnh báo SEO (mục 29 GIAO-THUC), và tin qua kênh thông báo (B118).
-    True khi ít nhất một đường tới."""
+    True khi ít nhất một đường tới. ten, tieu: đầu tên tệp và tiêu đề thư (B181 chính sách Google dùng chung đường này)."""
     hop, ok = _hop_canh_seo(), False
     if hop:
         try:
             p = os.path.join(hop, 'canh-bao-seo')
             os.makedirs(p, exist_ok=True)
-            gat.ghi_de(os.path.join(p, 'canh-bao-maps-%s.md' % time.strftime('%Y-%m-%d-%H%M%S')), '# Google Maps\n\n' + chu + '\n', ma_hoa='utf-8')
+            gat.ghi_de(os.path.join(p, '%s-%s.md' % (ten, time.strftime('%Y-%m-%d-%H%M%S'))), '# ' + tieu + '\n\n' + chu + '\n', ma_hoa='utf-8')
             ok = True
         except OSError:
             logerr()
@@ -118,7 +118,7 @@ SEO_MAP = seo_map.SeoMap(
                                                               ngu=lambda a, b: time.sleep(a), them_co=['--headless=new', '--window-size=1280,900', '--lang=vi'])),
     ten=lambda: str(conf('maps_ten', None, '') or TEN_CONG_TY), web=lambda: (phong_tt.get('website') or {}).get('gbp') or [],
     fb=lambda: (phong_tt.get('website') or {}).get('fb') or {}, blog=lambda: WEBSITE.blog(), goc=lambda: WEB_URL, lay=phong_web.lay_trang,
-    nghi=lambda loi: mc.tro_ly.dau_nao_nghi(loi, doc_kho=False, het_gio=300, viec='seo-map'), bao=_bao_maps,
+    nghi=lambda loi: mc.tro_ly.dau_nao_nghi(mc.chinh_sach_google.luat_seo() + loi, doc_kho=False, het_gio=300, viec='seo-map'), bao=_bao_maps,
     ten_cho=lambda: str(conf('maps_ten_cho', None, '') or ''), link=lambda: str(conf('maps_link_danh_gia', None, '') or ''))     # tên chờ Google duyệt; link đánh giá chép từ hồ sơ
 
 
@@ -155,7 +155,7 @@ KHACH_HOI = khach_hoi.KhachHoi(os.path.join(LOG_DIR, 'khach-hoi.json'), bl=TRUYE
 HOP_THU_KHACH = hop_thu_khach.HopThuKhach(os.path.join(LOG_DIR, 'hop-thu-khach.json'), bl=TRUYEN_THONG.binh_luan, ky=KHACH_Y_TE.ds, nhom=NHOM_FB.ds,
                                           link_nhom=lambda: NHOM_FB.link_nhom, doi_ky=lambda ma, tt: KHACH_Y_TE.lam('ky_tt', {}, ma + ':' + tt))
 WEBSITE = Website(os.path.join(LOG_DIR, 'website-seo.json'), goc=lambda: WEB_URL, ten_cong_ty=lambda: TEN_CONG_TY,     # B94: mỗi bài một lượt Claude không công cụ
-                  nghi=lambda loi: mc.tro_ly.dau_nao_nghi(loi, doc_kho=False, het_gio=600, viec='seo-blog'),
+                  nghi=lambda loi: mc.tro_ly.dau_nao_nghi(mc.chinh_sach_google.luat_seo() + loi, doc_kho=False, het_gio=600, viec='seo-blog'),   # B181: luật SEO chung đứng đầu
                   quan_tri=lambda: KT_WEB + '/website' if KT_WEB else '', fb=TRUYEN_THONG, nhom=NHOM_FB,     # bài viết của site nằm trong trang quản trị của hệ thống tracking
                   ghi=_blog_ghi if KT_API else None, gsc=GSC, ky=KHACH_Y_TE, hd=KHACH_HOI, ht=HOP_THU_KHACH, sk=SUC_KHOE_FB, rh=REPO_HOT, sm=SEO_MAP,
                   hop=_hop_canh_seo, chay_kiem=seo_plugin.chay)     # B144: kiểm nhỏ hằng ngày bằng plugin claude-seo; B97: tự đăng blog qua cổng ghi riêng của hệ thống đó
