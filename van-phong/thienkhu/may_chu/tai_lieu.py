@@ -22,6 +22,49 @@ def tl_phan_quyen():
 
 
 tai_lieu.PHAN_QUYEN = tl_phan_quyen
+_SEP = {'luc': 0, 'ban': frozenset(), 'cn': {}}
+
+
+def tl_khong_xin(sd, n):
+    """B199 (chủ chốt 22/12 09:39): bàn lấy file người khác không cần xin. Khoá lay_file_khong_xin của cau-hinh.json: danh sách tên bàn
+    hay họ tên trong sơ đồ người (họ tên thì gồm mọi bàn của người đó, kể cả bàn gắn sau). Chưa đặt khoá thì là người quyền cao nhất."""
+    ds = dict(load_conf(CONF_KHO), **load_conf()).get('lay_file_khong_xin')
+    if not isinstance(ds, list):
+        return frozenset(n(b) for p in sd['nguoi'] if p['quyen'] == 'cao-nhat' for b in p['ban'])
+    ten = {n(x) for x in ds if isinstance(x, str) and x.strip()}
+    return frozenset(ten | {n(b) for p in sd['nguoi'] if n(p['ten']) in ten for b in p['ban']})
+
+
+def _sep_nap():
+    """Sơ đồ người, cung_nguoi và nhóm không cần xin nhớ 30 giây: quyen() hỏi mỗi dòng sổ. Đọc hỏng thì giữ bản cũ tới lần sau."""
+    from thienkhu import giao_nguoi as _gn
+    now = time.time()
+    if now - _SEP['luc'] > 30:
+        _SEP['luc'] = now
+        try:
+            try:        # chỉ đọc: giao_nguoi.so_do() chép sơ đồ mẫu vào kho khi chưa có, xét quyền không được tạo tệp
+                j, _ = gat.doc_json(mc.giao_nguoi.GN_SO_DO)
+            except OSError:
+                j = None
+            _SEP.update(cn=mc.ban.cung_nguoi(), ban=tl_khong_xin(_gn.doc_so_do(j), _gn._n))
+        except Exception:
+            logerr()
+    return _gn._n
+
+
+def tl_sep(ban):
+    """B199: bàn thuộc nhóm lấy file không cần xin (tl_khong_xin; bàn phụ theo bàn chính)."""
+    n = _sep_nap()
+    return bool(({n(ban), n(_SEP['cn'].get(ban, ''))} - {''}) & _SEP['ban'])
+
+
+def tl_chinh(ban):
+    """B199: bàn chính của người ngồi bàn này (cung_nguoi), không có thì chính nó."""
+    _sep_nap()
+    return _SEP['cn'].get(ban, ban)
+
+
+tai_lieu.SEP, tai_lieu.CHINH = tl_sep, tl_chinh
 tai_lieu.DRIVE_BAN = lambda: dict(load_conf(CONF_KHO), **load_conf()).get('drive_ban') or {}     # thư mục con trên Drive -> bàn, khi tên khác tên bàn
 tai_lieu.DRIVE_CHUNG = lambda: dict(load_conf(CONF_KHO), **load_conf()).get('drive_chung') or []  # thư mục con chung của công ty: mọi bàn thấy
 _TC = [None, {}]
