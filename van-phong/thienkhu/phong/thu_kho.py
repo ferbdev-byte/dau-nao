@@ -382,6 +382,7 @@ class ThuKho(Phong):
         self._dich, self._dich_luc, self._remotes = (None, False, None), 0, {}
         self._ung_dung, self._lac = 'thieu', []
         self.gio, self._tu_dong = tuple(gio), None     # giờ sao lưu tự động mỗi đêm; ngày đã tới lượt tự động gần nhất
+        self._no = self._no_bao = None                  # ngày mà lượt tự động gặp khoá bận nên chưa chép (_ban); ngày đã báo việc đó
         self.so_tep = so                                # sổ sao lưu (JSON); None thì chỉ giữ trong bộ nhớ
         self.tep_chay = os.path.join(os.path.dirname(nhat_ky), 'sao-luu.dang-chay') if nhat_ky else ''   # dấu lượt đang chạy: {pid, dich, bat_dau}
         self.noi_thu = noi_thu or os.path.join(kho, '_DAU-NAO', 'Cho-xoa', 'thu-khoi-phuc')
@@ -776,9 +777,12 @@ class ThuKho(Phong):
         động đang bật và có nơi nhận đã thử khôi phục đạt."""
         ds = self._chuan_bi(tt, now)
         d = datetime.datetime.fromtimestamp(now)
-        if not self.gio <= (d.hour, d.minute) < (self.gio[0], self.gio[1] + 5) or self._tu_dong == d.date():
+        den_gio = self.gio <= (d.hour, d.minute) < (self.gio[0], self.gio[1] + 5) and d.date() not in (self._tu_dong, self._no)
+        # _no: lượt đêm gặp khoá bận (_ban). Món nợ đó chờ lượt kia xong rồi mới gọi lại, qua nửa đêm cũng chờ; đang chạy thì không gọi,
+        # vì mỗi lần gọi sao_luu là hai lần hỏi rclone.
+        if not den_gio and (self._no is None or tt.get('running')):
             return ds
-        self._tu_dong = d.date()
+        self._tu_dong, self._no = (d.date() if den_gio else self._no), None
         return ds + (['sao-luu-tu-dong'] if any(x.get('lich') for x in (tt.get('dich') or {}).values()) else [])
 
     def lenh(self, tt):
@@ -1004,11 +1008,21 @@ class ThuKho(Phong):
             if not viec:
                 return {'error': 'Sao lưu tự động chưa bật cho nơi nhận nào.'}
         if self.ngoai_dang_chay():
-            return {'error': 'Lượt sao lưu bắt đầu trước khi máy chủ khởi động lại vẫn đang chạy; chờ nó xong.'}
+            return self._ban(auto, 'Lượt sao lưu bắt đầu trước khi máy chủ khởi động lại vẫn đang chạy; chờ nó xong.')
         if not self.khoa.acquire(blocking=False):
-            return {'error': 'Phòng Sao Lưu đang chép dở hay đang thử khôi phục, chờ xong lượt này đã.'}
+            return self._ban(auto, 'Phòng Sao Lưu đang chép dở hay đang thử khôi phục, chờ xong lượt này đã.')
         threading.Thread(target=self._chay_luot, args=(rc, viec, auto), daemon=True).start()
         return {'msg': 'Phòng Sao Lưu bắt đầu chép kho ra ' + ' và '.join(NHAN[v[0]] + ((' ' + ext[1]) if v[0] == 'ngoai' else '') for v in viec) + '.'}
+
+    def _ban(self, auto, loi):
+        """Một lượt khác đang giữ chỗ. Lượt đêm thì ghi nợ (_no) để hen gọi lại khi lượt kia xong, kể cả sau năm phút đầu, và báo một
+        lần: trước B160 đêm đó không có bản sao lưu mà không ai hay."""
+        if auto and self._tu_dong:
+            self._no, self._tu_dong = self._tu_dong, None
+            if self._no_bao != self._no:
+                self._no_bao = self._no
+                self.bao('backup', 'Phòng Sao Lưu chưa chép được lượt đêm nay vì một lượt khác đang chạy. Lượt đó xong thì phòng tự chép')
+        return {'error': loi}
 
     def _chay_luot(self, rc, viec, auto):
         res, hong, canh = [], [], []

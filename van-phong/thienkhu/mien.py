@@ -834,6 +834,30 @@ def duoi_toi_thieu_can_de_y(staff, toi_thieu, moi_ra=False):
     return W
 
 
+BAN_CU_GIAY = 24 * 3600      # B171: bàn còn chạy bản cũ quá chừng này giây kể từ lúc bản mới nhất phát hành thì nhắc sếp
+
+
+def ban_cu_lau(ban, moi, luc_moi, now):
+    """B171: bàn nào chạy Bàn Việc dưới bản mới nhất (moi) khi bản đó đã phát hành quá BAN_CU_GIAY. ban: {tên bàn: số bản bàn tự kể, 0 khi chưa kể}.
+    Trả [{'ai', 'ban', 'moi', 'gio'}] theo tên bàn; gio là số giờ từ lúc bản mới phát hành, tức bàn đã lệch ít nhất chừng đó."""
+    if type(moi) is not int or moi <= 0 or not isinstance(luc_moi, (int, float)) or isinstance(luc_moi, bool) or now - luc_moi < BAN_CU_GIAY:
+        return []
+    return [{'ai': b, 'ban': so, 'moi': moi, 'gio': int((now - luc_moi) // 3600)}
+            for b, so in sorted((ban or {}).items()) if type(so) is int and 0 < so < moi]
+
+
+def ban_cu_can_de_y(cu, duoi):
+    """B171: mục Cần để ý cho bàn chạy bản cũ quá 24 giờ (cu = ban_cu_lau), thay mục mức vừa của B78 (duoi = duoi_toi_thieu_can_de_y) cho cùng bàn.
+    Bàn đã có mục mức nặng của B78 (thay hỏng nhiều lần) thì giữ mục đó. Chữ không chứa số giờ để vòng báo chỉ báo một lần."""
+    nang = {w['ai'] for w in duoi if w['muc'] == CAO}
+    cu = [x for x in cu if x['ai'] not in nang]
+    bo = {x['ai'] for x in cu}
+    return [w for w in duoi if w['ai'] not in bo] + [
+        {'muc': VUA, 'ma': 'ban-cu-%s' % x['ai'], 'ai': x['ai'], 'do': None, 'nut': '',
+         'text': 'Bàn %s còn chạy Bàn Việc %s quá 24 giờ, chưa lên %s.' % (x['ai'], ban_chu(x['ban']), ban_chu(x['moi'])),
+         'goi_y': 'Nhờ người ngồi bàn đó thoát hẳn Bàn Việc ở khay rồi mở lại. Dòng bản trên thẻ bàn nói vì sao chưa lên.'} for x in cu]
+
+
 def tu_phat_hanh_can_de_y(tt):
     """Mục Cần để ý của việc tự phát hành, cùng hình dạng can_de_y. tt là snap['tu_phat_hanh'] = {'luot': {...}, 'phat': {...}}.
     Kết quả nhóm phát hành (phat-do, bam-lech, goi-hong) chỉ dựng từ 'phat', nên còn qua các lượt sau tới khi 'phat' đổi;

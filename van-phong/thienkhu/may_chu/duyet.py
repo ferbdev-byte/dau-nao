@@ -183,7 +183,7 @@ def dv_tick(now=None):
             try:
                 with open(os.path.join(hop, DV_GUI, f), encoding='utf-8-sig') as fh:
                     j = json.loads(fh.read(4000))
-            except (OSError, ValueError):
+            except (OSError, ValueError, RecursionError):       # RecursionError: JSON lồng quá sâu (B160)
                 j = None
             if not isinstance(j, dict) or str(j.get('ma')) + '.json' != f:
                 loi = 'Phiếu không đọc được, hay tên tệp khác mã phiếu.'      # không xét; vẫn trả lời theo tên tệp để không đọc lại mãi
