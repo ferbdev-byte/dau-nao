@@ -18,7 +18,7 @@ def ghi_lenh(body, res=None):
         return False
     lenh = str(body.get('lenh') or '')
     return not (body.get('do') == 'phong' and lenh.endswith(('_xem', '_anh')))
-STATIC = {'/': ('host-moi.html', 'text/html; charset=utf-8'), '/index.html': ('host-moi.html', 'text/html; charset=utf-8'),   # B38-4: máy chủ mở app Host mới; index.html (giao diện cũ) chỉ còn để Bàn Việc đóng gói (tram/dong_goi.py)
+STATIC = {'/': ('host-moi.html', 'text/html; charset=utf-8'), '/index.html': ('host-moi.html', 'text/html; charset=utf-8'),   # B38-4: máy chủ mở app Host mới; index.html (trang Host cũ) không còn được phục vụ; Bàn Việc đóng gói ban-viec.html (B24-7)
           '/three.min.js': ('vendor/three.min.js', 'application/javascript'), '/OrbitControls.js': ('vendor/OrbitControls.js', 'application/javascript'),
           '/gsap.min.js': ('vendor/gsap.min.js', 'application/javascript'), '/lenis.min.js': ('vendor/lenis.min.js', 'application/javascript'),
           '/an-giang.json': ('vendor/an-giang.json', 'application/json; charset=utf-8'),
