@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """Giữ hạng Google Maps (B146), chạy trong phòng Website & SEO như Sức khoẻ Facebook. Mỗi ngày 07:00:
-1. Hạng Maps của sáu cụm từ khoá (seo_map.CUM), đọc bằng một Chrome ẩn hồ sơ riêng, không đăng nhập (nhìn như khách lạ ở Rạch Giá).
+1. Hạng Maps của các cụm từ khoá (seo_map.CUM: từ khoá chính, rồi từ khoá phụ), đọc bằng một Chrome ẩn hồ sơ riêng, không đăng nhập (nhìn như khách lạ ở Rạch Giá).
    Sổ Nhat-ky/seo-map.json giữ 60 lượt. Cụm nào tụt hạng hay rơi khỏi 20 kết quả đầu: báo chủ qua kênh thông báo (B118) và mục Cần để ý.
 2. Đối chiếu tên, địa chỉ, số điện thoại, giờ giữa Maps, website và page Facebook. Lệch thì báo chủ một lần cho mỗi bộ lệch; không tự sửa gì.
 3. Mỗi tuần (thứ Hai) soạn sẵn một bài cập nhật hồ sơ Google từ bài blog mới nhất chưa dùng, kèm ảnh có sẵn trên site (og:image), không nêu giá.
@@ -163,13 +163,15 @@ class SeoMap:
 
     @staticmethod
     def _tut_chu(x):
-        return '%s từ hạng %d xuống %s' % (x[0], x[1], ('hạng %d' % x[2]) if x[2] else 'ngoài top %d' % sm.TOI_DA)
+        return '%s%s từ hạng %d xuống %s' % (x[0], ' (từ khoá phụ)' if x[0] in sm.PHU else '', x[1], ('hạng %d' % x[2]) if x[2] else 'ngoài top %d' % sm.TOI_DA)
 
     def su_kien(self, truoc, tt, now):
         if not truoc or not tt or not tt.get('luc') or tt.get('luc') == truoc.get('luc'):
             return []
         h = tt.get('hang') or {}
-        ra = ['Hạng Google Maps: ' + ', '.join('%s %s' % (c, ('hạng %d' % h[c]) if h.get(c) else 'ngoài top %d' % sm.TOI_DA) for c in sm.CUM if c in h) + '.'] if h else []
+        hc = lambda ds: ', '.join('%s %s' % (c, ('hạng %d' % h[c]) if h.get(c) else 'ngoài top %d' % sm.TOI_DA) for c in ds if c in h)      # noqa: E731
+        ra = [x for x in ('Hạng Google Maps, từ khoá chính: ' + hc(sm.CHINH) + '.' if hc(sm.CHINH) else '',
+                          'Hạng Google Maps, từ khoá phụ (chỉ theo dõi): ' + hc(sm.PHU) + '.' if hc(sm.PHU) else '') if x] if h else []
         # ('khan', chữ): máy chủ ghi nhật ký và đẩy ngay qua kênh thông báo tới anh Cường (may_chu/phong.phong_luot)
         return ra + ([('khan', 'Google Maps tụt hạng: ' + '; '.join(self._tut_chu(x) for x in tt['tut']) + '.')] if tt.get('tut') else [])
 
@@ -191,7 +193,8 @@ class SeoMap:
 
     def bao_cao(self, tt):
         h = (tt or {}).get('hang') or {}
-        return ('Google Maps: top 1 ở %d/%d cụm từ khoá.' % (sum(1 for c in sm.CUM if h.get(c) == 1), len(sm.CUM))) if h else ''
+        t1 = lambda ds: '%d/%d' % (sum(1 for c in ds if h.get(c) == 1), len(ds))      # noqa: E731
+        return ('Google Maps: top 1 ở %s từ khoá chính, %s từ khoá phụ.' % (t1(sm.CHINH), t1(sm.PHU))) if h else ''
 
     def lenh(self, tt):
         return [('sm_chay', 'Kiểm hạng Google Maps ngay'), ('sm_xem', 'Xem hạng Google Maps'), ('sm_bai', 'Soạn bài hồ sơ Google'),
@@ -213,12 +216,12 @@ class SeoMap:
             finally:
                 self._chay.release()
         threading.Thread(target=chay, name='seo-map', daemon=True).start()
-        return {'msg': 'Đang kiểm Google Maps, chừng hai phút.' if lenh == 'sm_chay' else 'Đang soạn bài hồ sơ Google, chừng một phút.', 'hoi_ngay': True}
+        return {'msg': 'Đang kiểm Google Maps, chừng năm phút.' if lenh == 'sm_chay' else 'Đang soạn bài hồ sơ Google, chừng một phút.', 'hoi_ngay': True}
 
     def xem(self):
         with self._khoa:
             so = self._doc()
-        return {'cum': list(sm.CUM), 'luot': so['luot'][:14], 'bai': so['bai'][:4], 'dich_vu': [c[0].upper() + c[1:] for _, c in seo.DICH_VU]}
+        return {'cum': list(sm.CUM), 'phu': list(sm.PHU), 'luot': so['luot'][:14], 'bai': so['bai'][:4], 'dich_vu': [c[0].upper() + c[1:] for _, c in seo.DICH_VU]}
 
     # ---------- một lượt ----------
     def chay(self, now):

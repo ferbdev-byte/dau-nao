@@ -119,11 +119,16 @@ class MapsMotLuot(unittest.TestCase):
         s.maps = lambda: MapsGia({c: ['Vựa Phế Liệu Hoài Thảo', MINH] for c in sm.CUM})
         s.chay(NOW + 2 * 86400)
         tt = s.kiem(truoc, NOW + 2 * 86400)
-        self.assertEqual(len(tt['tut']), 6)
+        self.assertEqual(len(tt['tut']), len(sm.CUM))
         sk = s.su_kien(truoc, tt, NOW)
         khan = [x for x in sk if isinstance(x, tuple)]
         self.assertEqual(khan[0][0], 'khan')
         self.assertIn('từ hạng 1 xuống hạng 2', khan[0][1])
+        # B214: từ khoá chính trước, từ khoá phụ (phế liệu) ở dòng riêng và có nhãn
+        self.assertTrue(sk[0].startswith('Hạng Google Maps, từ khoá chính: ' + sm.CHINH[0]))
+        self.assertTrue(sk[1].startswith('Hạng Google Maps, từ khoá phụ (chỉ theo dõi): thu mua phế liệu Rạch Giá'))
+        self.assertLess(khan[0][1].index(sm.CHINH[-1]), khan[0][1].index('thu mua phế liệu Rạch Giá (từ khoá phụ)'))
+        self.assertIn('từ khoá chính, 0/3 từ khoá phụ', s.bao_cao(tt))
         self.assertTrue(any(x['ma'] == 'maps-tut' for x in s.can_de_y(tt, NOW)))
 
     def test_chrome_loi_van_ghi_luot(self):

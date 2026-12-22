@@ -68,8 +68,9 @@ def lap(now, nk, bl, ky_ds, bang, nhom_bai, trang):
              'chot': sum(1 for c in ky_ds or [] if c.get('tt') == 'ky' and _trong(c.get('luc_tt'), tu, den))}
 
     bang = bang or {}
-    tk = [{'tu_khoa': r[0], 'vt': _so(r[1]), 'vt28': _so(r[2]), 'xu': r[3], 'bac': _bac(r[3]), 'hien': int(_so(r[4]) or 0)}
-          for r in bang.get('tu_khoa') or [] if isinstance(r, list) and len(r) >= 5]
+    dong = lambda k: [{'tu_khoa': r[0], 'vt': _so(r[1]), 'vt28': _so(r[2]), 'xu': r[3], 'bac': _bac(r[3]), 'hien': int(_so(r[4]) or 0)}      # noqa: E731
+                      for r in bang.get(k) or [] if isinstance(r, list) and len(r) >= 5]
+    tk = dong('tu_khoa')        # B214: từ khoá chính; từ khoá phụ (phế liệu, chỉ theo dõi) ở mục riêng, không vào đề xuất
     chinh = sorted((x for x in tk if x['hien']), key=lambda x: -x['hien'])[:TU_KHOA_TOI_DA]
 
     nhom = None if nhom_bai is None else {k: sum(1 for b in nhom_bai if b.get('tt') == t and _trong(b.get('luc_lam'), tu, den))
@@ -79,7 +80,7 @@ def lap(now, nk, bl, ky_ds, bang, nhom_bai, trang):
     td = [{'duong': p, 'hien': int(_so(gsc_trang[p][4]) or 0) if p in gsc_trang else None, 'nhap': int(_so(gsc_trang[p][5]) or 0) if p in gsc_trang else None}
           for p in trang or [] if any(k in p for k in TUYEN_DUNG)]
 
-    bc = {'tu': tu, 'den': den, 'luc': now, 'reel': reel, 'khach': khach, 'gsc': bool(bang), 'tu_khoa': chinh,
+    bc = {'tu': tu, 'den': den, 'luc': now, 'reel': reel, 'khach': khach, 'gsc': bool(bang), 'tu_khoa': chinh, 'tu_khoa_phu': dong('tu_khoa_phu'),
           'chua_len': sum(1 for x in tk if not x['hien']), 'tong_tu_khoa': len(tk), 'nhom': nhom, 'tuyen_dung': td}
     bc['de_xuat'] = de_xuat(bc, tk)
     return bc

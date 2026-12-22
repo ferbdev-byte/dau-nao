@@ -19,15 +19,15 @@ def _nk_kem(chu_de, now):
 class QuyTacB119(unittest.TestCase):
     def test_chu_de_kem_hai_lan_lien_thi_tam_bo(self):
         now = b101.THANG12
-        nk = _nk_kem('cat-do-cu', now)
-        self.assertIn('cat-do-cu', reels.chu_de_tam_bo(nk, now))
+        nk = _nk_kem('dot-giay-to', now)
+        self.assertIn('dot-giay-to', reels.chu_de_tam_bo(nk, now))
         self.assertEqual(reels.chu_de_tam_bo(nk, now + 30 * 86400), {})          # hết 14 ngày kể từ video kém cuối thì thôi
         for i in range(12):
             nk['bai'].append(dict(reels.chon_luot(nk, now + i * 3600), luc=now + i * 3600, ma='m%d' % i))
-            self.assertNotEqual(nk['bai'][-1]['chu_de'], 'cat-do-cu')
+            self.assertNotEqual(nk['bai'][-1]['chu_de'], 'dot-giay-to')
 
     def test_ti_le_hai_kien_thuc_mot_vui_giu_nguyen(self):
-        now, nk = b101.THANG12, _nk_kem('cat-do-cu', b101.THANG12)
+        now, nk = b101.THANG12, _nk_kem('dot-giay-to', b101.THANG12)
         for i in range(9):
             nk['bai'].append(dict(reels.chon_luot(nk, now + i * 3600), luc=now + i * 3600, ma='m%d' % i))
         self.assertEqual([b['loai'] for b in nk['bai'][4:]].count('vui'), 3)
@@ -57,8 +57,8 @@ class QuyTacB119(unittest.TestCase):
         self.assertIn('An Giang', reels.CAI_TIEN[reels.AN_GIANG])
         self.assertIn("'dong-que'(ctx, t)", open(os.path.join(reels.GOC_MAU, 'thu-vien.js'), encoding='utf-8').read())
         bd = b101.THANG12
-        som = {reels.chon_luot({'bai': []}, bd + w * reels.TUAN, bd, chu_de='phan-loai')['boi_canh'] for w in range(reels.AN_GIANG)}
-        muon = [reels.chon_luot({'bai': []}, bd + w * reels.TUAN, bd, chu_de='phan-loai') for w in range(reels.AN_GIANG, reels.AN_GIANG + 6)]
+        som = {reels.chon_luot({'bai': []}, bd + w * reels.TUAN, bd, chu_de='tieu-huy-ho-so')['boi_canh'] for w in range(reels.AN_GIANG)}
+        muon = [reels.chon_luot({'bai': []}, bd + w * reels.TUAN, bd, chu_de='tieu-huy-ho-so') for w in range(reels.AN_GIANG, reels.AN_GIANG + 6)]
         self.assertNotIn('dong-que', som)
         self.assertIn('dong-que', {x['boi_canh'] for x in muon})
         y = reels.chon_luot({'bai': []}, bd + 9 * reels.TUAN, bd, chu_de='kim-tiem')
