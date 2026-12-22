@@ -78,10 +78,15 @@ class BoTuKhoa(unittest.TestCase):
         self.assertIsNone(seo.chon_cum([], []))
 
     def test_cong_kiem_chan_noi_xu_ly_chat_thai(self):
-        bai = {'tieu_de': 'Phân loại chất thải y tế', 'mo_ta': 'x', 'noi_dung': 'Công ty xử lý chất thải y tế cho phòng khám.', 'anh': '/blogs/a.jpg'}
-        self.assertIn('chỉ thu gom', seo.kiem_dang(bai, []))
-        self.assertIn('chỉ thu gom', seo.kiem_dang(dict(bai, noi_dung='Bên em tiêu hủy rác thải nguy hại.'), []))
-        self.assertNotIn('chỉ thu gom', seo.kiem_dang(dict(bai, noi_dung='Bên em tiêu hủy tài liệu và thu gom chất thải y tế.'), []))
+        # chủ 23/12: được nói xử lý chất thải y tế (nguy hại); không nói chất thải nguy hại chung chung hay công nghiệp
+        bai = {'tieu_de': 'Phân loại chất thải y tế', 'mo_ta': 'x', 'noi_dung': 'Công ty xử lý chất thải nguy hại cho phòng khám.', 'anh': '/blogs/a.jpg'}
+        chan = 'chất thải nguy hại chung chung'
+        self.assertIn(chan, seo.kiem_dang(bai, []))
+        self.assertIn(chan, seo.kiem_dang(dict(bai, noi_dung='Bên em tiêu hủy rác thải nguy hại.'), []))
+        self.assertIn(chan, seo.kiem_dang(dict(bai, noi_dung='Bên em thu gom chất thải nguy hại công nghiệp.'), []))
+        for ok in ('Công ty xử lý chất thải y tế nguy hại cho phòng khám.', 'Bên em xử lý rác thải y tế ở Rạch Giá.',
+                   'Bên em tiêu hủy tài liệu và thu gom chất thải y tế.'):
+            self.assertNotIn(chan, seo.kiem_dang(dict(bai, noi_dung=ok), []), ok)
 
     def test_lich_hai_bai_moi_tuan_va_khong_thu_lai_trong_ngay(self):
         thu_hai = time.mktime((2026, 12, 14, 9, 0, 0, 0, 0, -1))
