@@ -84,7 +84,7 @@ def tao_ban(repo, sha):
     return ma, loi or ('' if ma else 'Vercel không trả mã bản dựng')
 
 
-def trang_thai(ma):
+def vd_trang_thai(ma):
     """(readyState, lý do) của bản dựng; ('', '') khi không đọc được."""
     d, loi = goi_api('GET', '/v13/deployments/%s' % urllib.parse.quote(ma))
     if loi:
@@ -118,7 +118,7 @@ def xet(repo, kho=None, cho=CHO_VD):
         return 'loi-tao'
     emit('sys', 'Website: master có commit mới, đã nhờ Vercel dựng bản production')
     time.sleep(cho)
-    tt, ly_do = trang_thai(ma)
+    tt, ly_do = vd_trang_thai(ma)
     if tt in HONG:
         bao(sha, 'Máy chủ đã nhờ Vercel dựng bản mới. %d phút sau Vercel báo %s: %s.\n\nCách xử lý: mở Vercel, xem bản dựng mới nhất '
                  'của website để biết lý do. Sửa xong thì bấm Redeploy trên bản đó.' % (cho // 60, tt, ly_do or 'không nêu lý do'), time.time(), kho)

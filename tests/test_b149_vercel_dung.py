@@ -81,7 +81,7 @@ class GoiApi(unittest.TestCase):
     def test_trang_thai(self):
         self.ghi()
         with mock.patch.object(vd.urllib.request, 'urlopen', return_value=_TraLoi({'readyState': 'ERROR', 'errorMessage': 'Build failed'})):
-            self.assertEqual(vd.trang_thai('dpl_1'), ('ERROR', 'Build failed'))
+            self.assertEqual(vd.vd_trang_thai('dpl_1'), ('ERROR', 'Build failed'))
 
 
 class Git(unittest.TestCase):
@@ -105,7 +105,7 @@ class Xet(unittest.TestCase):
         self.hop = os.path.join(self.kho, 'Nhan-vien', 'Cuong', '_hop-thu', 'canh-bao-seo')
         vd.VD['dau'] = 'sha-cu'
         self.tt = ('READY', '')
-        p = [mock.patch.object(vd, 'trang_thai', side_effect=lambda ma: self.tt),
+        p = [mock.patch.object(vd, 'vd_trang_thai', side_effect=lambda ma: self.tt),
              mock.patch.object(vd, 'tao_ban', return_value=('dpl_1', '')),
              mock.patch.object(vd, 'da_co_ban', return_value=False),
              mock.patch.object(vd, 'dau_master', return_value='sha-moi-1234567')]
