@@ -67,6 +67,8 @@ Luật:
 - Không thêm thư viện, không đổi cấu hình build. Mã phải build được mà không cần chạy thử. Sửa bài kiểm thử trong `__tests__` nếu thay đổi của bạn làm nó sai.
 - Không bịa giá, giấy phép, chứng nhận, địa chỉ, giờ làm việc, số liệu, đánh giá.
   - Chữ mới chỉ dùng thông tin đã có trên site hay trong hồ sơ công ty (`src/data/`).
+  - Cấm đăng số năm kinh nghiệm, sản lượng (tấn) hay số khách hàng khi chưa có nguồn thật. Công ty thành lập năm 2022. Các số 15+ năm, 500+ tấn/năm, 1000+ khách hàng đã gỡ vì sai (chủ xác nhận 22/12/2026); thấy lại thì gỡ.
+  - Danh sách khách hàng và đối tác trên trang chủ (BV Đa khoa An Giang, MM Mega Market, Bia Sài Gòn KG, BV Y học cổ truyền, BV Sản Nhi KG, BV Hòa Bình Rạch Giá, BV Ung Bướu KG, Y dược cổ truyền KG) là thật và đang cộng tác (chủ xác nhận 22/12/2026): giữ nguyên, không gỡ, không thêm tên mới khi chủ chưa xác nhận.
   - Thiếu thông tin thật thì không sửa mục đó. Ghi vào báo cáo: "bỏ qua vì thiếu thông tin thật", kèm thông tin còn thiếu.
 - Xoá trang, ẩn trang, đổi URL, gộp trang: được tự làm, nhưng bắt buộc đủ ba bước: 301 về trang đúng (`REMOVED_POSTS`, `HIDDEN_POSTS` hay `redirects` trong `next.config.js`), cập nhật sitemap, sửa mọi liên kết nội bộ trỏ tới đường dẫn cũ. Không để trang nào ra 404.
 - Trang mới chỉ làm khi có đủ thông tin thật cho trang đó. Không trang ảo, không trang cửa ngõ cho từng huyện, không chữ ẩn, không lời dặn AI giấu trong HTML.
