@@ -384,7 +384,7 @@ def bang_gsc(q7, q28, p7, p28, bo, goc):
     tong = [sum(x[i] for x in b28.values()) for i in (0, 1)]
     tuan = [sum(x[i] for x in b7.values()) for i in (0, 1)]       # B143: so tuần này với trung bình 4 tuần
     # B214: từ khoá phụ ở bảng riêng, nên báo cáo tuần và cảnh báo đọc 'tu_khoa' là từ khoá chính
-    return {'tu_khoa': tk(False), 'tu_khoa_phu': tk(True), 'trang': trang, 'hien': tong[0], 'nhap': tong[1], 'hien7': tuan[0], 'nhap7': tuan[1], 'co_so': sum(1 for c in bo if a28.get(c['ma']))}
+    return {'tu_khoa': tk(False), 'tu_khoa_phu': tk(True), 'trang': trang, 'hien': tong[0], 'nhap': tong[1], 'hien7': tuan[0], 'nhap7': tuan[1], 'co_so': sum(1 for c in bo if not c.get('phu') and a28.get(c['ma']))}
 
 
 # ---------- B98: Hồ sơ Google (soạn sẵn từ dữ liệu có cấu trúc trên trang chủ) ----------

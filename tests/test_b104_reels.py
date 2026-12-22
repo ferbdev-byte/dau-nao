@@ -31,14 +31,15 @@ class PhanMoiCuaThuVien(unittest.TestCase):
             self.assertIn("    '%s': {" % k, tv, k)
         self.assertIn('XEM.cty', tv[tv.index("'bai-phe-lieu'(ctx, t)"):tv.index("'mat-tien-pk'(ctx, t)")])     # bảng tên bãi lấy từ cấu hình, không viết cứng
         dung = {b for c in reels.CHU_DE for b in c[4]}
-        self.assertLessEqual({'bai-phe-lieu', 'mat-tien-pk'}, dung)
+        self.assertIn('mat-tien-pk', dung)
+        self.assertNotIn('bai-phe-lieu', dung)          # B214: page không còn đề tài phế liệu; cảnh bãi vẫn có trong thư viện
         for c in reels.CHU_DE:
             if c[0] in reels.Y_TE:
                 self.assertIn('mat-tien-pk', c[4], c[0])
 
     def test_de_tai_y_te_co_co_chu_phong_kham(self):
         self.assertEqual(reels.chon_luot({}, THANG12, chu_de='kim-tiem')['nhan_vat'], 'co-chu-pk')
-        self.assertNotEqual(reels.chon_luot({}, THANG12, chu_de='don-kho-xuong')['nhan_vat'], 'co-chu-pk')
+        self.assertNotEqual(reels.chon_luot({}, THANG12, chu_de='tieu-huy-ho-so')['nhan_vat'], 'co-chu-pk')
 
     def kb(self, chu_de='kim-tiem'):
         lr = dict(reels.chon_luot({}, THANG12, chu_de=chu_de), cap=6, kieu='meo-3-buoc')

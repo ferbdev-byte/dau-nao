@@ -75,13 +75,13 @@ class QuyTacSearchConsole(unittest.TestCase):
         g = Google()
         r = lambda dim, bay: g('POST', 'x', {'dimensions': [dim], 'startDate': '2026-12-05' if bay else '2026-11-14', 'endDate': '2026-12-11'})[1]['rows']      # noqa: E731
         b = seo.bang_gsc(r('query', 1), r('query', 0), r('page', 1), r('page', 0), seo.bo_tu_khoa(), GOC_WEB)
-        self.assertEqual(len(b['tu_khoa']), 28)
-        rg = next(x for x in b['tu_khoa'] if x[0] == 'thu mua phế liệu Rạch Giá')
+        self.assertEqual(len(b['tu_khoa']), len(seo.bo_tu_khoa(phu=False)))      # B214: từ khoá chính; từ khoá phụ ở bảng riêng
+        rg = next(x for x in b['tu_khoa_phu'] if x[0] == 'thu mua phế liệu Rạch Giá')
         self.assertEqual(rg, ['thu mua phế liệu Rạch Giá', '2,5', '6,0', 'Lên 3,5 bậc', '100', '5'])     # (4*10 + 2*30) / 40 = 2,5
-        self.assertEqual(next(x for x in b['tu_khoa'] if x[0] == 'thu mua phế liệu Phú Quốc')[1:], ['—', '—', 'Chưa đủ số liệu', '0', '0'])
+        self.assertEqual(next(x for x in b['tu_khoa'] if x[0] == 'tiêu hủy tài liệu Rạch Giá')[1:], ['—', '—', 'Chưa đủ số liệu', '0', '0'])
         self.assertEqual(b['trang'][0], ['/thu-mua-phe-lieu-rach-gia', '3,0', '5,0', 'Lên 2,0 bậc', '120', '3'])
         self.assertEqual(b['trang'][1][0], '/')
-        self.assertEqual((b['hien'], b['nhap'], b['co_so']), (125, 3, 1))
+        self.assertEqual((b['hien'], b['nhap'], b['co_so']), (125, 3, 0))          # co_so chỉ đếm từ khoá chính
         self.assertEqual((seo.xu_huong(5.0, 4.0), seo.xu_huong(4.4, 4.0)), ('Xuống 1,0 bậc', 'Giữ nguyên'))
 
     def test_ly_do_loi_google(self):
@@ -225,9 +225,9 @@ class PhongWebsiteB98(unittest.TestCase):
         tt = self.p.kiem(tt, time.time())
         self.assertEqual(tt['gsc']['tt'], 'ok')
         self.assertIn('gsc_keo', [x[0] for x in self.p.lenh(tt)])
-        self.assertIn('125 lượt hiển thị, 3 lượt nhấp trong 28 ngày, 1/28 cụm', self.p.the(tt, time.time())['detail'])
+        self.assertIn('125 lượt hiển thị, 3 lượt nhấp trong 28 ngày, 0/%d cụm' % len(seo.bo_tu_khoa(phu=False)), self.p.the(tt, time.time())['detail'])
         x = self.p.lam('seo_xem', tt)['seo']['gsc']
-        self.assertEqual((x['noi'], x['chu'], x['co_nut'], len(x['bang']['tu_khoa'])), (True, 'Đã nối', True, 28))
+        self.assertEqual((x['noi'], x['chu'], x['co_nut'], len(x['bang']['tu_khoa'])), (True, 'Đã nối', True, len(seo.bo_tu_khoa(phu=False))))
         self.assertNotIn(MA_TRUY, json.dumps(self.p.lam('seo_xem', tt), ensure_ascii=False))
 
     def test_khong_co_search_console_van_la_ba_buoc(self):

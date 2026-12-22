@@ -23,13 +23,13 @@ class LuatThuan(unittest.TestCase):
         self.bd = sn.ban_do(tieu_site(), BANG)
 
     def test_viec_an_toan_la_sua_site_trang_moi_can_giay_phep_van_cho_chu(self):
-        u = sn.ung_vien(self.bd, BANG, {'/tieu-huy-tai-lieu-an-giang': ['FAQPage']}, False)
+        u = sn.ung_vien(self.bd, BANG, {'/tieu-huy-tai-lieu-an-giang': ['FAQPage']})
         loai = {x['loai']: x for x in u}
         for k in ('schema', 'tieu-de', 'trung', 'noi-dung'):
             self.assertTrue(loai[k]['sua_site'], k)
             self.assertEqual(sn.kq_dau(loai[k]), sn.KQ['sua'])
         self.assertTrue(loai['trang-dich-vu']['sua_site'])                  # chủ 21/12: tự làm hết; thiếu giấy phép thật thì lượt tuần bỏ qua
-        self.assertEqual({sn.kq_dau(x) for x in u} - {sn.KQ['bai-moi']}, {sn.KQ['sua']})   # không việc nào còn "Chờ chủ làm"
+        self.assertEqual({sn.kq_dau(x) for x in u}, {sn.KQ['sua']})   # không việc nào còn "Chờ chủ làm"
         self.assertIn('301', loai['trung']['chu'])
         self.assertIn('không để 404', loai['trung']['chu'])
 
@@ -166,11 +166,15 @@ class LoiDanTuan(unittest.TestCase):
             self.assertIn("'{{%s}}'" % k, self.s, k)
 
     def test_doi_thu_brief_va_luat_duyet(self):
-        for x in ('thu mua phế liệu Kiên Giang', 'thu mua phế liệu An Giang', 'thu mua phế liệu Rạch Giá', 'DOI-THU.md', 'BRIEF.md',
+        for x in ('tiêu hủy tài liệu An Giang', 'thu gom chất thải y tế An Giang', 'thu gom rác thải y tế Kiên Giang', 'DOI-THU.md', 'BRIEF.md',
                   'Không có bước chờ duyệt', '301 về trang đúng', 'Không để trang nào ra 404', 'không chèn schema Review', 'hang_sua_xong',
                   'không mua link', '`bo_qua`'):
             self.assertIn(x, self.l)
         self.assertNotIn('Chờ duyệt', self.l)
+        # B214: phế liệu chỉ theo dõi, chất thải chỉ thu gom, không chữ "xử lý", không phân cụm khi chủ chưa xác nhận
+        for x in ('Phế liệu chỉ để theo dõi hạng', 'chỉ viết công ty thu gom', 'Chữ "xử lý" không vào', '`theo_doi`', 'phân cụm bệnh viện'):
+            self.assertIn(x, self.l)
+        self.assertNotIn('/thu-mua-phe-lieu-long-xuyen', self.l)
         for k in ('doi_thu', 'trang_moi', 'hang_sua_xong', 'bo_qua'):
             self.assertIn('$Kq.%s' % k, self.s)
         self.assertIn("'drift_baseline.py'", self.s)

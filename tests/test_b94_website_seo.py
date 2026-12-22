@@ -34,23 +34,54 @@ class Web:
 
 
 class BoTuKhoa(unittest.TestCase):
-    def test_moi_dich_vu_nhan_moi_dia_danh(self):
+    def test_tu_khoa_chinh_hai_nhom_roi_tu_khoa_phu(self):
+        """B214: từ khoá chính trước (hai nhóm, mỗi nhóm một trang đích), từ khoá phụ phế liệu sau và chỉ theo dõi."""
         bo = seo.bo_tu_khoa()
-        self.assertEqual(len(bo), len(seo.DICH_VU) * len(seo.DIA_DANH))
         self.assertEqual(len({c['ma'] for c in bo}), len(bo))
-        self.assertIn('thu mua phế liệu Rạch Giá', [c['cum'] for c in bo])
-        self.assertTrue(all(c['dia_danh'] in c['cum'] and c['dich_vu'] in c['cum'] for c in bo))
+        self.assertEqual([c['phu'] for c in bo], sorted(c['phu'] for c in bo))
+        self.assertEqual({c['trang'] for c in bo if not c['phu']}, {seo.TRANG_TIEU_HUY, seo.TRANG_Y_TE})
+        self.assertEqual(seo.bo_tu_khoa(phu=False), [c for c in bo if not c['phu']])
+        self.assertTrue(all(c['theo_doi'] for c in bo if c['phu']))
+        self.assertEqual({c['cum'] for c in bo if not c['phu'] and c['theo_doi']}, set(seo.CHI_THEO_DOI))
+        c = next(c for c in bo if c['cum'] == 'tiêu hủy tài liệu Kiên Giang')
+        self.assertEqual((c['dia_danh'], c['nhom']), ('Kiên Giang', 'Tỉnh cũ'))
+        self.assertEqual(next(c for c in bo if c['cum'] == 'dịch vụ tiêu hủy tài liệu')['dia_danh'], '')
 
-    def test_chon_cum_xen_dich_vu_va_bo_qua_cum_da_viet(self):
-        bo, nhap = seo.bo_tu_khoa(), []
+    def test_khoa_b214_khong_phe_lieu_trong_tu_khoa_chinh_va_chu_de_blog(self):
+        """B214 (chủ 22/12/2026): bỏ phế liệu khỏi trọng tâm SEO. Khoá lại để lần sửa sau không đưa phế liệu về."""
+        chinh = [c['cum'] for c in seo.bo_tu_khoa(phu=False)]
+        phu = [c['cum'] for c in seo.bo_tu_khoa() if c['phu']]
+        self.assertFalse([x for x in chinh if 'phe lieu' in seo.bo_dau(x)])
+        self.assertIn('thu mua phế liệu Rạch Giá', phu)
+        self.assertTrue(all('phe lieu' in seo.bo_dau(x) for x in phu))
+        for c in seo.CHU_DE_BLOG:
+            self.assertNotIn('phe lieu', seo.bo_dau(c['cum']), c['cum'])
+            self.assertIsNone(seo.XU_LY_CHAT_THAI.search(c['cum']), c['cum'])      # chủ đề không nói xử lý hay tiêu hủy chất thải
+            self.assertIn(c['dich'], (seo.TRANG_TIEU_HUY, seo.TRANG_Y_TE))
+        from thienkhu import reels
+        self.assertFalse([c[0] for c in reels.CHU_DE if re.search(r'phe lieu|do cu', seo.bo_dau(c[2]))])
+        loi = seo.loi_dan(seo.CHU_DE_BLOG[0], 'x', [], [], dich=seo.TRANG_TIEU_HUY)
+        self.assertIn(seo.LUAT_PHE_LIEU, loi)
+        self.assertIn(seo.LUAT_CHAT_THAI, loi)
+        self.assertIn(seo.LUAT_CHAT_THAI, seo.loi_dan_video({'tieu_de': 'x'}, 'Rạch Giá', 'x', [], []))
+
+    def test_chon_cum_theo_chu_de_moi_chu_de_mot_lan(self):
+        bo, nhap = list(seo.CHU_DE_BLOG), []
         dv = []
-        for _ in range(len(seo.DICH_VU)):
+        for _ in range(len(bo)):
             c = seo.chon_cum(bo, nhap)
             nhap.append({'cum_ma': c['ma']})
-            dv.append(c['dich_vu'])
-        self.assertEqual(len(set(dv)), len(seo.DICH_VU))          # bốn bài đầu là bốn dịch vụ khác nhau
+            dv.append(c['dich'])
+        self.assertEqual(dv[:4], [seo.TRANG_TIEU_HUY, seo.TRANG_Y_TE] * 2)          # hai nhóm viết xen nhau
         self.assertEqual(len({n['cum_ma'] for n in nhap}), len(nhap))
+        self.assertIsNone(seo.chon_cum(bo, nhap))                                      # hết chủ đề thì thôi, không viết trùng
         self.assertIsNone(seo.chon_cum([], []))
+
+    def test_cong_kiem_chan_noi_xu_ly_chat_thai(self):
+        bai = {'tieu_de': 'Phân loại chất thải y tế', 'mo_ta': 'x', 'noi_dung': 'Công ty xử lý chất thải y tế cho phòng khám.', 'anh': '/blogs/a.jpg'}
+        self.assertIn('chỉ thu gom', seo.kiem_dang(bai, []))
+        self.assertIn('chỉ thu gom', seo.kiem_dang(dict(bai, noi_dung='Bên em tiêu hủy rác thải nguy hại.'), []))
+        self.assertNotIn('chỉ thu gom', seo.kiem_dang(dict(bai, noi_dung='Bên em tiêu hủy tài liệu và thu gom chất thải y tế.'), []))
 
     def test_lich_hai_bai_moi_tuan_va_khong_thu_lai_trong_ngay(self):
         thu_hai = time.mktime((2026, 12, 14, 9, 0, 0, 0, 0, -1))
