@@ -75,7 +75,7 @@ Mỗi dòng là một việc làm xong trong một lần ngồi. Làm xong thì 
 - [x] B24-2: bốn màn vào máy (khoá, mật khẩu lần đầu, cập nhật, Chuẩn bị máy; bản 76, chưa gộp, chờ duyệt; kê bốn dòng B35: W-345 ở đây, W-346 màn Duyệt tài liệu M35 sang B24-5, W-347 sang B24-3, W-348 sang B24-4). — Ai: Claude
 - [x] B24-3: việc hằng ngày, màn M06 đến M12 (bản 78, chưa gộp, chờ duyệt; W-347 kết quả duyệt B35 ở chi tiết tệp M07). — Ai: Claude
 - [x] B24-4 đến B24-6: các nhóm màn (máy này và trợ lý, bàn riêng, ngoài trang; đã gộp: B24-4 #261, B24-6 #271, B24-5 #272). — Ai: Claude
-- [ ] B24-7: bật giao diện mới, gỡ giao diện cũ và cờ; phát hành thử 24 giờ ở bàn Cuong qua B26. — Ai: Claude, chủ duyệt
+- [ ] B24-7: bật giao diện mới, gỡ giao diện cũ và cờ; phát hành thử 24 giờ ở bàn Cuong qua B26. Phần mã đã gộp (#279 Bàn Việc 85, #280; B202 sửa nốt GIAO-THUC mục 17b). Còn phát hành thử ở bàn Cuong: chờ chủ duyệt, cách làm ở `C:\Orca\_tam\b202-xong.md`. — Ai: Claude, chủ duyệt
 
 ### Nâng cấu trúc dự án (17/11/2026, năm đợt, mỗi đợt một PR, không đổi hành vi)
 
@@ -115,7 +115,7 @@ Mỗi dòng là một việc làm xong trong một lần ngồi. Làm xong thì 
 - [x] Tài liệu Drive vào mục lục: bàn gõ tên hay dán link Google Docs là lấy được; giờ làm kéo lại mỗi 15 phút; nhiều thư mục, tự tìm ở ba chỗ trên Drive. — Ai: Claude
 - [x] Bàn Việc 60, đợt 1: ba ngăn và kệ đã duyệt theo từng bàn, hồ sơ có mã riêng, trang mới cho bàn được bật (`giao_dien_moi`). — Ai: Claude
 - [x] Bàn Việc 61, 62: Tìm trong kho công ty, Gửi lên máy chủ, File đã xoá, Máy này nằm trên trang mới. — Ai: Claude
-- [ ] Trang mới: Thư mục được chia sẻ, Sơ đồ văn phòng, An Giang (hiện ở `/cu`); hỏi trợ lý tự do. — Ai: Claude, chờ quyết
+- [ ] Trang mới: Thư mục được chia sẻ, Sơ đồ văn phòng, An Giang (trang cũ ở `/cu` đã gỡ ở B24-7; An Giang đã có màn mới); hỏi trợ lý tự do. — Ai: Claude, chờ quyết
 - [ ] Bàn Việc 60: máy chủ tạo sẵn thư mục ba ngăn trên Drive khi cấp bàn; đầu não ưu tiên bản trong kệ đã duyệt. — Ai: Claude, chờ quyết
 - [ ] Người điều hành đăng nhập Google (chỉ đọc) và chọn các thư mục Drive của công ty ở toà Tài Liệu Drive; tài liệu đang nằm ở Drive riêng của nhân viên thì chuyển vào thư mục chung, hoặc chia sẻ thư mục đó cho tài khoản đã đăng nhập. — Ai: chủ
 - [x] Bàn Việc: chữ gợi ý ô Lấy tài liệu nói rõ dán link được; lời nhắc khi thả file `.gdoc` đổi thành "dán link". Đi cùng bản Bàn Việc kế. — Ai: Claude (bản 24, #108)
