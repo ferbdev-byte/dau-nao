@@ -276,6 +276,7 @@ class XinQuaHopThu(XinQuaKenh):
         self.vong()
         self.assertEqual([x['ma'] for x in lan.xem()['ds']['can_duyet']], [ma])
         self.assertEqual(cuong.tom()['cua'], [[ma, 'cho']])
+        self.assertEqual((lan.tom()['duyet'], cuong.tom()['duyet']), (1, 0))                              # B156: chấm đỏ chỉ ở người duyệt
         r = cuong.hoi('bam', {'ma': ma, 'q': 'dong-y'})                                                    # người xin tự duyệt: máy chủ chặn
         self.vong()
         self.assertIn('error', cuong.xem()['tra'][r['phieu']])
@@ -283,6 +284,7 @@ class XinQuaHopThu(XinQuaKenh):
         self.vong()
         self.vong()
         self.assertEqual(cuong.xem()['ds']['cua_toi'][0]['tt'], 'dong-y')
+        self.assertEqual(lan.tom()['duyet'], 0)                                                           # duyệt xong thì chấm đỏ tắt
         self.assertEqual(minh.tom()['chia'], 1)
         r = minh.hoi('chep', {'ma': ma})
         self.assertEqual((r['gmail'], r['da_chep']), ('cuong@gmail.com', True))
