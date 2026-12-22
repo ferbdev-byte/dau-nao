@@ -1075,13 +1075,13 @@ class BanViecTuLo(unittest.TestCase):
         srv.BV_LEN_FILE = os.path.join(tempfile.mkdtemp(dir=TMP), 'ban-viec-len.json')
         self.addCleanup(lambda: (setattr(srv, 'BV_LEN_FILE', cu_file), srv.snap.__setitem__('staff_base', cu_snap), mc.ban.BV_LEN.clear()))
 
-        def chay(ban):
-            srv.snap['staff_base'] = [{'name': 'Xa', 'agents': [], 'may_nay': {'ban': ban, 'thay': True} if ban else None}]
+        def chay(ban, tram=None, moi=161):
+            srv.snap['staff_base'] = [{'name': 'Xa', 'agents': [{'active': False, 'tram': tram}] if tram else [], 'may_nay': {'ban': ban, 'thay': True} if ban else None}]
             with mock.patch.object(so_phat_hanh, 'kiem_chung', return_value=('khop', None)), \
                     mock.patch.object(so_phat_hanh, 'doc_luot_may_chu', return_value=(None, None)), \
                     mock.patch.object(hop_thu, 'ban_phat_hanh', return_value=None):
                 srv.ban_viec_bu(time.time())
-            return sum(1 for e in list(srv.events) if e['text'] == 'Bàn Xa đã lên Bàn Việc ' + mien.ban_chu(161))
+            return sum(1 for e in list(srv.events) if e['text'] == 'Bàn Xa đã lên Bàn Việc ' + mien.ban_chu(moi))
         mc.ban.BV_LEN.clear()
         self.assertEqual(chay(160), 0)
         mc.ban.BV_LEN.clear()                  # máy chủ khởi động lại
@@ -1089,6 +1089,15 @@ class BanViecTuLo(unittest.TestCase):
         mc.ban.BV_LEN.clear()                  # khởi động lại lần nữa
         self.assertEqual(chay(161), 1)
         self.assertEqual(chay(161), 1)         # không báo lại
+        # B215b: máy chủ chưa từng thấy may-nay còn mới của bàn (tệp mốc rỗng), chỉ có nhịp trợ lý cũ; mở máy lên đã ở bản mới ngay lúc khởi động
+        mc.ban.BV_LEN.clear()
+        os.remove(srv.BV_LEN_FILE)
+        self.assertEqual(chay(None, tram=162, moi=162), 0)
+        self.assertEqual(chay(None, tram=160, moi=162), 0)     # nhịp trợ lý cũ hơn mốc thì không lùi mốc
+        mc.ban.BV_LEN.clear()                  # khởi động lại
+        self.assertEqual(chay(163, moi=163), 1)
+        self.assertEqual(chay(None, tram=160, moi=163), 1)
+        self.assertEqual(chay(163, moi=163), 1)                # mốc không lùi nên không báo "đã lên" giả
 
 
 class HoSoBanSauMuoi(unittest.TestCase):
