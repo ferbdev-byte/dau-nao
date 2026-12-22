@@ -480,6 +480,13 @@ def _khoi_phuc(a, dich, sk, tt, tt_p):
         if j and os.path.getmtime(q) <= sk[0].timestamp() + 300:
             truoc = j.get('phien') or []
             break
+    # Orca nối lại phiên cũ SAU khi nó đã trả lời (sập thật 12:28: mở trùng điều phối). Trước sập có điều phối sống,
+    # hay không có bản chụp, thì chờ tới khi một điều phối hiện lại hoặc hết giờ chờ, rồi mới quyết định mở.
+    if not truoc or any(song(x) and la_dieu_phoi(x) for x in truoc):
+        het = time.time() + a.cho_noi_lai
+        while not any(song(x) and la_dieu_phoi(x) for x in nay) and time.time() < het:
+            time.sleep(min(15, max(1, a.cho_noi_lai // 20)))
+            nay = ds_phien(a.orca) or nay
     chet = phien_chet(truoc, nay)
     chu_chet = ', '.join('%s/%s "%s"' % (x.get('repo'), x.get('workspace'), (x.get('title') or '')[:50]) for x in chet) or 'khong'
     dp = [x for x in nay if song(x) and la_dieu_phoi(x)]
@@ -598,6 +605,7 @@ def main(argv=None):
     ap.add_argument('--orca', default=ORCA_EXE, help='orca.exe, hay tep .py gia khi thu')
     ap.add_argument('--gia-sap', help='gia lap: lan tat truoc la sap luc nay (ISO), thay cho wevtutil')
     ap.add_argument('--cho-orca', type=int, default=300, help='so giay cho Orca tra loi')
+    ap.add_argument('--cho-noi-lai', type=int, default=300, help='so giay cho Orca noi lai phien dieu phoi cu truoc khi mo phien moi')
     ap.add_argument('--fsck-giay', type=int, default=300)
     a = ap.parse_args(argv)
     if sys.stdout is None:  # pythonw (tác vụ Windows): không có cửa sổ, ghi ra tệp nhật ký (chỉ số đếm, tên tệp, không nội dung)
