@@ -31,11 +31,12 @@ from xml.sax.saxutils import escape
 
 import ghi_an_toan as gat
 
-PHIEN_BAN = 159
+PHIEN_BAN = 160
 # B83: phiếu phát hành ghi toi_thieu = PHIEN_BAN (dong_goi.py, cong-cu/phat-hanh.py): bàn nào chạy bản thấp hơn bản vừa phát đều phải lên ngay
 # Mỗi bản có gì mới, viết cho người dùng Bàn Việc đọc: màn hình cập nhật bày những dòng này trước khi họ bấm, và nhắc lại một lần sau khi lên bản mới.
 # Thêm bản mới thì thêm một mục ở đây; dong_goi.py chép các mục gần nhất vào phiếu phien-ban.json đi cùng file cài.
 THAY_DOI = {
+    160: ['Nhật ký báo rõ khi Claude Code đã chạy lại bình thường sau một lúc hỏng.'],
     159: ['Màn Quản lý của người duyệt nhắc bàn nào chạy Bàn Việc bản cũ quá 24 giờ.'],
     158: ['Trang chính có thẻ Nhờ khách đánh giá: thu mua xong, bấm chép lời nhắn có link đánh giá Google rồi dán gửi khách qua Zalo.'],
     157: ['Bàn người duyệt có thẻ Repo hot tuần ở màn Quản lý: mỗi tuần tới 5 công cụ mới trên GitHub, nói rõ là gì, giúp gì cho công ty.'],
