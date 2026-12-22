@@ -41,7 +41,7 @@ function loc(v){
   if(Q.tim&&!HM.bv.khop(Q.tim,[v.ten,v.khach,v.loai,v.den,v.tu].join(' ')))return false;
   return true}
 /* ---------- hàng số lớn ---------- */
-const soCan=c=>(c.duyet||[]).length+c.cho_nhan.length+c.tra.length+c.chuyen_nhieu.length+(c.giup||[]).length;
+const soCan=c=>(c.duyet||[]).length+c.cho_nhan.length+c.tra.length+c.chuyen_nhieu.length+(c.giup||[]).length+(c.ban_cu||[]).length;
 function veSo(goc,r){const c=r.chay,so={can:soCan(r.can),chay:c.tong,sap:c.sap_han.length,tre:c.tre_han.length};
   const O=[['can','Cần bạn quyết','p3','Việc chờ bạn trả lời'],['chay','Đang chạy','p4','Việc chưa xong'],['sap','Sắp hạn','cho','Hạn trong một ngày làm việc'],['tre','Trễ hạn','loi','Quá hạn mà chưa nộp']];
   HM.dat(goc.querySelector('#ql-so'),O.map(o=>'<li><button type="button" class="m-ql-so'+(so[o[0]]?'':' khong')+'" data-lam="ql-so" data-k="'+o[0]+'" style="--mau:var(--dna-'+o[2]+')">'
@@ -55,6 +55,7 @@ function veCan(goc,r,t,ds){const c=r.can,e=QE,V=ma=>r.viec.find(x=>x.ma===ma),qu
   const N=(l,ma,chu)=>quyen?'<button type="button" class="dna-nut hm-nut-chinh" data-lam="ql" data-ql="'+l+'" data-ma="'+e(ma)+'" data-khoa="ql:'+l+':'+e(ma)+'">'+chu+'</button>':'';
   (c.giup||[]).forEach(g=>ra.push(the('loi','Máy cần giúp',e(g.nguoi||g.ban),e(HM.ngan(g.cau||'Kẹt ở màn Chuẩn bị máy.',90)).replace(/\.+$/,'')+'. Báo '+e(truoc(g.luc))+'.',
     '<button type="button" class="dna-nut hm-nut-chinh" data-lam="ql-mo" data-ng="'+e(g.nguoi||g.ban)+'">Giúp máy của '+e(g.nguoi||g.ban)+'</button>')));
+  (c.ban_cu||[]).forEach(b=>ra.push(the('cho','Bàn Việc bản cũ','Bàn '+e(b.ai),'Chạy bản cũ quá 24 giờ. Nhờ người ở bàn đó thoát hẳn Bàn Việc rồi mở lại.','')));   /* B171 */
   c.tra.map(V).filter(Boolean).forEach(v=>ra.push(the('loi','Bị trả về',e(v.ten||'Việc chưa đặt tên'),'Lý do: '+e(HM.ngan(v.ly_do||'không ghi.',90)),N('giao-lai',v.ma,'Giao lại'),'data-ma="'+e(v.ma)+'"')));
   (c.duyet||[]).slice().sort((a,b)=>a.tu-b.tu).forEach(f=>ra.push(the(lauQua(r,f)?'cho':'p3',lauQua(r,f)?'File chờ duyệt quá lâu':'File chờ duyệt',e(HM.ngan(f.ten,60)),'Của '+e(f.nguoi||f.ban)+', chờ '+e(lau(f.tu))+'.',
     t.duyet?'<a class="dna-nut hm-nut-chinh" href="#/man/duyet">Duyệt file này</a>':'<span class="bv-phu">Người duyệt mở ở màn Duyệt.</span>')));

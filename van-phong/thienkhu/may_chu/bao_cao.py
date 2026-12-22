@@ -110,7 +110,8 @@ def attention(s):
         logerr()
     try:     # B78: bàn còn dưới bản tối thiểu của phiếu phát hành
         ph = hop_thu.ban_phat_hanh(mc.phat_hanh.PH_DIR) or {}      # B83: bản vừa ra chưa đủ 10 phút thì chỉ báo bàn thay hỏng nhiều lần
-        them = them + mien.duoi_toi_thieu_can_de_y(s.get('staff_base'), ph.get('toi_thieu'), now - (ph.get('luc') or 0) < 600)
+        duoi = mien.duoi_toi_thieu_can_de_y(s.get('staff_base'), ph.get('toi_thieu'), now - (ph.get('luc') or 0) < 600)
+        them = them + mien.ban_cu_can_de_y(mien.ban_cu_lau(ban_ke(s.get('staff_base')), ph.get('phien_ban'), ph.get('luc'), now), duoi)   # B171
     except Exception:
         logerr()
     try:     # lần khởi động có phục hồi gần nhất (B22): hỏng thì không có mục này, các mục khác còn nguyên
@@ -118,6 +119,11 @@ def attention(s):
     except Exception:
         logerr()
     return mien.can_de_y(s, now, workdays_since, guard, disk, (d.hour, d.minute) >= REPORT_AT, them)
+
+
+def ban_ke(staff):
+    """B171: {tên bàn: số bản Bàn Việc bàn tự kể} từ staff_base (may_nay còn mới; máy tắt thì 0)."""
+    return {u['name']: (u.get('may_nay') or {}).get('ban') or 0 for u in staff or []}
 
 
 def watch_list(s, bo=()):
