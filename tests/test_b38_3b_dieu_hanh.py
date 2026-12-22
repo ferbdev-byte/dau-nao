@@ -26,7 +26,7 @@ BAO_CAO = {'luu': True, 'luc': '03/12 06:00', 'dong_bo': {'xong': '03/12 05:50'}
            'chu': 'BÁO CÁO ĐIỀU HÀNH', 'qd': {}, 'qd_tran': {'goi': 0, 'tran': 5}}
 
 # chèn trước mọi mã của app: /api/tai-lieu trả báo cáo mẫu; rồi đi qua bốn màn, ghi kết quả vào <pre id="__ket-qua">
-CHEN = r"""<script>(function(){var loi=[],kq={},BC=__BC__,goi=[];addEventListener('error',function(e){loi.push('JS: '+e.message)},true);
+CHEN = r"""<script>(function(){var loi=[],kq={},BC=__BC__,goi=[];addEventListener('error',function(e){var t=e.target;if(e instanceof ErrorEvent)loi.push('JS: '+e.message);else loi.push('TAI: '+(t&&(t.currentSrc||t.src||t.href||t.tagName)))},true);
 var f0=window.fetch;window.fetch=function(u,o){if(String(u)==='/api/tai-lieu'){var b=JSON.parse(o.body);goi.push(b.viec);
   var j=b.viec==='dieu_hanh'?BC:b.viec==='qd_ds'?{ds:[],goi:0,tran:5}:{error:'Bài kiểm không gọi Claude.'};return Promise.resolve({json:function(){return Promise.resolve(j)}})}return f0.apply(this,arguments)};
 var n=function(s){return document.querySelectorAll(s).length},q=function(s){return document.querySelector(s)},mo=function(h){location.hash=h},
