@@ -184,7 +184,7 @@ function veDv(t){const B=HM.bv,d=t.duyet,li=$('c-dv');
 /* B70: thẻ Quản lý: cần quyết mấy mục, trễ hạn mấy việc; nhấp sáng khi có việc trễ hạn hay mục cần quyết */
 function veQl(t){const g=(t&&t.giao)||{},q=g.ql,li=$('c-ql');li.hidden=!HM.gv.laQL(t);if(li.hidden)return;
   if(!q){$('c-ql-phu').textContent='Đang lấy dữ liệu từ công ty…';li.classList.remove('nhap');return}
-  const c=q.can,can=(c.duyet||[]).length+c.cho_nhan.length+c.tra.length+c.chuyen_nhieu.length+(c.giup||[]).length,tre=q.chay.tre_han.length;
+  const c=q.can,can=(c.duyet||[]).length+c.cho_nhan.length+c.tra.length+c.chuyen_nhieu.length+(c.giup||[]).length+(c.ban_cu||[]).length,tre=q.chay.tre_han.length;
   li.classList.toggle('nhap',can+tre>0);
   $('c-ql-phu').textContent=(can?'Cần bạn quyết: '+can+' mục. ':'Không có gì cần bạn quyết. ')+q.chay.tong+' việc đang chạy'+(tre?', '+tre+' việc trễ hạn.':'.')}
 /* B59 phần 2: khối chọn của người duyệt (máy chủ ghi sep_day.sep và danh sách bàn gửi được). Chỉ vẽ lại ô chọn bàn khi danh sách đổi, giữ ô đã đánh dấu. */

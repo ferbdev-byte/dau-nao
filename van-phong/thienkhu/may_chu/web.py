@@ -352,7 +352,9 @@ def snapshot(since):
         logerr()
     staff, tasks = s.pop('staff_base', []), []
     cung = mc.ban.cung_nguoi()               # B63: bàn phụ của cùng một người: trang hiện một người hai máy, Gmail theo bàn chính
-    moi = (hop_thu.ban_phat_hanh(mc.phat_hanh.PH_DIR) or {}).get('phien_ban')     # B83: bản Bàn Việc mới nhất, cho dòng bản trên thẻ bàn
+    ph = hop_thu.ban_phat_hanh(mc.phat_hanh.PH_DIR) or {}
+    moi = ph.get('phien_ban')     # B83: bản Bàn Việc mới nhất, cho dòng bản trên thẻ bàn
+    s['ban_cu'] = mien.ban_cu_lau(mc.bao_cao.ban_ke(staff), moi, ph.get('luc'), s['now'])     # B171: bàn chạy bản cũ quá 24 giờ
     for u in staff:
         u['ban_viec'] = mien.ban_viec_dong(u.get('may_nay'), moi)
         try:

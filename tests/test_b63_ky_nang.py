@@ -54,6 +54,17 @@ class GiaiThich(unittest.TestCase):
         self.assertIn('qua mạng (curl)', lkn.giai_thich(lkn.quet({'SKILL.md': 'Tải bằng curl'}))['vi_sao'])
 
 
+class QuetKhopMayChu(unittest.TestCase):
+    """B156 (luồng B84 "Có lệnh xoá file"): Bàn Việc chép riêng luật quét của máy chủ; hai bản lệch thì bàn bật thứ máy chủ chặn, hay ngược lại."""
+    def test_cung_luat_cung_ket_qua(self):
+        from thienkhu import kho_ky_nang as kkn, ky_nang
+        self.assertEqual([(a, m.pattern, m.flags) for a, m in lkn._QUET], [(a, m.pattern, m.flags) for a, m in kkn._QUET])
+        self.assertEqual(lkn.CHAY, ky_nang.CHAY)
+        tep = {'SKILL.md': 'Dọn: del /s /q tam\nrd /s C:\\Tam\nxóa hết file cũ\ncurl http://x', 'chay.ps1': 'x'}
+        self.assertEqual(lkn.quet(tep), kkn.quet(tep))
+        self.assertIn('SKILL.md dòng 1: lệnh shell nguy hiểm (del /s)', lkn.quet(tep))
+
+
 class _NenB63(unittest.TestCase):
     def setUp(self):
         self.goc = tempfile.mkdtemp(prefix='b63-', dir=TMP)

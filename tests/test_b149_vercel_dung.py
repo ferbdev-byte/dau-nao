@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
-"""B149: master của repo website đổi thì máy chủ gọi Deploy Hook Vercel, 3 phút sau xem trạng thái, hỏng thì báo hộp thư bàn.
-URL của hook là khoá bí mật: kiểm thử dùng URL giả và kiểm rằng nó không lọt vào thư.
+"""B149, B194: master của repo website đổi thì máy chủ tạo bản dựng production qua Vercel API (token), 3 phút sau xem trạng thái,
+ERROR/BLOCKED thì báo hộp thư bàn. Token là khoá bí mật: kiểm thử dùng token giả và kiểm rằng nó không lọt vào lý do hay thư.
 
 Chạy: python van-phong/test_server.py test_b149_vercel_dung"""
 from khung import *  # noqa: F401,F403
@@ -8,11 +8,17 @@ import subprocess  # noqa: E402
 from unittest import mock  # noqa: E402
 
 vd = mc.vercel_dung
-URL_GIA = 'https://api.vercel.com/v1/integrations/deploy/prj_GIA/khoa-gia-123'
+TOKEN_GIA = 'tok-gia-khong-that-123'
+CAU_HINH = {'vercel_team': 'team_GIA', 'vercel_project': 'prj_GIA', 'ban_bao_web': 'Cuong'}
 
 
-class _TraLoi:
-    status = 201
+def _conf(tep):
+    return lambda k, _=None, mac=None: dict(CAU_HINH, vercel_token_tep=tep).get(k, mac)
+
+
+class _TraLoi(io.BytesIO):
+    def __init__(self, d):
+        super().__init__(json.dumps(d).encode('utf-8'))
 
     def __enter__(self):
         return self
@@ -21,55 +27,65 @@ class _TraLoi:
         return False
 
 
-class GoiHook(unittest.TestCase):
+class GoiApi(unittest.TestCase):
     def setUp(self):
         self.d = tempfile.mkdtemp(dir=TMP)
-        self.tep = os.path.join(self.d, 'hook.txt')
+        self.tep = os.path.join(self.d, 'token.txt')
+        p = mock.patch.object(vd, 'conf', side_effect=_conf(self.tep))
+        p.start()
+        self.addCleanup(p.stop)
 
-    def test_thieu_tep_bo_qua_va_neu_ly_do(self):
-        loi = vd.goi_hook(self.tep)
-        self.assertIn('không thấy tệp Deploy Hook', loi)
-
-    def test_post_dung_url_trong_tep(self):
+    def ghi(self, s=TOKEN_GIA + '\n'):
         with open(self.tep, 'w', encoding='utf-8') as f:
-            f.write(URL_GIA + '\n')
-        with mock.patch.object(vd.urllib.request, 'urlopen', return_value=_TraLoi()) as m:
-            self.assertEqual(vd.goi_hook(self.tep), '')
+            f.write(s)
+
+    def test_thieu_tep_thi_neu_ly_do(self):
+        d, loi = vd.goi_api('GET', '/v13/deployments/x')
+        self.assertIsNone(d)
+        self.assertIn('không thấy tệp token Vercel', loi)
+
+    def test_tep_trong(self):
+        self.ghi('  \n')
+        self.assertIn('đang trống', vd.goi_api('GET', '/x')[1])
+
+    def test_tao_ban_dung_than_va_token(self):
+        self.ghi()
+        with mock.patch.object(vd, 'org_repo', return_value=('chu-gia', 'web-gia')), \
+                mock.patch.object(vd.urllib.request, 'urlopen', return_value=_TraLoi({'id': 'dpl_1'})) as m:
+            self.assertEqual(vd.tao_ban('repo', 'abc123'), ('dpl_1', ''))
         req = m.call_args[0][0]
-        self.assertEqual((req.get_method(), req.full_url), ('POST', URL_GIA))
+        self.assertEqual((req.get_method(), req.full_url), ('POST', 'https://api.vercel.com/v13/deployments?teamId=team_GIA'))
+        self.assertEqual(req.get_header('Authorization'), 'Bearer ' + TOKEN_GIA)
+        than = json.loads(req.data)
+        self.assertEqual((than['project'], than['target']), ('prj_GIA', 'production'))
+        self.assertEqual(than['gitSource'], {'type': 'github', 'org': 'chu-gia', 'repo': 'web-gia', 'ref': 'master', 'sha': 'abc123'})
 
-    def test_loi_http_khong_lo_url(self):
-        with open(self.tep, 'w', encoding='utf-8') as f:
-            f.write(URL_GIA)
-        loi_http = urllib.error.HTTPError(URL_GIA, 404, 'Not Found', {}, None)
+    def test_loi_http_neu_ly_do_khong_lo_token(self):
+        self.ghi()
+        loi_http = urllib.error.HTTPError('u', 403, 'Forbidden', {}, io.BytesIO(b'{"error":{"message":"Not authorized"}}'))
         with mock.patch.object(vd.urllib.request, 'urlopen', side_effect=loi_http):
-            loi = vd.goi_hook(self.tep)
-        self.assertEqual(loi, 'Vercel trả mã 404')
-        with mock.patch.object(vd.urllib.request, 'urlopen', side_effect=OSError(URL_GIA)):
-            self.assertNotIn('khoa-gia', vd.goi_hook(self.tep))
+            self.assertEqual(vd.goi_api('GET', '/x')[1], 'Vercel trả mã 403: Not authorized')
+        with mock.patch.object(vd.urllib.request, 'urlopen', side_effect=OSError(TOKEN_GIA)):
+            self.assertNotIn(TOKEN_GIA, vd.goi_api('GET', '/x')[1])
 
-    def test_chua_dat_khoa_cau_hinh(self):
-        with mock.patch.object(vd, 'conf', return_value=''):
-            self.assertIn('vercel_hook_tep', vd.goi_hook())
+    def test_da_co_ban(self):
+        self.ghi()
+        ds = {'deployments': [{'state': 'BLOCKED', 'meta': {'githubCommitSha': 'a'}},
+                              {'state': 'READY', 'meta': {'githubCommitSha': 'b'}}]}
+        with mock.patch.object(vd.urllib.request, 'urlopen', side_effect=lambda *a, **k: _TraLoi(ds)) as m:
+            self.assertFalse(vd.da_co_ban('a'))   # chỉ có bản bị chặn: dựng lại
+            self.assertTrue(vd.da_co_ban('b'))
+            self.assertFalse(vd.da_co_ban('c'))
+        self.assertIn('projectId=prj_GIA&target=production', m.call_args[0][0].full_url)
 
-    def test_tep_khong_phai_https(self):
-        with open(self.tep, 'w', encoding='utf-8') as f:
-            f.write('http://127.0.0.1/x')
-        self.assertIn('https', vd.goi_hook(self.tep))
+    def test_trang_thai(self):
+        self.ghi()
+        with mock.patch.object(vd.urllib.request, 'urlopen', return_value=_TraLoi({'readyState': 'ERROR', 'errorMessage': 'Build failed'})):
+            self.assertEqual(vd.vd_trang_thai('dpl_1'), ('ERROR', 'Build failed'))
 
 
-class TrangThai(unittest.TestCase):
-    def test_doc_trang_thai_vercel(self):
-        r = subprocess.CompletedProcess([], 0, 'failure\tDeployment was blocked\n', '')
-        with mock.patch.object(vd, '_chay', return_value=r) as m:
-            self.assertEqual(vd.vd_trang_thai('repo', 'abc'), ('failure', 'Deployment was blocked'))
-        self.assertIn('repos/{owner}/{repo}/commits/abc/status', m.call_args[0][0])
-
-    def test_khong_doc_duoc(self):
-        with mock.patch.object(vd, '_chay', return_value=subprocess.CompletedProcess([], 1, '', 'x')):
-            self.assertEqual(vd.vd_trang_thai('repo', 'abc'), ('', ''))
-
-    def test_dau_master_that_qua_ls_remote(self):
+class Git(unittest.TestCase):
+    def test_dau_master_va_org_repo_that(self):
         d = tempfile.mkdtemp(dir=TMP)
         goc, lam = os.path.join(d, 'goc.git'), os.path.join(d, 'lam')
         g = lambda *a, cwd=d: subprocess.run(['git'] + list(a), cwd=cwd, capture_output=True, text=True, check=True).stdout.strip()  # noqa: E731
@@ -78,6 +94,9 @@ class TrangThai(unittest.TestCase):
         g('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-q', '--allow-empty', '-m', 'a', cwd=lam)
         g('push', '-q', 'origin', 'HEAD:refs/heads/master', cwd=lam)
         self.assertEqual(vd.dau_master(lam), g('rev-parse', 'HEAD', cwd=lam))
+        self.assertIsNone(vd.org_repo(lam))
+        g('remote', 'set-url', 'origin', 'https://github.com/chu-gia/web.gia.git', cwd=lam)
+        self.assertEqual(vd.org_repo(lam), ('chu-gia', 'web.gia'))
 
 
 class Xet(unittest.TestCase):
@@ -85,9 +104,10 @@ class Xet(unittest.TestCase):
         self.kho = tempfile.mkdtemp(dir=TMP)
         self.hop = os.path.join(self.kho, 'Nhan-vien', 'Cuong', '_hop-thu', 'canh-bao-seo')
         vd.VD['dau'] = 'sha-cu'
-        self.tt = []
-        p = [mock.patch.object(vd, 'vd_trang_thai', side_effect=lambda r, s: self.tt.pop(0)),
-             mock.patch.object(vd, 'goi_hook', return_value=''),
+        self.tt = ('READY', '')
+        p = [mock.patch.object(vd, 'vd_trang_thai', side_effect=lambda ma: self.tt),
+             mock.patch.object(vd, 'tao_ban', return_value=('dpl_1', '')),
+             mock.patch.object(vd, 'da_co_ban', return_value=False),
              mock.patch.object(vd, 'dau_master', return_value='sha-moi-1234567')]
         for x in p:
             x.start()
@@ -97,39 +117,40 @@ class Xet(unittest.TestCase):
     def thu(self):
         return [vd.gat.doc_chu(os.path.join(self.hop, f), ma_hoa="utf-8")[0] for f in os.listdir(self.hop)] if os.path.isdir(self.hop) else []
 
-    def test_gop_moi_van_bi_chan_thi_bao(self):
-        self.tt = [('failure', 'Deployment was blocked')]
+    def test_bi_chan_thi_bao_kem_ly_do(self):
+        self.tt = ('BLOCKED', 'Deployment was blocked')
         self.assertEqual(vd.xet('repo', self.kho, cho=0), 'hong')
-        vd.goi_hook.assert_called_once_with()
+        vd.tao_ban.assert_called_once_with('repo', 'sha-moi-1234567')
         (t,) = self.thu()
-        self.assertIn('Deployment was blocked', t)
+        self.assertIn('BLOCKED: Deployment was blocked', t)
         self.assertIn('sha-moi-', t)
-        self.assertNotIn('khoa-gia', t)
 
-    def test_gop_moi_dung_xong_thi_khong_bao(self):
-        self.tt = [('success', 'Deployment has completed')]
+    def test_loi_dung_thi_bao(self):
+        self.tt = ('ERROR', '')
+        self.assertEqual(vd.xet('repo', self.kho, cho=0), 'hong')
+        self.assertIn('ERROR', self.thu()[0])
+
+    def test_dung_xong_thi_khong_bao(self):
         self.assertEqual(vd.xet('repo', self.kho, cho=0), 'da-goi')
         self.assertEqual(self.thu(), [])
 
     def test_dau_khong_doi_thi_khong_goi(self):
         vd.VD['dau'] = 'sha-moi-1234567'
         self.assertEqual(vd.xet('repo', self.kho, cho=0), '')
-        vd.goi_hook.assert_not_called()
+        vd.tao_ban.assert_not_called()
 
-    def test_moi_chay_chi_goi_khi_dang_hong(self):
-        vd.VD['dau'] = None
-        self.tt = [('success', '')]
+    def test_da_co_ban_thi_bo_qua(self):
+        vd.VD['dau'] = None   # máy chủ mới chạy, commit đầu đã READY
+        vd.da_co_ban.return_value = True
         self.assertEqual(vd.xet('repo', self.kho, cho=0), 'bo-qua')
-        vd.goi_hook.assert_not_called()
-        vd.VD['dau'] = None
-        self.tt = [('error', ''), ('success', '')]
-        self.assertEqual(vd.xet('repo', self.kho, cho=0), 'da-goi')
+        vd.tao_ban.assert_not_called()
 
-    def test_thieu_tep_hook_thi_bao(self):
-        vd.goi_hook.return_value = 'không thấy tệp Deploy Hook X'
-        self.assertEqual(vd.xet('repo', self.kho, cho=0), 'loi-hook')
+    def test_thieu_tep_token_thi_bao(self):
+        vd.tao_ban.return_value = ('', 'không thấy tệp token Vercel X')
+        self.assertEqual(vd.xet('repo', self.kho, cho=0), 'loi-tao')
         (t,) = self.thu()
-        self.assertIn('chưa gọi được Deploy Hook', t)
+        self.assertIn('không thấy tệp token Vercel X', t)
+        self.assertNotIn(TOKEN_GIA, t)
 
 
 if __name__ == '__main__':
