@@ -253,9 +253,12 @@ def tra_tep(ds, dich, hhmm):
         h, i = p + '.hong-' + hhmm, 1
         while os.path.exists(h):
             h, i = '%s.hong-%s-%d' % (p, hhmm, i), i + 1
-        os.replace(p, h)
-        chep(t, p)
-        ve.append(p)
+        try:
+            os.replace(p, h)
+            chep(t, p)
+            ve.append(p)
+        except OSError:  # tệp đang bị chương trình khác giữ: báo để sửa tay, không dừng cả lượt
+            khong_ban.append(p)
     return ve, khong_ban
 
 
@@ -302,7 +305,11 @@ def sua_index(goc, hhmm, gan=12 * 3600, bay_gio=None):
             if 'index' not in ra.lower() or not os.path.isfile(idx):
                 con_loi.append('%s: %s' % (wt, ra.strip()[:120]))
                 continue
-            os.replace(idx, idx + '.hong-' + hhmm)
+            try:
+                os.replace(idx, idx + '.hong-' + hhmm)
+            except OSError as e:
+                con_loi.append('%s: %s' % (wt, e))
+                continue
             ma, ra = git(wt, 'reset', '-q', thoi_gian=300)
             if ma == 0:
                 da_sua.append(wt)
@@ -593,6 +600,12 @@ def main(argv=None):
     ap.add_argument('--cho-orca', type=int, default=300, help='so giay cho Orca tra loi')
     ap.add_argument('--fsck-giay', type=int, default=300)
     a = ap.parse_args(argv)
+    if sys.stdout is None:  # pythonw (tác vụ Windows): không có cửa sổ, ghi ra tệp nhật ký (chỉ số đếm, tên tệp, không nội dung)
+        log = os.path.join(a.goc, '_sao-luu-nong', 'chong-sap.log')
+        os.makedirs(os.path.dirname(log), exist_ok=True)
+        moi = os.path.exists(log) and os.path.getsize(log) > TO_NHAT
+        sys.stdout = sys.stderr = open(log, 'w' if moi else 'a', encoding='utf-8')
+        print('%s %s' % (datetime.datetime.now().strftime('%d/%m %H:%M:%S'), a.viec))
     if a.viec == 'sao-luu':
         so, bo = sao_luu(a.goc, os.path.join(a.goc, '_sao-luu-nong'), a.orca_cau_hinh, a.orca)
         print('Chep %d tep; bo qua %d tep toan byte 0 hay khong doc duoc%s' % (so, len(bo), (': ' + tom(bo, a.goc)) if bo else ''))
