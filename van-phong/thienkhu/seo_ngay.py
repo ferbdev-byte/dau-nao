@@ -3,7 +3,7 @@
 chọn một việc mỗi ngày từ số liệu Search Console, đo trước và sau, báo cáo tuần, đối chiếu tên và số điện thoại, gợi ý chữ cho video Reel.
 Không đụng đĩa, không đụng mạng: phần đó ở phong/website.py.
 
-Máy chủ chỉ tự làm được việc đi qua cổng ghi bài blog (viết bài mới cho cụm chưa có trang đích, giữ bài nháp ăn thịt lại). Sửa tiêu đề, mô tả,
+Máy chủ chỉ tự làm được việc đi qua cổng ghi bài blog (giữ bài nháp ăn thịt lại; B214: bài mới viết theo lịch và danh sách chủ đề, seo.CHU_DE_BLOG). Sửa tiêu đề, mô tả,
 schema hay thêm trang khu vực là sửa mã của website.
 B144 (chủ 21/12, "SEO tự làm hết, bỏ mọi bước chờ duyệt"): mọi việc sửa site (SUA_SITE: schema, tiêu đề, mô tả, trang tranh từ khoá, bổ sung nội dung,
 trang dịch vụ mới; xoá trang hay đổi URL thì kèm 301, sitemap, liên kết nội bộ)
@@ -14,16 +14,14 @@ import time
 
 from . import seo
 
-# dịch vụ của bản đồ: bốn trang dịch vụ đang có trên site, thêm chất thải nguy hại (page Facebook có nói, website chưa có trang nào)
-DICH_VU = seo.DICH_VU + (('chat-thai', 'thu gom chất thải nguy hại'),)
-KHOP = {'phe-lieu': 'phe lieu', 'tieu-huy': 'tieu huy', 'pha-do': 'pha do', 'thanh-ly': 'thanh ly', 'chat-thai': 'chat thai'}
-CO_TRANG = {m for m, _ in seo.DICH_VU}       # dịch vụ site có trang: chỉ những dịch vụ này được viết bài (bài chỉ viết từ chữ trên site)
+# B214: bản đồ là bộ từ khoá theo dõi (seo.CHINH, seo.PHU); chữ nhận dịch vụ của từng nhóm, không dấu
+KHOP = {'tieu-huy': 'tieu huy', 'chat-thai': 'chat thai', 'phe-lieu': 'phe lieu'}
 SCHEMA_CAN = ('LocalBusiness', 'Service', 'FAQPage')
 DO_SAU = 7 * 86400          # đo lại sau chừng ấy
 KHONG_LAP = 14 * 86400      # một đề xuất không nêu lại trong chừng ấy
 GIU_VIEC, GIU_TUAN = 90, 8
 SUA_SITE = ('schema', 'tieu-de', 'trung', 'noi-dung', 'trang-dich-vu')     # B144: máy tự sửa ở lượt SEO tuần, tự gộp
-KQ = {'bai-moi': 'Đang viết bài.', 'sua': 'Chờ lượt SEO tuần tự sửa và gộp.', 'chu': 'Chờ chủ làm.'}
+KQ = {'sua': 'Chờ lượt SEO tuần tự sửa và gộp.', 'chu': 'Chờ chủ làm.'}
 NGOAI_TRANG = re.compile(r'/(?:blogs?$|categories|careers|chinh-sach|about$|contact$)')
 
 
@@ -46,24 +44,23 @@ def nhan(p, tieu=''):
 
 
 def _khop(c, t):
-    return KHOP[c['ma'].rsplit('-', 1)[0]] in t and seo.bo_dau(c['dia_danh']) in t
+    """Chữ nhận diện t nhắm cụm c: có nguyên cụm, hay cụm có địa danh mà t có cả dịch vụ và địa danh đó."""
+    return seo.bo_dau(c['cum']) in t or bool(c['dia_danh']) and KHOP[c['ma'].rsplit('-', 1)[0]] in t and seo.bo_dau(c['dia_danh']) in t
 
 
 def ban_do(trang, bang):
-    """Bản đồ từ khoá: mỗi dịch vụ nhân mỗi địa danh một cụm, trang đích là trang mạnh nhất có cả dịch vụ và địa danh trong tiêu đề hay đường dẫn.
+    """Bản đồ từ khoá: mỗi cụm của bộ từ khoá theo dõi một dòng, trang đích là trang dịch vụ của nhóm khi site có trang đó.
     trang: {đường dẫn: tiêu đề} các trang trên site (bài blog có thể rỗng tiêu đề); bang: bảng Search Console (seo.bang_gsc).
     'trung': bài blog trên site cùng nhắm cụm đã có trang đích (ăn thịt từ khoá)."""
-    gsc = {seo.bo_dau(r[0]): r for r in (bang or {}).get('tu_khoa') or []}
+    gsc = {seo.bo_dau(r[0]): r for r in ((bang or {}).get('tu_khoa') or []) + ((bang or {}).get('tu_khoa_phu') or [])}
     nd = {p: nhan(p, t) for p, t in (trang or {}).items()}
     ra = []
-    for ma, cum in DICH_VU:
-        for i, (ten, nhom) in enumerate(seo.DIA_DANH):
-            c = {'ma': '%s-%d' % (ma, i), 'cum': '%s %s' % (cum, ten), 'dich_vu': cum, 'dia_danh': ten, 'nhom': nhom, 'co_trang': ma in CO_TRANG}
-            khop = sorted((p for p in nd if _khop(c, nd[p])), key=lambda p: (hang(p), len(p), p))
-            r = gsc.get(seo.bo_dau(c['cum']))
-            c.update(dich=khop[0] if khop else '', trung=[p for p in khop[1:] if hang(p) == 2],
-                     vt7=so(r[1]) if r else None, vt28=so(r[2]) if r else None, hien=int(r[4]) if r else 0, nhap=int(r[5]) if r else 0)
-            ra.append(c)
+    for c in seo.bo_tu_khoa():
+        dich = c['trang'] if c['trang'] in nd else ''
+        r = gsc.get(seo.bo_dau(c['cum']))
+        c.update(dich=dich, trung=sorted(p for p in nd if hang(p) == 2 and p != dich and _khop(c, nd[p])),
+                 vt7=so(r[1]) if r else None, vt28=so(r[2]) if r else None, hien=int(r[4]) if r else 0, nhap=int(r[5]) if r else 0)
+        ra.append(c)
     return ra
 
 
@@ -80,25 +77,15 @@ def an_thit(tieu, slug, cum_ma, bd):
     return None
 
 
-def cum_trong(bd):
-    """Mã các cụm chưa có trang đích, dịch vụ có trang trên site: chỉ những cụm này được viết bài mới."""
-    return {c['ma'] for c in bd if c['co_trang'] and not c['dich']}
-
-
-def trang_dv(bd, cum_ma):
-    """Trang dịch vụ khu vực cùng dịch vụ với cụm (bài mới phải dẫn liên kết về đó), '' nếu site chưa có."""
-    dv = str(cum_ma or '').rsplit('-', 1)[0] + '-'
-    return min((c['dich'] for c in bd or [] if c['ma'].startswith(dv) and c['dich'] and hang(c['dich']) == 0), key=len, default='')
-
-
 def _ty(n, h):
     return ('%.1f%%' % (100.0 * n / h)).replace('.', ',') if h else '0%'
 
 
-def ung_vien(bd, bang, thieu_schema, viet_duoc):
-    """Mọi việc có thể làm hôm nay, mỗi việc kèm điểm tác động (theo lượt hiển thị 28 ngày). tu_dong: máy chủ tự làm được qua cổng ghi bài."""
+def ung_vien(bd, bang, thieu_schema):
+    """Mọi việc có thể làm hôm nay, mỗi việc kèm điểm tác động (theo lượt hiển thị 28 ngày). Từ khoá phụ chỉ theo dõi: không ra việc nội dung.
+    Bài blog viết theo lịch (seo.CHU_DE_BLOG), không do vòng này: cụm nào cũng thuộc trang dịch vụ của nhóm."""
     ra = []
-    for c in bd:
+    for c in (c for c in bd if not c.get('phu')):
         if c['trung'] and c['dich']:
             ra.append({'loai': 'trung', 'muc': c['dich'], 'cum': c['cum'], 'diem': 2 * c['hien'] + 5, 'tu_dong': False,
                        'chu': 'Bài %s cùng nhắm cụm "%s" với trang %s nên Google chia điểm cho cả hai. Đổi tiêu đề bài sang góc khác (hỏi đáp, kinh nghiệm) '
@@ -108,14 +95,12 @@ def ung_vien(bd, bang, thieu_schema, viet_duoc):
         if c['dich'] and c['hien'] >= 20 and v7 is not None and v28 is not None and v7 - v28 >= 3:
             ra.append({'loai': 'noi-dung', 'muc': c['dich'], 'cum': c['cum'], 'diem': c['hien'] + 10, 'tu_dong': False,
                        'chu': 'Cụm "%s" tụt từ vị trí %s (28 ngày) xuống %s (7 ngày). Bổ sung trang %s: thêm đoạn nói rõ khu vực %s, thêm câu hỏi đáp, '
-                              'và thêm liên kết về trang này từ các bài blog cùng dịch vụ.' % (c['cum'], seo._vt(v28), seo._vt(v7), c['dich'], c['dia_danh'])})
-        if c['co_trang'] and not c['dich'] and viet_duoc:
-            ra.append({'loai': 'bai-moi', 'muc': '', 'cum': c['cum'], 'ma_cum': c['ma'], 'diem': c['hien'] + 3, 'tu_dong': True,
-                       'chu': 'Viết bài blog cho cụm "%s" (chưa có trang nào nhắm cụm này).' % c['cum']})
-    if not any(c['dich'] for c in bd if not c['co_trang']):
-        ra.append({'loai': 'trang-dich-vu', 'muc': '', 'cum': DICH_VU[-1][1], 'diem': 8, 'tu_dong': False,
-                   'chu': 'Website chưa có trang dịch vụ %s. Lượt SEO tuần thêm trang dịch vụ (cách làm, khu vực phục vụ, hỏi đáp) giống các trang khu vực '
-                          'đang có, chỉ từ thông tin thật trên site; thiếu giấy phép hay thông tin thật thì bỏ qua và ghi vào bản tin tuần.' % DICH_VU[-1][1]})
+                              'và thêm liên kết về trang này từ các bài blog cùng dịch vụ.' % (c['cum'], seo._vt(v28), seo._vt(v7), c['dich'], c['dia_danh'] or 'An Giang')})
+    for ma, dv, trang, _ in seo.CHINH:
+        if bd and not any(c['dich'] for c in bd if c['ma'].startswith(ma + '-')):
+            ra.append({'loai': 'trang-dich-vu', 'muc': trang, 'cum': dv, 'diem': 8, 'tu_dong': False,
+                       'chu': 'Website chưa có trang %s (%s). Lượt SEO tuần thêm trang dịch vụ (cách làm, khu vực phục vụ, hỏi đáp) giống các trang khu vực '
+                              'đang có, chỉ từ thông tin thật trên site; thiếu giấy phép hay thông tin thật thì bỏ qua và ghi vào bản tin tuần.' % (trang, dv)})
     for r in (bang or {}).get('trang') or []:
         h, n, v = int(r[4] or 0), int(r[5] or 0), so(r[2])
         if h >= 100 and v is not None and v <= 10 and n < 0.03 * h:
@@ -131,8 +116,8 @@ def ung_vien(bd, bang, thieu_schema, viet_duoc):
 
 
 def kq_dau(u):
-    """Kết quả ghi lúc chọn việc: viết bài, chờ lượt tuần sửa site, hay chờ chủ (trang mới cần thông tin thật, giấy phép)."""
-    return KQ['bai-moi'] if u.get('loai') == 'bai-moi' else KQ['sua'] if u.get('sua_site') else KQ['chu']
+    """Kết quả ghi lúc chọn việc: chờ lượt tuần sửa site, hay chờ chủ (trang mới cần thông tin thật, giấy phép)."""
+    return KQ['sua'] if u.get('sua_site') else KQ['chu']
 
 
 def loai_ld(khoi):
@@ -294,12 +279,15 @@ def _hoa(s):
 
 
 def reel(bd, gbp):
-    """Gợi ý tiêu đề và mô tả video Reel cho từng dịch vụ có trang: địa danh có nhiều lượt tìm nhất (chưa có thì Rạch Giá), tên và số điện thoại
-    đúng như website. Chỉ là chữ gợi ý để người đăng chép, không có dữ kiện nào ngoài website."""
+    """Gợi ý tiêu đề và mô tả video Reel cho từng nhóm từ khoá chính (B214: không gợi ý cho phế liệu): địa danh có nhiều lượt tìm nhất
+    (chưa có thì Rạch Giá), tên và số điện thoại đúng như website. Chỉ là chữ gợi ý để người đăng chép, không có dữ kiện nào ngoài website."""
     m = {x['ma']: x['chu'] for x in gbp or []}
     ra = []
-    for ma, cum in seo.DICH_VU:
-        c = max((c for c in bd if c['ma'].startswith(ma + '-') and c['nhom'] != 'Tỉnh cũ'), key=lambda c: (c['hien'], c['dia_danh'] == 'Rạch Giá'))
+    for ma, cum, _, _ in seo.CHINH:
+        c = max((c for c in bd if c['ma'].startswith(ma + '-') and c['dia_danh'] and c['nhom'] != 'Tỉnh cũ'),
+                key=lambda c: (c['hien'], c['dia_danh'] == 'Rạch Giá'), default=None)
+        if not c:
+            continue
         noi = c['dia_danh']
         ra.append({'dich_vu': cum, 'tieu_de': '%s %s' % (_hoa(cum), noi) if noi == 'An Giang' else '%s ở %s, An Giang' % (_hoa(cum), noi),
                    'mo_ta': ' '.join(x for x in (
@@ -311,12 +299,13 @@ def reel(bd, gbp):
 
 
 def tuan(cu, bd, bang, viec, viec_chu, now):
-    """Báo cáo tuần (giữ GIU_TUAN tuần, tuần này cập nhật mỗi ngày): tổng hiện và nhấp 28 ngày, các cụm chính, việc đã làm, việc chủ cần làm."""
+    """Báo cáo tuần (giữ GIU_TUAN tuần, tuần này cập nhật mỗi ngày): tổng hiện và nhấp 28 ngày, từ khoá chính, từ khoá phụ ở mục riêng,
+    việc đã làm, việc chủ cần làm."""
     dau = seo.dau_tuan(now)
-    chinh = sorted((c for c in bd if c['hien'] or c['dich']), key=lambda c: (-c['hien'], c['ma']))[:15]
+    dong = lambda ds: [{'cum': c['cum'], 'dich': c['dich'], 'vt7': c['vt7'], 'vt28': c['vt28'], 'xu_huong': seo.xu_huong(c['vt7'], c['vt28']),      # noqa: E731
+                        'hien': c['hien'], 'nhap': c['nhap']} for c in sorted(ds, key=lambda c: (-c['hien'], c['ma']))[:15]]
     moi = {'tuan': time.strftime('%Y-%m-%d', time.localtime(dau)), 'luc': now, 'hien': int((bang or {}).get('hien') or 0), 'nhap': int((bang or {}).get('nhap') or 0),
-           'tu_khoa': [{'cum': c['cum'], 'dich': c['dich'], 'vt7': c['vt7'], 'vt28': c['vt28'], 'xu_huong': seo.xu_huong(c['vt7'], c['vt28']),
-                        'hien': c['hien'], 'nhap': c['nhap']} for c in chinh],
+           'tu_khoa': dong(c for c in bd if not c.get('phu') and (c['hien'] or c['dich'])), 'tu_khoa_phu': dong(c for c in bd if c.get('phu')),
            'viec': [v for v in viec or [] if v.get('luc', 0) >= dau], 'viec_chu': list(viec_chu)}
     ds = [t for t in (cu or {}).get('tuan') or [] if isinstance(t, dict) and t.get('tuan') != moi['tuan']]
     return {'tuan': sorted(ds + [moi], key=lambda t: t['tuan'], reverse=True)[:GIU_TUAN]}
@@ -348,7 +337,8 @@ def dong_seo_tuan(ban_ghi):
 
 # ---------- B143: cảnh báo SEO (chỉ đọc và báo, không sửa site). Luật thuần: không gọi Claude, không đụng mạng ----------
 # Phần 3 của việc (trang khác chép nguyên văn trang dịch vụ) cần một API tìm kiếm; máy chủ chưa có API nào như vậy nên bỏ qua.
-TU_CHINH = ('thu mua phế liệu Kiên Giang', 'thu mua phế liệu An Giang')
+TU_CHINH = tuple(c['cum'] for c in seo.bo_tu_khoa(phu=False))       # B214: từ khoá chính hai nhóm; từ khoá phụ báo ở mục riêng
+TU_PHU = tuple(c['cum'] for c in seo.bo_tu_khoa() if c['phu'])
 GIAM = 0.3                  # tuần này thấp hơn trung bình 4 tuần chừng ấy phần thì báo
 TUT = 5                     # từ khoá chính tụt hơn chừng ấy bậc thì báo
 KHONG_BAO_LAI = 7 * 86400   # cùng một cảnh báo không gửi lại trong chừng ấy
@@ -376,12 +366,14 @@ def canh_gsc(bang):
         if isinstance(tuan, int) and tb >= it and tuan < (1 - GIAM) * tb:
             ra.append(_cb('gsc-' + k, 'cao', '%s 7 ngày qua là %d, giảm %d%% so với trung bình 4 tuần (%d mỗi tuần).' % (ten, tuan, round(100 * (1 - tuan / tb)), round(tb)),
                           'Mở Search Console, mục Hiệu suất, so 7 ngày với 28 ngày để xem trang nào tụt. Xem thêm mục Trang (Lập chỉ mục) có trang nào bị loại không.'))
-    chinh = {seo.bo_dau(t) for t in TU_CHINH}
-    for r in b.get('tu_khoa') or []:
-        v7, v28 = so(r[1]), so(r[2])
-        if seo.bo_dau(r[0]) in chinh and v7 is not None and v28 is not None and v7 - v28 > TUT:
-            ra.append(_cb('tu-khoa:' + seo.bo_dau(r[0]), 'cao', 'Từ khoá "%s" tụt từ vị trí %s (28 ngày) xuống %s (7 ngày).' % (r[0], seo._vt(v28), seo._vt(v7)),
-                          'Kiểm trang đích của từ khoá này còn mở được, còn đúng tiêu đề và nội dung. Xem có trang mới nào trên site cùng nhắm từ khoá này không.'))
+    for ds, muc, phu in ((TU_CHINH, 'cao', False), (TU_PHU, 'vua', True)):
+        chon = {seo.bo_dau(t) for t in ds}
+        for r in (b.get('tu_khoa') or []) + (b.get('tu_khoa_phu') or []):
+            v7, v28 = so(r[1]), so(r[2])
+            if seo.bo_dau(r[0]) in chon and v7 is not None and v28 is not None and v7 - v28 > TUT:
+                ra.append(dict(_cb('tu-khoa:' + seo.bo_dau(r[0]), muc, 'Từ khoá "%s" tụt từ vị trí %s (28 ngày) xuống %s (7 ngày).' % (r[0], seo._vt(v28), seo._vt(v7)),
+                                   'Kiểm trang đích của từ khoá này còn mở được, còn đúng tiêu đề và nội dung. Xem có trang mới nào trên site cùng nhắm từ khoá này không.'),
+                               **({'phu': True} if phu else {})))
     return ra
 
 
@@ -476,8 +468,11 @@ def loc_moi(ds, da_gui, now):
 
 
 def ban_tin_canh(ds, now):
-    """Tệp .md cho hộp thư bàn người duyệt: mỗi cảnh báo nói chuyện gì, mức độ, nên làm gì. Khẩn trước."""
+    """Tệp .md cho hộp thư bàn người duyệt: mỗi cảnh báo nói chuyện gì, mức độ, nên làm gì. Khẩn trước; từ khoá phụ ở mục riêng cuối tệp."""
     phan = ['# Cảnh báo SEO website, %s' % time.strftime('%H:%M %d/%m/%Y', time.localtime(now)), '']
-    for c in sorted(ds, key=lambda c: c['muc'] != 'cao'):
-        phan += ['## %s: %s' % (MUC_CHU.get(c['muc'], 'Cần xem'), c['chu']), '', 'Nên làm: ' + c['lam'], '']
+    phu = [c for c in ds if c.get('phu')]
+    for c in sorted((c for c in ds if not c.get('phu')), key=lambda c: c['muc'] != 'cao') + phu:
+        if phu and c is phu[0]:
+            phan += ['## Từ khoá phụ (chỉ theo dõi trang phế liệu, không làm nội dung)', '']
+        phan += ['%s %s: %s' % ('###' if c.get('phu') else '##', MUC_CHU.get(c['muc'], 'Cần xem'), c['chu']), '', 'Nên làm: ' + c['lam'], '']
     return '\n'.join(phan + ['Máy chủ chỉ đọc website và báo, không tự sửa gì. Cùng một cảnh báo không gửi lại trong 7 ngày.', ''])
