@@ -108,6 +108,37 @@ class DungSyncthingKem(unittest.TestCase):
         self.assertEqual(may_cai.chon_duong(self.thu_muc, False, may), 'chua-cai da-ghi')     # không thông: bat_dong_bo như lúc mở
 
 
+class MayCham(MayGia):
+    """Xem tiến trình chậm (powershell thật mất cỡ một giây): hai lời gọi cùng lúc đều thấy chưa có Syncthing nếu không khoá."""
+
+    def syncthing_dang_chay(self):
+        r = list(self.dang_chay)
+        time.sleep(0.2)
+        return r
+
+    def chay_ngam(self, argv, cwd, env, co, im=False):
+        self.goi.append(argv)
+        self.dang_chay.append((99, may_cai.ST_EXE))
+
+    def cong_tra_loi(self, cong, het_gio=2):
+        return True
+
+
+class HaiLuongCungBat(DungSyncthingKem):
+    def test_luc_mo_va_kenh_hong_cung_luc_chi_bat_mot_lan(self):
+        """Lúc mở khoi_dong bật Syncthing trong một luồng; lượt kênh đầu hỏng gọi chon_duong(False) cùng lúc: chỉ được một syncthing serve."""
+        viet(may_cai.ST_EXE, 'exe')
+        may = MayCham()
+        with mock.patch.object(may_cai, 'tao_cau_hinh', lambda m: True), mock.patch.object(may_cai, '_cong', lambda t: 8384):
+            ls = [threading.Thread(target=may_cai.bat_dong_bo, args=(self.thu_muc, may)),
+                  threading.Thread(target=may_cai.chon_duong, args=(self.thu_muc, False, may))]
+            for t in ls:
+                t.start()
+            for t in ls:
+                t.join(10)
+        self.assertEqual(len([a for a in may.goi if a[1:2] == ['serve']]), 1, may.goi)
+
+
 class BanViecNoiHaiDuong(unittest.TestCase):
     def test_khoi_dong_trao_chon_duong_cho_kenh(self):
         with open(os.path.join(GOC, 'tram', 'khoi_dong.py'), encoding='utf-8') as f:
