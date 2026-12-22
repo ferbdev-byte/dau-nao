@@ -32,14 +32,14 @@ def _khoa_fb(ten, mau):
 
 def _ban_do_seo():
     """B119: cụm từ khoá của bản đồ SEO (seo-ban-do.json, phòng Website ghi mỗi ngày); chưa có bản đồ thì bộ từ khoá chính.
-    B214: chỉ từ khoá chính (tiêu hủy tài liệu, chất thải y tế); từ khoá phụ phế liệu và cụm của bản đồ cũ không làm video."""
+    B214: chỉ từ khoá chính làm nội dung được; từ khoá phụ phế liệu, cụm chỉ theo dõi và cụm của bản đồ cũ không làm video."""
     try:
         with open(os.path.join(LOG_DIR, 'seo-ban-do.json'), encoding='utf-8') as f:
             cum = (json.load(f) or {}).get('cum')
     except (OSError, ValueError, AttributeError):
         cum = None
     from thienkhu import seo
-    chinh = seo.bo_tu_khoa(phu=False)
+    chinh = [c for c in seo.bo_tu_khoa(phu=False) if not c['theo_doi']]       # cụm chỉ theo dõi (có chữ "xử lý") không làm video
     cum = [c for c in cum if isinstance(c, dict) and c.get('cum') in {x['cum'] for x in chinh}] if isinstance(cum, list) else []
     return cum or chinh
 

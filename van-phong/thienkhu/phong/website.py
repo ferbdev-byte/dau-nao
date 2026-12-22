@@ -877,7 +877,7 @@ class Website(Phong):
         if len(su_that) < 500:
             return {'error': 'Không đọc được chữ trên các trang của website.'}
         bd = self._ban_do_lam(tt, now)
-        giu = [c['cum'] for c in bd if c.get('dich')]
+        giu = [c['cum'] for c in bd if c.get('dich') and c['cum'] not in seo.CHI_THEO_DOI]      # B214: chữ "xử lý" không vào lời dặn
         chu, loi = self.nghi_ai(seo.loi_dan_video(r, dia, su_that, trang, anh, giu))
         if loi:
             return {'error': loi}

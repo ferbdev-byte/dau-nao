@@ -21,7 +21,10 @@
       noi:'<p class="bt-tieu">'+E(r.tot.tieu_de||'(không có tiêu đề)')+'</p>'}):'';
     const tk=HM.ui.the({tieu:'Từ khoá chính trên Google',phai:b.gsc?'7 ngày gần nhất':'',lop:'bt-the',mau:'var(--dna-p3)',
       phu:b.gsc?'Vị trí càng nhỏ càng đứng cao. '+b.chua_len+' trên '+b.tong_tu_khoa+' cụm chưa có lượt hiển thị.':'Chưa nối Search Console. Nối ở màn Website & SEO.',
-      noi:b.gsc?HM.ui.bang(['Từ khoá','Vị trí','So với 28 ngày','Lượt hiển thị 28 ngày'],(b.tu_khoa||[]).map(x=>[E(x.tu_khoa),E(vt(x.vt)),E(x.xu),E(String(x.hien))]),'Chưa từ khoá nào có lượt hiển thị.'):''});
+      noi:b.gsc?HM.ui.bang(['Từ khoá','Vị trí','So với 28 ngày','Lượt hiển thị 28 ngày'],(b.tu_khoa||[]).map(x=>[E(x.tu_khoa),E(vt(x.vt)),E(x.xu),E(String(x.hien))]),'Chưa từ khoá nào có lượt hiển thị.')
+        /* B214: từ khoá phụ (phế liệu) chỉ để theo dõi hạng, bảng riêng sau từ khoá chính */
+        +((b.tu_khoa_phu||[]).length?'<p class="hm-mo">Từ khoá phụ, chỉ theo dõi hạng trang phế liệu:</p>'
+          +HM.ui.bang(['Từ khoá','Vị trí','So với 28 ngày','Lượt hiển thị 28 ngày'],b.tu_khoa_phu.map(x=>[E(x.tu_khoa),E(vt(x.vt)),E(x.xu),E(String(x.hien))])):''):''});
     const td=HM.ui.the({tieu:'Tin tuyển dụng',lop:'bt-the',mau:'var(--dna-p4)',
       phu:(b.tuyen_dung||[]).length?'Bài tuyển dụng đang có trên website. Số liệu Google tính 28 ngày, chỉ có khi trang vào nhóm 10 trang nhiều lượt hiển thị.':'Website chưa có bài tuyển dụng.',
       noi:HM.ui.bang(['Trang','Lượt hiển thị','Lượt nhấp'],(b.tuyen_dung||[]).map(x=>[E(x.duong),E(so(x.hien)),E(so(x.nhap))]),'')});
