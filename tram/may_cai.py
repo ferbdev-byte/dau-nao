@@ -207,6 +207,27 @@ def bat_dong_bo(thu_muc, may=None):
     return 'chua-tra-loi ' + dat
 
 
+def dung_dong_bo(may=None):
+    """B155: kênh LAN thông thì dừng Syncthing đi kèm (chỉ bản ở ST_EXE; Syncthing người dùng tự cài để yên). Trả một chữ ngắn để ghi nhật ký.
+    Dừng bằng lệnh cli của chính Syncthing: nó tự đọc cấu hình của mình, Bàn Việc không đọc khoá giao diện."""
+    may = may or May()
+    if may.la_may_chu():
+        return 'may-chu'
+    kem = os.path.normcase(os.path.normpath(ST_EXE))
+    if not any(os.path.normcase(os.path.normpath(d)) == kem for _p, d in may.syncthing_dang_chay()):
+        return 'khong-kem'
+    try:
+        ma = may.chay_cho([ST_EXE, 'cli', '--home=' + ST_HOME, 'operations', 'shutdown'], moi_truong_st(), 30)
+    except Exception:
+        return 'loi-dung'
+    return 'da-dung' if ma == 0 else 'loi-dung'
+
+
+def chon_duong(thu_muc, lan, may=None):
+    """B155: một đường chở hộp thư. lan: kênh LAN vừa thông thì dừng Syncthing đi kèm, không thì bật lại (bat_dong_bo, như lúc mở)."""
+    return dung_dong_bo(may) if lan else bat_dong_bo(thu_muc, may)
+
+
 class May(lo_drive.MayWindows):
     """Các việc đụng máy Windows thật của tệp cài và của Bàn Việc (data-model mục 4). Bài thay bằng máy giả."""
 
