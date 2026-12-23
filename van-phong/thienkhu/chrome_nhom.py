@@ -177,7 +177,7 @@ function tacGia(k){const a=k.querySelector('h2 a,h3 a,h4 a,strong a,a strong,h2,
   const h=l?l.getAttribute('href')||'':'';
   return {ten:N(a&&a.innerText||''),loai:/\/user\/\d|profile\.php|\/people\//.test(h)?'ca-nhan':/\/pages\//.test(h)?'trang':'khong-ro'}}
 function chu(k,ten){const m=k.querySelector('[data-ad-preview="message"],[data-ad-comet-preview="message"]');if(m)return N(m.innerText);
-  let tot='';for(const d of k.querySelectorAll('div[dir=auto],span[dir=auto],p')){const t=N(d.innerText);if(t.length>tot.length&&t!==ten&&!nuts(d).length)tot=t}
+  let tot='';for(const d of k.querySelectorAll('div[dir=auto],span[dir=auto],p')){const t=N(d.innerText);if(t.length>tot.length&&t!==ten&&!nuts(d).length&&!t.includes('͏'))tot=t}
   return tot}
 function docKhung(k){const tg=tacGia(k),c=chu(k,tg.ten);
   const anh=[...k.querySelectorAll('img')].filter(i=>i.naturalWidth>=150&&i.naturalHeight>=150&&/^https?:/.test(i.src)).map(i=>i.src);
