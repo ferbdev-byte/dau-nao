@@ -679,6 +679,9 @@ class DuyetNhom:
             try:
                 kq = t.bam(b['tac_gia'], b['chu'], quyet, can_ten=tu)
             except cn.LoiChrome as e:
+                if tu and isinstance(e, cn.TrungKhung):     # hai bài y hệt: không bấm, để chủ xem; tự quyết vẫn chạy bài kế
+                    self._sua(lambda so: [b.__setitem__('ly_cho', str(e)[:200] + ' Để anh xem.') for b in so['bai'] if b['ma'] == ma])
+                    continue
                 self._sua(lambda so: self._ket(so, ma, 'loi', ai, quyet, str(e)[:200]))
                 if tu:                                                       # tự động gặp chuyện lạ: về chế độ đề xuất, chờ chủ xem
                     self._sua(lambda so: so.__setitem__('che_do', 'de-xuat'))
