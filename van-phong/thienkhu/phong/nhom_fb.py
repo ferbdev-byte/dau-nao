@@ -679,8 +679,11 @@ class DuyetNhom:
             try:
                 kq = t.bam(b['tac_gia'], b['chu'], quyet, can_ten=tu)
             except cn.LoiChrome as e:
-                if tu and isinstance(e, cn.TrungKhung):     # hai bài y hệt: không bấm, để chủ xem; tự quyết vẫn chạy bài kế
-                    self._sua(lambda so: [b.__setitem__('ly_cho', str(e)[:200] + ' Để anh xem.') for b in so['bai'] if b['ma'] == ma])
+                if tu and isinstance(e, cn.TrungKhung):     # hai bài y hệt: không bấm, chủ bấm tay (cờ trung: các lượt sau cũng không tự bấm); tự quyết vẫn chạy bài kế
+                    self._sua(lambda so: [b.update(trung=str(e)[:200] + ' Để anh bấm tay.', ly_cho=str(e)[:200] + ' Để anh bấm tay.') for b in so['bai'] if b['ma'] == ma])
+                    continue
+                if tu and isinstance(e, cn.ConCho):         # B218: không tắt tự quyết, ghi bài đó rồi chạy bài kế
+                    self._sua(lambda so: self._con_cho(so, ma, quyet, str(e)[:200]))
                     continue
                 self._sua(lambda so: self._ket(so, ma, 'loi', ai, quyet, str(e)[:200]))
                 if tu:                                                       # tự động gặp chuyện lạ: về chế độ đề xuất, chờ chủ xem
@@ -697,3 +700,16 @@ class DuyetNhom:
                 b.update(tt=tt, ai_lam=ai, luc_lam=time.time(), loi=loi)
                 if ai == 'chu' and tt in ('da-duyet', 'da-tu-choi'):
                     b['chu_chon'] = quyet           # đúng sai của đề xuất chỉ tính theo lựa chọn của chủ
+
+    @classmethod
+    def _con_cho(cls, so, ma, quyet, loi):
+        """B218, tự động: bấm xong trang vẫn còn bài khớp. Sổ có bài khác còn chờ cùng tác giả, cùng 40 chữ đầu: bài khớp đó là bài sinh đôi, bài vừa
+        bấm coi như xong, bài sinh đôi để chủ bấm tay. Không có thì không chắc: ghi bài lỗi (chủ xem), không tắt tự quyết."""
+        b = next((x for x in so['bai'] if x['ma'] == ma), None)
+        k = lambda x: (dn.chuan(x.get('tac_gia')), dn.dau40(x.get('chu')))     # noqa: E731
+        doi = [x for x in so['bai'] if b and x['ma'] != ma and x.get('tt') == 'cho' and k(x) == k(b)]
+        if not doi:
+            return cls._ket(so, ma, 'loi', 'tu-dong', quyet, loi + ' Tự quyết vẫn chạy bài kế.')
+        cls._ket(so, ma, 'da-duyet' if quyet == dn.DUYET else 'da-tu-choi', 'tu-dong', quyet, '')
+        for x in doi:
+            x['trung'] = x['ly_cho'] = 'Bài y hệt bài vừa %s (cùng người đăng, cùng chữ đầu). Để anh bấm tay.' % dn.CHU_QUYET[quyet].lower()

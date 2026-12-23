@@ -36,6 +36,8 @@ def ly_cho(b):
     """Lý do chế độ tự động để bài lại cho chủ xem (ghi vào sổ), rỗng khi bài được tự bấm."""
     if tu_lam(b) or b.get('tt') != 'cho':
         return ''
+    if b.get('trung'):
+        return str(b['trung'])
     if b.get('de_xuat') not in (DUYET, TU_CHOI):
         return 'Không chắc, để anh xem: ' + str(b.get('ly_do') or '')
     return 'Độ chắc %d%%, dưới ngưỡng %d%% nên để anh xem.' % (b.get('do_chac') or 0, NGUONG_TU_DONG)
@@ -154,8 +156,8 @@ def bat_tu_dong_duoc(so, now):
 
 
 def tu_lam(b):
-    """Bài Host được tự bấm ở chế độ tự động: còn chờ, đề xuất duyệt hay từ chối, độ chắc từ ngưỡng."""
-    return b.get('tt') == 'cho' and b.get('de_xuat') in (DUYET, TU_CHOI) and (b.get('do_chac') or 0) >= NGUONG_TU_DONG
+    """Bài Host được tự bấm ở chế độ tự động: còn chờ, đề xuất duyệt hay từ chối, độ chắc từ ngưỡng, không phải bài y hệt bài khác (trung: chủ bấm tay)."""
+    return b.get('tt') == 'cho' and b.get('de_xuat') in (DUYET, TU_CHOI) and (b.get('do_chac') or 0) >= NGUONG_TU_DONG and not b.get('trung')
 
 
 CUA = ' bài viết của '       # nhãn nút của Facebook (12/2026): "Phê duyệt bài viết của <tác giả>"; nút hàng loạt là "... bài viết đang chờ đã chọn"

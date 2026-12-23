@@ -86,6 +86,11 @@ class TrungKhung(LoiChrome):
     """B217: hai khung bài cùng tác giả, cùng chữ đầu (người đăng gửi hai bài y hệt): không biết bấm khung nào, không bấm."""
 
 
+class ConCho(LoiChrome):
+    """B218: bấm xong mà trang vẫn còn một khung cùng tác giả, cùng chữ đầu. Facebook chỉ giữ vài bài gần màn hình nên bài y hệt nằm ngoài trang
+    lúc kiểm (JS_NUT thấy đúng một khung) có thể hiện vào chỗ bài vừa bấm."""
+
+
 def tim_chrome():
     """Chrome trước (chủ dặn), không có thì Edge."""
     for duoi in (r'Google\Chrome\Application\chrome.exe', r'Microsoft\Edge\Application\msedge.exe'):
@@ -460,7 +465,7 @@ class TrangNhom:
                 self.c.esc()
                 raise LoiChrome('Hộp thoại xác nhận không đóng sau khi bấm, máy chủ dừng.')
         if s.get('con'):
-            raise LoiChrome('Bấm rồi mà bài vẫn còn chờ, máy chủ dừng để người xem.')
+            raise ConCho('Bấm rồi mà bài vẫn còn chờ, máy chủ dừng để người xem.')
         return 'xong'
 
     def _bam_dau(self):
