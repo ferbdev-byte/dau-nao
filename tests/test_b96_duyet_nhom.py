@@ -250,6 +250,23 @@ class PhanDuyetNhomFB(unittest.TestCase):
         p.luot('doc')
         self.assertEqual(len(t.can_ten), 2)                                  # chế độ đề xuất: lượt sau không tự bấm
 
+    def test_b217_tu_dong_hai_bai_y_het_thi_bo_qua_khong_tat(self):
+        p, t, goi, d = moi([bai('Người %d' % i, 'Đồ cũ %d' % i, anh=()) for i in range(3)])
+        bam = t.bam
+
+        def bam_trung(tac_gia, chu, quyet, can_ten=False):
+            if tac_gia == 'Người 1':
+                raise cn.TrungKhung('Có hai bài trùng tác giả và chữ đầu, máy chủ không bấm.')
+            return bam(tac_gia, chu, quyet, can_ten)
+        t.bam = bam_trung
+        p._sua(lambda so: so.__setitem__('che_do', 'tu-dong'))
+        p.luot('doc')
+        x = p.xem()
+        self.assertEqual((x['che_do'], x['loi'], len(t.bam_ds)), ('tu-dong', '', 2))          # tự quyết vẫn bật, bài kế vẫn bấm
+        b1 = next(b for b in x['bai'] if b['tac_gia'] == 'Người 1')
+        self.assertEqual(b1['tt'], 'cho')
+        self.assertIn('hai bài trùng', b1['ly_cho'])
+
     def test_chu_quyet_10_bai_dung_thi_bat_duoc_tu_dong(self):
         p, t, goi, d = moi([bai('Người %d' % i, 'Đồ cũ %d' % i, anh=()) for i in range(10)])
         p.luot('doc')
