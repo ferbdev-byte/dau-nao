@@ -105,6 +105,13 @@ class LuatDuyetNhom(unittest.TestCase):
         for chu in ('Nhận làm spa trị mụn', 'cho vay tien nhanh', 'TUYỂN DỤNG nhân viên bán hàng', 'kem trộn trắng da'):
             self.assertEqual(dn.luat({'chu': chu, 'tac_gia': 'x'}, [], NOW)[0], dn.TU_CHOI, chu)
         self.assertIsNone(dn.luat({'chu': 'Thanh lý tủ lạnh cũ, spam không có', 'tac_gia': 'x'}, [], NOW))
+        # B217 (luật chủ 23/12): tên tài khoản cũng tính (bài chỉ có ảnh), quảng cáo thu mua thì từ chối
+        self.assertEqual(dn.luat({'chu': '', 'tac_gia': 'Mua bán đồ dùng spa nail'}, [], NOW)[0], dn.TU_CHOI)
+        for chu in ('Thu mua phế liệu giá cao tận nơi', 'THU MUA đồ thanh lý, nhà hàng, quán ăn'):
+            self.assertEqual(dn.luat({'chu': chu, 'tac_gia': 'x'}, [], NOW)[:2], (dn.TU_CHOI, 'Quảng cáo thu mua (người thu mua, đối thủ): nhóm không nhận.'), chu)
+        self.assertIsNone(dn.luat({'chu': 'Cần mua lại xe đạp cũ', 'tac_gia': 'x'}, [], NOW))
+        for can in ('thu mua', 'chữ rối', 'trùng lặp', 'cửa hàng trá hình', 'nêu lý do'):
+            self.assertIn(can, dn.loi_dan({'chu': 'x'}, [], 0))
 
     def test_bai_lap_cung_tac_gia_trong_7_ngay(self):
         cu = [{'ma': 'n000000000001', 'tac_gia': 'Người A', 'chu': 'Bán tủ lạnh cũ còn tốt giá rẻ ai cần liên hệ', 'luc': NOW - 3 * 86400}]
@@ -265,6 +272,26 @@ class PhanDuyetNhomFB(unittest.TestCase):
         self.assertEqual(p.hen(p.kiem(None, NOW), NOW), [])
         p.lam('nh_tam_dung', {})
         self.assertEqual(p.hen(p.kiem(None, NOW), NOW), ['nh_luot_hen'])
+
+    def test_b217_bai_ghi_nham_het_con_tren_trang_thi_cho_lai(self):
+        p, t, goi, d = moi([bai(), bai('Người B', 'Bán ghế cũ')])
+        p.luot('doc')
+        p._sua(lambda so: [b.__setitem__('tt', 'het') for b in so['bai']])      # một lượt đọc sót
+        p.luot('doc')
+        self.assertEqual([b['tt'] for b in p.xem()['bai']], ['cho', 'cho'])
+        self.assertEqual(len(goi), 2)                                            # không chấm lại
+
+    def test_b217_tu_quyet_ghi_ly_do_bai_de_cho(self):
+        ds = [bai('Người A', 'Bán tủ cũ'), bai('Người B', 'Bán quạt cũ'), bai('Người C', 'Bán ghế cũ')]
+        kq = {'tủ': ('duyet', 95), 'quạt': ('tu-choi', 70), 'ghế': ('xem', 50)}
+        p, t, goi, d = moi(ds, ai=lambda loi: next('{"quyet": "%s", "ly_do": "lý do %s", "do_chac": %d}' % (q, k, c) for k, (q, c) in kq.items() if k in loi))
+        p._sua(lambda so: so.__setitem__('che_do', 'tu-dong'))
+        p.luot('doc')
+        x = {b['tac_gia']: b for b in p.xem()['bai']}
+        self.assertEqual((x['Người A']['tt'], x['Người A']['ai_lam']), ('da-duyet', 'tu-dong'))
+        self.assertIn('dưới ngưỡng 85%', x['Người B']['ly_cho'])
+        self.assertEqual(x['Người C']['ly_cho'], 'Không chắc, để anh xem: lý do ghế')
+        self.assertFalse(x['Người A'].get('ly_cho'))                        # bài tự bấm: không có lý do để chờ
 
     def test_bai_khong_con_tren_trang_thi_ghi_het(self):
         p, t, goi, d = moi([bai(), bai('Người B', 'Bán ghế cũ')])
@@ -618,6 +645,7 @@ class TrangNhomGiaLap(unittest.TestCase):
         a, b = ds[0], ds[1]
         self.assertEqual((a['loai'], a['gio'], len(a['anh']), b['so_anh']), ('ca-nhan', '2 giờ', 1, 2))
         self.assertIn('😀', a['chu'])
+        self.assertEqual(ds[6]['chu'], '')          # B217: bài chỉ có ảnh, chữ ẩn Facebook xáo lại mỗi lần (ký tự U+034F) không phải chữ bài
         with self.assertRaisesRegex(cn.LoiChrome, 'không ghi tên'):             # tự động: nút kiểu cũ không ghi tên người đăng thì không bấm
             t.bam(b['tac_gia'], b['chu'], dn.TU_CHOI, can_ten=True)
         self.assertIsNone(self.c.js('window.__bam'))

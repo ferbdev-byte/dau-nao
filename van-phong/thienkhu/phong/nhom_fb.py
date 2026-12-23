@@ -337,7 +337,7 @@ class DuyetNhom:
         so = self._sua(lambda so: so, ghi=False)
         dung, tong = dn.do_dung(so['bai'])
         ok, ly = dn.bat_tu_dong_duoc(so, time.time())
-        giu = ('ma', 'tac_gia', 'loai', 'chu', 'gio', 'so_anh', 'de_xuat', 'ly_do', 'do_chac', 'nguon', 'luc', 'tt', 'ai_lam', 'chu_chon', 'luc_lam', 'loi', 'co_anh')
+        giu = ('ma', 'tac_gia', 'loai', 'chu', 'gio', 'so_anh', 'de_xuat', 'ly_do', 'do_chac', 'nguon', 'luc', 'tt', 'ai_lam', 'chu_chon', 'luc_lam', 'loi', 'co_anh', 'ly_cho')
         return {'co': bool(self.nhom), 'url': self.url if self.nhom else '', 'che_do': so['che_do'], 'tam_dung': bool(so.get('tam_dung')), 'loi': so.get('loi') or '',
                 'dang_nhap': bool(so.get('dang_nhap')), 'dn': bool(self.dn), 'tai_khoan': '' if so.get('dang_nhap') else dn.ten_that(so.get('tai_khoan')), 'lan_cuoi': so.get('lan_cuoi') or 0, 'dang': self.dang, 'dung': dung, 'tong': tong,
                 'tu_dong_duoc': ok, 'tu_dong_ly': ly, 'nguong': dn.NGUONG_TU_DONG, 'toi_da': dn.TOI_DA_THAO_TAC, 'chia_se': (so.get('chia_se') or [])[:10],
@@ -495,6 +495,8 @@ class DuyetNhom:
                 self._cham(t, now)
                 ai = 'tu-dong'
                 ds = self._sua(lambda so: [(b['ma'], b['de_xuat']) for b in so['bai'] if so['che_do'] == 'tu-dong' and dn.tu_lam(b)], ghi=False)
+                # tự quyết (chủ 23/12/2026): bài để lại cho chủ xem cũng ghi lý do vào sổ
+                self._sua(lambda so: [b.__setitem__('ly_cho', dn.ly_cho(b)) for b in so['bai'] if so['che_do'] == 'tu-dong' and b.get('tt') == 'cho'])
             self._lam(t, (ds or [])[:dn.TOI_DA_THAO_TAC], ai)
         except cn.LoiChrome as e:
             loi = str(e)[:200]
@@ -620,7 +622,10 @@ class DuyetNhom:
                 return
             ma = dn.ma_bai(x.get('tac_gia'), x.get('chu'), x.get('anh'))
             thay.add(ma)
-            if self._sua(lambda so: any(b['ma'] == ma for b in so['bai']), ghi=False):
+            tt = self._sua(lambda so: next((b.get('tt') for b in so['bai'] if b['ma'] == ma), None), ghi=False)
+            if tt == 'het':         # lượt trước đọc sót nên ghi nhầm không còn chờ: bài còn trên trang thì chờ lại, không chấm lại
+                self._sua(lambda so: [b.__setitem__('tt', 'cho') for b in so['bai'] if b['ma'] == ma and b.get('tt') == 'het'])
+            if tt:
                 continue
             thu = os.path.join(self.thu_muc, ma)
             os.makedirs(thu, exist_ok=True)
