@@ -82,6 +82,10 @@ class ChanFB(LoiChrome):
     """B126: Facebook báo chặn, spam hay hết hạn mức khi đăng."""
 
 
+class TrungKhung(LoiChrome):
+    """B217: hai khung bài cùng tác giả, cùng chữ đầu (người đăng gửi hai bài y hệt): không biết bấm khung nào, không bấm."""
+
+
 def tim_chrome():
     """Chrome trước (chủ dặn), không có thì Edge."""
     for duoi in (r'Google\Chrome\Application\chrome.exe', r'Microsoft\Edge\Application\msedge.exe'):
@@ -436,7 +440,7 @@ class TrangNhom:
                  else 'Nút không ghi tên người đăng, máy chủ không tự bấm.' if can_ten and dn.CUA not in dn.chuan(r.get('nhan')) else '')
         if ly_do:
             self.c.jj(JS_XONG_BAM)              # JS_NUT đã bật lớp chặn: tắt trước khi dừng
-            raise LoiChrome(ly_do)
+            raise (TrungKhung if r.get('kq') == 'nhieu' else LoiChrome)(ly_do)
         self._bam_dau()
         xn = json.dumps(dn.NHAN_XAC_NHAN[quyet], ensure_ascii=False)
         js_sau = JS_SAU % (_js_chung(), xn, tg, d40, json.dumps(quyet))
