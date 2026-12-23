@@ -266,6 +266,70 @@ class PhanDuyetNhomFB(unittest.TestCase):
         b1 = next(b for b in x['bai'] if b['tac_gia'] == 'Người 1')
         self.assertEqual(b1['tt'], 'cho')
         self.assertIn('hai bài trùng', b1['ly_cho'])
+        t.bam = bam                                                          # B218: lượt sau bài sinh đôi lọt khỏi trang: vẫn không tự bấm, chủ bấm tay
+        p.luot('doc')
+        self.assertNotIn('Người 1', [x[0] for x in t.bam_ds])
+        self.assertIn('bấm tay', next(b for b in p.xem()['bai'] if b['tac_gia'] == 'Người 1')['ly_cho'])
+
+    def test_b218_bai_trung_ghi_truoc_khi_co_co_cung_khong_tu_bam(self):
+        p, t, goi, d = moi([bai('Người 1', 'Đồ cũ 1', anh=())])
+        p.luot('doc')
+        p._sua(lambda so: so['bai'][0].update(ly_cho='Có hai bài trùng tác giả và chữ đầu, máy chủ không bấm. Để anh xem.') or so.update(che_do='tu-dong'))
+        p.luot('doc')
+        self.assertEqual(t.bam_ds, [])
+        self.assertIn('hai bài trùng', p.xem()['bai'][0]['ly_cho'])
+
+    def _con_cho(self, ds, ten):
+        p, t, goi, d = moi(ds)
+        bam = t.bam
+
+        def bam_con(tac_gia, chu, quyet, can_ten=False):
+            if tac_gia == ten and not getattr(t, 'da_con', False):
+                t.da_con = True
+                raise cn.ConCho('Bấm rồi mà bài vẫn còn chờ, máy chủ dừng để người xem.')
+            return bam(tac_gia, chu, quyet, can_ten)
+        t.bam = bam_con
+        p._sua(lambda so: so.__setitem__('che_do', 'tu-dong'))
+        p.luot('doc')
+        return p, t
+
+    def test_b218_bam_xong_con_bai_sinh_doi_thi_xong_bai_nay_khong_tat(self):
+        dai = 'Bán máy lạnh Sanyo cũ còn chạy êm, giá mềm, '
+        p, t = self._con_cho([bai('Người 1', dai + 'bản một'), bai('Người 1', dai + 'bản hai'), bai('Người 2', 'Bán ghế cũ', anh=())], 'Người 1')
+        x = p.xem()
+        self.assertEqual((x['che_do'], x['loi']), ('tu-dong', ''))
+        hai = [b for b in x['bai'] if b['tac_gia'] == 'Người 1']
+        self.assertEqual(sorted(b['tt'] for b in hai), ['cho', 'da-duyet'])
+        doi = next(b for b in hai if b['tt'] == 'cho')
+        self.assertIn('bấm tay', doi['ly_cho'])
+        self.assertEqual([b[0] for b in t.bam_ds], ['Người 2'])              # bài sinh đôi không tự bấm, bài kế vẫn bấm
+
+    def test_b218_bam_xong_con_cho_khong_chac_thi_ghi_loi_chay_bai_ke(self):
+        p, t = self._con_cho([bai('Người %d' % i, 'Đồ cũ %d' % i, anh=()) for i in range(3)], 'Người 1')
+        x = p.xem()
+        self.assertEqual((x['che_do'], x['loi'], len(t.bam_ds)), ('tu-dong', '', 2))
+        b1 = next(b for b in x['bai'] if b['tac_gia'] == 'Người 1')
+        self.assertEqual(b1['tt'], 'loi')
+        self.assertIn('vẫn còn chờ', b1['loi'])
+
+    def test_b218_cham_lai_bai_claude_cham_hong(self):
+        p, t, goi, d = moi([bai('Người 1', 'Đồ cũ 1', anh=()), bai('Người 2', 'Đồ cũ 2', anh=()), bai('Người 3', 'Nhận làm spa tại nhà', anh=())])
+        that = p.nghi_ai
+        p.nghi_ai = lambda loi, thu: goi.append(1) or ('', "You've hit your weekly limit")
+        p.luot('doc')
+        self.assertEqual(len(goi), 2)
+        self.assertEqual(sorted(b['nguon'] for b in p.xem()['bai']), ['loi', 'loi', 'luat'])
+        p.luot('doc')
+        self.assertEqual(len(goi), 3)                                        # Claude vẫn hỏng: mỗi lượt chỉ thử một lần, không gọi liên tục
+        p.nghi_ai = that
+        p.luot('doc')
+        self.assertEqual(len(goi), 5)                                        # Claude chạy lại: chấm lại cả hai bài hỏng, không chấm bài luật
+        x = p.xem()['bai']
+        self.assertEqual(sorted(b['nguon'] for b in x), ['ai', 'ai', 'luat'])
+        self.assertEqual({b['de_xuat'] for b in x if b['nguon'] == 'ai'}, {dn.DUYET})
+        self.assertEqual(len(x), 3)
+        p.luot('doc')
+        self.assertEqual(len(goi), 5)                                        # đã có kết quả: không chấm lại
 
     def test_chu_quyet_10_bai_dung_thi_bat_duoc_tu_dong(self):
         p, t, goi, d = moi([bai('Người %d' % i, 'Đồ cũ %d' % i, anh=()) for i in range(10)])
