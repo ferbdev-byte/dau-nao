@@ -260,8 +260,8 @@ _SO_DEM = {'mot', 'hai', 'ba', 'bon', 'nam', 'sau', 'bay', 'tam', 'chin', 'muoi'
 
 
 def _ten_dung(go, ten, cau_co_dau):
-    """Chữ người gõ có phải tên này không: gõ có dấu thì phải đúng dấu ("mình" không phải Minh); gõ không dấu một tên có dấu chỉ nhận khi
-    cả câu gõ không dấu ("Hai cái máy in hư rồi" không gọi anh Hải)."""
+    """Chữ người gõ có phải tên này không: gõ có dấu thì phải đúng dấu ("Sâu" không phải Sáu); gõ không dấu một tên có dấu chỉ nhận khi
+    cả câu gõ không dấu ("Sau khi cân xong" không gọi anh Sáu)."""
     if _kd(go) != _kd(ten):
         return False
     return _dau(go) == _dau(ten) if _co_dau(go) else not (_co_dau(ten) and cau_co_dau)
