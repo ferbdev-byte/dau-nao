@@ -134,6 +134,22 @@ class Xet(unittest.TestCase):
         self.assertEqual(vd.xet('repo', self.kho, cho=0), 'da-goi')
         self.assertEqual(self.thu(), [])
 
+    def test_dung_lau_roi_loi_van_bao(self):
+        """B231: Vercel còn đang dựng ở lần xem đầu, lỗi ở lần sau: vẫn phải báo (trước chỉ xem một lần rồi im)."""
+        vd.vd_trang_thai.side_effect = [('BUILDING', ''), ('', ''), ('ERROR', 'Build failed')]
+        self.assertEqual(vd.xet('repo', self.kho, cho=0), 'hong')
+        self.assertIn('ERROR: Build failed', self.thu()[0])
+
+    def test_dung_mai_khong_xong_thi_bao(self):
+        """B231: quá số lần xem mà bản dựng chưa xong hay không đọc được trạng thái: báo, không coi là đã lên."""
+        for tt in ('BUILDING', ''):
+            self.kho = tempfile.mkdtemp(dir=TMP)            # mỗi vòng một kho: hai thư cùng giây trùng tên tệp
+            self.hop = os.path.join(self.kho, 'Nhan-vien', 'Cuong', '_hop-thu', 'canh-bao-seo')
+            vd.VD['dau'] = 'sha-cu'
+            vd.vd_trang_thai.side_effect = lambda ma, tt=tt: (tt, '')
+            self.assertEqual(vd.xet('repo', self.kho, cho=0), 'chua-xong')
+            self.assertIn('chưa xong', self.thu()[0])
+
     def test_dau_khong_doi_thi_khong_goi(self):
         vd.VD['dau'] = 'sha-moi-1234567'
         self.assertEqual(vd.xet('repo', self.kho, cho=0), '')
