@@ -195,8 +195,8 @@ class Mien(unittest.TestCase):
         now = datetime.datetime(2026, 11, 13, 9, 30, 0)
         ma = mien.ma_viec(now, 'Soạn báo giá cho công ty A')
         self.assertTrue(ma.startswith('20261113-093000-'))
-        v = mien.doc_viec(ma + '.md', mien.soan_viec(ma, 'Lan', 'Soạn báo giá cho công ty A\nHạn: thứ Sáu', now))
-        self.assertEqual((v['id'], v['v'], v['cho'], v['tu'], v['title']), (ma, 1, 'Lan', 'trung-tam', 'Soạn báo giá cho công ty A'))
+        v = mien.doc_viec(ma + '.md', mien.soan_viec(ma, 'NhanvienD', 'Soạn báo giá cho công ty A\nHạn: thứ Sáu', now))
+        self.assertEqual((v['id'], v['v'], v['cho'], v['tu'], v['title']), (ma, 1, 'NhanvienD', 'trung-tam', 'Soạn báo giá cho công ty A'))
         self.assertEqual(v['created'], now.timestamp())
         self.assertEqual(v['ket_qua'], '')
 

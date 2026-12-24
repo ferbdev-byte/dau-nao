@@ -190,7 +190,7 @@ class KyNang(Phong):
         ra = [('chay', 'Chạy trợ lý ngay'),
               ('nap_bo', 'Nạp bộ kỹ năng', 'Chọn thư mục chứa bộ kỹ năng. Máy chủ quét từng mục rồi đưa vào hàng chờ duyệt, chưa phát gì cho tới khi bạn duyệt.', THU_MUC),
               ('nap_bo_ep', 'Nạp bộ, nhận cả mục trùng', 'Như Nạp bộ kỹ năng, nhưng nhận cả mục trùng hay giống kỹ năng đã có. Chỉ dùng khi thật cần.', THU_MUC),
-              ('gan_vai', 'Gán vai cho bàn', 'Gõ tên bàn, dấu hai chấm, rồi các vai (Lan: ke-toan, kho). Dấu trừ trước vai (-kho) là bỏ vai tự động đó. '
+              ('gan_vai', 'Gán vai cho bàn', 'Gõ tên bàn, dấu hai chấm, rồi các vai (NhanvienD: ke-toan, kho). Dấu trừ trước vai (-kho) là bỏ vai tự động đó. '
                'Để trống sau dấu hai chấm là bỏ phần gõ tay.'),
               ('ten_chuan', 'Sửa bảng tên chuẩn', 'Gõ mã loại, dấu hai chấm, rồi tên đầy đủ (ví dụ: HD: Hợp đồng). Muốn ví dụ riêng thì thêm dấu hai chấm và tên file mẫu '
                '(HD: Hợp đồng: HD_ThepTuanPhat_2026-11-05). Để trống sau dấu hai chấm là bỏ mã đó. Các bàn nhận bảng mới trong 15 phút.')]

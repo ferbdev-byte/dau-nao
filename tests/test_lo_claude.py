@@ -31,7 +31,7 @@ _NOI_THAT = socket.create_connection        # nối tới máy chủ giao diện
 
 def aj(**k):
     """Đầu ra JSON của `claude auth status --json`."""
-    d = {'loggedIn': True, 'authMethod': 'claude.ai', 'email': 'bls.tranthilan@gmail.com', 'orgId': 'org-x', 'orgName': 'Cty', 'subscriptionType': 'max'}
+    d = {'loggedIn': True, 'authMethod': 'claude.ai', 'email': 'bls.tranthimau@gmail.com', 'orgId': 'org-x', 'orgName': 'Cty', 'subscriptionType': 'max'}
     d.update(k)
     return json.dumps({a: b for a, b in d.items() if b is not KHONG})
 
@@ -223,7 +223,7 @@ class _Nen(unittest.TestCase):
         self.T = tempfile.mkdtemp(prefix='lo-claude-', dir=TMP)
         self.nha = os.path.join(self.T, 'nha')
         self.goc = os.path.join(self.T, 'BanViec')
-        self.thu_muc = os.path.join(self.T, 'Lan')
+        self.thu_muc = os.path.join(self.T, 'NhanvienD')
         os.makedirs(os.path.join(self.thu_muc, '_hop-thu'))
         self.local = os.path.join(self.nha, '.local', 'bin', 'claude.exe')
         self.npm = os.path.join(self.T, 'AppData', 'npm', 'claude.cmd')
@@ -248,7 +248,7 @@ class _Nen(unittest.TestCase):
 
     def ban_nay(self, **k):
         with open(os.path.join(self.thu_muc, '_hop-thu', 'ban-nay.json'), 'w', encoding='utf-8') as f:
-            json.dump(dict({'v': 1, 'ten': 'Lan'}, **k), f)
+            json.dump(dict({'v': 1, 'ten': 'NhanvienD'}, **k), f)
 
     def cap(self, co=True):
         """Bàn đã đánh dấu "đã cấp Claude" (hay bỏ dấu), thư mục đã đặt."""
@@ -767,12 +767,12 @@ class LoClaudeAuth(unittest.TestCase):
     def test_ca22_loc_truong(self):
         k = self.kq(0, aj())
         self.assertEqual(set(k), {'dang_nhap', 'cach', 'email', 'ghi_dau'})
-        self.assertEqual((k['cach'], k['email']), ('claude.ai', 'bls.tranthilan@gmail.com'))
+        self.assertEqual((k['cach'], k['email']), ('claude.ai', 'bls.tranthimau@gmail.com'))
         self.assertEqual(self.kq(0, aj(authMethod='la-lam'))['cach'], 'khong-ro')
         for e in ("a'b@x.vn", 'a b@x.vn', 'a@b', '@x.vn', 'a@@x.vn', 'a@x.vn<', 'x' * 65 + '@x.vn', 'a@' + 'x' * 100 + '.vn', 'a\x01@x.vn', 'à@x.vn',
                   'a\\b@x.vn', 'a@x_y.vn', None, 5):
             self.assertEqual(lo_claude.loc_email(e), '', e)
-        self.assertEqual(lo_claude.loc_email('Lan.Tran+1@cty.com.vn'), 'Lan.Tran+1@cty.com.vn')
+        self.assertEqual(lo_claude.loc_email('NhanvienD.Tran+1@cty.com.vn'), 'NhanvienD.Tran+1@cty.com.vn')
 
     def test_quyet_chan_thuan(self):
         q = lo_claude.quyet_chan
@@ -898,7 +898,7 @@ class LoClaudeChan(_Nen):
             self.lo.nhip()
             self.dong.t += 1
         nk = ' '.join(self.nhat)
-        for c in ('MA-MAU-123', 'oauth', 'bls.tranthilan', '@'):
+        for c in ('MA-MAU-123', 'oauth', 'bls.tranthimau', '@'):
             self.assertNotIn(c, nk)
 
     def test_ca30_cua_so_dong_som_hay_qua_gio(self):
@@ -929,11 +929,11 @@ class LoClaudeChan(_Nen):
     def test_ca31_nhan_nguoi_dieu_hanh(self):
         self.cap(True)
         d = os.path.join(self.thu_muc, '_hop-thu', 'gop-y')
-        self.assertEqual(self.lo.lenh('nhan-dieu-hanh', 'Lan', 'MAY-LAN'), {'ok': True, 'cau': 'Đã nhắn người điều hành.'})
+        self.assertEqual(self.lo.lenh('nhan-dieu-hanh', 'NhanvienD', 'MAY-NHANVIEND'), {'ok': True, 'cau': 'Đã nhắn người điều hành.'})
         ds = os.listdir(d)
         self.assertEqual(len(ds), 1)
         j = json.loads(doc(os.path.join(d, ds[0])))
-        self.assertEqual((j['loai'], j['nd'], j['nguoi'], j['may']), ('Khác', 'Bàn này chưa có tài khoản Claude để đăng nhập.', 'Lan', 'MAY-LAN'))
+        self.assertEqual((j['loai'], j['nd'], j['nguoi'], j['may']), ('Khác', 'Bàn này chưa có tài khoản Claude để đăng nhập.', 'NhanvienD', 'MAY-NHANVIEND'))
         self.dong.t += 300
         self.assertTrue(self.lo.lenh('nhan-dieu-hanh').get('ok'))
         self.assertEqual(len(os.listdir(d)), 1)                                           # bấm lại trong 10 phút: không thêm tệp
@@ -1179,7 +1179,7 @@ class LoClaudeChan(_Nen):
             s = json.dumps(x, ensure_ascii=False)
             self.assertNotIn('@', s)
             self.assertNotIn(self.local, s)
-        self.assertEqual(self.lo.ke()['email'], 'bls.tranthilan@gmail.com')
+        self.assertEqual(self.lo.ke()['email'], 'bls.tranthimau@gmail.com')
 
     def test_bang_cau_chu_dung_data_model(self):
         c = lo_claude.CAU
@@ -1203,7 +1203,7 @@ class LoClaudeGiaoDien(_Nen):
     def setUp(self):
         super().setUp()
         cu = dict(giao_dien.S)
-        giao_dien.S.update(thu_muc=self.thu_muc, chung='', tac_nhan=[], luong=[], ten='Lan', ban_moi=False, lo_claude=self.lo)
+        giao_dien.S.update(thu_muc=self.thu_muc, chung='', tac_nhan=[], luong=[], ten='NhanvienD', ban_moi=False, lo_claude=self.lo)
         self.tk = [None]
         cu_k = (khoa.phien, khoa.phai_doi)
         khoa.phien = lambda thu_muc, ma, now=None: self.tk[0] if ma == 'phien-thu' else None

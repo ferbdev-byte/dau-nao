@@ -67,8 +67,8 @@ class XepLoai(unittest.TestCase):
                     'LƯƠNG CƠ BẢN và THỰC LĨNH', 'Biên bản giao nhận. Khối lượng thực nhận 12 tấn. Tổng lương tháng 11.',
                     'Ngày công 26, phụ cấp xăng xe'):
             self.assertEqual(tai_lieu.drive_loai(duong('Tong-hop-thang-11.xlsx'), chu), 'Bảng lương', chu)
-            self.assertEqual(tai_lieu.nhay_cam('Nhan-vien/Lan/Tong hop thang 11.xlsx', 'nv', chu), 'Bảng lương', chu)
-        self.assertNotEqual(tai_lieu.nhay_cam('Nhan-vien/Lan/Bien ban giao nhan.docx', 'nv', THU[3][1]), 'Bảng lương')
+            self.assertEqual(tai_lieu.nhay_cam('Nhan-vien/NhanvienD/Tong hop thang 11.xlsx', 'nv', chu), 'Bảng lương', chu)
+        self.assertNotEqual(tai_lieu.nhay_cam('Nhan-vien/NhanvienD/Bien ban giao nhan.docx', 'nv', THU[3][1]), 'Bảng lương')
         self.assertTrue(tai_lieu.drive_kin(duong('THU_bang-luong-thu.xlsx')))
 
     def test_ma_loai_sau_tien_to(self):
@@ -203,7 +203,7 @@ class TheoDoiB90(t87._NenB87):
     def test_ly_do_theo_bang_nhan_su_va_bo_doi_may_chu(self):
         s = self.s
         with mock.patch.object(s.ph, 'cau_hinh_bang', lambda: {'bang': 'x', 'ten': 'Bang'}), mock.patch.object(s.ph, 'ds_chi_ban', lambda: ['Binh']), \
-                mock.patch.object(s.ph, '_bang_ds', ['Binh', 'Lan']), mock.patch.object(s.ph, 'bang_dong', lambda: {'ban': {'binh', 'lan'}}):
+                mock.patch.object(s.ph, '_bang_ds', ['Binh', 'NhanvienD']), mock.patch.object(s.ph, 'bang_dong', lambda: {'ban': {'binh', 'lan'}}):
             self.assertEqual(NK.duoc_keo(s.ph, 'An')[1], 'Bảng nhân sự trên Drive chưa có dòng của bàn này. Nhờ người điều hành thêm.')
             with mock.patch.object(s.ph, 'bang_dong', lambda: {'ban': {'binh', 'an'}}), mock.patch.object(s.ph, '_bang_ds', ['Binh']):
                 self.assertEqual(NK.duoc_keo(s.ph, 'An')[1], 'Dòng của bàn này trong bảng nhân sự chưa đủ: cần đúng mã thư mục bàn và trạng thái ĐỦ.')
@@ -212,7 +212,7 @@ class TheoDoiB90(t87._NenB87):
             self.assertEqual(NK.nkn_act('nkn_xem', {})['bo_qua'], ['Admin'])
 
     def test_ban_phu_dung_chung_thu_muc_ban_chinh(self):
-        """Admin là máy thứ hai của Thanhduy (cung_nguoi): thẻ Tài Liệu Drive nói rõ vì sao Admin không có dòng riêng."""
+        """Admin là máy thứ hai của NhanvienA (cung_nguoi): thẻ Tài Liệu Drive nói rõ vì sao Admin không có dòng riêng."""
         s = self.s
         tt = dict(s.ph.kiem(None, s.t), bang={'luc': int(s.t), 'ban': ['An'], 'ngoai': 0, 'loi': ''})
         with mock.patch.object(s.ph, 'cung_nguoi', lambda: {'Maylai': 'An', 'Khac': 'Binh'}):

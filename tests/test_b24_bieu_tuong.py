@@ -151,8 +151,8 @@ def test_H_063_loi_tat_thu_muc(t=None):
         raise AssertionError('lối tắt "Thư mục của tôi" phải giữ tên: %r' % lo_drive.LOI_TAT)
     goi = []
     with doi_ham(hop_gui, 'lnk', lambda p, dich, doi_so='': goi.append((p, dich, doi_so))):
-        lo_drive.MayWindows.viet_loi_tat(None, 'Thư mục của tôi.lnk', r'G:\Drive\Lan\1_DangLam')
-    if goi != [('Thư mục của tôi.lnk', r'G:\Drive\Lan\1_DangLam', '')]:
+        lo_drive.MayWindows.viet_loi_tat(None, 'Thư mục của tôi.lnk', r'G:\Drive\NhanvienD\1_DangLam')
+    if goi != [('Thư mục của tôi.lnk', r'G:\Drive\NhanvienD\1_DangLam', '')]:
         raise AssertionError('lối tắt "Thư mục của tôi" viết qua hop_gui.lnk(p, thư mục): %r' % goi)
     if 'ban-viec.ico' in nguon('hop_gui.py') + nguon('lo_drive.py'):
         raise AssertionError('lối tắt mở thư mục không lấy biểu tượng Bàn Việc')

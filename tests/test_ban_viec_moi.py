@@ -281,7 +281,7 @@ const K=HM.bv.khop;console.log(JSON.stringify([K('hop dong khach a','HD_KhachA_2
         m = doc('vo.js')
         i = m.index('HM.loiDoc=')
         js = 'const HM={};' + m[i:m.index('\n', i)] + r'''
-console.log(JSON.stringify(['Không mở được. Thư mục: C:\\Kho\\Nhan-vien\\Lan\\Tai-lieu-nhan','Không mở được. Thư mục: /tmp/t-1/Nhan-vien/Lan/Tai-lieu-nhan','Lỗi ở \\\\may\\chung\\a.txt rồi',
+console.log(JSON.stringify(['Không mở được. Thư mục: C:\\Kho\\Nhan-vien\\NhanvienD\\Tai-lieu-nhan','Không mở được. Thư mục: /tmp/t-1/Nhan-vien/NhanvienD/Tai-lieu-nhan','Lỗi ở \\\\may\\chung\\a.txt rồi',
  'Hẹn lại ngày 3/12/2026 nhé','Xem https://vi.du/huong-dan/a nhé','',null].map(HM.loiDoc)))'''
         self.assertEqual(node(self, js), ['Không mở được.', 'Không mở được.', 'Lỗi ở rồi', 'Hẹn lại ngày 3/12/2026 nhé', 'Xem https://vi.du/huong-dan/a nhé',
                                           'Chưa làm được. Thử lại sau vài giây.', 'Chưa làm được. Thử lại sau vài giây.'])
@@ -313,18 +313,18 @@ KY_NANG = {'dang': [{'ma': 'soan-bao-gia', 'ten': 'Soạn báo giá', 'mo_ta': '
                     {'ma': 'nhac-no', 'ten': 'Viết thư nhắc nợ <b>', 'mo_ta': '', 'nguon': 'toi', 'bat': True}],
            'kho': [{'ma': 'ra-hop-dong', 'ten': 'Rà hợp đồng', 'mo_ta': '', 'ly_do': 'bạn hay làm hợp đồng', 'da_cai': False},
                    {'ma': 'soan-bao-gia', 'ten': 'Soạn báo giá', 'mo_ta': '', 'ly_do': '', 'da_cai': True}]}
-CAU_BLS = 'Máy này đang đăng nhập Drive bằng lan@gmail.com. Hãy đăng nhập bằng tài khoản bls.lan của công ty.'
+CAU_BLS = 'Máy này đang đăng nhập Drive bằng nhanviend@gmail.com. Hãy đăng nhập bằng tài khoản bls.lan của công ty.'
 DRIVE_SAI = {'tt': 'chua', 'buoc': 2, 'dang_chay': False, 'thu_lai': True, 'nut': {'lenh': 'mo-google-drive', 'nhan': 'Mở Google Drive để đăng nhập'}, 'nut_phu': None,
              'dong': [{'ten': 'Cài Google Drive', 'tt': 'xong', 'cau': 'Google Drive đã cài.'}, {'ten': 'Đăng nhập', 'tt': 'loi', 'cau': CAU_BLS}]}
 # B69: bước chờ lối tắt, Drive đúng tài khoản: máy kèm thẻ một lần bấm (lo_drive.trang_thai mot_buoc)
-DRIVE_MOT = {'tt': 'dang', 'buoc': 'cho-loi-tat', 'dang_chay': False, 'thu_lai': False, 'ten_ban': 'Thanhduy',
+DRIVE_MOT = {'tt': 'dang', 'buoc': 'cho-loi-tat', 'dang_chay': False, 'thu_lai': False, 'ten_ban': 'NhanvienA',
              'nut': {'lenh': 'mo-trang-ban', 'nhan': 'Mở trang thư mục bàn'}, 'nut_phu': None,
              'dong': [{'ten': 'Google Drive trên máy', 'tt': 'xong', 'cau': 'Google Drive đã đăng nhập.'},
                       {'ten': 'Thư mục bàn trong Drive của tôi', 'tt': 'cho', 'cau': 'Bấm Mở trang thư mục bàn.'}],
              'mot_buoc': {'cau': 'Còn đúng 1 bước: cho thư mục công ty hiện trên máy này.',
-                          'phu': 'Bấm nút dưới đây. Trang thư mục Thanhduy mở ra trên Google Drive. Bấm Thêm lối tắt, chọn Drive của tôi, bấm Thêm. '
+                          'phu': 'Bấm nút dưới đây. Trang thư mục NhanvienA mở ra trên Google Drive. Bấm Thêm lối tắt, chọn Drive của tôi, bấm Thêm. '
                                  'Bàn Việc tự thấy thư mục sau đó.',
-                          'nut': {'lenh': 'mo-trang-ban', 'nhan': 'Mở trang, bấm Thêm lối tắt'}, 'gmail': 'bls.thanhduy@gmail.com', 'doc': ''}}
+                          'nut': {'lenh': 'mo-trang-ban', 'nhan': 'Mở trang, bấm Thêm lối tắt'}, 'gmail': 'bls.nhanviena@gmail.com', 'doc': ''}}
 TL_CHUA = {'buoc': 'chua-dang-nhap', 'cau': 'Trợ lý đã cài nhưng chưa đăng nhập.', 'nhac': '', 'loi': '', 'nut': ['dang-nhap']}
 
 
@@ -379,7 +379,7 @@ class BanViecMoiTrinhDuyet(unittest.TestCase):
           cd:document.querySelector('#hm-chinh>div').dataset.chuyenDong,nutChinh:[].map.call(document.querySelectorAll('.m-chinh .dna-the'),function(e){return e.querySelectorAll('.hm-nut-chinh').length})})"""))
         self.assertEqual((kq['nut'], kq['the'], kq['ben']), (4, 3, 0), kq)
         self.assertEqual(kq['nhan'], ['BỎ FILE VÀO DRIVE', 'TÌM TÀI LIỆU', 'VIỆC CỦA TÔI', 'CÔNG TY', 'LAN'], kq)
-        self.assertEqual(kq['chao'], 'Chào anh/chị Lan')
+        self.assertEqual(kq['chao'], 'Chào anh/chị NhanvienD')
         self.assertIn(kq['noi'], ('Đã kết nối', 'Đang kết nối lại…'))                # việc 5: biết máy có kết nối không, không cần bấm
         self.assertTrue(kq['lau'] and kq['loi'], kq)
         self.assertLessEqual(kq['can'], 3)

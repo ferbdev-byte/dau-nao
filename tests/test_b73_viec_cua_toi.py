@@ -14,19 +14,19 @@ HOM_NAY = time.mktime(datetime.date.today().timetuple())      # 0 giờ hôm nay
 NGAY = lambda n: (datetime.date.today() + datetime.timedelta(days=n)).isoformat()
 DAI = ('Lập bảng công nợ tháng 11 cho toàn bộ khách mua phế liệu nhôm, đồng, inox và thép của kho Bình Dương\n'
        'Đọc hết từng dòng trong sổ rồi ghi lại số còn nợ của từng khách.')
-LICH = [{'luc': int(HOM_NAY) - 7200, 'ai': 'Thanh Duy', 'lam': 'giao', 'ly': ''}, {'luc': int(HOM_NAY) - 3600, 'ai': 'Lan', 'lam': 'nhan', 'ly': ''}]
+LICH = [{'luc': int(HOM_NAY) - 7200, 'ai': 'Nhân viên A', 'lam': 'giao', 'ly': ''}, {'luc': int(HOM_NAY) - 3600, 'ai': 'Nhân viên D', 'lam': 'nhan', 'ly': ''}]
 
 
 def mau():
-    """Bàn của Lan: năm việc người giao (chờ nhận, trễ hạn, đang làm, đã nộp, làm cùng) và việc trợ lý (đang làm, chờ, xong hôm nay,
+    """Bàn của Nhân viên D: năm việc người giao (chờ nhận, trễ hạn, đang làm, đã nộp, làm cùng) và việc trợ lý (đang làm, chờ, xong hôm nay,
     xong hôm qua hai lần liền nhau, xong từ 23 ngày trước)."""
-    nhan = {'Lan': int(HOM_NAY) - 3600}
-    ds = {'bat': True, 'ten': 'Lan', 'cao_nhat': False, 'quan_ly': False, 'tu_giao': False, 'claude': False, 'loai_viec': [], 'nguoi': [], 'luc': int(time.time()),
+    nhan = {'Nhân viên D': int(HOM_NAY) - 3600}
+    ds = {'bat': True, 'ten': 'Nhân viên D', 'cao_nhat': False, 'quan_ly': False, 'tu_giao': False, 'claude': False, 'loai_viec': [], 'nguoi': [], 'luc': int(time.time()),
           'cua_toi': [viec_mau('gv-lam', tt='nhan', nhan=nhan, han=NGAY(5), lich=LICH, noi_dung='Soạn hợp đồng gv-lam\nGhi rõ điều khoản giao hàng tại kho.'),
                       viec_mau('gv-nop', tt='xem', nhan=nhan, ket={'ten_tep': 'HD.docx', 'ghi_chu': '', 'tep': ''}),
                       viec_mau('gv-cho', han=NGAY(3), khach='Thép Việt'),
                       viec_mau('gv-tre', tt='nhan', nhan=nhan, han=NGAY(-1))],
-          'cung_lam': [viec_mau('gv-phu', den='Ngọc Minh', phu=['Lan'], kieu='cung')], 'da_giao': [], 'theo_doi': []}
+          'cung_lam': [viec_mau('gv-phu', den='Nhân viên E', phu=['Nhân viên D'], kieu='cung')], 'da_giao': [], 'theo_doi': []}
     xong = [{'ten': DAI, 'luc': HOM_NAY + 60, 'ket_qua': 'Đã lập xong bảng công nợ, 14 khách.'},
             {'ten': 'Đếm file trong thư mục làm việc', 'luc': HOM_NAY - 3600, 'ket_qua': '12 file.'},
             {'ten': 'Đếm file trong thư mục làm việc', 'luc': HOM_NAY - 7200, 'ket_qua': '12 file.'},
@@ -38,7 +38,7 @@ def mau():
                      'xong': {'so': 9, 'ds': xong}}}
 
 
-RONG = {'giao': {'ds': {'bat': True, 'ten': 'Lan', 'cao_nhat': False, 'quan_ly': False, 'tu_giao': False, 'claude': False, 'loai_viec': [], 'nguoi': [], 'luc': 0,
+RONG = {'giao': {'ds': {'bat': True, 'ten': 'Nhân viên D', 'cao_nhat': False, 'quan_ly': False, 'tu_giao': False, 'claude': False, 'loai_viec': [], 'nguoi': [], 'luc': 0,
                         'cua_toi': [], 'cung_lam': [], 'da_giao': [], 'theo_doi': []}, 'cho_gui': [], 'tra': []},
         'viec': {'lam': {'so': 0, 'ds': []}, 'cho': {'so': 0, 'ds': []}, 'xong': {'so': 0, 'ds': []}}}
 # các thẻ việc trong một khối: khoá, tên, nhãn trạng thái, chữ các nút chính, có nút ba chấm không
@@ -123,7 +123,7 @@ class ManViecCuaToi(unittest.TestCase):
         self.assertEqual((xong[0]['chinh'], len(xong[0]['ten']) <= 80, xong[0]['ten'].endswith('…')), ('Xem kết quả', True, True), xong[0])
         self.assertTrue(td.tinh("[].every.call(document.querySelectorAll('#v-than .m-v-the'),function(e){return e.querySelectorAll('.hm-nut-chinh').length<=1})"))
         self.assertLess(td.tinh("document.querySelector('#v-can-ds .m-v-ten').offsetHeight"), 34)      # tên việc một dòng
-        self.assertIn('Thanh Duy giao', td.tinh("document.querySelector('#v-p-giao .m-v-the[data-k=\"g:gv-cho\"] .m-v-phu').textContent"))
+        self.assertIn('Nhân viên A giao', td.tinh("document.querySelector('#v-p-giao .m-v-the[data-k=\"g:gv-cho\"] .m-v-phu').textContent"))
         self.assertIn('Trợ lý', td.tinh("document.querySelector('#v-p-xong .m-v-phu').textContent"))
         td.tinh("document.querySelector('#v-p-giao .m-v-the[data-k=\"g:gv-tre\"] [data-lam=v-menu]').click()")
         self.cho("!document.getElementById('v-menu').hidden")
@@ -150,7 +150,7 @@ class ManViecCuaToi(unittest.TestCase):
             td.tinh(MO_THE)
             self.cho(NGAN_MO)
             chu = td.tinh("document.getElementById('v-ngan').textContent")
-            for x in ('Soạn hợp đồng gv-lam', 'Ghi rõ điều khoản giao hàng tại kho.', 'Lịch sử', 'Thanh Duy'):
+            for x in ('Soạn hợp đồng gv-lam', 'Ghi rõ điều khoản giao hàng tại kho.', 'Lịch sử', 'Nhân viên A'):
                 self.assertIn(x, chu)
             self.assertTrue(td.tinh("document.getElementById('v-ngan').contains(document.activeElement)"))
             if not dong:

@@ -28,21 +28,21 @@ class DoGocDrive(unittest.TestCase):
     def test_drive_cua_toi_dang_to_hop(self):
         """Tên "Drive của tôi" trên đĩa ở dạng NFD vẫn là gốc Drive; thư mục bàn trong đó được nhận theo tên."""
         for n in lo_drive.NGAN:
-            thu_muc(self.goc, NFD, 'Thanhduy', n)
+            thu_muc(self.goc, NFD, 'NhanvienA', n)
         if os.path.isdir(os.path.join(self.goc, 'Drive của tôi')):
             self.skipTest('hệ tệp tự chuẩn hoá Unicode')
         self.assertEqual(lo_drive._ten_md(self.goc), [NFD])
-        la, ban, thieu = lo_drive._tim_goc_drive(self.goc, 'MaThuMuc000001', 'Thanhduy')
+        la, ban, thieu = lo_drive._tim_goc_drive(self.goc, 'MaThuMuc000001', 'NhanvienA')
         self.assertTrue(la)
-        self.assertEqual(ban['duong'], os.path.join(self.goc, NFD, 'Thanhduy'))
+        self.assertEqual(ban['duong'], os.path.join(self.goc, NFD, 'NhanvienA'))
         self.assertEqual(lo_drive.che_do([self.goc]), 'guong')
 
     def test_ten_ban_khac_hoa_thuong(self):
         for n in lo_drive.NGAN:
-            thu_muc(self.goc, 'My Drive', 'thanhduy', n)
-        la, ban, _ = lo_drive._tim_goc_drive(self.goc, 'MaThuMuc000001', 'Thanhduy')
+            thu_muc(self.goc, 'My Drive', 'nhanviena', n)
+        la, ban, _ = lo_drive._tim_goc_drive(self.goc, 'MaThuMuc000001', 'NhanvienA')
         self.assertTrue(la and ban)
-        self.assertEqual(os.path.basename(ban['duong']).lower(), 'thanhduy')
+        self.assertEqual(os.path.basename(ban['duong']).lower(), 'nhanviena')
 
     def test_duong_goc(self):
         for v, ra in (('G', 'G:\\'), ('h:', 'H:\\'), ('Z:\\', 'Z:\\'), ('', ''), ('abc', '')):
@@ -93,13 +93,13 @@ class DoGocDrive(unittest.TestCase):
         ld = lo_drive.LoDrive.__new__(lo_drive.LoDrive)
         ld.may, ld.han_goc = May(), 2
         ghi = {}
-        nb = ld._nhan_biet({'ma': 'MaThuMuc000001', 'ten': 'Thanhduy'})
+        nb = ld._nhan_biet({'ma': 'MaThuMuc000001', 'ten': 'NhanvienA'})
         self.assertTrue(nb['goc'])
         ld._ghi_chan_doan = lambda nb, cd, goc_drive, thu=(): ghi.update(goc=goc_drive, thu=thu)
         ld.may.email_drive = lambda: {}
         ld.tt, ld.email, ld._luu, ld.thu_muc = lo_drive._trong(), {}, (lambda: None), self.goc
         ld._gmail_dk = lambda: ''
-        ld._nhan_biet({'ma': 'MaThuMuc000001', 'ten': 'Thanhduy'})
+        ld._nhan_biet({'ma': 'MaThuMuc000001', 'ten': 'NhanvienA'})
         self.assertEqual([x['kq'] for x in ghi['thu']], ['khong-co-my-drive', 'co-drive'])
         self.assertEqual([x['nguon'] for x in ghi['thu']], ['o', 'nguoi-dung'])
         self.assertEqual(lo_drive.che_do(ghi['goc']), 'guong')
@@ -120,11 +120,11 @@ class BoFileBaoTruoc(unittest.TestCase):
         self.assertIn('người điều hành', r['cau'])
 
     def test_theo_buoc_drive(self):
-        ld = {'dong': [{'tt': 'xong', 'cau': 'ok'}, {'tt': 'loi', 'cau': 'Chưa thấy thư mục bàn Thanhduy trên ổ Google Drive.'}],
+        ld = {'dong': [{'tt': 'xong', 'cau': 'ok'}, {'tt': 'loi', 'cau': 'Chưa thấy thư mục bàn NhanvienA trên ổ Google Drive.'}],
               'nut': {'lenh': 'mo-trang-ban', 'nhan': 'Mở trang thư mục bàn'}, 'nut_phu': None, 'thu_lai': True}
         r = giao_dien.bo_file_san(None, ld)
         self.assertFalse(r['san'])
-        self.assertIn('Chưa thấy thư mục bàn Thanhduy', r['cau'])
+        self.assertIn('Chưa thấy thư mục bàn NhanvienA', r['cau'])
         self.assertEqual(r['nut']['lenh'], 'mo-trang-ban')
         self.assertTrue(r['thu_lai'])
 
@@ -140,33 +140,33 @@ class BoFileBaoTruoc(unittest.TestCase):
 
 class CungNguoi(unittest.TestCase):
     def test_loc(self):
-        self.assertEqual(mien.cung_nguoi({'Admin': 'Thanhduy'}), {'Admin': 'Thanhduy'})
+        self.assertEqual(mien.cung_nguoi({'Admin': 'NhanvienA'}), {'Admin': 'NhanvienA'})
         self.assertEqual(mien.cung_nguoi(None), {})
         self.assertEqual(mien.cung_nguoi(['Admin']), {})
-        self.assertEqual(mien.cung_nguoi({'Admin': 'Admin', 'x/y': 'Thanhduy', 'A1': 5, ' B1 ': ' Thanhduy '}), {'B1': 'Thanhduy'})
+        self.assertEqual(mien.cung_nguoi({'Admin': 'Admin', 'x/y': 'NhanvienA', 'A1': 5, ' B1 ': ' NhanvienA '}), {'B1': 'NhanvienA'})
         self.assertEqual(mien.cung_nguoi({'A1': 'B1', 'B1': 'C1'}), {'B1': 'C1'})          # không nối chuỗi
 
     def test_ban_phu_dung_thu_muc_ban_chinh(self):
         """tt_ghi: ban-nay.json của bàn phụ mang thư mục Drive, danh sách file, Gmail của bàn chính; duyet.json theo bàn chính."""
         kho = tempfile.mkdtemp(prefix='b63-kho-')
         self.addCleanup(shutil.rmtree, kho, True)
-        for b in ('Admin', 'Thanhduy'):
+        for b in ('Admin', 'NhanvienA'):
             thu_muc(kho, 'Nhan-vien', b, hop_thu.TEN)
         dv = []
-        ngan = {'Thanhduy': {'tep': [{'ten': 'a.pdf'}], 'nhac': []}}
+        ngan = {'NhanvienA': {'tep': [{'ten': 'a.pdf'}], 'nhac': []}}
         with mock.patch.object(mc.ban, 'KHO', kho), \
                 mock.patch.object(mc.ban, 'TT_FILE', os.path.join(kho, 'khong', 'tt.json')), \
-                mock.patch.object(mc.web, 'snapshot', lambda *a: {'staff': [{'name': 'Admin'}, {'name': 'Thanhduy'}]}), \
+                mock.patch.object(mc.web, 'snapshot', lambda *a: {'staff': [{'name': 'Admin'}, {'name': 'NhanvienA'}]}), \
                 mock.patch.object(mc.ban, 'tt_cong_khai', lambda snap, now: {}), \
                 mock.patch.object(mc.ban, 'tt_rieng', lambda u, now: {}), \
                 mock.patch.object(mc.ban, 'ngan_xem', lambda now: (ngan, [])), \
                 mock.patch.object(mc.ban, 'giao_dien_moi', lambda: set()), \
-                mock.patch.object(mc.ban, 'thu_muc_drive', lambda: {'Thanhduy': {'ma': 'MaThanhduy0001', 'ten': 'Thanhduy'}}), \
+                mock.patch.object(mc.ban, 'thu_muc_drive', lambda: {'NhanvienA': {'ma': 'MaNhanvienA0001', 'ten': 'NhanvienA'}}), \
                 mock.patch.object(mc.ban, 'tdk_chan', lambda: set()), \
                 mock.patch.object(mc.ban, 'tdk_giao_dien', lambda: set()), \
                 mock.patch.object(mc.ban, 'tdk_thu_muc', lambda: {}), \
                 mock.patch.object(mc.ban, 'gmail_ban', lambda n: {'tt': 'co', 'ho_ten': 'Mau', 'gmail': 'mau-%s@example.com' % n.lower()}), \
-                mock.patch.object(mc.ban, 'cung_nguoi', lambda: {'Admin': 'Thanhduy'}), \
+                mock.patch.object(mc.ban, 'cung_nguoi', lambda: {'Admin': 'NhanvienA'}), \
                 mock.patch.object(mc.ban, 'dat_tim', lambda d, s: d), \
                 mock.patch.object(mc.duyet, 'dv_kq', lambda d, so: d), \
                 mock.patch.object(mc.duyet, 'dv_ghi_rieng', lambda *a: dv.append(a)), \
@@ -176,13 +176,13 @@ class CungNguoi(unittest.TestCase):
             mc.ban.TT_RIENG.clear()
         with open(os.path.join(kho, 'Nhan-vien', 'Admin', hop_thu.TEN, 'ban-nay.json'), encoding='utf-8') as f:
             r = json.load(f)
-        self.assertEqual(r['cung_nguoi'], 'Thanhduy')
-        self.assertEqual(r['thu_muc_drive'], {'ma': 'MaThanhduy0001', 'ten': 'Thanhduy'})
+        self.assertEqual(r['cung_nguoi'], 'NhanvienA')
+        self.assertEqual(r['thu_muc_drive'], {'ma': 'MaNhanvienA0001', 'ten': 'NhanvienA'})
         self.assertEqual(r['drive']['tep'], [{'ten': 'a.pdf'}])
-        self.assertEqual(r['tai_khoan_google']['gmail'], 'mau-thanhduy@example.com')
-        with open(os.path.join(kho, 'Nhan-vien', 'Thanhduy', hop_thu.TEN, 'ban-nay.json'), encoding='utf-8') as f:
+        self.assertEqual(r['tai_khoan_google']['gmail'], 'mau-nhanviena@example.com')
+        with open(os.path.join(kho, 'Nhan-vien', 'NhanvienA', hop_thu.TEN, 'ban-nay.json'), encoding='utf-8') as f:
             self.assertNotIn('cung_nguoi', json.load(f))
-        self.assertEqual({(a[0], a[-1]) for a in dv}, {('Admin', 'Thanhduy'), ('Thanhduy', 'Thanhduy')})
+        self.assertEqual({(a[0], a[-1]) for a in dv}, {('Admin', 'NhanvienA'), ('NhanvienA', 'NhanvienA')})
 
 
 class LoDriveGia:
@@ -203,7 +203,7 @@ class LoDriveGia:
         return self.lam if self._xong else None
 
     def trang_thai(self, tk):
-        return {'buoc': 'chua-thay', 'dong': [{'tt': 'loi', 'cau': 'Chưa thấy thư mục bàn Thanhduy.'}], 'thay': 'Bàn Việc đang thấy: Google Drive đang chạy.'}
+        return {'buoc': 'chua-thay', 'dong': [{'tt': 'loi', 'cau': 'Chưa thấy thư mục bàn NhanvienA.'}], 'thay': 'Bàn Việc đang thấy: Google Drive đang chạy.'}
 
 
 class DanTungBuoc(unittest.TestCase):
@@ -213,7 +213,7 @@ class DanTungBuoc(unittest.TestCase):
     def setUp(self):
         self.goc = tempfile.mkdtemp(prefix='b63-buoc-')
         self.addCleanup(shutil.rmtree, self.goc, True)
-        self.lam = thu_muc(self.goc, 'Drive', 'Thanhduy', '1_DangLam')
+        self.lam = thu_muc(self.goc, 'Drive', 'NhanvienA', '1_DangLam')
         self.nha = thu_muc(self.goc, 'Nha')
         thu_muc(self.nha, '_hop-thu')
         self.ld = LoDriveGia(self.lam)
@@ -258,7 +258,7 @@ class DanTungBuoc(unittest.TestCase):
         hop = os.path.join(self.nha, '_hop-thu')
         j = hop_thu.can_giup(hop, time.time())
         self.assertEqual(j['thieu'], ['thu-bo'])
-        self.assertIn('Chưa thấy thư mục bàn Thanhduy', j['cau'])
+        self.assertIn('Chưa thấy thư mục bàn NhanvienA', j['cau'])
         self.assertIn('Google Drive đang chạy', j['thay'])
         self.assertIsNone(hop_thu.can_giup(hop, time.time() + 3 * 86400))                   # quá 2 ngày thì thôi
         with open(os.path.join(hop, 'can-giup.json'), 'w', encoding='utf-8') as f:
@@ -269,20 +269,20 @@ class DanTungBuoc(unittest.TestCase):
         self.assertNotIn('\x00', j['cau'])
         kho = tempfile.mkdtemp(prefix='b63-cg-')
         self.addCleanup(shutil.rmtree, kho, True)
-        shutil.copytree(hop, os.path.join(kho, 'Nhan-vien', 'Thanhduy', hop_thu.TEN))
+        shutil.copytree(hop, os.path.join(kho, 'Nhan-vien', 'NhanvienA', hop_thu.TEN))
         with mock.patch.object(mc.ban, 'KHO', kho):
             w = mc.ban.cg_can_de_y(time.time())
-        self.assertEqual([x['ma'] for x in w], ['can-giup-Thanhduy'])
+        self.assertEqual([x['ma'] for x in w], ['can-giup-NhanvienA'])
         self.assertIn('Google Drive', w[0]['text'])
 
     def test_lo_drive_ke_dang_thay_va_nho_thu_bo(self):
         ld = lo_drive.LoDrive.__new__(lo_drive.LoDrive)
         ld.thay_cuoi = {'chay': True, 'so_goc': 4, 'goc_drive': 0, 'che_do': '', 'ban': False}
-        c = ld.cau_thay('Thanhduy', 'mau@example.com', True)
+        c = ld.cau_thay('NhanvienA', 'mau@example.com', True)
         self.assertIn('đang chạy bằng tài khoản mau@example.com', c)
         self.assertIn('đã dò 4 chỗ', c)
-        self.assertIn('chưa thấy thư mục Thanhduy', c)
-        self.assertNotIn('mau@example.com', ld.cau_thay('Thanhduy', 'mau@example.com', False))   # sai tài khoản: không kể Gmail
+        self.assertIn('chưa thấy thư mục NhanvienA', c)
+        self.assertNotIn('mau@example.com', ld.cau_thay('NhanvienA', 'mau@example.com', False))   # sai tài khoản: không kể Gmail
         ld.tt, ld._luu = lo_drive._trong(), (lambda: None)
         ld.tt['ma'] = 'MaThuMuc000001'
         self.assertFalse(ld.thu_bo_xong())

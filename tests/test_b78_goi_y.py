@@ -48,7 +48,7 @@ class GoiYThuan(unittest.TestCase):
         self.assertNotIn('ky-nang/thu-vien/gsap-core', [x['khoa'] for x in r])
 
     def test_khong_vai_van_co_goi_y_tu_viec_gan_day(self):
-        viec = ['Soạn báo giá thép cho anh Tư', 'Gửi báo giá nhôm cho chị Lan', 'Làm lại báo giá đồng', 'Dọn kho']
+        viec = ['Soạn báo giá thép cho anh Tư', 'Gửi báo giá nhôm cho chị Năm', 'Làm lại báo giá đồng', 'Dọn kho']
         r = gy.goi_y(TV, viec=viec)
         self.assertEqual((r[0]['khoa'], r[0]['ly_do']), ('ky-nang/thu-vien/bao-gia', 'Vì 3 việc gần đây nhắc báo giá.'))
         r = gy.goi_y(TV, tim=['phiếu cân xe tải', 'phiếu cân tháng 11'])

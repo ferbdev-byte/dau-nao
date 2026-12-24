@@ -14,12 +14,12 @@ from test_ban_viec_moi import DO
 
 NOW = time.time()
 BO_PHAN = [
-    {'ma': 'ke-toan', 'ten': 'Kế toán', 'nguoi': ['Lan', 'Hoa', 'Minh'], 'duyet': ['Cường', 'Hoa', 'Thảo'], 'loai': ['Sổ quỹ', 'Công nợ', 'Hoá đơn']},
+    {'ma': 'ke-toan', 'ten': 'Kế toán', 'nguoi': ['NhanvienD', 'Hoa', 'NhanvienE'], 'duyet': ['Cường', 'Hoa', 'Thảo'], 'loai': ['Sổ quỹ', 'Công nợ', 'Hoá đơn']},
     {'ma': 'kinh-doanh', 'ten': 'Kinh doanh', 'nguoi': ['Bình', 'Tuấn', 'Ngọc', 'Phúc'], 'duyet': ['Bình'], 'loai': ['Hợp đồng', 'Báo giá']},
     {'ma': 'kho-bai', 'ten': 'Kho bãi', 'nguoi': ['Dũng', 'Sơn'], 'duyet': [], 'loai': ['Phiếu cân', 'Biên bản giao hàng']},
     {'ma': 'nhan-su', 'ten': 'Nhân sự', 'nguoi': [], 'duyet': [], 'loai': []},
 ]
-XIN = {'ten': 'Lan', 'bp': 'ke-toan', 'sep': True, 'han_ngay': 7, 'bo_phan': BO_PHAN,
+XIN = {'ten': 'NhanvienD', 'bp': 'ke-toan', 'sep': True, 'han_ngay': 7, 'bo_phan': BO_PHAN,
        'can_chia': [{'ma': 'x1', 'ten': 'Hợp đồng mua bán 0457.docx', 'bp_ten': 'Kế toán', 'nguoi': 'Bình', 'gmail': 'binh@vi-du.vn', 'luc': NOW - 3600, 'tt': 'dong-y', 'ly': 'Đối chiếu công nợ'}],
        'can_go': [],
        'can_duyet': [{'ma': 'x2', 'ten': 'Sổ quỹ tháng 11.xlsx', 'bp_ten': 'Kế toán', 'nguoi': 'Tuấn', 'luc': NOW - 7200, 'tt': 'cho', 'ly': 'Cần số chi tháng 11', 'giu': 'Hoa'}],

@@ -24,7 +24,7 @@ class LuatTrangGhi(unittest.TestCase):
 
     def test_sai(self):
         for u in ('', None, 5, 'http://script.google.com/macros/s/AKfycbx_1234567890/exec',
-                  'https://script.google.com/macros/s/AKfycbx_1234567890/exec?ban=Lan',
+                  'https://script.google.com/macros/s/AKfycbx_1234567890/exec?ban=NhanvienD',
                   'https://script.google.com/macros/s/AKfycbx_1234567890/exec/',
                   'https://script.google.com/macros/s/AKfycbx_1234567890/dev',
                   'https://script.google.com.evil.example/macros/s/AKfycbx_1234567890/exec',
@@ -130,21 +130,21 @@ class BanDaDuyet(unittest.TestCase):
     def test_doc_thu_muc(self):
         self.assertEqual(mc.ban.ban_da_duyet(), [])        # chưa có Nhan-vien: không bàn nào
         nv = os.path.join(self.kho, 'Nhan-vien')
-        for t in ('Lan', 'Hoa', 'Bad_Ten', '02_BaoCao_DaDuyet', mc.doi_may.DOI_NGUOI):
+        for t in ('NhanvienD', 'Hoa', 'Bad_Ten', '02_BaoCao_DaDuyet', mc.doi_may.DOI_NGUOI):
             os.makedirs(os.path.join(nv, t))
         viet(os.path.join(nv, 'Mai'), 'tệp, không phải thư mục')
-        self.assertEqual(mc.ban.ban_da_duyet(), ['Hoa', 'Lan'])
+        self.assertEqual(mc.ban.ban_da_duyet(), ['Hoa', 'NhanvienD'])
 
 
 class TranKeo(unittest.TestCase):
     """data-model.md mục 3: trần kéo hiệu lực = drive_chi_ban + (bàn đã duyệt có dòng ĐỦ đúng mã trên bảng)."""
     TEN, MA_BANG, MA01 = 'Bảng nhân sự', '11CUx9iRsoIuG9koGnTJBBc6Z7PNhP-sqlV9ZgZ44Gug', 'MaThuMuc01xxxxxx'
     COT = ['Bàn', 'Gmail nhân sự', 'Mã thư mục bàn', 'Trạng thái', 'Lúc kiểm', 'Dấu (máy dùng)', 'Họ và tên']
-    MA = {'Cuong': 'MaCuong000000001', 'Lan': 'MaLan00000000001', 'Mai': 'MaMai00000000001'}
+    MA = {'Cuong': 'MaCuong000000001', 'NhanvienD': 'MaNhanvienD00000000001', 'Mai': 'MaMai00000000001'}
 
     def phong(self, chi_ban, duyet):
         kho = tempfile.mkdtemp(dir=TMP)
-        bang = [self.COT] + [[b, '', self.MA[b], 'ĐỦ: %s.' % b, '', '', ''] for b in ('Cuong', 'Lan', 'Mai')]
+        bang = [self.COT] + [[b, '', self.MA[b], 'ĐỦ: %s.' % b, '', '', ''] for b in ('Cuong', 'NhanvienD', 'Mai')]
 
         def ra(lenh, het_gio):
             if lenh[1] == 'cat':
@@ -154,7 +154,7 @@ class TranKeo(unittest.TestCase):
             if lenh[1] == 'lsjson' and '--files-only' in lenh:
                 return 0, json.dumps([{'Name': self.TEN + '.csv', 'IsDir': False, 'ID': self.MA_BANG}], ensure_ascii=False).encode('utf-8')
             if lenh[1] == 'lsjson' and '--dirs-only' in lenh:     # Mai trên Drive mang mã khác dòng bảng: không nhận
-                return 0, json.dumps([{'Name': 'Cuong', 'IsDir': True, 'ID': self.MA['Cuong']}, {'Name': 'Lan', 'IsDir': True, 'ID': self.MA['Lan']},
+                return 0, json.dumps([{'Name': 'Cuong', 'IsDir': True, 'ID': self.MA['Cuong']}, {'Name': 'NhanvienD', 'IsDir': True, 'ID': self.MA['NhanvienD']},
                                       {'Name': 'Mai', 'IsDir': True, 'ID': 'MaKhac000000001'}]).encode('utf-8')
             return 3, b''
         cf = {'bang': self.MA_BANG, 'ten': self.TEN, 'thu_muc': self.MA01}
@@ -165,28 +165,28 @@ class TranKeo(unittest.TestCase):
         return sorted(ng['con'] for ng in ph._doc_so()['nguon'] if ng['noi'] == 'ma')
 
     def test_ban_da_duyet_vao_roi_ra(self):
-        ds = ['Lan', 'Hoa', 'Mai']                     # Hoa: không có dòng; Mai: dòng sai mã
+        ds = ['NhanvienD', 'Hoa', 'Mai']                     # Hoa: không có dòng; Mai: dòng sai mã
         ph, cf = self.phong(['Cuong'], lambda: list(ds))
         self.assertEqual(ph._chi_ban_cau_hinh(), ['Cuong'])           # chưa đọc bảng: chỉ trần cấu hình
         ph._dong_bo_bang('rclone', cf, 1000)
-        self.assertEqual(ph._bang_tt['ban'], ['Cuong', 'Lan'])
-        self.assertEqual(self.nguon(ph), ['Cuong', 'Lan'])
-        self.assertEqual(ph.ds_chi_ban(), ['Cuong', 'Lan'])
-        self.assertEqual(ph._chi_ban_cau_hinh(), ['Cuong', 'Lan'])
-        self.assertEqual(ph._loc({'con': 'Lan'}), [])
-        ds.remove('Lan')                                              # bỏ duyệt máy của Lan
+        self.assertEqual(ph._bang_tt['ban'], ['Cuong', 'NhanvienD'])
+        self.assertEqual(self.nguon(ph), ['Cuong', 'NhanvienD'])
+        self.assertEqual(ph.ds_chi_ban(), ['Cuong', 'NhanvienD'])
+        self.assertEqual(ph._chi_ban_cau_hinh(), ['Cuong', 'NhanvienD'])
+        self.assertEqual(ph._loc({'con': 'NhanvienD'}), [])
+        ds.remove('NhanvienD')                                              # bỏ duyệt máy của NhanvienD
         ph._dong_bo_bang('rclone', cf, 2000)
         self.assertEqual(ph._bang_tt['ban'], ['Cuong'])
         self.assertEqual(self.nguon(ph), ['Cuong'])
-        self.assertEqual(ph._loc({'con': 'Lan'}), ['--filter', '- **'])
+        self.assertEqual(ph._loc({'con': 'NhanvienD'}), ['--filter', '- **'])
 
     def test_tran_rong_hay_hong_giu_nghia_cu(self):
-        ph, cf = self.phong([], lambda: ['Lan'])
+        ph, cf = self.phong([], lambda: ['NhanvienD'])
         ph._dong_bo_bang('rclone', cf, 1000)
         self.assertEqual(ph._chi_ban_cau_hinh(), [])                  # [] vẫn là không giới hạn
-        self.assertEqual(ph._bang_tt['ban'], ['Cuong', 'Lan'])         # Mai: mã trên bảng khác mã thư mục, như hôm nay
+        self.assertEqual(ph._bang_tt['ban'], ['Cuong', 'NhanvienD'])         # Mai: mã trên bảng khác mã thư mục, như hôm nay
         for hong in ('../x', 5, ['Cuong', 'a/b']):
-            ph, cf = self.phong(hong, lambda: ['Lan'])
+            ph, cf = self.phong(hong, lambda: ['NhanvienD'])
             ph._dong_bo_bang('rclone', cf, 1000)
             self.assertIsNone(ph._chi_ban_cau_hinh(), repr(hong))      # hỏng vẫn là không kéo bàn nào
             self.assertEqual(ph._bang_tt['ban'], [], repr(hong))
@@ -199,24 +199,24 @@ class TranKeo(unittest.TestCase):
         self.assertEqual(ph._bang_tt['ban'], ['Cuong'])
 
     def test_giao_dien_moi_theo_tran(self):
-        ph, cf = self.phong(['Cuong'], lambda: ['Lan'])
+        ph, cf = self.phong(['Cuong'], lambda: ['NhanvienD'])
         ph._dong_bo_bang('rclone', cf, 1000)
-        self.assertEqual(drive_nhac.giao_dien_moi_cho(None, ph._chi_ban_cau_hinh(), set()), {'Cuong', 'Lan'})
-        self.assertEqual(drive_nhac.giao_dien_moi_cho(None, ph._chi_ban_cau_hinh(), {'Lan'}), {'Cuong'})   # bàn kế toán không tự bật
+        self.assertEqual(drive_nhac.giao_dien_moi_cho(None, ph._chi_ban_cau_hinh(), set()), {'Cuong', 'NhanvienD'})
+        self.assertEqual(drive_nhac.giao_dien_moi_cho(None, ph._chi_ban_cau_hinh(), {'NhanvienD'}), {'Cuong'})   # bàn kế toán không tự bật
 
 
 # ---------------------------------------------------------------- đổi luồng 03/12 03:10: tự đăng ký theo Gmail bls.<tên>
 
-GMAIL_DUNG = [('bls.lan@gmail.com', 'lan'), ('bls.vongoccuong@gmail.com', 'vongoccuong'), ('bls.nv2024@gmail.com', 'nv2024'),
+GMAIL_DUNG = [('bls.nhanviend@gmail.com', 'lan'), ('bls.vongoccuong@gmail.com', 'vongoccuong'), ('bls.nv2024@gmail.com', 'nv2024'),
               ('bls.' + 'a' * 26 + '@gmail.com', 'a' * 26), ('bls.abc@gmail.com', 'abc')]
-GMAIL_SAI = ['', None, 5, b'bls.lan@gmail.com', ['bls.lan@gmail.com'],
-             'BLS.lan@gmail.com', 'bls.Lan@gmail.com', 'bls.lan@Gmail.com',                  # chữ hoa: máy chủ không chuẩn hoá hộ
-             'bls.vo.ngoc@gmail.com', 'bls..lan@gmail.com', 'bls.lan.@gmail.com', '.bls.lan@gmail.com',   # dấu chấm thêm
-             'bls.lan@googlemail.com', 'bls.lan@gmail.com.vn', 'bls.lan', 'lan@gmail.com', 'xbls.lan@gmail.com', 'bls.@gmail.com',
+GMAIL_SAI = ['', None, 5, b'bls.nhanviend@gmail.com', ['bls.nhanviend@gmail.com'],
+             'BLS.nhanviend@gmail.com', 'bls.NhanvienD@gmail.com', 'bls.nhanviend@Gmail.com',                  # chữ hoa: máy chủ không chuẩn hoá hộ
+             'bls.vo.ngoc@gmail.com', 'bls..nhanviend@gmail.com', 'bls.nhanviend.@gmail.com', '.bls.nhanviend@gmail.com',   # dấu chấm thêm
+             'bls.nhanviend@googlemail.com', 'bls.nhanviend@gmail.com.vn', 'bls.lan', 'nhanviend@gmail.com', 'xbls.nhanviend@gmail.com', 'bls.@gmail.com',
              'bls.ab@gmail.com', 'bls.' + 'a' * 27 + '@gmail.com',                            # phần tên ngoài 3-26
-             ' bls.lan@gmail.com', 'bls.lan@gmail.com ', 'bls.lan@gmail.com\n', 'bls.l an@gmail.com',
+             ' bls.nhanviend@gmail.com', 'bls.nhanviend@gmail.com ', 'bls.nhanviend@gmail.com\n', 'bls.l an@gmail.com',
              'bls.lân@gmail.com', 'bls.lan​@gmail.com', 'bls.１２３@gmail.com', 'bls.lan_1@gmail.com', 'bls.lan-1@gmail.com',
-             'bls.lan@gmail.com 0123456789abcdef0123456789abcdef', 'bls.lan@gmail.com/../x',
+             'bls.nhanviend@gmail.com 0123456789abcdef0123456789abcdef', 'bls.nhanviend@gmail.com/../x',
              'bls.nul@gmail.com', 'bls.con@gmail.com', 'bls.aux@gmail.com', 'bls.prn@gmail.com', 'bls.com1@gmail.com', 'bls.lpt9@gmail.com']   # tên dành riêng của Windows
 MA_DUNG = '0123456789abcdef0123456789abcdef'
 
@@ -276,7 +276,7 @@ class TuDangKy(unittest.TestCase):
     def setUp(self):
         self.kho = tempfile.mkdtemp(dir=TMP)
         os.makedirs(os.path.join(self.kho, 'Nhan-vien', 'Cuong'))
-        self.drive = DriveGia({'ban': {'cuong'}, 'gmail': {'blsvongoccuong@gmail.com'}}, ma={'Cuong': 'MaCuong000000001', 'lan': 'MaLan00000000001'})
+        self.drive = DriveGia({'ban': {'cuong'}, 'gmail': {'blsvongoccuong@gmail.com'}}, ma={'Cuong': 'MaCuong000000001', 'lan': 'MaNhanvienD00000000001'})
         self.mo, self.su = [], []
         for p in (mock.patch.object(mc.ban, 'KHO', self.kho), mock.patch.object(mc.ban, 'TDK_FILE', os.path.join(self.kho, 'tu-dang-ky.json')),
                   mock.patch.object(mc.ban, '_phong_drive', lambda: self.drive),
@@ -308,7 +308,7 @@ class TuDangKy(unittest.TestCase):
         """Bàn lan đã vào sổ (trước B43), đang chờ xác minh: lượt đầu mở trang ghi."""
         os.makedirs(os.path.join(self.kho, 'Nhan-vien', 'lan', '_hop-thu'), exist_ok=True)
         with open(mc.ban.TDK_FILE, 'w', encoding='utf-8') as f:
-            json.dump({'v': 1, 'ban': {'lan': {'tt': 'cho', 'gmail': 'bls.lan@gmail.com', 'may': 'LANPC', 'luc': self.now, 'sai': 0, 'bam': ''}},
+            json.dump({'v': 1, 'ban': {'lan': {'tt': 'cho', 'gmail': 'bls.nhanviend@gmail.com', 'may': 'LANPC', 'luc': self.now, 'sai': 0, 'bam': ''}},
                        'lich': [self.now]}, f)
         mc.ban.TDK['so'] = None
         self.chay()
@@ -327,14 +327,14 @@ class TuDangKy(unittest.TestCase):
         u = urllib.parse.urlsplit(self.mo[0])
         self.assertEqual(urllib.parse.urlunsplit(u._replace(query='')), TG)
         q = urllib.parse.parse_qs(u.query)
-        self.assertEqual((q['ban'], q['gmail']), (['lan'], ['bls.lan@gmail.com']))
+        self.assertEqual((q['ban'], q['gmail']), (['lan'], ['bls.nhanviend@gmail.com']))
         ma = q['ma'][0]
         self.assertTrue(mien.MA_XAC_MINH.fullmatch(ma))
         self.assertEqual(r['bam'], hashlib.sha256(ma.encode()).hexdigest())
         with open(mc.ban.TDK_FILE, encoding='utf-8') as f:
             self.assertNotIn(ma, f.read())                                  # sổ chỉ giữ mã băm
         chu = json.dumps([self.su, mc.ban.tdk_can_de_y()], ensure_ascii=False)
-        self.assertIn('bls.lan@gmail.com', chu)                            # trang có Gmail, máy, bàn
+        self.assertIn('bls.nhanviend@gmail.com', chu)                            # trang có Gmail, máy, bàn
         self.assertNotIn(ma, chu)
         self.assertNotIn(r['bam'], chu)
         self.assertEqual(mc.ban.tdk_chan(), {'lan'})
@@ -387,7 +387,7 @@ class TuDangKy(unittest.TestCase):
         self.assertIn('error', mc.web.act({'do': 'tdk_khoa', 'ban': 'lan'}))      # đang khoá rồi
         self.assertIn('msg', mc.web.act({'do': 'tdk_mo', 'ban': 'lan'}))   # đã xác minh: thành bàn thường như trước
         self.assertEqual(mc.ban.tdk_chan(), set())
-        for sai in ('../lan', 'Lan\n', '', None, 5, 'cuong', 'mai'):
+        for sai in ('../lan', 'NhanvienD\n', '', None, 5, 'cuong', 'mai'):
             self.assertIn('error', mc.web.act({'do': 'tdk_khoa', 'ban': sai}), repr(sai))
 
     def xac_minh_lan(self):
@@ -538,7 +538,7 @@ class TuDangKy(unittest.TestCase):
 
     def test_thu_muc_drive_va_giao_dien(self):
         self.dang_ky_lan()
-        self.assertEqual(mc.ban.tdk_thu_muc(), {'lan': {'ma': 'MaLan00000000001', 'ten': 'lan'}})   # mã thư mục bàn lấy từ bảng
+        self.assertEqual(mc.ban.tdk_thu_muc(), {'lan': {'ma': 'MaNhanvienD00000000001', 'ten': 'lan'}})   # mã thư mục bàn lấy từ bảng
         self.assertEqual(mc.ban.tdk_giao_dien(), {'lan'})
         self.nhan(self.ma())
         self.chay(60)
@@ -591,7 +591,7 @@ class BanViecTuDat(unittest.TestCase):
         self.assertTrue(ma)
         self.assertIsNone(khoa.phien(self.nha, ma))                         # chưa vào được: phải đặt tên và mật khẩu trước
         self.assertTrue(khoa.phai_doi(self.nha, ma))
-        self.assertEqual(khoa.doi_mat_khau(self.nha, ma, 'Lan', 'mat-khau-moi-1'), '')
+        self.assertEqual(khoa.doi_mat_khau(self.nha, ma, 'NhanvienD', 'mat-khau-moi-1'), '')
         self.assertNotIn('tu_dat', khoa.tinh_trang(self.nha))
         self.assertEqual(khoa.dang_nhap(self.nha, '')[0], '')               # đã có mật khẩu riêng: vào trống hết được
         self.assertEqual(khoa.dang_nhap(self.nha, 'bat-ky-gi-do')[0], '')
@@ -620,7 +620,7 @@ class BanViecGmail(unittest.TestCase):
         import lo_drive
         for g, _u in GMAIL_DUNG:
             self.assertEqual(lo_drive.gmail_noi(g), g)
-        self.assertEqual(lo_drive.gmail_noi('  BLS.Lan@Gmail.COM \n'), 'bls.lan@gmail.com')     # máy người dùng gõ: bỏ cách hai đầu, viết thường
+        self.assertEqual(lo_drive.gmail_noi('  BLS.NhanvienD@Gmail.COM \n'), 'bls.nhanviend@gmail.com')     # máy người dùng gõ: bỏ cách hai đầu, viết thường
         for g in GMAIL_SAI:
             if isinstance(g, str) and g.strip().lower() in [x for x, _u in GMAIL_DUNG]:
                 continue
@@ -652,7 +652,7 @@ class TranKeoTuDangKy(unittest.TestCase):
     """Bàn chưa xác minh hay bị khoá không bao giờ vào phạm vi kéo, kể cả khi trần không giới hạn (kéo về là đưa tệp mã cho máy lạ)."""
     TEN, MA_BANG, MA01 = 'Bảng nhân sự', '11CUx9iRsoIuG9koGnTJBBc6Z7PNhP-sqlV9ZgZ44Gug', 'MaThuMuc01xxxxxx'
     COT = ['Bàn', 'Gmail nhân sự', 'Mã thư mục bàn', 'Trạng thái', 'Lúc kiểm', 'Dấu (máy dùng)', 'Họ và tên']
-    MA = {'Cuong': 'MaCuong000000001', 'lan': 'MaLan00000000001'}
+    MA = {'Cuong': 'MaCuong000000001', 'lan': 'MaNhanvienD00000000001'}
 
     def phong(self, chi_ban, duyet, chan):
         kho = tempfile.mkdtemp(dir=TMP)

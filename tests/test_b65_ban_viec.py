@@ -22,7 +22,7 @@ class KenhGia:
             return {'msg': 'đã làm', 'cua_toi': []}
         self.da.add(d.get('id'))
         if d.get('lenh') == 'nhan' and d.get('ma') == 'thua':
-            return {'error': 'Bùi Nhựt Thịnh đã nhận trước lúc 09:00.'}
+            return {'error': 'Nhân viên B đã nhận trước lúc 09:00.'}
         return {'msg': 'ok', 'ma': 'gv-1', 'cua_toi': [{'ma': 'gv-1', 'tep': 'MaDriveViec0001', 'ket': {'tep': 'MaDriveKetQua01'}, 'phan': {}}]}
 
 
@@ -59,7 +59,7 @@ class HangChoGiao(unittest.TestCase):
         self.gv.hoi('giao_bam', {'ma': 'thua', 'lenh': 'nhan'})
         self.k.song = True
         self.gv.lam_moi()
-        self.assertEqual(self.gv.xem()['tra'], [{'luc': 1000, 'loi': 'Bùi Nhựt Thịnh đã nhận trước lúc 09:00.'}])
+        self.assertEqual(self.gv.xem()['tra'], [{'luc': 1000, 'loi': 'Nhân viên B đã nhận trước lúc 09:00.'}])
         self.assertEqual(self.k.nhan[-1][0], 'giao_ds')
 
     def test_loai_la_va_tep_duoc_mo(self):
@@ -107,7 +107,7 @@ class CongGiaoViec(unittest.TestCase):
         r = gui({'loai': 'giao_bam', 'd': {'ma': 'gv-1', 'lenh': 'nhan'}})
         self.assertTrue(r['ok'])
         self.assertTrue(k.nhan[-1][1]['id'])                                       # bàn gắn mã riêng cho lệnh
-        self.assertEqual(gui({'loai': 'giao_bam', 'd': {'ma': 'thua', 'lenh': 'nhan'}})['loi'], 'Bùi Nhựt Thịnh đã nhận trước lúc 09:00.')
+        self.assertEqual(gui({'loai': 'giao_bam', 'd': {'ma': 'thua', 'lenh': 'nhan'}})['loi'], 'Nhân viên B đã nhận trước lúc 09:00.')
         self.assertEqual(gui({'loai': 'mo', 'tep': 'MaDriveKhac00001'})['loi'], 'File này không có trong việc của bạn.')
         self.assertTrue(gui({'loai': 'mo', 'tep': 'MaDriveKetQua01'})['ok'])
         self.assertEqual(mo, ['https://drive.google.com/file/d/MaDriveKetQua01/view'])
@@ -117,7 +117,7 @@ class CongGiaoViec(unittest.TestCase):
 
 
 class GiaoQuaHaiBan(unittest.TestCase):
-    """Bàn Việc của Thanh Duy giao, Bàn Việc của Lan nhận, qua đúng hàm kênh của máy chủ thử (máy chủ thật làm trọng tài)."""
+    """Bàn Việc của Nhân viên A giao, Bàn Việc của Nhân viên D nhận, qua đúng hàm kênh của máy chủ thử (máy chủ thật làm trọng tài)."""
     def setUp(self):
         t65.QuaKenh.setUp(self)
         t65.QuaKenh.dien_ban(self)
@@ -125,10 +125,10 @@ class GiaoQuaHaiBan(unittest.TestCase):
     def test_giao_nhan_qua_hai_ban(self):
         g = mc.giao_nguoi.kenh
         sep = giao_viec.GiaoViec(tempfile.mkdtemp(dir=TMP), gui=lambda l, d: g('Admin', l, d))
-        lan = giao_viec.GiaoViec(tempfile.mkdtemp(dir=TMP), gui=lambda l, d: g('Lan', l, d))
+        lan = giao_viec.GiaoViec(tempfile.mkdtemp(dir=TMP), gui=lambda l, d: g('Nhân viên D', l, d))
         r = sep.hoi('giao_doc', {'chu': t65.CAU2})
         self.assertEqual(r['doc']['tieu_de'], 'Soạn hợp đồng abc')
-        ma = sep.hoi('giao_gui', {'noi_dung': t65.CAU2, 'den': 'Lan', 'loai': 'hop-dong', 'buoc': 'soan', 'tieu_de': 'Soạn hợp đồng abc'})['ma']
+        ma = sep.hoi('giao_gui', {'noi_dung': t65.CAU2, 'den': 'Nhân viên D', 'loai': 'hop-dong', 'buoc': 'soan', 'tieu_de': 'Soạn hợp đồng abc'})['ma']
         lan.lam_moi()
         self.assertEqual([v['ma'] for v in lan.xem()['ds']['cua_toi']], [ma])
         lan.hoi('giao_bam', {'ma': ma, 'lenh': 'nhan'})

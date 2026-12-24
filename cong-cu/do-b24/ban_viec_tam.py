@@ -41,7 +41,7 @@ def sinh_lon(nha, now):
             thu = os.path.join(hop, ngan) if ngan == 'viec-moi' else os.path.join(hop, ngan, tac_nhan[i % 2])
             kq = '\n## Kết quả\nĐã rà %d dòng sổ mẫu, không thấy chênh lệch. Ghi chú ở So-mau\\ghi-chu-%04d.docx.\n' % (i % 90 + 10, i) if ngan == 'viec-xong' else ''
             p = os.path.join(thu, ma + '.md')
-            viet(p, '---\ngiao-thuc: 1\nid: %s\ncho: Lan\ntu: trung-tam\nluc: %s\n---\nPhiếu mẫu số %d: rà hợp đồng mua bán phế liệu mẫu, đánh dấu điều khoản giao hàng.\n%s'
+            viet(p, '---\ngiao-thuc: 1\nid: %s\ncho: NhanvienD\ntu: trung-tam\nluc: %s\n---\nPhiếu mẫu số %d: rà hợp đồng mua bán phế liệu mẫu, đánh dấu điều khoản giao hàng.\n%s'
                  % (ma, time.strftime('%Y-%m-%dT%H:%M:%S', time.localtime(now - i * 600)), i, kq))
             os.utime(p, (now - i * 600, now - i * 600))
     ngan3 = ('lam', 'cho', 'xong')
@@ -97,7 +97,7 @@ def main():
     tai_khoan.VONG = 100000
 
     kho = os.path.join(goc, 'Kho')
-    nha = os.path.join(kho, 'Nhan-vien', 'Lan')
+    nha = os.path.join(kho, 'Nhan-vien', 'NhanvienD')
     shutil.copytree(os.path.join(GOC, 'tests', 'mau-hop-thu', '_hop-thu'), os.path.join(nha, '_hop-thu'), copy_function=shutil.copyfile,
                     ignore=shutil.ignore_patterns('cap-nhat'))
     for rel in ('Tai-lieu-nhan/Hop-dong-mua-ban-mau.docx', 'Tai-lieu-nhan/Bien-ban-giao-hang-mau.pdf', 'Gui-len/Phieu-can-mau.pdf'):
@@ -108,11 +108,11 @@ def main():
         bo.update(sinh_lon(nha, now))
     chung = os.path.join(kho, 'Chung', 'Claude')
     giao_dien.S.update(thu_muc=nha, chung=chung, tac_nhan=[{'ten': 'claude-1', 'vai': '', 'nguon': 'claude'}, {'ten': 'claude-2', 'vai': 'doi-chieu', 'nguon': 'claude'}],
-                       luong=[], ten='Lan', ban_moi=False, bat_dau=now)
+                       luong=[], ten='NhanvienD', ban_moi=False, bat_dau=now)
     vp = giao_dien.van_phong_trong()
     vp.pop('_tuoi', None)
     viet(os.path.join(chung, 'trang-thai.json'), json.dumps(vp, ensure_ascii=False))
-    tai_khoan.doi(kho, 'Lan', now, quyen=[])
+    tai_khoan.doi(kho, 'NhanvienD', now, quyen=[])
     ma, loi = khoa.dang_nhap(nha, MK_RIENG)
     if loi:
         sys.exit('không đăng nhập được bằng mật khẩu mẫu: ' + loi)

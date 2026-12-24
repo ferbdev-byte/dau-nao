@@ -93,17 +93,17 @@ class TimTenChuan(DatMoc):
     def setUp(self):
         self.kho = tempfile.mkdtemp(prefix='b41-', dir=TMP)
         self.db = os.path.join(self.kho, 'so.db')
-        self.dat(DANH_MUC=lambda: DM, PHAN_QUYEN=lambda: {'Lan': ['Hợp đồng', 'Báo giá', 'Chứng từ'], 'Phuc': ['Báo giá'], 'Admin': '*'})
+        self.dat(DANH_MUC=lambda: DM, PHAN_QUYEN=lambda: {'NhanvienD': ['Hợp đồng', 'Báo giá', 'Chứng từ'], 'Phuc': ['Báo giá'], 'Admin': '*'})
         for ban, thu, ten, chu, ngay in (
-                ('Minh', 'Hop dong', 'HD_ThepTuanPhat_2026-11-05.docx', 'HỢP ĐỒNG MUA BÁN\nSố: HĐ-2026/0457\nBên B: Công ty TNHH Thép Tuấn Phát', (2026, 11, 5)),
-                ('Minh', 'Hop dong', 'HopDong_ThepTuanPhat_2026-08-02.docx', 'HỢP ĐỒNG MUA BÁN\nSố: HĐ-2026/0101\nBên B: Công ty TNHH Thép Tuấn Phát', (2026, 8, 2)),
+                ('NhanvienE', 'Hop dong', 'HD_ThepTuanPhat_2026-11-05.docx', 'HỢP ĐỒNG MUA BÁN\nSố: HĐ-2026/0457\nBên B: Công ty TNHH Thép Tuấn Phát', (2026, 11, 5)),
+                ('NhanvienE', 'Hop dong', 'HopDong_ThepTuanPhat_2026-08-02.docx', 'HỢP ĐỒNG MUA BÁN\nSố: HĐ-2026/0101\nBên B: Công ty TNHH Thép Tuấn Phát', (2026, 8, 2)),
                 ('Trang', 'Bao gia', 'BG_CoKhiHoaPhu_2026-11-20.xlsx', 'BÁO GIÁ THU MUA\nSố: BG-2026-0388\nCông ty CP Cơ khí Hoà Phú', (2026, 11, 20)),
                 ('Son', 'Can xe', 'PC_PheLieuThanhDat_2026-12-01.txt', 'PHIẾU CÂN XE\nBiển số xe: 51C-482.17\nCơ sở Phế liệu Thành Đạt', (2026, 12, 1)),
                 ('Son', 'Zalo', 'scan_0012.txt', 'PHIẾU CÂN XE\nBiển số xe: 60C-111.22\nKhách lẻ', (2026, 9, 1)),
                 # B39 lỗ hổng 1: đủ mọi từ nhờ đường dẫn (tên bàn Hạnh, thư mục "Thang 10"), nhưng là hợp đồng khác
                 ('Hanh', '2026/Thang 10', 'HopDong_ThepMienNam_2026-10-20.docx', 'HỢP ĐỒNG MUA BÁN\nSố: HĐ-2026/9037\nBên B: Công ty CP Thép Miền Nam', (2026, 10, 20)),
-                ('Minh', 'Tai lieu', 'Document7.txt', 'HỢP ĐỒNG MUA BÁN\nSố: HĐ-2026/0612\nBên B: Công ty CP Thép Miền Nam\nNgười ký: Trần Thị Mỹ Hạnh', (2026, 10, 14)),
-                ('Minh', 'Tai lieu', 'BangLuong_Thang11_2026.xlsx', 'BẢNG LƯƠNG THÁNG 11/2026\nNguyễn Văn Minh: 12.500.000 đ', (2026, 12, 1))):
+                ('NhanvienE', 'Tai lieu', 'Document7.txt', 'HỢP ĐỒNG MUA BÁN\nSố: HĐ-2026/0612\nBên B: Công ty CP Thép Miền Nam\nNgười ký: Trần Thị Mỹ Hạnh', (2026, 10, 14)),
+                ('NhanvienE', 'Tai lieu', 'BangLuong_Thang11_2026.xlsx', 'BẢNG LƯƠNG THÁNG 11/2026\nNguyễn Văn Minh: 12.500.000 đ', (2026, 12, 1))):
             p = keo(self.kho, ban, thu, ten)
             viet(p, chu)
             ts = time.mktime(ngay + (10, 0, 0, 0, 0, -1))
@@ -135,27 +135,27 @@ class TimTenChuan(DatMoc):
         self.assertEqual(self.ten('HD_ThepTuanPhat_2026-11-05.docx')[1], True)
         self.assertEqual(self.ten('HĐ-2026/0612'), (['Document7.txt'], True))
         self.assertEqual(self.ten('51C-482.17')[0][0], 'PC_PheLieuThanhDat_2026-12-01.txt')
-        tra, _cho, giao = self.bv('Lan', 'HĐ-2026/0612')
+        tra, _cho, giao = self.bv('NhanvienD', 'HĐ-2026/0612')
         self.assertEqual((tra['tt'], giao and giao['ten']), ('da-giao', 'Document7.txt'))
         # B39 lỗ hổng 1: mọi từ chỉ khớp ở một file nhờ đường dẫn: trước đây giao luôn file sai, nay trả danh sách
-        tra, _cho, giao = self.bv('Lan', 'hợp đồng chị Hạnh ký với thép miền nam tháng 10')
+        tra, _cho, giao = self.bv('NhanvienD', 'hợp đồng chị Hạnh ký với thép miền nam tháng 10')
         self.assertEqual((tra['tt'], giao), ('chon', None))
         self.assertIn('Document7.txt', [x['goc'] for x in tra['ds']])
         self.assertEqual(self.ten('0457')[1], False)                                      # một khúc số không phải số hiệu
         self.assertEqual(self.ten('Thep Tuan Phat')[1], False)
 
     def test_ban_duoc_giao_muc_thay_file_chua_xep_muc(self):
-        tra = self.bv('Lan', 'PC thanh dat')[0]                                           # phiếu cân của bàn Sơn, mục theo mã PC của tên chuẩn
+        tra = self.bv('NhanvienD', 'PC thanh dat')[0]                                           # phiếu cân của bàn Sơn, mục theo mã PC của tên chuẩn
         self.assertEqual([x['goc'] for x in tra['ds']], ['PC_PheLieuThanhDat_2026-12-01.txt'])
-        tra = self.bv('Lan', '60C-111.22')[0]                                             # tên không nói gì: theo tiêu đề "PHIẾU CÂN XE" trong chữ
+        tra = self.bv('NhanvienD', '60C-111.22')[0]                                             # tên không nói gì: theo tiêu đề "PHIẾU CÂN XE" trong chữ
         self.assertEqual((tra['tt'], tra['ds'][0]['goc']), ('da-giao', 'scan_0012.txt'))
         c = tai_lieu.mo(self.db)
         c.execute("UPDATE tl SET loai='Khác' WHERE ten LIKE 'PC%'")                       # xếp lúc danh mục chưa có mã PC: quyền theo tên lúc này
         c.commit()
         c.close()
-        self.assertEqual([x['goc'] for x in self.bv('Lan', 'PC thanh dat')[0]['ds']], ['PC_PheLieuThanhDat_2026-12-01.txt'])
+        self.assertEqual([x['goc'] for x in self.bv('NhanvienD', 'PC thanh dat')[0]['ds']], ['PC_PheLieuThanhDat_2026-12-01.txt'])
         self.dat(DANH_MUC=None)
-        self.assertEqual(self.bv('Lan', 'PC thanh dat')[0]['tt'], 'khong-thay')        # danh mục chưa có mã: không đoán bừa
+        self.assertEqual(self.bv('NhanvienD', 'PC thanh dat')[0]['tt'], 'khong-thay')        # danh mục chưa có mã: không đoán bừa
 
     def test_khong_lo_ten_file_khong_co_quyen(self):
         tra = self.bv('Phuc', 'HD_ThepTuanPhat_2026-11-05')[0]                             # bàn chỉ được Báo giá
@@ -165,11 +165,11 @@ class TimTenChuan(DatMoc):
         tra = self.bv('Phuc', 'không có file nào tên thế này')[0]
         self.assertNotIn('chưa được giao', tra['loi'].split('có thể')[0])                 # không có gì khớp: câu cũ
         self.dat(PHAN_QUYEN=lambda: {})                                                     # cách cũ: chưa đặt phan_quyen
-        tra, cho, _giao = self.bv('Lan', 'bảng lương tháng 11')
+        tra, cho, _giao = self.bv('NhanvienD', 'bảng lương tháng 11')
         self.assertEqual((tra['tt'], cho), ('chon', None))
         self.assertNotIn('BangLuong', json.dumps(tra, ensure_ascii=False))
         self.assertEqual(tra['ds'][0]['ten'], tai_lieu.AN_TEN)
-        tra, cho, _giao = tai_lieu.xu_ly(self.kho, self.db, 'Lan', {'chon': tra['ds'][0]['id']})   # bấm dòng đó là xin duyệt
+        tra, cho, _giao = tai_lieu.xu_ly(self.kho, self.db, 'NhanvienD', {'chon': tra['ds'][0]['id']})   # bấm dòng đó là xin duyệt
         self.assertEqual((tra['tt'], cho['ten']), ('cho-duyet', 'BangLuong_Thang11_2026.xlsx'))
         self.assertNotIn('BangLuong', json.dumps(tra, ensure_ascii=False))
 

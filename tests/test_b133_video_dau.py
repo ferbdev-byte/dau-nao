@@ -9,7 +9,7 @@ import types
 
 import video_dau as tram_vd  # noqa: E402  (tram/)
 
-SD = {'nguoi': [{'ten': 'Thanh Duy', 'quyen': 'cao-nhat', 'ban': ['Thanhduy', 'Admin']}, {'ten': 'Lan', 'quyen': 'thuong', 'ban': ['Lan']},
+SD = {'nguoi': [{'ten': 'Nhân viên A', 'quyen': 'cao-nhat', 'ban': ['NhanvienA', 'Admin']}, {'ten': 'NhanvienD', 'quyen': 'thuong', 'ban': ['NhanvienD']},
                 {'ten': 'Cường', 'quyen': 'cao-nhat', 'ban': ['Cuong']}]}
 DAY, NV = b'video-day-du' * 100, b'video-nhan-vien' * 100
 
@@ -30,9 +30,9 @@ class VideoDauMayChu(unittest.TestCase):
 
     def test_chon_video_theo_nguoi(self):
         g = mc.video_dau
-        self.assertEqual([g.loai_cua(b) for b in ('Thanhduy', 'Admin', 'Lan', 'Cuong', 'Doi-may-chu')], ['day-du', 'day-du', 'nhan-vien', 'day-du', ''])
-        self.assertEqual([g.bat_buoc(b) for b in ('Thanhduy', 'Lan', 'Cuong', 'Doi-may-chu')], [True, True, False, False])
-        with open(g.tep_cua('Lan'), 'rb') as f:
+        self.assertEqual([g.loai_cua(b) for b in ('NhanvienA', 'Admin', 'NhanvienD', 'Cuong', 'Doi-may-chu')], ['day-du', 'day-du', 'nhan-vien', 'day-du', ''])
+        self.assertEqual([g.bat_buoc(b) for b in ('NhanvienA', 'NhanvienD', 'Cuong', 'Doi-may-chu')], [True, True, False, False])
+        with open(g.tep_cua('NhanvienD'), 'rb') as f:
             self.assertEqual(f.read(), NV)
         with open(g.tep_cua('Cuong'), 'rb') as f:          # B135: bàn người điều hành không bị khoá nhưng vẫn tải được để xem lại
             self.assertEqual(f.read(), DAY)
@@ -46,8 +46,8 @@ class VideoDauMayChu(unittest.TestCase):
         self.assertEqual(thu, {'day-du': {'sha': hashlib.sha256(DAY).hexdigest(), 'co': len(DAY)}, 'nhan-vien': {'sha': hashlib.sha256(NV).hexdigest(), 'co': len(NV)}})
         with open(g.tep_cua('Cuong', 'nhan-vien'), 'rb') as f:
             self.assertEqual(f.read(), NV)
-        self.assertEqual(g.kenh('Thanhduy', 'video_tt', {})['thu'], {})
-        with open(g.tep_cua('Thanhduy', 'nhan-vien'), 'rb') as f:      # bàn khác xin loại khác: vẫn chỉ nhận video của mình
+        self.assertEqual(g.kenh('NhanvienA', 'video_tt', {})['thu'], {})
+        with open(g.tep_cua('NhanvienA', 'nhan-vien'), 'rb') as f:      # bàn khác xin loại khác: vẫn chỉ nhận video của mình
             self.assertEqual(f.read(), DAY)
         self.assertEqual(g.tep_cua('Cuong', '../x'), g.tep_cua('Cuong'))      # loại lạ: về video của chính bàn
 
@@ -55,43 +55,43 @@ class VideoDauMayChu(unittest.TestCase):
         # B138: video đi theo hộp thư như Tram.exe; bàn người điều hành nhận cả hai bản xem thử
         g = mc.video_dau
         with mock.patch.object(g, 'KHO', self.d):
-            self.assertTrue(g.vd_dat_hop('Lan'))
-            self.assertFalse(g.vd_dat_hop('Lan'))                       # đã có đúng tệp: không chép lại
+            self.assertTrue(g.vd_dat_hop('NhanvienD'))
+            self.assertFalse(g.vd_dat_hop('NhanvienD'))                       # đã có đúng tệp: không chép lại
             self.assertTrue(g.vd_dat_hop('Cuong'))
         hop = lambda b, *p: os.path.join(self.d, 'Nhan-vien', b, '_hop-thu', 'video', *p)
-        with open(hop('Lan', 'nhan-vien.mp4'), 'rb') as f:
+        with open(hop('NhanvienD', 'nhan-vien.mp4'), 'rb') as f:
             self.assertEqual(f.read(), NV)
-        self.assertFalse(os.path.exists(hop('Lan', 'day-du.mp4')))
-        ph = json.load(open(hop('Lan', 'video.json'), encoding='utf-8'))
+        self.assertFalse(os.path.exists(hop('NhanvienD', 'day-du.mp4')))
+        ph = json.load(open(hop('NhanvienD', 'video.json'), encoding='utf-8'))
         self.assertEqual((ph['can'], ph['loai'], ph['sha'], ph['co']), ('nhan-vien', 'nhan-vien', hashlib.sha256(NV).hexdigest(), len(NV)))
         self.assertEqual(sorted(f for f in os.listdir(hop('Cuong')) if f.endswith('.mp4')), ['day-du.mp4', 'nhan-vien.mp4'])
         self.assertIn('!/_hop-thu/video/*.mp4', mien.STIGNORE_BAN)
         self.assertNotIn('Doi-may-chu', os.listdir(os.path.join(self.d, 'Nhan-vien')))
 
     def test_khoa_bo_qua_thay_mac_dinh(self):
-        with mock.patch.object(mc.video_dau, 'load_conf', return_value={'drive_chi_ban': ['Cuong'], 'video_bo_qua': ['Lan']}):
-            self.assertEqual((mc.video_dau.bat_buoc('Lan'), mc.video_dau.bat_buoc('Cuong')), (False, True))
+        with mock.patch.object(mc.video_dau, 'load_conf', return_value={'drive_chi_ban': ['Cuong'], 'video_bo_qua': ['NhanvienD']}):
+            self.assertEqual((mc.video_dau.bat_buoc('NhanvienD'), mc.video_dau.bat_buoc('Cuong')), (False, True))
 
     def test_tt_xong_loi_va_dong(self):
         g = mc.video_dau
-        tt = g.kenh('Thanhduy', 'video_tt', {})
+        tt = g.kenh('NhanvienA', 'video_tt', {})
         self.assertEqual(tt, {'can': 'day-du', 'loai': 'day-du', 'sha': hashlib.sha256(DAY).hexdigest(), 'co': len(DAY), 'xong': False, 'thu': {}})
-        self.assertEqual(g.dong('Thanhduy'), 'Chưa xem video hướng dẫn')
-        g.kenh('Thanhduy', 'video_loi', {'loi': 'mã 4' * 200})
-        self.assertIn('Video hướng dẫn lỗi', g.dong('Thanhduy'))
-        self.assertLessEqual(len(g._doc()['Thanhduy']['loi']), 200)
-        g.kenh('Thanhduy', 'video_xong', {'sha': tt['sha'] + '<x>'}, now=1797000000)
-        self.assertTrue(g.dong('Thanhduy').startswith('Đã xem hết video hướng dẫn lúc '))
-        self.assertEqual(g._doc()['Thanhduy']['sha'], tt['sha'])
-        self.assertTrue(g.kenh('Thanhduy', 'video_tt', {})['xong'])
-        self.assertIn('error', g.kenh('Thanhduy', 'video_la', {}))
+        self.assertEqual(g.dong('NhanvienA'), 'Chưa xem video hướng dẫn')
+        g.kenh('NhanvienA', 'video_loi', {'loi': 'mã 4' * 200})
+        self.assertIn('Video hướng dẫn lỗi', g.dong('NhanvienA'))
+        self.assertLessEqual(len(g._doc()['NhanvienA']['loi']), 200)
+        g.kenh('NhanvienA', 'video_xong', {'sha': tt['sha'] + '<x>'}, now=1797000000)
+        self.assertTrue(g.dong('NhanvienA').startswith('Đã xem hết video hướng dẫn lúc '))
+        self.assertEqual(g._doc()['NhanvienA']['sha'], tt['sha'])
+        self.assertTrue(g.kenh('NhanvienA', 'video_tt', {})['xong'])
+        self.assertIn('error', g.kenh('NhanvienA', 'video_la', {}))
 
     def test_chua_co_tep(self):
         os.remove(os.path.join(self.d, 'video', 'huong-dan-ban-viec-nhan-vien.mp4'))
-        self.assertEqual(mc.video_dau.kenh('Lan', 'video_tt', {}), {'can': 'nhan-vien', 'loai': 'nhan-vien', 'sha': '', 'co': 0, 'xong': False, 'thu': {}})
+        self.assertEqual(mc.video_dau.kenh('NhanvienD', 'video_tt', {}), {'can': 'nhan-vien', 'loai': 'nhan-vien', 'sha': '', 'co': 0, 'xong': False, 'thu': {}})
 
     def test_kenh_ban_noi_vao(self):
-        self.assertEqual(mc.kenh_ban.tin('Lan', {'loai': 'video_tt', 'd': {}})[1]['can'], 'nhan-vien')
+        self.assertEqual(mc.kenh_ban.tin('NhanvienD', {'loai': 'video_tt', 'd': {}})[1]['can'], 'nhan-vien')
 
 
 class KenhGia:

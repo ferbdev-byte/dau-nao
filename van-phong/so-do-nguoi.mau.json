@@ -11,8 +11,8 @@
     "thanh lý hợp đồng"
    ],
    "nguoi": [
-    "Bùi Nhựt Thịnh",
-    "Lan"
+    "Nhân viên B",
+    "Nhân viên D"
    ],
    "buoc": [
     {
@@ -51,8 +51,8 @@
     "giấy phép"
    ],
    "nguoi": [
-    "Lan",
-    "Bùi Nhựt Thịnh"
+    "Nhân viên D",
+    "Nhân viên B"
    ],
    "buoc": []
   },
@@ -66,8 +66,8 @@
     "đối chiếu công nợ"
    ],
    "nguoi": [
-    "Lan",
-    "Ngọc Minh"
+    "Nhân viên D",
+    "Nhân viên E"
    ],
    "buoc": []
   },
@@ -82,8 +82,8 @@
     "vat"
    ],
    "nguoi": [
-    "Lan",
-    "Ngọc Minh"
+    "Nhân viên D",
+    "Nhân viên E"
    ],
    "buoc": []
   },
@@ -95,8 +95,8 @@
     "tổng hợp số liệu"
    ],
    "nguoi": [
-    "Lan",
-    "Ngọc Minh"
+    "Nhân viên D",
+    "Nhân viên E"
    ],
    "buoc": []
   },
@@ -109,7 +109,7 @@
     "lương"
    ],
    "nguoi": [
-    "Ngọc Minh"
+    "Nhân viên E"
    ],
    "buoc": []
   },
@@ -122,7 +122,7 @@
     "thu chi"
    ],
    "nguoi": [
-    "Ngọc Minh"
+    "Nhân viên E"
    ],
    "buoc": []
   },
@@ -138,16 +138,16 @@
     "bàn việc"
    ],
    "nguoi": [
-    "Cường"
+    "Nhân viên F"
    ],
    "buoc": []
   }
  ],
  "nguoi": [
   {
-   "ten": "Thanh Duy",
+   "ten": "Nhân viên A",
    "ban": [
-    "Thanhduy",
+    "NhanvienA",
     "Admin"
    ],
    "vai_tro": "Sếp",
@@ -160,7 +160,7 @@
    }
   },
   {
-   "ten": "Bùi Nhựt Thịnh",
+   "ten": "Nhân viên B",
    "ban": [],
    "vai_tro": "Quản lý, xử lý giấy tờ",
    "cap_tren": [],
@@ -172,7 +172,7 @@
    }
   },
   {
-   "ten": "Phan Vũ Hải",
+   "ten": "Nhân viên C",
    "ban": [],
    "vai_tro": "Quản lý",
    "cap_tren": [],
@@ -184,13 +184,13 @@
    }
   },
   {
-   "ten": "Lan",
+   "ten": "Nhân viên D",
    "ban": [],
    "vai_tro": "Văn phòng, xử lý giấy tờ",
    "cap_tren": [
-    "Thanh Duy",
-    "Bùi Nhựt Thịnh",
-    "Phan Vũ Hải"
+    "Nhân viên A",
+    "Nhân viên B",
+    "Nhân viên C"
    ],
    "quyen": "thuong",
    "phu_trach": {
@@ -200,13 +200,13 @@
    }
   },
   {
-   "ten": "Ngọc Minh",
+   "ten": "Nhân viên E",
    "ban": [],
    "vai_tro": "Kế toán",
    "cap_tren": [
-    "Thanh Duy",
-    "Bùi Nhựt Thịnh",
-    "Phan Vũ Hải"
+    "Nhân viên A",
+    "Nhân viên B",
+    "Nhân viên C"
    ],
    "quyen": "thuong",
    "phu_trach": {
@@ -216,7 +216,7 @@
    }
   },
   {
-   "ten": "Cường",
+   "ten": "Nhân viên F",
    "ban": [],
    "vai_tro": "Phát triển hệ thống, điều hành",
    "cap_tren": [],

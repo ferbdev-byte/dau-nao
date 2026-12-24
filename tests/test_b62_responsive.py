@@ -110,7 +110,7 @@ sys.path.insert(0, os.path.join(GOC, 'tram'))
 import giao_dien  # noqa: E402
 import tin_nhan  # noqa: E402
 _QL = xem_quan_ly.mau_day(time.time())
-GIAO_QL = {'ds': xem_quan_ly.ds_cua(_QL, 'Thanh Duy'), 'ql': _QL, 'cho_gui': [], 'tra': []}
+GIAO_QL = {'ds': xem_quan_ly.ds_cua(_QL, 'Nhân viên A'), 'ql': _QL, 'cho_gui': [], 'tra': []}
 # Màn của Bàn Việc: (tên, trạng thái thêm vào /api/state .tram, địa chỉ, mã chạy sau mỗi lần đổi khung, điều kiện đã vẽ xong, tuỳ chọn đo)
 CHINH = {'thay': ['#bv-hoi', '#c-can']}
 MAN_BV = (

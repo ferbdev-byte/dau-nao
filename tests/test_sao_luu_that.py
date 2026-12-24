@@ -231,7 +231,7 @@ class SaoLuuThat(unittest.TestCase):
 
     def test_dien_tap_phuc_hoi_host(self):
         nguon = os.path.join(GOC, 'tests', 'mau-hop-thu', '_hop-thu')
-        shutil.copytree(nguon, os.path.join(self.kho, 'Nhan-vien', 'Lan', '_hop-thu'))
+        shutil.copytree(nguon, os.path.join(self.kho, 'Nhan-vien', 'NhanvienD', '_hop-thu'))
         tk = self.tao()
         tk.sao_luu()
         self.assertIn('Google Drive xong', self.cho(1))
@@ -253,13 +253,13 @@ class SaoLuuThat(unittest.TestCase):
             self.assertNotIn(rel, moi_ds)                                                 # bí mật, thứ dựng lại được, tệp tạm không có trong bản sao lưu
         # kho dựng lại đọc được như kho gốc: hộp thư của một bàn, sổ mục lục kể cả việc người điều hành tự xếp
         now = time.time()
-        a, b = hop_thu.doc(self.kho, 'Lan', now), hop_thu.doc(moi, 'Lan', now)
+        a, b = hop_thu.doc(self.kho, 'NhanvienD', now), hop_thu.doc(moi, 'NhanvienD', now)
         self.assertEqual(json.dumps(a, sort_keys=True, default=str), json.dumps(b, sort_keys=True, default=str))
         self.assertTrue(b['tasks'])
         c = tai_lieu.mo(os.path.join(moi, '_DAU-NAO', 'Nhat-ky', 'muc-luc.db'))             # sổ đang mở không được chép: dựng lại từ bản chụp
         self.assertEqual(c.execute('SELECT loai, sua FROM tl').fetchall(), [('Hợp đồng', 1)])
         c.close()
-        self.assertFalse(os.path.exists(os.path.join(moi, 'Nhan-vien', 'Lan', '_hop-thu', 'tai-khoan')))   # tài khoản Bàn Việc: cấp lại (docs/PHUC-HOI-HOST.md)
+        self.assertFalse(os.path.exists(os.path.join(moi, 'Nhan-vien', 'NhanvienD', '_hop-thu', 'tai-khoan')))   # tài khoản Bàn Việc: cấp lại (docs/PHUC-HOI-HOST.md)
         # máy host mới đã nối lại Drive (chỉ có remote gốc): nhập khoá đã cất; khoá sai thì không tạo gì, khoá đúng thì máy chủ dùng tiếp bản cũ
         moi_conf = os.path.join(self.goc, 'May-moi', 'rclone.conf')
         with open(moi_conf, 'w', encoding='utf-8') as f:

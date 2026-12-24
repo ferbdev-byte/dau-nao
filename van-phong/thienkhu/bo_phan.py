@@ -148,7 +148,7 @@ def _cat(chu):
 
 
 def sua(cf, sd, lenh, chu, cac_ban=()):
-    """(cấu hình mới, câu báo) hay (None, câu lỗi). bp_gan: "Lan = Kế toán" (trống sau dấu bằng: về mặc định). bp_loai: "Báo cáo = Ban giám đốc".
+    """(cấu hình mới, câu báo) hay (None, câu lỗi). bp_gan: "Nhân viên D = Kế toán" (trống sau dấu bằng: về mặc định). bp_loai: "Báo cáo = Ban giám đốc".
     bp_them: "kho-bai: Kho bãi" thêm hay đổi tên một bộ phận; "kho-bai:" bỏ bộ phận đó (người và loại của nó về mặc định)."""
     cf = {'v': 1, 'bo_phan': [dict(x, loai=list(x['loai'])) for x in cf['bo_phan']], 'gan': dict(cf['gan'])}
     trai, phai = _cat(chu)

@@ -16,8 +16,8 @@ def doc_chu(*p):
 class QuyTac(unittest.TestCase):
     def test_lech_qua_24_gio(self):
         now = 2e9
-        ban = {'Thanhduy': 157, 'An': 159, 'Binh': 0, 'Cuong': None}
-        self.assertEqual(mien.ban_cu_lau(ban, 159, now - NGAY - 7200, now), [{'ai': 'Thanhduy', 'ban': 157, 'moi': 159, 'gio': 26}])
+        ban = {'NhanvienA': 157, 'An': 159, 'Binh': 0, 'Cuong': None}
+        self.assertEqual(mien.ban_cu_lau(ban, 159, now - NGAY - 7200, now), [{'ai': 'NhanvienA', 'ban': 157, 'moi': 159, 'gio': 26}])
         self.assertEqual(mien.ban_cu_lau(ban, 159, now - NGAY + 60, now), [])         # bản mới ra chưa đủ 24 giờ
         for moi, luc in ((None, now - 2 * NGAY), (0, now - 2 * NGAY), (159, None), (159, True)):
             self.assertEqual(mien.ban_cu_lau(ban, moi, luc, now), [])
@@ -49,9 +49,9 @@ class TrenTrang(unittest.TestCase):
     def test_attention_va_state(self):
         with srv.lock:
             trang = json.loads(json.dumps(srv.snap))
-        w = srv.attention(dict(trang, staff_base=[{'name': 'Thanhduy', 'may_nay': {'ban': 157}}, {'name': 'An', 'may_nay': {'ban': 159}}]))
-        self.assertEqual([x['ai'] for x in w if x['ma'].startswith(('ban-cu-', 'duoi-toi-thieu-'))], ['Thanhduy'])
-        self.assertIn('ban-cu-Thanhduy', [x['ma'] for x in w])
+        w = srv.attention(dict(trang, staff_base=[{'name': 'NhanvienA', 'may_nay': {'ban': 157}}, {'name': 'An', 'may_nay': {'ban': 159}}]))
+        self.assertEqual([x['ai'] for x in w if x['ma'].startswith(('ban-cu-', 'duoi-toi-thieu-'))], ['NhanvienA'])
+        self.assertIn('ban-cu-NhanvienA', [x['ma'] for x in w])
         self.assertIsInstance(srv.snapshot(0)['ban_cu'], list)
         self.assertIn("s['ban_cu'] = mien.ban_cu_lau(", doc_chu('van-phong', 'thienkhu', 'may_chu', 'web.py'))
 
@@ -60,12 +60,12 @@ class TrenBanViec(b70.QuaKenhQL):
     def test_giao_ql_co_ban_cu(self):
         self.dien_ban()
         now = time.time()
-        may = {'Lan': {'luc': 0, 'mo': True, 'drive': None, 'ban': 157, 'giup': None, 'ke': now},
-               'Thinh': {'luc': 0, 'mo': False, 'drive': None, 'ban': 150, 'giup': None, 'ke': now - NGAY}}    # máy tắt từ hôm qua: không nhắc
+        may = {'NhanvienD': {'luc': 0, 'mo': True, 'drive': None, 'ban': 157, 'giup': None, 'ke': now},
+               'NhanvienB': {'luc': 0, 'mo': False, 'drive': None, 'ban': 150, 'giup': None, 'ke': now - NGAY}}    # máy tắt từ hôm qua: không nhắc
         with mock.patch.object(mc.giao_nguoi, '_may', return_value=may), \
                 mock.patch.object(hop_thu, 'ban_phat_hanh', return_value=dict(TrenTrang.PH, luc=now - 2 * NGAY)):
             q = self.k('Admin', 'giao_ql')
-        self.assertEqual([(x['ai'], x['ban'], x['moi']) for x in q['can']['ban_cu']], [('Lan', 157, 159)])
+        self.assertEqual([(x['ai'], x['ban'], x['moi']) for x in q['can']['ban_cu']], [('NhanvienD', 157, 159)])
 
     def test_man_ban_viec_dem_va_ve_the(self):
         ql, chinh = doc_chu('van-phong', 'src', 'ban-viec', 'man', 'quan-ly.js'), doc_chu('van-phong', 'src', 'ban-viec', 'man', 'chinh.js')

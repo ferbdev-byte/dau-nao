@@ -11,8 +11,8 @@ from thienkhu import giao_nguoi as gn
 with open(os.path.join(HERE, 'so-do-nguoi.mau.json'), encoding='utf-8') as _f:
     MAU = json.load(_f)
 T0 = time.mktime((2026, 12, 9, 9, 0, 0, 0, 0, -1))          # thứ tư 09/12/2026, 9 giờ sáng
-BAN = {'Thanh Duy': ['Thanhduy', 'Admin'], 'Bùi Nhựt Thịnh': ['Thinh'], 'Phan Vũ Hải': ['Hai'], 'Lan': ['Lan'], 'Ngọc Minh': ['Minh'],
-       'Cường': ['Cuong']}
+BAN = {'Nhân viên A': ['NhanvienA', 'Admin'], 'Nhân viên B': ['NhanvienB'], 'Nhân viên C': ['NhanvienC'], 'Nhân viên D': ['Nhân viên D'], 'Nhân viên E': ['NhanvienE'],
+       'Nhân viên F': ['NhanvienF']}
 CAC_BAN = [b for bs in BAN.values() for b in bs]
 CAU1 = 'ok ký hợp đồng abc, Nguyễn Văn Bình, 0909.123.456, vài thông tin ngoại lệ'
 CAU2 = 'soạn hợp đồng abc Nguyễn Văn Bình 0909 123 456 thêm điều khoản vận chuyển, hạn 15/12'
@@ -51,7 +51,7 @@ class Nen(unittest.TestCase):
     def dg(self, ten, ma):
         return next(x for x in self.xem(ten)['da_giao'] if x['ma'] == ma)
 
-    def chon(self, khach='', loai='', ai='Thanh Duy'):
+    def chon(self, khach='', loai='', ai='Nhân viên A'):
         return gn.chon(self.sd, self.so, khach, loai, ai, self.luc, self.now)
 
     def chiu_mot(self, ma):
@@ -65,24 +65,24 @@ class Nen(unittest.TestCase):
 class SoDo(unittest.TestCase):
     def test_mau_sau_nguoi_va_bang_nang_luc(self):
         sd = so_do(False)
-        self.assertEqual([p['ten'] for p in sd['nguoi']], ['Thanh Duy', 'Bùi Nhựt Thịnh', 'Phan Vũ Hải', 'Lan', 'Ngọc Minh', 'Cường'])
-        self.assertEqual([p['ten'] for p in sd['nguoi'] if p['quyen'] == 'cao-nhat'], ['Thanh Duy', 'Bùi Nhựt Thịnh', 'Phan Vũ Hải'])
-        self.assertEqual(gn.tim(sd, 'Lan')['cap_tren'], ['Thanh Duy', 'Bùi Nhựt Thịnh', 'Phan Vũ Hải'])        # nhiều cấp trên
-        self.assertEqual(gn.tim(sd, 'Ngọc Minh')['cap_tren'], ['Thanh Duy', 'Bùi Nhựt Thịnh', 'Phan Vũ Hải'])
-        self.assertEqual(gn.tim(sd, 'Thanh Duy')['ban'], ['Thanhduy', 'Admin'])
+        self.assertEqual([p['ten'] for p in sd['nguoi']], ['Nhân viên A', 'Nhân viên B', 'Nhân viên C', 'Nhân viên D', 'Nhân viên E', 'Nhân viên F'])
+        self.assertEqual([p['ten'] for p in sd['nguoi'] if p['quyen'] == 'cao-nhat'], ['Nhân viên A', 'Nhân viên B', 'Nhân viên C'])
+        self.assertEqual(gn.tim(sd, 'Nhân viên D')['cap_tren'], ['Nhân viên A', 'Nhân viên B', 'Nhân viên C'])        # nhiều cấp trên
+        self.assertEqual(gn.tim(sd, 'Nhân viên E')['cap_tren'], ['Nhân viên A', 'Nhân viên B', 'Nhân viên C'])
+        self.assertEqual(gn.tim(sd, 'Nhân viên A')['ban'], ['NhanvienA', 'Admin'])
         nl = {x['ma']: x['nguoi'] for x in sd['loai_viec']}
-        self.assertEqual(nl['hop-dong'], ['Bùi Nhựt Thịnh', 'Lan'])
-        self.assertEqual(nl['giay-to'], ['Lan', 'Bùi Nhựt Thịnh'])
+        self.assertEqual(nl['hop-dong'], ['Nhân viên B', 'Nhân viên D'])
+        self.assertEqual(nl['giay-to'], ['Nhân viên D', 'Nhân viên B'])
         for k in ('cong-no', 'hoa-don', 'bao-cao'):
-            self.assertEqual(nl[k], ['Lan', 'Ngọc Minh'])
-        self.assertEqual((nl['ke-toan'], nl['so-sach'], nl['he-thong']), (['Ngọc Minh'], ['Ngọc Minh'], ['Cường']))
+            self.assertEqual(nl[k], ['Nhân viên D', 'Nhân viên E'])
+        self.assertEqual((nl['ke-toan'], nl['so-sach'], nl['he-thong']), (['Nhân viên E'], ['Nhân viên E'], ['Nhân viên F']))
 
     def test_tat_toi_khi_hai_nguoi_co_ban(self):
         sd = so_do(False)
-        self.assertFalse(gn.bat(sd, CAC_BAN))                                     # mẫu: chỉ Thanh Duy có bàn
-        gn.tim(sd, 'Lan')['ban'] = ['Lan']
-        self.assertFalse(gn.bat(sd, ['Thanhduy']))                                # bàn Lan chưa có thật
-        self.assertTrue(gn.bat(sd, ['Thanhduy', 'Lan']))
+        self.assertFalse(gn.bat(sd, CAC_BAN))                                     # mẫu: chỉ Nhân viên A có bàn
+        gn.tim(sd, 'Nhân viên D')['ban'] = ['Nhân viên D']
+        self.assertFalse(gn.bat(sd, ['NhanvienA']))                                # bàn NhanvienD chưa có thật
+        self.assertTrue(gn.bat(sd, ['NhanvienA', 'Nhân viên D']))
 
     def test_loc_sai(self):
         sd = gn.doc_so_do({'nguoi': [{'ten': 'A', 'ban': ['ok', 'sai tên', 'x' * 40], 'quyen': 'vua', 'cap_tren': ['B', 'Không có', 'A']},
@@ -95,17 +95,17 @@ class SoDo(unittest.TestCase):
 
     def test_sua_bang_lenh(self):
         sd = so_do(False)
-        sd, m = gn.sua_nguoi(sd, 'Lan: bàn=Lan-VP, Lan-Nha; khách=Thép Tuấn Phát; cap tren=Thanh Duy')
-        self.assertEqual(m, 'Đã sửa Lan.')
+        sd, m = gn.sua_nguoi(sd, 'Nhân viên D: bàn=NhanvienD-VP, NhanvienD-Nha; khách=Thép Tuấn Phát; cap tren=Nhân viên A')
+        self.assertEqual(m, 'Đã sửa Nhân viên D.')
         p = gn.tim(sd, 'lan')
-        self.assertEqual((p['ban'], p['phu_trach']['khach'], p['cap_tren']), (['Lan-VP', 'Lan-Nha'], ['Thép Tuấn Phát'], ['Thanh Duy']))
+        self.assertEqual((p['ban'], p['phu_trach']['khach'], p['cap_tren']), (['NhanvienD-VP', 'NhanvienD-Nha'], ['Thép Tuấn Phát'], ['Nhân viên A']))
         sd, m = gn.sua_nguoi(sd, 'Tú: vai trò=Kho; quyền=thuong')
         self.assertEqual((m, gn.tim(sd, 'Tú')['ban']), ('Đã thêm Tú.', []))                 # người chưa có bàn vẫn khai được
-        self.assertIsNone(gn.sua_nguoi(sd, 'Lan: cấp trên=Ông Ba')[0])
-        self.assertIsNone(gn.sua_nguoi(sd, 'Lan: bàn=có dấu')[0])
-        self.assertIsNone(gn.sua_nguoi(sd, 'Lan: lương=10')[0])
-        sd, m = gn.sua_loai(sd, 'cong-no: Công nợ; người=Ngọc Minh, Lan; từ=công nợ, đòi nợ')
-        self.assertEqual(gn.loai_cua(sd, 'cong-no')['nguoi'], ['Ngọc Minh', 'Lan'])
+        self.assertIsNone(gn.sua_nguoi(sd, 'Nhân viên D: cấp trên=Ông Ba')[0])
+        self.assertIsNone(gn.sua_nguoi(sd, 'Nhân viên D: bàn=có dấu')[0])
+        self.assertIsNone(gn.sua_nguoi(sd, 'Nhân viên D: lương=10')[0])
+        sd, m = gn.sua_loai(sd, 'cong-no: Công nợ; người=Nhân viên E, Nhân viên D; từ=công nợ, đòi nợ')
+        self.assertEqual(gn.loai_cua(sd, 'cong-no')['nguoi'], ['Nhân viên E', 'Nhân viên D'])
         sd, m = gn.sua_loai(sd, 'kho-bai: Kho bãi; người=Tú')
         self.assertEqual(gn.loai_cua(sd, 'kho-bai')['ten'], 'Kho bãi')
         sd, m = gn.sua_loai(sd, 'kho-bai:')
@@ -132,10 +132,10 @@ class DocHieu(Nen):
             self.assertEqual(gn._kd(d['ghi_chu']), 'them dieu khoan van chuyen')
 
     def test_khach_cu_tim_theo_so_truoc(self):
-        ma = self.g(den='Lan', khach='Nguyễn Văn Bình', sdt='0909123456', loai='hop-dong')
-        self.b('Lan', ma, 'nhan')
+        ma = self.g(den='Nhân viên D', khach='Nguyễn Văn Bình', sdt='0909123456', loai='hop-dong')
+        self.b('NhanvienD', ma, 'nhan')
         d = gn.doc_hieu(self.sd, self.so, 'soan hop dong xyz cho kh 0909123456', self.now)    # không có tên, chỉ có số
-        self.assertEqual((d['khach'], d['khach_cu'], d['giu']), ('Nguyễn Văn Bình', True, 'Lan'))
+        self.assertEqual((d['khach'], d['khach_cu'], d['giu']), ('Nguyễn Văn Bình', True, 'Nhân viên D'))
         d = gn.doc_hieu(self.sd, self.so, 'chot hop dong voi nguyen van binh', self.now)       # tên viết thường không dấu, gần đúng
         self.assertEqual((d['khach'], d['khach_cu']), ('Nguyễn Văn Bình', True))
 
@@ -181,44 +181,44 @@ class DocHieu(Nen):
 class ChonNguoi(Nen):
     def test_cong_no_de_xuat_ca_lan_va_ngoc_minh(self):
         r = self.chon(loai='cong-no')
-        self.assertEqual([u['ten'] for u in r['ung_vien']], ['Lan', 'Ngọc Minh'])
+        self.assertEqual([u['ten'] for u in r['ung_vien']], ['Nhân viên D', 'Nhân viên E'])
         self.assertEqual(r['chon'], '')                                                  # ngang nhau: không tự chọn
         self.assertIn('ngang nhau', r['hoi'])
         self.assertEqual([u['ly_do'] for u in r['ung_vien']], ['làm được việc công nợ, đang rảnh'] * 2)
-        self.g(den='Lan', loai='hoa-don')
-        self.g(den='Lan', loai='bao-cao')
+        self.g(den='Nhân viên D', loai='hoa-don')
+        self.g(den='Nhân viên D', loai='bao-cao')
         r = self.chon(loai='cong-no')
-        self.assertEqual((r['chon'], [u['ten'] for u in r['ung_vien']]), ('Ngọc Minh', ['Ngọc Minh', 'Lan']))
+        self.assertEqual((r['chon'], [u['ten'] for u in r['ung_vien']]), ('Nhân viên E', ['Nhân viên E', 'Nhân viên D']))
         self.assertEqual(r['ung_vien'][1]['ly_do'], 'làm được việc công nợ, đang có 2 việc')
 
     def test_hop_dong_thinh_va_lan_chon_chinh_phu(self):
         r = self.chon(loai='hop-dong')
-        self.assertEqual([u['ten'] for u in r['ung_vien']], ['Bùi Nhựt Thịnh', 'Lan'])
-        ma = self.g(den='Bùi Nhựt Thịnh', phu=['Lan'], kieu='cung', loai='hop-dong')
+        self.assertEqual([u['ten'] for u in r['ung_vien']], ['Nhân viên B', 'Nhân viên D'])
+        ma = self.g(den='Nhân viên B', phu=['Nhân viên D'], kieu='cung', loai='hop-dong')
         v = self.so['viec'][ma]
-        self.assertEqual((v['kieu'], v['den'], v['phu']), ('cung', 'Bùi Nhựt Thịnh', ['Lan']))
-        self.assertEqual(gn.chiu(v), 'Bùi Nhựt Thịnh')                                   # một người chính chịu trách nhiệm
-        self.assertEqual([x['ma'] for x in self.xem('Lan')['cung_lam']], [ma])
-        r = self.chon(loai='hop-dong', ai='Bùi Nhựt Thịnh')                              # Thịnh giao: không đề xuất chính mình
-        self.assertEqual([u['ten'] for u in r['ung_vien']], ['Lan'])
+        self.assertEqual((v['kieu'], v['den'], v['phu']), ('cung', 'Nhân viên B', ['Nhân viên D']))
+        self.assertEqual(gn.chiu(v), 'Nhân viên B')                                   # một người chính chịu trách nhiệm
+        self.assertEqual([x['ma'] for x in self.xem('Nhân viên D')['cung_lam']], [ma])
+        r = self.chon(loai='hop-dong', ai='Nhân viên B')                              # Nhân viên B giao: không đề xuất chính mình
+        self.assertEqual([u['ten'] for u in r['ung_vien']], ['Nhân viên D'])
 
     def test_giu_khach_roi_cung_loai_gan_nhat_roi_it_viec(self):
-        ma = self.g(den='Lan', khach='Thép Tuấn Phát', loai='cong-no')
-        self.b('Lan', ma, 'nhan')
-        self.g(den='Lan', loai='giay-to')
+        ma = self.g(den='Nhân viên D', khach='Thép Tuấn Phát', loai='cong-no')
+        self.b('NhanvienD', ma, 'nhan')
+        self.g(den='Nhân viên D', loai='giay-to')
         r = self.chon(khach='Thép Tuấn Phát', loai='cong-no')
-        self.assertEqual(r['chon'], 'Lan')
+        self.assertEqual(r['chon'], 'Nhân viên D')
         self.assertEqual(r['ung_vien'][0]['ly_do'], 'đang giữ khách này, đã làm 1 việc cho khách này, làm việc công nợ gần nhất, đang có 2 việc')
-        self.now += 60                                                                    # người giao chọn Ngọc Minh cho công nợ: lần sau ưu tiên
-        self.g(den='Ngọc Minh', loai='cong-no')
+        self.now += 60                                                                    # người giao chọn Nhân viên E cho công nợ: lần sau ưu tiên
+        self.g(den='Nhân viên E', loai='cong-no')
         r = self.chon(loai='cong-no')
-        self.assertEqual((r['chon'], r['ung_vien'][0]['ly_do']), ('Ngọc Minh', 'làm việc công nợ gần nhất, đang có 1 việc'))
+        self.assertEqual((r['chon'], r['ung_vien'][0]['ly_do']), ('Nhân viên E', 'làm việc công nợ gần nhất, đang có 1 việc'))
 
     def test_moi_loai_dung_nguoi(self):
-        self.assertEqual(self.chon(loai='ke-toan')['chon'], 'Ngọc Minh')
-        self.assertEqual(self.chon(loai='so-sach')['chon'], 'Ngọc Minh')
-        self.assertEqual(self.chon(loai='he-thong')['chon'], 'Cường')
-        self.assertEqual([u['ten'] for u in self.chon(loai='giay-to')['ung_vien']], ['Lan', 'Bùi Nhựt Thịnh'])
+        self.assertEqual(self.chon(loai='ke-toan')['chon'], 'Nhân viên E')
+        self.assertEqual(self.chon(loai='so-sach')['chon'], 'Nhân viên E')
+        self.assertEqual(self.chon(loai='he-thong')['chon'], 'Nhân viên F')
+        self.assertEqual([u['ten'] for u in self.chon(loai='giay-to')['ung_vien']], ['Nhân viên D', 'Nhân viên B'])
 
     def test_khach_moi_va_khong_ro_loai_thi_khong_tu_chon(self):
         r = self.chon(khach='Công ty Mới', loai='he-thong')
@@ -229,184 +229,184 @@ class ChonNguoi(Nen):
         self.assertIn('Chưa rõ loại việc', r['hoi'])
 
     def test_vang_va_chua_co_ban(self):
-        self.luc['Lan'] = T0 - 4 * 86400
+        self.luc['NhanvienD'] = T0 - 4 * 86400
         r = self.chon(loai='cong-no')
-        self.assertEqual((r['chon'], [u['ten'] for u in r['ung_vien']]), ('Ngọc Minh', ['Ngọc Minh']))
-        self.assertIn({'ten': 'Lan', 'ly_do': 'bàn vắng mấy ngày nay'}, r['khac'])
-        gn.tim(self.sd, 'Ngọc Minh')['ban'] = []
+        self.assertEqual((r['chon'], [u['ten'] for u in r['ung_vien']]), ('Nhân viên E', ['Nhân viên E']))
+        self.assertIn({'ten': 'Nhân viên D', 'ly_do': 'bàn vắng mấy ngày nay'}, r['khac'])
+        gn.tim(self.sd, 'Nhân viên E')['ban'] = []
         r = self.chon(loai='cong-no')
         self.assertEqual(r['chon'], '')
-        self.assertIn({'ten': 'Ngọc Minh', 'ly_do': 'chưa có bàn, việc chờ tới khi có bàn'}, r['khac'])
+        self.assertIn({'ten': 'Nhân viên E', 'ly_do': 'chưa có bàn, việc chờ tới khi có bàn'}, r['khac'])
 
     def test_hai_nguoi_giao_chong_nhau(self):
         for h in ('2026-12-12', '2026-12-10', ''):
-            self.g('Hai', den='Lan', loai='giay-to', han=h)
+            self.g('NhanvienC', den='Nhân viên D', loai='giay-to', han=h)
         r = self.chon(loai='giay-to')
-        lan = next(u for u in r['ung_vien'] if u['ten'] == 'Lan')
-        self.assertEqual(lan['ban_ron'], 'Lan đang có 3 việc của Phan Vũ Hải; việc gấp nhất của Phan Vũ Hải hạn 10/12.')
-        self.g(den='Lan', loai='giay-to')
-        self.assertIn('Bạn đang có 4 việc từ 2 người giao: Phan Vũ Hải, Thanh Duy', self.xem('Lan')['nhieu_nguoi'])
-        dg = self.xem('Thanh Duy')['da_giao'][0]
-        self.assertEqual(dg['ban_ron'], 'Lan đang có 4 việc từ 2 người; việc gấp nhất của Phan Vũ Hải hạn 10/12.')
-        self.assertTrue(self.xem('Phan Vũ Hải')['da_giao'][0]['ban_ron'])
+        lan = next(u for u in r['ung_vien'] if u['ten'] == 'Nhân viên D')
+        self.assertEqual(lan['ban_ron'], 'Nhân viên D đang có 3 việc của Nhân viên C; việc gấp nhất của Nhân viên C hạn 10/12.')
+        self.g(den='Nhân viên D', loai='giay-to')
+        self.assertIn('Bạn đang có 4 việc từ 2 người giao: Nhân viên C, Nhân viên A', self.xem('Nhân viên D')['nhieu_nguoi'])
+        dg = self.xem('Nhân viên A')['da_giao'][0]
+        self.assertEqual(dg['ban_ron'], 'Nhân viên D đang có 4 việc từ 2 người; việc gấp nhất của Nhân viên C hạn 10/12.')
+        self.assertTrue(self.xem('Nhân viên C')['da_giao'][0]['ban_ron'])
 
 
 # ---------- quyền xem ----------
 class QuyenXem(Nen):
     def test_chi_nguoi_lien_quan(self):
-        ma = self.g('Hai', den='Lan', loai='giay-to', noi_dung='Hồ sơ khách A')
+        ma = self.g('NhanvienC', den='Nhân viên D', loai='giay-to', noi_dung='Hồ sơ khách A')
         thay = {t for t in BAN if any(x['ma'] == ma for k in ('cua_toi', 'cung_lam', 'da_giao', 'theo_doi') for x in self.xem(t)[k])}
-        self.assertEqual(thay, {'Phan Vũ Hải', 'Lan', 'Thanh Duy', 'Bùi Nhựt Thịnh'})        # không có Ngọc Minh, Cường
-        ma = self.g(den='Cường', loai='he-thong')
-        self.assertFalse(gn.duoc_xem(self.sd, self.so['viec'][ma], 'Lan'))
-        self.assertTrue(gn.duoc_xem(self.sd, self.so['viec'][ma], 'Phan Vũ Hải'))              # nhóm quyền cao thấy mọi việc
-        self.assertEqual(gn.tra_loi(self.so, self.sd, 'Minh', {}, ma, 'nhan', {}, self.now)[1], 'Không thấy việc này.')
+        self.assertEqual(thay, {'Nhân viên C', 'Nhân viên D', 'Nhân viên A', 'Nhân viên B'})        # không có Nhân viên E, Nhân viên F
+        ma = self.g(den='Nhân viên F', loai='he-thong')
+        self.assertFalse(gn.duoc_xem(self.sd, self.so['viec'][ma], 'Nhân viên D'))
+        self.assertTrue(gn.duoc_xem(self.sd, self.so['viec'][ma], 'Nhân viên C'))              # nhóm quyền cao thấy mọi việc
+        self.assertEqual(gn.tra_loi(self.so, self.sd, 'NhanvienE', {}, ma, 'nhan', {}, self.now)[1], 'Không thấy việc này.')
 
     def test_ba_nguoi_quyen_cao_giao_cho_nhau_phai_bam_nhan(self):
-        ma = self.g(den='Bùi Nhựt Thịnh', loai='hop-dong')
+        ma = self.g(den='Nhân viên B', loai='hop-dong')
         self.assertEqual(self.so['viec'][ma]['tt'], 'cho')
-        self.b('Thinh', ma, 'nhan')
+        self.b('NhanvienB', ma, 'nhan')
         self.assertEqual(self.so['viec'][ma]['tt'], 'nhan')
-        self.assertFalse(gn.tim(self.sd, 'Bùi Nhựt Thịnh')['cap_tren'])
+        self.assertFalse(gn.tim(self.sd, 'Nhân viên B')['cap_tren'])
 
 
 # ---------- vòng đời A-D ----------
 class VongDoi(Nen):
     def test_a_nhan_va_nhac(self):
-        ma = self.g(den='Lan', loai='giay-to')
+        ma = self.g(den='Nhân viên D', loai='giay-to')
         self.now = T0 + 29 * 60
         self.assertEqual(gn.nhac(self.so, self.sd, self.luc, self.now), [])
         self.now = T0 + 31 * 60
         self.assertEqual([x[2] for x in gn.nhac(self.so, self.sd, self.luc, self.now)], ['cho'])
         self.assertEqual(gn.nhac(self.so, self.sd, self.luc, self.now + 60), [])            # nhắc một lần
-        self.assertTrue(self.xem('Thanh Duy')['da_giao'][0]['nhac']['cho'])                  # người giao thấy "chưa ai nhận"
-        self.b('Lan', ma, 'nhan')
-        for b in ('Admin', 'Thanhduy'):                                                       # cả hai máy của sếp thấy y hệt
+        self.assertTrue(self.xem('Nhân viên A')['da_giao'][0]['nhac']['cho'])                  # người giao thấy "chưa ai nhận"
+        self.b('NhanvienD', ma, 'nhan')
+        for b in ('Admin', 'NhanvienA'):                                                       # cả hai máy của sếp thấy y hệt
             p = gn.nguoi_cua_ban(self.sd, b)
             x = self.xem(p['ten'])['da_giao'][0]
-            self.assertEqual((x['tt'], x['nhan']), ('nhan', {'Lan': int(self.now)}))
+            self.assertEqual((x['tt'], x['nhan']), ('nhan', {'Nhân viên D': int(self.now)}))
 
     def test_a_nhac_tinh_theo_gio_lam(self):
         self.now = time.mktime((2026, 12, 9, 17, 20, 0, 0, 0, -1))
-        self.g(den='Lan', loai='giay-to')
+        self.g(den='Nhân viên D', loai='giay-to')
         self.now = time.mktime((2026, 12, 9, 22, 0, 0, 0, 0, -1))
         self.assertEqual(gn.nhac(self.so, self.sd, self.luc, self.now), [])                  # mới 10 phút giờ làm
         self.now = time.mktime((2026, 12, 10, 7, 51, 0, 0, 0, -1))
         self.assertEqual([x[2] for x in gn.nhac(self.so, self.sd, self.luc, self.now)], ['cho'])
 
     def test_b_ai_nhan_truoc(self):
-        ma = self.g(kieu='ai_truoc', ung=['Bùi Nhựt Thịnh', 'Lan'], loai='hop-dong')
-        self.assertEqual(gn.chiu(self.so['viec'][ma]), 'Thanh Duy')                           # chưa ai nhận: người giao chịu
-        self.b('Lan', ma, 'nhan')
-        self.b('Thinh', ma, 'nhan', loi='Lan đã nhận trước lúc 09:00.')
-        self.b('Lan', ma, 'nhan')                                                             # bấm lặp: không đổi, không lỗi
+        ma = self.g(kieu='ai_truoc', ung=['Nhân viên B', 'Nhân viên D'], loai='hop-dong')
+        self.assertEqual(gn.chiu(self.so['viec'][ma]), 'Nhân viên A')                           # chưa ai nhận: người giao chịu
+        self.b('NhanvienD', ma, 'nhan')
+        self.b('NhanvienB', ma, 'nhan', loi='Nhân viên D đã nhận trước lúc 09:00.')
+        self.b('NhanvienD', ma, 'nhan')                                                             # bấm lặp: không đổi, không lỗi
         v = self.so['viec'][ma]
-        self.assertEqual((v['den'], v['tt'], list(v['nhan'])), ('Lan', 'nhan', ['Lan']))
-        t = next(x for x in self.xem('Bùi Nhựt Thịnh')['cua_toi'] if x['ma'] == ma)           # thẻ của Thịnh: "Lan đã nhận", khoá nút
-        self.assertEqual((t['den'], t['chiu']), ('Lan', 'Lan'))
+        self.assertEqual((v['den'], v['tt'], list(v['nhan'])), ('Nhân viên D', 'nhan', ['Nhân viên D']))
+        t = next(x for x in self.xem('Nhân viên B')['cua_toi'] if x['ma'] == ma)           # thẻ của Nhân viên B: "Nhân viên D đã nhận", khoá nút
+        self.assertEqual((t['den'], t['chiu']), ('Nhân viên D', 'Nhân viên D'))
 
     def test_b_cung_lam_ca_hai_nhan(self):
-        ma = self.g(den='Bùi Nhựt Thịnh', phu=['Lan'], kieu='cung', loai='hop-dong')
-        self.b('Lan', ma, 'nhan')
+        ma = self.g(den='Nhân viên B', phu=['Nhân viên D'], kieu='cung', loai='hop-dong')
+        self.b('NhanvienD', ma, 'nhan')
         self.assertEqual(self.so['viec'][ma]['tt'], 'cho')                                   # người chính chưa nhận
-        self.b('Thinh', ma, 'nhan')
-        self.assertEqual(set(self.so['viec'][ma]['nhan']), {'Lan', 'Bùi Nhựt Thịnh'})
+        self.b('NhanvienB', ma, 'nhan')
+        self.assertEqual(set(self.so['viec'][ma]['nhan']), {'Nhân viên D', 'Nhân viên B'})
 
     def test_c_xong_kem_file_hay_ghi_chu(self):
-        ma = self.g(den='Lan', loai='giay-to')
-        self.b('Lan', ma, 'xong', loi='Bấm Nhận trước, làm xong rồi bấm Xong.')
-        self.b('Lan', ma, 'nhan')
-        self.b('Lan', ma, 'xong', tep='KetQuaLan0001', ten_tep='HS_A.docx', co_tep=True)
+        ma = self.g(den='Nhân viên D', loai='giay-to')
+        self.b('NhanvienD', ma, 'xong', loi='Bấm Nhận trước, làm xong rồi bấm Xong.')
+        self.b('NhanvienD', ma, 'nhan')
+        self.b('NhanvienD', ma, 'xong', tep='KetQuaNhanvienD0001', ten_tep='HS_A.docx', co_tep=True)
         v = self.so['viec'][ma]
-        self.assertEqual((v['tt'], v['ket']['tep']), ('xem', 'KetQuaLan0001'))
-        ma2 = self.g(den='Lan', loai='giay-to')
-        self.b('Lan', ma2, 'nhan')
-        self.b('Lan', ma2, 'xong', ghi_chu='Đã gọi khách, không cần file')
+        self.assertEqual((v['tt'], v['ket']['tep']), ('xem', 'KetQuaNhanvienD0001'))
+        ma2 = self.g(den='Nhân viên D', loai='giay-to')
+        self.b('NhanvienD', ma2, 'nhan')
+        self.b('NhanvienD', ma2, 'xong', ghi_chu='Đã gọi khách, không cần file')
         self.assertEqual(self.so['viec'][ma2]['tt'], 'xem')
-        self.assertEqual(self.dg('Thanh Duy', ma2)['ket']['ghi_chu'], 'Đã gọi khách, không cần file')
+        self.assertEqual(self.dg('Nhân viên A', ma2)['ket']['ghi_chu'], 'Đã gọi khách, không cần file')
 
     def test_d_duyet_tra_lai_qua_b59(self):
-        ma = self.g(den='Lan', loai='giay-to')
-        self.b('Lan', ma, 'nhan')
+        ma = self.g(den='Nhân viên D', loai='giay-to')
+        self.b('NhanvienD', ma, 'nhan')
         self.now += 100
-        self.b('Lan', ma, 'xong', tep='KetQuaLan0001', ten_tep='HS_A.docx', co_tep=True)
+        self.b('NhanvienD', ma, 'xong', tep='KetQuaNhanvienD0001', ten_tep='HS_A.docx', co_tep=True)
         q = {}
         self.assertEqual(gn.theo_duyet(self.so, q.get, self.now), [])
-        q['KetQuaLan0001'] = {'q': 'tra', 'ai': 'Thanh Duy', 'luc': self.now - 500, 'ly': 'cũ'}    # quyết định trước lúc nộp: bỏ qua
+        q['KetQuaNhanvienD0001'] = {'q': 'tra', 'ai': 'Nhân viên A', 'luc': self.now - 500, 'ly': 'cũ'}    # quyết định trước lúc nộp: bỏ qua
         self.assertEqual(gn.theo_duyet(self.so, q.get, self.now), [])
-        q['KetQuaLan0001'] = {'q': 'tra', 'ai': 'Thanh Duy', 'luc': self.now + 5, 'ly': 'Thiếu chữ ký'}
+        q['KetQuaNhanvienD0001'] = {'q': 'tra', 'ai': 'Nhân viên A', 'luc': self.now + 5, 'ly': 'Thiếu chữ ký'}
         self.assertEqual([x[2] for x in gn.theo_duyet(self.so, q.get, self.now + 10)], ['tra_lai'])
         v = self.so['viec'][ma]
-        self.assertEqual((v['tt'], v['den'], v['ly_do'], v['lan']), ('nhan', 'Lan', 'Thiếu chữ ký', 1))
+        self.assertEqual((v['tt'], v['den'], v['ly_do'], v['lan']), ('nhan', 'Nhân viên D', 'Thiếu chữ ký', 1))
         self.now += 50
-        self.b('Lan', ma, 'xong', tep='KetQuaLan0001', ten_tep='HS_A.docx', co_tep=True, ghi_chu='đã ký')
-        q['KetQuaLan0001'] = {'q': 'duyet', 'ai': 'Thanh Duy', 'luc': self.now + 5}
+        self.b('NhanvienD', ma, 'xong', tep='KetQuaNhanvienD0001', ten_tep='HS_A.docx', co_tep=True, ghi_chu='đã ký')
+        q['KetQuaNhanvienD0001'] = {'q': 'duyet', 'ai': 'Nhân viên A', 'luc': self.now + 5}
         self.assertEqual([x[2] for x in gn.theo_duyet(self.so, q.get, self.now + 10)], ['duyet'])
         self.assertEqual(v['tt'], 'xong')
         self.assertEqual([x[2] for x in v['lich']], ['giao', 'nhan', 'xong', 'tra_lai', 'xong', 'duyet'])     # giữ lịch sử từng lần
 
     def test_d_duyet_tren_the_khi_khong_file(self):
-        ma = self.g(den='Lan', loai='giay-to')
-        self.b('Lan', ma, 'nhan')
-        self.b('Lan', ma, 'xong', ghi_chu='xong rồi')
-        self.b('Lan', ma, 'duyet', loi='Chỉ người giao việc này mới làm được.')
+        ma = self.g(den='Nhân viên D', loai='giay-to')
+        self.b('NhanvienD', ma, 'nhan')
+        self.b('NhanvienD', ma, 'xong', ghi_chu='xong rồi')
+        self.b('NhanvienD', ma, 'duyet', loi='Chỉ người giao việc này mới làm được.')
         self.b('Admin', ma, 'tra_lai', loi='Ghi lý do trả lại để người làm biết sửa gì.')
-        self.b('Thanhduy', ma, 'tra_lai', ly_do='Gọi lại khách lần nữa')
+        self.b('NhanvienA', ma, 'tra_lai', ly_do='Gọi lại khách lần nữa')
         self.assertEqual(self.so['viec'][ma]['tt'], 'nhan')
-        self.b('Lan', ma, 'xong', ghi_chu='đã gọi lại')
+        self.b('NhanvienD', ma, 'xong', ghi_chu='đã gọi lại')
         self.b('Admin', ma, 'duyet')
         self.assertEqual(self.so['viec'][ma]['tt'], 'xong')
 
 
 # ---------- 18 tình huống phát sinh ----------
 class TinhHuong(Nen):
-    def _dang_lam(self, den='Lan', loai='giay-to', **d):
+    def _dang_lam(self, den='Nhân viên D', loai='giay-to', **d):
         ma = self.g(den=den, loai=loai, **d)
         self.b(BAN[den][0], ma, 'nhan')
         return ma
 
     def test_th01_chuyen_viec(self):
         ma = self._dang_lam()
-        self.b('Lan', ma, 'chuyen', cho='Ngọc Minh', ly_do='bận', loi='Chỉ chuyển cho người làm được loại việc này (không phải người giao).')
-        self.b('Lan', ma, 'chuyen', cho='Bùi Nhựt Thịnh', loi='Ghi lý do chuyển.')
-        self.b('Lan', ma, 'chuyen', cho='Bùi Nhựt Thịnh', ly_do='Em nghỉ chiều nay')
+        self.b('NhanvienD', ma, 'chuyen', cho='Nhân viên E', ly_do='bận', loi='Chỉ chuyển cho người làm được loại việc này (không phải người giao).')
+        self.b('NhanvienD', ma, 'chuyen', cho='Nhân viên B', loi='Ghi lý do chuyển.')
+        self.b('NhanvienD', ma, 'chuyen', cho='Nhân viên B', ly_do='Em nghỉ chiều nay')
         v = self.so['viec'][ma]
-        self.assertEqual((v['den'], gn.chiu(v), v['chuyen']['cho']), ('Lan', 'Lan', 'Bùi Nhựt Thịnh'))    # chưa rời tay
-        self.assertIn(ma, [x['ma'] for x in self.xem('Bùi Nhựt Thịnh')['cua_toi']])
-        self.assertEqual(self.xem('Thanh Duy')['da_giao'][0]['lich'][-1]['ly'], 'chuyển cho Bùi Nhựt Thịnh: Em nghỉ chiều nay')
-        self.b('Thinh', ma, 'nhan')
-        self.assertEqual((v['den'], v['chuyen'], v['so_chuyen']), ('Bùi Nhựt Thịnh', None, 1))
-        self.assertEqual([(x['ai'], x['lam']) for x in self.xem('Thanh Duy')['da_giao'][0]['lich']][-2:],
-                         [('Lan', 'chuyen'), ('Bùi Nhựt Thịnh', 'nhan')])
+        self.assertEqual((v['den'], gn.chiu(v), v['chuyen']['cho']), ('Nhân viên D', 'Nhân viên D', 'Nhân viên B'))    # chưa rời tay
+        self.assertIn(ma, [x['ma'] for x in self.xem('Nhân viên B')['cua_toi']])
+        self.assertEqual(self.xem('Nhân viên A')['da_giao'][0]['lich'][-1]['ly'], 'chuyển cho Nhân viên B: Em nghỉ chiều nay')
+        self.b('NhanvienB', ma, 'nhan')
+        self.assertEqual((v['den'], v['chuyen'], v['so_chuyen']), ('Nhân viên B', None, 1))
+        self.assertEqual([(x['ai'], x['lam']) for x in self.xem('Nhân viên A')['da_giao'][0]['lich']][-2:],
+                         [('Nhân viên D', 'chuyen'), ('Nhân viên B', 'nhan')])
         self.chiu_mot(ma)
 
     def test_th02_tu_choi_hay_khong_tra_loi(self):
         ma = self._dang_lam()
-        self.b('Lan', ma, 'chuyen', cho='Bùi Nhựt Thịnh', ly_do='bận')
-        self.b('Thinh', ma, 'tra', ly_do='Anh cũng bận')
+        self.b('NhanvienD', ma, 'chuyen', cho='Nhân viên B', ly_do='bận')
+        self.b('NhanvienB', ma, 'tra', ly_do='Anh cũng bận')
         v = self.so['viec'][ma]
-        self.assertEqual((v['den'], v['chuyen'], v['tt']), ('Lan', None, 'nhan'))
-        self.b('Lan', ma, 'chuyen', cho='Bùi Nhựt Thịnh', ly_do='bận lần nữa')
+        self.assertEqual((v['den'], v['chuyen'], v['tt']), ('Nhân viên D', None, 'nhan'))
+        self.b('NhanvienD', ma, 'chuyen', cho='Nhân viên B', ly_do='bận lần nữa')
         self.now = T0 + 5 * 3600
         r = gn.nhac(self.so, self.sd, self.luc, self.now)
-        self.assertIn(('chuyen', 'Bùi Nhựt Thịnh'), [(x[2], x[3]) for x in r])
-        self.assertEqual((v['den'], v['chuyen']), ('Lan', None))
+        self.assertIn(('chuyen', 'Nhân viên B'), [(x[2], x[3]) for x in r])
+        self.assertEqual((v['den'], v['chuyen']), ('Nhân viên D', None))
         self.chiu_mot(ma)
 
     def test_th03_chuyen_qua_lai(self):
         ma = self._dang_lam()
-        for ai, cho in (('Lan', 'Bùi Nhựt Thịnh'), ('Thinh', 'Lan'), ('Lan', 'Bùi Nhựt Thịnh')):
+        for ai, cho in (('Nhân viên D', 'Nhân viên B'), ('NhanvienB', 'Nhân viên D'), ('Nhân viên D', 'Nhân viên B')):
             self.b(ai, ma, 'chuyen', cho=cho, ly_do='chuyển')
             self.b(BAN[cho][0], ma, 'nhan')
-        x = self.xem('Thanh Duy')['da_giao'][0]
+        x = self.xem('Nhân viên A')['da_giao'][0]
         self.assertEqual((x['so_chuyen'], x['chuyen_nhieu']), (3, 'Việc đã bị chuyển 3 lần: nên chốt một người làm.'))
 
     def test_th04_chuyen_khi_dang_lam_do(self):
         ma = self._dang_lam()
-        self.b('Lan', ma, 'xong', ten_tep='Nhap.docx', ghi_chu='làm được nửa')            # nộp dở, file chưa về
-        self.b('Lan', ma, 'chuyen', cho='Bùi Nhựt Thịnh', ly_do='bận')
-        self.b('Thinh', ma, 'nhan')
-        t = next(x for x in self.xem('Bùi Nhựt Thịnh')['cua_toi'] if x['ma'] == ma)
+        self.b('NhanvienD', ma, 'xong', ten_tep='Nhap.docx', ghi_chu='làm được nửa')            # nộp dở, file chưa về
+        self.b('NhanvienD', ma, 'chuyen', cho='Nhân viên B', ly_do='bận')
+        self.b('NhanvienB', ma, 'nhan')
+        t = next(x for x in self.xem('Nhân viên B')['cua_toi'] if x['ma'] == ma)
         self.assertEqual((t['ket']['ten_tep'], t['ket']['ghi_chu'], t['noi_dung']), ('Nhap.docx', 'làm được nửa', 'việc 1'))
 
     def test_th05_nhan_roi_im(self):
@@ -415,101 +415,101 @@ class TinhHuong(Nen):
         self.now = time.mktime((2026, 12, 11, 9, 0, 0, 0, 0, -1))
         self.luc = {b: self.now for b in CAC_BAN}
         self.assertEqual([x[2] for x in gn.nhac(self.so, self.sd, self.luc, self.now)], ['qua_han'])
-        self.b('Admin', ma, 'giao_lai', cho='Bùi Nhựt Thịnh')                                # Thu hồi & giao lại
+        self.b('Admin', ma, 'giao_lai', cho='Nhân viên B')                                # Thu hồi & giao lại
         v = self.so['viec'][ma]
-        self.assertEqual((v['den'], v['tt'], v['nhan']), ('Bùi Nhựt Thịnh', 'cho', {}))
+        self.assertEqual((v['den'], v['tt'], v['nhan']), ('Nhân viên B', 'cho', {}))
         self.chiu_mot(ma)
 
     def test_th06_nguoi_giu_viec_vang(self):
         ma = self._dang_lam(loai='cong-no')
-        self.luc['Lan'] = T0 - 86400
+        self.luc['NhanvienD'] = T0 - 86400
         self.now = T0 + 5 * 3600
         r = [x for x in gn.nhac(self.so, self.sd, self.luc, self.now) if x[2] == 'vang']
-        self.assertEqual([(x[0], x[3]) for x in r], [(ma, 'Ngọc Minh')])                     # gợi ý người thay
-        self.assertTrue(self.xem('Thanh Duy')['da_giao'][0]['nhac']['vang'])
+        self.assertEqual([(x[0], x[3]) for x in r], [(ma, 'Nhân viên E')])                     # gợi ý người thay
+        self.assertTrue(self.xem('Nhân viên A')['da_giao'][0]['nhac']['vang'])
 
     def test_th07_nguoi_giao_sua_sau_khi_nhan(self):
         ma = self._dang_lam()
         self.b('Admin', ma, 'sua', han='2026-12-20', ghi_chu='thêm bản sao')
-        t = self.xem('Lan')['cua_toi'][0]
+        t = self.xem('Nhân viên D')['cua_toi'][0]
         self.assertEqual((t['han'], t['ghi_chu'], t['phai_xem']), ('2026-12-20', 'thêm bản sao', True))
-        self.b('Lan', ma, 'da_xem')
-        self.assertFalse(self.xem('Lan')['cua_toi'][0]['phai_xem'])
+        self.b('NhanvienD', ma, 'da_xem')
+        self.assertFalse(self.xem('Nhân viên D')['cua_toi'][0]['phai_xem'])
         self.b('Admin', ma, 'sua', han='2026-12-20')                                          # không đổi gì: không báo lại
-        self.assertFalse(self.xem('Lan')['cua_toi'][0]['phai_xem'])
+        self.assertFalse(self.xem('Nhân viên D')['cua_toi'][0]['phai_xem'])
 
     def test_th08_huy(self):
         ma = self._dang_lam()
-        self.b('Lan', ma, 'xong', tep='KetQuaLan0001', ten_tep='a.docx', co_tep=True)
+        self.b('NhanvienD', ma, 'xong', tep='KetQuaNhanvienD0001', ten_tep='a.docx', co_tep=True)
         self.b('Admin', ma, 'huy', ly_do='Khách huỷ đơn')
         v = self.so['viec'][ma]
-        self.assertEqual((v['tt'], v['ket']['tep']), ('huy', 'KetQuaLan0001'))             # file đã nộp vẫn giữ
-        self.assertEqual(self.xem('Lan')['cua_toi'], [])
-        self.assertEqual(self.xem('Thanh Duy')['da_giao'][0]['tt'], 'huy')
+        self.assertEqual((v['tt'], v['ket']['tep']), ('huy', 'KetQuaNhanvienD0001'))             # file đã nộp vẫn giữ
+        self.assertEqual(self.xem('Nhân viên D')['cua_toi'], [])
+        self.assertEqual(self.xem('Nhân viên A')['da_giao'][0]['tt'], 'huy')
 
     def test_th09_giao_trung(self):
-        ma = self.g('Hai', den='Lan', khach='Thép Tuấn Phát', loai='cong-no')
+        ma = self.g('NhanvienC', den='Nhân viên D', khach='Thép Tuấn Phát', loai='cong-no')
         t = gn.trung(self.so, 'thep tuan phat', 'cong-no')
         self.assertEqual([x['ma'] for x in t], [ma])
-        self.assertIn('Phan Vũ Hải đã giao việc giống vậy cho Lan lúc 09:00 09/12.', t[0]['cau'])
+        self.assertIn('Nhân viên C đã giao việc giống vậy cho Nhân viên D lúc 09:00 09/12.', t[0]['cau'])
         self.b('Admin', ma, 'gop', chu='Nhớ đối chiếu cả tháng 10')
         v = self.so['viec'][ma]
-        self.assertEqual((len(self.so['viec']), v['bo_sung'][0]['ai'], v['sua'] > 0), (1, 'Thanh Duy', True))
+        self.assertEqual((len(self.so['viec']), v['bo_sung'][0]['ai'], v['sua'] > 0), (1, 'Nhân viên A', True))
 
     def test_th10_tra_lai_sau_khi_da_chuyen(self):
         ma = self._dang_lam()
-        self.b('Lan', ma, 'chuyen', cho='Bùi Nhựt Thịnh', ly_do='bận')
-        self.b('Thinh', ma, 'nhan')
-        self.b('Thinh', ma, 'xong', ghi_chu='xong')
+        self.b('NhanvienD', ma, 'chuyen', cho='Nhân viên B', ly_do='bận')
+        self.b('NhanvienB', ma, 'nhan')
+        self.b('NhanvienB', ma, 'xong', ghi_chu='xong')
         self.b('Admin', ma, 'tra_lai', ly_do='Sai số liệu')
-        self.assertEqual((self.so['viec'][ma]['den'], self.so['viec'][ma]['tt']), ('Bùi Nhựt Thịnh', 'nhan'))
+        self.assertEqual((self.so['viec'][ma]['den'], self.so['viec'][ma]['tt']), ('Nhân viên B', 'nhan'))
 
     def test_th11_chinh_phu(self):
-        ma = self.g(den='Bùi Nhựt Thịnh', phu=['Lan'], kieu='cung', loai='hop-dong')
-        self.b('Thinh', ma, 'nhan')
-        self.b('Lan', ma, 'nhan')
-        self.b('Lan', ma, 'xong', ghi_chu='x', loi='Chỉ người làm chính bấm Xong được.')
-        self.b('Lan', ma, 'nop_phan', ten_tep='PhuLuc.docx', ghi_chu='phần phụ lục')
-        self.assertEqual(self.xem('Bùi Nhựt Thịnh')['cua_toi'][0]['phan']['Lan']['ghi_chu'], 'phần phụ lục')
-        self.b('Thinh', ma, 'chuyen', cho='Lan', ly_do='Lan làm chính')
-        self.b('Lan', ma, 'nhan')
+        ma = self.g(den='Nhân viên B', phu=['Nhân viên D'], kieu='cung', loai='hop-dong')
+        self.b('NhanvienB', ma, 'nhan')
+        self.b('NhanvienD', ma, 'nhan')
+        self.b('NhanvienD', ma, 'xong', ghi_chu='x', loi='Chỉ người làm chính bấm Xong được.')
+        self.b('NhanvienD', ma, 'nop_phan', ten_tep='PhuLuc.docx', ghi_chu='phần phụ lục')
+        self.assertEqual(self.xem('Nhân viên B')['cua_toi'][0]['phan']['Nhân viên D']['ghi_chu'], 'phần phụ lục')
+        self.b('NhanvienB', ma, 'chuyen', cho='Nhân viên D', ly_do='Nhân viên D làm chính')
+        self.b('NhanvienD', ma, 'nhan')
         v = self.so['viec'][ma]
-        self.assertEqual((v['den'], v['phu']), ('Lan', ['Bùi Nhựt Thịnh']))
+        self.assertEqual((v['den'], v['phu']), ('Nhân viên D', ['Nhân viên B']))
         self.chiu_mot(ma)
 
     def test_th12_nop_khi_file_chua_ve(self):
         ma = self._dang_lam()
-        self.b('Lan', ma, 'xong', ten_tep='HS_A.docx')
+        self.b('NhanvienD', ma, 'xong', ten_tep='HS_A.docx')
         v = self.so['viec'][ma]
         self.assertEqual(v['tt'], 'nop')
         self.assertEqual(gn.cho_file(self.so, lambda v: '', self.now + 60), [])
         self.assertEqual(gn.theo_duyet(self.so, lambda t: {'q': 'duyet', 'luc': self.now + 9}, self.now + 10), [])   # chưa báo sếp
-        self.assertEqual([x[2] for x in gn.cho_file(self.so, lambda v: 'KetQuaLan0001', self.now + 120)], ['ve'])
-        self.assertEqual((v['tt'], v['ket']['tep']), ('xem', 'KetQuaLan0001'))
+        self.assertEqual([x[2] for x in gn.cho_file(self.so, lambda v: 'KetQuaNhanvienD0001', self.now + 120)], ['ve'])
+        self.assertEqual((v['tt'], v['ket']['tep']), ('xem', 'KetQuaNhanvienD0001'))
         ma = self._dang_lam()
-        self.b('Lan', ma, 'xong', ten_tep='HS_B.docx')
+        self.b('NhanvienD', ma, 'xong', ten_tep='HS_B.docx')
         self.assertEqual([x[2] for x in gn.cho_file(self.so, lambda v: '', self.now + 86401)], ['qua_han'])
         self.assertIn('chưa thấy file “HS_B.docx”', self.so['viec'][ma]['ly_do'])
         self.assertEqual(self.so['viec'][ma]['tt'], 'nhan')
 
     def test_th13_nop_lai(self):
         ma = self._dang_lam()
-        self.b('Lan', ma, 'xong', tep='KetQuaLan0001', ten_tep='nham.docx', co_tep=True)
-        self.b('Lan', ma, 'xong', tep='KetQuaLan0002', ten_tep='dung.docx', co_tep=True)
+        self.b('NhanvienD', ma, 'xong', tep='KetQuaNhanvienD0001', ten_tep='nham.docx', co_tep=True)
+        self.b('NhanvienD', ma, 'xong', tep='KetQuaNhanvienD0002', ten_tep='dung.docx', co_tep=True)
         v = self.so['viec'][ma]
         self.assertEqual((v['ket']['ten_tep'], [k['ten_tep'] for k in v['ket_cu']]), ('dung.docx', ['nham.docx']))
 
     def test_th14_gui_lai_sau_mat_mang_khong_nhan_doi(self):
-        ma = self.g(den='Lan', loai='giay-to')
+        ma = self.g(den='Nhân viên D', loai='giay-to')
         for _ in range(3):
-            self.b('Lan', ma, 'nhan', id='may-lan-1')
-        self.b('Lan', ma, 'chuyen', cho='Bùi Nhựt Thịnh', ly_do='bận', id='may-lan-2')
-        self.b('Lan', ma, 'chuyen', cho='Bùi Nhựt Thịnh', ly_do='bận', id='may-lan-2')
+            self.b('NhanvienD', ma, 'nhan', id='may-lan-1')
+        self.b('NhanvienD', ma, 'chuyen', cho='Nhân viên B', ly_do='bận', id='may-lan-2')
+        self.b('NhanvienD', ma, 'chuyen', cho='Nhân viên B', ly_do='bận', id='may-lan-2')
         self.assertEqual([x[2] for x in self.so['viec'][ma]['lich']], ['giao', 'nhan', 'chuyen'])
 
     def test_th15_khach_trung_ten_hay_trung_so(self):
-        ma = self.g(den='Lan', khach='Nguyễn Văn Bình', sdt='0909123456', loai='hop-dong')
-        self.b('Lan', ma, 'nhan')
+        ma = self.g(den='Nhân viên D', khach='Nguyễn Văn Bình', sdt='0909123456', loai='hop-dong')
+        self.b('NhanvienD', ma, 'nhan')
         d = gn.doc_hieu(self.sd, self.so, 'soạn hợp đồng abc, Nguyễn Văn Bình, 0912 000 111', self.now)
         self.assertEqual((d['khach_cu'], d['khach_goi_y']), (False, 'Nguyễn Văn Bình'))
         self.assertIn('với số khác (0909123456)', d['hoi_khach'])
@@ -519,34 +519,34 @@ class TinhHuong(Nen):
 
     def test_th16_nguoi_bi_go_khoi_so_do(self):
         ma = self._dang_lam()
-        ma2 = self.g(kieu='ai_truoc', ung=['Lan', 'Bùi Nhựt Thịnh'], loai='giay-to')
-        self.sd, _ = gn.bo_nguoi(self.sd, 'Lan')
+        ma2 = self.g(kieu='ai_truoc', ung=['Nhân viên D', 'Nhân viên B'], loai='giay-to')
+        self.sd, _ = gn.bo_nguoi(self.sd, 'Nhân viên D')
         r = gn.ra_khoi_so_do(self.so, self.sd, self.now)
-        self.assertEqual([(x[0], x[2]) for x in r], [(ma, 'Lan')])
+        self.assertEqual([(x[0], x[2]) for x in r], [(ma, 'Nhân viên D')])
         v = self.so['viec'][ma]
-        self.assertEqual((v['tt'], gn.chiu(v)), ('tra', 'Thanh Duy'))
-        self.assertIn('Lan không còn trong sơ đồ người', v['ly_do'])
-        self.assertEqual(self.so['viec'][ma2]['ung'], ['Bùi Nhựt Thịnh'])
-        self.assertEqual(self.dg('Thanh Duy', ma)['tt'], 'tra')
+        self.assertEqual((v['tt'], gn.chiu(v)), ('tra', 'Nhân viên A'))
+        self.assertIn('Nhân viên D không còn trong sơ đồ người', v['ly_do'])
+        self.assertEqual(self.so['viec'][ma2]['ung'], ['Nhân viên B'])
+        self.assertEqual(self.dg('Nhân viên A', ma)['tt'], 'tra')
 
     def test_th17_hai_may_mot_nguoi(self):
-        ma = self.g('Admin', den='Lan', loai='giay-to')
-        self.b('Lan', ma, 'nhan')
+        ma = self.g('Admin', den='Nhân viên D', loai='giay-to')
+        self.b('NhanvienD', ma, 'nhan')
         a = gn.cho_nguoi(self.so, self.sd, gn.nguoi_cua_ban(self.sd, 'Admin')['ten'], now=self.now)
-        b = gn.cho_nguoi(self.so, self.sd, gn.nguoi_cua_ban(self.sd, 'Thanhduy')['ten'], now=self.now)
+        b = gn.cho_nguoi(self.so, self.sd, gn.nguoi_cua_ban(self.sd, 'NhanvienA')['ten'], now=self.now)
         self.assertEqual(a, b)
-        self.b('Thanhduy', ma, 'sua', han='2026-12-30')                                     # giao ở máy này, sửa ở máy kia
+        self.b('NhanvienA', ma, 'sua', han='2026-12-30')                                     # giao ở máy này, sửa ở máy kia
         self.assertEqual(self.so['viec'][ma]['han'], '2026-12-30')
         sd = gn.doc_so_do(MAU)                                                                # bàn phụ theo cung_nguoi
-        gn.tim(sd, 'Lan')['ban'] = ['Lan']
-        self.assertEqual(gn.nguoi_cua_ban(sd, 'Lan-Nha', {'Lan-Nha': 'Lan'})['ten'], 'Lan')
+        gn.tim(sd, 'Nhân viên D')['ban'] = ['Nhân viên D']
+        self.assertEqual(gn.nguoi_cua_ban(sd, 'NhanvienD-Nha', {'NhanvienD-Nha': 'Nhân viên D'})['ten'], 'Nhân viên D')
 
     def test_th18_khong_tu_giao_khong_giao_vuot_quyen(self):
-        v, loi = gn.giao(self.so, self.sd, 'Lan', {}, {'noi_dung': 'x', 'den': 'Thanh Duy'}, 'a', self.now)
+        v, loi = gn.giao(self.so, self.sd, 'Nhân viên D', {}, {'noi_dung': 'x', 'den': 'Nhân viên A'}, 'a', self.now)
         self.assertIn('Chỉ người quyền cao nhất mới giao việc được', loi)
-        v, loi = gn.giao(self.so, self.sd, 'Admin', {}, {'noi_dung': 'x', 'den': 'Thanh Duy'}, 'a', self.now)
+        v, loi = gn.giao(self.so, self.sd, 'Admin', {}, {'noi_dung': 'x', 'den': 'Nhân viên A'}, 'a', self.now)
         self.assertEqual(loi, 'Không tự giao việc cho chính mình.')
-        v, loi = gn.giao(self.so, self.sd, 'Lạ', {}, {'noi_dung': 'x', 'den': 'Lan'}, 'a', self.now)
+        v, loi = gn.giao(self.so, self.sd, 'Lạ', {}, {'noi_dung': 'x', 'den': 'Nhân viên D'}, 'a', self.now)
         self.assertIn('chưa có trong sơ đồ', loi)
         self.assertEqual(self.so['viec'], {})
 
@@ -557,7 +557,7 @@ class QuaKenh(unittest.TestCase):
         d = tempfile.mkdtemp(prefix='b65-', dir=TMP)
         g = mc.giao_nguoi
         self.sd_p = os.path.join(d, 'so-do-nguoi.json')
-        self.tep = {'Lan': [{'ma': 'KetQuaLan0001', 'ten': 'HS_A.docx'}]}
+        self.tep = {'Nhân viên D': [{'ma': 'KetQuaNhanvienD0001', 'ten': 'HS_A.docx'}]}
 
         def tep_cua(p, cn, ma='', ten=''):
             return next((t for b in p['ban'] for t in self.tep.get(b, []) if t['ma'] == ma or t['ten'] == ten), None)
@@ -580,7 +580,7 @@ class QuaKenh(unittest.TestCase):
         self.assertFalse(os.path.exists(self.sd_p))
         r = self.k('Admin', 'giao_ds')
         self.assertTrue(os.path.exists(self.sd_p))                                           # chép từ tệp mẫu
-        self.assertEqual((r['bat'], r['ten'], r['cao_nhat']), (False, 'Thanh Duy', True))
+        self.assertEqual((r['bat'], r['ten'], r['cao_nhat']), (False, 'Nhân viên A', True))
         self.assertIn('chưa bật', self.k('Admin', 'giao_doc', chu=CAU1)['error'])
         tt = mc.giao_nguoi.tinh_trang()
         self.assertEqual((tt['so_nguoi'], tt['co_ban'], tt['bat']), (6, 1, False))
@@ -593,48 +593,48 @@ class QuaKenh(unittest.TestCase):
         self.dien_ban()
         r = self.k('Admin', 'giao_doc', chu=CAU1)
         self.assertEqual((r['bat'], r['doc']['tieu_de'], r['doc']['sdt']), (True, 'Ký hợp đồng abc', '0909123456'))
-        self.assertEqual([u['ten'] for u in r['de_xuat']['ung_vien']], ['Bùi Nhựt Thịnh', 'Lan'])
+        self.assertEqual([u['ten'] for u in r['de_xuat']['ung_vien']], ['Nhân viên B', 'Nhân viên D'])
         self.assertIn('Khách mới', r['de_xuat']['hoi'])
         r = self.k('Admin', 'giao_doc', chu=CAU1, loai='cong-no')                            # người giao sửa ô loại trên thẻ
         self.assertEqual(r['doc']['loai'], 'cong-no')
-        self.assertIn('Chỉ người quyền cao nhất', self.k('Lan', 'giao_doc', chu='x')['error'])
-        r = self.k('Admin', 'giao_gui', noi_dung=CAU1, den='Lan', khach='Nguyễn Văn Bình', sdt='0909123456', loai='hop-dong', buoc='ky',
+        self.assertIn('Chỉ người quyền cao nhất', self.k('NhanvienD', 'giao_doc', chu='x')['error'])
+        r = self.k('Admin', 'giao_gui', noi_dung=CAU1, den='Nhân viên D', khach='Nguyễn Văn Bình', sdt='0909123456', loai='hop-dong', buoc='ky',
                    tieu_de='Ký hợp đồng abc', id='gui-1')
         ma = r['ma']
-        self.assertEqual(self.k('Admin', 'giao_gui', noi_dung=CAU1, den='Lan', id='gui-1')['ma'], ma)     # gửi lại: không giao hai lần
-        self.assertTrue(any(e['text'] == 'Thanh Duy giao việc “Ký hợp đồng abc” cho Lan' for e in list(mc.nen.events)))
-        lan = self.k('Lan', 'giao_ds')
+        self.assertEqual(self.k('Admin', 'giao_gui', noi_dung=CAU1, den='Nhân viên D', id='gui-1')['ma'], ma)     # gửi lại: không giao hai lần
+        self.assertTrue(any(e['text'] == 'Nhân viên A giao việc “Ký hợp đồng abc” cho Nhân viên D' for e in list(mc.nen.events)))
+        lan = self.k('NhanvienD', 'giao_ds')
         self.assertEqual([x['ma'] for x in lan['cua_toi']], [ma])
-        self.assertEqual(self.k('Minh', 'giao_ds')['cua_toi'], [])
-        self.assertFalse(any(x['ma'] == ma for k in ('cua_toi', 'da_giao', 'theo_doi', 'cung_lam') for x in self.k('Cuong', 'giao_ds')[k]))
-        self.k('Lan', 'giao_bam', ma=ma, lenh='nhan')
-        r = self.k('Lan', 'giao_bam', ma=ma, lenh='xong', ten_tep='HS_A.docx')
+        self.assertEqual(self.k('NhanvienE', 'giao_ds')['cua_toi'], [])
+        self.assertFalse(any(x['ma'] == ma for k in ('cua_toi', 'da_giao', 'theo_doi', 'cung_lam') for x in self.k('NhanvienF', 'giao_ds')[k]))
+        self.k('NhanvienD', 'giao_bam', ma=ma, lenh='nhan')
+        r = self.k('NhanvienD', 'giao_bam', ma=ma, lenh='xong', ten_tep='HS_A.docx')
         self.assertEqual(r['cua_toi'][0]['tt'], 'xem')                                       # file đã có trên máy chủ
-        self.assertEqual(r['cua_toi'][0]['ket']['tep'], 'KetQuaLan0001')
-        sd = self.k('Thanhduy', 'giao_ds')['da_giao'][0]
-        self.assertEqual((sd['tt'], sd['nhan'].keys() == {'Lan'}), ('xem', True))
-        r = self.k('Lan', 'giao_bam', ma=ma, lenh='xong', ten_tep='Khac.docx')
+        self.assertEqual(r['cua_toi'][0]['ket']['tep'], 'KetQuaNhanvienD0001')
+        sd = self.k('NhanvienA', 'giao_ds')['da_giao'][0]
+        self.assertEqual((sd['tt'], sd['nhan'].keys() == {'Nhân viên D'}), ('xem', True))
+        r = self.k('NhanvienD', 'giao_bam', ma=ma, lenh='xong', ten_tep='Khac.docx')
         self.assertEqual(r['cua_toi'][0]['tt'], 'nop')                                       # file chưa về: đang chờ file
         self.assertIn('đang chờ file', r['msg'])
 
     def test_hai_nguoi_bam_nhan_cung_luc(self):
         self.dien_ban()
-        ma = self.k('Admin', 'giao_gui', noi_dung='soạn hợp đồng xyz', kieu='ai_truoc', ung=['Bùi Nhựt Thịnh', 'Lan'], loai='hop-dong')['ma']
+        ma = self.k('Admin', 'giao_gui', noi_dung='soạn hợp đồng xyz', kieu='ai_truoc', ung=['Nhân viên B', 'Nhân viên D'], loai='hop-dong')['ma']
         cua = threading.Barrier(2)
         kq = {}
 
         def bam(ban):
             cua.wait()
             kq[ban] = self.k(ban, 'giao_bam', ma=ma, lenh='nhan')
-        ts = [threading.Thread(target=bam, args=(b,)) for b in ('Lan', 'Thinh')]
+        ts = [threading.Thread(target=bam, args=(b,)) for b in ('Nhân viên D', 'NhanvienB')]
         for t in ts:
             t.start()
         for t in ts:
             t.join(10)
         thang = [b for b, r in kq.items() if 'error' not in r]
         self.assertEqual(len(thang), 1)
-        thua = ({'Lan', 'Thinh'} - set(thang)).pop()
-        ten = {'Lan': 'Lan', 'Thinh': 'Bùi Nhựt Thịnh'}[thang[0]]
+        thua = ({'Nhân viên D', 'NhanvienB'} - set(thang)).pop()
+        ten = {'Nhân viên D': 'Nhân viên D', 'NhanvienB': 'Nhân viên B'}[thang[0]]
         self.assertRegex(kq[thua]['error'], r'^%s đã nhận trước lúc \d\d:\d\d\.$' % re.escape(ten))     # giờ phút do máy chủ ghi: chạy qua ranh phút thì lệch với đồng hồ của bài
         v = mc.giao_nguoi._doc()['viec'][ma]
         self.assertEqual((v['den'], list(v['nhan'])), (ten, [ten]))
@@ -644,18 +644,18 @@ class QuaKenh(unittest.TestCase):
     def test_phong_sua_so_do_va_hoc(self):
         self.dien_ban()
         for _ in range(2):
-            self.k('Admin', 'giao_gui', noi_dung='đối chiếu công nợ', den='Ngọc Minh', khach='Thép Tuấn Phát', loai='cong-no')
+            self.k('Admin', 'giao_gui', noi_dung='đối chiếu công nợ', den='Nhân viên E', khach='Thép Tuấn Phát', loai='cong-no')
         tt = mc.giao_nguoi.tinh_trang()
-        self.assertEqual(tt['hoc'], [{'khach': 'Thép Tuấn Phát', 'nguoi': 'Ngọc Minh', 'n': 2}])
+        self.assertEqual(tt['hoc'], [{'khach': 'Thép Tuấn Phát', 'nguoi': 'Nhân viên E', 'n': 2}])
         r = mc.giao_nguoi.sua('hoc_ok', 'thep tuan phat')
-        self.assertEqual(r['msg'], 'Đã ghi: khách Thép Tuấn Phát do Ngọc Minh phụ trách.')
-        self.assertEqual(gn.tim(mc.giao_nguoi.so_do(), 'Ngọc Minh')['phu_trach']['khach'], ['Thép Tuấn Phát'])
+        self.assertEqual(r['msg'], 'Đã ghi: khách Thép Tuấn Phát do Nhân viên E phụ trách.')
+        self.assertEqual(gn.tim(mc.giao_nguoi.so_do(), 'Nhân viên E')['phu_trach']['khach'], ['Thép Tuấn Phát'])
         self.assertEqual(mc.giao_nguoi.tinh_trang()['hoc'], [])
-        self.assertIn('error', mc.giao_nguoi.sua('sua_nguoi', 'Lan: cấp trên=Ông Lạ'))
+        self.assertIn('error', mc.giao_nguoi.sua('sua_nguoi', 'Nhân viên D: cấp trên=Ông Lạ'))
 
     def test_kenh_ban_chuyen_tin_giao(self):
         code, r = mc.kenh_ban.tin('Admin', {'loai': 'giao_ds', 'd': {}})
-        self.assertEqual((code, r['ten']), (200, 'Thanh Duy'))
+        self.assertEqual((code, r['ten']), (200, 'Nhân viên A'))
         self.assertEqual(mc.kenh_ban.tin('BanLa', {'loai': 'giao_ds', 'd': {}})[1], {'bat': False, 'ten': '', 'cao_nhat': False})   # bàn ngoài sơ đồ
         self.assertIn('chưa có trong sơ đồ', mc.kenh_ban.tin('BanLa', {'loai': 'giao_bam', 'd': {}})[1]['error'])
         self.assertEqual(mc.giao_nguoi.kenh('Admin', 'giao_la', {})['error'], 'Loại tin không hợp lệ.')

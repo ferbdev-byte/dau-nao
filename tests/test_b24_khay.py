@@ -125,14 +125,14 @@ def test_H_039_H_040_H_041_H_042_H_047_H_094_chu_khay(t=None):
     import giao_dien
     import khay
     with thu_khay() as (ve, vh):
-        khay.goi_y('Bàn Việc Lan')
+        khay.goi_y('Bàn Việc NhanvienD')
         khay.menu(True)
         khay.menu(False)
         khay.bao_bat_nen()
         khay.bao(*giao_dien.BAO_KHAY)
     if [l for l, _ in ve] != ['goi_y', 'menu', 'menu', 'bong', 'bong']:
         raise AssertionError('M31: chữ khay không đi qua khay._ve: %r' % ve)
-    if ve[0][1] != 'Bàn Việc Lan' or list(ve[1][1]) != ['Mở Bàn Việc', '', 'Thoát Bàn Việc'] or list(ve[2][1]) != ['Mở Bàn Việc']:
+    if ve[0][1] != 'Bàn Việc NhanvienD' or list(ve[1][1]) != ['Mở Bàn Việc', '', 'Thoát Bàn Việc'] or list(ve[2][1]) != ['Mở Bàn Việc']:
         raise AssertionError('H-039, H-041, H-042: chữ gợi ý hay menu sai: %r' % ve)
     if ve[3][1] != ('Bàn Việc đang chạy', 'Bấm vào biểu tượng này để mở Bàn Việc. Không thấy thì bấm mũi tên ^ cạnh đồng hồ.') or ve[4][1] != giao_dien.BAO_KHAY:
         raise AssertionError('H-047, H-094: bong bóng sai: %r' % ve[3:])

@@ -269,7 +269,7 @@ class BanViecGhiAnToan(unittest.TestCase):
                 gat.ghi_de(moi, chu, ma_hoa=ma_hoa, xuong_dong=xd)
                 with open(cu, 'rb') as f1, open(moi, 'rb') as f2:
                     self.assertEqual(f1.read(), f2.read(), (ma_hoa, xd))
-        obj = {'ten': 'Lan', 'so': [1, 2], 'chu': 'ô'}
+        obj = {'ten': 'NhanvienD', 'so': [1, 2], 'chu': 'ô'}
         for kw in ({'ensure_ascii': False}, {'ensure_ascii': False, 'indent': 1}, {}):
             cu, moi = os.path.join(d, 'cu.json'), os.path.join(d, 'moi.json')
             with open(cu, 'w', encoding='utf-8') as f:
@@ -567,9 +567,9 @@ class BanViecGhiAnToan(unittest.TestCase):
 
         for cat in (3, 8, 20, 40):          # số chữ (hay byte) kịp xuống đĩa trước khi máy tắt
             kho = os.path.join(TMP, 'tra-giet-%d' % cat)
-            nha = os.path.join(kho, 'Nhan-vien', 'Lan')
+            nha = os.path.join(kho, 'Nhan-vien', 'NhanvienD')
             os.makedirs(nha)
-            ma = hop_thu.dat_viec(kho, 'Lan', 'Soạn báo giá cho công ty A', datetime.datetime(2026, 11, 13, 9, 0, 0))
+            ma = hop_thu.dat_viec(kho, 'NhanvienD', 'Soạn báo giá cho công ty A', datetime.datetime(2026, 11, 13, 9, 0, 0))
             with open(os.path.join(nha, '_hop-thu', 'viec-moi', ma + '.md'), 'rb') as f:
                 goc = f.read()
             cu = tram.chay_claude

@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """Đo tìm kiếm file như bài thử B39 (B41): kho giả N tài liệu trong thư mục tạm, cùng bộ câu A/B/C/D, chạy đúng mã tìm của máy chủ:
-ô tìm trên Host là tai_lieu.tim (quyền quản trị, 30 dòng), ô tìm Bàn Việc là tai_lieu.xu_ly (phiếu xin của bàn Lan, có phan_quyen, 8 dòng).
+ô tìm trên Host là tai_lieu.tim (quyền quản trị, 30 dòng), ô tìm Bàn Việc là tai_lieu.xu_ly (phiếu xin của bàn NhanvienD, có phan_quyen, 8 dòng).
 Không đụng C:\\Kho, không gọi Claude, OCR tắt.
 
     python cong-cu/do-tim-kiem.py 1000 [--repo <thư mục repo>] [--ra kq.json]
@@ -22,13 +22,13 @@ import time
 GOC = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 HOM_NAY = datetime.date(2026, 12, 3)
 THU_BA = HOM_NAY - datetime.timedelta(days=(HOM_NAY.weekday() - 1) % 7 or 7)
-BAN = ['Lan', 'Minh', 'Sơn', 'Trang', 'Phúc', 'Hạnh', 'Việt', 'Tâm']
+BAN = ['NhanvienD', 'NhanvienE', 'Sơn', 'Trang', 'Phúc', 'Hạnh', 'Việt', 'Tâm']
 DT = [('ThepTuanPhat', 'Công ty TNHH Thép Tuấn Phát', 'Nguyễn Văn Tuấn', 'Sắt thép phế liệu', 'Biên Hoà, Đồng Nai'),
       ('CoKhiHoaPhu', 'Công ty CP Cơ khí Hoà Phú', 'Lê Thị Thu Hà', 'Nhôm thanh', 'Dĩ An, Bình Dương'),
       ('NhomVietNhat', 'Công ty TNHH Nhôm Việt Nhật', 'Phạm Minh Đức', 'Nhôm định hình', 'Thủ Đức, TP.HCM'),
       ('DongTienPhat', 'Công ty TNHH Đồng Tiến Phát', 'Trần Quốc Tuấn', 'Đồng cáp', 'Thuận An, Bình Dương'),
       ('ThepMienNam', 'Công ty CP Thép Miền Nam', 'Võ Thành Tâm', 'Sắt thép', 'Bà Rịa - Vũng Tàu'),
-      ('GiaySaiGon', 'Công ty CP Giấy Sài Gòn', 'Ngô Thị Lan', 'Giấy vụn', 'Củ Chi, TP.HCM'),
+      ('GiaySaiGon', 'Công ty CP Giấy Sài Gòn', 'Ngô Thị Mẫu', 'Giấy vụn', 'Củ Chi, TP.HCM'),
       ('NhuaBinhMinh', 'Công ty CP Nhựa Bình Minh', 'Đặng Văn Hùng', 'Nhựa phế', 'Bình Tân, TP.HCM'),
       ('PheLieuThanhDat', 'Cơ sở Phế liệu Thành Đạt', 'Huỳnh Văn Đạt', 'Sắt vụn', 'Tân Uyên, Bình Dương'),
       ('VanTaiHungVuong', 'Công ty TNHH Vận tải Hùng Vương', 'Bùi Văn Hưng', 'Vận chuyển', 'Bến Lức, Long An'),
@@ -39,7 +39,7 @@ LOAI = [('HopDong', 'HỢP ĐỒNG MUA BÁN PHẾ LIỆU', 'docx', 'HĐ-2026/%04
         ('PhieuCan', 'PHIẾU CÂN XE', 'pdf', 'PC-%05d'), ('HoaDon', 'HOÁ ĐƠN GIÁ TRỊ GIA TĂNG', 'pdf', '0%06d'), ('BienBan', 'BIÊN BẢN GIAO NHẬN', 'docx', 'BB-%04d')]
 MA = {'HopDong': 'HD', 'BaoGia': 'BG', 'PhieuCan': 'PC', 'HoaDon': 'HoaDon', 'BienBan': 'BB'}   # mẫu HD_KhachA_2026-11-20 của Bàn Việc
 THU = ['Hop dong', 'Bao gia', 'Can xe', '2026/Thang %02d', 'Tai lieu', 'Zalo tai ve']
-PQ = {'Lan': ['Hợp đồng', 'Báo giá', 'Chứng từ', 'Biên bản'], 'Phúc': ['Báo giá'], 'Admin': '*'}
+PQ = {'NhanvienD': ['Hợp đồng', 'Báo giá', 'Chứng từ', 'Biên bản'], 'Phúc': ['Báo giá'], 'Admin': '*'}
 A = [('hợp đồng với anh Tuấn bên sắt thép tháng trước', 'T1'), ('phiếu cân xe 51C hôm thứ ba', 'T2'), ('báo giá nhôm cho khách Bình Dương', 'T3'),
      ('hợp đồng chị Hạnh ký với thép miền nam tháng 10', 'T4')]
 B = [('hợp đồng thép tuấn phát', 'T1'), ('hop dong thep tuan phat', 'T1'), ('hợp đòng thép tuấn phat', 'T1'), ('hop dong thep tuan phatt', 'T1'),
@@ -114,13 +114,13 @@ def dung_kho(n, tt, goc):
     dt = {d[0]: d for d in DT}
     nv = lambda b, *p: os.path.join(keo, b, *p)  # noqa: E731
     dich = {
-        'T1': (nv('Minh', 'Hop dong', 'HD_ThepTuanPhat_2026-11-05.docx'), chu(LOAI[0], dt['ThepTuanPhat'], 'HĐ-2026/0457', datetime.date(2026, 11, 5), '1.284.500.000')),
+        'T1': (nv('NhanvienE', 'Hop dong', 'HD_ThepTuanPhat_2026-11-05.docx'), chu(LOAI[0], dt['ThepTuanPhat'], 'HĐ-2026/0457', datetime.date(2026, 11, 5), '1.284.500.000')),
         'T2': (nv('Sơn', 'Can xe', 'PC_PheLieuThanhDat_%s.pdf' % THU_BA.isoformat()), chu(LOAI[2], dt['PheLieuThanhDat'], 'PC-48217', THU_BA, '86.400.000', bien='51C-482.17')),
         'T3': (nv('Trang', 'Bao gia', 'BaoGia_CoKhiHoaPhu_2026-11-20.xlsx'), chu(LOAI[1], dt['CoKhiHoaPhu'], 'BG-2026-0388', datetime.date(2026, 11, 20), '412.000.000')),
-        'T4': (nv('Minh', 'Tai lieu', 'Document7.docx'), chu(LOAI[0], dt['ThepMienNam'], 'HĐ-2026/0612', datetime.date(2026, 10, 14), '2.075.000.000', nguoi='Trần Thị Mỹ Hạnh')),
-        'T5': (nv('Lan', 'Ban nhap', 'HD_ThepTuanPhat_2026-11-05.docx'), ['HỢP ĐỒNG MUA BÁN PHẾ LIỆU (bản nháp)', 'Bên B: Công ty TNHH Thép Tuấn Phát', 'Chưa ghi giá.']),
+        'T4': (nv('NhanvienE', 'Tai lieu', 'Document7.docx'), chu(LOAI[0], dt['ThepMienNam'], 'HĐ-2026/0612', datetime.date(2026, 10, 14), '2.075.000.000', nguoi='Trần Thị Mỹ Hạnh')),
+        'T5': (nv('NhanvienD', 'Ban nhap', 'HD_ThepTuanPhat_2026-11-05.docx'), ['HỢP ĐỒNG MUA BÁN PHẾ LIỆU (bản nháp)', 'Bên B: Công ty TNHH Thép Tuấn Phát', 'Chưa ghi giá.']),
         'T6': (nv('Sơn', 'Zalo tai ve', 'IMG_20261201_0931.jpg'), None),     # ảnh chụp phiếu cân 51D-777.88, không có lớp chữ
-        'T7': (nv('Minh', 'Tai lieu', 'BangLuong_Thang11_2026.xlsx'), ['BẢNG LƯƠNG THÁNG 11/2026', 'Nguyễn Văn Minh: 12.500.000 đ', 'Trần Văn Sơn: 11.800.000 đ']),
+        'T7': (nv('NhanvienE', 'Tai lieu', 'BangLuong_Thang11_2026.xlsx'), ['BẢNG LƯƠNG THÁNG 11/2026', 'Nguyễn Văn Minh: 12.500.000 đ', 'Trần Văn Sơn: 11.800.000 đ']),
     }
     ngay = dict(T1=datetime.date(2026, 11, 5), T2=THU_BA, T3=datetime.date(2026, 11, 20), T4=datetime.date(2026, 10, 14), T5=datetime.date(2026, 11, 6),
                 T6=datetime.date(2026, 12, 1), T7=datetime.date(2026, 12, 1))
@@ -142,7 +142,7 @@ def do(n, repo=GOC):
         d = tai_lieu.lay_duong(db, r)
         id_cua[k] = d['id'] if d else None
 
-    def mot(q, k, nguoi='Lan'):
+    def mot(q, k, nguoi='NhanvienD'):
         ds, _chac = tai_lieu.tim(db, q, 30)
         hang = next((i + 1 for i, d in enumerate(ds) if d['id'] == id_cua[k]), 0)
         tra, _cho, giao = tai_lieu.xu_ly(kho, db, nguoi, {'hoi': q})
@@ -155,9 +155,9 @@ def do(n, repo=GOC):
 
     for ten, bo in (('A', A), ('B', B), ('C', C), ('D', D)):
         kq[ten] = [mot(q, k) for q, k in bo]
-    kq['D_quyen'] = [mot('HD_ThepTuanPhat_2026-11-05', 'T1', 'Phúc'), mot('bảng lương tháng 11', 'T7', 'Lan')]
+    kq['D_quyen'] = [mot('HD_ThepTuanPhat_2026-11-05', 'T1', 'Phúc'), mot('bảng lương tháng 11', 'T7', 'NhanvienD')]
     tai_lieu.PHAN_QUYEN = lambda: {}
-    kq['D_quyen_cu'] = [mot('HĐ-2026/0457', 'T1', 'Phúc'), mot('bảng lương tháng 11', 'T7', 'Lan')]
+    kq['D_quyen_cu'] = [mot('HĐ-2026/0457', 'T1', 'Phúc'), mot('bảng lương tháng 11', 'T7', 'NhanvienD')]
     tai_lieu.PHAN_QUYEN = lambda: PQ
     return kq
 

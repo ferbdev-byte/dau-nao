@@ -10,7 +10,7 @@ CHUA_BAN = 'Người này chưa cài Bàn Việc nên chưa nhận tin nhắn đ
 
 
 class MayChuMau:
-    def __init__(self, ten='Thanh Duy', nguoi=NGUOI, cao_nhat=True, viec=None):
+    def __init__(self, ten='Nhân viên A', nguoi=NGUOI, cao_nhat=True, viec=None):
         self.ten, self.cao = ten, cao_nhat
         self.nguoi = [{'ten': t, 'vai_tro': v, 'co_ban': c, 'mo': m} for t, v, c, m in nguoi]
         self.viec = dict(viec or {})         # mã việc -> tên việc người này được nhắn
@@ -71,15 +71,15 @@ def mau(now=None):
     """Bộ mẫu cho bản xem thử và ảnh hướng dẫn: vài cuộc trò chuyện đủ ba loại, có tin chưa đọc, có tin đã xem."""
     now = now or time.time()
     m = MayChuMau(viec={'v01': 'Soạn hợp đồng mua phế liệu Thép Tuấn Phát'})
-    m.them('c', 'Thanh Duy', 'Thứ bảy này công ty kiểm kho, mọi người chốt phiếu cân trước 16 giờ thứ sáu nhé.', now - 26 * H)
+    m.them('c', 'Nhân viên A', 'Thứ bảy này công ty kiểm kho, mọi người chốt phiếu cân trước 16 giờ thứ sáu nhé.', now - 26 * H)
     for ai in ('Bình', 'Dung', 'Em'):
         m.kia_xem('c', ai)
-    m.them('n:Chi', 'Thanh Duy', 'Chi gửi anh bảng công nợ tháng 11 trước 3 giờ chiều nhé.', now - 5 * H)
+    m.them('n:Chi', 'Nhân viên A', 'Chi gửi anh bảng công nợ tháng 11 trước 3 giờ chiều nhé.', now - 5 * H)
     m.them('n:Chi', 'Chi', 'Dạ, em đang đối chiếu với Thép Việt. Khoảng 2 giờ em bỏ vào Drive.', now - 5 * H + 240)
-    m.them('n:Chi', 'Thanh Duy', 'Ok em. Tên file ghi rõ tháng giúp anh.', now - 5 * H + 400)
+    m.them('n:Chi', 'Nhân viên A', 'Ok em. Tên file ghi rõ tháng giúp anh.', now - 5 * H + 400)
     m.kia_xem('n:Chi')
-    m.them('v:v01', 'Thanh Duy', 'Hợp đồng này thêm điều khoản vận chuyển như lần trước nhé.', now - 3 * H)
+    m.them('v:v01', 'Nhân viên A', 'Hợp đồng này thêm điều khoản vận chuyển như lần trước nhé.', now - 3 * H)
     m.them('v:v01', 'Bình', 'Dạ, khách muốn giao tại kho Bình Dương. Em ghi theo địa chỉ đó được không anh?', now - 50 * 60)
-    m.them('n:Bình', 'Thanh Duy', 'Chiều nay Bình gửi anh bản nháp hợp đồng Tuấn Phát được không?', now - 2 * H)
+    m.them('n:Bình', 'Nhân viên A', 'Chiều nay Bình gửi anh bản nháp hợp đồng Tuấn Phát được không?', now - 2 * H)
     m.them('n:Bình', 'Bình', 'Dạ được anh. Em đang chờ khách xác nhận số lượng, khoảng 4 giờ em gửi.', now - 40 * 60)
     return m

@@ -78,7 +78,7 @@ class B24Co(unittest.TestCase):
         for dang_nhap, gd in ((False, None), (True, 'cu'), (True, 'moi')):
             url = K.ban_viec_thu(self, bo='chua-chuyen', dang_nhap=dang_nhap, trang=False)
             if gd:
-                viet(os.path.join(giao_dien.S['thu_muc'], '_hop-thu', 'ban-nay.json'), json.dumps({'v': 1, 'ten': 'Lan', 'giao_dien': gd}))
+                viet(os.path.join(giao_dien.S['thu_muc'], '_hop-thu', 'ban-nay.json'), json.dumps({'v': 1, 'ten': 'NhanvienD', 'giao_dien': gd}))
             for duong in ('', 'index.html'):
                 with urllib.request.urlopen(url + duong, timeout=10) as r:
                     self.assertEqual((r.read(), r.headers.get('Cache-Control')), (moi, 'no-store'), '/%s (đăng nhập %s, %s)' % (duong, dang_nhap, gd))

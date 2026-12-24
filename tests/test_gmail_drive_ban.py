@@ -59,7 +59,7 @@ class GmailDriveBan(unittest.TestCase):
         w = mc.ban.gdk_can_de_y()
         self.assertEqual([(x['ma'], x['do'], x['nut']) for x in w], [('gdk-Cuong', {'do': 'gdk_ok', 'ban': 'Cuong'}, 'Xác nhận')])
         self.assertIn('bls.vongoccuong@gmail.com', w[0]['text'])
-        self.assertIn('error', mc.web.act({'do': 'gdk_ok', 'ban': 'Lan'}))            # chỉ bàn có trong sổ
+        self.assertIn('error', mc.web.act({'do': 'gdk_ok', 'ban': 'NhanvienD'}))            # chỉ bàn có trong sổ
         self.assertIn('error', mc.web.act({'do': 'gdk_ok', 'ban': ['Cuong']}))
         self.assertIn('msg', mc.web.act({'do': 'gdk_ok', 'ban': 'Cuong'}))
         self.assertEqual(mc.ban.gdk_can_de_y(), [])

@@ -10,7 +10,7 @@ from khung import *  # noqa: F401,F403  (kho tạm, máy chủ tạm, các mô-�
 from thienkhu import drive_nhac
 
 LAM = '01_LamViec_NhanSu'
-MA_AN, MA_BINH, MA_LAN = '1AnAnAnAnAnAnAnAn', '1BinhBinhBinhBinh', '1LanAnhLanAnhLanA'
+MA_AN, MA_BINH, MA_LAN = '1AnAnAnAnAnAnAnAn', '1BinhBinhBinhBinh', '1NvDNvDNvDNvDNvDN'
 
 
 def doc_byte(p):
@@ -38,10 +38,10 @@ class ThuMucDriveLuat(unittest.TestCase):
             self.assertFalse(drive_nhac.ma_hop_le(m), m)
 
     def test_ten_dung_luat(self):
-        for t in ('Cuong', 'Nguyễn Văn A', 'Lan_01', 'An.B', 'x' * 80, 'CONG', 'COM10', 'Ke-toan'):
+        for t in ('Cuong', 'Nguyễn Văn A', 'NhanvienD_01', 'An.B', 'x' * 80, 'CONG', 'COM10', 'Ke-toan'):
             self.assertTrue(drive_nhac.ten_hop_le(t), t)
-        sai = ['', 'x' * 81, '.', '..', 'Lan.', 'Lan ', ' Lan', 'a/b', 'a\\b', 'a:b', 'a*b', 'a?b', 'a"b', 'a<b', 'a>b', 'a|b', 'Lan\x01', 'Lan\n',
-               'Lan\x7f', 'CON', 'con', 'PRN', 'AUX', 'NUL', 'COM1', 'com9', 'LPT1', 'LPT9', 'CON.txt', 'nul.tar.gz', 'COM1.docx', None, 5,
+        sai = ['', 'x' * 81, '.', '..', 'NhanvienD.', 'NhanvienD ', ' NhanvienD', 'a/b', 'a\\b', 'a:b', 'a*b', 'a?b', 'a"b', 'a<b', 'a>b', 'a|b', 'NhanvienD\x01', 'NhanvienD\n',
+               'NhanvienD\x7f', 'CON', 'con', 'PRN', 'AUX', 'NUL', 'COM1', 'com9', 'LPT1', 'LPT9', 'CON.txt', 'nul.tar.gz', 'COM1.docx', None, 5,
                unicodedata.normalize('NFD', 'Bình')]
         for t in sai:
             self.assertFalse(drive_nhac.ten_hop_le(t), repr(t))
@@ -51,7 +51,7 @@ class ThuMucDriveGhep(unittest.TestCase):
     """Hàm thuần drive_nhac.thu_muc_ban(so, ban, drive_ban, tran) -> {bàn: {"ma", "ten"}}: bàn có nguồn noi='ma' trong sổ và nằm trong trần
     drive_chi_ban hiện hành ([] = không giới hạn, None = trần hỏng thì không bàn nào); ghép thư mục con -> bàn theo drive_ban rồi _gon_ten."""
 
-    BAN = ['An', 'Binh', 'Lan']
+    BAN = ['An', 'Binh', 'NhanvienD']
 
     def so(self, *ng):
         return {'v': 1, 'nguon': list(ng), 'ghim': {}}
@@ -61,21 +61,21 @@ class ThuMucDriveGhep(unittest.TestCase):
         self.assertEqual(drive_nhac.thu_muc_ban(so, self.BAN, {}, ['An']), {'An': {'ma': MA_AN, 'ten': 'An'}})
         self.assertEqual(drive_nhac.thu_muc_ban(so, self.BAN, {}, []), {'An': {'ma': MA_AN, 'ten': 'An'}, 'Binh': {'ma': MA_BINH, 'ten': 'Binh'}})
         self.assertEqual(drive_nhac.thu_muc_ban(so, self.BAN, {}, None), {})                       # trần hỏng: không bàn nào
-        self.assertEqual(drive_nhac.thu_muc_ban(so, self.BAN, {}, ['Lan']), {})
+        self.assertEqual(drive_nhac.thu_muc_ban(so, self.BAN, {}, ['NhanvienD']), {})
 
     def test_chi_nguon_theo_ma_dung_khuon(self):
         so = self.so({'ten': LAM, 'duong': LAM, 'noi': 'toi', 'dich': LAM}, {'ten': 'X', 'duong': '', 'noi': 'chung', 'dich': 'X', 'drive_id': MA_AN},
-                     nguon('Binh', 'ngan'), nguon('Lan', MA_LAN, dich='Khac'), 'An', None, nguon('An', MA_AN))
+                     nguon('Binh', 'ngan'), nguon('NhanvienD', MA_LAN, dich='Khac'), 'An', None, nguon('An', MA_AN))
         self.assertEqual(drive_nhac.thu_muc_ban(so, self.BAN, {}, []), {'An': {'ma': MA_AN, 'ten': 'An'}})
         for hong in (None, [], 'x', {'nguon': 'x'}, {'nguon': None}, {}):
             self.assertEqual(drive_nhac.thu_muc_ban(hong, self.BAN, {}, []), {})
 
     def test_anh_xa_drive_ban_va_khac_dau_hoa_thuong(self):
-        so = self.so(nguon('Lan Anh', MA_LAN), nguon('BÌNH', MA_BINH))
-        kq = drive_nhac.thu_muc_ban(so, self.BAN, {'Lan Anh': 'Lan'}, ['Lan Anh', 'BÌNH'])
-        self.assertEqual(kq, {'Lan': {'ma': MA_LAN, 'ten': 'Lan Anh'}, 'Binh': {'ma': MA_BINH, 'ten': 'BÌNH'}})
-        self.assertEqual(drive_nhac.thu_muc_ban(so, self.BAN, {'lan anh': 'Lan'}, []), kq)            # khoá drive_ban cũng so theo _gon_ten
-        self.assertEqual(drive_nhac.thu_muc_ban(so, self.BAN, {'Lan Anh': 'Khong-co'}, []), {'Binh': {'ma': MA_BINH, 'ten': 'BÌNH'}})   # bàn không có thì bỏ
+        so = self.so(nguon('NhanvienD Anh', MA_LAN), nguon('BÌNH', MA_BINH))
+        kq = drive_nhac.thu_muc_ban(so, self.BAN, {'NhanvienD Anh': 'NhanvienD'}, ['NhanvienD Anh', 'BÌNH'])
+        self.assertEqual(kq, {'NhanvienD': {'ma': MA_LAN, 'ten': 'NhanvienD Anh'}, 'Binh': {'ma': MA_BINH, 'ten': 'BÌNH'}})
+        self.assertEqual(drive_nhac.thu_muc_ban(so, self.BAN, {'lan anh': 'NhanvienD'}, []), kq)            # khoá drive_ban cũng so theo _gon_ten
+        self.assertEqual(drive_nhac.thu_muc_ban(so, self.BAN, {'NhanvienD Anh': 'Khong-co'}, []), {'Binh': {'ma': MA_BINH, 'ten': 'BÌNH'}})   # bàn không có thì bỏ
         self.assertEqual(drive_nhac.thu_muc_ban(so, self.BAN, {}, ['BÌNH']), {'Binh': {'ma': MA_BINH, 'ten': 'BÌNH'}})   # trần so đúng tên thư mục bàn
         nfd = self.so(nguon(unicodedata.normalize('NFD', 'BÌNH'), MA_BINH))
         self.assertEqual(drive_nhac.thu_muc_ban(nfd, self.BAN, {}, ['BÌNH']), {'Binh': {'ma': MA_BINH, 'ten': 'BÌNH'}})   # tên ghi theo NFC
@@ -87,17 +87,17 @@ class ThuMucDriveGhep(unittest.TestCase):
         self.assertEqual(drive_nhac.thu_muc_ban(hai_ma, self.BAN, {}, []), {})
         mot_ma_hai_ban = self.so(nguon('An', MA_AN), nguon('Binh', MA_AN))                               # một mã cho hai bàn
         self.assertEqual(drive_nhac.thu_muc_ban(mot_ma_hai_ban, self.BAN, {}, []), {})
-        hai_ban = self.so(nguon('Lan', MA_LAN))                                                          # thư mục ghép vào hai bàn trùng tên gọn
-        self.assertEqual(drive_nhac.thu_muc_ban(hai_ban, ['Lan', 'Lân', 'An'], {}, []), {})
-        self.assertEqual(drive_nhac.thu_muc_ban(hai_ban, ['Lan', 'Lân'], {'Lan': 'Lân'}, []), {'Lân': {'ma': MA_LAN, 'ten': 'Lan'}})   # drive_ban chỉ rõ thì hết nhập nhằng
+        hai_ban = self.so(nguon('NhanvienD', MA_LAN))                                                          # thư mục ghép vào hai bàn trùng tên gọn
+        self.assertEqual(drive_nhac.thu_muc_ban(hai_ban, ['NhanvienD', 'Lân', 'An'], {}, []), {})
+        self.assertEqual(drive_nhac.thu_muc_ban(hai_ban, ['NhanvienD', 'Lân'], {'NhanvienD': 'Lân'}, []), {'Lân': {'ma': MA_LAN, 'ten': 'NhanvienD'}})   # drive_ban chỉ rõ thì hết nhập nhằng
         lap = self.so(nguon('An', MA_AN), nguon('An', MA_AN))                                            # cùng một nguồn ghi hai lần: vẫn một mã
         self.assertEqual(drive_nhac.thu_muc_ban(lap, self.BAN, {}, []), {'An': {'ma': MA_AN, 'ten': 'An'}})
 
     def test_ten_sai_luat_khong_ghi(self):
-        for ten in ('..', 'CON', 'Lan.', 'Lan ', 'COM1.txt', 'x' * 81, 'a|b'):
+        for ten in ('..', 'CON', 'NhanvienD.', 'NhanvienD ', 'COM1.txt', 'x' * 81, 'a|b'):
             so = self.so(nguon(ten, MA_LAN))
-            self.assertEqual(drive_nhac.thu_muc_ban(so, self.BAN, {ten: 'Lan'}, []), {}, ten)
-            self.assertEqual(drive_nhac.thu_muc_ban(so, self.BAN, {ten: 'Lan'}, [ten]), {}, ten)
+            self.assertEqual(drive_nhac.thu_muc_ban(so, self.BAN, {ten: 'NhanvienD'}, []), {}, ten)
+            self.assertEqual(drive_nhac.thu_muc_ban(so, self.BAN, {ten: 'NhanvienD'}, [ten]), {}, ten)
 
     def test_khong_co_gmail_hay_truong_la(self):
         so = self.so(nguon('An', MA_AN, gmail='an.nhan.su@gmail.com', ghi_chu='x'), nguon('Binh', MA_BINH))
@@ -210,10 +210,10 @@ class ThuMucDriveBanNay(unittest.TestCase):
             self.assertNotIn('thu_muc_drive', r['Binh'], tran)
 
     def test_anh_xa_drive_ban_trong_cau_hinh(self):
-        self.viet_so({'v': 1, 'nguon': [nguon('Lan Anh', MA_LAN)], 'ghim': {}})
-        self.cau(drive_chi_ban=['Lan Anh'], drive_ban={'Lan Anh': 'Binh'})
+        self.viet_so({'v': 1, 'nguon': [nguon('NhanvienD Anh', MA_LAN)], 'ghim': {}})
+        self.cau(drive_chi_ban=['NhanvienD Anh'], drive_ban={'NhanvienD Anh': 'Binh'})
         r = self.ghi()
-        self.assertEqual(r['Binh'].get('thu_muc_drive'), {'ma': MA_LAN, 'ten': 'Lan Anh'})
+        self.assertEqual(r['Binh'].get('thu_muc_drive'), {'ma': MA_LAN, 'ten': 'NhanvienD Anh'})
         self.assertNotIn('thu_muc_drive', r['An'])
 
     def test_so_hong_hay_chua_co_thi_khong_ghi_khoa(self):

@@ -1251,8 +1251,8 @@ class LoDriveChuaThayGmailKhac(_NenLoDrive):
 
 MAU_GMAIL = os.path.join(GOC, 'tests', 'mau-gmail-chuan.json')
 MAU_BAN_NAY = os.path.join(GOC, 'tests', 'mau-hop-thu', '_hop-thu', 'ban-nay.json')
-HO_TEN = 'Nguyễn Thanh Duy'
-GMAIL = 'bls.nguyenthanhduy@gmail.com'
+HO_TEN = 'Nguyễn Văn Mẫu'
+GMAIL = 'bls.nguyenvanmau@gmail.com'
 
 
 class LoDriveGmailChuan(_NenLoDrive):
@@ -1298,27 +1298,27 @@ class LoDriveGmailChuan(_NenLoDrive):
             self.assertEqual(lo_drive.gmail_chuan(m['ho_ten']), m['gmail'], m.get('vi_sao'))
         for m in mau['so_sanh']:
             self.assertEqual(lo_drive.gmail_rut_gon(m['a']) == lo_drive.gmail_rut_gon(m['b']), m['bang'], m)
-        for sai in (None, 5, 1.5, True, ['Nguyễn Thanh Duy'], {'ho_ten': 'x'}, b'Nguyen Thanh Duy'):
+        for sai in (None, 5, 1.5, True, ['Nguyễn Văn Mẫu'], {'ho_ten': 'x'}, b'Nguyen Van Mau'):
             self.assertEqual(lo_drive.gmail_chuan(sai), '', repr(sai))
             self.assertEqual(lo_drive.gmail_rut_gon(sai), '', repr(sai))
 
     def test_doc_tai_khoan_google(self):
         doc = lo_drive.doc_tai_khoan_google
         with open(MAU_BAN_NAY, encoding='utf-8') as f:
-            self.assertEqual(doc(json.load(f)), {'ho_ten': 'Trần Thị Lan', 'gmail': 'bls.tranthilan@gmail.com'})
+            self.assertEqual(doc(json.load(f)), {'ho_ten': 'Trần Thị Mẫu', 'gmail': 'bls.tranthimau@gmail.com'})
         self.assertEqual(doc({'tai_khoan_google': {'ho_ten': HO_TEN, 'gmail': GMAIL}}), {'ho_ten': HO_TEN, 'gmail': GMAIL})
-        self.assertEqual(doc({'tai_khoan_google': {'ho_ten': HO_TEN, 'gmail': 'BLSnguyenthanhduy@gmail.com'}}),
+        self.assertEqual(doc({'tai_khoan_google': {'ho_ten': HO_TEN, 'gmail': 'BLSnguyenvanmau@gmail.com'}}),
                          {'ho_ten': HO_TEN, 'gmail': GMAIL})                                    # khớp theo dạng rút gọn, trả bản tự tính có dấu chấm
-        self.assertEqual(doc({'tai_khoan_google': {'ho_ten': '  Nguyễn Thanh Duy ', 'gmail': GMAIL}}), {'ho_ten': HO_TEN, 'gmail': GMAIL})
-        self.assertEqual(doc({'tai_khoan_google': {'ho_ten': HO_TEN, 'gmail': 'Nguyenthanhduy@gmail.com'}}),
-                         {'ho_ten': HO_TEN, 'gmail': 'nguyenthanhduy@gmail.com'})               # B55: máy chủ gửi Gmail ngoại lệ (không bls.)
-        for khac in ('bls.nguyenthanhduy2@gmail.com', 'bls.nguyenthanhduy@congty.vn', 'bls.vongoccuong@gmail.com',
+        self.assertEqual(doc({'tai_khoan_google': {'ho_ten': '  Nguyễn Nhân viên A ', 'gmail': GMAIL}}), {'ho_ten': HO_TEN, 'gmail': GMAIL})
+        self.assertEqual(doc({'tai_khoan_google': {'ho_ten': HO_TEN, 'gmail': 'Nguyenvanmau@gmail.com'}}),
+                         {'ho_ten': HO_TEN, 'gmail': 'nguyenvanmau@gmail.com'})               # B55: máy chủ gửi Gmail ngoại lệ (không bls.)
+        for khac in ('bls.nguyenvanmau2@gmail.com', 'bls.nguyenvanmau@congty.vn', 'bls.vongoccuong@gmail.com',
                      '', None, 5, ['x']):
             self.assertEqual(doc({'tai_khoan_google': {'ho_ten': HO_TEN, 'gmail': khac}}), {'ho_ten': HO_TEN, 'gmail': ''}, repr(khac))
         self.assertEqual(doc({'tai_khoan_google': {'ho_ten': HO_TEN}}), {'ho_ten': HO_TEN, 'gmail': ''})
         self.assertEqual(doc({'tai_khoan_google': {'ho_ten': 'Ab', 'gmail': ''}}), {'ho_ten': 'Ab', 'gmail': ''})     # đúng luật, không tính được Gmail
         self.assertEqual(doc({'tai_khoan_google': {'ho_ten': 'x' * 120, 'gmail': ''}})['gmail'], '')
-        for sai in ('', '   ', 'a\x01b', 'Lan\nAnh', 'Lan\x7f', 'x' * 121, None, 5, ['Lan']):
+        for sai in ('', '   ', 'a\x01b', 'NhanvienD\nAnh', 'NhanvienD\x7f', 'x' * 121, None, 5, ['NhanvienD']):
             self.assertIsNone(doc({'tai_khoan_google': {'ho_ten': sai, 'gmail': GMAIL}}), repr(sai))
         for sai in (None, [], 'x', {}, {'gmail': GMAIL}):
             self.assertIsNone(doc({'tai_khoan_google': sai}), repr(sai))
@@ -1356,7 +1356,7 @@ class LoDriveGmailChuan(_NenLoDrive):
         self.assertEqual(self.ld.lenh('tao-gmail', TK), {'loi': 'Không mở được. Bấm lại sau ít phút.'})
         g = lo_drive.LoDrive.ghi_lenh('tao-gmail')
         self.assertEqual(g, 'Chuẩn bị máy làm việc: mở trang tạo Gmail')
-        for cam in ('@', HO_TEN, 'nguyenthanhduy'):
+        for cam in ('@', HO_TEN, 'nguyenvanmau'):
             self.assertNotIn(cam, g)
 
     def test_khong_luu_gmail_hay_ho_ten(self):
@@ -1376,7 +1376,7 @@ class LoDriveGmailChuan(_NenLoDrive):
                 continue
             with open(p, encoding='utf-8', errors='replace') as f:
                 s = f.read()
-            for cam in ('@gmail', HO_TEN, 'nguyenthanhduy'):
+            for cam in ('@gmail', HO_TEN, 'nguyenvanmau'):
                 self.assertNotIn(cam, s, p)
 
     # ---- T007: lời các bước
@@ -1415,7 +1415,7 @@ class LoDriveHoTenKyTuAn(_NenLoDrive):
     """B16 PR-2 S2 (QĐ-27, research R20, data-model mục 1 hàng Bàn Việc): họ tên có ký tự ẩn hay đảo chiều (loại Cf, Zl, Zp) là sai
     luật như ký tự điều khiển: không hiện Gmail, báo thiếu họ tên."""
 
-    AN = ('Nguyễn‮Thanh Duy', 'Nguyễn Thanh​Duy', 'Nguyễn Thanh Duy', 'Nguyễn Thanh Duy x')
+    AN = ('Nguyễn‮Nhân viên A', 'Nguyễn Văn​Mẫu', 'Nguyễn Nhân viên A', 'Nguyễn Văn Mẫu x')
 
     def test_doc_tai_khoan_google_chan_cf_zl_zp(self):
         doc = lo_drive.doc_tai_khoan_google

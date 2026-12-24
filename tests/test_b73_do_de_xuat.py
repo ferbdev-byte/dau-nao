@@ -25,19 +25,19 @@ class DoDeXuat(unittest.TestCase):
         self.assertEqual(sum(1 for x in self.bo if dx.giu_rieng(x)), 46)
 
     def test_cham(self):
-        x = {'loai': ['cong-no', 'hoa-don'], 'nguoi': ['Lan', 'Ngọc Minh']}
-        self.assertEqual(dx.cham(x, {'loai': 'hoa-don', 'chon': '', 'ds': ['Ngọc Minh', 'Lan']}),
+        x = {'loai': ['cong-no', 'hoa-don'], 'nguoi': ['Nhân viên D', 'Nhân viên E']}
+        self.assertEqual(dx.cham(x, {'loai': 'hoa-don', 'chon': '', 'ds': ['Nhân viên E', 'Nhân viên D']}),
                          {'loai': True, 'dau': True, 'trong': True, 'khong_biet': True, 'chon_sai': False})
-        self.assertEqual(dx.cham(x, {'loai': 'ke-toan', 'chon': 'Cường', 'ds': ['Cường']}),
+        self.assertEqual(dx.cham(x, {'loai': 'ke-toan', 'chon': 'Nhân viên F', 'ds': ['Nhân viên F']}),
                          {'loai': False, 'dau': False, 'trong': False, 'khong_biet': False, 'chon_sai': True})
         k = {'loai': [], 'nguoi': []}                                  # câu không thuộc loại nào: máy nên hỏi lại, không chấm đúng người
-        self.assertEqual(dx.cham(k, {'loai': '', 'chon': '', 'ds': ['Lan']}), {'loai': True, 'dau': None, 'trong': None, 'khong_biet': True, 'chon_sai': False})
-        self.assertTrue(dx.cham(k, {'loai': 'ke-toan', 'chon': 'Ngọc Minh', 'ds': ['Ngọc Minh']})['chon_sai'])
+        self.assertEqual(dx.cham(k, {'loai': '', 'chon': '', 'ds': ['Nhân viên D']}), {'loai': True, 'dau': None, 'trong': None, 'khong_biet': True, 'chon_sai': False})
+        self.assertTrue(dx.cham(k, {'loai': 'ke-toan', 'chon': 'Nhân viên E', 'ds': ['Nhân viên E']})['chon_sai'])
 
     def test_mot_cau_chay_qua_ham_cua_may_chu(self):
         r = dx.mot(self.sd, 'soạn hợp đồng cho Thép Tuấn Phát')
         self.assertEqual(r['loai'], 'hop-dong')
-        self.assertIn('Bùi Nhựt Thịnh', r['ds'])
+        self.assertIn('Nhân viên B', r['ds'])
 
 
 class LuatDeXuat(unittest.TestCase):
@@ -84,21 +84,21 @@ class LuatDeXuat(unittest.TestCase):
         self.assertEqual(self.chon('xuất hoá đơn cho Đại Hưng Phát, xong làm tờ khai thuế tháng luôn')['chon'], '')
 
     def test_goi_ten_nguoi_nhan_o_dau_cau(self):
-        for cau, ten in (('c Lan tính lương tháng này giúp, Minh nghỉ ốm', 'Lan'), ('Hải lo cái hđ vận chuyển với nhà xe Phương Nam nhé', 'Phan Vũ Hải'),
-                         ('a Thịnh qua bên Thép Nam Sơn thu tiền mặt lô sắt', 'Bùi Nhựt Thịnh'), ('Minh làm bc chi phí vận chuyển 3 tháng gần đây', 'Ngọc Minh'),
-                         ('Thịnh ơi bên Giấy Bình Minh đòi sửa điều khoản thanh toán trong hđ', 'Bùi Nhựt Thịnh'), ('giao cho Cường cài lại máy in', 'Cường'),
-                         ('cuong oi may in het muc roi', 'Cường')):
+        for cau, ten in (('c Nhân viên D tính lương tháng này giúp, Nhân viên E nghỉ ốm', 'Nhân viên D'), ('Nhân viên C lo cái hđ vận chuyển với nhà xe Phương Nam nhé', 'Nhân viên C'),
+                         ('a Nhân viên B qua bên Thép Nam Sơn thu tiền mặt lô sắt', 'Nhân viên B'), ('Nhân viên E làm bc chi phí vận chuyển 3 tháng gần đây', 'Nhân viên E'),
+                         ('Nhân viên B ơi bên Giấy Bình Minh đòi sửa điều khoản thanh toán trong hđ', 'Nhân viên B'), ('giao cho Nhân viên F cài lại máy in', 'Nhân viên F'),
+                         ('nhan vien f oi may in het muc roi', 'Nhân viên F')):
             self.assertEqual(self.doc(cau)['goi_ten'], ten, cau)
             r = self.chon(cau)
             self.assertEqual((r['chon'], r['ung_vien'][0]['ten']), (ten, ten), cau)
             self.assertIn('gọi tên', r['ung_vien'][0]['ly_do'])
-        for cau in ('cn minh long toi dau roi', 'Hai cái máy in hư rồi', 'làm giấy uỷ quyền cho a Hải đi ký thay a', 'mình làm hợp đồng này nhé',
-                    'Duy ký hợp đồng Tuấn Phát rồi'):
+        for cau in ('cn minh long toi dau roi', 'Hai cái máy in hư rồi', 'làm giấy uỷ quyền cho a Nhân viên C đi ký thay a', 'mình làm hợp đồng này nhé',
+                    'Nhân viên A ký hợp đồng Tuấn Phát rồi'):
             self.assertIn(self.doc(cau)['goi_ten'], ('', dx.NGUOI_GIAO), cau)
-        self.assertEqual(self.chon('Duy ký hợp đồng Tuấn Phát rồi')['ung_vien'][0]['ten'], 'Bùi Nhựt Thịnh')     # gọi tên chính người giao thì bỏ qua
+        self.assertEqual(self.chon('Nhân viên A ký hợp đồng Tuấn Phát rồi')['ung_vien'][0]['ten'], 'Nhân viên B')     # gọi tên chính người giao thì bỏ qua
 
     def test_goi_ten_nguoi_dang_vang_thi_hoi_lai(self):
-        lb = {b: (0 if p['ten'] == 'Lan' else dx.NOW) for p in self.sd['nguoi'] for b in p['ban']}
-        r = self.chon('c Lan tính lương tháng này giúp', lb)
+        lb = {b: (0 if p['ten'] == 'Nhân viên D' else dx.NOW) for p in self.sd['nguoi'] for b in p['ban']}
+        r = self.chon('c Nhân viên D tính lương tháng này giúp', lb)
         self.assertEqual(r['chon'], '')
-        self.assertIn('Lan', r['hoi'])
+        self.assertIn('Nhân viên D', r['hoi'])
