@@ -16,7 +16,7 @@ def tam_cua(dich):
     return ra
 
 NHAT_KY_DON = ('cap-nhat-dat.json', 'tu-phat-hanh.json', 'tu-phat-hanh.json.bak', 'tu-phat-hanh.log', 'tu-phat-hanh-hong.log',
-               'cap-nhat-kiem.log', 'cap-nhat-kiem-hong.log')
+               'cap-nhat-kiem.log', 'cap-nhat-kiem-hong.log', 'cap-nhat-dang-kiem.json')
 
 
 def don_nhat_ky():

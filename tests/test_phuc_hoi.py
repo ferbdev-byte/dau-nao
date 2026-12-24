@@ -101,7 +101,7 @@ class PhucHoiDauChay(_PhucHoiCho):
 
     def test_cap_nhat_goi_tat_sach_truoc_khi_thoat(self):
         src = open(os.path.join(HERE, 'thienkhu', 'may_chu', 'cap_nhat.py'), encoding='utf-8').read()
-        self.assertEqual(src.count('os._exit(0)'), 2)
+        self.assertEqual(src.count('os._exit(0)'), 3)       # kéo bản mới, tự về main, quay về sau khi máy sập giữa lúc kiểm (B231)
         for dong in [x for x in src.splitlines() if 'os._exit(0)' in x]:
             i = src.splitlines().index(dong)
             self.assertIn('mc.phuc_hoi.ghi_tat_sach()', src.splitlines()[i - 1], dong)
