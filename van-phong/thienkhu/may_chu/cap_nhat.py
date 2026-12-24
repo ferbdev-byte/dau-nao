@@ -141,7 +141,21 @@ def hong_san(cu, bai):
 
 
 DAU_KIEM = 'cap-nhat-dat.json'     # trong Nhat-ky: commit đầy đủ vừa qua đủ ba bước kiểm trên máy này (data-model mục 1)
+DANG_KIEM = 'cap-nhat-dang-kiem.json'   # trong Nhat-ky: lượt đã kéo bản mới mà chưa kiểm xong (B231: máy sập giữa lúc kiểm)
 _SHA = re.compile(r'[0-9a-f]{40}')
+
+
+def dau_dang_kiem(cu=None, moi=None):
+    """B231: dấu lượt đã kéo bản `moi` từ bản `cu` (sha đầy đủ) mà chưa kiểm xong; không đối số thì xoá dấu. Lỗi đĩa không đổi lượt cập nhật."""
+    p = os.path.join(LOG_DIR, DANG_KIEM)
+    try:
+        if cu:
+            os.makedirs(LOG_DIR, exist_ok=True)
+            gat.ghi_json(p, {'cu': cu, 'moi': moi, 'luc': time.time()}, ma_hoa='utf-8')
+        elif os.path.exists(p):
+            os.remove(p)
+    except OSError:
+        logerr()
 
 
 def ghi_dau_kiem(commit):
@@ -233,6 +247,7 @@ def update_apply(auto=False):
         if git('merge', '--ff-only', 'origin/main')[0] != 0:
             return {'error': 'Không kéo được bản mới (không tiến thẳng được từ bản hiện tại).'}
         moi = git('rev-parse', '--short', 'HEAD')[1]
+        dau_dang_kiem(old, git('rev-parse', 'HEAD')[1])   # máy chủ chết trong lúc kiểm thì lần chạy sau biết để quay về (tra_ve_sau_sap)
         ok, ly_do, bai = chay_buoc_kiem(u['head'], moi)
         san = False
         # B125: chỉ bước kiểm thử hỏng, ít bài (dưới 10: danh sách đủ), và bản đang chạy cũng hỏng đúng các bài đó (bài trượt theo ngày giờ
@@ -241,6 +256,7 @@ def update_apply(auto=False):
             san = set(bai) <= hong_san(old, bai)
         if not ok and not san:
             git('reset', '--hard', old)
+            dau_dang_kiem()
             update_check(fetch=False)
             _HONG.update(moi=moi, luc=time.time())
             emit('update', 'Bản mới %s không qua được kiểm tra (%s) nên đã quay về bản cũ %s.%s Chi tiết: Nhat-ky\\%s' % (
@@ -252,12 +268,45 @@ def update_apply(auto=False):
                 moi, len(bai), u['head'], ', '.join(bai)))
         else:
             ghi_dau_kiem(git('rev-parse', 'HEAD')[1])   # dấu kiểm đạt gắn đúng commit này: máy chủ khởi động bằng nó thì được tự phát hành Bàn Việc
+        dau_dang_kiem()
         new = git('rev-parse', '--short', 'HEAD')[1]
         emit('update', 'Phần mềm cập nhật từ %s lên %s, máy chủ sẽ khởi động lại' % (u['head'], new))
         notify('Đã cập nhật từ %s lên %s%s. Máy chủ đang khởi động lại.' % (u['head'], new, ' (tự động)' if auto else ''))
         mc.phuc_hoi.ghi_tat_sach()                         # tự thoát có chủ ý: lần khởi động sau không coi là sập
         threading.Timer(2.0, lambda: os._exit(0)).start()  # linh canh dung lai ban moi
         return {'msg': 'Đã kéo bản %s. Máy chủ khởi động lại trong khoảng một phút, trang sẽ tự tải lại.' % new}
+    finally:
+        updating.release()
+
+
+def tra_ve_sau_sap():
+    """B231: máy chủ chết giữa lúc kiểm bản vừa kéo (máy sập 24/12 12:05) thì lần chạy sau chạy bản chưa qua kiểm mà không báo, và lượt sau
+    thấy đã mới nhất nên không kiểm nữa. Còn dấu lượt dở, đĩa vẫn ở đúng bản đang kiểm, bản đó chưa có dấu kiểm đạt: quay về bản cũ, báo,
+    khởi động lại; lượt sau kéo và kiểm lại từ đầu. Trả True khi đã hẹn khởi động lại."""
+    p = os.path.join(LOG_DIR, DANG_KIEM)
+    if not os.path.exists(p) or not updating.acquire(blocking=False):     # lượt cập nhật hay phát hành đang giữ khoá: dấu là của lượt đó
+        return False
+    try:
+        c, head = git('rev-parse', 'HEAD')
+        if c != 0:
+            return False                                   # git chưa đọc được (máy vừa sập): giữ dấu, lượt sau xét lại
+        try:
+            with open(p, encoding='utf-8') as f:
+                d = json.load(f)
+            cu, moi = d['cu'], d['moi']
+        except (OSError, ValueError, TypeError, KeyError):
+            cu = moi = None
+        if not (isinstance(cu, str) and _SHA.fullmatch(cu)) or head != moi or doc_dau_kiem() == head:
+            dau_dang_kiem()
+            return False                                   # lượt đó đã xong, hay đĩa đã sang bản khác
+        ve = git('reset', '--hard', cu)[0] == 0
+        dau_dang_kiem()
+        emit('update', ('Máy chủ tắt giữa lúc kiểm bản mới %s nên đã quay về bản cũ %s. Lượt sau sẽ kéo và kiểm lại.' if ve else
+                        'Máy chủ tắt giữa lúc kiểm bản mới %s. Không quay về được bản cũ %s nên máy chủ đang chạy bản chưa qua kiểm.') % (moi[:7], cu[:7]))
+        if ve:
+            mc.phuc_hoi.ghi_tat_sach()                         # tự thoát có chủ ý: lần khởi động sau không coi là sập
+            threading.Timer(2.0, lambda: os._exit(0)).start()  # lính canh dựng lại bản cũ
+        return ve
     finally:
         updating.release()
 
@@ -278,6 +327,9 @@ def _vi_sao(u):
 def update_tick(phat_hanh=True):
     """Một lượt của vòng cập nhật: có bản mới trên main thì kéo, kiểm, khởi động lại; không có thì xét tự phát hành Bàn Việc
     (mc.phat_hanh, lỗi ở đó không làm hỏng lượt cập nhật). Mỗi lượt một dòng vào sổ lượt (B125)."""
+    if tra_ve_sau_sap():
+        ghi_luot(kq='quay-ve', ly='máy chủ tắt giữa lúc kiểm bản mới; quay về bản cũ rồi khởi động lại')
+        return
     u = ve_main(update_check())
     dong = {k: u.get(k) for k in ('head', 'moi', 'behind', 'branch', 'dirty', 'tai')}
     ly = _vi_sao(u)

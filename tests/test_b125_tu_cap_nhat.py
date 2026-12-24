@@ -4,6 +4,7 @@ import json
 import os
 import subprocess
 import tempfile
+import types
 
 from khung import *  # noqa: F401,F403
 
@@ -103,6 +104,62 @@ class LuotVong(unittest.TestCase):
     def test_vong_nam_phut_mot_luot(self):
         self.assertLessEqual(CN.CHO_LUOT, 300)
         self.assertEqual(CN.CHO_LUOT * CN.PHAT_HANH_MOI, 1800)       # tự phát hành Bàn Việc vẫn 30 phút một lần
+
+
+class Sap(BaseException):
+    """Máy chủ chết giữa chừng (máy sập, mất điện): không khối except nào của máy chủ bắt được."""
+
+
+class SapGiuaLucKiem(unittest.TestCase):
+    """B231: máy sập giữa bước kiểm của lượt tự cập nhật (24/12 12:05). Mã trên đĩa đã là bản mới, máy chủ mở lại chạy bản chưa qua kiểm
+    mà không báo, lượt sau thấy đã mới nhất nên không kiểm nữa. Lần mở lại phải quay về bản cũ, báo, khởi động lại; lượt sau kéo và kiểm lại."""
+
+    def setUp(self):
+        tph.don_nhat_ky()
+        self.addCleanup(tph.don_nhat_ky)
+        p = os.path.join(srv.LOG_DIR, CN.SO_LUOT)
+        self.addCleanup(lambda: os.path.exists(p) and os.remove(p))
+        self.addCleanup(CN._HONG.clear)
+        for k in ('threading', 'chay_buoc_kiem', 'hong_san'):
+            self.addCleanup(setattr, CN, k, getattr(CN, k))
+
+    def keo(self):
+        """git giả của lượt kéo SHA lên SHA2: HEAD đổi sau lần đọc đầu (bản cũ đọc trước khi gộp)."""
+        tph.git_gia(self, head=tph.SHA)
+        self.git_tt.update(doi_sau=1, head_sau=tph.SHA2)
+
+    def mo_lai(self):
+        """Máy chủ mở lại trên SHA2, main cũng ở SHA2: một lượt của vòng. Trả (lệnh git, các lần hẹn tự thoát để khởi động lại)."""
+        CN._HONG.clear()
+        calls, hen = tph.git_gia(self, head=tph.SHA2, behind='0'), []
+        CN.threading = types.SimpleNamespace(Timer=lambda t, f: hen.append(t) or types.SimpleNamespace(start=lambda: None))
+        CN.update_tick(phat_hanh=False)
+        return calls, hen
+
+    def test_may_sap_giua_luc_kiem_thi_lan_mo_lai_quay_ve_ban_cu(self):
+        self.keo()
+        CN.chay_buoc_kiem = lambda cu, moi: (_ for _ in ()).throw(Sap())
+        with self.assertRaises(Sap):
+            srv.update_apply(auto=True)
+        calls, hen = self.mo_lai()
+        self.assertIn(('reset', '--hard', tph.SHA), calls)
+        self.assertEqual(hen, [2.0])                                # khởi động lại để chạy bản cũ
+        ev = [e['text'] for e in srv.events if e['kind'] == 'update'][-1]
+        self.assertIn('tắt giữa lúc kiểm', ev)
+        self.assertIn(tph.SHA2[:7], ev)
+        calls, hen = self.mo_lai()                                  # lần mở lại sau không quay về nữa
+        self.assertEqual(([c for c in calls if c[0] == 'reset'], hen), ([], []))
+
+    def test_cap_nhat_xong_thi_lan_mo_lai_khong_quay_ve(self):
+        CN.hong_san = lambda cu, bai: set(bai)
+        for ma_thoat in ((0, 0, 0), (0, 0, 1)):                    # kiểm đạt; B125 hỏng sẵn ở bản cũ (không có dấu kiểm đạt)
+            with self.subTest(ma_thoat=ma_thoat):
+                tph.don_nhat_ky()
+                self.keo()
+                tph.kiem_gia(self, ma_thoat=ma_thoat, ra=HONG)
+                self.assertIn('msg', srv.update_apply(auto=True))
+                calls, hen = self.mo_lai()
+                self.assertEqual(([c for c in calls if c[0] == 'reset'], hen), ([], []))
 
 
 class HongSanThat(unittest.TestCase):
