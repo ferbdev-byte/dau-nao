@@ -7,7 +7,7 @@ B71: mạng nào cũng phải chạy. Kênh bàn (mạng nội bộ, B44) nối 
 - máy chủ xử lý phiếu bằng đúng hàm kênh của mình, rồi đẩy `_hop-thu/giao-ds.json` ({v, ds, tra: {tên phiếu: trả lời}, luc}) và, cho
   bàn người quản lý, `_hop-thu/giao-ql.json` ({v, ql, luc}). Bàn đọc trả lời, bỏ phiếu đã có trả lời (phiếu là tệp của chính bàn này).
 Còn phiếu lệnh chưa có trả lời thì lệnh mới cũng xếp sau thành phiếu; kênh bàn nối lại thì gửi phiếu theo thứ tự qua kênh, máy chủ thấy mã
-đã làm thì không làm lại. Câu máy chủ trả cho lệnh đi chậm (ví dụ "NhanvienD đã nhận trước") giữ lại cho trang báo một lần.
+đã làm thì không làm lại. Câu máy chủ trả cho lệnh đi chậm (ví dụ "Nhân viên D đã nhận trước") giữ lại cho trang báo một lần.
 """
 import hashlib
 import json

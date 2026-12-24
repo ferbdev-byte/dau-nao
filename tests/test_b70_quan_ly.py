@@ -16,38 +16,38 @@ class TongQuan(b65.Nen):
         return bql.tong_quan(self.so, self.sd, may or {}, list(cho), self.now)
 
     def test_so_lieu_dung_voi_so_giao_viec(self):
-        a = self.g(den='NhanvienD', han='2026-12-08', khach='Thép A')                 # trễ hạn (hôm nay 09/12)
-        b = self.g(den='NhanvienD', han='2026-12-10')                                 # sắp hạn: ngày làm việc kế tiếp
+        a = self.g(den='Nhân viên D', han='2026-12-08', khach='Thép A')                 # trễ hạn (hôm nay 09/12)
+        b = self.g(den='Nhân viên D', han='2026-12-10')                                 # sắp hạn: ngày làm việc kế tiếp
         c = self.g(den='Nhân viên E', han='2026-12-20')                           # còn xa
         d = self.g(den='Nhân viên E')
-        e = self.g(den='Cường')
+        e = self.g(den='Nhân viên F')
         self.b('NhanvienD', a, 'nhan')
         self.b('NhanvienE', c, 'nhan')
-        self.b('Cuong', e, 'tra', ly_do='không phải việc của tôi')
+        self.b('NhanvienF', e, 'tra', ly_do='không phải việc của tôi')
         self.b('NhanvienE', d, 'nhan')
         self.so['viec'][d]['so_chuyen'] = 2
-        r = self.tq(cho=[('NhanvienD', 'HD_A.docx', T0 - 5 * 3600)])
+        r = self.tq(cho=[('Nhân viên D', 'HD_A.docx', T0 - 5 * 3600)])
         self.assertEqual(r['chay'], {'tong': 4, 'sap_han': [b], 'tre_han': [a]})
         self.assertEqual(r['can']['cho_nhan'], [b])
         self.assertEqual(r['can']['tra'], [e])
         self.assertEqual(r['can']['chuyen_nhieu'], [d])
-        self.assertEqual(r['can']['duyet'], [{'ban': 'NhanvienD', 'nguoi': 'NhanvienD', 'ten': 'HD_A.docx', 'tu': int(T0 - 5 * 3600)}])
-        lan = next(p for p in r['nguoi'] if p['ten'] == 'NhanvienD')
+        self.assertEqual(r['can']['duyet'], [{'ban': 'NhanvienD', 'nguoi': 'Nhân viên D', 'ten': 'HD_A.docx', 'tu': int(T0 - 5 * 3600)}])
+        lan = next(p for p in r['nguoi'] if p['ten'] == 'Nhân viên D')
         self.assertEqual((lan['giu'], lan['gap']['ma'], lan['gap']['han']), (2, a, '2026-12-08'))      # việc hạn sớm nhất là gấp nhất
         self.assertEqual({x['ma'] for x in r['viec']}, {a, b, c, d, e})
         self.assertEqual(next(x for x in r['viec'] if x['ma'] == a)['khach'], 'Thép A')
 
     def test_sap_han_qua_chu_nhat(self):
         self.now = time.mktime((2026, 12, 12, 9, 0, 0, 0, 0, -1))               # thứ bảy: ngày làm việc kế tiếp là thứ hai 14/12
-        a, b = self.g(den='NhanvienD', han='2026-12-14'), self.g(den='NhanvienD', han='2026-12-15')
+        a, b = self.g(den='Nhân viên D', han='2026-12-14'), self.g(den='Nhân viên D', han='2026-12-15')
         self.assertEqual(self.tq()['chay']['sap_han'], [a])
         self.assertNotIn(b, self.tq()['chay']['tre_han'])
 
     def test_viec_dong_cu_khong_vao_va_gap_dung_dau(self):
-        a = self.g(den='NhanvienD', han='2026-12-20')
-        b = self.g(den='NhanvienD', han='2026-12-25')
+        a = self.g(den='Nhân viên D', han='2026-12-20')
+        b = self.g(den='Nhân viên D', han='2026-12-25')
         self.b('Admin', b, 'uu_tien', muc='gap')
-        self.assertEqual(next(p for p in self.tq()['nguoi'] if p['ten'] == 'NhanvienD')['gap']['ma'], b)
+        self.assertEqual(next(p for p in self.tq()['nguoi'] if p['ten'] == 'Nhân viên D')['gap']['ma'], b)
         self.b('Admin', a, 'huy', ly_do='thôi')
         self.now += 40 * NGAY
         self.assertEqual([x['ma'] for x in self.tq()['viec']], [b])              # việc đã đóng quá 30 ngày thôi hiện
@@ -59,9 +59,9 @@ class TongQuan(b65.Nen):
                         'giup': {'luc': int(T0 - 600), 'cau': 'Chưa thấy thư mục công ty.', 'thay': ''}}}
         r = self.tq(may)
         p = {x['ten']: x for x in r['nguoi']}
-        self.assertEqual((p['NhanvienD']['mo'], p['NhanvienD']['drive']), (True, {'nac': 5, 'nac6': 6, 'ket': '', 'luc': 0}))
+        self.assertEqual((p['Nhân viên D']['mo'], p['Nhân viên D']['drive']), (True, {'nac': 5, 'nac6': 6, 'ket': '', 'luc': 0}))
         self.assertEqual((p['Nhân viên E']['mo'], p['Nhân viên E']['drive']), (False, {'nac': 1, 'nac6': 1, 'ket': 'chay', 'luc': 0}))
-        self.assertFalse(p['Cường']['co_ban'])                                  # không có trong may: "chưa có Bàn Việc"
+        self.assertFalse(p['Nhân viên F']['co_ban'])                                  # không có trong may: "chưa có Bàn Việc"
         self.assertEqual(r['can']['giup'], [{'nguoi': 'Nhân viên E', 'ban': 'NhanvienE', 'luc': int(T0 - 600), 'cau': 'Chưa thấy thư mục công ty.'}])
 
     def test_drive_nac(self):
@@ -77,7 +77,7 @@ class TongQuan(b65.Nen):
 class ThaoTac(b65.Nen):
     """Thao tác quản lý đi đúng luật B65 (tra_loi): người quyền cao nhất làm được thay người giao; bàn thường bị chặn."""
     def test_cao_nhat_khac_lam_thay_nguoi_giao(self):
-        ma = self.g(den='NhanvienD')                                                  # Nhân viên A giao
+        ma = self.g(den='Nhân viên D')                                                  # Nhân viên A giao
         self.b('NhanvienD', ma, 'nhan')
         self.b('NhanvienB', ma, 'sua', han='2026-12-18')                            # Nhân viên B (quyền cao nhất) đổi hạn
         v = self.so['viec'][ma]
@@ -93,21 +93,21 @@ class ThaoTac(b65.Nen):
         self.chiu_mot(ma)
 
     def test_ban_thuong_bi_chan(self):
-        ma = self.g(den='NhanvienD')
-        for lenh, d in (('huy', {'ly_do': 'x'}), ('uu_tien', {'muc': 'gap'}), ('nhac', {}), ('giao_lai', {'cho': 'Cường'}), ('sua', {'han': '2026-12-30'})):
+        ma = self.g(den='Nhân viên D')
+        for lenh, d in (('huy', {'ly_do': 'x'}), ('uu_tien', {'muc': 'gap'}), ('nhac', {}), ('giao_lai', {'cho': 'Nhân viên F'}), ('sua', {'han': '2026-12-30'})):
             self.b('NhanvienD', ma, lenh, loi='Chỉ người giao việc này mới làm được.', **d)
         self.assertEqual(self.so['viec'][ma]['tt'], 'cho')
         self.b('NhanvienB', ma, 'duyet', loi='Chỉ người giao việc này mới làm được.')     # duyệt kết quả việc vẫn chỉ người giao
 
     def test_nhac_mot_lan_moi_gio_va_nguoi_lam_thay(self):
-        ma = self.g(den='NhanvienD')
+        ma = self.g(den='Nhân viên D')
         self.b('NhanvienD', ma, 'nhan')
         self.b('Admin', ma, 'nhac', chu='Chiều nay gửi giúp anh')
         v = self.so['viec'][ma]
         self.assertEqual(v['nhac_tay'], {'ai': 'Nhân viên A', 'luc': int(T0), 'chu': 'Chiều nay gửi giúp anh'})
         self.now += 600
         self.b('Admin', ma, 'nhac', loi='Vừa nhắc lúc 09:00. Chờ một lát rồi nhắc lại.')
-        x = next(x for x in self.xem('NhanvienD')['cua_toi'] if x['ma'] == ma)
+        x = next(x for x in self.xem('Nhân viên D')['cua_toi'] if x['ma'] == ma)
         self.assertEqual((x['nhac_tay']['chu'], x['uu_tien']), ('Chiều nay gửi giúp anh', ''))
         self.now += 3600
         self.b('Admin', ma, 'nhac')
@@ -115,7 +115,7 @@ class ThaoTac(b65.Nen):
         self.assertEqual([x[2] for x in v['lich']].count('nhac'), 2)
 
     def test_bam_lai_cung_y_khong_doi(self):
-        ma = self.g(den='NhanvienD')
+        ma = self.g(den='Nhân viên D')
         self.b('Admin', ma, 'uu_tien', muc='gap')
         self.assertFalse(gn.tra_loi(self.so, self.sd, 'Admin', {}, ma, 'uu_tien', {'muc': 'gap'}, self.now)[2])
         self.b('Admin', ma, 'uu_tien', muc='')
@@ -137,7 +137,7 @@ class QuaKenhQL(b65.QuaKenh):
         self.assertEqual(self.k('BanLa', 'giao_ql'), {'error': 'Chỉ người quản lý xem được bảng này.'})
         self.assertEqual(self.k('NhanvienD-Duyet', 'giao_ds'), {'bat': False, 'ten': '', 'cao_nhat': False, 'quan_ly': True})   # người duyệt ngoài sơ đồ
         self.assertIn('nguoi', self.k('NhanvienD-Duyet', 'giao_ql'))
-        r = self.k('Admin', 'giao_gui', noi_dung='soạn hợp đồng abc', den='NhanvienD', han='2026-12-01')
+        r = self.k('Admin', 'giao_gui', noi_dung='soạn hợp đồng abc', den='Nhân viên D', han='2026-12-01')
         ma = r['ma']
         q = self.k('NhanvienB', 'giao_ql')
         self.assertEqual((q['chay']['tong'], q['chay']['tre_han'], q['can']['cho_nhan']), (1, [ma], [ma]))
@@ -161,7 +161,7 @@ class NhacHan(b65.Nen):
         return [(x[0], x[2]) for x in gn.nhac(self.so, self.sd, {b: t for b in b65.CAC_BAN}, t)]
 
     def test_qua_han_moi_ngay_mot_lan(self):
-        ma = self.g(den='NhanvienD', han='2026-12-08')
+        ma = self.g(den='Nhân viên D', han='2026-12-08')
         self.b('NhanvienD', ma, 'nhan')
         self.assertEqual(self.nhac(T0), [(ma, 'qua_han')])
         self.assertEqual(self.nhac(T0 + 3600), [])                                         # cùng ngày: không nhắc lại
@@ -171,7 +171,7 @@ class NhacHan(b65.Nen):
         self.assertEqual(self.so['viec'][ma]['nhac']['ngay'], '2026-12-10')
 
     def test_cho_nhan_va_sap_han_khong_nhac_hai_lan_mot_ngay(self):
-        ma = self.g(den='NhanvienD', han='2026-12-10')                                           # sắp hạn và chưa ai nhận
+        ma = self.g(den='Nhân viên D', han='2026-12-10')                                           # sắp hạn và chưa ai nhận
         r = self.nhac(T0 + 3600)
         self.assertEqual(r, [(ma, 'sap_han')])                                             # ưu tiên sắp hạn, chờ Nhận để mai
         self.assertEqual(self.nhac(T0 + 7200), [])
@@ -179,14 +179,14 @@ class NhacHan(b65.Nen):
 
     def test_sap_han_tinh_qua_chu_nhat(self):
         self.now = time.mktime((2026, 12, 12, 9, 0, 0, 0, 0, -1))                          # thứ bảy
-        ma = self.g(den='NhanvienD', han='2026-12-14')                                           # thứ hai là ngày làm việc kế tiếp
+        ma = self.g(den='Nhân viên D', han='2026-12-14')                                           # thứ hai là ngày làm việc kế tiếp
         self.b('NhanvienD', ma, 'nhan')
         self.assertEqual(self.nhac(self.now), [(ma, 'sap_han')])
 
 
 class NhacDuyet(unittest.TestCase):
     def test_moi_file_moi_ngay_mot_lan(self):
-        cho, da = [('NhanvienD', 'HD_A.docx', T0 - 20 * 3600), ('NhanvienE', 'BG.xlsx', T0 - 600)], {}
+        cho, da = [('Nhân viên D', 'HD_A.docx', T0 - 20 * 3600), ('NhanvienE', 'BG.xlsx', T0 - 600)], {}
         self.assertEqual(bql.nhac_duyet(cho, da, T0, 4), [cho[0]])                         # từ 13 giờ hôm trước: 6 giờ làm
         self.assertEqual(bql.nhac_duyet(cho, da, T0 + 3600, 4), [])
         self.assertEqual(bql.duyet_hom_nay(cho, da, T0), [{'ban': 'NhanvienD', 'ten': 'HD_A.docx', 'tu': int(T0 - 20 * 3600)}])
@@ -199,22 +199,22 @@ class NhacDuyet(unittest.TestCase):
 
 class TomTatNgay(b65.Nen):
     def test_so_va_cau(self):
-        a = self.g(den='NhanvienD', han='2026-12-08')
+        a = self.g(den='Nhân viên D', han='2026-12-08')
         self.b('NhanvienD', a, 'nhan')
         x = self.g(den='Nhân viên E')
         self.b('NhanvienE', x, 'nhan')
         self.b('NhanvienE', x, 'xong', ten_tep='KQ.docx')
         self.so['viec'][x]['tt'] = 'xem'
         self.b('Admin', x, 'duyet')
-        cu = self.g(den='Cường')
+        cu = self.g(den='Nhân viên F')
         self.so['viec'][cu]['luc'] = T0 - 3 * NGAY                                          # giao hôm trước
-        tt = bql.tom_tat_ngay(self.so, self.sd, {'Cuong': {'giup': {'luc': T0}}}, [('NhanvienD', 'HD.docx', T0)], self.now)
+        tt = bql.tom_tat_ngay(self.so, self.sd, {'NhanvienF': {'giup': {'luc': T0}}}, [('Nhân viên D', 'HD.docx', T0)], self.now)
         self.assertEqual(tt['so'], {'xong': 1, 'moi': 2, 'mo': 2, 'tre': 1, 'giup': 2, 'duyet': 1})
         self.assertEqual(tt['ngay'], '2026-12-09')
         chu = '\n'.join(tt['dong'])
         self.assertIn('Xong hôm nay: 1 việc', chu)
         self.assertIn('hạn 08/12', chu)
-        self.assertIn('Cần giúp: Cường (máy cần giúp), NhanvienD (1 việc trễ).', chu)
+        self.assertIn('Cần giúp: Nhân viên F (máy cần giúp), Nhân viên D (1 việc trễ).', chu)
         self.assertNotIn('noi_dung', tt)
         self.assertTrue(bql.loi_tom_tat(tt).endswith(tt['dong'][-1]))                      # Claude chỉ nhận các câu đã tính
 
@@ -236,7 +236,7 @@ class TickQL(b65.QuaKenh):
         d = tempfile.mkdtemp(prefix='b70-', dir=TMP)
         g = mc.giao_nguoi
         for x in (mock.patch.object(mc.duyet, 'dv_quyen', return_value={'lan'}), mock.patch.object(g, 'GN_TOM_TAT', os.path.join(d, 'tt.json')),
-                  mock.patch.object(g, '_cho_duyet', return_value=[('NhanvienD', 'HD_A.docx', T0 - 20 * 3600)]),
+                  mock.patch.object(g, '_cho_duyet', return_value=[('Nhân viên D', 'HD_A.docx', T0 - 20 * 3600)]),
                   mock.patch.object(g, '_may', return_value={}), mock.patch.object(g, 'emit')):
             x.start()
             self.addCleanup(x.stop)

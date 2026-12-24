@@ -15,7 +15,7 @@ import argparse, gc, importlib.util, json, math, os, random, shutil, statistics,
 
 GOC_REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DAU_MOC = '.thu-tai'      # tệp đánh dấu thư mục do công cụ này tạo: chỉ thư mục có nó mới được xoá
-BAN = ['An', 'Bình', 'Cường', 'Dũng', 'Giang', 'Hà', 'Nhân viên C', 'Hạnh', 'Hoà', 'Hùng', 'Khánh', 'NhanvienD', 'Linh', 'Long', 'Mai', 'NhanvienE', 'Nam', 'Ngọc',
+BAN = ['An', 'Bình', 'Công', 'Dũng', 'Giang', 'Hà', 'Hiền', 'Hạnh', 'Hoà', 'Hùng', 'Khánh', 'Loan', 'Linh', 'Long', 'Mai', 'Mỹ', 'Nam', 'Ngọc',
        'Phúc', 'Quang', 'Sơn', 'Tâm', 'Thảo', 'Trang', 'Tuấn', 'Vân', 'Việt', 'Yến']
 KHACH = ['Cơ khí Minh Long', 'Thép Hoà Phát Đông Nam', 'Nhựa Bình Minh', 'Giấy Sài Gòn', 'Đồng Tiến Phát', 'Nhôm Việt Nhật', 'Phế liệu Thành Đạt',
          'Xây dựng Phú Mỹ', 'Vận tải Hùng Vương', 'Điện cơ Thống Nhất', 'Bao bì Tân Tiến', 'Môi trường Xanh']

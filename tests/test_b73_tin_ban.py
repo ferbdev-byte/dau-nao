@@ -47,40 +47,40 @@ class BanNhanTin(t73.TinQuaHopThu):
         return sorted(os.listdir(d)) if os.path.isdir(d) else []
 
     def test_hai_ban_khac_mang_nhan_qua_lai(self):
-        lan, cuong = self.bv('NhanvienD'), self.bv('Cuong')
-        r = lan.hoi('tin_gui', {'den': 'Cường', 'chu': 'em đang ở kho Bình Dương', 'id': 'trang-0001'})
-        self.assertEqual([(x['id'], x['hoi'], x['chu']) for x in r['cho']], [('trang-0001', 'n:Cường', 'em đang ở kho Bình Dương')])   # "đang gửi..."
+        lan, cuong = self.bv('NhanvienD'), self.bv('NhanvienF')
+        r = lan.hoi('tin_gui', {'den': 'Nhân viên F', 'chu': 'em đang ở kho Bình Dương', 'id': 'trang-0001'})
+        self.assertEqual([(x['id'], x['hoi'], x['chu']) for x in r['cho']], [('trang-0001', 'n:Nhân viên F', 'em đang ở kho Bình Dương')])   # "đang gửi..."
         ten = self.phieu_con('NhanvienD')
         self.assertEqual(len(ten), 1)
         self.assertTrue(gn.ten_phieu(ten[0]))                                            # đúng dạng tên máy chủ nhận
         with open(self.hop('NhanvienD', 'tin-gui', ten[0]), encoding='utf-8') as f:
             j = json.load(f)
-        self.assertEqual((j['v'], j['loai'], j['d'], j['luc']), (1, 'tin_gui', {'den': 'Cường', 'chu': 'em đang ở kho Bình Dương', 'id': 'trang-0001'}, int(self.now)))
+        self.assertEqual((j['v'], j['loai'], j['d'], j['luc']), (1, 'tin_gui', {'den': 'Nhân viên F', 'chu': 'em đang ở kho Bình Dương', 'id': 'trang-0001'}, int(self.now)))
         self.vong()
         self.assertEqual((lan.xem()['cho'], self.phieu_con('NhanvienD')), ([], []))            # có trả lời: bàn bỏ phiếu của mình, tin thành "đã gửi"
-        self.assertEqual(self.chu_o('NhanvienD', 'n:Cường'), ['em đang ở kho Bình Dương'])
-        self.assertEqual(self.chu_o('Cuong', 'n:NhanvienD'), ['em đang ở kho Bình Dương'])
-        self.assertEqual((cuong.xem()['kenh'], cuong.tom()['chua'], cuong.tom()['moi']['tu']), ('hop-thu', 1, 'NhanvienD'))
-        cuong.hoi('tin_gui', {'den': 'NhanvienD', 'chu': 'anh ghi nhận'})                      # trang không gửi mã: bàn tự đặt
+        self.assertEqual(self.chu_o('NhanvienD', 'n:Nhân viên F'), ['em đang ở kho Bình Dương'])
+        self.assertEqual(self.chu_o('NhanvienF', 'n:Nhan vien D'), ['em đang ở kho Bình Dương'])
+        self.assertEqual((cuong.xem()['kenh'], cuong.tom()['chua'], cuong.tom()['moi']['tu']), ('hop-thu', 1, 'Nhân viên D'))
+        cuong.hoi('tin_gui', {'den': 'Nhân viên D', 'chu': 'anh ghi nhận'})                      # trang không gửi mã: bàn tự đặt
         self.vong()
-        self.assertEqual(self.chu_o('NhanvienD', 'n:Cường'), ['em đang ở kho Bình Dương', 'anh ghi nhận'])
+        self.assertEqual(self.chu_o('NhanvienD', 'n:Nhân viên F'), ['em đang ở kho Bình Dương', 'anh ghi nhận'])
         so = lan.xem()['ds']['hoi'][0]['tin'][-1]['so']
-        r = lan.hoi('tin_doc', {'hoi': 'n:Cường', 'so': so})
+        r = lan.hoi('tin_doc', {'hoi': 'n:Nhân viên F', 'so': so})
         self.assertEqual((r['ds']['hoi'][0]['doc'], lan.tom()['chua']), (so, 0))         # chấm số tắt ngay, không chờ máy chủ
         lan.lam_moi()                                                                    # tệp máy chủ đẩy còn mốc cũ: chấm số không bật lại
         self.assertEqual(lan.tom()['chua'], 0)
         self.vong()
         self.assertEqual(cuong.xem()['ds']['hoi'][0]['xem'], so)                         # "đã xem" cũng đi qua hộp thư
-        self.assertEqual(self.phieu_con('NhanvienD') + self.phieu_con('Cuong'), [])
+        self.assertEqual(self.phieu_con('NhanvienD') + self.phieu_con('NhanvienF'), [])
 
     def test_rot_mang_khong_mat_khong_lap_dung_thu_tu(self):
         lan = self.bv('NhanvienD')
         self.noi('NhanvienD')
-        r = lan.hoi('tin_gui', {'den': 'Cường', 'chu': 'một'})
+        r = lan.hoi('tin_gui', {'den': 'Nhân viên F', 'chu': 'một'})
         self.assertEqual((r['cho'], self.phieu_con('NhanvienD'), r['kenh']), ([], [], 'lan'))  # mạng nội bộ: đi ngay
         self.noi('NhanvienD', False)
-        lan.hoi('tin_gui', {'den': 'Cường', 'chu': 'hai'})
-        lan.hoi('tin_gui', {'den': 'Cường', 'chu': 'ba'})
+        lan.hoi('tin_gui', {'den': 'Nhân viên F', 'chu': 'hai'})
+        lan.hoi('tin_gui', {'den': 'Nhân viên F', 'chu': 'ba'})
         self.assertEqual([x['chu'] for x in lan.xem()['cho']], ['hai', 'ba'])
         lan2 = tin_nhan.TinNhan(os.path.join(self.kho, 'Nhan-vien', 'NhanvienD'), gui=None, gio=lambda: self.now)   # tắt mở lại Bàn Việc: tin chờ còn nguyên
         self.assertEqual([x['chu'] for x in lan2.xem()['cho']], ['hai', 'ba'])
@@ -92,23 +92,23 @@ class BanNhanTin(t73.TinQuaHopThu):
         lan.lam_moi()
         self.assertEqual(len(self.phieu_con('NhanvienD')), 2)                                  # chưa chắc đã tới: giữ phiếu
         self.noi('NhanvienD')
-        lan.hoi('tin_gui', {'den': 'Cường', 'chu': 'bốn'})                               # tin mới xếp sau các tin đang chờ
+        lan.hoi('tin_gui', {'den': 'Nhân viên F', 'chu': 'bốn'})                               # tin mới xếp sau các tin đang chờ
         self.assertEqual((lan.xem()['cho'], self.phieu_con('NhanvienD')), ([], []))
         self.vong()                                                                      # phiếu cũ nếu đã theo đồng bộ tới máy chủ cũng không làm đôi
-        self.assertEqual(self.chu_o('NhanvienD', 'n:Cường'), ['một', 'hai', 'ba', 'bốn'])
-        self.assertEqual(self.chu_ve('Cuong', 'n:NhanvienD'), ['một', 'hai', 'ba', 'bốn'])
+        self.assertEqual(self.chu_o('NhanvienD', 'n:Nhân viên F'), ['một', 'hai', 'ba', 'bốn'])
+        self.assertEqual(self.chu_ve('NhanvienF', 'n:Nhan vien D'), ['một', 'hai', 'ba', 'bốn'])
 
     def test_tu_choi_thi_bo_va_noi_ly_do(self):
         lan = self.bv('NhanvienD')
         with mock.patch.object(mc.giao_nguoi, 'cac_ban', return_value=[b for b in t65.CAC_BAN if b != 'NhanvienE']):
             lan.hoi('tin_gui', {'den': 'Nhân viên E', 'chu': 'chị ơi', 'id': 'tin-minh-01'})
-            lan.hoi('tin_gui', {'den': 'Cường', 'chu': 'tin sau vẫn đi'})
+            lan.hoi('tin_gui', {'den': 'Nhân viên F', 'chu': 'tin sau vẫn đi'})
             self.vong()
             x = lan.xem()
             self.assertEqual([(e['id'], e['hoi'], e['chu']) for e in x['hong']], [('tin-minh-01', 'n:Nhân viên E', 'chị ơi')])   # chữ còn đó để gửi lại
             self.assertIn('chưa cài Bàn Việc', x['hong'][0]['loi'])
             self.assertEqual((x['cho'], self.phieu_con('NhanvienD')), ([], []))
-            self.assertEqual(self.chu_o('NhanvienD', 'n:Cường'), ['tin sau vẫn đi'])
+            self.assertEqual(self.chu_o('NhanvienD', 'n:Nhân viên F'), ['tin sau vẫn đi'])
             self.noi('NhanvienD')                                                              # qua mạng nội bộ cũng vậy
             r = lan.hoi('tin_gui', {'den': 'Nhân viên E', 'chu': 'lần nữa', 'id': 'tin-minh-02'})
             self.assertEqual(([e['id'] for e in r['hong']], r['cho'], self.phieu_con('NhanvienD')), (['tin-minh-01', 'tin-minh-02'], [], []))
@@ -117,24 +117,24 @@ class BanNhanTin(t73.TinQuaHopThu):
     def test_loi_tam_va_may_chu_ban_cu_thi_giu_tin(self):
         lan = self.bv('NhanvienD')
         lan.gui = lambda loai, d: {'error': 'Máy chủ không nhận.'}                       # máy chủ chưa lên bản có nhắn tin: lỗi không đánh dấu
-        r = lan.hoi('tin_gui', {'den': 'Cường', 'chu': 'chờ nhé'})
+        r = lan.hoi('tin_gui', {'den': 'Nhân viên F', 'chu': 'chờ nhé'})
         self.assertEqual(([x['chu'] for x in r['cho']], r['hong'], len(self.phieu_con('NhanvienD'))), (['chờ nhé'], [], 1))
         lan.lam_moi()
         self.assertEqual((lan.xem()['ds'], lan.xem()['kenh'], len(self.phieu_con('NhanvienD'))), (None, 'chua-noi', 1))
         self.noi('NhanvienD')
         lan.lam_moi()
-        self.assertEqual((self.chu_o('NhanvienD', 'n:Cường'), self.phieu_con('NhanvienD')), (['chờ nhé'], []))
+        self.assertEqual((self.chu_o('NhanvienD', 'n:Nhân viên F'), self.phieu_con('NhanvienD')), (['chờ nhé'], []))
 
     def test_ban_khong_lui_ve_ban_cu_hon(self):
         lan = self.bv('NhanvienD')
         self.vong()                                                                      # máy chủ đẩy tin-nhan.json (chưa có tin nào)
         self.noi('NhanvienD')
-        lan.hoi('tin_gui', {'den': 'Cường', 'chu': 'mới nhất'})
+        lan.hoi('tin_gui', {'den': 'Nhân viên F', 'chu': 'mới nhất'})
         self.noi('NhanvienD', False)
         lan.lam_moi()                                                                    # tệp trong hộp thư ghi trước tin này: không lấy
-        self.assertEqual(self.chu_o('NhanvienD', 'n:Cường'), ['mới nhất'])
+        self.assertEqual(self.chu_o('NhanvienD', 'n:Nhân viên F'), ['mới nhất'])
         self.vong()                                                                      # máy chủ đẩy bản mới hơn: lấy
-        self.assertEqual((self.chu_o('NhanvienD', 'n:Cường'), lan.xem()['kenh']), (['mới nhất'], 'hop-thu'))
+        self.assertEqual((self.chu_o('NhanvienD', 'n:Nhân viên F'), lan.xem()['kenh']), (['mới nhất'], 'hop-thu'))
 
     def test_mot_nguoi_hai_may(self):
         a, b = self.bv('Admin'), self.bv('NhanvienA')
@@ -142,26 +142,26 @@ class BanNhanTin(t73.TinQuaHopThu):
         self.vong()
         self.assertEqual((a.tom()['chua'], b.tom()['chua']), (1, 1))
         so = a.xem()['ds']['hoi'][0]['tin'][0]['so']
-        a.hoi('tin_doc', {'hoi': 'n:NhanvienD', 'so': so})
+        a.hoi('tin_doc', {'hoi': 'n:Nhan vien D', 'so': so})
         self.vong()
         self.assertEqual(b.tom(), {'chua': 0, 'moi': None})                              # đọc ở máy này là đã đọc ở máy kia
 
     def test_trong_va_dai_qua_khong_thanh_phieu(self):
         lan = self.bv('NhanvienD')
-        self.assertIn('còn trống', lan.hoi('tin_gui', {'den': 'Cường', 'chu': '  \n '})['error'])
-        self.assertIn('dài quá 1.000', lan.hoi('tin_gui', {'den': 'Cường', 'chu': 'ơ' * 1001})['error'])
+        self.assertIn('còn trống', lan.hoi('tin_gui', {'den': 'Nhân viên F', 'chu': '  \n '})['error'])
+        self.assertIn('dài quá 1.000', lan.hoi('tin_gui', {'den': 'Nhân viên F', 'chu': 'ơ' * 1001})['error'])
         self.assertIn('gửi cho ai', lan.hoi('tin_gui', {'chu': 'không rõ ai'})['error'])
         self.assertEqual(lan.hoi('tin_x', {}), {'error': 'Lệnh không hợp lệ.'})
-        for den in (['Cường'], {'a': 1}, 'x' * 201):                                      # người nhận phải là một tên ngắn, không phải thứ khác
+        for den in (['Nhân viên F'], {'a': 1}, 'x' * 201):                                      # người nhận phải là một tên ngắn, không phải thứ khác
             self.assertIn('gửi cho ai', lan.hoi('tin_gui', {'den': den, 'chu': 'chào'})['error'])
         self.assertEqual(lan.hoi('tin_doc', {'hoi': 'n:' + 'x' * 300, 'so': 1}), {'error': 'Lệnh không hợp lệ.'})
         self.assertEqual(self.phieu_con('NhanvienD'), [])
-        lan.hoi('tin_gui', {'den': 'Cường', 'chu': '😀' * 1000, 'id': '../x'})            # mã trang gửi sai dạng: bàn đặt mã khác
+        lan.hoi('tin_gui', {'den': 'Nhân viên F', 'chu': '😀' * 1000, 'id': '../x'})            # mã trang gửi sai dạng: bàn đặt mã khác
         ten = self.phieu_con('NhanvienD')
         self.assertTrue(gn.ten_phieu(ten[0]))
         self.assertLessEqual(os.path.getsize(self.hop('NhanvienD', 'tin-gui', ten[0])), nt.PHIEU_CO)   # tin dài nhất vẫn vừa một phiếu
         self.vong()
-        self.assertEqual(self.chu_ve('Cuong', 'n:NhanvienD'), ['😀' * 1000])
+        self.assertEqual(self.chu_ve('NhanvienF', 'n:Nhan vien D'), ['😀' * 1000])
 
     def test_tep_may_chu_day_hong_hay_qua_lon(self):
         lan = self.bv('NhanvienD')
@@ -170,7 +170,7 @@ class BanNhanTin(t73.TinQuaHopThu):
         lan.lam_moi()
         self.assertEqual((lan.xem()['ds'], lan.tom()), (None, {'chua': 0, 'moi': None}))
         with open(self.hop('NhanvienD', 'tin-nhan.json'), 'w', encoding='utf-8') as f:
-            json.dump({'v': 1, 'ds': {'ten': 'NhanvienD', 'bat': True, 'hoi': 'sai', 'nguoi': None}, 'tra': {'x': 1}, 'luc': 5}, f)
+            json.dump({'v': 1, 'ds': {'ten': 'Nhân viên D', 'bat': True, 'hoi': 'sai', 'nguoi': None}, 'tra': {'x': 1}, 'luc': 5}, f)
         lan.lam_moi()
         self.assertEqual(lan.tom(), {'chua': 0, 'moi': None})                            # dữ liệu lạ không làm vỡ bàn
 
@@ -216,16 +216,16 @@ class KhayVaHangRao(unittest.TestCase):
     def test_khay_bao_co_tin_khong_co_chu(self):
         st = {}
         self.assertIsNone(khoi_dong.vong_khay(st, khoi_dong.su_viec_khay(None, [], {'chua': 0, 'moi': None}), 0, False))
-        nay = khoi_dong.su_viec_khay(None, [], {'chua': 2, 'moi': {'so': 9, 'tu': 'NhanvienD', 'hoi': 'n:NhanvienD'}})
+        nay = khoi_dong.su_viec_khay(None, [], {'chua': 2, 'moi': {'so': 9, 'tu': 'Nhân viên D', 'hoi': 'n:Nhan vien D'}})
         khoi_dong.vong_khay(st, nay, 10, False)
         tb = khoi_dong.vong_khay(st, nay, 10 + khoi_dong.KHAY_GOM, False)
-        self.assertEqual(tb, ('NhanvienD vừa nhắn tin cho bạn', 'Mở Bàn Việc để đọc tin nhắn.', 'tin-nhan'))
-        nay2 = khoi_dong.su_viec_khay(None, [], {'chua': 3, 'moi': {'so': 12, 'tu': 'Cường', 'hoi': 'c'}})
-        nay3 = khoi_dong.su_viec_khay(None, [], {'chua': 4, 'moi': {'so': 13, 'tu': 'NhanvienD', 'hoi': 'n:NhanvienD'}})
+        self.assertEqual(tb, ('Nhân viên D vừa nhắn tin cho bạn', 'Mở Bàn Việc để đọc tin nhắn.', 'tin-nhan'))
+        nay2 = khoi_dong.su_viec_khay(None, [], {'chua': 3, 'moi': {'so': 12, 'tu': 'Nhân viên F', 'hoi': 'c'}})
+        nay3 = khoi_dong.su_viec_khay(None, [], {'chua': 4, 'moi': {'so': 13, 'tu': 'Nhân viên D', 'hoi': 'n:Nhan vien D'}})
         khoi_dong.vong_khay(st, nay2, 100, False)
         khoi_dong.vong_khay(st, nay3, 101, False)
         tb = khoi_dong.vong_khay(st, nay3, 101 + khoi_dong.KHAY_GOM, False)
-        self.assertEqual(tb, ('Bạn có 2 tin nhắn mới', 'Từ Cường, NhanvienD. Mở Bàn Việc để đọc tin nhắn.', 'tin-nhan'))
+        self.assertEqual(tb, ('Bạn có 2 tin nhắn mới', 'Từ Nhân viên F, Nhân viên D. Mở Bàn Việc để đọc tin nhắn.', 'tin-nhan'))
 
     def test_tro_ly_khong_doc_duoc_tin(self):
         nha = tempfile.mkdtemp(prefix='b73q-', dir=TMP)

@@ -44,7 +44,7 @@ class GiaoQuaHopThu(unittest.TestCase):
         return os.path.join(self.kho, 'Nhan-vien', ban, hop_thu.TEN, ten)
 
     def test_giao_nhan_xong_duyet_chi_qua_hop_thu(self):
-        sep, lan, cuong = self.bv('Admin'), self.bv('NhanvienD'), self.bv('Cuong')
+        sep, lan, cuong = self.bv('Admin'), self.bv('NhanvienD'), self.bv('NhanvienF')
         sep.lam_moi()
         self.assertEqual((sep.xem()['ds'], sep.xem()['kenh']), (None, 'chua-noi'))      # chưa có gì: trang ghi đang lấy, không ẩn mục
         self.tick()
@@ -64,12 +64,12 @@ class GiaoQuaHopThu(unittest.TestCase):
         self.assertEqual(r['doc']['tieu_de'], 'Soạn hợp đồng abc')
         self.assertNotIn('nguoi', r)                                                    # phần chung đã có trong giao-ds.json
 
-        r = sep.hoi('giao_gui', {'noi_dung': t65.CAU2, 'den': 'NhanvienD', 'loai': 'hop-dong', 'buoc': 'soan', 'tieu_de': 'Soạn hợp đồng abc'})
+        r = sep.hoi('giao_gui', {'noi_dung': t65.CAU2, 'den': 'Nhân viên D', 'loai': 'hop-dong', 'buoc': 'soan', 'tieu_de': 'Soạn hợp đồng abc'})
         self.assertEqual((r['cho_gui'], r['msg']), (True, giao_viec.DANG_GUI))
         self.assertEqual(len(sep.xem()['cho_gui']), 1)
         self.tick()
         self.assertEqual(sep.xem()['cho_gui'], [])
-        self.assertIn('Đã giao cho NhanvienD', sep.xem()['tra'][-1]['ok'])
+        self.assertIn('Đã giao cho Nhân viên D', sep.xem()['tra'][-1]['ok'])
         self.assertEqual(os.listdir(self.hop('Admin', 'giao-hoi')), [])                 # bàn bỏ phiếu đã có trả lời
         ma = sep.xem()['ds']['da_giao'][0]['ma']
         self.assertEqual([v['ma'] for v in lan.xem()['ds']['cua_toi']], [ma])
@@ -96,7 +96,7 @@ class GiaoQuaHopThu(unittest.TestCase):
 
     def test_hai_nguoi_bam_nhan_cung_luc_qua_hop_thu(self):
         sep, lan, thinh = self.bv('Admin'), self.bv('NhanvienD'), self.bv('NhanvienB')
-        sep.hoi('giao_gui', {'noi_dung': 'soạn hợp đồng xyz', 'kieu': 'ai_truoc', 'ung': ['Nhân viên B', 'NhanvienD'], 'loai': 'hop-dong'})
+        sep.hoi('giao_gui', {'noi_dung': 'soạn hợp đồng xyz', 'kieu': 'ai_truoc', 'ung': ['Nhân viên B', 'Nhân viên D'], 'loai': 'hop-dong'})
         self.tick()
         ma = lan.xem()['ds']['cua_toi'][0]['ma']
         lan.hoi('giao_bam', {'ma': ma, 'lenh': 'nhan'})
@@ -104,7 +104,7 @@ class GiaoQuaHopThu(unittest.TestCase):
         self.tick()
         v = mc.giao_nguoi._doc()['viec'][ma]
         self.assertEqual(list(v['nhan']), [v['den']])                                   # đúng một người được
-        thua = thinh if v['den'] == 'NhanvienD' else lan
+        thua = thinh if v['den'] == 'Nhân viên D' else lan
         self.assertIn('đã nhận trước', thua.xem()['tra'][-1]['loi'])
 
     def test_may_dang_mo_khong_can_kenh_ban(self):
@@ -112,7 +112,7 @@ class GiaoQuaHopThu(unittest.TestCase):
             json.dump({'v': 1, 'may': 'PC', 'giao': {'kenh': 'hop-thu', 'luc': 1, 'cho': 0, 'mo': True}}, f)
         with mock.patch.object(mc.giao_nguoi, 'KHO', self.kho), mock.patch.dict(mc.kenh_ban.KB['ban'], {}, clear=True):
             m = mc.giao_nguoi._may(mc.giao_nguoi.so_do(), time.time())
-        self.assertEqual((m['NhanvienD']['mo'], m['NhanvienE']['mo']), (True, False))
+        self.assertEqual((m['Nhân viên D']['mo'], m['NhanvienE']['mo']), (True, False))
 
     def test_phieu_cu_qua_han_va_sai_dang(self):
         now = time.time()

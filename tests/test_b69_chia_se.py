@@ -22,7 +22,7 @@ def quyen(*cap):
 class DocQuyen(unittest.TestCase):
     def test_quyen_sua(self):
         q = phong_drive.quyen_sua
-        self.assertEqual(q({'Metadata': quyen(('baolongscrap@gmail.com', 'owner'), ('NhanVienA@Gmail.com', 'writer'), ('xem@gmail.com', 'reader'))}),
+        self.assertEqual(q({'Metadata': quyen(('baolongscrap@gmail.com', 'owner'), ('Nhan.Vien.A@Gmail.com', 'writer'), ('xem@gmail.com', 'reader'))}),
                          {'baolongscrap@gmail.com', 'nhanviena@gmail.com'})       # chỉ vai sửa được; Gmail rút gọn (bỏ chấm, chữ thường)
         self.assertEqual(q({'Metadata': quyen(('baolongscrap@gmail.com', 'owner'))}), {'baolongscrap@gmail.com'})
         for x in ({}, {'Metadata': {}}, {'Metadata': {'permissions': '[1'}}, {'Metadata': 'x'}, {'Metadata': {'permissions': '{}'}}):
@@ -115,7 +115,7 @@ class MayChu(unittest.TestCase):
         self.dat(ph)
         mc.ban.chia_se('NhanvienA', 'NhanvienA', 'nhanvienaonedrive@gmail.com')
         ph.q['NhanvienA'] = {'baolongscrap@gmail.com', 'nhanvienaonedrive@gmail.com'}
-        self.assertIs(mc.ban.chia_se('NhanvienA', 'NhanvienA', 'NhanVienA.OneDrive@gmail.com'), True)    # Gmail bỏ chấm, không phân hoa thường
+        self.assertIs(mc.ban.chia_se('NhanvienA', 'NhanvienA', 'Nhan.Vien.A.OneDrive@gmail.com'), True)    # Gmail bỏ chấm, không phân hoa thường
         self.assertEqual(mc.ban.cs_can_de_y(), [])
 
     def test_chua_biet_thi_khong_bao(self):

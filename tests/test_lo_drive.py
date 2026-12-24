@@ -1415,7 +1415,7 @@ class LoDriveHoTenKyTuAn(_NenLoDrive):
     """B16 PR-2 S2 (QĐ-27, research R20, data-model mục 1 hàng Bàn Việc): họ tên có ký tự ẩn hay đảo chiều (loại Cf, Zl, Zp) là sai
     luật như ký tự điều khiển: không hiện Gmail, báo thiếu họ tên."""
 
-    AN = ('Nguyễn‮Văn Mẫu', 'Nguyễn Văn​Mẫu', 'Nguyễn Nhân viên A', 'Nguyễn Văn Mẫu x')
+    AN = ('Nguyễn‮Nhân viên A', 'Nguyễn Văn​Mẫu', 'Nguyễn Nhân viên A', 'Nguyễn Văn Mẫu x')
 
     def test_doc_tai_khoan_google_chan_cf_zl_zp(self):
         doc = lo_drive.doc_tai_khoan_google

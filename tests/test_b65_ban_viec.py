@@ -117,7 +117,7 @@ class CongGiaoViec(unittest.TestCase):
 
 
 class GiaoQuaHaiBan(unittest.TestCase):
-    """Bàn Việc của Nhân viên A giao, Bàn Việc của NhanvienD nhận, qua đúng hàm kênh của máy chủ thử (máy chủ thật làm trọng tài)."""
+    """Bàn Việc của Nhân viên A giao, Bàn Việc của Nhân viên D nhận, qua đúng hàm kênh của máy chủ thử (máy chủ thật làm trọng tài)."""
     def setUp(self):
         t65.QuaKenh.setUp(self)
         t65.QuaKenh.dien_ban(self)
@@ -125,10 +125,10 @@ class GiaoQuaHaiBan(unittest.TestCase):
     def test_giao_nhan_qua_hai_ban(self):
         g = mc.giao_nguoi.kenh
         sep = giao_viec.GiaoViec(tempfile.mkdtemp(dir=TMP), gui=lambda l, d: g('Admin', l, d))
-        lan = giao_viec.GiaoViec(tempfile.mkdtemp(dir=TMP), gui=lambda l, d: g('NhanvienD', l, d))
+        lan = giao_viec.GiaoViec(tempfile.mkdtemp(dir=TMP), gui=lambda l, d: g('Nhân viên D', l, d))
         r = sep.hoi('giao_doc', {'chu': t65.CAU2})
         self.assertEqual(r['doc']['tieu_de'], 'Soạn hợp đồng abc')
-        ma = sep.hoi('giao_gui', {'noi_dung': t65.CAU2, 'den': 'NhanvienD', 'loai': 'hop-dong', 'buoc': 'soan', 'tieu_de': 'Soạn hợp đồng abc'})['ma']
+        ma = sep.hoi('giao_gui', {'noi_dung': t65.CAU2, 'den': 'Nhân viên D', 'loai': 'hop-dong', 'buoc': 'soan', 'tieu_de': 'Soạn hợp đồng abc'})['ma']
         lan.lam_moi()
         self.assertEqual([v['ma'] for v in lan.xem()['ds']['cua_toi']], [ma])
         lan.hoi('giao_bam', {'ma': ma, 'lenh': 'nhan'})

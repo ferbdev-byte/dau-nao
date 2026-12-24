@@ -335,7 +335,7 @@ class KhoTaiLieuSach(unittest.TestCase):
         viet(os.path.join(self.kho, 'Luu-tru', 'Phieu can Anh Tai.txt'), 'Phiếu cân của anh Tài')
         tai_lieu.quet(self.kho, self.db)
         ds, _ = tai_lieu.tim(self.db, 'hợp đồng Minh Long')
-        self.assertTrue(all('minh long' in tai_lieu.chuan(d['ten'] + d['nhan']) or d['bam'] == ds[0]['bam'] for d in ds), [d['ten'] for d in ds])   # "Minh" không bị coi là "mình"
+        self.assertTrue(all('minh long' in tai_lieu.chuan(d['ten'] + d['nhan']) or d['bam'] == ds[0]['bam'] for d in ds), [d['ten'] for d in ds])   # "NhanvienE" không bị coi là "mình"
         self.assertEqual(tai_lieu.tim(self.db, 'phiếu cân anh Tài')[0][0]['ten'], 'Phieu can Anh Tai.txt')
         self.assertEqual(tai_lieu.tim(self.db, 'lấy cho mình cái báo giá thép việt')[0][0]['ten'], 'Bao gia Thep Viet.txt')   # từ đệm thật thì vẫn bỏ được
 
@@ -1092,7 +1092,7 @@ class SoMucLucNhieuTep(unittest.TestCase):
     def test_office_doc_thang_tep_nen_khong_goi_markitdown(self):
         w = os.path.join(self.d, 'hd.docx')
         _zip(w, {'word/document.xml': '<w:document xmlns:w="x"><w:body><w:p><w:r><w:t>Hợ</w:t></w:r><w:r><w:t xml:space="preserve">p đồng </w:t></w:r>'
-                 '<w:r><w:t>Minh&amp;Long</w:t><w:tab/><w:t>HĐ-12/2026</w:t></w:r></w:p><w:p><w:r><w:t>Bên</w:t><w:br/><w:t>bán</w:t></w:r></w:p>'
+                 '<w:r><w:t>NhanvienE&amp;Long</w:t><w:tab/><w:t>HĐ-12/2026</w:t></w:r></w:p><w:p><w:r><w:t>Bên</w:t><w:br/><w:t>bán</w:t></w:r></w:p>'
                  '<w:p><w:r><w:delText>chữ đã xoá</w:delText></w:r></w:p></w:body></w:document>',
                  'word/footnotes.xml': '<w:footnotes xmlns:w="x"><w:footnote><w:p><w:r><w:t>Chú thích Tân Tiến</w:t></w:r></w:p></w:footnote></w:footnotes>'})
         x = os.path.join(self.d, 'bg.xlsx')

@@ -14,19 +14,19 @@ HOM_NAY = time.mktime(datetime.date.today().timetuple())      # 0 giờ hôm nay
 NGAY = lambda n: (datetime.date.today() + datetime.timedelta(days=n)).isoformat()
 DAI = ('Lập bảng công nợ tháng 11 cho toàn bộ khách mua phế liệu nhôm, đồng, inox và thép của kho Bình Dương\n'
        'Đọc hết từng dòng trong sổ rồi ghi lại số còn nợ của từng khách.')
-LICH = [{'luc': int(HOM_NAY) - 7200, 'ai': 'Nhân viên A', 'lam': 'giao', 'ly': ''}, {'luc': int(HOM_NAY) - 3600, 'ai': 'NhanvienD', 'lam': 'nhan', 'ly': ''}]
+LICH = [{'luc': int(HOM_NAY) - 7200, 'ai': 'Nhân viên A', 'lam': 'giao', 'ly': ''}, {'luc': int(HOM_NAY) - 3600, 'ai': 'Nhân viên D', 'lam': 'nhan', 'ly': ''}]
 
 
 def mau():
-    """Bàn của NhanvienD: năm việc người giao (chờ nhận, trễ hạn, đang làm, đã nộp, làm cùng) và việc trợ lý (đang làm, chờ, xong hôm nay,
+    """Bàn của Nhân viên D: năm việc người giao (chờ nhận, trễ hạn, đang làm, đã nộp, làm cùng) và việc trợ lý (đang làm, chờ, xong hôm nay,
     xong hôm qua hai lần liền nhau, xong từ 23 ngày trước)."""
-    nhan = {'NhanvienD': int(HOM_NAY) - 3600}
-    ds = {'bat': True, 'ten': 'NhanvienD', 'cao_nhat': False, 'quan_ly': False, 'tu_giao': False, 'claude': False, 'loai_viec': [], 'nguoi': [], 'luc': int(time.time()),
+    nhan = {'Nhân viên D': int(HOM_NAY) - 3600}
+    ds = {'bat': True, 'ten': 'Nhân viên D', 'cao_nhat': False, 'quan_ly': False, 'tu_giao': False, 'claude': False, 'loai_viec': [], 'nguoi': [], 'luc': int(time.time()),
           'cua_toi': [viec_mau('gv-lam', tt='nhan', nhan=nhan, han=NGAY(5), lich=LICH, noi_dung='Soạn hợp đồng gv-lam\nGhi rõ điều khoản giao hàng tại kho.'),
                       viec_mau('gv-nop', tt='xem', nhan=nhan, ket={'ten_tep': 'HD.docx', 'ghi_chu': '', 'tep': ''}),
                       viec_mau('gv-cho', han=NGAY(3), khach='Thép Việt'),
                       viec_mau('gv-tre', tt='nhan', nhan=nhan, han=NGAY(-1))],
-          'cung_lam': [viec_mau('gv-phu', den='Nhân viên E', phu=['NhanvienD'], kieu='cung')], 'da_giao': [], 'theo_doi': []}
+          'cung_lam': [viec_mau('gv-phu', den='Nhân viên E', phu=['Nhân viên D'], kieu='cung')], 'da_giao': [], 'theo_doi': []}
     xong = [{'ten': DAI, 'luc': HOM_NAY + 60, 'ket_qua': 'Đã lập xong bảng công nợ, 14 khách.'},
             {'ten': 'Đếm file trong thư mục làm việc', 'luc': HOM_NAY - 3600, 'ket_qua': '12 file.'},
             {'ten': 'Đếm file trong thư mục làm việc', 'luc': HOM_NAY - 7200, 'ket_qua': '12 file.'},
@@ -38,7 +38,7 @@ def mau():
                      'xong': {'so': 9, 'ds': xong}}}
 
 
-RONG = {'giao': {'ds': {'bat': True, 'ten': 'NhanvienD', 'cao_nhat': False, 'quan_ly': False, 'tu_giao': False, 'claude': False, 'loai_viec': [], 'nguoi': [], 'luc': 0,
+RONG = {'giao': {'ds': {'bat': True, 'ten': 'Nhân viên D', 'cao_nhat': False, 'quan_ly': False, 'tu_giao': False, 'claude': False, 'loai_viec': [], 'nguoi': [], 'luc': 0,
                         'cua_toi': [], 'cung_lam': [], 'da_giao': [], 'theo_doi': []}, 'cho_gui': [], 'tra': []},
         'viec': {'lam': {'so': 0, 'ds': []}, 'cho': {'so': 0, 'ds': []}, 'xong': {'so': 0, 'ds': []}}}
 # các thẻ việc trong một khối: khoá, tên, nhãn trạng thái, chữ các nút chính, có nút ba chấm không

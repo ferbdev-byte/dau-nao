@@ -2144,9 +2144,9 @@ bai('Bản 7: trang ghi (doGet) thêm dòng [tên, , , , , , tên] (ô chữ) v�
   const m = caiV6(); bat6(m, 0);
   m.t.dat(2, 7, HT_CUONG);
   const cuoi = m.t.getLastRow(), ghiTruoc = m.d.ghi.length;
-  for (const q of [{}, { ban: 'lan', gmail: 'bls.nhanviend@gmail.com' }, { ban: 'NhanvienD', gmail: 'bls.NhanvienD@gmail.com', ma: MA_XM }, { ban: 'lan', gmail: 'bls.mai@gmail.com', ma: MA_XM },
-    dk('lan', MA_XM.toUpperCase()), dk('lan', MA_XM.slice(1)), dk('la'), dk('a'.repeat(27)), dk('lan/..'), dk('lân'), { ban: 'lan', gmail: 'BLS.nhanviend@gmail.com', ma: MA_XM },
-    { ban: 'lan', gmail: 'bls.nhanviend@gmail.com ', ma: MA_XM }, dk('nul'), dk('con'), dk('com1'), dk('lpt9')]) {
+  for (const q of [{}, { ban: 'nhanviend', gmail: 'bls.nhanviend@gmail.com' }, { ban: 'NhanvienD', gmail: 'bls.NhanvienD@gmail.com', ma: MA_XM }, { ban: 'nhanviend', gmail: 'bls.mai@gmail.com', ma: MA_XM },
+    dk('lan', MA_XM.toUpperCase()), dk('lan', MA_XM.slice(1)), dk('la'), dk('a'.repeat(27)), dk('lan/..'), dk('lân'), { ban: 'nhanviend', gmail: 'BLS.nhanviend@gmail.com', ma: MA_XM },
+    { ban: 'nhanviend', gmail: 'bls.nhanviend@gmail.com ', ma: MA_XM }, dk('nul'), dk('con'), dk('com1'), dk('lpt9')]) {
     assert.ok(goiTrang(m, q).startsWith('Không ghi'), JSON.stringify(q));
   }
   assert.strictEqual(m.t.getLastRow(), cuoi);

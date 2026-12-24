@@ -34,7 +34,7 @@ DAY = (     # (cách gọi riêng, cách gọi trong giấy tờ, tài liệu đ
 HAY_LAY = (('hợp đồng sắt thép', 'T1'), ('báo giá nhôm', 'T3'))     # câu mơ hồ ra nhiều dòng, mọi người hay lấy cùng một tài liệu
 RIENG_MOI = (('hdmb miền nam', 'T4'), ('hdmb thép miền nam tháng 10', 'T4'), ('bảng chào cơ khí hoà phú', 'T3'), ('trọng lượng xe thành đạt', 'T2'),
              ('hdmb', None), ('bảng chào', None))
-BAN_DAY = ('NhanvienE', 'Sơn', 'Trang')
+BAN_DAY = ('Mai', 'Sơn', 'Trang')
 PHAN_HOC = 0.7
 
 
