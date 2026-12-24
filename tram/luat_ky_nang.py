@@ -48,11 +48,11 @@ CAU_HOI = (('phong', 'Bạn làm ở phòng nào?'), ('viec', 'Việc hằng ng�
            ('giay_to', 'Giấy tờ bạn hay làm (hợp đồng, báo giá, phiếu cân...)?'), ('phan_mem', 'Phần mềm bạn hay dùng?'))
 HO_SO_TOI_DA = 4000
 CAU = {
-    'chua-kenh': 'Chưa nối được máy chủ để lấy kỹ năng của công ty. Bàn Việc tự thử lại.',
+    'chua-kenh': 'Chưa nối được với công ty để lấy kỹ năng. Bàn Việc tự thử lại.',
     'khoa': 'Kỹ năng của công ty luôn bật, không tắt hay xoá được.',
     'khong-co': 'Không có kỹ năng này trên máy.',
     'quet': 'Kỹ năng có chỗ đáng ngờ nên chưa bật được. Sửa SKILL.md rồi thêm lại, hay bấm Gửi người điều hành xem.',
-    'cho-xem': 'Đã gửi người điều hành xem. Có kết quả thì hiện ở kỹ năng này (Bàn Việc hỏi máy chủ mỗi 15 phút).',
+    'cho-xem': 'Đã gửi người điều hành xem. Có kết quả thì hiện ở kỹ năng này (Bàn Việc hỏi công ty mỗi 15 phút).',
     'dang-gui': 'Đã gửi lên công ty qua hộp thư. Công ty nhận xong thì màn này báo.',
     'chua-lay': 'Chưa lấy được kỹ năng từ công ty. Bàn Việc đang thử lại.',
 }
@@ -924,7 +924,7 @@ class LuatKyNang:
                 self.dong_bo()
                 if ma in self.so['muc']:
                     return {'ok': True, 'msg': 'Đã cài kỹ năng %s.' % ma.split('/')[-1]}
-                return {'loi': self.loi or 'Máy chủ không phát kỹ năng này cho bàn của bạn.'}
+                return {'loi': self.loi or 'Công ty không phát kỹ năng này cho bàn của bạn.'}
             if lenh in ('de-xuat-lo', 'gui-lai', 'de-xuat-het'):     # B78: gửi theo lô các mục vừa thả; gửi lại các mục lỗi; đề xuất mọi mục chưa gửi
                 for m in self.so['toi'].values():
                     tt = (m.get('dx') or {}).get('tt')

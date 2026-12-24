@@ -3675,8 +3675,8 @@ HM.dangKy({ten:'khoa',nhan:'Đăng nhập',uu:2,
    Thả thư mục ở đâu trên màn này cũng nhận, và lần thả nào cũng có lời báo.
    B78 phần 2: thả (hay chọn) nhiều kỹ năng một lần, tới TRAN_MUC mục: mỗi thư mục có SKILL.md là một kỹ năng, tệp .zip bung như một thư mục cùng tên;
    thư mục không có SKILL.md nào ghi "bỏ qua". Trang gửi lần lượt từng mục (ky-nang-them, gui: false), thanh tiến độ "Đã nhận X/Y", xong thì bảng kết quả
-   và lệnh de-xuat-lo (Bàn Việc gửi lên công ty theo lô). Mục của tôi nhiều hơn BANG thì "Của tôi" là bảng: Trên máy này, Trên Host (dx.tt; cho_gui:
-   đang chờ gửi), lọc Tất cả / Đã lên Host / Lỗi (lỗi lên đầu), mỗi trang TRANG mục, nút Gửi lại và Đề xuất tất cả cho công ty (de-xuat-het).
+   và lệnh de-xuat-lo (Bàn Việc gửi lên công ty theo lô). Mục của tôi nhiều hơn BANG thì "Của tôi" là bảng: Trên máy này, Ở công ty (dx.tt; cho_gui:
+   đang chờ gửi), lọc Tất cả / Đã lên công ty / Trùng / Lỗi (lỗi lên đầu), mỗi trang TRANG mục, nút Gửi lại và Đề xuất tất cả cho công ty (de-xuat-het).
    B78: bàn sếp (người duyệt) có thêm cho_duyet: [{ma, ten, nguon, mo_ta, ly_do, quet, skill, so_tep}] và vai_cong_ty: thẻ "Chờ bạn duyệt" đầu thẻ
    Đang dùng, mỗi mục một khung: chọn tầng (mọi bàn hay một vai) rồi Duyệt (lenh duyet, tang), hay gõ lý do rồi Không duyệt (lenh khong-duyet, ly_do).
    Bàn thường có cho_duyet null: không có thẻ này.
@@ -3978,14 +3978,14 @@ HM.dangKy({ten:'ky-nang',nhan:'Kỹ năng của trợ lý',them:true,thu:30,luon
       'tro-ly-bat':'Đã bật lại gợi ý kỹ năng.',cai:'Đã cài. Trợ lý dùng được từ việc kế tiếp.',bat:'Đã bật.',tat:'Đã tắt.',xoa:'Đã xoá.','de-xuat':'Đã gửi đề xuất về công ty.','xin-xem':'Đã gửi. Đang chờ người duyệt xem.',
       'de-xuat-het':'Đã xếp các kỹ năng chưa gửi để gửi lên công ty.','gui-lai':'Đã xếp các mục lỗi để gửi lại.','bo-keo':'Đã bỏ khỏi máy này.','bo-goi-y':'Đã bỏ gợi ý. Bàn Việc không gợi ý lại kỹ năng này.',
       'dua-kho':'Đã xếp để đưa vào kho công ty. Công ty nhận trong vài phút.','go-kho':'Đã gỡ khỏi kho. Máy đã kéo về vẫn giữ.'};
-    /* B78: cột Trên máy này, Trên Host của bảng Của tôi: [lớp chữ, chữ] */
+    /* B78: cột Trên máy này, Ở công ty của bảng Của tôi: [lớp chữ, chữ]. B221: chữ trên màn gọi máy chủ là "công ty", không "Host" */
     const may=x=>chan(x)?['loi','Bị chặn']:x.bat?['tot','Đang bật']:['phu','Đang tắt'];
-    const host=x=>{const d=x.dx||{};return x.rieng&&!d.tt?['phu','Chỉ máy tôi']:d.tt==='gui'?['canh','Đang gửi']:d.tt==='cho'?['canh','Host đã nhận, chờ duyệt']
+    const host=x=>{const d=x.dx||{};return x.rieng&&!d.tt?['phu','Chỉ máy tôi']:d.tt==='gui'?['canh','Đang gửi']:d.tt==='cho'?['canh','Công ty đã nhận, chờ duyệt']
       :d.tt==='trung'?['phu','Trùng, bỏ qua: '+(d.ly_do||'')]:d.tt==='duyet'&&THU_VIEN.test(d.tang||'')?['tot','Đã lưu lên công ty'+(d.phien_ban?', bản '+e(d.phien_ban):'')]
-      :d.tt==='duyet'?['tot','Đã duyệt'+(d.phien_ban?', bản '+e(d.phien_ban):'')]:d.tt==='chan'?['loi','Bị chặn: '+(d.ly_do||'')]:d.tt==='bo'?['loi','Host từ chối'+(d.ly_do?': '+d.ly_do:'')]
-      :d.tt==='loi'?['loi',(/^(Trùng|Giống)/.test(d.ly_do||'')?'Host không nhận: ':'Gửi lỗi: ')+(d.ly_do||'')]:chan(x)?['phu','Không gửi khi còn bị chặn']:x.cho_gui?['phu','Sắp gửi']:['phu','Chưa gửi']};
+      :d.tt==='duyet'?['tot','Đã duyệt'+(d.phien_ban?', bản '+e(d.phien_ban):'')]:d.tt==='chan'?['loi','Bị chặn: '+(d.ly_do||'')]:d.tt==='bo'?['loi','Công ty từ chối'+(d.ly_do?': '+d.ly_do:'')]
+      :d.tt==='loi'?['loi',(/^(Trùng|Giống)/.test(d.ly_do||'')?'Công ty không nhận: ':'Gửi lỗi: ')+(d.ly_do||'')]:chan(x)?['phu','Không gửi khi còn bị chặn']:x.cho_gui?['phu','Sắp gửi']:['phu','Chưa gửi']};
     const laLoi=x=>chan(x)||host(x)[0]==='loi',daLen=x=>!!x.dx&&(x.dx.tt==='cho'||x.dx.tt==='duyet');
-    const LOC={tat:['Tất cả',()=>true],len:['Đã lên Host',daLen],trung:['Trùng',x=>!!x.dx&&x.dx.tt==='trung'],loi:['Lỗi',laLoi]};
+    const LOC={tat:['Tất cả',()=>true],len:['Đã lên công ty',daLen],trung:['Trùng',x=>!!x.dx&&x.dx.tt==='trung'],loi:['Lỗi',laLoi]};
     const bangToi=ds=>{const c=ds.filter(LOC[loc][1]).sort((a,b)=>laLoi(b)-laLoi(a)||String(a.ten).localeCompare(String(b.ten))),so=Math.max(1,Math.ceil(c.length/TRANG));
       trang=Math.max(0,Math.min(trang,so-1));
       const chuaGui=ds.some(x=>x.bat&&!chan(x)&&!x.dx&&!x.cho_gui&&!x.tro_ly&&!x.rieng),dc=sep?ds.filter(x=>chonToi.has(x.ma)).length:0,guiLai=ds.some(x=>x.dx&&x.dx.tt==='loi'&&x.bat&&!chan(x));
@@ -3993,7 +3993,7 @@ HM.dangKy({ten:'ky-nang',nhan:'Kỹ năng của trợ lý',them:true,thu:30,luon
           +LOC[k][0]+' ('+ds.filter(LOC[k][1]).length+')</button>').join('')
         +(chuaGui?N('de-xuat-het','','Đề xuất tất cả cho công ty',true):'')+(guiLai?N('gui-lai','','Gửi lại các mục lỗi'):'')
         +(sep&&ds.some(x=>x.rieng)?'<button type="button" class="dna-nut hm-nut-chinh" data-lam="dua-chon"'+(dc?'':' disabled')+'>Đưa các mục đã chọn vào kho ('+dc+')</button>':'')+'</div>'
-        +(c.length?'<div class="m-kn-bang-o"><table class="m-kn-bang"><thead><tr>'+(sep?'<th scope="col"><span class="vh">Chọn</span></th>':'')+'<th scope="col">Kỹ năng</th><th scope="col">Trên máy này</th><th scope="col">Trên Host</th><th scope="col"><span class="vh">Việc</span></th></tr></thead><tbody>'
+        +(c.length?'<div class="m-kn-bang-o"><table class="m-kn-bang"><thead><tr>'+(sep?'<th scope="col"><span class="vh">Chọn</span></th>':'')+'<th scope="col">Kỹ năng</th><th scope="col">Trên máy này</th><th scope="col">Ở công ty</th><th scope="col"><span class="vh">Việc</span></th></tr></thead><tbody>'
           +c.slice(trang*TRANG,trang*TRANG+TRANG).map(x=>{const m=may(x),h=host(x);
             const o=x.rieng&&x.bat&&!chan(x);
             return'<tr>'+(sep?'<td>'+(o?'<input type="checkbox" class="m-kn-o" data-chon-toi="'+e(x.ma)+'" aria-label="Chọn '+e(x.ten||x.ma)+'"'+(chonToi.has(x.ma)?' checked':'')+'>':'')+'</td>':'')+'<th scope="row">'+e(x.ten||x.ma)+(chan(x)?'<details><summary>Vì sao bị chặn</summary>'+buoc(x)+'</details>':'')+'</th><td class="bv-'+m[0]+'">'+m[1]+'</td><td class="bv-'+h[0]+'">'+e(h[1])+'</td><td>'
@@ -4020,7 +4020,7 @@ HM.dangKy({ten:'ky-nang',nhan:'Kỹ năng của trợ lý',them:true,thu:30,luon
       const n=l.ra.length,bat=l.ra.filter(x=>x.kq==='bat'||x.kq==='co').length,di=l.ra.filter(x=>x.kq==='bat').map(x=>theo(x,M,l.rieng)),ve_=di.filter(x=>x.kq!=='dang').length;
       return'<p class="bv-tot">Đã rà xong '+n+'/'+n+' trên máy bạn, đã bật '+(bat===n?'':bat+' kỹ năng ')+'cho bạn dùng.</p>'      /* B86: dùng được ngay, không chờ công ty */
         +(!l.rieng&&di.length&&g&&g.ok?'<div class="m-kn-lo"><progress max="'+di.length+'" value="'+ve_+'" aria-labelledby="kn-gui-so"></progress><p class="bv-phu" id="kn-gui-so">Gửi lên công ty: '
-          +(ve_<di.length?'đang gửi… ':'')+'Host đã nhận '+ve_+'/'+di.length+'.</p></div>':'')
+          +(ve_<di.length?'đang gửi… ':'')+'Công ty đã nhận '+ve_+'/'+di.length+'.</p></div>':'')
         +'<p class="m-kn-tong">'+(l.rieng?'Chỉ trên máy tôi '+dem('rieng'):nhan+' '+so)+' - Trùng bỏ qua '+dem('trung')+' - Lỗi '+dem('loi')+'</p>'
         +(dem('luu')?'<p class="bv-tot">Đã vào kho công ty. Xem trong thẻ Kho kỹ năng công ty. '+nutXemKho('')+'</p>':'')
         +(dem('chan')?'<p class="bv-loi">Bị chặn '+dem('chan')+': mở nhóm Bị chặn để xem vì sao.</p>':'')
