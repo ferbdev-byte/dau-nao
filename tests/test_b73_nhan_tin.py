@@ -320,6 +320,28 @@ class TinQuaKenh(NenTin):
         self.assertTrue([f for f in os.listdir(self.d) if f.startswith('nhan-tin.db.hong-')])
         self.assertNotIn('error', self.gui('NhanvienD', 'tin sau khi dựng lại', den='Nhân viên F'))
 
+    def test_loi_tam_luc_mo_kho_khong_thay_kho_lanh(self):
+        """B231: kho lành mà lúc mở SQLite báo lỗi tạm (đĩa đầy, tệp bị giữ, khoá): không coi là hỏng, không thay bằng bản chụp cũ
+        (mất tin sau lần chụp). Bàn nhận lỗi tạm và gửi lại; lượt sau mở đúng kho cũ, đủ tin."""
+        g = mc.nhan_tin
+        self.gui('NhanvienD', 'tin đã có trong bản chụp', den='Nhân viên F')
+        g.nt_don(self.now)
+        self.gui('NhanvienD', 'tin sau lần chụp', den='Nhân viên F')
+        g.NT['kho'].dong()
+        g.NT['kho'] = None                                  # như máy chủ vừa chạy lại
+        that, lan = kho_tin.KhoTin, []
+
+        def mo(duong):
+            lan.append(duong)
+            if len(lan) == 1:
+                raise sqlite3.OperationalError('database or disk is full')
+            return that(duong)
+        with mock.patch.object(kho_tin, 'KhoTin', side_effect=mo):
+            r = self.gui('NhanvienD', 'tin lúc đĩa đầy', den='Nhân viên F')
+            self.assertEqual(('error' in r, 'tu_choi' in r), (True, False))
+            self.assertFalse([f for f in os.listdir(self.d) if f.startswith('nhan-tin.db.hong-')])
+            self.assertEqual(self.chu('NhanvienD', 'n:Nhân viên F'), ['tin đã có trong bản chụp', 'tin sau lần chụp'])
+
 
 class TinQuaHopThu(NenTin):
     """Kênh bàn (mạng nội bộ) tắt hẳn: bàn ghi phiếu vào _hop-thu\\tin-gui, máy chủ xử lý rồi đẩy _hop-thu\\tin-nhan.json cho từng bàn."""

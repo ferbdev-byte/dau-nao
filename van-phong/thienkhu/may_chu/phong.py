@@ -200,6 +200,7 @@ PHONG = phong.hop_le([
 phong_tt = {p.ma: p.dau() for p in PHONG}             # trang thai moi nhat cua tung phong, do vong lap cua phong do ghi
 phong_goi = {p.ma: threading.Event() for p in PHONG}  # danh thuc som mot phong ("hoi lai ngay")
 phong_loi_luc = {}
+phong_kiem_loi = {}     # B231: mã phòng -> [lúc bắt đầu lỗi liên tục, số lượt lỗi]; lượt chạy được thì xoá (bao_cao.attention báo lên Cần để ý)
 
 
 def phong_bao_loi(ma):
@@ -264,6 +265,8 @@ def phong_loop(p):
         goi.clear()
         try:
             truoc = phong_luot(p, truoc)
+            phong_kiem_loi.pop(p.ma, None)
         except Exception:
+            phong_kiem_loi.setdefault(p.ma, [time.time(), 0])[1] += 1
             phong_bao_loi(p.ma)()
         goi.wait(max(3, min(3600, p.nghi(truoc if truoc is not None else p.dau()))))

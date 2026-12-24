@@ -46,6 +46,8 @@ def _kho():
         if NT['kho'] is None:
             try:
                 NT['kho'] = kho_tin.KhoTin(NT_DB)
+            except sqlite3.OperationalError:        # B231: lỗi tạm (đĩa đầy, tệp bị giữ, khoá): kho không hỏng, lượt sau mở lại
+                raise
             except sqlite3.DatabaseError:           # kho hỏng (mất điện, bản khôi phục lệch tệp -wal): giữ bản hỏng để xem, dựng lại từ bản chụp
                 logerr()
                 hong = '%s.hong-%s' % (NT_DB, time.strftime('%Y%m%d-%H%M%S'))
