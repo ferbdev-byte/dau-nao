@@ -125,7 +125,7 @@ class GiaoQuaHaiBan(unittest.TestCase):
     def test_giao_nhan_qua_hai_ban(self):
         g = mc.giao_nguoi.kenh
         sep = giao_viec.GiaoViec(tempfile.mkdtemp(dir=TMP), gui=lambda l, d: g('Admin', l, d))
-        lan = giao_viec.GiaoViec(tempfile.mkdtemp(dir=TMP), gui=lambda l, d: g('Nhân viên D', l, d))
+        lan = giao_viec.GiaoViec(tempfile.mkdtemp(dir=TMP), gui=lambda l, d: g('NhanvienD', l, d))
         r = sep.hoi('giao_doc', {'chu': t65.CAU2})
         self.assertEqual(r['doc']['tieu_de'], 'Soạn hợp đồng abc')
         ma = sep.hoi('giao_gui', {'noi_dung': t65.CAU2, 'den': 'Nhân viên D', 'loai': 'hop-dong', 'buoc': 'soan', 'tieu_de': 'Soạn hợp đồng abc'})['ma']

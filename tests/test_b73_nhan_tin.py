@@ -142,13 +142,13 @@ class TinQuaKenh(NenTin):
         self.assertEqual((r['ten'], r['so'] > 0), ('Nhân viên D', True))
         self.gui('NhanvienF', 'Xong rồi chị.', den='Nhân viên D')
         self.assertEqual(self.chu('NhanvienD', 'n:Nhân viên F'), ['anh Cường ơi, hợp đồng xong chưa?', 'Xong rồi chị.'])
-        self.assertEqual(self.chu('NhanvienF', 'n:Nhan vien D'), ['anh Cường ơi, hợp đồng xong chưa?', 'Xong rồi chị.'])
+        self.assertEqual(self.chu('NhanvienF', 'n:Nhân viên D'), ['anh Cường ơi, hợp đồng xong chưa?', 'Xong rồi chị.'])
         h = self.hoi('NhanvienD', 'n:Nhân viên F')
         self.assertEqual((h['loai'], h['voi'], [x['tu'] for x in h['tin']]), ('n', 'Nhân viên F', ['Nhân viên D', 'Nhân viên F']))
         self.assertEqual(h['doc'], h['tin'][0]['so'])                                # gửi là đã xem tới tin của mình; tin Nhân viên F trả lời còn chưa xem
         self.assertEqual(h['xem'], h['tin'][1]['so'])                                # Nhân viên F đã xem tới tin Nhân viên F gửi
         self.k('NhanvienD', 'tin_doc', hoi='n:Nhân viên F', so=h['tin'][1]['so'])
-        self.assertEqual(self.hoi('NhanvienF', 'n:Nhan vien D')['xem'], h['tin'][1]['so'])       # "đã xem" tới bên kia
+        self.assertEqual(self.hoi('NhanvienF', 'n:Nhân viên D')['xem'], h['tin'][1]['so'])       # "đã xem" tới bên kia
         self.k('NhanvienD', 'tin_doc', hoi='n:Nhân viên F', so=10 ** 9)                          # mốc không vượt quá tin cuối
         self.assertEqual(self.hoi('NhanvienD', 'n:Nhân viên F')['doc'], h['tin'][1]['so'])
 
@@ -157,7 +157,7 @@ class TinQuaKenh(NenTin):
         for ban in ('NhanvienE', 'Admin', 'NhanvienA'):                                    # người khác, kể cả người quyền cao nhất, không thấy
             self.assertEqual(self.k(ban, 'tin_ds')['hoi'], [])
             self.assertNotIn('chuyện riêng', json.dumps(self.k(ban, 'tin_ds'), ensure_ascii=False))
-        self.assertIsNone(self.hoi('NhanvienE', 'n:Nhan vien D'))
+        self.assertIsNone(self.hoi('NhanvienE', 'n:Nhân viên D'))
         self.assertIn('error', self.k('Khach-la', 'tin_gui', den='Nhân viên D', chu='x', id=ma(900)))      # bàn ngoài sơ đồ
         self.assertEqual(self.k('Khach-la', 'tin_ds'), {'bat': False, 'ten': '', 'cao_nhat': False})
 
@@ -178,16 +178,16 @@ class TinQuaKenh(NenTin):
     def test_mot_nguoi_hai_may(self):
         """Theo NGƯỜI: Nhân viên A có hai bàn (NhanvienA, Admin); Nhân viên D thêm bàn phụ qua cung_nguoi. Đọc ở máy này là đã đọc ở máy kia."""
         self.gui('NhanvienD', 'báo cáo anh', den='Nhân viên A')
-        a, b = self.hoi('Admin', 'n:Nhan vien D'), self.hoi('NhanvienA', 'n:Nhan vien D')
+        a, b = self.hoi('Admin', 'n:Nhân viên D'), self.hoi('NhanvienA', 'n:Nhân viên D')
         self.assertEqual(a, b)
-        self.k('Admin', 'tin_doc', hoi='n:Nhan vien D', so=a['tin'][0]['so'])
-        self.assertEqual(self.hoi('NhanvienA', 'n:Nhan vien D')['doc'], a['tin'][0]['so'])
+        self.k('Admin', 'tin_doc', hoi='n:Nhân viên D', so=a['tin'][0]['so'])
+        self.assertEqual(self.hoi('NhanvienA', 'n:Nhân viên D')['doc'], a['tin'][0]['so'])
         self.gui('NhanvienA', 'anh nhận rồi', den='Nhân viên D')
-        self.assertEqual(self.chu('Admin', 'n:Nhan vien D'), ['báo cáo anh', 'anh nhận rồi'])
-        with mock.patch.object(mc.ban, 'cung_nguoi', return_value={'NhanvienD-Nha': 'Nhân viên D'}):
+        self.assertEqual(self.chu('Admin', 'n:Nhân viên D'), ['báo cáo anh', 'anh nhận rồi'])
+        with mock.patch.object(mc.ban, 'cung_nguoi', return_value={'NhanvienD-Nha': 'NhanvienD'}):
             self.assertEqual(self.chu('NhanvienD-Nha', 'n:Nhân viên A'), ['báo cáo anh', 'anh nhận rồi'])
             self.assertEqual(self.gui('NhanvienD-Nha', 'em gửi từ máy ở nhà', den='Nhân viên A')['ten'], 'Nhân viên D')
-        self.assertEqual(self.hoi('Admin', 'n:Nhan vien D')['tin'][-1]['tu'], 'Nhân viên D')
+        self.assertEqual(self.hoi('Admin', 'n:Nhân viên D')['tin'][-1]['tu'], 'Nhân viên D')
 
     def test_luong_theo_viec(self):
         g = mc.giao_nguoi.kenh('Admin', 'giao_gui', {'noi_dung': t65.CAU1, 'den': 'Nhân viên D', 'id': 'giao-b73-1'})
@@ -235,7 +235,7 @@ class TinQuaKenh(NenTin):
         a = self.gui('NhanvienD', 'một lần thôi', den='Nhân viên F', id=ma(77))
         b = self.gui('NhanvienD', 'một lần thôi', den='Nhân viên F', id=ma(77))
         self.assertEqual(a['so'], b['so'])
-        self.assertEqual(self.chu('NhanvienF', 'n:Nhan vien D'), ['một lần thôi'])
+        self.assertEqual(self.chu('NhanvienF', 'n:Nhân viên D'), ['một lần thôi'])
         self.assertNotIn('error', self.gui('NhanvienF', 'tôi cũng dùng mã này', den='Nhân viên D', id=ma(77)))   # mã là của từng người gửi
         self.assertEqual(len(self.chu('NhanvienD', 'n:Nhân viên F')), 2)
 
@@ -273,10 +273,10 @@ class TinQuaKenh(NenTin):
 
     def test_su_kien_chi_ghi_co_tin(self):
         self.gui('NhanvienD', 'lương tháng này bao nhiêu', den='Nhân viên F')
-        self.assertEqual(self.sk, [('tram-gui', 'Nhân viên D', 'tin-nhan', 'Bàn gửi một tin nhắn')])
+        self.assertEqual(self.sk, [('tram-gui', 'NhanvienD', 'tin-nhan', 'Bàn gửi một tin nhắn')])
         self.gui('NhanvienD', 'lương tháng này bao nhiêu', den='Nhân viên F', id=ma(1))          # gửi lặp: không thêm sự kiện
         self.assertEqual(len(self.sk), 1)
-        self.assertIsNotNone(mien.su_kien_tram('tram-gui', 'Nhân viên D', 'tin-nhan', 'Bàn gửi một tin nhắn', T0))
+        self.assertIsNotNone(mien.su_kien_tram('tram-gui', 'NhanvienD', 'tin-nhan', 'Bàn gửi một tin nhắn', T0))
 
     def test_tin_kenh_ban_chuyen_toi_nhan_tin(self):
         ma_http, r = mc.kenh_ban.tin('NhanvienD', {'loai': 'tin_gui', 'd': {'den': 'Nhân viên F', 'chu': 'qua mạng nội bộ', 'id': ma(1)}})
@@ -300,7 +300,7 @@ class TinQuaKenh(NenTin):
         self.gui('NhanvienD', 'tin mới', den='Nhân viên F')
         with mock.patch.object(mc.nhan_tin, 'NT_GIU', 30):
             mc.nhan_tin.nt_don(self.now)
-        self.assertEqual(self.chu('NhanvienF', 'n:Nhan vien D'), ['tin mới'])
+        self.assertEqual(self.chu('NhanvienF', 'n:Nhân viên D'), ['tin mới'])
         self.assertTrue(os.path.exists(os.path.join(self.d, 'nhan-tin.sao.db')))     # bản chụp nguyên vẹn cho sao lưu
 
 
@@ -385,13 +385,13 @@ class TinQuaHopThu(NenTin):
             self.tick()
         self.assertEqual(self.nhan('NhanvienD')['tra'], {})
         self.tick()
-        self.assertEqual(self.chu_ve('NhanvienF', 'n:Nhan vien D'), ['tin một', 'tin hai'])
+        self.assertEqual(self.chu_ve('NhanvienF', 'n:Nhân viên D'), ['tin một', 'tin hai'])
         self.assertEqual(sorted(self.nhan('NhanvienD')['tra']), [p1, p2])
 
     def test_hai_ban_khac_mang_nhan_qua_lai(self):
         p1 = self.phieu('NhanvienD', 'tin_gui', ma(1), den='Nhân viên F', chu='em đang ở kho Bình Dương')
         self.tick()
-        self.assertEqual(self.chu_ve('NhanvienF', 'n:Nhan vien D'), ['em đang ở kho Bình Dương'])
+        self.assertEqual(self.chu_ve('NhanvienF', 'n:Nhân viên D'), ['em đang ở kho Bình Dương'])
         j = self.nhan('NhanvienD')
         self.assertEqual((j['v'], j['ds']['ten'], list(j['tra'])), (1, 'Nhân viên D', [p1]))
         self.assertEqual(j['tra'][p1], {'so': j['ds']['hoi'][0]['tin'][0]['so']})     # trả lời phiếu chỉ có số của tin, không có chữ
@@ -419,10 +419,10 @@ class TinQuaHopThu(NenTin):
         os.remove(mc.nhan_tin.NT_SO)                                                 # như máy chủ mất sổ phiếu
         mc.nhan_tin.NT.update(mc.nhan_tin.nt_moi(), kho=mc.nhan_tin.NT['kho'])
         self.tick()
-        self.assertEqual(self.chu_ve('NhanvienF', 'n:Nhan vien D'), ['chỉ một lần'])
+        self.assertEqual(self.chu_ve('NhanvienF', 'n:Nhân viên D'), ['chỉ một lần'])
         self.phieu('NhanvienD', 'tin_gui', ma(2), den='Nhân viên F', chu='tin thứ hai')          # ghi lúc mất mạng, tới sau: không mất
         self.tick()
-        self.assertEqual(self.chu_ve('NhanvienF', 'n:Nhan vien D'), ['chỉ một lần', 'tin thứ hai'])
+        self.assertEqual(self.chu_ve('NhanvienF', 'n:Nhân viên D'), ['chỉ một lần', 'tin thứ hai'])
 
     def test_phieu_xau_bi_tu_choi_co_ly_do(self):
         to = self.phieu('NhanvienD', 'tin_gui', ma(1), nd='{"v":1,"loai":"tin_gui","d":{"den":"Nhân viên F","id":"%s","chu":"%s"},"luc":%d}' % (ma(1), 'a' * nt.PHIEU_CO, self.now))
@@ -444,9 +444,9 @@ class TinQuaHopThu(NenTin):
             for i in range(25):
                 self.phieu('NhanvienD', 'tin_gui', ma(i), den='Nhân viên F', chu='tin %d' % i)
             self.tick()
-            self.assertEqual(len(self.chu_ve('NhanvienF', 'n:Nhan vien D')), nt.PHIEU_LUOT)
+            self.assertEqual(len(self.chu_ve('NhanvienF', 'n:Nhân viên D')), nt.PHIEU_LUOT)
             self.tick()
-            self.assertEqual(self.chu_ve('NhanvienF', 'n:Nhan vien D'), ['tin %d' % i for i in range(25)])       # đủ, đúng thứ tự bàn ghi
+            self.assertEqual(self.chu_ve('NhanvienF', 'n:Nhân viên D'), ['tin %d' % i for i in range(25)])       # đủ, đúng thứ tự bàn ghi
 
     def test_ban_ngoai_so_do_khong_co_tep(self):
         os.makedirs(os.path.join(self.kho, 'Nhan-vien', 'Khach-la', hop_thu.TEN))

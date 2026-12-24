@@ -41,10 +41,10 @@ class NguoiDayDu(b65.Nen):
     def test_may_ke_ban_tu_may_nay(self):
         """may-nay.json của bàn (hop_thu.may_nay) có bản đang chạy: _may đưa vào dòng của bàn."""
         mn = {'may': 'PC-NHANVIEND', 'ban': 120, 'thay': True, 'luc': T0, 'van_de': []}
-        with mock.patch.object(mc.giao_nguoi, 'cac_ban', return_value=['Nhân viên D']), mock.patch.object(mc.giao_nguoi, 'luc_ban', return_value={'Nhân viên D': T0}), \
+        with mock.patch.object(mc.giao_nguoi, 'cac_ban', return_value=['NhanvienD']), mock.patch.object(mc.giao_nguoi, 'luc_ban', return_value={'NhanvienD': T0}), \
                 mock.patch.object(hop_thu, 'may_nay', return_value=mn), mock.patch.object(hop_thu, 'can_giup', return_value=None), \
                 mock.patch.object(mc.ban, 'drive_ban', return_value=None):
-            self.assertEqual(mc.giao_nguoi._may(self.sd, T0)['Nhân viên D']['ban'], 120)
+            self.assertEqual(mc.giao_nguoi._may(self.sd, T0)['NhanvienD']['ban'], 120)
 
 
 @unittest.skipIf(os.environ.get('KIEM_GIAO_DIEN') == '0', 'KIEM_GIAO_DIEN=0')
