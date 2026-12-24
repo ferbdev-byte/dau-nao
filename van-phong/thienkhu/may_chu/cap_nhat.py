@@ -263,12 +263,12 @@ def update_apply(auto=False):
                 moi, ly_do, u['head'], (' Bài hỏng: %s.' % ', '.join(bai)) if bai else '', KIEM_HONG))
             notify('Bản mới trên main không qua được kiểm tra nên đã quay về bản cũ.')
             return {'error': 'Bản mới không qua được kiểm tra (%s). Đã quay về bản cũ. Chi tiết trong Nhat-ky\\%s.' % (ly_do, KIEM_HONG), 'bai': bai}
+        dau_dang_kiem()     # bản mới được nhận: xoá dấu trước mọi việc có thể ném lỗi, kẻo lần chạy sau quay về bản đã nhận
         if san:         # không ghi dấu kiểm đạt: bản này chưa qua đủ bộ kiểm nên không tự phát hành Bàn Việc
             emit('update', 'Bản mới %s có %d bài kiểm hỏng, nhưng bản đang chạy %s cũng hỏng đúng các bài đó, nên vẫn cập nhật: %s.' % (
                 moi, len(bai), u['head'], ', '.join(bai)))
         else:
             ghi_dau_kiem(git('rev-parse', 'HEAD')[1])   # dấu kiểm đạt gắn đúng commit này: máy chủ khởi động bằng nó thì được tự phát hành Bàn Việc
-        dau_dang_kiem()
         new = git('rev-parse', '--short', 'HEAD')[1]
         emit('update', 'Phần mềm cập nhật từ %s lên %s, máy chủ sẽ khởi động lại' % (u['head'], new))
         notify('Đã cập nhật từ %s lên %s%s. Máy chủ đang khởi động lại.' % (u['head'], new, ' (tự động)' if auto else ''))
@@ -299,10 +299,13 @@ def tra_ve_sau_sap():
         if not (isinstance(cu, str) and _SHA.fullmatch(cu)) or head != moi or doc_dau_kiem() == head:
             dau_dang_kiem()
             return False                                   # lượt đó đã xong, hay đĩa đã sang bản khác
-        ve = git('reset', '--hard', cu)[0] == 0
+        if git('status', '--porcelain', '--untracked-files=no')[1]:     # như update_apply: không bao giờ xoá sửa đổi chưa lưu
+            ve, ly = False, 'Mã trên máy host có sửa đổi chưa lưu vào git nên không tự quay về bản cũ %s.' % cu[:7]
+        else:
+            ve = git('reset', '--hard', cu)[0] == 0
+            ly = ('Đã quay về bản cũ %s. Lượt sau sẽ kéo và kiểm lại.' if ve else 'Không quay về được bản cũ %s.') % cu[:7]
         dau_dang_kiem()
-        emit('update', ('Máy chủ tắt giữa lúc kiểm bản mới %s nên đã quay về bản cũ %s. Lượt sau sẽ kéo và kiểm lại.' if ve else
-                        'Máy chủ tắt giữa lúc kiểm bản mới %s. Không quay về được bản cũ %s nên máy chủ đang chạy bản chưa qua kiểm.') % (moi[:7], cu[:7]))
+        emit('update', 'Máy chủ tắt giữa lúc kiểm bản mới %s. %s' % (moi[:7], ly))
         if ve:
             mc.phuc_hoi.ghi_tat_sach()                         # tự thoát có chủ ý: lần khởi động sau không coi là sập
             threading.Timer(2.0, lambda: os._exit(0)).start()  # lính canh dựng lại bản cũ
