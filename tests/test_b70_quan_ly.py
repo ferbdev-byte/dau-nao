@@ -186,7 +186,7 @@ class NhacHan(b65.Nen):
 
 class NhacDuyet(unittest.TestCase):
     def test_moi_file_moi_ngay_mot_lan(self):
-        cho, da = [('Nhân viên D', 'HD_A.docx', T0 - 20 * 3600), ('NhanvienE', 'BG.xlsx', T0 - 600)], {}
+        cho, da = [('NhanvienD', 'HD_A.docx', T0 - 20 * 3600), ('NhanvienE', 'BG.xlsx', T0 - 600)], {}
         self.assertEqual(bql.nhac_duyet(cho, da, T0, 4), [cho[0]])                         # từ 13 giờ hôm trước: 6 giờ làm
         self.assertEqual(bql.nhac_duyet(cho, da, T0 + 3600, 4), [])
         self.assertEqual(bql.duyet_hom_nay(cho, da, T0), [{'ban': 'NhanvienD', 'ten': 'HD_A.docx', 'tu': int(T0 - 20 * 3600)}])
@@ -208,7 +208,7 @@ class TomTatNgay(b65.Nen):
         self.b('Admin', x, 'duyet')
         cu = self.g(den='Nhân viên F')
         self.so['viec'][cu]['luc'] = T0 - 3 * NGAY                                          # giao hôm trước
-        tt = bql.tom_tat_ngay(self.so, self.sd, {'NhanvienF': {'giup': {'luc': T0}}}, [('Nhân viên D', 'HD.docx', T0)], self.now)
+        tt = bql.tom_tat_ngay(self.so, self.sd, {'NhanvienF': {'giup': {'luc': T0}}}, [('NhanvienD', 'HD.docx', T0)], self.now)
         self.assertEqual(tt['so'], {'xong': 1, 'moi': 2, 'mo': 2, 'tre': 1, 'giup': 2, 'duyet': 1})
         self.assertEqual(tt['ngay'], '2026-12-09')
         chu = '\n'.join(tt['dong'])
@@ -236,7 +236,7 @@ class TickQL(b65.QuaKenh):
         d = tempfile.mkdtemp(prefix='b70-', dir=TMP)
         g = mc.giao_nguoi
         for x in (mock.patch.object(mc.duyet, 'dv_quyen', return_value={'lan'}), mock.patch.object(g, 'GN_TOM_TAT', os.path.join(d, 'tt.json')),
-                  mock.patch.object(g, '_cho_duyet', return_value=[('Nhân viên D', 'HD_A.docx', T0 - 20 * 3600)]),
+                  mock.patch.object(g, '_cho_duyet', return_value=[('NhanvienD', 'HD_A.docx', T0 - 20 * 3600)]),
                   mock.patch.object(g, '_may', return_value={}), mock.patch.object(g, 'emit')):
             x.start()
             self.addCleanup(x.stop)

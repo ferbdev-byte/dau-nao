@@ -39,7 +39,7 @@ class XinQuy(unittest.TestCase):
         self.assertEqual(bp.bp_ho_so(self.cf, self.sd, dict(HOP_DONG, loai='')), 'ke-toan')       # loại chưa rõ: theo bàn giữ
 
     def test_bo_phan_khac_khong_thay_ten_tai_lieu_kin(self):
-        for ban, thay in (('NhanvienF', False), ('Nhân viên D', True), ('Admin', True), ('NhanvienC', True)):
+        for ban, thay in (('NhanvienF', False), ('NhanvienD', True), ('Admin', True), ('NhanvienC', True)):
             self.assertEqual(bp.thay_ten(self.cf, self.sd, ban, CONG_NO, 'ke-toan'), thay, ban)
         self.assertTrue(bp.thay_ten(self.cf, self.sd, 'NhanvienF', HOP_DONG, 'kinh-doanh'))                # hợp đồng không kín
         for d in (dict(HOP_DONG, loai='Bảng lương'), dict(HOP_DONG, ten='mat khau ngan hang.txt'), dict(HOP_DONG, khu='mat')):
@@ -75,7 +75,7 @@ class XinQuy(unittest.TestCase):
     def test_gop_trung_va_het_han(self):
         so = bp.so_moi()
         so['yc']['xn-1'] = yc()
-        self.assertEqual(bp.trung(so, 'cường', 'DriveCongNo0001', T0)['ma'], 'xn-1')
+        self.assertEqual(bp.trung(so, 'nhân viên f', 'DriveCongNo0001', T0)['ma'], 'xn-1')
         self.assertIsNone(bp.trung(so, 'Nhân viên D', 'DriveCongNo0001', T0))
         v, loi = bp.bam(so, self.cf, self.sd, 'NhanvienE', 'xn-1', 'dong-y', '', T0)
         self.assertEqual((loi, v['tt'], v['ai'], v['han']), ('', 'dong-y', 'Nhân viên E', int(T0) + bp.HAN))
@@ -87,21 +87,21 @@ class XinQuy(unittest.TestCase):
     def test_bam_nguoi_ngoai_bi_chan_nguoi_sau_thay_ket_qua(self):
         so = bp.so_moi()
         so['yc']['xn-1'] = yc()
-        v, loi = bp.bam(so, self.cf, self.sd, 'Nhân viên D', 'xn-1', 'tu-choi', 'ok', T0)
+        v, loi = bp.bam(so, self.cf, self.sd, 'NhanvienD', 'xn-1', 'tu-choi', 'ok', T0)
         self.assertIn('lý do', loi)
         _, loi = bp.bam(so, self.cf, self.sd, 'NhanvienF', 'xn-1', 'dong-y', '', T0)
         self.assertEqual(loi, 'Chỉ người thuộc bộ phận Kế toán hay sếp mới duyệt được yêu cầu này.')
-        v, loi = bp.bam(so, self.cf, self.sd, 'Nhân viên D', 'xn-1', 'tu-choi', 'chưa cần xem', T0)
+        v, loi = bp.bam(so, self.cf, self.sd, 'NhanvienD', 'xn-1', 'tu-choi', 'chưa cần xem', T0)
         self.assertEqual((loi, v['tt'], v['ly_tc']), ('', 'tu-choi', 'chưa cần xem'))
         _, loi = bp.bam(so, self.cf, self.sd, 'Admin', 'xn-1', 'dong-y', '', T0)
         self.assertEqual(loi, 'Đã được Nhân viên D từ chối.')
         _, loi = bp.bam(so, self.cf, self.sd, 'NhanvienF', 'xn-1', 'huy', '', T0)
         self.assertIn('đã được xét', loi)
         so['yc']['xn-2'] = yc(ma='xn-2')
-        _, loi = bp.bam(so, self.cf, self.sd, 'Nhân viên D', 'xn-2', 'huy', '', T0)
+        _, loi = bp.bam(so, self.cf, self.sd, 'NhanvienD', 'xn-2', 'huy', '', T0)
         self.assertEqual(loi, 'Chỉ người xin mới huỷ được yêu cầu.')
         bp.bam(so, self.cf, self.sd, 'NhanvienB', 'xn-2', 'dong-y', '', T0)
-        _, loi = bp.bam(so, self.cf, self.sd, 'Nhân viên D', 'xn-2', 'da-chia', '', T0)
+        _, loi = bp.bam(so, self.cf, self.sd, 'NhanvienD', 'xn-2', 'da-chia', '', T0)
         self.assertIn('Chỉ người giữ', loi)
         v, loi = bp.bam(so, self.cf, self.sd, 'NhanvienE', 'xn-2', 'da-chia', '', T0)
         self.assertEqual((loi, v['chia']), ('', int(T0)))
@@ -172,7 +172,7 @@ class XinQuaKenh(unittest.TestCase):
 
     def test_gui_ca_bo_phan_va_sep_nguoi_ngoai_bi_chan(self):
         ma = self.xin('NhanvienF')['ma']
-        for ban, thay in (('Nhân viên D', True), ('NhanvienE', True), ('Admin', True), ('NhanvienB', True), ('NhanvienC', True), ('NhanvienF', False)):
+        for ban, thay in (('NhanvienD', True), ('NhanvienE', True), ('Admin', True), ('NhanvienB', True), ('NhanvienC', True), ('NhanvienF', False)):
             self.assertEqual(any(x['ma'] == ma for x in self.k(ban, 'xin_ds')['can_duyet']), thay, ban)
         r = self.k('NhanvienF', 'xin_bam', ma=ma, q='dong-y')
         self.assertTrue(r['tu_choi'])
@@ -189,14 +189,14 @@ class XinQuaKenh(unittest.TestCase):
         def bam(ban, q):
             cua.wait()
             kq[ban] = mc.xin_tai_lieu.kenh(ban, 'xin_bam', {'ma': ma, 'q': q, 'ly': 'chưa cần xem'}, T0 + 10)
-        ts = [threading.Thread(target=bam, args=a) for a in (('Nhân viên D', 'dong-y'), ('Admin', 'tu-choi'))]
+        ts = [threading.Thread(target=bam, args=a) for a in (('NhanvienD', 'dong-y'), ('Admin', 'tu-choi'))]
         for t in ts:
             t.start()
         for t in ts:
             t.join(10)
         thang = [b for b, r in kq.items() if 'error' not in r]
         self.assertEqual(len(thang), 1)
-        thua = ({'Nhân viên D', 'Admin'} - set(thang)).pop()
+        thua = ({'NhanvienD', 'Admin'} - set(thang)).pop()
         v = mc.xin_tai_lieu._doc()['yc'][ma]
         self.assertEqual(kq[thua]['error'], 'Đã được %s %s.' % (v['ai'], 'đồng ý' if v['tt'] == 'dong-y' else 'từ chối'))
 

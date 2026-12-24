@@ -112,7 +112,7 @@ class GiaoQuaHopThu(unittest.TestCase):
             json.dump({'v': 1, 'may': 'PC', 'giao': {'kenh': 'hop-thu', 'luc': 1, 'cho': 0, 'mo': True}}, f)
         with mock.patch.object(mc.giao_nguoi, 'KHO', self.kho), mock.patch.dict(mc.kenh_ban.KB['ban'], {}, clear=True):
             m = mc.giao_nguoi._may(mc.giao_nguoi.so_do(), time.time())
-        self.assertEqual((m['Nhân viên D']['mo'], m['NhanvienE']['mo']), (True, False))
+        self.assertEqual((m['NhanvienD']['mo'], m['NhanvienE']['mo']), (True, False))
 
     def test_phieu_cu_qua_han_va_sai_dang(self):
         now = time.time()

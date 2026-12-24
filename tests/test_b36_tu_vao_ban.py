@@ -78,14 +78,14 @@ class BangDong(unittest.TestCase):
 
     def test_moi_dong_moi_trang_thai(self):
         bang = [[self.COT, ['Cuong', 'vo.ngoc.cuong@gmail.com', self.MA_CUONG, 'ĐỦ: Cuong.', '', '', 'Võ Ngọc Cường'],
-                 ['Lân', '', '', 'CHỜ HỌ VÀ TÊN', '', '', ''],
+                 ['NhânviênD', '', '', 'CHỜ HỌ VÀ TÊN', '', '', ''],
                  ['', '', '', '', '', '', 'Trần Văn Bình'],
                  ['Hoa', 'Hoa.Le@Gmail.com', '', 'CHỜ', '', '', '']]]
         ph, cf = self.phong_gia(bang)
         self.assertIsNone(ph.bang_dong())                       # chưa đọc bảng lần nào: không biết
         ph._dong_bo_bang('rclone', cf, 1000)
         d = ph.bang_dong()
-        self.assertEqual(d['ban'], {'cuong', 'lan', 'hoa'})
+        self.assertEqual(d['ban'], {'cuong', 'nhanviend', 'hoa'})
         self.assertEqual(d['gmail'], {'vongoccuong@gmail.com', 'blsvongoccuong@gmail.com', 'blstranvanbinh@gmail.com', 'hoale@gmail.com'})   # dạng rút gọn
         self.assertEqual((d['thu_muc'], d['luc']), ({'cuong'}, 1000))        # F4: tên các thư mục con có sẵn trong 01_LamViec_NhanSu; C7: lúc đọc bảng
         bang[0] = None                                          # lần đọc hỏng: giữ lần đọc được gần nhất
@@ -207,15 +207,15 @@ class TranKeo(unittest.TestCase):
 
 # ---------------------------------------------------------------- đổi luồng 03/12 03:10: tự đăng ký theo Gmail bls.<tên>
 
-GMAIL_DUNG = [('bls.nhanviend@gmail.com', 'lan'), ('bls.vongoccuong@gmail.com', 'vongoccuong'), ('bls.nv2024@gmail.com', 'nv2024'),
+GMAIL_DUNG = [('bls.nhanviend@gmail.com', 'nhanviend'), ('bls.vongoccuong@gmail.com', 'vongoccuong'), ('bls.nv2024@gmail.com', 'nv2024'),
               ('bls.' + 'a' * 26 + '@gmail.com', 'a' * 26), ('bls.abc@gmail.com', 'abc')]
 GMAIL_SAI = ['', None, 5, b'bls.nhanviend@gmail.com', ['bls.nhanviend@gmail.com'],
              'BLS.nhanviend@gmail.com', 'bls.NhanvienD@gmail.com', 'bls.nhanviend@Gmail.com',                  # chữ hoa: máy chủ không chuẩn hoá hộ
              'bls.vo.ngoc@gmail.com', 'bls..nhanviend@gmail.com', 'bls.nhanviend.@gmail.com', '.bls.nhanviend@gmail.com',   # dấu chấm thêm
-             'bls.nhanviend@googlemail.com', 'bls.nhanviend@gmail.com.vn', 'bls.lan', 'nhanviend@gmail.com', 'xbls.nhanviend@gmail.com', 'bls.@gmail.com',
+             'bls.nhanviend@googlemail.com', 'bls.nhanviend@gmail.com.vn', 'bls.nhanviend', 'nhanviend@gmail.com', 'xbls.nhanviend@gmail.com', 'bls.@gmail.com',
              'bls.ab@gmail.com', 'bls.' + 'a' * 27 + '@gmail.com',                            # phần tên ngoài 3-26
-             ' bls.nhanviend@gmail.com', 'bls.nhanviend@gmail.com ', 'bls.nhanviend@gmail.com\n', 'bls.l an@gmail.com',
-             'bls.lân@gmail.com', 'bls.lan​@gmail.com', 'bls.１２３@gmail.com', 'bls.lan_1@gmail.com', 'bls.lan-1@gmail.com',
+             ' bls.nhanviend@gmail.com', 'bls.nhanviend@gmail.com ', 'bls.nhanviend@gmail.com\n', 'bls.nhanvien d@gmail.com',
+             'bls.nhânviend@gmail.com', 'bls.nhanviend​@gmail.com', 'bls.１２３@gmail.com', 'bls.nhanviend_1@gmail.com', 'bls.nhanviend-1@gmail.com',
              'bls.nhanviend@gmail.com 0123456789abcdef0123456789abcdef', 'bls.nhanviend@gmail.com/../x',
              'bls.nul@gmail.com', 'bls.con@gmail.com', 'bls.aux@gmail.com', 'bls.prn@gmail.com', 'bls.com1@gmail.com', 'bls.lpt9@gmail.com']   # tên dành riêng của Windows
 MA_DUNG = '0123456789abcdef0123456789abcdef'
@@ -276,7 +276,7 @@ class TuDangKy(unittest.TestCase):
     def setUp(self):
         self.kho = tempfile.mkdtemp(dir=TMP)
         os.makedirs(os.path.join(self.kho, 'Nhan-vien', 'Cuong'))
-        self.drive = DriveGia({'ban': {'cuong'}, 'gmail': {'blsvongoccuong@gmail.com'}}, ma={'Cuong': 'MaCuong000000001', 'lan': 'MaNhanvienD00000000001'})
+        self.drive = DriveGia({'ban': {'cuong'}, 'gmail': {'blsvongoccuong@gmail.com'}}, ma={'Cuong': 'MaCuong000000001', 'nhanviend': 'MaNhanvienD00000000001'})
         self.mo, self.su = [], []
         for p in (mock.patch.object(mc.ban, 'KHO', self.kho), mock.patch.object(mc.ban, 'TDK_FILE', os.path.join(self.kho, 'tu-dang-ky.json')),
                   mock.patch.object(mc.ban, '_phong_drive', lambda: self.drive),
@@ -301,18 +301,18 @@ class TuDangKy(unittest.TestCase):
         """Mã trong địa chỉ trang ghi vừa mở (chỉ trình duyệt máy chủ thấy)."""
         return urllib.parse.parse_qs(urllib.parse.urlsplit(self.mo[-1]).query)['ma'][0]
 
-    def nhan(self, ma, ban='lan'):
+    def nhan(self, ma, ban='nhanviend'):
         ghi_may_nay(os.path.join(self.kho, 'Nhan-vien', ban, '_hop-thu'), {'v': 1, 'xac_minh': ma})
 
     def dang_ky_lan(self):
-        """Bàn lan đã vào sổ (trước B43), đang chờ xác minh: lượt đầu mở trang ghi."""
-        os.makedirs(os.path.join(self.kho, 'Nhan-vien', 'lan', '_hop-thu'), exist_ok=True)
+        """Bàn nhanviend đã vào sổ (trước B43), đang chờ xác minh: lượt đầu mở trang ghi."""
+        os.makedirs(os.path.join(self.kho, 'Nhan-vien', 'nhanviend', '_hop-thu'), exist_ok=True)
         with open(mc.ban.TDK_FILE, 'w', encoding='utf-8') as f:
-            json.dump({'v': 1, 'ban': {'lan': {'tt': 'cho', 'gmail': 'bls.nhanviend@gmail.com', 'may': 'LANPC', 'luc': self.now, 'sai': 0, 'bam': ''}},
+            json.dump({'v': 1, 'ban': {'nhanviend': {'tt': 'cho', 'gmail': 'bls.nhanviend@gmail.com', 'may': 'NHANVIENDPC', 'luc': self.now, 'sai': 0, 'bam': ''}},
                        'lich': [self.now]}, f)
         mc.ban.TDK['so'] = None
         self.chay()
-        self.assertEqual(self.so()['ban']['lan']['tt'], 'cho')
+        self.assertEqual(self.so()['ban']['nhanviend']['tt'], 'cho')
 
     def test_khong_tu_noi_may_moi(self):
         """B43: sổ rỗng thì một lượt không tạo bàn, không mở trang ghi, không ghi sổ."""
@@ -322,12 +322,12 @@ class TuDangKy(unittest.TestCase):
 
     def test_mo_trang_ghi_mot_lan(self):
         self.dang_ky_lan()
-        r = self.so()['ban']['lan']
+        r = self.so()['ban']['nhanviend']
         self.assertEqual(len(self.mo), 1)                                   # mở trang ghi đúng một lần
         u = urllib.parse.urlsplit(self.mo[0])
         self.assertEqual(urllib.parse.urlunsplit(u._replace(query='')), TG)
         q = urllib.parse.parse_qs(u.query)
-        self.assertEqual((q['ban'], q['gmail']), (['lan'], ['bls.nhanviend@gmail.com']))
+        self.assertEqual((q['ban'], q['gmail']), (['nhanviend'], ['bls.nhanviend@gmail.com']))
         ma = q['ma'][0]
         self.assertTrue(mien.MA_XAC_MINH.fullmatch(ma))
         self.assertEqual(r['bam'], hashlib.sha256(ma.encode()).hexdigest())
@@ -337,23 +337,23 @@ class TuDangKy(unittest.TestCase):
         self.assertIn('bls.nhanviend@gmail.com', chu)                            # trang có Gmail, máy, bàn
         self.assertNotIn(ma, chu)
         self.assertNotIn(r['bam'], chu)
-        self.assertEqual(mc.ban.tdk_chan(), {'lan'})
+        self.assertEqual(mc.ban.tdk_chan(), {'nhanviend'})
         self.chay(60)
         self.assertEqual(len(self.mo), 1)
 
     def test_mo_khoa_ban_chua_xac_minh_cho_kenh_moi(self):
         self.dang_ky_lan()
-        mc.web.act({'do': 'tdk_khoa', 'ban': 'lan'})
-        self.assertIn('kênh', mc.web.act({'do': 'tdk_mo', 'ban': 'lan'})['msg'])
+        mc.web.act({'do': 'tdk_khoa', 'ban': 'nhanviend'})
+        self.assertIn('kênh', mc.web.act({'do': 'tdk_mo', 'ban': 'nhanviend'})['msg'])
         self.chay(120)
-        self.assertEqual((self.so()['ban']['lan']['tt'], len(self.mo)), ('lai', 1))
-        self.assertEqual(mc.ban.tdk_chan(), {'lan'})                        # chưa xác minh: vẫn bị chặn
+        self.assertEqual((self.so()['ban']['nhanviend']['tt'], len(self.mo)), ('lai', 1))
+        self.assertEqual(mc.ban.tdk_chan(), {'nhanviend'})                        # chưa xác minh: vẫn bị chặn
 
     def test_xac_minh_dung(self):
         self.dang_ky_lan()
         self.nhan(self.ma())
         self.chay(60)
-        self.assertEqual(self.so()['ban']['lan']['tt'], 'xong')
+        self.assertEqual(self.so()['ban']['nhanviend']['tt'], 'xong')
         self.assertEqual(mc.ban.tdk_chan(), set())
 
     def test_sai_nam_lan_thi_khoa(self):
@@ -362,55 +362,55 @@ class TuDangKy(unittest.TestCase):
             self.nhan('%032x' % i)
             self.chay(60 + i)
             self.chay(60 + i)                                               # cùng một mã sai đọc lại không tính thêm
-        self.assertEqual(self.so()['ban']['lan']['sai'], 4)
+        self.assertEqual(self.so()['ban']['nhanviend']['sai'], 4)
         self.nhan('%032x' % 9)
         self.chay(90)
-        r = self.so()['ban']['lan']
+        r = self.so()['ban']['nhanviend']
         self.assertEqual((r['tt'], r['ly_do']), ('khoa', 'sai'))
         self.chay(200)
-        self.assertEqual(mc.ban.tdk_chan(), {'lan'})
+        self.assertEqual(mc.ban.tdk_chan(), {'nhanviend'})
 
     def test_qua_han_thi_khoa(self):
         self.dang_ky_lan()
         self.chay(mien.TDK_HAN - 60)
-        self.assertEqual(self.so()['ban']['lan']['tt'], 'cho')
+        self.assertEqual(self.so()['ban']['nhanviend']['tt'], 'cho')
         self.chay(mien.TDK_HAN + 1)
-        self.assertEqual(self.so()['ban']['lan']['ly_do'], 'het-han')
+        self.assertEqual(self.so()['ban']['nhanviend']['ly_do'], 'het-han')
         self.assertTrue(any('quá' in x or 'hạn' in x for x in self.su))
 
     def test_khoa_mo_tren_trang(self):
         self.dang_ky_lan()
         self.nhan(self.ma())
         self.chay(60)
-        self.assertIn('msg', mc.web.act({'do': 'tdk_khoa', 'ban': 'lan'}))
-        self.assertEqual(mc.ban.tdk_chan(), {'lan'})
-        self.assertIn('error', mc.web.act({'do': 'tdk_khoa', 'ban': 'lan'}))      # đang khoá rồi
-        self.assertIn('msg', mc.web.act({'do': 'tdk_mo', 'ban': 'lan'}))   # đã xác minh: thành bàn thường như trước
+        self.assertIn('msg', mc.web.act({'do': 'tdk_khoa', 'ban': 'nhanviend'}))
+        self.assertEqual(mc.ban.tdk_chan(), {'nhanviend'})
+        self.assertIn('error', mc.web.act({'do': 'tdk_khoa', 'ban': 'nhanviend'}))      # đang khoá rồi
+        self.assertIn('msg', mc.web.act({'do': 'tdk_mo', 'ban': 'nhanviend'}))   # đã xác minh: thành bàn thường như trước
         self.assertEqual(mc.ban.tdk_chan(), set())
-        for sai in ('../lan', 'NhanvienD\n', '', None, 5, 'cuong', 'mai'):
+        for sai in ('../nhanviend', 'NhanvienD\n', '', None, 5, 'cuong', 'mai'):
             self.assertIn('error', mc.web.act({'do': 'tdk_khoa', 'ban': sai}), repr(sai))
 
     def xac_minh_lan(self):
         self.dang_ky_lan()
         self.nhan(self.ma())
         self.chay(60)
-        self.assertEqual(self.so()['ban']['lan']['tt'], 'xong')
+        self.assertEqual(self.so()['ban']['nhanviend']['tt'], 'xong')
 
     def test_quyen_ke_toan_do_may_chu_quyet(self):
         """F1: sau xác minh, máy tự ghi tệp tài khoản có quyền kế toán (thư mục tai-khoan đồng bộ hai chiều): máy chủ vẫn coi là văn phòng,
         không phát khoản ngân hàng, không là bàn kế toán của Sổ Sách. Chỉ người điều hành cấp trên trang mới thành kế toán."""
         self.xac_minh_lan()
         tai_khoan.ghi(self.kho, 'Cuong', tai_khoan.soan('Cuong', 'x' * 12, ['ke-toan'], self.now))
-        tai_khoan.ghi(self.kho, 'lan', tai_khoan.soan('lan', 'x' * 12, ['ke-toan'], self.now + 100))    # máy lạ tự ghi
-        with mock.patch.object(mc.so_sach, 'KHO', self.kho), mock.patch.dict(mc.so_sach.snap, {'staff_base': [{'name': 'lan'}, {'name': 'Cuong'}]}):
+        tai_khoan.ghi(self.kho, 'nhanviend', tai_khoan.soan('nhanviend', 'x' * 12, ['ke-toan'], self.now + 100))    # máy lạ tự ghi
+        with mock.patch.object(mc.so_sach, 'KHO', self.kho), mock.patch.dict(mc.so_sach.snap, {'staff_base': [{'name': 'nhanviend'}, {'name': 'Cuong'}]}):
             self.assertEqual(mc.so_sach.ban_ke_toan(), ['Cuong'])
-            self.assertEqual(mc.ban.tk_xem('lan')['quyen'], [])
+            self.assertEqual(mc.ban.tk_xem('nhanviend')['quyen'], [])
             self.assertEqual(mc.ban.tk_xem('Cuong')['quyen'], ['ke-toan'])
-            self.assertIn('msg', mc.web.act({'do': 'tk_quyen', 'staff': 'lan', 'ke_toan': True}))      # người điều hành cấp trên trang
-            self.assertEqual(mc.so_sach.ban_ke_toan(), ['lan', 'Cuong'])
-            tai_khoan.ghi(self.kho, 'lan', tai_khoan.soan('lan', 'x' * 12, [], self.now + 200))
-            self.assertEqual(mc.so_sach.ban_ke_toan(), ['lan', 'Cuong'])       # quyền theo sổ máy chủ, không theo tệp
-            self.assertIn('msg', mc.web.act({'do': 'tk_quyen', 'staff': 'lan', 'ke_toan': False}))
+            self.assertIn('msg', mc.web.act({'do': 'tk_quyen', 'staff': 'nhanviend', 'ke_toan': True}))      # người điều hành cấp trên trang
+            self.assertEqual(mc.so_sach.ban_ke_toan(), ['nhanviend', 'Cuong'])
+            tai_khoan.ghi(self.kho, 'nhanviend', tai_khoan.soan('nhanviend', 'x' * 12, [], self.now + 200))
+            self.assertEqual(mc.so_sach.ban_ke_toan(), ['nhanviend', 'Cuong'])       # quyền theo sổ máy chủ, không theo tệp
+            self.assertIn('msg', mc.web.act({'do': 'tk_quyen', 'staff': 'nhanviend', 'ke_toan': False}))
             self.assertEqual(mc.so_sach.ban_ke_toan(), ['Cuong'])
 
     def test_so_hong_thi_khong_doi_tai_khoan(self):
@@ -443,21 +443,21 @@ class TuDangKy(unittest.TestCase):
     def test_ban_da_xac_minh_van_co_nut_khoa(self):
         """F3: bàn tự đăng ký đã xác minh vẫn có mục với nút Khoá bàn: mức vừa trong bảy ngày đầu, sau đó ở mục nhẹ (không bao giờ mất)."""
         self.xac_minh_lan()
-        m = [x for x in mc.ban.tdk_can_de_y(self.now + 3600) if x['ma'] == 'tdk-lan']
+        m = [x for x in mc.ban.tdk_can_de_y(self.now + 3600) if x['ma'] == 'tdk-nhanviend']
         self.assertEqual(len(m), 1)
-        self.assertEqual((m[0]['muc'], m[0]['do'], m[0]['nut']), ('vua', {'do': 'tdk_khoa', 'ban': 'lan'}, 'Khoá bàn'))
+        self.assertEqual((m[0]['muc'], m[0]['do'], m[0]['nut']), ('vua', {'do': 'tdk_khoa', 'ban': 'nhanviend'}, 'Khoá bàn'))
         self.assertIn('đã xác minh', m[0]['text'])
-        m = [x for x in mc.ban.tdk_can_de_y(self.now + mien.TDK_HAN + 120) if x['ma'] == 'tdk-lan']
+        m = [x for x in mc.ban.tdk_can_de_y(self.now + mien.TDK_HAN + 120) if x['ma'] == 'tdk-nhanviend']
         self.assertEqual((m[0]['muc'], m[0]['do']['do']), ('thap', 'tdk_khoa'))
-        self.assertIn('msg', mc.web.act({'do': 'tdk_khoa', 'ban': 'lan'}))
-        self.assertEqual(mc.ban.tdk_chan(), {'lan'})
+        self.assertIn('msg', mc.web.act({'do': 'tdk_khoa', 'ban': 'nhanviend'}))
+        self.assertEqual(mc.ban.tdk_chan(), {'nhanviend'})
 
     def test_khong_dat_ban_viec_vao_ban_chua_xac_minh(self):
         """F5: máy chủ không đặt bản Bàn Việc (tệp lớn) vào hộp thư bàn chưa xác minh, kẻo chính nó làm bàn đó quá cỡ rồi tự khoá."""
         self.dang_ky_lan()
         dat = []
         bv = {'agents': [], 'may_nay': {'thay': False, 'ban': 78}}
-        with mock.patch.dict(mc.ban.snap, {'staff_base': [dict(bv, name='lan'), dict(bv, name='Cuong')]}), \
+        with mock.patch.dict(mc.ban.snap, {'staff_base': [dict(bv, name='nhanviend'), dict(bv, name='Cuong')]}), \
                 mock.patch.object(mc.ban.so_phat_hanh, 'kiem_chung', return_value=('khop', None)), \
                 mock.patch.object(mc.ban.so_phat_hanh, 'doc_luot_may_chu', return_value=(None, None)), \
                 mock.patch.object(mc.ban.hop_thu, 'ban_phat_hanh', return_value={'phien_ban': 79, 'luc': 0}), \
@@ -474,16 +474,16 @@ class TuDangKy(unittest.TestCase):
         self.chay(120)
         self.assertEqual(len(self.mo), 1)                                   # chưa đủ lâu
         t = self.now
-        for lan in range(2, mien.TDK_MO_LAI + 1):
+        for nhanviend in range(2, mien.TDK_MO_LAI + 1):
             t += mien.TDK_XAC_NHAN + 1
             self.drive.dong = {'ban': {'cuong'}, 'gmail': set(), 'luc': t - 1}
             self.chay(t - self.now)
-            self.assertEqual((len(self.mo), self.ma()), (lan, ma))
+            self.assertEqual((len(self.mo), self.ma()), (nhanviend, ma))
         t += mien.TDK_XAC_NHAN + 1
         self.drive.dong = {'ban': {'cuong'}, 'gmail': set(), 'luc': t - 1}
         self.chay(t - self.now)
         self.assertEqual(len(self.mo), mien.TDK_MO_LAI)                    # hết trần: không mở nữa
-        m = [x for x in mc.ban.tdk_can_de_y(t) if x['ma'] == 'tdk-lan'][0]
+        m = [x for x in mc.ban.tdk_can_de_y(t) if x['ma'] == 'tdk-nhanviend'][0]
         self.assertEqual(m['muc'], 'cao')
         self.assertIn('chưa có dòng', m['text'])
         self.assertNotIn(ma, json.dumps(m, ensure_ascii=False))
@@ -492,11 +492,11 @@ class TuDangKy(unittest.TestCase):
         self.dang_ky_lan()
         self.drive.dong = {'ban': {'cuong'}, 'gmail': set(), 'luc': self.now - 5}     # bảng đọc trước lúc mở trang: chưa biết
         self.chay(mien.TDK_XAC_NHAN * 2)
-        self.drive.dong = {'ban': {'cuong', 'lan'}, 'gmail': set(), 'luc': self.now + mien.TDK_XAC_NHAN * 3}
+        self.drive.dong = {'ban': {'cuong', 'nhanviend'}, 'gmail': set(), 'luc': self.now + mien.TDK_XAC_NHAN * 3}
         self.chay(mien.TDK_XAC_NHAN * 4)
         self.assertEqual(len(self.mo), 1)
-        self.assertEqual([x['muc'] for x in mc.ban.tdk_can_de_y(self.now + mien.TDK_XAC_NHAN * 4) if x['ma'] == 'tdk-lan'], ['vua'])
-        m = [x for x in mc.ban.tdk_can_de_y(self.now + 3 * 3600) if x['ma'] == 'tdk-lan'][0]
+        self.assertEqual([x['muc'] for x in mc.ban.tdk_can_de_y(self.now + mien.TDK_XAC_NHAN * 4) if x['ma'] == 'tdk-nhanviend'], ['vua'])
+        m = [x for x in mc.ban.tdk_can_de_y(self.now + 3 * 3600) if x['ma'] == 'tdk-nhanviend'][0]
         self.assertIn('ô C3', m['goi_y'])                                    # C6: bảng có dòng mà lâu chưa có mã: chỉ tới lý do script ghi
 
     def test_chua_co_trang_ghi(self):
@@ -526,20 +526,20 @@ class TuDangKy(unittest.TestCase):
         self.assertIn('trang ghi', chu)
         self.assertNotIn(ma, chu)
         self.assertFalse(any(ma in x['chu'] for x in vong.LOI.values()))
-        self.assertEqual(self.so()['ban']['lan']['bam'], '')
+        self.assertEqual(self.so()['ban']['nhanviend']['bam'], '')
 
     def test_phien_nen_khong_mo_trang_ma_bao(self):
         """NEN 1: máy chủ chạy nền (session 0) thì cửa sổ trình duyệt không hiện ra đâu: không coi là đã mở trang ghi, Cần để ý nói rõ."""
         with mock.patch.object(mc.nen, 'phien_nen', lambda: True):
             self.dang_ky_lan()
-            self.assertEqual((self.mo, self.so()['ban']['lan']['bam']), ([], ''))
-            m = [x for x in mc.ban.tdk_can_de_y(self.now) if x['ma'] == 'tdk-lan'][0]
+            self.assertEqual((self.mo, self.so()['ban']['nhanviend']['bam']), ([], ''))
+            m = [x for x in mc.ban.tdk_can_de_y(self.now) if x['ma'] == 'tdk-nhanviend'][0]
             self.assertIn('chạy nền', m['goi_y'])
 
     def test_thu_muc_drive_va_giao_dien(self):
         self.dang_ky_lan()
-        self.assertEqual(mc.ban.tdk_thu_muc(), {'lan': {'ma': 'MaNhanvienD00000000001', 'ten': 'lan'}})   # mã thư mục bàn lấy từ bảng
-        self.assertEqual(mc.ban.tdk_giao_dien(), {'lan'})
+        self.assertEqual(mc.ban.tdk_thu_muc(), {'nhanviend': {'ma': 'MaNhanvienD00000000001', 'ten': 'nhanviend'}})   # mã thư mục bàn lấy từ bảng
+        self.assertEqual(mc.ban.tdk_giao_dien(), {'nhanviend'})
         self.nhan(self.ma())
         self.chay(60)
         self.assertEqual(mc.ban.tdk_thu_muc(), {})                         # đã xác minh: theo sổ phòng Drive như mọi bàn
@@ -551,25 +551,25 @@ class TuDangKy(unittest.TestCase):
             self.assertIn('tdk_chan()', inspect.getsource(ham), ham.__name__)
         self.assertRegex(inspect.getsource(mc.ban.tt_ghi), r"u\['name'\] not in chan:[^\n]*\n\s*mc\.duyet\.dv_ghi_rieng\(")   # B35: không ghi duyet.json
         # B35 (gộp từ main): bàn chưa xác minh không gửi phiếu duyệt được, kể cả khi tên trùng người duyệt trong cấu hình
-        for b in ('lan', 'Cuong'):
+        for b in ('nhanviend', 'Cuong'):
             d = os.path.join(self.kho, 'Nhan-vien', b, hop_thu.TEN, mc.duyet.DV_GUI)
             os.makedirs(d, exist_ok=True)
             with open(os.path.join(d, 'p1.json'), 'w', encoding='utf-8') as f:
                 json.dump({'ma': 'p1'}, f)
         xet = []
         with mock.patch.object(mc.duyet, 'KHO', self.kho), \
-                mock.patch.object(mc.duyet, 'dv_quyen', return_value={mc.duyet.dv_quy.khoa('lan'), mc.duyet.dv_quy.khoa('Cuong')}), \
+                mock.patch.object(mc.duyet, 'dv_quyen', return_value={mc.duyet.dv_quy.khoa('nhanviend'), mc.duyet.dv_quy.khoa('Cuong')}), \
                 mock.patch.object(mc.duyet, 'dv_xet', side_effect=lambda ai, j, now, ngan: (xet.append(ai), (None, ''))[1]), \
                 mock.patch.object(mc.duyet, 'dv_tra'), mock.patch.object(mc.duyet, '_ngan', return_value={}):
             mc.duyet.dv_tick(self.now)
         self.assertEqual(xet, ['Cuong'])
-        with open(os.path.join(self.kho, 'Nhan-vien', 'lan', 'bao-cao.md'), 'w', encoding='utf-8') as f:
+        with open(os.path.join(self.kho, 'Nhan-vien', 'nhanviend', 'bao-cao.md'), 'w', encoding='utf-8') as f:
             f.write('x')
         with open(os.path.join(self.kho, 'Nhan-vien', 'Cuong', 'bao-cao.md'), 'w', encoding='utf-8') as f:
             f.write('x')
-        self.assertEqual([c for _d, _k, c in tai_lieu._liet_ke(self.kho, [], bo={'lan'}) if c], [])    # B43: mục lục không đọc thư mục bàn nào
-        tai_khoan.ghi(self.kho, 'lan', tai_khoan.soan('lan', 'x' * 12, ['ke-toan'], self.now + 1))    # máy lạ tự ghi tài khoản kế toán
-        with mock.patch.object(mc.so_sach, 'KHO', self.kho), mock.patch.dict(mc.so_sach.snap, {'staff_base': [{'name': 'lan'}, {'name': 'Cuong'}]}):
+        self.assertEqual([c for _d, _k, c in tai_lieu._liet_ke(self.kho, [], bo={'nhanviend'}) if c], [])    # B43: mục lục không đọc thư mục bàn nào
+        tai_khoan.ghi(self.kho, 'nhanviend', tai_khoan.soan('nhanviend', 'x' * 12, ['ke-toan'], self.now + 1))    # máy lạ tự ghi tài khoản kế toán
+        with mock.patch.object(mc.so_sach, 'KHO', self.kho), mock.patch.dict(mc.so_sach.snap, {'staff_base': [{'name': 'nhanviend'}, {'name': 'Cuong'}]}):
             self.assertEqual(mc.so_sach.ban_ke_toan(), [])
 
 
@@ -579,13 +579,13 @@ class BanViecTuDat(unittest.TestCase):
 
     def setUp(self):
         self.kho = tempfile.mkdtemp(dir=TMP)
-        self.nha = os.path.join(self.kho, 'Nhan-vien', 'lan')
+        self.nha = os.path.join(self.kho, 'Nhan-vien', 'nhanviend')
         khoa.PHIEN.clear()
         khoa.SAI.update(so=0, toi=0.0)
         self.addCleanup(khoa.PHIEN.clear)
 
     def test_lan_dau_vao_trong_roi_phai_dat_mat_khau(self):
-        tai_khoan.ghi(self.kho, 'lan', tai_khoan.soan_tu_dat('lan', time.time()))
+        tai_khoan.ghi(self.kho, 'nhanviend', tai_khoan.soan_tu_dat('nhanviend', time.time()))
         self.assertTrue(khoa.tinh_trang(self.nha)['tu_dat'])
         ma = khoa.dang_nhap(self.nha, '')[0]
         self.assertTrue(ma)
@@ -595,13 +595,13 @@ class BanViecTuDat(unittest.TestCase):
         self.assertNotIn('tu_dat', khoa.tinh_trang(self.nha))
         self.assertEqual(khoa.dang_nhap(self.nha, '')[0], '')               # đã có mật khẩu riêng: vào trống hết được
         self.assertEqual(khoa.dang_nhap(self.nha, 'bat-ky-gi-do')[0], '')
-        self.assertEqual(khoa.phien(self.nha, khoa.dang_nhap(self.nha, 'mat-khau-moi-1')[0])['nguoi'], 'lan')
+        self.assertEqual(khoa.phien(self.nha, khoa.dang_nhap(self.nha, 'mat-khau-moi-1')[0])['nguoi'], 'nhanviend')
 
     def test_tai_khoan_thuong_hay_bi_khoa_van_nhu_cu(self):
-        tai_khoan.ghi(self.kho, 'lan', tai_khoan.soan('lan', 'ABCD-EFGH-JKLM', [], time.time()))
+        tai_khoan.ghi(self.kho, 'nhanviend', tai_khoan.soan('nhanviend', 'ABCD-EFGH-JKLM', [], time.time()))
         self.assertEqual(khoa.dang_nhap(self.nha, '')[0], '')
         self.assertEqual(khoa.tinh_trang(self.nha), {'co_tk': True, 'bi_khoa': False, 'ten': ''})
-        tai_khoan.ghi(self.kho, 'lan', dict(tai_khoan.soan_tu_dat('lan', time.time() + 1), khoa=True))
+        tai_khoan.ghi(self.kho, 'nhanviend', dict(tai_khoan.soan_tu_dat('nhanviend', time.time() + 1), khoa=True))
         self.assertIn('bị khoá', khoa.dang_nhap(self.nha, '')[1])
 
     def test_trang_cho_vao_khong_mat_khau(self):
@@ -652,11 +652,11 @@ class TranKeoTuDangKy(unittest.TestCase):
     """Bàn chưa xác minh hay bị khoá không bao giờ vào phạm vi kéo, kể cả khi trần không giới hạn (kéo về là đưa tệp mã cho máy lạ)."""
     TEN, MA_BANG, MA01 = 'Bảng nhân sự', '11CUx9iRsoIuG9koGnTJBBc6Z7PNhP-sqlV9ZgZ44Gug', 'MaThuMuc01xxxxxx'
     COT = ['Bàn', 'Gmail nhân sự', 'Mã thư mục bàn', 'Trạng thái', 'Lúc kiểm', 'Dấu (máy dùng)', 'Họ và tên']
-    MA = {'Cuong': 'MaCuong000000001', 'lan': 'MaNhanvienD00000000001'}
+    MA = {'Cuong': 'MaCuong000000001', 'nhanviend': 'MaNhanvienD00000000001'}
 
     def phong(self, chi_ban, duyet, chan):
         kho = tempfile.mkdtemp(dir=TMP)
-        bang = [self.COT] + [[b, '', self.MA[b], 'ĐỦ: %s.' % b, '', '', b] for b in ('Cuong', 'lan')]
+        bang = [self.COT] + [[b, '', self.MA[b], 'ĐỦ: %s.' % b, '', '', b] for b in ('Cuong', 'nhanviend')]
 
         def ra(lenh, het_gio):
             if lenh[1] == 'cat':
@@ -675,14 +675,14 @@ class TranKeoTuDangKy(unittest.TestCase):
         return ph
 
     def test_khong_gioi_han_van_bo_ban_chan(self):
-        ph = self.phong([], [], {'lan'})
+        ph = self.phong([], [], {'nhanviend'})
         self.assertEqual(ph._bang_tt['ban'], ['Cuong'])
         self.assertEqual(ph.ma_ban(), self.MA)                              # mã trên bảng vẫn biết, để gửi riêng cho bàn đó tìm thư mục
-        self.assertEqual(self.phong([], [], set())._bang_tt['ban'], ['Cuong', 'lan'])
+        self.assertEqual(self.phong([], [], set())._bang_tt['ban'], ['Cuong', 'nhanviend'])
 
     def test_da_duyet_ma_chan_thi_khong_vao(self):
-        self.assertEqual(self.phong(['Cuong'], ['lan'], {'lan'})._bang_tt['ban'], ['Cuong'])
-        self.assertEqual(self.phong(['Cuong'], ['lan'], set())._bang_tt['ban'], ['Cuong', 'lan'])
+        self.assertEqual(self.phong(['Cuong'], ['nhanviend'], {'nhanviend'})._bang_tt['ban'], ['Cuong'])
+        self.assertEqual(self.phong(['Cuong'], ['nhanviend'], set())._bang_tt['ban'], ['Cuong', 'nhanviend'])
 
     def test_chan_loi_thi_khong_keo_ban_nao_ngoai_tran_cau_hinh(self):
         def hong():

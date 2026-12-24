@@ -75,7 +75,7 @@ class GiaoChoAiQuaKenh(unittest.TestCase):
         self.dien_ban()
         mc.giao_nguoi.sua('sua_nguoi', 'Nhân viên D: khách=Thép A')
         mc.giao_nguoi.sua('sua_nguoi', 'Nhân viên F: bàn=')                                # Nhân viên F chưa có bàn
-        with mock.patch.object(mc.nhan_tin, '_dang_mo', return_value=frozenset(['Nhân viên D'])):
+        with mock.patch.object(mc.nhan_tin, '_dang_mo', return_value=frozenset(['NhanvienD'])):
             r = {p['ten']: p for p in self.k('Admin', 'giao_ds')['nguoi']}
             thuong = self.k('NhanvienD', 'giao_ds')['nguoi']
         self.assertEqual((r['Nhân viên D']['co_ban'], r['Nhân viên D']['mo'], r['Nhân viên E']['mo'], r['Nhân viên F']['co_ban'], r['Nhân viên F']['mo']), (True, True, False, False, False))

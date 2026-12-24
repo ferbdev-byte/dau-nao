@@ -59,7 +59,7 @@ class BanNhanTin(t73.TinQuaHopThu):
         self.vong()
         self.assertEqual((lan.xem()['cho'], self.phieu_con('NhanvienD')), ([], []))            # có trả lời: bàn bỏ phiếu của mình, tin thành "đã gửi"
         self.assertEqual(self.chu_o('NhanvienD', 'n:Nhân viên F'), ['em đang ở kho Bình Dương'])
-        self.assertEqual(self.chu_o('NhanvienF', 'n:Nhan vien D'), ['em đang ở kho Bình Dương'])
+        self.assertEqual(self.chu_o('NhanvienF', 'n:Nhân viên D'), ['em đang ở kho Bình Dương'])
         self.assertEqual((cuong.xem()['kenh'], cuong.tom()['chua'], cuong.tom()['moi']['tu']), ('hop-thu', 1, 'Nhân viên D'))
         cuong.hoi('tin_gui', {'den': 'Nhân viên D', 'chu': 'anh ghi nhận'})                      # trang không gửi mã: bàn tự đặt
         self.vong()
@@ -96,7 +96,7 @@ class BanNhanTin(t73.TinQuaHopThu):
         self.assertEqual((lan.xem()['cho'], self.phieu_con('NhanvienD')), ([], []))
         self.vong()                                                                      # phiếu cũ nếu đã theo đồng bộ tới máy chủ cũng không làm đôi
         self.assertEqual(self.chu_o('NhanvienD', 'n:Nhân viên F'), ['một', 'hai', 'ba', 'bốn'])
-        self.assertEqual(self.chu_ve('NhanvienF', 'n:Nhan vien D'), ['một', 'hai', 'ba', 'bốn'])
+        self.assertEqual(self.chu_ve('NhanvienF', 'n:Nhân viên D'), ['một', 'hai', 'ba', 'bốn'])
 
     def test_tu_choi_thi_bo_va_noi_ly_do(self):
         lan = self.bv('NhanvienD')
@@ -142,7 +142,7 @@ class BanNhanTin(t73.TinQuaHopThu):
         self.vong()
         self.assertEqual((a.tom()['chua'], b.tom()['chua']), (1, 1))
         so = a.xem()['ds']['hoi'][0]['tin'][0]['so']
-        a.hoi('tin_doc', {'hoi': 'n:Nhan vien D', 'so': so})
+        a.hoi('tin_doc', {'hoi': 'n:Nhân viên D', 'so': so})
         self.vong()
         self.assertEqual(b.tom(), {'chua': 0, 'moi': None})                              # đọc ở máy này là đã đọc ở máy kia
 
@@ -161,7 +161,7 @@ class BanNhanTin(t73.TinQuaHopThu):
         self.assertTrue(gn.ten_phieu(ten[0]))
         self.assertLessEqual(os.path.getsize(self.hop('NhanvienD', 'tin-gui', ten[0])), nt.PHIEU_CO)   # tin dài nhất vẫn vừa một phiếu
         self.vong()
-        self.assertEqual(self.chu_ve('NhanvienF', 'n:Nhan vien D'), ['😀' * 1000])
+        self.assertEqual(self.chu_ve('NhanvienF', 'n:Nhân viên D'), ['😀' * 1000])
 
     def test_tep_may_chu_day_hong_hay_qua_lon(self):
         lan = self.bv('NhanvienD')
@@ -216,12 +216,12 @@ class KhayVaHangRao(unittest.TestCase):
     def test_khay_bao_co_tin_khong_co_chu(self):
         st = {}
         self.assertIsNone(khoi_dong.vong_khay(st, khoi_dong.su_viec_khay(None, [], {'chua': 0, 'moi': None}), 0, False))
-        nay = khoi_dong.su_viec_khay(None, [], {'chua': 2, 'moi': {'so': 9, 'tu': 'Nhân viên D', 'hoi': 'n:Nhan vien D'}})
+        nay = khoi_dong.su_viec_khay(None, [], {'chua': 2, 'moi': {'so': 9, 'tu': 'Nhân viên D', 'hoi': 'n:Nhân viên D'}})
         khoi_dong.vong_khay(st, nay, 10, False)
         tb = khoi_dong.vong_khay(st, nay, 10 + khoi_dong.KHAY_GOM, False)
         self.assertEqual(tb, ('Nhân viên D vừa nhắn tin cho bạn', 'Mở Bàn Việc để đọc tin nhắn.', 'tin-nhan'))
         nay2 = khoi_dong.su_viec_khay(None, [], {'chua': 3, 'moi': {'so': 12, 'tu': 'Nhân viên F', 'hoi': 'c'}})
-        nay3 = khoi_dong.su_viec_khay(None, [], {'chua': 4, 'moi': {'so': 13, 'tu': 'Nhân viên D', 'hoi': 'n:Nhan vien D'}})
+        nay3 = khoi_dong.su_viec_khay(None, [], {'chua': 4, 'moi': {'so': 13, 'tu': 'Nhân viên D', 'hoi': 'n:Nhân viên D'}})
         khoi_dong.vong_khay(st, nay2, 100, False)
         khoi_dong.vong_khay(st, nay3, 101, False)
         tb = khoi_dong.vong_khay(st, nay3, 101 + khoi_dong.KHAY_GOM, False)
