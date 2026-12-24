@@ -228,8 +228,8 @@ def dung_tot(kb, ra, cty='', sdt='', logo=b'', chrome='', web=''):
     return 21.5
 
 
-def reel_moi(dung=dung_tot, graph=None, tra=None):
-    d = tempfile.mkdtemp(dir=TMP)
+def reel_moi(dung=dung_tot, graph=None, tra=None, d=None):
+    d = d or tempfile.mkdtemp(dir=TMP)          # B231: cùng thư mục = máy chủ chạy lại trên sổ cũ
     g, goi, the = graph or GraphReel(), [], []
 
     def nghi(loi):
@@ -334,6 +334,33 @@ class ReelTrongTruyenThong(unittest.TestCase):
         self.assertIn('Đã gỡ', p.lam('fb_go', {}, b['ma'])['msg'])
         self.assertIn(('DELETE', '/777'), [x[:2] for x in g.goi_ds])
         self.assertEqual(nk_cua(d)['bai'][0]['tt'], 'go')
+
+    def test_may_chu_tat_luc_cong_bo_reel_thi_khong_ro(self):
+        """B231: máy chủ chết đúng lúc gọi Facebook công bố Reel: lần chạy sau bài và dòng nhật ký Reel thành không rõ, không tải lại."""
+        class Tat(BaseException):
+            pass
+        p, g, _, _, d = reel_moi()
+        p.kiem(None, time.time())
+        p.soan(time.time(), tay=True)
+        cho_dung(p)
+        toi_gio(p)
+        goc = g.goi
+
+        def goi(ma, duong, tham=None, phuong='GET', truong=None, tep=None):
+            if (truong or {}).get('video_state') == 'PUBLISHED':
+                raise Tat()
+            return goc(ma, duong, tham, phuong, truong, tep)
+        g.goi = goi
+        with self.assertRaises(Tat):
+            p.dang_den_han(time.time())
+        g.goi = goc
+        p2, _, _, _, _ = reel_moi(graph=g, d=d)
+        p2.kiem(None, time.time())
+        self.assertEqual(bai(p2)['tt'], 'khong-ro')
+        self.assertEqual(nk_cua(d)['bai'][0]['tt'], 'khong-ro')
+        n = len(g.goi_ds)
+        self.assertEqual(p2.dang_den_han(time.time())['msg'], 'Không có bài nào tới giờ.')
+        self.assertEqual(len(g.goi_ds), n)
 
     def test_meta_khong_cho_reel_thi_dang_video_thuong(self):
         g = GraphReel()
