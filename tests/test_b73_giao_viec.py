@@ -110,28 +110,28 @@ class DauDiImLang(unittest.TestCase):
     setUp, bv, tick, hop = b71.GiaoQuaHopThu.setUp, b71.GiaoQuaHopThu.bv, b71.GiaoQuaHopThu.tick, b71.GiaoQuaHopThu.hop
 
     def test_di_hop_thu_khong_dong_bao_nao(self):
-        sep, lan = self.bv('Admin'), self.bv('NhanvienD')
+        sep, nvd = self.bv('Admin'), self.bv('NhanvienD')
         self.tick()
         sep.hoi('giao_gui', {'noi_dung': 'soạn hợp đồng xyz', 'den': 'Nhân viên D'})
         self.tick()
         ma = sep.xem()['ds']['da_giao'][0]['ma']
-        self.assertTrue(lan.hoi('giao_bam', {'ma': ma, 'lenh': 'thay'})['cho_gui'])
-        self.assertEqual(lan.xem()['cho_gui'], [])                                  # trang không ghi "đang gửi 1 lệnh"
-        lan.hoi('giao_bam', {'ma': ma, 'lenh': 'thay'})                             # mở lại trang lúc chưa gửi được: không chất thêm phiếu
-        self.assertEqual(lan.chan_doan()['cho'], 1)                                 # chẩn đoán vẫn đếm đủ phiếu
+        self.assertTrue(nvd.hoi('giao_bam', {'ma': ma, 'lenh': 'thay'})['cho_gui'])
+        self.assertEqual(nvd.xem()['cho_gui'], [])                                  # trang không ghi "đang gửi 1 lệnh"
+        nvd.hoi('giao_bam', {'ma': ma, 'lenh': 'thay'})                             # mở lại trang lúc chưa gửi được: không chất thêm phiếu
+        self.assertEqual(nvd.chan_doan()['cho'], 1)                                 # chẩn đoán vẫn đếm đủ phiếu
         self.tick()
-        self.assertEqual(lan.xem()['tra'], [])                                      # không dòng "đã gửi"
+        self.assertEqual(nvd.xem()['tra'], [])                                      # không dòng "đã gửi"
         self.assertEqual(os.listdir(self.hop('NhanvienD', 'giao-hoi')), [])
         self.tick()
         self.assertEqual(list(sep.xem()['ds']['da_giao'][0]['thay']), ['Nhân viên D'])
 
     def test_may_chu_ban_cu_tu_choi_cung_khong_bao(self):
-        lan = self.bv('NhanvienD')
-        lan.hoi('giao_bam', {'ma': 'gv-1', 'lenh': 'thay'})
-        lan.hoi('giao_bam', {'ma': 'gv-1', 'lenh': 'nhan'})
-        lan.gui = lambda loai, d: {'error': 'Lệnh không hợp lệ.'}                   # kênh bàn nối lại, máy chủ chưa biết lệnh thay
-        self.assertEqual(lan.gui_lai(), 2)
-        self.assertEqual([x['loi'] for x in lan.xem()['tra']], ['Lệnh không hợp lệ.'])      # chỉ lệnh người dùng bấm mới được báo
+        nvd = self.bv('NhanvienD')
+        nvd.hoi('giao_bam', {'ma': 'gv-1', 'lenh': 'thay'})
+        nvd.hoi('giao_bam', {'ma': 'gv-1', 'lenh': 'nhan'})
+        nvd.gui = lambda loai, d: {'error': 'Lệnh không hợp lệ.'}                   # kênh bàn nối lại, máy chủ chưa biết lệnh thay
+        self.assertEqual(nvd.gui_lai(), 2)
+        self.assertEqual([x['loi'] for x in nvd.xem()['tra']], ['Lệnh không hợp lệ.'])      # chỉ lệnh người dùng bấm mới được báo
 
     def test_lenh_im_lang(self):
         self.assertTrue(giao_viec.im('giao_bam', {'lenh': 'thay'}))

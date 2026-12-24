@@ -260,40 +260,40 @@ class XinQuaHopThu(XinQuaKenh):
             x.nap_hop()
 
     def test_moi_duong_qua_hop_thu(self):
-        cuong, lan, minh = self.ban('NhanvienF'), self.ban('NhanvienD'), self.ban('NhanvienE')
-        r = cuong.hoi('tim', {'q': 'cong no'})
+        nvf, nvd, nve = self.ban('NhanvienF'), self.ban('NhanvienD'), self.ban('NhanvienE')
+        r = nvf.hoi('tim', {'q': 'cong no'})
         self.assertIn('phieu', r)
         self.vong()
-        kq = cuong.xem()['tra'][r['phieu']]['kq']
-        self.assertEqual(cuong.xem()['cho'], [])                                                          # phiếu đã trả lời thì bàn bỏ
+        kq = nvf.xem()['tra'][r['phieu']]['kq']
+        self.assertEqual(nvf.xem()['cho'], [])                                                          # phiếu đã trả lời thì bàn bỏ
         self.assertTrue(kq[0]['an'])
-        r = cuong.hoi('gui', {'k': kq[0]['k'], 'ly': 'đối chiếu cuối tháng'})
-        r2 = cuong.hoi('gui', {'k': kq[0]['k'], 'ly': 'gửi lại'})
+        r = nvf.hoi('gui', {'k': kq[0]['k'], 'ly': 'đối chiếu cuối tháng'})
+        r2 = nvf.hoi('gui', {'k': kq[0]['k'], 'ly': 'gửi lại'})
         self.vong()
-        a, b = cuong.xem()['tra'][r['phieu']], cuong.xem()['tra'][r2['phieu']]
+        a, b = nvf.xem()['tra'][r['phieu']], nvf.xem()['tra'][r2['phieu']]
         self.assertEqual((a['gop'], b['gop'], a['ma']), (False, True, b['ma']))
         ma = a['ma']
         self.vong()
-        self.assertEqual([x['ma'] for x in lan.xem()['ds']['can_duyet']], [ma])
-        self.assertEqual(cuong.tom()['cua'], [[ma, 'cho']])
-        self.assertEqual((lan.tom()['duyet'], cuong.tom()['duyet']), (1, 0))                              # B156: chấm đỏ chỉ ở người duyệt
-        r = cuong.hoi('bam', {'ma': ma, 'q': 'dong-y'})                                                    # người xin tự duyệt: máy chủ chặn
+        self.assertEqual([x['ma'] for x in nvd.xem()['ds']['can_duyet']], [ma])
+        self.assertEqual(nvf.tom()['cua'], [[ma, 'cho']])
+        self.assertEqual((nvd.tom()['duyet'], nvf.tom()['duyet']), (1, 0))                              # B156: chấm đỏ chỉ ở người duyệt
+        r = nvf.hoi('bam', {'ma': ma, 'q': 'dong-y'})                                                    # người xin tự duyệt: máy chủ chặn
         self.vong()
-        self.assertIn('error', cuong.xem()['tra'][r['phieu']])
-        lan.hoi('bam', {'ma': ma, 'q': 'dong-y'})
+        self.assertIn('error', nvf.xem()['tra'][r['phieu']])
+        nvd.hoi('bam', {'ma': ma, 'q': 'dong-y'})
         self.vong()
         self.vong()
-        self.assertEqual(cuong.xem()['ds']['cua_toi'][0]['tt'], 'dong-y')
-        self.assertEqual(lan.tom()['duyet'], 0)                                                           # duyệt xong thì chấm đỏ tắt
-        self.assertEqual(minh.tom()['chia'], 1)
-        r = minh.hoi('chep', {'ma': ma})
+        self.assertEqual(nvf.xem()['ds']['cua_toi'][0]['tt'], 'dong-y')
+        self.assertEqual(nvd.tom()['duyet'], 0)                                                           # duyệt xong thì chấm đỏ tắt
+        self.assertEqual(nve.tom()['chia'], 1)
+        r = nve.hoi('chep', {'ma': ma})
         self.assertEqual((r['gmail'], r['da_chep']), ('nhanvienf@gmail.com', True))
-        minh.hoi('mo', {'ma': ma})
-        minh.mo.assert_called_once_with('https://drive.google.com/file/d/DriveCongNo0001/view')
-        cuong.hoi('mo', {'ma': ma})
-        cuong.mo.assert_called_once_with('https://drive.google.com/file/d/DriveCongNo0001/view')
-        self.assertIn('error', lan.hoi('mo', {'ma': ma}))                                                   # không phải người giữ hay người xin
-        self.assertIn('error', cuong.hoi('chep', {'ma': ma}))                                               # người xin không chép Gmail
+        nve.hoi('mo', {'ma': ma})
+        nve.mo.assert_called_once_with('https://drive.google.com/file/d/DriveCongNo0001/view')
+        nvf.hoi('mo', {'ma': ma})
+        nvf.mo.assert_called_once_with('https://drive.google.com/file/d/DriveCongNo0001/view')
+        self.assertIn('error', nvd.hoi('mo', {'ma': ma}))                                                   # không phải người giữ hay người xin
+        self.assertIn('error', nvf.hoi('chep', {'ma': ma}))                                               # người xin không chép Gmail
         p = os.path.join(self.kho, 'Nhan-vien', 'NhanvienF', hop_thu.TEN, 'xin-tl.json')
         with open(p, encoding='utf-8') as f:
             self.assertEqual(set(json.load(f)), {'v', 'ds', 'tra', 'luc'})

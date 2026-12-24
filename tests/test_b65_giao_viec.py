@@ -242,8 +242,8 @@ class ChonNguoi(Nen):
         for h in ('2026-12-12', '2026-12-10', ''):
             self.g('NhanvienC', den='Nhân viên D', loai='giay-to', han=h)
         r = self.chon(loai='giay-to')
-        lan = next(u for u in r['ung_vien'] if u['ten'] == 'Nhân viên D')
-        self.assertEqual(lan['ban_ron'], 'Nhân viên D đang có 3 việc của Nhân viên C; việc gấp nhất của Nhân viên C hạn 10/12.')
+        nvd = next(u for u in r['ung_vien'] if u['ten'] == 'Nhân viên D')
+        self.assertEqual(nvd['ban_ron'], 'Nhân viên D đang có 3 việc của Nhân viên C; việc gấp nhất của Nhân viên C hạn 10/12.')
         self.g(den='Nhân viên D', loai='giay-to')
         self.assertIn('Bạn đang có 4 việc từ 2 người giao: Nhân viên C, Nhân viên A', self.xem('Nhân viên D')['nhieu_nguoi'])
         dg = self.xem('Nhân viên A')['da_giao'][0]
@@ -502,9 +502,9 @@ class TinhHuong(Nen):
     def test_th14_gui_lai_sau_mat_mang_khong_nhan_doi(self):
         ma = self.g(den='Nhân viên D', loai='giay-to')
         for _ in range(3):
-            self.b('NhanvienD', ma, 'nhan', id='may-lan-1')
-        self.b('NhanvienD', ma, 'chuyen', cho='Nhân viên B', ly_do='bận', id='may-lan-2')
-        self.b('NhanvienD', ma, 'chuyen', cho='Nhân viên B', ly_do='bận', id='may-lan-2')
+            self.b('NhanvienD', ma, 'nhan', id='may-nvd-1')
+        self.b('NhanvienD', ma, 'chuyen', cho='Nhân viên B', ly_do='bận', id='may-nvd-2')
+        self.b('NhanvienD', ma, 'chuyen', cho='Nhân viên B', ly_do='bận', id='may-nvd-2')
         self.assertEqual([x[2] for x in self.so['viec'][ma]['lich']], ['giao', 'nhan', 'chuyen'])
 
     def test_th15_khach_trung_ten_hay_trung_so(self):
@@ -603,8 +603,8 @@ class QuaKenh(unittest.TestCase):
         ma = r['ma']
         self.assertEqual(self.k('Admin', 'giao_gui', noi_dung=CAU1, den='Nhân viên D', id='gui-1')['ma'], ma)     # gửi lại: không giao hai lần
         self.assertTrue(any(e['text'] == 'Nhân viên A giao việc “Ký hợp đồng abc” cho Nhân viên D' for e in list(mc.nen.events)))
-        lan = self.k('NhanvienD', 'giao_ds')
-        self.assertEqual([x['ma'] for x in lan['cua_toi']], [ma])
+        nvd = self.k('NhanvienD', 'giao_ds')
+        self.assertEqual([x['ma'] for x in nvd['cua_toi']], [ma])
         self.assertEqual(self.k('NhanvienE', 'giao_ds')['cua_toi'], [])
         self.assertFalse(any(x['ma'] == ma for k in ('cua_toi', 'da_giao', 'theo_doi', 'cung_lam') for x in self.k('NhanvienF', 'giao_ds')[k]))
         self.k('NhanvienD', 'giao_bam', ma=ma, lenh='nhan')
