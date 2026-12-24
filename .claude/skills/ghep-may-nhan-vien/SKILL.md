@@ -8,7 +8,7 @@ description: Ghép máy của một nhân viên vào Syncthing trên máy host. 
 Người làm: agent `giao-lien`. Mọi lệnh gọi API Syncthing ở `127.0.0.1`, lấy API key vào biến như hướng dẫn trong `.claude/agents/giao-lien.md`, không in key ra.
 
 ## Cần có trước khi bắt đầu
-- Tên nhân viên viết không dấu, không khoảng trắng (ví dụ `Lan`, `Minh-Anh`), dùng làm tên thư mục.
+- Tên nhân viên viết không dấu, không khoảng trắng (ví dụ `Loan`, `Mai-Anh`), dùng làm tên thư mục.
 - Device ID của máy nhân viên (xem trong Syncthing trên máy họ: Hành động → Hiện ID).
 - Phòng ban, nếu người đó cần thư mục `Chung\<Phòng-ban>`.
 - Anh Cường đồng ý thêm người này.

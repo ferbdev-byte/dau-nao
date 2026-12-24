@@ -49,10 +49,10 @@ class KhoTinNhan(unittest.TestCase):
         self.assertEqual(self.kho.so_cua('Nhân viên D', ma(9)), 0)
 
     def test_moc_da_xem_chi_tien(self):
-        self.kho.xem('h', 'lan', 5, 100)
-        self.kho.xem('h', 'lan', 3, 200)                                 # máy thứ hai báo mốc cũ hơn: giữ mốc lớn
-        self.kho.xem('h', 'cường', 2, 100)
-        self.assertEqual(self.kho.da_xem('h'), {'lan': 5, 'cường': 2})
+        self.kho.xem('h', 'nhân viên d', 5, 100)
+        self.kho.xem('h', 'nhân viên d', 3, 200)                                 # máy thứ hai báo mốc cũ hơn: giữ mốc lớn
+        self.kho.xem('h', 'nhân viên f', 2, 100)
+        self.assertEqual(self.kho.da_xem('h'), {'nhân viên d': 5, 'nhân viên f': 2})
 
     def test_don_theo_ngay_va_so_khong_dung_lai(self):
         cu = self.kho.them('h', 'Nhân viên D', 'cũ', 100, ma(1))[0]
@@ -90,7 +90,7 @@ class QuyTacTin(unittest.TestCase):
         self.assertEqual(nt.chu({'a': 1}), '')
 
     def test_ma_cuoc_tro_chuyen_khong_theo_thu_tu_ten(self):
-        self.assertEqual(nt.ma_doi('Nhân viên D', 'Nhân viên F'), nt.ma_doi('cường', 'LAN'))
+        self.assertEqual(nt.ma_doi('Nhân viên D', 'Nhân viên F'), nt.ma_doi('nhân viên f', 'NHÂN VIÊN D'))
         self.assertNotEqual(nt.ma_doi('Nhân viên D', 'Nhân viên F'), nt.ma_doi('Nhân viên D', 'Nhân viên E'))
 
     def test_phieu(self):

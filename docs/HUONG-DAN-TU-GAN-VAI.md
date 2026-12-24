@@ -24,7 +24,7 @@ Bạn không phải bấm gì ở phòng Kỹ Năng. Máy chủ tính lại vai 
 - Bàn mới ghép, chưa có trong sơ đồ người: chỉ nhận quy tắc và kỹ năng cho mọi bàn. Mục Cần để ý có dòng "Bàn X chưa gán vào người nào trong sơ đồ người, nên chưa có kỹ năng theo việc".
 - Bạn thêm bàn cho một người, hay đổi bảng năng lực: bàn nhận theo sơ đồ mới ở lần hỏi kế tiếp.
 
-Thêm bàn cho một người: ở thẻ phòng Giao Việc bấm **Sửa người**, gõ tên người rồi `bàn=` kèm mọi bàn của người đó. Ví dụ `Lan: bàn=Lan-VP, Lan-Kho`. Ô bàn ghi đè danh sách cũ, nên gõ cả bàn đang có.
+Thêm bàn cho một người: ở thẻ phòng Giao Việc bấm **Sửa người**, gõ tên người rồi `bàn=` kèm mọi bàn của người đó. Ví dụ `Nhân viên D: bàn=NhanvienD-VP, NhanvienD-Kho`. Ô bàn ghi đè danh sách cũ, nên gõ cả bàn đang có.
 
 Đổi loại việc của một người: bấm **Sửa bảng năng lực** trên cùng thẻ đó.
 
@@ -49,16 +49,16 @@ Bảng làm mới 5 phút một lần, và ngay sau khi bạn bấm một nút c
 
 Phần bạn gõ tay luôn thắng phần tự động. Bấm **Gán vai cho bàn** trên thẻ phòng Kỹ Năng rồi gõ theo một trong các kiểu sau.
 
-- Thêm một vai cho một bàn: `Lan: ke-toan`. Bàn Lan nhận vai ke-toan cùng các vai tự động.
-- Bỏ một vai tự động khỏi một bàn: gõ dấu trừ trước vai, ví dụ `Lan: -hop-dong`.
-- Làm cả hai: `Lan: ke-toan, -hop-dong`.
-- Xoá phần gõ tay của một bàn: gõ `Lan:` và để trống phía sau. Bàn về lại đúng các vai tự động.
+- Thêm một vai cho một bàn: `NhanvienD: ke-toan`. Bàn NhanvienD nhận vai ke-toan cùng các vai tự động.
+- Bỏ một vai tự động khỏi một bàn: gõ dấu trừ trước vai, ví dụ `NhanvienD: -hop-dong`.
+- Làm cả hai: `NhanvienD: ke-toan, -hop-dong`.
+- Xoá phần gõ tay của một bàn: gõ `NhanvienD:` và để trống phía sau. Bàn về lại đúng các vai tự động.
 
 Mỗi lần gõ là thay cả phần gõ tay của bàn đó. Muốn giữ vai đã gõ lần trước thì gõ lại vai ấy.
 
 ## Nhật ký
 
-Khi vai tự động của một bàn đổi, nhật ký có một dòng. Ví dụ: "Vai tự động của bàn Lan đổi: trước là giay-to, nay là giay-to, hop-dong". Vai không đổi thì không ghi.
+Khi vai tự động của một bàn đổi, nhật ký có một dòng. Ví dụ: "Vai tự động của bàn NhanvienD đổi: trước là giay-to, nay là giay-to, hop-dong". Vai không đổi thì không ghi.
 
 ## Bàn Việc bản cũ
 
@@ -67,7 +67,7 @@ Bàn Việc từ bản 86 đã nhận được kỹ năng theo vai, nên bàn ch
 ## Kỹ thuật
 
 - Tắt tự gán: đặt `"ky_nang_tu_gan": "0"` trong `cau-hinh.json` rồi khởi động lại máy chủ. Khi tắt, bàn chỉ nhận vai gõ tay.
-- Phần gõ tay nằm ở `C:\Kho\_DAU-NAO\Nhat-ky\quy-tac-ky-nang\vai-ban.json`, dạng `{"v": 1, "ban": {"Lan": ["ke-toan", "-hop-dong"]}}`. Vai tự động không ghi vào tệp này. Máy chủ tính lại từ `so-do-nguoi.json` mỗi lần bàn hỏi.
+- Phần gõ tay nằm ở `C:\Kho\_DAU-NAO\Nhat-ky\quy-tac-ky-nang\vai-ban.json`, dạng `{"v": 1, "ban": {"NhanvienD": ["ke-toan", "-hop-dong"]}}`. Vai tự động không ghi vào tệp này. Máy chủ tính lại từ `so-do-nguoi.json` mỗi lần bàn hỏi.
 - Tên vai trong thư viện là tên thư mục dưới `ky-nang/vai-tro/`. Muốn một loại việc có kỹ năng thì đặt mã loại việc trùng tên thư mục đó.
 - Vai tự động của lần tính trước nằm ở khoá `moc.vai_tu` của `Nhat-ky\de-xuat.json`. Máy chủ so với nó để biết lúc nào ghi nhật ký, nên khởi động lại không ghi lặp.
 - Máy chủ không đọc được `so-do-nguoi.json` ở một lượt thì lượt đó các bàn chỉ còn vai gõ tay. Lượt sau đọc được, bàn nhận lại.

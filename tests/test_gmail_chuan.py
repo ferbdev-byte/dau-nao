@@ -14,8 +14,8 @@ from thienkhu import drive_nhac
 MAU = os.path.join(GOC, 'tests', 'mau-gmail-chuan.json')
 LAM = '01_LamViec_NhanSu'
 MA_AN, MA_BINH = '1AnAnAnAnAnAnAnAn', '1BinhBinhBinhBinh'
-HO_TEN = 'Phạm Gia Khiêm'                       # họ tên riêng của bài này: không bài nào khác ghi chữ này ra đĩa
-GMAIL = 'bls.phamgiakhiem@gmail.com'
+HO_TEN = 'Phạm Gia Mẫu'                       # họ tên riêng của bài này: không bài nào khác ghi chữ này ra đĩa
+GMAIL = 'bls.phamgiamau@gmail.com'
 
 
 def doc_byte(p):
@@ -257,7 +257,7 @@ class GmailChuanMayChuBan5(unittest.TestCase):
     def test_ho_ten_chan_cf_zl_zp(self):
         for c in ('‮', '​', ' ', ' ', '­', '﻿'):
             self.assertIsNone(drive_nhac.ho_ten_hop_le('Võ Ngọc' + c + 'Cường'), repr(c))
-        for x in ('Võ Ngọc Cường', 'Phạm Gia Khiêm', "O'Neil Anne-Marie", 'Lê Thị Ánh'):
+        for x in ('Võ Ngọc Cường', 'Phạm Gia Mẫu', "O'Neil Anne-Marie", 'Lê Thị Ánh'):
             self.assertEqual(drive_nhac.ho_ten_hop_le(x), x)
 
 
@@ -318,7 +318,7 @@ class GmailChuanBanNay(unittest.TestCase):
         self.assertNotIn('tai_khoan_google', r['Binh'])                                    # thiếu họ tên: không có khoá
         ben_kia = json.dumps(r['Binh'], ensure_ascii=False)
         self.assertNotIn(HO_TEN, ben_kia)
-        self.assertNotIn('phamgiakhiem', ben_kia)
+        self.assertNotIn('phamgiamau', ben_kia)
         r = self.ghi({'An': HO_TEN, 'Binh': 'Ab'})                                          # họ tên không tạo được Gmail chuẩn
         self.assertEqual(r['Binh']['tai_khoan_google'], {'ho_ten': 'Ab', 'gmail': ''})
         self.assertNotIn(HO_TEN, json.dumps(r['Binh'], ensure_ascii=False))
@@ -336,7 +336,7 @@ class GmailChuanBanNay(unittest.TestCase):
         chu += json.dumps(srv.tt_cong_khai(), ensure_ascii=False)
         chu += (doc_byte(self.log) or b'')[self.log_truoc:].decode('utf-8', 'replace')
         self.assertTrue(chu)
-        for x in (HO_TEN, 'phamgiakhiem', '@gmail.com'):
+        for x in (HO_TEN, 'phamgiamau', '@gmail.com'):
             self.assertNotIn(x, chu)
 
     def test_b55_gmail_ngoai_le_chi_dung_ban(self):
