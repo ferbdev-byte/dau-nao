@@ -100,6 +100,10 @@ def attention(s):
     d = datetime.datetime.now()
     now, tt = time.time(), mc.phong.phong_xem()
     them = [w for ph in mc.phong.PHONG + mc.phong.co_san() for w in phong.dieu_can_de_y(ph, tt.get(ph.ma) or ph.dau(), now, mc.phong.phong_bao_loi(ph.ma))]
+    them += [{'muc': mien.THAP, 'ma': 'phong-loi-luot-' + ph.ma, 'text': 'Phòng %s gặp lỗi ở mọi lượt từ %s.' % (ph.ten, time.strftime('%H:%M %d/%m', time.localtime(x[0]))),
+              'goi_y': 'Thẻ và việc đến giờ của phòng này có thể không chạy. Chi tiết nằm trong server.log, gửi dòng lỗi cho người sửa mã.',
+              'do': None, 'nut': '', 'ai': ''}
+             for ph in mc.phong.PHONG + mc.phong.co_san() for x in [mc.phong.phong_kiem_loi.get(ph.ma)] if x and x[1] >= 2 and now - x[0] > 1800]  # B231
     try:     # tín hiệu sống: hỏng thì không có mục này, các mục khác còn nguyên
         them = them + mien.tin_hieu_song_can_de_y(mien.tin_hieu_song(doc_tin_hieu_song(), now, tin_hieu_song_dat(), guard))
     except Exception:
