@@ -160,15 +160,15 @@ class KenhB77(_NenB76):
         return sorted(d['ten'] for d in t['dang']), t['vai']
 
     def test_ban_moi_ghep_va_doi_so_do_tu_nhan_khong_ai_bam(self):
-        lan = self.ban('NhanvienD')
-        self.assertEqual(self.giu(lan), (['chung', 'lam-giay-to', 'lam-hop-dong'], ['giay-to', 'hop-dong']))
+        nvd = self.ban('NhanvienD')
+        self.assertEqual(self.giu(nvd), (['chung', 'lam-giay-to', 'lam-hop-dong'], ['giay-to', 'hop-dong']))
         self.ds_ban.append('Moi')                                                              # bàn mới ghép, chưa ai thêm vào sơ đồ: chỉ tầng Công ty
         moi = self.ban('Moi')
         self.assertEqual(self.giu(moi), (['chung'], []))
         self.sd = so_do(e=['NhanvienE', 'Moi'])                                                  # người điều hành thêm bàn cho NhanvienE: lượt hỏi kế là có
         self.assertEqual(self.giu(moi), (['chung', 'lam-giay-to', 'lam-ke-toan'], ['giay-to', 'ke-toan']))
         self.sd['loai_viec'][0]['nguoi'] = []                                                  # NhanvienD thôi làm hợp đồng: kỹ năng đó rời bàn NhanvienD
-        self.assertEqual(self.giu(lan), (['chung', 'lam-giay-to'], ['giay-to']))
+        self.assertEqual(self.giu(nvd), (['chung', 'lam-giay-to'], ['giay-to']))
         self.assertIsNone(mc.ky_nang_tt.kenh('NhanvienD', 'ky_nang_lay', {'khoa': 'ky-nang/vai-tro/hop-dong/lam-hop-dong'}).get('tep'))
 
     def test_cung_nguoi_admin_theo_nhanviena_va_nguoi_cao_nhat_nhan_het(self):

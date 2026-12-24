@@ -26,8 +26,8 @@ class NguoiDayDu(b65.Nen):
     """Dòng người của bảng tổng quan đủ cho ngăn người: bản Bàn Việc đang chạy, mảng phụ trách và loại việc làm được (sơ đồ người)."""
 
     def test_ban_phu_trach_va_loai_viec(self):
-        lan = next(p for p in self.sd['nguoi'] if p['ten'] == 'Nhân viên D')
-        lan['phu_trach'] = {'khach': ['Thép A'], 'giay_to': ['Hợp đồng'], 'khu_vuc': []}
+        nvd = next(p for p in self.sd['nguoi'] if p['ten'] == 'Nhân viên D')
+        nvd['phu_trach'] = {'khach': ['Thép A'], 'giay_to': ['Hợp đồng'], 'khu_vuc': []}
         may = {'NhanvienD': {'luc': T0 - 60, 'mo': True, 'drive': None, 'giup': None, 'ban': 120},
                'NhanvienA': {'luc': T0, 'mo': False, 'drive': None, 'giup': None, 'ban': 118}, 'Admin': {'luc': T0, 'mo': True, 'drive': None, 'giup': None, 'ban': 121}}
         r = {p['ten']: p for p in bql.tong_quan(self.so, self.sd, may, [], self.now)['nguoi']}

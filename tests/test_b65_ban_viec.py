@@ -125,13 +125,13 @@ class GiaoQuaHaiBan(unittest.TestCase):
     def test_giao_nhan_qua_hai_ban(self):
         g = mc.giao_nguoi.kenh
         sep = giao_viec.GiaoViec(tempfile.mkdtemp(dir=TMP), gui=lambda l, d: g('Admin', l, d))
-        lan = giao_viec.GiaoViec(tempfile.mkdtemp(dir=TMP), gui=lambda l, d: g('NhanvienD', l, d))
+        nvd = giao_viec.GiaoViec(tempfile.mkdtemp(dir=TMP), gui=lambda l, d: g('NhanvienD', l, d))
         r = sep.hoi('giao_doc', {'chu': t65.CAU2})
         self.assertEqual(r['doc']['tieu_de'], 'Soạn hợp đồng abc')
         ma = sep.hoi('giao_gui', {'noi_dung': t65.CAU2, 'den': 'Nhân viên D', 'loai': 'hop-dong', 'buoc': 'soan', 'tieu_de': 'Soạn hợp đồng abc'})['ma']
-        lan.lam_moi()
-        self.assertEqual([v['ma'] for v in lan.xem()['ds']['cua_toi']], [ma])
-        lan.hoi('giao_bam', {'ma': ma, 'lenh': 'nhan'})
+        nvd.lam_moi()
+        self.assertEqual([v['ma'] for v in nvd.xem()['ds']['cua_toi']], [ma])
+        nvd.hoi('giao_bam', {'ma': ma, 'lenh': 'nhan'})
         sep.lam_moi()
         self.assertEqual(sep.xem()['ds']['da_giao'][0]['tt'], 'nhan')
 
