@@ -128,10 +128,10 @@ class SapGiuaLucKiem(unittest.TestCase):
         tph.git_gia(self, head=tph.SHA)
         self.git_tt.update(doi_sau=1, head_sau=tph.SHA2)
 
-    def mo_lai(self):
+    def mo_lai(self, **git):
         """Máy chủ mở lại trên SHA2, main cũng ở SHA2: một lượt của vòng. Trả (lệnh git, các lần hẹn tự thoát để khởi động lại)."""
         CN._HONG.clear()
-        calls, hen = tph.git_gia(self, head=tph.SHA2, behind='0'), []
+        calls, hen = tph.git_gia(self, **dict({'head': tph.SHA2, 'behind': '0'}, **git)), []
         CN.threading = types.SimpleNamespace(Timer=lambda t, f: hen.append(t) or types.SimpleNamespace(start=lambda: None))
         CN.update_tick(phat_hanh=False)
         return calls, hen
@@ -149,6 +149,52 @@ class SapGiuaLucKiem(unittest.TestCase):
         self.assertIn(tph.SHA2[:7], ev)
         calls, hen = self.mo_lai()                                  # lần mở lại sau không quay về nữa
         self.assertEqual(([c for c in calls if c[0] == 'reset'], hen), ([], []))
+
+    def sap_giua_kiem(self):
+        self.keo()
+        CN.chay_buoc_kiem = lambda cu, moi: (_ for _ in ()).throw(Sap())
+        with self.assertRaises(Sap):
+            srv.update_apply(auto=True)
+        self.assertTrue(os.path.exists(os.path.join(srv.LOG_DIR, CN.DANG_KIEM)))
+
+    def test_ma_co_sua_doi_chua_luu_thi_khong_xoa_ma_van_bao(self):
+        self.sap_giua_kiem()
+        calls, hen = self.mo_lai(dirty=' M van-phong/server.py')    # như update_apply: không bao giờ xoá sửa đổi chưa lưu
+        self.assertEqual(([c for c in calls if c[0] == 'reset'], hen), ([], []))
+        ev = [e['text'] for e in srv.events if e['kind'] == 'update'][-1]
+        self.assertIn('tắt giữa lúc kiểm', ev)
+        self.assertIn('chưa lưu', ev)
+
+    def test_dau_khong_con_khop_thi_chi_xoa_dau(self):
+        dau = os.path.join(srv.LOG_DIR, CN.DANG_KIEM)
+        for ca in ('ban-khac', 'da-dat', 'dau-hong'):
+            with self.subTest(ca=ca):
+                tph.don_nhat_ky()
+                self.sap_giua_kiem()
+                if ca == 'da-dat':
+                    CN.ghi_dau_kiem(tph.SHA2)                       # máy sập sau lúc ghi dấu kiểm đạt
+                if ca == 'dau-hong':
+                    with open(dau, 'wb') as f:
+                        f.write(b'\x00' * 64)                       # máy sập làm tệp toàn byte 0
+                calls, hen = self.mo_lai(head='c' * 40 if ca == 'ban-khac' else tph.SHA2)   # ban-khac: có người đã đưa mã sang bản khác
+                self.assertEqual(([c for c in calls if c[0] == 'reset'], hen), ([], []))
+                self.assertFalse(os.path.exists(dau))
+
+    def test_luot_khac_dang_giu_khoa_thi_khong_dung_toi(self):
+        self.sap_giua_kiem()
+        calls = tph.git_gia(self, head=tph.SHA2, behind='0')
+        with CN.updating:                                           # lượt cập nhật bấm từ trang, hay ca mồi của phát hành, đang chạy
+            self.assertFalse(CN.tra_ve_sau_sap())
+        self.assertEqual(calls, [])
+        self.assertTrue(os.path.exists(os.path.join(srv.LOG_DIR, CN.DANG_KIEM)))
+
+    def test_git_chua_doc_duoc_thi_giu_dau_cho_luot_sau(self):
+        self.sap_giua_kiem()
+        goi = []
+        srv.git = lambda *a, timeout=90: goi.append(a) or (128, '')
+        self.assertFalse(CN.tra_ve_sau_sap())
+        self.assertEqual([a for a in goi if a[0] == 'reset'], [])
+        self.assertTrue(os.path.exists(os.path.join(srv.LOG_DIR, CN.DANG_KIEM)))
 
     def test_cap_nhat_xong_thi_lan_mo_lai_khong_quay_ve(self):
         CN.hong_san = lambda cu, bai: set(bai)
