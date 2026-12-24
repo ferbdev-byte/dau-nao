@@ -221,7 +221,7 @@ class PhucHoiHangRao(unittest.TestCase):
 
     def test_gitignore_bo_qua_dang_ghi(self):
         """Cả tạm cạnh đích trong cây repo (khi không đặt được .dang-ghi, review M v2 NÊN SỬA 4): sập đúng lúc đó không làm git status bẩn."""
-        for t in ('.dang-ghi/so.json.1.2.dang-ghi.tmp', 'app/may-chu.txt.4242.3.dang-ghi.tmp', 'doi-hinh.md.17.1.dang-ghi.tmp'):
+        for t in ('.dang-ghi/so.json.1.2.dang-ghi.tmp', 'app/may-chu.txt.70000001.3.dang-ghi.tmp', 'doi-hinh.md.17.1.dang-ghi.tmp'):
             try:
                 r = subprocess.run(['git', 'check-ignore', '--no-index', '-v', t], cwd=GOC, capture_output=True, text=True)
             except OSError:
@@ -318,14 +318,14 @@ class PhucHoiKhoiDong(_PhucHoiCho):
         self.dat(os.path.join(nk, 'goi-ai.json.tam'), b'{"ngay"')                                       # tên tạm cũ của sổ chưa có: không dọn
         self.dat(os.path.join(nk, 'lay-lai.json'), b'{"tb": {}}')
         self.dat(os.path.join(nk, 'lay-lai.json.tam'), b'{"tb"')                                        # tên tạm cũ của sổ đang có: dọn
-        self.dat(os.path.join(self.tam, 'lich.json.4242.7.dang-ghi.tmp'), b'[')                          # tạm mới đúng mẫu: dọn
-        os.makedirs(os.path.join(self.tam, 'ky-nang.4242.8.dang-ghi.tmp', 'con'))                       # thư mục tạm đúng mẫu: dọn
-        os.utime(os.path.join(self.tam, 'ky-nang.4242.8.dang-ghi.tmp'), (self.cu, self.cu))
+        self.dat(os.path.join(self.tam, 'lich.json.70000001.7.dang-ghi.tmp'), b'[')                          # tạm mới đúng mẫu: dọn
+        os.makedirs(os.path.join(self.tam, 'ky-nang.70000001.8.dang-ghi.tmp', 'con'))                       # thư mục tạm đúng mẫu: dọn
+        os.utime(os.path.join(self.tam, 'ky-nang.70000001.8.dang-ghi.tmp'), (self.cu, self.cu))
         self.dat(os.path.join(self.tam, 'la.dang-ghi.tmp'), b'x')                                       # tệp lạ cùng đuôi: còn
-        self.dat(os.path.join(self.tam, 'moi.json.4242.9.dang-ghi.tmp'), b'x', cu=False)               # mới hơn lúc tiến trình chạy: còn
+        self.dat(os.path.join(self.tam, 'moi.json.70000001.9.dang-ghi.tmp'), b'x', cu=False)               # mới hơn lúc tiến trình chạy: còn
         khac = []
         for d in ('Nhan-vien/An', 'Chung/Claude', '_DAU-NAO/Cho-xoa', 'Luu-tru/_Drive', '_DAU-NAO/van-phong'):
-            for ten, b in (('so.json.4242.1.dang-ghi.tmp', b'giu'), ('so.json.tam', b'giu'), ('so.json', b'{"giu": 1}')):
+            for ten, b in (('so.json.70000001.1.dang-ghi.tmp', b'giu'), ('so.json.tam', b'giu'), ('so.json', b'{"giu": 1}')):
                 khac.append(self.dat(os.path.join(self.d, *d.split('/'), ten), b))
         return khac
 
@@ -335,7 +335,7 @@ class PhucHoiKhoiDong(_PhucHoiCho):
         t0 = time.monotonic()
         ph.bat_dau(t0 - 0.02, kho=self.d)
         time.sleep(0.05)
-        os.utime(os.path.join(self.tam, 'moi.json.4242.9.dang-ghi.tmp'), None)        # tệp tạm của chính lần chạy này: không dọn
+        os.utime(os.path.join(self.tam, 'moi.json.70000001.9.dang-ghi.tmp'), None)        # tệp tạm của chính lần chạy này: không dọn
         ph.khoi_dong(han=han)
         return ph.xong_khoi_dong(t0)
 
@@ -353,7 +353,7 @@ class PhucHoiKhoiDong(_PhucHoiCho):
         r = self.dat(os.path.join(self.nk, 'thu-muc.tam'), b'giu')                                    # tệp gốc là thư mục: không phải tạm
         that = self.dat(os.path.join(self.nk, 'so.json.tmp'), b'{')
         self.dat(os.path.join(self.nk, 'so.json'), b'{}')
-        self.dat(os.path.join(self.tam, 'moi.json.4242.9.dang-ghi.tmp'), b'x', cu=False)
+        self.dat(os.path.join(self.tam, 'moi.json.70000001.9.dang-ghi.tmp'), b'x', cu=False)
         self.chay()
         self.assertTrue(os.path.isfile(q), 'thư mục trùng mẫu tên tạm cũ bị xoá')
         self.assertTrue(os.path.isfile(r))
@@ -368,12 +368,18 @@ class PhucHoiKhoiDong(_PhucHoiCho):
         self.addCleanup(lambda: (con.kill(), con.wait()))
         cua_minh = self.dat(os.path.join(self.tam, 'a.json.%d.1.dang-ghi.tmp' % os.getpid()), b'x')
         cua_con = self.dat(os.path.join(self.tam, 'Tram.exe.%d.2.dang-ghi.tmp' % con.pid), b'x')
-        chet = self.dat(os.path.join(self.tam, 'c.json.4242.3.dang-ghi.tmp'), b'x')          # 4242 không chia hết cho 4: không là PID Windows nào
-        self.dat(os.path.join(self.tam, 'moi.json.4242.9.dang-ghi.tmp'), b'x', cu=False)
+        chet = self.dat(os.path.join(self.tam, 'c.json.70000001.3.dang-ghi.tmp'), b'x')          # số không thể có (test_so_tien_trinh_gia_khong_co)
+        self.dat(os.path.join(self.tam, 'moi.json.70000001.9.dang-ghi.tmp'), b'x', cu=False)
         self.chay()
         self.assertTrue(os.path.exists(cua_minh), 'xoá tạm của chính máy chủ')
         self.assertTrue(os.path.exists(cua_con), 'xoá tạm của tiến trình còn sống')
         self.assertFalse(os.path.exists(chet))
+
+    def test_so_tien_trinh_gia_khong_co(self):
+        """B231: tạm giả của lớp này mang số 70000001, phải là tiến trình đã chết trên mọi máy. Số cũ 4242 bị Windows bỏ hai bit thấp thành 4240;
+        sau lần khởi động lại 24/12 số 4240 thuộc một dịch vụ từ chối quyền hỏi (lỗi 5), _song coi là còn sống, 10 bài hỏng và Host không nhận
+        bản mới. 70000001 nằm ngoài dải số Windows cấp (thử trên Host: OpenProcess trả lỗi 87) và trên giới hạn số tiến trình của Linux (2^22)."""
+        self.assertFalse(mc.phuc_hoi._song(70000001), 'số tiến trình giả trùng một tiến trình đang chạy')
 
     def test_junction_trong_dang_ghi_khong_theo(self):
         """Codex gói 1 mục 4, gói 2 mục 9; tách riêng theo Codex lượt 2 gói 2b NÊN SỬA: một mục trong .dang-ghi trùng mẫu tạm mà là junction
@@ -385,7 +391,7 @@ class PhucHoiKhoiDong(_PhucHoiCho):
         bv = self.dat(os.path.join(dich, 'Hop dong.txt'), b'cua nhan vien')
         os.chmod(bv, stat.S_IREAD)
         self.addCleanup(os.chmod, bv, stat.S_IWRITE | stat.S_IREAD)
-        lk = os.path.join(self.tam, 'nhanh.4242.3.dang-ghi.tmp')
+        lk = os.path.join(self.tam, 'nhanh.70000001.3.dang-ghi.tmp')
         os.makedirs(self.tam, exist_ok=True)
         if os.name == 'nt':
             kq = subprocess.run(['cmd', '/c', 'mklink', '/J', lk, dich], capture_output=True)
@@ -394,7 +400,7 @@ class PhucHoiKhoiDong(_PhucHoiCho):
         else:
             os.symlink(dich, lk)
         os.utime(dich, (self.cu, self.cu))
-        self.dat(os.path.join(self.tam, 'moi.json.4242.9.dang-ghi.tmp'), b'x', cu=False)
+        self.dat(os.path.join(self.tam, 'moi.json.70000001.9.dang-ghi.tmp'), b'x', cu=False)
         truoc = (os.stat(bv).st_mode, os.stat(dich).st_mode)
         self.chay()
         self.assertTrue(os.path.lexists(lk), 'liên kết trong .dang-ghi bị gỡ')
@@ -417,7 +423,7 @@ class PhucHoiKhoiDong(_PhucHoiCho):
         truoc = {p: anh(p) for p in khac}
         self.assertTrue(self.chay())
         ph = mc.phuc_hoi
-        self.assertEqual(self.tam_con(), ['la.dang-ghi.tmp', 'moi.json.4242.9.dang-ghi.tmp'])
+        self.assertEqual(self.tam_con(), ['la.dang-ghi.tmp', 'moi.json.70000001.9.dang-ghi.tmp'])
         self.assertFalse(os.path.exists(os.path.join(self.nk, 'lay-lai.json.tam')))
         self.assertTrue(os.path.exists(os.path.join(self.nk, 'goi-ai.json.tam')))
         with open(os.path.join(self.nk, 'lich.json'), 'rb') as f:
@@ -461,7 +467,7 @@ class PhucHoiKhoiDong(_PhucHoiCho):
     def test_tat_sach_van_don_tam_ma_khong_bao(self):
         self.kho_mau(trang='tat-sach')
         self.assertFalse(self.chay())
-        self.assertEqual(self.tam_con(), ['la.dang-ghi.tmp', 'moi.json.4242.9.dang-ghi.tmp'])
+        self.assertEqual(self.tam_con(), ['la.dang-ghi.tmp', 'moi.json.70000001.9.dang-ghi.tmp'])
         with open(os.path.join(self.nk, 'lich.json'), 'rb') as f:
             self.assertEqual(f.read(), b'[{"id": "l')                                                   # tắt sạch: không kiểm sổ
         self.assertFalse(os.path.exists(os.path.join(self.nk, 'phuc-hoi.json')))
@@ -481,7 +487,7 @@ class PhucHoiKhoiDong(_PhucHoiCho):
         self.assertEqual((r['app'], r['phuc_hoi']), ('thien-khu', 'dang'))
         self.assertTrue(json.loads(urllib.request.urlopen(BASE + '/api/state', timeout=10).read())['phuc_hoi']['dang'])
         nen[0][1](*nen[0][2])
-        self.assertEqual(self.tam_con(), ['la.dang-ghi.tmp', 'moi.json.4242.9.dang-ghi.tmp'])
+        self.assertEqual(self.tam_con(), ['la.dang-ghi.tmp', 'moi.json.70000001.9.dang-ghi.tmp'])
         self.assertEqual(json.loads(urllib.request.urlopen(BASE + '/api/ping', timeout=10).read())['phuc_hoi'], 'xong')
         with open(os.path.join(self.nk, 'phuc-hoi.json'), encoding='utf-8') as f:
             kq = json.load(f)
@@ -497,7 +503,7 @@ class PhucHoiKhoiDong(_PhucHoiCho):
         self.dat(os.path.join(self.nk, 'lich.json.bak'), b'[{"id": "l1"}]')
         os.chmod(p, stat.S_IREAD)
         self.addCleanup(os.chmod, p, stat.S_IWRITE | stat.S_IREAD)
-        self.dat(os.path.join(self.tam, 'moi.json.4242.9.dang-ghi.tmp'), b'x', cu=False)
+        self.dat(os.path.join(self.tam, 'moi.json.70000001.9.dang-ghi.tmp'), b'x', cu=False)
         self.assertTrue(self.chay())
         self.assertEqual(mc.phuc_hoi.KQ['chua_lay_lai'], ['lich.json'])
         c = mc.phuc_hoi.cau_bao(mc.phuc_hoi.KQ)
@@ -514,7 +520,7 @@ class PhucHoiKhoiDong(_PhucHoiCho):
         lich = self.dat(os.path.join(self.nk, 'lich.json'), b'[{"id": "l1"}]')
         self.dat(os.path.join(self.nk, 'sao-luu.json'), b'{"h')
         self.dat(os.path.join(self.nk, 'sao-luu.json.bak'), b'{"tu_dong": false}')
-        self.dat(os.path.join(self.tam, 'moi.json.4242.9.dang-ghi.tmp'), b'x', cu=False)
+        self.dat(os.path.join(self.tam, 'moi.json.70000001.9.dang-ghi.tmp'), b'x', cu=False)
         gat = mc.phuc_hoi.gat
         that = gat._doc_byte
 
@@ -596,7 +602,7 @@ class PhucHoiKhoiDong(_PhucHoiCho):
                  'nhip_cuoi': time.time() - 4000, 'giay': 0.1, 'giay_san_sang': 1.0, 'dang': False, 'tam_don': 0, 'lay_bak': [],
                  'chua_lay_lai': [], 'nap_loi': [], 'loi': 0}).encode())
         self.dat(os.path.join(self.nk, 'may-chu.dau'), b'{"v": 1, "trang": "tat-sach", "pid": 1, "luc_bat": 1, "nhip": 1}')
-        self.dat(os.path.join(self.tam, 'moi.json.4242.9.dang-ghi.tmp'), b'x', cu=False)
+        self.dat(os.path.join(self.tam, 'moi.json.70000001.9.dang-ghi.tmp'), b'x', cu=False)
         self.assertFalse(self.chay())
         self.assertIsNone(mc.phuc_hoi.trang_thai())
         self.assertEqual(mien.phuc_hoi_can_de_y(mc.phuc_hoi.trang_thai(), time.time()), [])
@@ -606,7 +612,7 @@ class PhucHoiKhoiDong(_PhucHoiCho):
         for dau in (b'{"trang": "tat-sach"}', b'{"v": 1, "trang": "tat-sach", "pid": "x", "luc_bat": 1, "nhip": 1}',
                     b'{"v": 9, "trang": "tat-sach", "pid": 1, "luc_bat": 1, "nhip": 1}'):
             self.dat(os.path.join(self.nk, 'may-chu.dau'), dau)
-            self.dat(os.path.join(self.tam, 'moi.json.4242.9.dang-ghi.tmp'), b'x', cu=False)
+            self.dat(os.path.join(self.tam, 'moi.json.70000001.9.dang-ghi.tmp'), b'x', cu=False)
             self.chay()
             self.assertEqual(mc.phuc_hoi.KQ['truoc'], 'khong-sach', dau)
 
@@ -616,7 +622,7 @@ class PhucHoiKhoiDong(_PhucHoiCho):
             self.skipTest('junction chỉ có trên Windows')
         self.dat(os.path.join(self.nk, 'may-chu.dau'), b'{"v": 1, "trang": "tat-sach", "pid": 1, "luc_bat": 1, "nhip": 1}')
         dich = os.path.join(self.d, 'Nhan-vien', 'An', 'Bao-ve')
-        q = self.dat(os.path.join(dich, 'so.json.4242.1.dang-ghi.tmp'), b'cua nhan vien')
+        q = self.dat(os.path.join(dich, 'so.json.70000001.1.dang-ghi.tmp'), b'cua nhan vien')
         if subprocess.run(['cmd', '/c', 'mklink', '/J', self.tam, dich], capture_output=True).returncode != 0:
             self.skipTest('máy không tạo được junction')
         self.addCleanup(lambda: os.path.isdir(self.tam) and os.rmdir(self.tam))
@@ -652,7 +658,7 @@ class PhucHoiKhoiDong(_PhucHoiCho):
         for dau in (b'{"v": true, "trang": "tat-sach", "pid": 1, "luc_bat": 1, "nhip": 1}', b'{"v": 1, "trang": "tat-sach", "pid": 1, "luc_bat": 1, "nhip": 1e20}',
                     b'{"v": 1, "trang": "tat-sach", "pid": true, "luc_bat": 1, "nhip": 1}'):
             self.dat(os.path.join(self.nk, 'may-chu.dau'), dau)
-            self.dat(os.path.join(self.tam, 'moi.json.4242.9.dang-ghi.tmp'), b'x', cu=False)
+            self.dat(os.path.join(self.tam, 'moi.json.70000001.9.dang-ghi.tmp'), b'x', cu=False)
             self.chay()
             self.assertEqual(mc.phuc_hoi.KQ['truoc'], 'khong-sach', dau)
         c = mien.phuc_hoi_cau({'truoc': 'khong-sach', 'nhip_cuoi': 1e20, 'lay_bak': [{'tep': 'a.json', 'bak_luc': 1e20}]})
@@ -691,8 +697,8 @@ class PhucHoiKhoiDong(_PhucHoiCho):
         for k in range(300):
             self.dat(os.path.join(self.tam, 'a-%03d.txt' % k), b'x')                    # không khớp mẫu tạm: không dọn
         for k in range(3):
-            self.dat(os.path.join(self.tam, 'zz.json.4242.%d.dang-ghi.tmp' % k), b'x')
-        self.dat(os.path.join(self.tam, 'moi.json.4242.9.dang-ghi.tmp'), b'x', cu=False)
+            self.dat(os.path.join(self.tam, 'zz.json.70000001.%d.dang-ghi.tmp' % k), b'x')
+        self.dat(os.path.join(self.tam, 'moi.json.70000001.9.dang-ghi.tmp'), b'x', cu=False)
         dem, that, nen = [0], os.scandir, []
 
         class Dem:
@@ -725,11 +731,11 @@ class PhucHoiKhoiDong(_PhucHoiCho):
     def test_cay_lon_xoa_o_nen(self):
         """Codex lượt 2 gói 1b mục 7: một thư mục tạm lớn (trên 200 mục) không xoá trong luồng khởi động: chuyển sang nền, nền xoá đủ."""
         self.dat(os.path.join(self.nk, 'may-chu.dau'), b'{"v": 1, "trang": "tat-sach", "pid": 1, "luc_bat": 1, "nhip": 1}')
-        d = os.path.join(self.tam, 'ky-nang.4242.5.dang-ghi.tmp')
+        d = os.path.join(self.tam, 'ky-nang.70000001.5.dang-ghi.tmp')
         for k in range(250):
             self.dat(os.path.join(d, 'f%03d.md' % k), b'x')
         os.utime(d, (self.cu, self.cu))
-        self.dat(os.path.join(self.tam, 'moi.json.4242.9.dang-ghi.tmp'), b'x', cu=False)
+        self.dat(os.path.join(self.tam, 'moi.json.70000001.9.dang-ghi.tmp'), b'x', cu=False)
         nen = []
         with mock.patch.object(mc.phuc_hoi.vong, 'chay', lambda ten, ham, *a: nen.append((ten, ham, a))):
             self.chay()
@@ -743,8 +749,8 @@ class PhucHoiKhoiDong(_PhucHoiCho):
         phần còn lại (cả phần chưa liệt kê) chạy nền và dọn đủ."""
         self.dat(os.path.join(self.nk, 'may-chu.dau'), b'{"v": 1, "trang": "tat-sach", "pid": 1, "luc_bat": 1, "nhip": 1}')
         for k in range(40):
-            self.dat(os.path.join(self.tam, 'so%02d.json.4242.%d.dang-ghi.tmp' % (k, k)), b'x')
-        self.dat(os.path.join(self.tam, 'moi.json.4242.9.dang-ghi.tmp'), b'x', cu=False)
+            self.dat(os.path.join(self.tam, 'so%02d.json.70000001.%d.dang-ghi.tmp' % (k, k)), b'x')
+        self.dat(os.path.join(self.tam, 'moi.json.70000001.9.dang-ghi.tmp'), b'x', cu=False)
         dem = []
         that = gat.MAU_TAM
 
@@ -758,7 +764,7 @@ class PhucHoiKhoiDong(_PhucHoiCho):
             self.assertLess(len(dem), 5, 'liệt kê hết .dang-ghi trước khi xét hạn')
             self.assertEqual([x[0] for x in nen], ['phuc_hoi'])
             nen[0][1](*nen[0][2])
-        self.assertEqual(self.tam_con(), ['moi.json.4242.9.dang-ghi.tmp'])
+        self.assertEqual(self.tam_con(), ['moi.json.70000001.9.dang-ghi.tmp'])
         self.assertEqual(mc.phuc_hoi.KQ['tam_don'], 40)
 
     def test_dang_chay_bao_mot_lan_va_dich_ngoai_kho(self):
@@ -783,23 +789,23 @@ class PhucHoiKhoiDong(_PhucHoiCho):
         with mock.patch.object(gat, '_ghi_tam', lambda d, *a: ghi.append(that_ghi(d, *a)) or ghi[-1]):
             gat.ghi_json(os.path.join(ngoai, 'trang.khoa'), {'mau': 1}, ma_hoa='utf-8')
         self.assertEqual(os.path.dirname(ghi[0]), ngoai)
-        self.assertEqual(self.tam_con(), ['la.dang-ghi.tmp', 'moi.json.4242.9.dang-ghi.tmp'])
+        self.assertEqual(self.tam_con(), ['la.dang-ghi.tmp', 'moi.json.70000001.9.dang-ghi.tmp'])
 
     def test_tat_sach_tam_chi_doc_duoc_don_va_khong_bao(self):
         """Review M v1 PHẢI SỬA 1: tạm chỉ đọc (copy2, liên kết cứng) trong .dang-ghi vẫn dọn được; sau tắt sạch không có phuc-hoi.json,
         không sự kiện, không tin (SC-003); lỗi riêng lẻ sau tắt sạch cũng không gửi tin."""
         import stat
         self.dat(os.path.join(self.nk, 'may-chu.dau'), b'{"v": 1, "trang": "tat-sach", "pid": 1, "luc_bat": 1, "nhip": 1}')
-        p = self.dat(os.path.join(self.tam, 'ban.pdf.4242.1.dang-ghi.tmp'), b'x')
-        d = os.path.join(self.tam, 'ky-nang.4242.2.dang-ghi.tmp')
+        p = self.dat(os.path.join(self.tam, 'ban.pdf.70000001.1.dang-ghi.tmp'), b'x')
+        d = os.path.join(self.tam, 'ky-nang.70000001.2.dang-ghi.tmp')
         q = self.dat(os.path.join(d, 'SKILL.md'), b'y')
         os.utime(d, (self.cu, self.cu))
         for x in (p, q):
             os.chmod(x, stat.S_IREAD)
         self.addCleanup(lambda: [os.chmod(x, stat.S_IWRITE | stat.S_IREAD) for x in (p, q) if os.path.exists(x)])
-        self.dat(os.path.join(self.tam, 'moi.json.4242.9.dang-ghi.tmp'), b'x', cu=False)
+        self.dat(os.path.join(self.tam, 'moi.json.70000001.9.dang-ghi.tmp'), b'x', cu=False)
         self.assertFalse(self.chay())
-        self.assertEqual(os.listdir(self.tam), ['moi.json.4242.9.dang-ghi.tmp'])
+        self.assertEqual(os.listdir(self.tam), ['moi.json.70000001.9.dang-ghi.tmp'])
         self.assertEqual((mc.phuc_hoi.KQ['tam_don'], mc.phuc_hoi.KQ['loi']), (2, 0))
         self.assertFalse(os.path.exists(os.path.join(self.nk, 'phuc-hoi.json')))
         self.assertEqual((self.bao, self.tin), ([], []))
