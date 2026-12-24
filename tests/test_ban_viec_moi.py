@@ -379,7 +379,7 @@ class BanViecMoiTrinhDuyet(unittest.TestCase):
           cd:document.querySelector('#hm-chinh>div').dataset.chuyenDong,nutChinh:[].map.call(document.querySelectorAll('.m-chinh .dna-the'),function(e){return e.querySelectorAll('.hm-nut-chinh').length})})"""))
         self.assertEqual((kq['nut'], kq['the'], kq['ben']), (4, 3, 0), kq)
         self.assertEqual(kq['nhan'], ['BỎ FILE VÀO DRIVE', 'TÌM TÀI LIỆU', 'VIỆC CỦA TÔI', 'CÔNG TY', 'MẪU'], kq)
-        self.assertEqual(kq['chao'], 'Chào anh/chị NhanvienD')
+        self.assertEqual(kq['chao'], 'Chào anh/chị Mẫu')
         self.assertIn(kq['noi'], ('Đã kết nối', 'Đang kết nối lại…'))                # việc 5: biết máy có kết nối không, không cần bấm
         self.assertTrue(kq['lau'] and kq['loi'], kq)
         self.assertLessEqual(kq['can'], 3)
