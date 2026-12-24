@@ -1309,7 +1309,7 @@ class LoDriveGmailChuan(_NenLoDrive):
         self.assertEqual(doc({'tai_khoan_google': {'ho_ten': HO_TEN, 'gmail': GMAIL}}), {'ho_ten': HO_TEN, 'gmail': GMAIL})
         self.assertEqual(doc({'tai_khoan_google': {'ho_ten': HO_TEN, 'gmail': 'BLSnguyenvanmau@gmail.com'}}),
                          {'ho_ten': HO_TEN, 'gmail': GMAIL})                                    # khớp theo dạng rút gọn, trả bản tự tính có dấu chấm
-        self.assertEqual(doc({'tai_khoan_google': {'ho_ten': '  Nguyễn Nhân viên A ', 'gmail': GMAIL}}), {'ho_ten': HO_TEN, 'gmail': GMAIL})
+        self.assertEqual(doc({'tai_khoan_google': {'ho_ten': '  Nguyễn Văn Mẫu ', 'gmail': GMAIL}}), {'ho_ten': HO_TEN, 'gmail': GMAIL})
         self.assertEqual(doc({'tai_khoan_google': {'ho_ten': HO_TEN, 'gmail': 'Nguyenvanmau@gmail.com'}}),
                          {'ho_ten': HO_TEN, 'gmail': 'nguyenvanmau@gmail.com'})               # B55: máy chủ gửi Gmail ngoại lệ (không bls.)
         for khac in ('bls.nguyenvanmau2@gmail.com', 'bls.nguyenvanmau@congty.vn', 'bls.vongoccuong@gmail.com',
@@ -1328,7 +1328,7 @@ class LoDriveGmailChuan(_NenLoDrive):
     def test_trang_thai_co_bon_khoa_moi(self):
         self.ban_gmail()
         self.assertEqual(self.gmail4(), (HO_TEN, GMAIL, False, False))
-        self.assertEqual(self.gmail4({'quyen': [], 'luc': 1, 'ten': 'Duy Kho'}), (HO_TEN, GMAIL, False, False))   # tên tự đặt không đổi Gmail
+        self.assertEqual(self.gmail4({'quyen': [], 'luc': 1, 'ten': 'An Kho'}), (HO_TEN, GMAIL, False, False))   # tên tự đặt không đổi Gmail
         self.ban_gmail({'ho_ten': HO_TEN, 'gmail': 'bls.khac@gmail.com'})
         self.assertEqual(self.gmail4(), (HO_TEN, '', True, False))
         self.ban_gmail({'ho_ten': 'Ab', 'gmail': ''})

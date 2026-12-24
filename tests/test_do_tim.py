@@ -58,14 +58,14 @@ class DoTimHoc(unittest.TestCase):
             dich = tai_lieu.tim(db, 'hợp đồng mua bán tuấn phát')[0][0]['id']
             gio = [time.time() - 86400]
             so = hoc_tim.So(nk, dong_ho=lambda: gio[0])
-            for ban in ('Loan', 'Mai', 'Loan'):      # phần đầu nhật ký: ba lần gõ "hdmb" không ra rồi gõ "hợp đồng" và lấy
+            for ban in ('NhanvienD', 'NhanvienE', 'NhanvienD'):      # phần đầu nhật ký: ba lần gõ "hdmb" không ra rồi gõ "hợp đồng" và lấy
                 so.ghi(ban, 'ban', 'hdmb', 'khong-ra', [])
                 gio[0] += 20
                 so.ghi(ban, 'ban', 'hợp đồng', 'du-tu', [dich])
                 so.lay(ban, dich)
                 gio[0] += 900
             so.ghi('Sơn', 'ban', 'phiếu cân', 'du-tu', [])
-            for ban in ('Mai', 'Sơn', 'Trang'):    # phần sau: có người gõ "hdmb" và lấy đúng hợp đồng đó
+            for ban in ('NhanvienE', 'Sơn', 'Trang'):    # phần sau: có người gõ "hdmb" và lấy đúng hợp đồng đó
                 gio[0] += 900
                 so.ghi(ban, 'ban', 'hdmb', 'dong-nghia', [dich])
                 so.lay(ban, dich)

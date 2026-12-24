@@ -26,14 +26,14 @@ class TongQuan(b65.Nen):
         self.b('NhanvienF', e, 'tra', ly_do='không phải việc của tôi')
         self.b('NhanvienE', d, 'nhan')
         self.so['viec'][d]['so_chuyen'] = 2
-        r = self.tq(cho=[('Nhân viên D', 'HD_A.docx', T0 - 5 * 3600)])
+        r = self.tq(cho=[('NhanvienD', 'HD_A.docx', T0 - 5 * 3600)])
         self.assertEqual(r['chay'], {'tong': 4, 'sap_han': [b], 'tre_han': [a]})
         self.assertEqual(r['can']['cho_nhan'], [b])
         self.assertEqual(r['can']['tra'], [e])
         self.assertEqual(r['can']['chuyen_nhieu'], [d])
         self.assertEqual(r['can']['duyet'], [{'ban': 'NhanvienD', 'nguoi': 'Nhân viên D', 'ten': 'HD_A.docx', 'tu': int(T0 - 5 * 3600)}])
-        lan = next(p for p in r['nguoi'] if p['ten'] == 'Nhân viên D')
-        self.assertEqual((lan['giu'], lan['gap']['ma'], lan['gap']['han']), (2, a, '2026-12-08'))      # việc hạn sớm nhất là gấp nhất
+        nvd = next(p for p in r['nguoi'] if p['ten'] == 'Nhân viên D')
+        self.assertEqual((nvd['giu'], nvd['gap']['ma'], nvd['gap']['han']), (2, a, '2026-12-08'))      # việc hạn sớm nhất là gấp nhất
         self.assertEqual({x['ma'] for x in r['viec']}, {a, b, c, d, e})
         self.assertEqual(next(x for x in r['viec'] if x['ma'] == a)['khach'], 'Thép A')
 
@@ -125,7 +125,7 @@ class ThaoTac(b65.Nen):
 class QuaKenhQL(b65.QuaKenh):
     def setUp(self):
         super().setUp()
-        for x in (mock.patch.object(mc.duyet, 'dv_quyen', return_value={'lan-duyet'}), mock.patch.object(mc.giao_nguoi, '_cho_duyet', return_value=[])):
+        for x in (mock.patch.object(mc.duyet, 'dv_quyen', return_value={'nhanviend-duyet'}), mock.patch.object(mc.giao_nguoi, '_cho_duyet', return_value=[])):
             x.start()
             self.addCleanup(x.stop)
 
@@ -235,7 +235,7 @@ class TickQL(b65.QuaKenh):
         super().setUp()
         d = tempfile.mkdtemp(prefix='b70-', dir=TMP)
         g = mc.giao_nguoi
-        for x in (mock.patch.object(mc.duyet, 'dv_quyen', return_value={'lan'}), mock.patch.object(g, 'GN_TOM_TAT', os.path.join(d, 'tt.json')),
+        for x in (mock.patch.object(mc.duyet, 'dv_quyen', return_value={'nhanviend'}), mock.patch.object(g, 'GN_TOM_TAT', os.path.join(d, 'tt.json')),
                   mock.patch.object(g, '_cho_duyet', return_value=[('NhanvienD', 'HD_A.docx', T0 - 20 * 3600)]),
                   mock.patch.object(g, '_may', return_value={}), mock.patch.object(g, 'emit')):
             x.start()

@@ -15,7 +15,7 @@ var S={org:'Công ty thử',last_event:0,events:[],
     buoc:[{so:1,viec:'Gom giấy phép',nguoi:'NhanvienD',tt:'cho',sau:[]},{so:2,viec:'Lập bảng giá',nguoi:'NhanvienE',vai:'ke-toan',tt:'cho',sau:[1],han:'2026-12-05'}]}],
   watch:[{muc:'cao',ma:'may-moi-1',text:'Một máy mới xin vào kho.',goi_y:'Đặt tên rồi bấm Nhận.',do:{do:'pair_ok',id:'m1'},nut:'Nhận máy',nhap:'',nhap_ten:'Tên nhân viên'},
     {muc:'vua',ma:'kh-k1',text:'Kế hoạch đang chờ duyệt.',goi_y:'',kh:'k1'},
-    {muc:'vua',ma:'ban-lan',text:'NhanvienD có 2 việc chờ.',goi_y:'',ai:'NhanvienD'},
+    {muc:'vua',ma:'ban-nhanviend',text:'NhanvienD có 2 việc chờ.',goi_y:'',ai:'NhanvienD'},
     {muc:'thap',ma:'ghi-1',text:'Đã chép xong sao lưu đêm qua.',goi_y:''}],
   muc_luc:{tong:12,cho_ten:2,muc:{'Hợp đồng':5,'Báo giá':5},loai:['Hợp đồng','Báo giá'],dat_ten:{xong:10,tong:12,con_phut:4},chot:{ngay:'2026-12-02',tong:6,so_ban:2,co_ten:5,cho:1},mau:3,goi:[4,50]},
   so_lay:[{ten:'Hợp đồng A.pdf',ban:'NhanvienD',luc:bay-100,cach:'tu-dong'},{ten:'Báo giá B.xlsx',ban:'NhanvienE',luc:bay-4000,cach:'duoc-duyet'},{ten:'Hồ sơ C.docx',ban:'NhanvienD',luc:bay-90000,cach:'link'}]};

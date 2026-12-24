@@ -19,8 +19,8 @@ VAI = {'hop-dong', 'giay-to', 'ke-toan'}                  # các vai đang có k
 
 def so_do(**ban):
     """Sơ đồ nhỏ: Sếp (quyền cao nhất), NhanvienD (hợp đồng, giấy tờ, và một loại chưa có kỹ năng), NhanvienE (giấy tờ, kế toán). ban: {người: [bàn]}."""
-    return gn.doc_so_do({'v': 1, 'nguoi': [{'ten': 'Sếp', 'ban': ban.get('sep', ['Sep']), 'quyen': 'cao-nhat'}, {'ten': 'NhanvienD', 'ban': ban.get('lan', ['NhanvienD'])},
-                                             {'ten': 'NhanvienE', 'ban': ban.get('minh', ['NhanvienE'])}],
+    return gn.doc_so_do({'v': 1, 'nguoi': [{'ten': 'Sếp', 'ban': ban.get('sep', ['Sep']), 'quyen': 'cao-nhat'}, {'ten': 'NhanvienD', 'ban': ban.get('d', ['NhanvienD'])},
+                                             {'ten': 'NhanvienE', 'ban': ban.get('e', ['NhanvienE'])}],
                          'loai_viec': [{'ma': 'hop-dong', 'ten': 'Hợp đồng', 'nguoi': ['NhanvienD']}, {'ma': 'giay-to', 'ten': 'Giấy tờ', 'nguoi': ['NhanvienD', 'NhanvienE']},
                                        {'ma': 'ke-toan', 'ten': 'Kế toán', 'nguoi': ['NhanvienE']}, {'ma': 'so-sach', 'ten': 'Sổ sách', 'nguoi': ['NhanvienD']}]})
 
@@ -66,7 +66,7 @@ class PhongB77(_NenB46):
         self.assertEqual(self.vai(ph, 'NhanvienD'), ['giay-to', 'hop-dong'])
         self.assertIn('msg', ph.lam('gan_vai', {}, 'NhanvienD: ke-toan'))                            # gõ tay thêm vai sơ đồ không cho
         self.assertEqual(self.vai(ph, 'NhanvienD'), ['ke-toan', 'giay-to', 'hop-dong'])
-        self.sd = so_do(lan=[])                                                                # NhanvienD rời sơ đồ: vai gõ tay vẫn còn
+        self.sd = so_do(d=[])                                                                # NhanvienD rời sơ đồ: vai gõ tay vẫn còn
         self.assertEqual(self.vai(ph, 'NhanvienD'), ['ke-toan'])
         self.assertEqual(self.vai(ph, 'Khach'), [])
         self.assertEqual(self.vai(self.phong(), 'NhanvienD'), ['ke-toan'])                           # phòng không được tiêm sơ đồ: chỉ có vai gõ tay
@@ -114,7 +114,7 @@ class PhongB77(_NenB46):
     def test_ban_chua_thuoc_nguoi_len_can_de_y(self):
         ph = self.ph()
         ph.lam('gan_vai', {}, 'NhanvienE: hop-dong')
-        self.sd = so_do(minh=[])                                                               # NhanvienE không còn trong sơ đồ nhưng có vai gõ tay: không nhắc
+        self.sd = so_do(e=[])                                                               # NhanvienE không còn trong sơ đồ nhưng có vai gõ tay: không nhắc
         w = ph.can_de_y(ph.kiem(None, T), T)
         self.assertEqual([(x['ma'], x['text']) for x in w],
                          [('chua-nguoi-Khach', 'Bàn Khach chưa gán vào người nào trong sơ đồ người, nên chưa có kỹ năng theo việc')])
@@ -130,13 +130,13 @@ class PhongB77(_NenB46):
         self.assertEqual(ph.su_kien(tt, tt2, T + 300), [])                                     # không đổi thì không ghi
         ph2 = self.ph()                                                                        # máy chủ khởi động lại: sổ còn nhớ, không ghi lại
         self.assertEqual(ph2.su_kien(None, ph2.kiem(None, T + 600), T + 600), [])
-        self.sd = so_do(lan=[], minh=['NhanvienE', 'NhanvienD'])                                          # đổi sơ đồ: bàn NhanvienD sang người NhanvienE
+        self.sd = so_do(d=[], e=['NhanvienE', 'NhanvienD'])                                          # đổi sơ đồ: bàn NhanvienD sang người NhanvienE
         tt3 = ph2.kiem(None, T + 900)
         self.assertEqual(ph2.su_kien(None, tt3, T + 900), ['Vai tự động của bàn NhanvienD đổi: trước là giay-to, hop-dong, nay là giay-to, ke-toan'])
         ph3 = self.ph(ban=('Sep', 'NhanvienE'))                                                     # danh sách bàn tạm thiếu NhanvienD (máy chủ vừa lên): không coi là đổi
         self.assertEqual(ph3.su_kien(None, ph3.kiem(None, T + 1000), T + 1000), [])
         self.assertEqual(ph2.su_kien(None, ph2.kiem(None, T + 1100), T + 1100), [])
-        self.sd = so_do(lan=[], minh=['NhanvienE'])
+        self.sd = so_do(d=[], e=['NhanvienE'])
         self.assertEqual(ph2.su_kien(None, ph2.kiem(None, T + 1200), T + 1200), ['Vai tự động của bàn NhanvienD đổi: trước là giay-to, ke-toan, nay không còn vai nào'])
 
 
@@ -165,7 +165,7 @@ class KenhB77(_NenB76):
         self.ds_ban.append('Moi')                                                              # bàn mới ghép, chưa ai thêm vào sơ đồ: chỉ tầng Công ty
         moi = self.ban('Moi')
         self.assertEqual(self.giu(moi), (['chung'], []))
-        self.sd = so_do(minh=['NhanvienE', 'Moi'])                                                  # người điều hành thêm bàn cho NhanvienE: lượt hỏi kế là có
+        self.sd = so_do(e=['NhanvienE', 'Moi'])                                                  # người điều hành thêm bàn cho NhanvienE: lượt hỏi kế là có
         self.assertEqual(self.giu(moi), (['chung', 'lam-giay-to', 'lam-ke-toan'], ['giay-to', 'ke-toan']))
         self.sd['loai_viec'][0]['nguoi'] = []                                                  # NhanvienD thôi làm hợp đồng: kỹ năng đó rời bàn NhanvienD
         self.assertEqual(self.giu(lan), (['chung', 'lam-giay-to'], ['giay-to']))
@@ -232,7 +232,7 @@ class TrangHostB77(_NenB76):
         kkn.phat_hanh(self.kn, 'ky-nang/vai-tro/hop-dong/lam-hop-dong', {'SKILL.md': muc('lam-hop-dong')}, os.path.join(self.tmp, 'Cho-xoa'))
         td = TrinhDuyet('thuong', '1366x768')
         self.addCleanup(td.dong)
-        with mock.patch.object(mc.giao_nguoi, 'so_do', return_value=so_do(lan=['An'])), mock.patch.object(mc.ban, 'cung_nguoi', return_value={}):
+        with mock.patch.object(mc.giao_nguoi, 'so_do', return_value=so_do(d=['An'])), mock.patch.object(mc.ban, 'cung_nguoi', return_value={}):
             tt = kn.kiem({}, time.time())
         with mock.patch.dict(mc.phong.phong_tt, {kn.ma: tt}):
             td.den(BASE + '/host-moi#/man/phong-ban/' + kn.ma)

@@ -205,7 +205,7 @@ class XinQuaKenh(unittest.TestCase):
         self.assertEqual(self.k('NhanvienE', 'xin_ds')['can_chia'], [])
         self.k('Admin', 'xin_bam', ma=ma, q='dong-y')
         c = self.k('NhanvienE', 'xin_ds')['can_chia']
-        self.assertEqual([(x['ma'], x['tep'], x['gmail']) for x in c], [(ma, 'DriveCongNo0001', 'cuong@gmail.com')])
+        self.assertEqual([(x['ma'], x['tep'], x['gmail']) for x in c], [(ma, 'DriveCongNo0001', 'nhanvienf@gmail.com')])
         self.assertEqual(self.k('NhanvienD', 'xin_ds')['can_chia'], [])                                         # chỉ người giữ
         self.k('NhanvienE', 'xin_bam', ma=ma, q='da-chia')
         self.assertEqual(self.k('NhanvienE', 'xin_ds')['can_chia'], [])
@@ -287,7 +287,7 @@ class XinQuaHopThu(XinQuaKenh):
         self.assertEqual(lan.tom()['duyet'], 0)                                                           # duyệt xong thì chấm đỏ tắt
         self.assertEqual(minh.tom()['chia'], 1)
         r = minh.hoi('chep', {'ma': ma})
-        self.assertEqual((r['gmail'], r['da_chep']), ('cuong@gmail.com', True))
+        self.assertEqual((r['gmail'], r['da_chep']), ('nhanvienf@gmail.com', True))
         minh.hoi('mo', {'ma': ma})
         minh.mo.assert_called_once_with('https://drive.google.com/file/d/DriveCongNo0001/view')
         cuong.hoi('mo', {'ma': ma})
