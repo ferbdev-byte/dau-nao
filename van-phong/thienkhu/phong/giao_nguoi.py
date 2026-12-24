@@ -63,13 +63,13 @@ class GiaoViec(Phong):
         return ra
 
     def lenh(self, tt):
-        ra = [('sua_nguoi', 'Sửa người', 'Gõ tên, dấu hai chấm, rồi các ô cách nhau bằng dấu chấm phẩy (ví dụ: NhanvienD: bàn=NhanvienD-VP; vai trò=Văn phòng; '
+        ra = [('sua_nguoi', 'Sửa người', 'Gõ tên, dấu hai chấm, rồi các ô cách nhau bằng dấu chấm phẩy (ví dụ: Nhân viên D: bàn=NhanvienD-VP; vai trò=Văn phòng; '
                'cấp trên=Nhân viên A, Nhân viên C; quyền=thuong; khách=Thép Tuấn Phát). Ô có: bàn, vai trò, cấp trên, quyền (cao-nhat hay thuong), khách, '
                'giấy tờ, khu vực. Để trống sau dấu bằng là xoá ô đó. Tên mới là thêm người.'),
               ('bo_nguoi', 'Bỏ người khỏi sơ đồ', 'Gõ đúng tên người. Việc họ đang giữ quay về người giao.'),
               ('sua_loai', 'Sửa bảng năng lực', 'Gõ mã loại, dấu hai chấm, tên loại, rồi người=... và từ=... (ví dụ: cong-no: Công nợ; '
-               'người=NhanvienD, Nhân viên E; từ=công nợ, thu tiền). Chỉ gõ "mã:" là bỏ loại đó.')]
-        ra += [('bp_gan', 'Gán người vào bộ phận', 'Gõ tên người (hay tên bàn) = bộ phận, ví dụ: NhanvienD = Kinh doanh. Để trống sau dấu bằng là về mặc định.'),
+               'người=Nhân viên D, Nhân viên E; từ=công nợ, thu tiền). Chỉ gõ "mã:" là bỏ loại đó.')]
+        ra += [('bp_gan', 'Gán người vào bộ phận', 'Gõ tên người (hay tên bàn) = bộ phận, ví dụ: Nhân viên D = Kinh doanh. Để trống sau dấu bằng là về mặc định.'),
                ('bp_loai', 'Gán loại giấy tờ vào bộ phận', 'Gõ loại giấy tờ = bộ phận, ví dụ: Báo cáo = Ban giám đốc.'),
                ('bp_them', 'Thêm hay đổi tên bộ phận', 'Gõ mã: tên, ví dụ: kho-bai: Kho bãi. Chỉ gõ "mã:" là bỏ bộ phận đó.')]
         if tt.get('hoc'):

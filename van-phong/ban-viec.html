@@ -1873,7 +1873,7 @@ HM.lam=async(nut,cong,than,xong)=>{let cham=false;if(nut){nut.disabled=true;nut.
   if(!j||j.loi){HM.bao(HM.loiDoc(j&&j.loi),j&&j.mang?'cho':true);return null}if(xong||cham)HM.bao(xong||'Đã xong.');return j};
 /* gắn việc cho các nút mang data-lam trong một màn: viec = {ten: hàm(nut, e)} */
 HM.bam=(goc,viec)=>goc.addEventListener('click',e=>{const b=e.target.closest('[data-lam]');if(b&&goc.contains(b)&&!b.disabled&&viec[b.dataset.lam]){e.preventDefault();viec[b.dataset.lam](b,e)}});
-/* tên gọi: chữ cuối của họ tên ("Nguyễn Thị Mẫu" → "NhanvienD") */
+/* tên gọi: chữ cuối của họ tên ("Nguyễn Văn An" → "An") */
 HM.tenGoi=t=>{const n=String(t.nguoi_dung||t.ten||'').trim().split(/\s+/);return n[n.length-1]||''};
 HM.baoLoi=(e,noi)=>{const t=(noi?noi+': ':'')+String(e&&e.message||e);HM.loi.push({t:Date.now()/1000,chu:t});if(HM.loi.length>50)HM.loi.shift();
   const el=HM.$('hm-loi');if(el){el.hidden=false;el.textContent='Phần "'+(noi||'này')+'" đang gặp trục trặc. Các phần khác vẫn dùng được. Báo người điều hành giúp em.'}if(window.console)console.error(t)};
@@ -2253,14 +2253,14 @@ HM.TOUR={
   'xin-tai-lieu':[['#xm-q','Gõ tên tài liệu hay tên người để lọc. Ví dụ “hợp đồng”.'],
     ['#hm-man-noi .bv-ds','Mỗi dòng là một lần xin xem: ai xin, xin tài liệu gì, đang chờ hay đã đồng ý.'],
     ['','Muốn xem tài liệu của bàn khác: về trang chính, gõ tên vào ô Tìm tài liệu, bấm Xin xem. Người giữ đồng ý là bạn mở được.']],
-  duyet:[['#d-ds','Đây là các file chờ bạn duyệt, xếp theo ngày. Ví dụ: “Báo giá Thép An Bình” của chị NhanvienD.'],
+  duyet:[['#d-ds','Đây là các file chờ bạn duyệt, xếp theo ngày. Ví dụ: “Báo giá Thép An Bình” của một đồng nghiệp.'],
     ['#d-ds .dna-nut','Bấm để xem trước, rồi bấm Duyệt hay Trả lại. Trả lại thì ghi một dòng lý do để người gửi sửa.'],
     ['#d-loat','Nhiều file giống nhau thì chọn nhiều file rồi duyệt một lần ở đây.']],
   'ky-nang':[['#kn-video','Lần đầu thì bấm Xem video hướng dẫn. Vài phút là hiểu trợ lý làm được gì.'],
     ['#kn-tim','Gõ tên việc để tìm kỹ năng. Ví dụ “báo giá”.'],
     ['#hm-man-noi .dna-the','Mỗi thẻ là một kỹ năng: trợ lý làm việc đó theo cách của công ty. Bấm vào để xem hay sửa lời dặn.']],
   'tin-nhan':[['#tn-ds','Bên này là người và cuộc trò chuyện. Bấm tên một người để nhắn.'],
-    ['#tn-o','Gõ tin vào ô này. Ví dụ “Chị NhanvienD ơi, báo giá Tuấn Phát em gửi rồi nhé”.'],
+    ['#tn-o','Gõ tin vào ô này. Ví dụ “Chị ơi, báo giá Tuấn Phát em gửi rồi nhé”.'],
     ['#tn-gui','Bấm Gửi. Chưa gửi được thì tin hiện chữ đỏ; bạn gõ lại rồi gửi.']],
   giao:[['#g-chu','Gõ việc cần giao như nhắn tin. Ví dụ “soạn hợp đồng Tuấn Phát, hạn 15/12”.'],
     ['#g-ng','Chọn người nhận việc.'],
@@ -3624,7 +3624,7 @@ HM.dangKy({ten:'khoa',nhan:'Đăng nhập',uu:2,
         :'Gõ mật khẩu của bạn để vào. Máy này nhớ đăng nhập 30 ngày.';
       const moi=an?'an':doi?'doi':tu?'tu':'vao';if(moi===kieu)return;kieu=moi;loi('');
       $('k-f').hidden=an;
-      $('k-f').innerHTML=an?'':(doi?'<label class="bv-nhan" for="k-ho-ten">Tên của bạn</label><input class="bv-o" id="k-ho-ten" maxlength="40" autocomplete="name" placeholder="Ví dụ: Nguyễn Thị Mẫu">':'')
+      $('k-f').innerHTML=an?'':(doi?'<label class="bv-nhan" for="k-ho-ten">Tên của bạn</label><input class="bv-o" id="k-ho-ten" maxlength="40" autocomplete="name" placeholder="Ví dụ: Nguyễn Văn An">':'')
         +(tu?'':O_MK('k-mk',doi?'Mật khẩu mới':'Mật khẩu',doi?'Ít nhất 8 ký tự':'Mật khẩu',doi))
         +(doi?O_MK('k-mk2','Gõ lại mật khẩu mới','Gõ lại mật khẩu mới',true):'')
         +'<button type="submit" class="dna-nut hm-nut-chinh">'+(doi?'Lưu và vào':tu?'Vào':'Đăng nhập')+'</button>'

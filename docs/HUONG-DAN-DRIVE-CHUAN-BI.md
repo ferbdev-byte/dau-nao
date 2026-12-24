@@ -50,7 +50,7 @@ làm việc trên Bàn Việc tạm ẩn, cấp quyền xong (`ĐÃ LÀM`) thì 
 `LỖI` và máy chủ thôi kéo bàn đó cho tới khi sửa ô Gmail.
 
 Bàn nào thấy thẻ Gmail ngay: chỉ bàn có dòng `ĐỦ` hay `ĐÃ LÀM` có mã thư mục bàn và nằm trong trần `drive_chi_ban` của máy chủ. Trần hiện
-hành: CHƯA XÁC MINH (bằng chứng gần nhất: chỉ Cuong). Dòng chưa có mã thư mục bàn (ví dụ NhanvienA) chưa thấy thẻ: phải chờ Apps Script bản 6
+hành: CHƯA XÁC MINH (bằng chứng gần nhất: chỉ Cuong). Dòng chưa có mã thư mục bàn (ví dụ bàn chính của sếp) chưa thấy thẻ: phải chờ Apps Script bản 6
 ghi mã (PR-2) và chờ người điều hành mở trần cho bàn đó (đổi `drive_chi_ban` là việc của người điều hành, máy không tự làm).
 
 Máy chủ đọc cột theo tiêu đề `Họ và tên`, mỗi lần đọc bảng. Chưa có cột hay ô trống thì Bàn Việc báo "Quản trị chưa nhập họ và tên cho bàn
@@ -207,7 +207,7 @@ và `blsvongoccuong@gmail.com` là cùng Gmail chuẩn của Võ Ngọc Cường
 Tổng cộng thường 20-40 phút khi tự động đang bật. Họ và tên đổi sau khi đã tự điền mà ô vẫn là Gmail cũ: script không cấp, Lưu ý "họ và tên
 đã đổi sau khi tự điền; xoá ô Gmail để điền lại".
 
-**Ghi mã.** Dòng có thư mục bàn đúng tên đã có sẵn mà ô mã trống (ví dụ NhanvienA) được script ghi mã thư mục, qua cùng cổng (tự động bật, B3 = 6,
+**Ghi mã.** Dòng có thư mục bàn đúng tên đã có sẵn mà ô mã trống (ví dụ bàn chính của sếp) được script ghi mã thư mục, qua cùng cổng (tự động bật, B3 = 6,
 dòng đứng yên), kể cả khi thiếu họ và tên.
 
 **Thiếu họ và tên.** Ô Họ và tên và ô Gmail đều trống: không tạo thư mục, không tạo ngăn, không chia sẻ (ghi mã và tắt chia sẻ lại vẫn làm).

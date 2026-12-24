@@ -12,7 +12,7 @@
    ],
    "nguoi": [
     "Nhân viên B",
-    "NhanvienD"
+    "Nhân viên D"
    ],
    "buoc": [
     {
@@ -51,7 +51,7 @@
     "giấy phép"
    ],
    "nguoi": [
-    "NhanvienD",
+    "Nhân viên D",
     "Nhân viên B"
    ],
    "buoc": []
@@ -66,7 +66,7 @@
     "đối chiếu công nợ"
    ],
    "nguoi": [
-    "NhanvienD",
+    "Nhân viên D",
     "Nhân viên E"
    ],
    "buoc": []
@@ -82,7 +82,7 @@
     "vat"
    ],
    "nguoi": [
-    "NhanvienD",
+    "Nhân viên D",
     "Nhân viên E"
    ],
    "buoc": []
@@ -95,7 +95,7 @@
     "tổng hợp số liệu"
    ],
    "nguoi": [
-    "NhanvienD",
+    "Nhân viên D",
     "Nhân viên E"
    ],
    "buoc": []
@@ -138,7 +138,7 @@
     "bàn việc"
    ],
    "nguoi": [
-    "Cường"
+    "Nhân viên F"
    ],
    "buoc": []
   }
@@ -184,7 +184,7 @@
    }
   },
   {
-   "ten": "NhanvienD",
+   "ten": "Nhân viên D",
    "ban": [],
    "vai_tro": "Văn phòng, xử lý giấy tờ",
    "cap_tren": [
@@ -216,7 +216,7 @@
    }
   },
   {
-   "ten": "Cường",
+   "ten": "Nhân viên F",
    "ban": [],
    "vai_tro": "Phát triển hệ thống, điều hành",
    "cap_tren": [],

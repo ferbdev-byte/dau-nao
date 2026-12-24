@@ -28,7 +28,7 @@ DT = [('ThepTuanPhat', 'Công ty TNHH Thép Tuấn Phát', 'Nguyễn Văn Tuấn
       ('NhomVietNhat', 'Công ty TNHH Nhôm Việt Nhật', 'Phạm Minh Đức', 'Nhôm định hình', 'Thủ Đức, TP.HCM'),
       ('DongTienPhat', 'Công ty TNHH Đồng Tiến Phát', 'Trần Quốc Tuấn', 'Đồng cáp', 'Thuận An, Bình Dương'),
       ('ThepMienNam', 'Công ty CP Thép Miền Nam', 'Võ Thành Tâm', 'Sắt thép', 'Bà Rịa - Vũng Tàu'),
-      ('GiaySaiGon', 'Công ty CP Giấy Sài Gòn', 'Ngô Thị NhanvienD', 'Giấy vụn', 'Củ Chi, TP.HCM'),
+      ('GiaySaiGon', 'Công ty CP Giấy Sài Gòn', 'Ngô Thị Mẫu', 'Giấy vụn', 'Củ Chi, TP.HCM'),
       ('NhuaBinhMinh', 'Công ty CP Nhựa Bình Minh', 'Đặng Văn Hùng', 'Nhựa phế', 'Bình Tân, TP.HCM'),
       ('PheLieuThanhDat', 'Cơ sở Phế liệu Thành Đạt', 'Huỳnh Văn Đạt', 'Sắt vụn', 'Tân Uyên, Bình Dương'),
       ('VanTaiHungVuong', 'Công ty TNHH Vận tải Hùng Vương', 'Bùi Văn Hưng', 'Vận chuyển', 'Bến Lức, Long An'),

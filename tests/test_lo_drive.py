@@ -1309,7 +1309,7 @@ class LoDriveGmailChuan(_NenLoDrive):
         self.assertEqual(doc({'tai_khoan_google': {'ho_ten': HO_TEN, 'gmail': GMAIL}}), {'ho_ten': HO_TEN, 'gmail': GMAIL})
         self.assertEqual(doc({'tai_khoan_google': {'ho_ten': HO_TEN, 'gmail': 'BLSnguyenvanmau@gmail.com'}}),
                          {'ho_ten': HO_TEN, 'gmail': GMAIL})                                    # khớp theo dạng rút gọn, trả bản tự tính có dấu chấm
-        self.assertEqual(doc({'tai_khoan_google': {'ho_ten': '  Nguyễn Nhân viên A ', 'gmail': GMAIL}}), {'ho_ten': HO_TEN, 'gmail': GMAIL})
+        self.assertEqual(doc({'tai_khoan_google': {'ho_ten': '  Nguyễn Văn Mẫu ', 'gmail': GMAIL}}), {'ho_ten': HO_TEN, 'gmail': GMAIL})
         self.assertEqual(doc({'tai_khoan_google': {'ho_ten': HO_TEN, 'gmail': 'Nguyenvanmau@gmail.com'}}),
                          {'ho_ten': HO_TEN, 'gmail': 'nguyenvanmau@gmail.com'})               # B55: máy chủ gửi Gmail ngoại lệ (không bls.)
         for khac in ('bls.nguyenvanmau2@gmail.com', 'bls.nguyenvanmau@congty.vn', 'bls.vongoccuong@gmail.com',
@@ -1328,7 +1328,7 @@ class LoDriveGmailChuan(_NenLoDrive):
     def test_trang_thai_co_bon_khoa_moi(self):
         self.ban_gmail()
         self.assertEqual(self.gmail4(), (HO_TEN, GMAIL, False, False))
-        self.assertEqual(self.gmail4({'quyen': [], 'luc': 1, 'ten': 'Nhân viên A Kho'}), (HO_TEN, GMAIL, False, False))   # tên tự đặt không đổi Gmail
+        self.assertEqual(self.gmail4({'quyen': [], 'luc': 1, 'ten': 'An Kho'}), (HO_TEN, GMAIL, False, False))   # tên tự đặt không đổi Gmail
         self.ban_gmail({'ho_ten': HO_TEN, 'gmail': 'bls.khac@gmail.com'})
         self.assertEqual(self.gmail4(), (HO_TEN, '', True, False))
         self.ban_gmail({'ho_ten': 'Ab', 'gmail': ''})
@@ -1415,7 +1415,7 @@ class LoDriveHoTenKyTuAn(_NenLoDrive):
     """B16 PR-2 S2 (QĐ-27, research R20, data-model mục 1 hàng Bàn Việc): họ tên có ký tự ẩn hay đảo chiều (loại Cf, Zl, Zp) là sai
     luật như ký tự điều khiển: không hiện Gmail, báo thiếu họ tên."""
 
-    AN = ('Nguyễn‮Văn Mẫu', 'Nguyễn Văn​Mẫu', 'Nguyễn Nhân viên A', 'Nguyễn Văn Mẫu x')
+    AN = ('Nguyễn‮Nhân viên A', 'Nguyễn Văn​Mẫu', 'Nguyễn Nhân viên A', 'Nguyễn Văn Mẫu x')
 
     def test_doc_tai_khoan_google_chan_cf_zl_zp(self):
         doc = lo_drive.doc_tai_khoan_google

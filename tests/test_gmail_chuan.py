@@ -81,7 +81,7 @@ class GmailChuanMayChu(unittest.TestCase):
 
     # ---------- đọc bảng ----------
     TEN, MA_BANG, MA01 = 'Bảo Long - Thư mục nhân sự (quản trị)', '11CUx9iRsoIuG9koGnTJBBc6Z7PNhP-sqlV9ZgZ44Gug', 'MaThuMuc01xxxxxx'
-    MA_CUONG, MA_TD = 'MaCuong000000001', 'MaNhanvienA000001'
+    MA_CUONG, MA_NVA = 'MaCuong000000001', 'MaNhanvienA000001'
     COT = ['Bàn', 'Gmail nhân sự', 'Mã thư mục bàn', 'Trạng thái', 'Lúc kiểm', 'Dấu (máy dùng)']
 
     def phong_gia(self, bang):
@@ -100,7 +100,7 @@ class GmailChuanMayChu(unittest.TestCase):
             if lenh[1] == 'lsjson' and '--files-only' in lenh:
                 return 0, json.dumps([{'Name': self.TEN + '.csv', 'IsDir': False, 'ID': self.MA_BANG}], ensure_ascii=False).encode('utf-8')
             if lenh[1] == 'lsjson' and '--dirs-only' in lenh:
-                return 0, json.dumps([{'Name': 'Cuong', 'IsDir': True, 'ID': self.MA_CUONG}, {'Name': 'NhanvienA', 'IsDir': True, 'ID': self.MA_TD}]).encode('utf-8')
+                return 0, json.dumps([{'Name': 'Cuong', 'IsDir': True, 'ID': self.MA_CUONG}, {'Name': 'NhanvienA', 'IsDir': True, 'ID': self.MA_NVA}]).encode('utf-8')
             return 3, b''
         ph = phong_drive.TaiLieuDrive(kho, rclone=lambda: 'rclone', chay_ra=ra)
         return ph, kho, {'bang': self.MA_BANG, 'ten': self.TEN, 'thu_muc': self.MA01}
@@ -111,7 +111,7 @@ class GmailChuanMayChu(unittest.TestCase):
 
     def test_cot_ho_va_ten_o_vi_tri_7(self):
         bang = [[self.COT + ['Họ và tên'], self.dong('Cuong', self.MA_CUONG, 'ĐỦ: Cuong.', 'Võ Ngọc Cường'),
-                 self.dong('NhanvienA', self.MA_TD, 'CHỜ (tự động đang tắt).', 'Nguyễn Văn Mẫu')]]     # dòng chưa được nhận: không lấy họ tên
+                 self.dong('NhanvienA', self.MA_NVA, 'CHỜ (tự động đang tắt).', 'Nguyễn Văn Mẫu')]]     # dòng chưa được nhận: không lấy họ tên
         ph, kho, cf = self.phong_gia(bang)
         self.assertEqual(ph.ho_ten_ban(), {})                                                   # chưa đọc bảng lần nào
         ph._dong_bo_bang('rclone', cf, 1000)
@@ -137,7 +137,7 @@ class GmailChuanMayChu(unittest.TestCase):
         self.assertEqual(ph.ho_ten_ban(), {'Cuong': 'Võ Ngọc Cường'})
 
     def test_khong_co_cot_thi_rong_va_nhan_ban_nhu_cu(self):
-        bang = [[self.COT, self.dong('Cuong', self.MA_CUONG, 'ĐỦ: Cuong.'), self.dong('NhanvienA', self.MA_TD, 'ĐÃ LÀM: đã cấp quyền.')]]
+        bang = [[self.COT, self.dong('Cuong', self.MA_CUONG, 'ĐỦ: Cuong.'), self.dong('NhanvienA', self.MA_NVA, 'ĐÃ LÀM: đã cấp quyền.')]]
         ph, _k, cf = self.phong_gia(bang)
         ph._dong_bo_bang('rclone', cf, 1000)
         self.assertEqual(ph._bang_ds, ['Cuong', 'NhanvienA'])
@@ -147,7 +147,7 @@ class GmailChuanMayChu(unittest.TestCase):
     def test_ho_ten_sai_luat_bi_bo(self):
         for xau in ('Võ\x01Cường', '', '   ', 'x' * 121):
             bang = [[self.COT + ['Họ và tên'], self.dong('Cuong', self.MA_CUONG, 'ĐỦ: Cuong.', xau),
-                     self.dong('NhanvienA', self.MA_TD, 'ĐỦ: NhanvienA.', 'Nguyễn Văn Mẫu')]]
+                     self.dong('NhanvienA', self.MA_NVA, 'ĐỦ: NhanvienA.', 'Nguyễn Văn Mẫu')]]
             ph, _k, cf = self.phong_gia(bang)
             ph._dong_bo_bang('rclone', cf, 1000)
             self.assertEqual(ph._bang_ds, ['Cuong', 'NhanvienA'], repr(xau))                       # bàn vẫn được nhận

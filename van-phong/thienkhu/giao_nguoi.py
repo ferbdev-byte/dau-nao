@@ -260,15 +260,15 @@ _SO_DEM = {'mot', 'hai', 'ba', 'bon', 'nam', 'sau', 'bay', 'tam', 'chin', 'muoi'
 
 
 def _ten_dung(go, ten, cau_co_dau):
-    """Chữ người gõ có phải tên này không: gõ có dấu thì phải đúng dấu ("mình" không phải NhanvienE); gõ không dấu một tên có dấu chỉ nhận khi
-    cả câu gõ không dấu ("Hai cái máy in hư rồi" không gọi anh Nhân viên C)."""
+    """Chữ người gõ có phải tên này không: gõ có dấu thì phải đúng dấu ("Sâu" không phải Sáu); gõ không dấu một tên có dấu chỉ nhận khi
+    cả câu gõ không dấu ("Sau khi cân xong" không gọi anh Sáu)."""
     if _kd(go) != _kd(ten):
         return False
     return _dau(go) == _dau(ten) if _co_dau(go) else not (_co_dau(ten) and cau_co_dau)
 
 
 def _goi_ten(sd, t, k):
-    """Người được gọi tên ngay đầu lời giao ("c NhanvienD tính lương...", "giao cho Cường...", "Nhân viên B ơi..."): (tên trong sơ đồ, (đầu, cuối)) hay
+    """Người được gọi tên ngay đầu lời giao ("c Nhân viên D tính lương...", "giao cho Nhân viên F...", "Nhân viên B ơi..."): (tên trong sơ đồ, (đầu, cuối)) hay
     ('', None). Nhận tên đầy đủ hay tên gọi (chữ cuối của tên) khi chỉ một người mang tên đó. Phải có dấu hiệu gọi người: "anh/chị/em" đứng
     trước, "ơi" đứng sau, "giao cho", hay viết hoa; chữ trùng số đếm gõ không dấu ("Hai cai may...") thì viết hoa và "giao cho" chưa đủ.
     Sau tên là một chữ viết hoa nữa thì đó là tên dài hơn (khách "Minh Long"), không phải gọi người."""
@@ -1132,7 +1132,7 @@ def _cac(s):
 
 
 def sua_nguoi(sd, chu):
-    """Thêm hay sửa một người: 'NhanvienD: bàn=NhanvienD-VP; vai trò=Văn phòng; cấp trên=Nhân viên A, Nhân viên C; quyền=thuong; khách=A, B'.
+    """Thêm hay sửa một người: 'Nhân viên D: bàn=NhanvienD-VP; vai trò=Văn phòng; cấp trên=Nhân viên A, Nhân viên C; quyền=thuong; khách=A, B'.
     Ô để trống sau dấu bằng là xoá ô đó. Trả (sơ đồ mới, lời) hay (None, lỗi)."""
     ten, sau, o = _tach(chu)
     if ten is None:
@@ -1184,7 +1184,7 @@ def bo_nguoi(sd, ten):
 
 
 def sua_loai(sd, chu):
-    """Bảng năng lực: 'cong-no: Công nợ; người=NhanvienD, Nhân viên E; từ=công nợ, đối chiếu'. Chỉ gõ 'cong-no:' là bỏ loại đó."""
+    """Bảng năng lực: 'cong-no: Công nợ; người=Nhân viên D, Nhân viên E; từ=công nợ, đối chiếu'. Chỉ gõ 'cong-no:' là bỏ loại đó."""
     ma, sau, o = _tach(chu)
     if ma is None:
         return None, sau

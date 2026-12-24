@@ -24,7 +24,7 @@ Bạn không phải bấm gì ở phòng Kỹ Năng. Máy chủ tính lại vai 
 - Bàn mới ghép, chưa có trong sơ đồ người: chỉ nhận quy tắc và kỹ năng cho mọi bàn. Mục Cần để ý có dòng "Bàn X chưa gán vào người nào trong sơ đồ người, nên chưa có kỹ năng theo việc".
 - Bạn thêm bàn cho một người, hay đổi bảng năng lực: bàn nhận theo sơ đồ mới ở lần hỏi kế tiếp.
 
-Thêm bàn cho một người: ở thẻ phòng Giao Việc bấm **Sửa người**, gõ tên người rồi `bàn=` kèm mọi bàn của người đó. Ví dụ `NhanvienD: bàn=NhanvienD-VP, NhanvienD-Kho`. Ô bàn ghi đè danh sách cũ, nên gõ cả bàn đang có.
+Thêm bàn cho một người: ở thẻ phòng Giao Việc bấm **Sửa người**, gõ tên người rồi `bàn=` kèm mọi bàn của người đó. Ví dụ `Nhân viên D: bàn=NhanvienD-VP, NhanvienD-Kho`. Ô bàn ghi đè danh sách cũ, nên gõ cả bàn đang có.
 
 Đổi loại việc của một người: bấm **Sửa bảng năng lực** trên cùng thẻ đó.
 

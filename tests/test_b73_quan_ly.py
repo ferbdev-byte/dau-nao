@@ -26,17 +26,17 @@ class NguoiDayDu(b65.Nen):
     """Dòng người của bảng tổng quan đủ cho ngăn người: bản Bàn Việc đang chạy, mảng phụ trách và loại việc làm được (sơ đồ người)."""
 
     def test_ban_phu_trach_va_loai_viec(self):
-        lan = next(p for p in self.sd['nguoi'] if p['ten'] == 'NhanvienD')
-        lan['phu_trach'] = {'khach': ['Thép A'], 'giay_to': ['Hợp đồng'], 'khu_vuc': []}
+        nvd = next(p for p in self.sd['nguoi'] if p['ten'] == 'Nhân viên D')
+        nvd['phu_trach'] = {'khach': ['Thép A'], 'giay_to': ['Hợp đồng'], 'khu_vuc': []}
         may = {'NhanvienD': {'luc': T0 - 60, 'mo': True, 'drive': None, 'giup': None, 'ban': 120},
                'NhanvienA': {'luc': T0, 'mo': False, 'drive': None, 'giup': None, 'ban': 118}, 'Admin': {'luc': T0, 'mo': True, 'drive': None, 'giup': None, 'ban': 121}}
         r = {p['ten']: p for p in bql.tong_quan(self.so, self.sd, may, [], self.now)['nguoi']}
-        self.assertEqual(r['NhanvienD']['ban'], 120)
+        self.assertEqual(r['Nhân viên D']['ban'], 120)
         self.assertEqual(r['Nhân viên A']['ban'], 121)                                # hai máy: bản mới nhất
         self.assertEqual(r['Nhân viên E']['ban'], 0)                                  # chưa có bàn kể: 0, trang ghi "chưa rõ"
-        self.assertEqual(r['NhanvienD']['phu_trach'], {'khach': ['Thép A'], 'giay_to': ['Hợp đồng'], 'khu_vuc': []})
-        self.assertEqual(r['NhanvienD']['lam_duoc'], [x['ten'] for x in self.sd['loai_viec'] if 'NhanvienD' in x['nguoi']])
-        self.assertTrue(r['NhanvienD']['lam_duoc'])
+        self.assertEqual(r['Nhân viên D']['phu_trach'], {'khach': ['Thép A'], 'giay_to': ['Hợp đồng'], 'khu_vuc': []})
+        self.assertEqual(r['Nhân viên D']['lam_duoc'], [x['ten'] for x in self.sd['loai_viec'] if 'Nhân viên D' in x['nguoi']])
+        self.assertTrue(r['Nhân viên D']['lam_duoc'])
 
     def test_may_ke_ban_tu_may_nay(self):
         """may-nay.json của bàn (hop_thu.may_nay) có bản đang chạy: _may đưa vào dòng của bàn."""
@@ -200,7 +200,7 @@ class DongNgan(unittest.TestCase):
                                  "+'|'+document.querySelectorAll('#ql-bang a.hm-nut-chinh[href=\"#/man/giao\"]').length+'|'+document.querySelectorAll('#ql-than .m-ql-khoi .m-ql-rong').length"), 'true|true|1|0')
         self.assertIn('Chưa có việc nào đang chạy.', td.tinh("document.querySelector('#ql-bang .m-ql-huong').textContent"))
         self.assertEqual(td.tinh("document.querySelectorAll('#ql-cuoi .m-ql-tom').length+'|'+document.querySelector('#ql-cuoi .m-ql-tom-khong').textContent"
-                                 "+'|'+document.querySelector('#ql-cuoi .m-ql-giup [data-lam=ql-mo]').textContent"), '0|Hôm nay chưa có việc nào.|Cường: máy cần giúp')
+                                 "+'|'+document.querySelector('#ql-cuoi .m-ql-giup [data-lam=ql-mo]').textContent"), '0|Hôm nay chưa có việc nào.|Nhân viên F: máy cần giúp')
         self.assertEqual(td.tinh(self.KHOI), 'ql-k-tl:true ql-k-can:true sao:true ql-k-ng:true ql-k-viec:true ql-cuoi:true')
         r = json.loads(td.tinh(self.LUOI))
         self.assertEqual((r['viec_cuoi'], r['ho_cuoi'], r['ngang']), (0, 0, 0), r)

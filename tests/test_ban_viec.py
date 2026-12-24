@@ -336,7 +336,7 @@ class Tram(unittest.TestCase):
 
     def test_quyen_cua_claude_bo_hep_trong_thu_muc_lam_viec(self):
         self.assertEqual(tram.quy_tac('C:\\BaoLongScrap'), '//c/BaoLongScrap')
-        self.assertEqual(tram.quy_tac('/Users/lan/BaoLongScrap/'), '//Users/lan/BaoLongScrap')
+        self.assertEqual(tram.quy_tac('/Users/nhanviend/BaoLongScrap/'), '//Users/nhanviend/BaoLongScrap')
         cho, cam = tram.quyen('C:\\BaoLongScrap')
         self.assertEqual(cho, 'Read(//c/BaoLongScrap/**),Glob,Edit(//c/BaoLongScrap/**)')
         self.assertIn('Read(//c/BaoLongScrap/**/*cookie*)', cam)
