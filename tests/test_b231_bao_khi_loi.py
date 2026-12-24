@@ -81,7 +81,8 @@ class PhongLoiMoiLuot(unittest.TestCase):
         p = PhongHong()
         with mock.patch.object(mc.phong, 'PHONG', mc.phong.PHONG + [p]), mock.patch.dict(mc.phong.phong_goi, {p.ma: Cho(3)}), \
                 mock.patch.object(mc.phong, 'time', types.SimpleNamespace(time=lambda: 1000.0, sleep=lambda _s: None)), \
-                mock.patch.object(mc.phong, 'logerr', lambda *a, **k: None):
+                mock.patch.object(mc.phong, 'logerr', lambda *a, **k: None), mock.patch.dict(mc.phong.phong_tt), \
+                mock.patch.dict(mc.phong.phong_loi_luc), mock.patch.dict(mc.phong.phong_kiem_loi):   # trả ba sổ chung về như cũ sau bài
             with self.assertRaises(Dung):
                 mc.phong.phong_loop(p)                      # ba lượt lỗi, lượt đầu lúc 1000 (đã lâu)
             w = self.de_y()
