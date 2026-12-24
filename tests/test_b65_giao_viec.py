@@ -11,7 +11,7 @@ from thienkhu import giao_nguoi as gn
 with open(os.path.join(HERE, 'so-do-nguoi.mau.json'), encoding='utf-8') as _f:
     MAU = json.load(_f)
 T0 = time.mktime((2026, 12, 9, 9, 0, 0, 0, 0, -1))          # thứ tư 09/12/2026, 9 giờ sáng
-BAN = {'Nhân viên A': ['NhanvienA', 'Admin'], 'Nhân viên B': ['NhanvienB'], 'Nhân viên C': ['NhanvienC'], 'Nhân viên D': ['Nhân viên D'], 'Nhân viên E': ['NhanvienE'],
+BAN = {'Nhân viên A': ['NhanvienA', 'Admin'], 'Nhân viên B': ['NhanvienB'], 'Nhân viên C': ['NhanvienC'], 'Nhân viên D': ['NhanvienD'], 'Nhân viên E': ['NhanvienE'],
        'Nhân viên F': ['NhanvienF']}
 CAC_BAN = [b for bs in BAN.values() for b in bs]
 CAU1 = 'ok ký hợp đồng abc, Nguyễn Văn Bình, 0909.123.456, vài thông tin ngoại lệ'
@@ -80,9 +80,9 @@ class SoDo(unittest.TestCase):
     def test_tat_toi_khi_hai_nguoi_co_ban(self):
         sd = so_do(False)
         self.assertFalse(gn.bat(sd, CAC_BAN))                                     # mẫu: chỉ Nhân viên A có bàn
-        gn.tim(sd, 'Nhân viên D')['ban'] = ['Nhân viên D']
+        gn.tim(sd, 'Nhân viên D')['ban'] = ['NhanvienD']
         self.assertFalse(gn.bat(sd, ['NhanvienA']))                                # bàn NhanvienD chưa có thật
-        self.assertTrue(gn.bat(sd, ['NhanvienA', 'Nhân viên D']))
+        self.assertTrue(gn.bat(sd, ['NhanvienA', 'NhanvienD']))
 
     def test_loc_sai(self):
         sd = gn.doc_so_do({'nguoi': [{'ten': 'A', 'ban': ['ok', 'sai tên', 'x' * 40], 'quyen': 'vua', 'cap_tren': ['B', 'Không có', 'A']},
@@ -97,7 +97,7 @@ class SoDo(unittest.TestCase):
         sd = so_do(False)
         sd, m = gn.sua_nguoi(sd, 'Nhân viên D: bàn=NhanvienD-VP, NhanvienD-Nha; khách=Thép Tuấn Phát; cap tren=Nhân viên A')
         self.assertEqual(m, 'Đã sửa Nhân viên D.')
-        p = gn.tim(sd, 'lan')
+        p = gn.tim(sd, 'nhân viên d')
         self.assertEqual((p['ban'], p['phu_trach']['khach'], p['cap_tren']), (['NhanvienD-VP', 'NhanvienD-Nha'], ['Thép Tuấn Phát'], ['Nhân viên A']))
         sd, m = gn.sua_nguoi(sd, 'Tú: vai trò=Kho; quyền=thuong')
         self.assertEqual((m, gn.tim(sd, 'Tú')['ban']), ('Đã thêm Tú.', []))                 # người chưa có bàn vẫn khai được
@@ -395,7 +395,7 @@ class TinhHuong(Nen):
 
     def test_th03_chuyen_qua_lai(self):
         ma = self._dang_lam()
-        for ai, cho in (('Nhân viên D', 'Nhân viên B'), ('NhanvienB', 'Nhân viên D'), ('Nhân viên D', 'Nhân viên B')):
+        for ai, cho in (('NhanvienD', 'Nhân viên B'), ('NhanvienB', 'Nhân viên D'), ('NhanvienD', 'Nhân viên B')):
             self.b(ai, ma, 'chuyen', cho=cho, ly_do='chuyển')
             self.b(BAN[cho][0], ma, 'nhan')
         x = self.xem('Nhân viên A')['da_giao'][0]
@@ -538,11 +538,11 @@ class TinhHuong(Nen):
         self.b('NhanvienA', ma, 'sua', han='2026-12-30')                                     # giao ở máy này, sửa ở máy kia
         self.assertEqual(self.so['viec'][ma]['han'], '2026-12-30')
         sd = gn.doc_so_do(MAU)                                                                # bàn phụ theo cung_nguoi
-        gn.tim(sd, 'Nhân viên D')['ban'] = ['Nhân viên D']
-        self.assertEqual(gn.nguoi_cua_ban(sd, 'NhanvienD-Nha', {'NhanvienD-Nha': 'Nhân viên D'})['ten'], 'Nhân viên D')
+        gn.tim(sd, 'Nhân viên D')['ban'] = ['NhanvienD']
+        self.assertEqual(gn.nguoi_cua_ban(sd, 'NhanvienD-Nha', {'NhanvienD-Nha': 'NhanvienD'})['ten'], 'Nhân viên D')
 
     def test_th18_khong_tu_giao_khong_giao_vuot_quyen(self):
-        v, loi = gn.giao(self.so, self.sd, 'Nhân viên D', {}, {'noi_dung': 'x', 'den': 'Nhân viên A'}, 'a', self.now)
+        v, loi = gn.giao(self.so, self.sd, 'NhanvienD', {}, {'noi_dung': 'x', 'den': 'Nhân viên A'}, 'a', self.now)
         self.assertIn('Chỉ người quyền cao nhất mới giao việc được', loi)
         v, loi = gn.giao(self.so, self.sd, 'Admin', {}, {'noi_dung': 'x', 'den': 'Nhân viên A'}, 'a', self.now)
         self.assertEqual(loi, 'Không tự giao việc cho chính mình.')
@@ -557,7 +557,7 @@ class QuaKenh(unittest.TestCase):
         d = tempfile.mkdtemp(prefix='b65-', dir=TMP)
         g = mc.giao_nguoi
         self.sd_p = os.path.join(d, 'so-do-nguoi.json')
-        self.tep = {'Nhân viên D': [{'ma': 'KetQuaNhanvienD0001', 'ten': 'HS_A.docx'}]}
+        self.tep = {'NhanvienD': [{'ma': 'KetQuaNhanvienD0001', 'ten': 'HS_A.docx'}]}
 
         def tep_cua(p, cn, ma='', ten=''):
             return next((t for b in p['ban'] for t in self.tep.get(b, []) if t['ma'] == ma or t['ten'] == ten), None)
@@ -626,15 +626,15 @@ class QuaKenh(unittest.TestCase):
         def bam(ban):
             cua.wait()
             kq[ban] = self.k(ban, 'giao_bam', ma=ma, lenh='nhan')
-        ts = [threading.Thread(target=bam, args=(b,)) for b in ('Nhân viên D', 'NhanvienB')]
+        ts = [threading.Thread(target=bam, args=(b,)) for b in ('NhanvienD', 'NhanvienB')]
         for t in ts:
             t.start()
         for t in ts:
             t.join(10)
         thang = [b for b, r in kq.items() if 'error' not in r]
         self.assertEqual(len(thang), 1)
-        thua = ({'Nhân viên D', 'NhanvienB'} - set(thang)).pop()
-        ten = {'Nhân viên D': 'Nhân viên D', 'NhanvienB': 'Nhân viên B'}[thang[0]]
+        thua = ({'NhanvienD', 'NhanvienB'} - set(thang)).pop()
+        ten = {'NhanvienD': 'Nhân viên D', 'NhanvienB': 'Nhân viên B'}[thang[0]]
         self.assertRegex(kq[thua]['error'], r'^%s đã nhận trước lúc \d\d:\d\d\.$' % re.escape(ten))     # giờ phút do máy chủ ghi: chạy qua ranh phút thì lệch với đồng hồ của bài
         v = mc.giao_nguoi._doc()['viec'][ma]
         self.assertEqual((v['den'], list(v['nhan'])), (ten, [ten]))
