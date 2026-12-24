@@ -168,6 +168,8 @@ def _song(pid):
         if not h:
             return ctypes.get_last_error() != 87             # ERROR_INVALID_PARAMETER: không có tiến trình đó
         try:
+            if k.GetProcessId(h) not in (0, pid):            # B220: Windows bỏ hai bit thấp, OpenProcess(4242) mở tiến trình 4240
+                return False
             ma = ctypes.c_ulong()
             return not k.GetExitCodeProcess(h, ctypes.byref(ma)) or ma.value == 259   # STILL_ACTIVE
         finally:
