@@ -51,7 +51,33 @@ Nên có **UPS** cho máy host: nhật ký Windows trên máy này ghi ba lần 
 hỏng tệp đang đồng bộ hay bản sao lưu. UPS giữ máy chạy qua lúc chập chờn; cúp lâu thì máy tắt, có điện lại thì bước trên tự bật máy, bước 1 tự
 chạy trung tâm.
 
+## 3. Orca tự mở lại sau khi máy khởi động lại
+
+Orca là ứng dụng chạy các phiên Claude trên máy host. Máy sập rồi bật lại thì Orca không tự mở. Có hai lớp lo việc này.
+
+### Lối tắt khởi động (chủ máy tự chạy một lần)
+
+Mở cmd rồi chạy:
+
+```
+powershell -NoProfile -ExecutionPolicy Bypass -File C:\Kho\_DAU-NAO\cong-cu\dang-ky-orca-tu-mo.ps1
+```
+
+Lệnh đặt một lối tắt Orca vào thư mục Startup của tài khoản đang dùng. Không cần quyền quản trị, không hỏi mật khẩu. Thêm `-Kiem` để xem đã có chưa, thêm `-Go` để gỡ. Lối tắt chỉ chạy khi có người đăng nhập Windows.
+
+### Tự đánh thức mỗi 15 phút
+
+Tác vụ "Orca tu danh thuc" chạy `C:\Orca\BaoLong\tu-danh-thuc.ps1`. Bản gốc của tệp nằm ở `cong-cu\tu-danh-thuc.ps1` trong kho mã. Sửa bản gốc xong thì chép sang `C:\Orca\BaoLong`. Mỗi lượt nó xét ba điều trước khi mở phiên:
+
+- Tệp `.claude.json` hỏng thì cất bản hỏng vào `C:\Orca\_tam\claude-json-hong`, rồi chép bản sao gần nhất còn đọc được.
+- Orca không trả lời thì mở Orca, chờ tối đa 90 giây rồi thử lại.
+- Không đọc được số hạn mức Claude thì không mở phiên mới.
+
+Điều nào máy không tự xử được thì hiện ở mục Cần để ý, mức nặng. Ổn lại thì mục tự hết. Riêng mục tệp `.claude.json` hỏng hiện trong 24 giờ.
+
 ## Những gì không tự làm
+
+- Không tự đặt lối tắt Orca vào Startup: chủ máy chạy lệnh ở mục 3.
 
 - Không đăng ký tác vụ khi chưa có người gõ mật khẩu Windows trên máy host.
 - Không đổi BIOS, không đổi cài đặt nguồn điện của Windows.

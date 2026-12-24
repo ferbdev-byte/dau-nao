@@ -152,6 +152,7 @@ Toà Sao Lưu và mục Cần để ý ghi lý do riêng cho từng nơi nhận.
 | Bị ngắt khi máy chủ khởi động lại | Không biết lượt đó xong chưa: bấm **Sao lưu ngay**. |
 | Quá 6 giờ chưa chép xong | Xem `backup.log` tệp nào chậm; thường là mạng yếu hay tệp rất lớn. |
 | Đã hơn một ngày chưa sao lưu | Máy host tắt lúc 22h hay lượt gần nhất hỏng: bấm **Sao lưu ngay**. |
+| Sao lưu đêm qua hỏng cả mấy lần | Lượt 22h hỏng thì máy tự thử lại mỗi 2 giờ, tới 06:00. Mục này nói số lần và lỗi của lần cuối. Sửa theo dòng lỗi tương ứng ở bảng này, rồi bấm **Sao lưu lại**. |
 | Thử khôi phục không đạt | Mở thư mục `Cho-xoa\thu-khoi-phuc\<ngày-giờ>` xem tệp nào lệch hay không về được. Chưa tìm ra lý do thì giữ sao lưu tự động tắt, bấm **Sao lưu ngay** rồi thử lại. |
 | Đã nối Google Drive nhưng chưa có khoá mã hoá | Drive chỉ nhận dữ liệu đã mã hoá. Trong cửa sổ cmd thường trên máy host: `cd /d C:\Kho\_DAU-NAO` rồi `python cong-cu\khoa-sao-luu.py tao` (`HUONG-DAN-SAO-LUU.md`, mục Mã hoá). Máy host vừa dựng lại thì dùng `nhap` với khoá cũ, không dùng `tao`. |
 | Remote mã hoá không phải loại crypt | Ai đó tạo nhầm `saoluu-ma`. Xem `rclone listremotes --long` trong cmd thường; báo người phụ trách kỹ thuật. Máy chủ không chép gì lên Drive cho tới khi sửa xong. |
@@ -249,6 +250,25 @@ Dòng này mất khi Bàn Việc ở bàn đó lên được một bản khác, 
 ## Bàn Việc mất sau cập nhật trên máy cài tay
 
 Máy không có lối tự chạy lúc bật máy (Bàn Việc cài tay, hay người dùng đã tắt tự chạy) mà tắt máy giữa lượt thay bản: lúc mở lại không có gì gọi người canh, nên có thể không Bàn Việc nào chạy. Người dùng hay người điều hành bấm đúp lại tệp cài `Cai-Ban-Viec.exe`: Bàn Việc thấy tệp lượt còn đó và xử tiếp lượt dở. Tệp cài không đè bản đã cài có số lớn hơn; thư mục làm việc và mật khẩu giữ nguyên.
+
+## Syncthing ngừng chạy hay mất kết nối
+
+Máy chủ hỏi Syncthing trên máy host năm phút một lần. Nó chỉ hỏi, không đổi cài đặt nào.
+
+Syncthing tắt quá 15 phút thì mục Cần để ý ghi "Syncthing trên máy chủ không chạy từ ...". Tin nhắn với các bàn dừng trong lúc đó. Mở lại Syncthing trên máy host. Không mở được thì khởi động lại máy.
+
+Syncthing chạy mà không nối được máy nào quá 15 phút thì mục ghi "không nối được máy nào". Kiểm mạng của máy host trước. Mạng vẫn tốt thì mở lại Syncthing. Mục này chỉ hiện trong giờ làm (thứ Hai tới thứ Bảy, 7 giờ tới 18 giờ), vì ngoài giờ các bàn tắt máy.
+
+Syncthing nối lại được thì mục tự hết sau lượt hỏi kế tiếp.
+
+## Hai điều B231 giữ nguyên
+
+Bài page "không rõ đã lên chưa" có mục Cần để ý mức thấp, hiện trong 2 ngày. Thấy mục này thì mở page xem bài đã lên chưa.
+
+Hai rủi ro chưa sửa:
+
+- Kho tin nhắn lỗi tạm kéo dài (thường do đĩa hỏng thật) thì nhắn tin ngừng tới khi có người xem. Máy chủ không tự dựng lại kho để khỏi mất tin.
+- Bản dựng Vercel bị huỷ (CANCELED) thì máy chủ không báo. Thường do có bản mới hơn thay chỗ.
 
 ## Máy host hỏng hay mất
 

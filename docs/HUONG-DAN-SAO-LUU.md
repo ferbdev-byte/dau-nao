@@ -116,6 +116,8 @@ Thử khôi phục lại mỗi tháng một lần, và sau mỗi lần đổi t�
 - Cảnh báo (mục Cần để ý, và Telegram nếu đã nối): lần gần nhất hỏng (mức nặng); chưa có bản nào; đã nối Drive mà chưa có khoá; remote mã hoá sai loại; có thư mục bản rõ trên Drive; chưa thử khôi phục; quá 26 giờ chưa có lượt đạt; sao lưu tự động còn tắt; cấu hình rclone lạc chỗ hay máy chủ chạy trong vùng ảo hoá. Mỗi nơi nhận báo riêng.
 - Lỗi sao lưu không làm dừng máy chủ hay việc khác: lượt chạy ở luồng riêng.
 - Lượt 22h trượt (máy tắt lúc đó) thì không chạy bù; quá 26 giờ thì có cảnh báo.
+- Lượt 22h chạy mà hỏng (ví dụ mất mạng) thì máy tự thử lại 2 giờ sau lượt hỏng, lặp tới 06:00 sáng. Một lần thử lại đạt là thôi. Lượt thử lại dùng chung khoá với lượt đêm, nên không bao giờ chạy chồng hai lượt.
+- Tới 06:00 vẫn hỏng thì mục Cần để ý báo ở mức nặng: đã chạy mấy lần và lỗi gì. Sửa nguyên nhân rồi bấm **Sao lưu lại**.
 - Lệnh rclone máy chủ dùng: `copy`, `copyto`, `check`, `cryptcheck`, `lsf`, `lsd`, `listremotes`, và `config create`/`config delete` cho đúng mục đăng nhập của nó. Không lệnh nào xoá dữ liệu.
 - Không có ngoại lệ nào của "Drive chỉ nhận dữ liệu đã mã hoá". Ngoại lệ cũ (tệp cài `Cai-Ban-Viec.exe` cho link tải Bàn Việc, 26/11) đã bỏ ở B51 (04/12/2026): máy chủ không tự đặt tệp nào lên Drive, máy mới tải tệp cài thẳng từ máy chủ qua kênh bàn. Tệp máy chủ đã đặt trước đó (`Tai-Ban-Viec/Cai-Ban-Viec.exe`, `Cai-Ban-Viec-thu.exe`) dọn một lần bằng `python cong-cu\don-tep-cai-tren-drive.py` (in danh sách) rồi thêm `--that` (xoá đúng các tệp có mã trong sổ `Nhat-ky\tai-ban-viec*.json`).
 

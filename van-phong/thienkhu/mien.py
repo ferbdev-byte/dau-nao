@@ -241,6 +241,41 @@ def chuyen_trang_thai(truoc, sau):
     return [(t, cu[t['id']]) for t in sau if t['id'] in cu and cu[t['id']] != t['state']]
 
 
+# ---------- sao lưu thử lại trong đêm ----------
+SAO_LUU_THU_LAI_CACH, SAO_LUU_THU_LAI_HET = 2 * 3600, (6, 0)
+
+
+def sao_luu_dem(lan, gio, now, cach=SAO_LUU_THU_LAI_CACH, het=SAO_LUU_THU_LAI_HET):
+    """Đêm sao lưu đang xét: từ giờ tự động (gio) gần nhất đã qua tới het (06:00) sáng hôm sau. Chỉ xét nơi nhận có lượt tự động trong đêm;
+    lượt gần nhất của mọi nơi đó đạt (kể cả lượt chép tay) thì {}. Không thì {'lan': số lượt của nơi chạy nhiều nhất, 'hong': bản ghi hỏng
+    gần nhất mỗi nơi, 'thu_lai': đủ `cach` giây sau lượt hỏng gần nhất và chưa tới het, 'het': đã tới het}. lan: sổ lượt, giờ tính bằng giây."""
+    if not any(isinstance(x, dict) and x.get('tu_dong') for x in lan):
+        return {}
+    try:
+        d = datetime.datetime.fromtimestamp(now)
+        dau = d.replace(hour=gio[0], minute=gio[1], second=0, microsecond=0)
+        if dau > d:
+            dau -= datetime.timedelta(days=1)
+        cuoi = dau.replace(hour=het[0], minute=het[1])
+        if cuoi <= dau:
+            cuoi += datetime.timedelta(days=1)
+        a, b = dau.timestamp(), cuoi.timestamp()
+    except (OSError, OverflowError, ValueError):     # đồng hồ trước 1970 (Windows không đổi được)
+        return {}
+    dem = [x for x in lan if isinstance(x, dict) and a <= float(x.get('bat_dau') or 0) <= b]
+    lich = {x.get('dich') for x in dem if x.get('tu_dong')}
+    gan = {}
+    for x in dem:
+        if x.get('dich') in lich:
+            gan[x.get('dich')] = x
+    hong = [x for x in gan.values() if not x.get('dat')]
+    if not hong:
+        return {}
+    xong = max(float(x.get('ket_thuc') or 0) for x in hong)
+    return {'lan': max(sum(1 for x in dem if x.get('dich') == k) for k in gan), 'hong': hong,
+            'thu_lai': now < b and now - xong >= cach, 'het': now >= b}
+
+
 # ---------- những điều cần để ý ----------
 CAO, VUA, THAP = 'cao', 'vua', 'thap'
 _THU_TU = {CAO: 0, VUA: 1, THAP: 2}
@@ -250,11 +285,19 @@ def _sao_luu_can_de_y(sao_luu, them):
     """Điều cần để ý của sao lưu, riêng từng nơi nhận (Google Drive, ổ ngoài): một nơi đạt không che nơi kia hỏng.
     Thứ tự: lần gần nhất hỏng, chưa có bản nào, chưa thử khôi phục, quá hạn; cuối cùng là sao lưu tự động còn tắt."""
     dich = sao_luu.get('dich') or {}
+    dem = sao_luu.get('dem') or {}
+    dem_hong = dem.get('het') and not sao_luu.get('running')     # đang chép lại thì chờ kết quả
+    if dem_hong:
+        them(CAO, 'sao-luu-dem-hong', 'Sao lưu đêm qua hỏng cả %d lần, máy đã tự thử lại tới %02d:%02d. Lỗi: %s.'
+             % (dem.get('lan', 0), SAO_LUU_THU_LAI_HET[0], SAO_LUU_THU_LAI_HET[1], dem.get('loi', '')),
+             'Sửa nguyên nhân rồi bấm Sao lưu lại. Nhật ký: C:\\rclone\\backup.log.', {'do': 'backup'}, 'Sao lưu lại')
     for k in ('cloud', 'ngoai'):
         d = dich.get(k)
         if not d:
             continue
         ten, duoi = d.get('nhan', k) + ((' ' + sao_luu['ext']) if k == 'ngoai' and sao_luu.get('ext') else ''), '' if k == 'cloud' else '-ngoai'
+        if d.get('hong_gan_nhat') and dem_hong and k in (dem.get('dich') or ()):
+            continue        # đã nói ở mục đêm qua, kèm số lần thử
         if d.get('hong_gan_nhat'):
             them(CAO, 'sao-luu-hong' + duoi, 'Lần sao lưu gần nhất lên %s hỏng: %s.' % (ten, d.get('chu_loi', '')),
                  'Sửa nguyên nhân rồi bấm Sao lưu lại. Nhật ký: C:\\rclone\\backup.log.', {'do': 'backup'}, 'Sao lưu lại')
@@ -292,19 +335,21 @@ def can_de_y(s, now, ngay_lam_viec, linh_canh, o_dia, sau_gio_bao_cao=True, cua_
         them(CAO, 'o-day', 'Ổ chứa kho chỉ còn trống dưới 10%.', 'Dọn ổ hoặc chuyển kho sang ổ lớn hơn (xem docs\\SO-TAY-SU-CO.md).')
     khoa = ('Trên máy host mở cửa sổ cmd thường (không mở trong ứng dụng Claude), vào C:\\Kho\\_DAU-NAO và chạy: python cong-cu\\khoa-sao-luu.py tao. '
             'Chép khoá ra giấy và vào trình quản lý mật khẩu, rồi bấm Sao lưu ngay. Chi tiết: docs\\HUONG-DAN-SAO-LUU.md, mục Mã hoá.')
+    tm = [str(x) for x in sao_luu.get('thu_muc') or []]       # chỉ tên thư mục cấp cao của kho, không tên tệp
+    chua = (' Chưa thư mục nào có bản sao: %s%s.' % (', '.join(tm[:8]), (' và %d thư mục khác' % (len(tm) - 8)) if len(tm) > 8 else '')) if tm else ''
     if not sao_luu['installed']:
-        them(CAO, 'chua-sao-luu', 'Hồ sơ trong kho chưa được sao lưu ở đâu cả.', 'Máy host chưa cài công cụ sao lưu (rclone). Cách cài: docs\\HUONG-DAN-SAO-LUU.md.')
+        them(CAO, 'chua-sao-luu', 'Hồ sơ trong kho chưa được sao lưu ở đâu cả.' + chua, 'Máy host chưa cài công cụ sao lưu (rclone). Cách cài: docs\\HUONG-DAN-SAO-LUU.md.')
     elif not sao_luu['cloud'] and not sao_luu['ext']:
         if sao_luu.get('goc') and sao_luu.get('ma_tt') == 'thieu':
-            them(CAO, 'chua-sao-luu', 'Hồ sơ trong kho chưa được sao lưu ở đâu cả: đã nối Google Drive nhưng chưa có khoá mã hoá, nên chưa chép gì lên.', khoa)
+            them(CAO, 'chua-sao-luu', 'Hồ sơ trong kho chưa được sao lưu ở đâu cả: đã nối Google Drive nhưng chưa có khoá mã hoá, nên chưa chép gì lên.' + chua, khoa)
         elif sao_luu.get('goc'):
             pass     # remote mã hoá sai loại: mục riêng ở dưới
         elif sao_luu.get('ung_dung', 'dung') == 'dung':
-            them(CAO, 'chua-sao-luu', 'Hồ sơ trong kho chưa được sao lưu ở đâu cả.',
+            them(CAO, 'chua-sao-luu', 'Hồ sơ trong kho chưa được sao lưu ở đâu cả.' + chua,
                  'Đăng nhập Google Drive ở toà Cloud bằng tài khoản Google riêng cho sao lưu, rồi tạo khoá mã hoá; hoặc cắm một ổ cứng ngoài đặt tên SAOLUU. '
                  'Chi tiết: docs\\HUONG-DAN-SAO-LUU.md.', {'do': 'cloud_noi'}, 'Đăng nhập Google Drive')
         else:
-            them(CAO, 'chua-sao-luu', 'Hồ sơ trong kho chưa được sao lưu ở đâu cả.',
+            them(CAO, 'chua-sao-luu', 'Hồ sơ trong kho chưa được sao lưu ở đâu cả.' + chua,
                  'Tạo ứng dụng Google riêng của công ty và lưu tệp JSON thành %APPDATA%\\TrungTam\\google-oauth.json (docs\\HUONG-DAN-SAO-LUU.md, mục Chuẩn bị), '
                  'rồi đăng nhập Google Drive ở toà Cloud; hoặc cắm một ổ cứng ngoài đặt tên SAOLUU.')
     elif sao_luu.get('dich') is None:     # trạng thái kiểu cũ: chỉ biết lần sao lưu gần nhất
@@ -1346,6 +1391,33 @@ def _la_gio(x):
 _PH_CHU = {'truoc': ('sach', 'khong-sach', 'khong-ro'), 'windows': ('khoi-dong-lai', 'chi-may-chu', 'khong-ro')}
 
 
+_CANH_NGOAI = {   # mã: (câu báo có %s là giờ bắt đầu, gợi ý, gợi ý khi chi tiết bắt đầu bằng 'da chep')
+    'orca-khong-mo': ('Orca trên máy chủ không mở lại được từ %s.', 'Mở Orca bằng tay trên máy chủ. Orca còn đóng thì các phiên Claude không tự chạy tiếp.', None),
+    'han-muc-khong-doc-duoc': ('Không đọc được số hạn mức Claude từ %s nên máy không mở phiên mới.',
+                               'Mở Orca trên máy chủ để nó ghi lại số hạn mức. Có số rồi máy tự mở phiên lại.', None),
+    'claude-json-hong': ('Tệp cài đặt Claude trên máy chủ bị hỏng lúc %s.', 'Máy không có bản sao nào đọc được. Cần người chép lại tệp .claude.json bằng tay.',
+                         'Máy đã chép bản sao gần nhất vào thay. Bản hỏng được cất riêng, chưa xoá.'),
+}
+
+
+def canh_ngoai_can_de_y(ban, now):
+    """Mục Cần để ý mức cao từ tệp canh ngoài (B236): công cụ chạy ngoài máy chủ ghi mã của việc nó không tự xử được. Nội dung tệp là dữ liệu:
+    chỉ nhận mã đã biết, chữ do máy chủ soạn. Mục không được ghi lại trong 24 giờ thì bỏ (công cụ tự gỡ mã khi việc đã ổn)."""
+    muc = ban.get('muc') if isinstance(ban, dict) else None
+    r = []
+    for ma, (text, goi_y, da_chep) in _CANH_NGOAI.items():
+        x = muc.get(ma) if isinstance(muc, dict) else None
+        if not isinstance(x, dict) or not _la_gio(x.get('luc')) or not _la_gio(x.get('moi')) or not 0 <= now - x['moi'] <= 86400:
+            continue
+        try:
+            luc = datetime.datetime.fromtimestamp(x['luc']).strftime('%H:%M %d/%m')
+        except (OverflowError, OSError, ValueError):
+            continue
+        chep = da_chep and str(x.get('chi_tiet') or '').startswith('da chep')
+        r.append({'muc': CAO, 'ma': 'canh-ngoai-' + ma, 'text': text % luc, 'goi_y': da_chep if chep else goi_y, 'do': None, 'nut': '', 'ai': ''})
+    return r
+
+
 def phuc_hoi_sach(ph):
     """Khoá phuc_hoi cho /api/state: chỉ các trường của contracts/dau-chay.md, đúng kiểu (Codex gói 1 mục 12). Khoá lạ, dữ liệu lồng bị bỏ;
     sai kiểu thì None, rỗng hay 0. Không phải dict thì None."""
@@ -1439,6 +1511,33 @@ STIGNORE_BAN = ('// Bàn Việc tự ghi (B49), đừng sửa: thư mục này c
                 '!/_hop-thu/**.json\n'
                 '!/_hop-thu/**.md\n'
                 '*\n')
+
+# B236: Syncthing của máy chủ chết (không trả lời) hay mất nối (có máy đã ghép mà không nối được máy nào) liên tục quá ST_XAU giây thì báo.
+ST_XAU = 900
+
+
+def syncthing_do_moi(truoc, do, now):
+    """Trạng thái canh Syncthing sau một số đo (syncthing_tai_cho.do: None là chết). Lúc bắt đầu xấu giữ qua các lượt xấu, kể cả khi đổi loại."""
+    xau = do is None or bool(do.get('co_may')) and do.get('noi') == 0
+    if not xau:
+        return {'xau_tu': None, 'loai': '', 'luot': 0, 'luc': now}
+    t = truoc if isinstance(truoc, dict) else {}
+    return {'xau_tu': t.get('xau_tu') or now, 'loai': 'chet' if do is None else 'mat-noi', 'luot': (t.get('luot') or 0) + 1, 'luc': now}
+
+
+def syncthing_can_de_y(tt, now):
+    """Mục Cần để ý khi Syncthing xấu quá ST_XAU giây và đã đo xấu từ hai lượt (máy chủ mới chạy không báo oan)."""
+    if not isinstance(tt, dict) or not tt.get('xau_tu') or (tt.get('luot') or 0) < 2 or now - tt['xau_tu'] <= ST_XAU:
+        return []
+    tu = _gio_ngan(tt['xau_tu'])
+    if tt.get('loai') == 'chet':
+        text, goi_y = 'Syncthing trên máy chủ không chạy từ %s.' % tu, 'Tin nhắn với các bàn đang dừng. Mở lại Syncthing trên máy chủ, hay khởi động lại máy.'
+    else:
+        t = datetime.datetime.fromtimestamp(now)
+        if not (t.weekday() < 6 and 7 <= t.hour < 18):   # ngoài giờ làm các bàn tắt máy: không nối được máy nào là chuyện thường (như ban-viec-im)
+            return []
+        text, goi_y = 'Syncthing trên máy chủ không nối được máy nào từ %s.' % tu, 'Kiểm mạng của máy chủ. Mạng vẫn tốt thì mở lại Syncthing trên máy chủ.'
+    return [{'muc': VUA, 'ma': 'syncthing', 'text': text, 'goi_y': goi_y, 'do': None, 'nut': '', 'ai': ''}]
 
 
 # ---------- kênh bàn qua mạng nội bộ (B44): quy tắc thuần, máy chủ dùng; Bàn Việc giữ bản chép riêng trong tram/kenh.py ----------

@@ -118,11 +118,33 @@ def attention(s):
         them = them + mien.ban_cu_can_de_y(mien.ban_cu_lau(ban_ke(s.get('staff_base')), ph.get('phien_ban'), ph.get('luc'), now), duoi)   # B171
     except Exception:
         logerr()
+    try:     # B236: Syncthing của máy chủ chết hay mất nối quá 15 phút
+        them = them + mc.canh_syncthing.stc_can_de_y(now)
+    except Exception:
+        logerr()
     try:     # lần khởi động có phục hồi gần nhất (B22): hỏng thì không có mục này, các mục khác còn nguyên
         them = them + mien.phuc_hoi_can_de_y(mc.phuc_hoi.trang_thai(), now)
     except Exception:
         logerr()
+    try:     # B236: việc công cụ chạy ngoài máy chủ không tự xử được; hỏng thì không có mục này, các mục khác còn nguyên
+        them = them + mien.canh_ngoai_can_de_y(doc_canh_ngoai(), now)
+    except Exception:
+        logerr()
     return mien.can_de_y(s, now, workdays_since, guard, disk, (d.hour, d.minute) >= REPORT_AT, them)
+
+
+CANH_NGOAI = os.path.join(LOG_DIR, 'canh-ngoai.json')
+
+
+def doc_canh_ngoai():
+    """Tệp canh ngoài do công cụ chạy ngoài máy chủ ghi: coi là dữ liệu, tối đa 64 KB. Thiếu, quá lớn hay hỏng thì None."""
+    try:
+        if os.path.getsize(CANH_NGOAI) > 65536:
+            return None
+        with open(CANH_NGOAI, encoding='utf-8-sig') as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return None
 
 
 def ban_ke(staff):

@@ -42,6 +42,7 @@ import time
 
 from . import Phong, gio_chu, luc_truoc
 from .. import ghi_an_toan as gat
+from .. import mien
 
 NHAN = {'cloud': 'Google Drive', 'ngoai': 'ổ ngoài'}
 # Lý do hỏng, đọc từ đoạn nhật ký rclone của chính lượt đó. Xếp theo thứ tự ưu tiên khi một lượt có nhiều kiểu lỗi.
@@ -380,7 +381,8 @@ class ThuKho(Phong):
         self.chay_noi, self.khoa_noi, self._khoa_kiem_noi = chay_noi, threading.Lock(), threading.Lock()
         self._noi = {'tt': '', 'loi': '', 'link': ''}   # tt: rỗng, 'dang-cho', 'xong' hoặc 'loi'
         self._dich, self._dich_luc, self._remotes = (None, False, None), 0, {}
-        self._ung_dung, self._lac = 'thieu', []
+        self._ung_dung, self._lac, self._thu_muc = 'thieu', [], []
+        self._thu_lai_luc = 0.0                         # lần gần nhất hen gọi thử lại lượt đêm hỏng: không gọi lại mỗi nhịp khi chưa có kết quả
         self.gio, self._tu_dong = tuple(gio), None     # giờ sao lưu tự động mỗi đêm; ngày đã tới lượt tự động gần nhất
         self._no = self._no_bao = None                  # ngày mà lượt tự động gặp khoá bận nên chưa chép (_ban); ngày đã báo việc đó
         self.so_tep = so                                # sổ sao lưu (JSON); None thì chỉ giữ trong bộ nhớ
@@ -552,7 +554,22 @@ class ThuKho(Phong):
     def dau(self):
         return {'installed': False, 'last': None, 'goc': False, 'cloud': False, 'ext': None, 'running': False, 'noi': '', 'noi_loi': '', 'noi_link': '',
                 'tu_dong': False, 'tiep': None, 'dich': {}, 'thu': None, 'ma_hoa': True, 'ma_tt': '', 'ma_hoa_thieu': False, 'noi_voi': '',
-                'ung_dung': 'thieu', 'noi_luc': None, 'truy_cap_ok': None, 'noi_kiem': None, 'ban_ro': [], 'lac': []}
+                'ung_dung': 'thieu', 'noi_luc': None, 'truy_cap_ok': None, 'noi_kiem': None, 'ban_ro': [], 'lac': [], 'dem': None, 'thu_muc': []}
+
+    def _luot_dem(self, now):
+        """Lượt đêm còn hỏng (mien.sao_luu_dem) cho trạng thái: số lượt, đã tới giờ thôi thử lại chưa, nơi hỏng, lỗi bằng lời. None khi không hỏng."""
+        d = mien.sao_luu_dem(self.so['lan'], self.gio, now)
+        if not d:
+            return None
+        return {'lan': d['lan'], 'het': d['het'], 'thu_lai': d['thu_lai'], 'dich': [x.get('dich') for x in d['hong']],
+                'loi': '; '.join('%s: %s' % (NHAN.get(x.get('dich'), ''), chu_loi(x)) for x in d['hong'])}
+
+    def _ds_thu_muc(self):
+        """Tên các thư mục cấp cao của kho (không đọc gì bên trong), cho mục Cần để ý khi chưa có bản sao nào."""
+        try:
+            return sorted(e.name for e in os.scandir(self.kho) if e.is_dir(follow_symlinks=False) and not e.name.startswith('.'))
+        except OSError:
+            return []
 
     def kiem(self, truoc, now):
         if now - self._dich_luc > 60:           # dò rclone, remote và ổ ngoài mỗi phút một lần là đủ
@@ -561,6 +578,7 @@ class ThuKho(Phong):
             self._ngoai = self.ngoai_dang_chay()
             self._ung_dung = self._oauth_tt()[0]
             self._lac = self._tim_lac()
+            self._thu_muc = self._ds_thu_muc()
         tg = self._dich
         goc = bool(tg[1])
         ma_tt = self._ma_tt(goc)
@@ -584,7 +602,7 @@ class ThuKho(Phong):
                 'ma_hoa': True, 'ma_tt': ma_tt, 'ma_hoa_thieu': goc and ma_tt != 'ok', 'noi_voi': self.so.get('noi_voi', ''),
                 'ung_dung': self._ung_dung, 'noi_luc': self.so.get('noi_luc') or None, 'truy_cap_ok': self.so.get('truy_cap_ok') or None,
                 'noi_kiem': {k: nk.get(k) for k in ('luc', 'dat', 'loai')} if nk else None, 'ban_ro': list(nk.get('ban_ro') or []) if goc else [],
-                'lac': self._lac}
+                'lac': self._lac, 'dem': self._luot_dem(now), 'thu_muc': list(self._thu_muc)}
 
     def _tom_tat(self, key, now):
         ok, hong = self._gan_nhat('lan', key, True), self._gan_nhat('lan', key, False)
@@ -781,9 +799,21 @@ class ThuKho(Phong):
         # _no: lượt đêm gặp khoá bận (_ban). Món nợ đó chờ lượt kia xong rồi mới gọi lại, qua nửa đêm cũng chờ; đang chạy thì không gọi,
         # vì mỗi lần gọi sao_luu là hai lần hỏi rclone.
         if not den_gio and (self._no is None or tt.get('running')):
-            return ds
+            return ds + self._thu_lai(tt, now)
         self._tu_dong, self._no = (d.date() if den_gio else self._no), None
         return ds + (['sao-luu-tu-dong'] if any(x.get('lich') for x in (tt.get('dich') or {}).values()) else [])
+
+    def _thu_lai(self, tt, now):
+        """Lượt đêm hỏng: cứ hai giờ sau lượt hỏng gần nhất thì chạy lại lượt tự động, tới 06:00 (mien.sao_luu_dem). Đi đúng đường của lượt đêm
+        (sao_luu(auto=True), giữ khoá một lượt), nên không bao giờ có hai lượt chồng nhau; đang chạy thì không gọi."""
+        if tt.get('running') or not any(x.get('lich') for x in (tt.get('dich') or {}).values()):
+            return []
+        d = mien.sao_luu_dem(self.so['lan'], self.gio, now)
+        if not d.get('thu_lai') or now - self._thu_lai_luc < mien.SAO_LUU_THU_LAI_CACH:
+            return []
+        self._thu_lai_luc = now
+        self.bao('backup', 'Phòng Sao Lưu thử lại lượt đêm vì lượt trước hỏng (đã chạy %d lần)' % d['lan'])
+        return ['sao-luu-tu-dong']
 
     def lenh(self, tt):
         ds = [('sao-luu', 'Sao lưu ngay')]
