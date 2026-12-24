@@ -142,10 +142,11 @@ def auto_loop():
                     s0 = json.loads(json.dumps(snap))
                 cur_w = {w['text'] for w in attention(s0) if w['muc'] != mien.THAP}  # chi bao ra ngoai viec nang va vua
                 if seen is None:
-                    notify('Máy chủ vừa khởi động lúc ' + datetime.datetime.fromtimestamp(snap['started']).strftime('%H:%M %d/%m') + '.' + ((' Cần để ý:\n' + '\n'.join(sorted(cur_w))) if cur_w else ' Mọi thứ bình thường.'))
-                elif cur_w - seen:
-                    notify('Có việc mới cần để ý:\n' + '\n'.join(sorted(cur_w - seen)))
-                seen = cur_w
+                    ok = notify('Máy chủ vừa khởi động lúc ' + datetime.datetime.fromtimestamp(snap['started']).strftime('%H:%M %d/%m') + '.' + ((' Cần để ý:\n' + '\n'.join(sorted(cur_w))) if cur_w else ' Mọi thứ bình thường.'))
+                else:
+                    ok = not cur_w - seen or notify('Có việc mới cần để ý:\n' + '\n'.join(sorted(cur_w - seen)))
+                if ok:          # B231: gửi không được (mất mạng, Telegram lỗi, chưa nối) thì giữ mốc cũ, mười phút sau gửi lại
+                    seen = cur_w
         except Exception:
             logerr()
         time.sleep(30)
