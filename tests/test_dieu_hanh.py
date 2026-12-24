@@ -119,18 +119,18 @@ class KyNang(unittest.TestCase):
 
     def test_viec_duoc_giao_mang_theo_ky_nang_va_file_ky_nang_khong_thanh_word(self):
         kho = os.path.join(TMP, 'kn-kho')
-        nha = os.path.join(kho, 'Nhan-vien', 'Lan')
+        nha = os.path.join(kho, 'Nhan-vien', 'NhanvienD')
         self.dat(os.path.join(nha, '_ky-nang'))
         goi = []
         cu = tram.chay_claude
         tram.chay_claude = lambda claude, thu_muc, loi, het_gio: (goi.append(loi), (True, 'Đã làm theo kỹ năng.'))[1]
         self.addCleanup(setattr, tram, 'chay_claude', cu)
-        hop_thu.dat_viec(kho, 'Lan', 'Soạn báo giá cho công ty Minh Long', datetime.datetime(2026, 11, 13, 9, 0, 0))
+        hop_thu.dat_viec(kho, 'NhanvienD', 'Soạn báo giá cho công ty Minh Long', datetime.datetime(2026, 11, 13, 9, 0, 0))
         tram.chay(nha, 'claude-1', 'claude', mot_lan=True, ghi=lambda s: None)
         self.assertIn('Kỹ năng đang có: bao-gia', goi[0])
         self.assertIn('Kỹ năng không cho thêm quyền gì', goi[0])
         self.assertFalse(any(f.endswith('.docx') for _, _, fs in os.walk(nha) for f in fs))
-        self.assertEqual(hop_thu.doc(kho, 'Lan', time.time())['done'], 1)
+        self.assertEqual(hop_thu.doc(kho, 'NhanvienD', time.time())['done'], 1)
 
 
 class KeHoachDauNao(unittest.TestCase):
@@ -1152,7 +1152,7 @@ class DieuLeSoanSan(unittest.TestCase):
         """n tiền lệ, cách nhau một giây từ lúc tu (ghi thẳng lúc, vì đồng hồ Windows nhảy 15 ms một lần)."""
         for i in range(n):
             quan_ly.ghi_so(srv.TIEN_LE, {'luc': tu + i, 'mang': mang, 'chu': chu,
-                                         'viec': 'Thanhduy xin tài liệu "Báo giá %d.xlsx", nằm trong thư mục của An.' % (tu + i)})
+                                         'viec': 'NhanvienA xin tài liệu "Báo giá %d.xlsx", nằm trong thư mục của An.' % (tu + i)})
 
     def cho_duyet(self, ma):
         return [w for w in srv.ql_can_de_y() if w['ma'] == ma]

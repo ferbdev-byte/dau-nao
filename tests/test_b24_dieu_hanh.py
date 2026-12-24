@@ -122,7 +122,7 @@ class B24DieuHanhCauTruc(unittest.TestCase):
 
 
 # Chèn vào đầu <head>: ghi lỗi; máy chủ thử chưa có phiếu nào đã xong, chưa đặt bàn lo An Giang, nên lời trả /api/state được thêm một phiếu
-# đã xong (khối "Làm lại kèm góp ý" của bang-dieu-hanh.js) và bàn Lan (nút "Giao cho" của an-giang.js). Đợi qua hai lượt hỏi máy chủ (2 giây
+# đã xong (khối "Làm lại kèm góp ý" của bang-dieu-hanh.js) và bàn NhanvienD (nút "Giao cho" của an-giang.js). Đợi qua hai lượt hỏi máy chủ (2 giây
 # một lượt; ai-tai-lieu.js, bao-cao-dieu-hanh.js chỉ hiện từ lượt sau khi gắn xong nút), bấm thẻ An Giang, mở bảng lệnh, ghi kết quả.
 CHEN = r"""<script>(function(){var loi=[];
 addEventListener('error',function(e){if(e instanceof ErrorEvent)loi.push('JS: '+e.message+(e.filename?' ('+e.filename.split('/').pop()+':'+e.lineno+')':''))},true);
@@ -130,7 +130,7 @@ addEventListener('unhandledrejection',function(e){var r=e.reason;loi.push('PROMI
 var ce=console.error;console.error=function(){loi.push('CONSOLE: '+[].map.call(arguments,String).join(' '));return ce.apply(console,arguments)};
 var f0=window.fetch;window.fetch=function(u){var p=f0.apply(this,arguments);if(typeof u!=='string'||u.indexOf('/api/state')!==0)return p;
  return p.then(function(r){return r.clone().json().then(function(s){var n=Date.now()/1000;
-  s.tasks=(s.tasks||[]).concat([{id:'b24-xong',staff:'Lan',state:'xong',title:'Việc thử đã xong',created:n-600,updated:n-60,ket_qua:'Đã làm xong.'}]);if(s.an_giang&&!s.an_giang.ban)s.an_giang.ban='Lan';
+  s.tasks=(s.tasks||[]).concat([{id:'b24-xong',staff:'NhanvienD',state:'xong',title:'Việc thử đã xong',created:n-600,updated:n-60,ket_qua:'Đã làm xong.'}]);if(s.an_giang&&!s.an_giang.ban)s.an_giang.ban='NhanvienD';
   return new Response(JSON.stringify(s),{status:r.status,headers:{'Content-Type':'application/json'}})},function(){return r})})};
 addEventListener('load',function(){setTimeout(function(){
  var $=function(i){return document.getElementById(i)},an=function(i){var e=$(i);return !e||e.hidden},n=function(s){return document.querySelectorAll(s).length},

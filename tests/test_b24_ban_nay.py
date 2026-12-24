@@ -24,11 +24,11 @@ def ban_nay_hong(thu_muc, ca):
     p = os.path.join(thu_muc, tram.HOP_THU, 'ban-nay.json')
     os.makedirs(os.path.dirname(p), exist_ok=True)
     if ca == 'qua-lon':
-        than = json.dumps({'ten': 'Lan', 'giao_dien': 'moi', 'dem': ''})
+        than = json.dumps({'ten': 'NhanvienD', 'giao_dien': 'moi', 'dem': ''})
         than = than[:-2] + 'x' * (500001 - len(than.encode('utf-8'))) + '"}'
         assert len(than.encode('utf-8')) == 500001
     elif ca == 'json-hong':
-        than = '{"ten": "Lan", "giao_dien": "moi"'
+        than = '{"ten": "NhanvienD", "giao_dien": "moi"'
     else:
         than = json.dumps({'giao_dien': 'moi', 'luc': 1})
     with open(p, 'w', encoding='utf-8', newline='\n') as f:
@@ -72,6 +72,6 @@ class B24BanNay(unittest.TestCase):
     def test_ban_nay_tot_thi_khong_co_ma(self):
         p = ban_nay_hong(self.d, 'json-hong')
         with open(p, 'w', encoding='utf-8') as f:
-            json.dump({'ten': 'Lan', 'giao_dien': 'moi'}, f)
+            json.dump({'ten': 'NhanvienD', 'giao_dien': 'moi'}, f)
         self.assertIsNotNone(giao_dien.doc_ban_nay(self.d))
         self.assertNotIn('ban-nay-hong', ma_cua(self.kiem()))

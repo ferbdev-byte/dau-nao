@@ -122,7 +122,7 @@ class DinhDang(unittest.TestCase):
         self.assertEqual(ttg.kiem_dinh_dang(chu, 'B'), [])
 
     def test_sua_dau_cach(self):
-        self.assertEqual(ttg.sua_cach('Xin chào  bạn ,hôm nay...vui!Mr.Thịnh , web vi-du.vn'), 'Xin chào bạn, hôm nay… vui! Mr. Thịnh, web vi-du.vn')
+        self.assertEqual(ttg.sua_cach('Xin chào  bạn ,hôm nay...vui!Mr.Mẫu , web vi-du.vn'), 'Xin chào bạn, hôm nay… vui! Mr. Mẫu, web vi-du.vn')
         self.assertEqual(ttg.kiem_dinh_dang('a  b', 'B')[0][:10], 'Có hai dấu')
 
     def test_claude_tra_sai_dang_thi_bo(self):

@@ -577,7 +577,7 @@ class TimTheoY(unittest.TestCase):
         self.addCleanup(setattr, tai_lieu, 'PHAN_QUYEN', self.cu)
 
     def test_chi_dua_file_duoc_xem_va_chi_giu_ma_hop_le(self):
-        ten = sorted(d['ten'] for d in tai_lieu.ung_vien(self.db, 'Lan'))
+        ten = sorted(d['ten'] for d in tai_lieu.ung_vien(self.db, 'NhanvienD'))
         self.assertEqual(ten, ['Bang gia.txt'])                                                   # chưa được giao mảng: chỉ thư mục chung, đầu não không thấy file khác
         ds = tai_lieu.ung_vien(self.db, 'Binh')
         loi = tai_lieu.loi_doan('cái hợp đồng bán phế liệu cho Minh Long', ds)
@@ -601,17 +601,17 @@ class KhongDuaGiayToNhayCamChoDauNao(unittest.TestCase):
     """Giấy tờ nhạy cảm không ra khỏi máy chủ: không đưa cho đầu não đặt tên; xếp mục theo tên hay tiêu đề, vẫn tìm được."""
 
     def test_nhay_cam(self):
-        self.assertEqual(tai_lieu.nhay_cam('Nhan-vien/Lan/Bang luong thang 10.xlsx'), 'Bảng lương')
-        self.assertEqual(tai_lieu.nhay_cam('Nhan-vien/Lan/scan01.pdf', chu='CĂN CƯỚC CÔNG DÂN số 0123...'), 'Hồ sơ nhân sự')
-        self.assertTrue(tai_lieu.nhay_cam('Nhan-vien/Lan/Rieng/ghi chu.docx'))
+        self.assertEqual(tai_lieu.nhay_cam('Nhan-vien/NhanvienD/Bang luong thang 10.xlsx'), 'Bảng lương')
+        self.assertEqual(tai_lieu.nhay_cam('Nhan-vien/NhanvienD/scan01.pdf', chu='CĂN CƯỚC CÔNG DÂN số 0123...'), 'Hồ sơ nhân sự')
+        self.assertTrue(tai_lieu.nhay_cam('Nhan-vien/NhanvienD/Rieng/ghi chu.docx'))
         self.assertTrue(tai_lieu.nhay_cam('Luu-tru/Mat/a.pdf', khu='mat'))
-        self.assertEqual(tai_lieu.nhay_cam('Nhan-vien/Lan/Hop dong mua sat vun - Minh Long.docx', chu='HOP DONG MUA BAN phe lieu'), '')
+        self.assertEqual(tai_lieu.nhay_cam('Nhan-vien/NhanvienD/Hop dong mua sat vun - Minh Long.docx', chu='HOP DONG MUA BAN phe lieu'), '')
 
     def test_khong_hoi_dau_nao_ma_van_tim_duoc(self):
         kho = tempfile.mkdtemp(dir=TMP)
         db = os.path.join(kho, 'so.db')
-        viet(os.path.join(kho, 'Luu-tru', 'Lan', 'Bang luong T10.txt'), 'thuc linh nguyen van a 8.500.000 ' * 5)
-        viet(os.path.join(kho, 'Luu-tru', 'Lan', 'bao gia.txt'), 'BAO GIA thu mua sat vun cho cong ty Minh Long ' * 5)
+        viet(os.path.join(kho, 'Luu-tru', 'NhanvienD', 'Bang luong T10.txt'), 'thuc linh nguyen van a 8.500.000 ' * 5)
+        viet(os.path.join(kho, 'Luu-tru', 'NhanvienD', 'bao gia.txt'), 'BAO GIA thu mua sat vun cho cong ty Minh Long ' * 5)
         tai_lieu.quet(kho, db)
         self.assertEqual([t for _i, _d, t, _c in tai_lieu.can_gan(db, 10)], ['bao gia.txt'])
         self.assertEqual([d['ten'] for d in tai_lieu.tim(db, 'nguyen van a')[0]], ['Bang luong T10.txt'])
@@ -626,17 +626,17 @@ class XepMucTheoTenHopDong(unittest.TestCase):
         self.assertEqual(ra, {'HDMB Cong ty ABC': 'Hợp đồng', 'HĐ MB Minh Long': 'Hợp đồng', 'HĐKT 02': 'Hợp đồng', 'Thanh ly HD ABC': 'Hợp đồng',
                               'Biên bản thanh lý hợp đồng ABC': 'Hợp đồng', 'HD GTGT 0001234': 'Hoá đơn', 'HĐ 0001234': 'Hoá đơn', 'HĐ 15-2026': 'Hợp đồng',
                               'Phụ lục HĐLĐ Nguyễn Văn A': 'Hồ sơ nhân sự', 'Biên bản giao nhận theo hợp đồng 15': 'Biên bản'})
-        self.assertEqual(tai_lieu.loai_ten_duong('Nhan-vien/Lan/Hoa don/HD 123.pdf'), 'Hoá đơn')        # HĐ trơn: thư mục chứa nói rõ hơn
-        self.assertEqual(tai_lieu.loai_ten_duong('Nhan-vien/Lan/Khach ABC/HD 01.pdf'), 'Hợp đồng')
-        self.assertEqual(tai_lieu.loai_ten_duong('Nhan-vien/Lan/Nhan su/Hop dong ABC.pdf'), 'Hồ sơ nhân sự')
-        self.assertEqual(tai_lieu.nhay_cam('Nhan-vien/Lan/Phu luc HDLD A.pdf'), 'Hồ sơ nhân sự')          # trước đây lọt vào Hợp đồng và đi đầu não
+        self.assertEqual(tai_lieu.loai_ten_duong('Nhan-vien/NhanvienD/Hoa don/HD 123.pdf'), 'Hoá đơn')        # HĐ trơn: thư mục chứa nói rõ hơn
+        self.assertEqual(tai_lieu.loai_ten_duong('Nhan-vien/NhanvienD/Khach ABC/HD 01.pdf'), 'Hợp đồng')
+        self.assertEqual(tai_lieu.loai_ten_duong('Nhan-vien/NhanvienD/Nhan su/Hop dong ABC.pdf'), 'Hồ sơ nhân sự')
+        self.assertEqual(tai_lieu.nhay_cam('Nhan-vien/NhanvienD/Phu luc HDLD A.pdf'), 'Hồ sơ nhân sự')          # trước đây lọt vào Hợp đồng và đi đầu não
 
     def test_xep_lai_mot_lan_khi_doi_luat(self):
         kho = tempfile.mkdtemp(dir=TMP)
         db = os.path.join(kho, 'so.db')
-        viet(os.path.join(kho, 'Luu-tru', 'Lan', 'HD GTGT 0001234.pdf'), 'x')                       # scan không chữ: xếp theo tên
-        viet(os.path.join(kho, 'Luu-tru', 'Lan', 'Phu luc HDLD A.docx'), 'PHU LUC so 2 dieu chinh muc luong ' * 3)
-        viet(os.path.join(kho, 'Luu-tru', 'Lan', 'sua tay.pdf'), 'x')
+        viet(os.path.join(kho, 'Luu-tru', 'NhanvienD', 'HD GTGT 0001234.pdf'), 'x')                       # scan không chữ: xếp theo tên
+        viet(os.path.join(kho, 'Luu-tru', 'NhanvienD', 'Phu luc HDLD A.docx'), 'PHU LUC so 2 dieu chinh muc luong ' * 3)
+        viet(os.path.join(kho, 'Luu-tru', 'NhanvienD', 'sua tay.pdf'), 'x')
         tai_lieu.quet(kho, db)
         c = tai_lieu.mo(db)
         c.execute("UPDATE tl SET gan=1, loai='Hợp đồng', nhan='', tom='' WHERE ten='HD GTGT 0001234.pdf'")          # xếp theo luật cũ
@@ -682,7 +682,7 @@ class PhanQuyenTheoMang(unittest.TestCase):
         self.assertEqual(self.ten('KeToan'), ['Bang gia Minh Long.txt', 'Hoa don Minh Long.txt'])            # chứng từ và thư mục chung; hợp đồng không lộ tên
         self.assertEqual(self.ten('Binh'), ['Bang gia Minh Long.txt', 'HD Minh Long.txt', 'Hoa don Minh Long.txt'])   # của mình; kho mật thì không
         self.assertEqual(self.ten('Admin'), ['Bang gia Minh Long.txt', 'HD Minh Long.txt', 'HD mat Minh Long.txt', 'Hoa don Minh Long.txt'])
-        self.assertEqual(self.ten('Lan'), ['Bang gia Minh Long.txt'])                                         # chưa được giao mảng nào: chỉ thư mục chung
+        self.assertEqual(self.ten('NhanvienD'), ['Bang gia Minh Long.txt'])                                         # chưa được giao mảng nào: chỉ thư mục chung
         tra = tai_lieu.xu_ly(self.kho, self.db, 'KeToan', {'hoi': 'hợp đồng mua bán sắt vụn'})[0]
         self.assertEqual(tra['tt'], 'khong-thay')
         rid = next(d['id'] for d in tai_lieu.tim(self.db, 'minh long', 20)[0] if d['ten'] == 'HD Minh Long.txt')
@@ -726,8 +726,8 @@ class ChotNgayVaSuaLaNho(unittest.TestCase):
         for m in ('Chấm công', 'Bảng lương', 'Hồ sơ nhân sự', 'Phiếu thu chi', 'Công văn', 'Danh sách'):
             self.assertIn(m, tai_lieu.LOAI)
         self.assertEqual(set(tai_lieu.LOAI) - set(tai_lieu.XEP_LOAI), {'Giấy tờ pháp lý', 'Chấm công', 'Bảng lương', 'Hồ sơ nhân sự', 'Khác'})
-        self.day('Lan', 'a1.txt', 'BANG CHAM CONG thang 11 to boc xep, ngay cong tung nguoi ' * 4)
-        self.day('Lan', 'a2.txt', 'CONG VAN gui cong ty Hoa Phat ve viec doi lich giao hang ' * 4)
+        self.day('NhanvienD', 'a1.txt', 'BANG CHAM CONG thang 11 to boc xep, ngay cong tung nguoi ' * 4)
+        self.day('NhanvienD', 'a2.txt', 'CONG VAN gui cong ty Hoa Phat ve viec doi lich giao hang ' * 4)
         tai_lieu.quet(self.kho, self.db)
         ds = tai_lieu.can_gan(self.db, 10)
         self.assertEqual(sorted(t for _i, _d, t, _c in ds), ['a2.txt'])          # chấm công: nhạy cảm, không đưa đầu não
@@ -738,11 +738,11 @@ class ChotNgayVaSuaLaNho(unittest.TestCase):
 
     def test_nguoi_dieu_hanh_xep_lai_thi_may_giu_lam_mau_va_dan_cho_tai_lieu_cung_kieu(self):
         mau = 'BANG KE THU MUA PHE LIEU ngay 14 thang 11 nha cung cap Nguyen Van Teo khoi luong sat nhom dong don gia thanh tien nguoi lap bang thu kho ky ten '
-        self.day('Lan', 'scan001.txt', mau * 3)
+        self.day('NhanvienD', 'scan001.txt', mau * 3)
         tai_lieu.quet(self.kho, self.db)
         ds = tai_lieu.can_gan(self.db, 10)
         tai_lieu.ghi_gan(self.db, ds, json.dumps([{'so': ds[0][0], 'muc': 'Báo cáo', 'ten': 'Báo cáo thu mua', 'tu': ''}], ensure_ascii=False), time.time())
-        cu = os.path.join(self.kho, tai_lieu.LUU_TRU, 'Lan', 'scan001.txt')
+        cu = os.path.join(self.kho, tai_lieu.LUU_TRU, 'NhanvienD', 'scan001.txt')
         self.assertEqual(tai_lieu.mau_giong(self.db, mau), [])                              # chưa ai sửa gì: không có mẫu
         for sai in (('Không có', 'Bảng kê'), ('Danh sách', 'x')):
             self.assertRaises(ValueError, tai_lieu.sua, self.kho, self.db, ds[0][0], sai[0], sai[1], time.time())
@@ -768,14 +768,14 @@ class ChotNgayVaSuaLaNho(unittest.TestCase):
         self.assertEqual((r['kin'], r['doi'], os.path.exists(moi)), (True, 1, False))
         self.assertTrue(os.path.isfile(os.path.join(self.kho, tai_lieu.LUU_TRU, tai_lieu.MAT, 'Bảng lương', 'Bảng lương tổ thu mua - 11.2026.txt')))
         tai_lieu.quet(self.kho, self.db)
-        self.assertEqual([(tai_lieu.quyen('Binh', d), tai_lieu.quyen('Lan', d)) for d in tai_lieu.theo_loai(self.db, 'Bảng lương')], [('duyet', 'duyet')])   # kho mật: bàn nào cũng chờ duyệt
+        self.assertEqual([(tai_lieu.quyen('Binh', d), tai_lieu.quyen('NhanvienD', d)) for d in tai_lieu.theo_loai(self.db, 'Bảng lương')], [('duyet', 'duyet')])   # kho mật: bàn nào cũng chờ duyệt
         self.assertEqual(tai_lieu.thong_ke(self.db)['mau'], 1)                              # sửa lại cùng một file: thay mẫu cũ, không chồng thêm
 
     def test_tim_khong_vo_tai_lieu_khong_lien_quan_va_bat_duoc_khuc_giua_ten_file(self):
-        self.day('Lan', 'phieu.txt', 'PHIEU CHI mua van phong pham cho to bao ve ' * 4)
-        self.day('Lan', 'bg.txt', 'BAO GIA nhom phe lieu cho cong ty Hoa Phat ' * 4)
-        self.day('Lan', 'tt.txt', 'DE NGHI THANH TOAN dot hai cho trung tam y te Vinh Phong ' * 4)
-        self.day('Lan', 'zxqkjh8812_final.txt', 'noi dung gi do khong lien quan ' * 4)
+        self.day('NhanvienD', 'phieu.txt', 'PHIEU CHI mua van phong pham cho to bao ve ' * 4)
+        self.day('NhanvienD', 'bg.txt', 'BAO GIA nhom phe lieu cho cong ty Hoa Phat ' * 4)
+        self.day('NhanvienD', 'tt.txt', 'DE NGHI THANH TOAN dot hai cho trung tam y te Vinh Phong ' * 4)
+        self.day('NhanvienD', 'zxqkjh8812_final.txt', 'noi dung gi do khong lien quan ' * 4)
         tai_lieu.quet(self.kho, self.db)
         ten = lambda q: sorted(d['ten'] for d in tai_lieu.tim(self.db, q)[0])      # noqa: E731
         self.assertEqual(ten('thanh toan vinh phong'), ['tt.txt'])
@@ -791,7 +791,7 @@ class ChotNgayVaSuaLaNho(unittest.TestCase):
                          [None, datetime.date(2026, 11, 16), datetime.date(2026, 11, 16), None])                   # thứ hai: từ 19 giờ tới 6 giờ sáng hôm sau
         self.assertEqual([CA_CHOT_THAT(D(2026, 11, 21, 20, 0)), CA_CHOT_THAT(D(2026, 11, 22, 20, 0)), CA_CHOT_THAT(D(2026, 11, 23, 2, 0))], [datetime.date(2026, 11, 21), None, None])   # thứ bảy có, chủ nhật không
         for i in range(10):
-            self.day('Lan', 'f%02d.txt' % i, ('HOP DONG so %d mua ban sat vun voi ong A ' % i) * 5)
+            self.day('NhanvienD', 'f%02d.txt' % i, ('HOP DONG so %d mua ban sat vun voi ong A ' % i) * 5)
         tai_lieu.quet(self.kho, self.db)
         goi = []
 
@@ -823,7 +823,7 @@ class ChotNgayVaSuaLaNho(unittest.TestCase):
         self.assertIsNotNone(ck)        # B43: chot_ngay chỉ đếm file trong thư mục bàn (khu 'rieng'), nên không còn kiểm số đếm và dòng báo
         self.assertEqual((srv.tl_chot(), srv.TL_CHOT['ngay'], os.path.isfile(srv.TL_CHOT_FILE)), (None, hom.isoformat(), True))     # mỗi ngày chốt một lần
         # hết quỹ giữa ca đêm mà còn hàng chờ: vẫn chốt, và nói rõ còn bao nhiêu file sang mai
-        self.day('Lan', 'muon.txt', 'BIEN BAN giao nhan hang voi ong C ' * 5)
+        self.day('NhanvienD', 'muon.txt', 'BIEN BAN giao nhan hang voi ong C ' * 5)
         tai_lieu.quet(self.kho, self.db)
         srv.TL_CHOT.clear()
         srv.TL_TRAN_TOKEN = 1                                                           # hôm nay đã dùng quá chừng ấy token
@@ -840,7 +840,7 @@ class ChotNgayVaSuaLaNho(unittest.TestCase):
     def test_quy_con_it_hon_mot_lo_thi_van_chot_trong_dem(self):
         import re
         for i in range(25):
-            self.day('Lan', 'f%02d.txt' % i, ('noi dung giay to so %d cua khach Minh Phat ' % i) * 5)
+            self.day('NhanvienD', 'f%02d.txt' % i, ('noi dung giay to so %d cua khach Minh Phat ' % i) * 5)
         tai_lieu.quet(self.kho, self.db)
 
         def nghi(loi, quy='so', **_k):
@@ -890,7 +890,7 @@ class DatTenNhieuTaiLieu(unittest.TestCase):
         self.goi.append(so)
         return json.dumps([{'so': x, 'muc': 'Biên bản', 'ten': 'Biên bản số %d' % x, 'tu': ''} for x in so]), ''
 
-    def day(self, ten, chu, ban='Lan', luc=None):
+    def day(self, ten, chu, ban='NhanvienD', luc=None):
         p = os.path.join(self.kho, tai_lieu.LUU_TRU, ban, ten)
         viet(p, chu)
         if luc:
@@ -898,21 +898,21 @@ class DatTenNhieuTaiLieu(unittest.TestCase):
 
     def test_may_tu_dat_ten_ro_va_tieu_de_kem_so_hieu_khong_goi_claude(self):
         chu = 'giấy tờ gửi khách trong tháng, bên nhận ký xác nhận ở cuối trang'
-        self.assertEqual(tai_lieu.tu_dat('Nhan-vien/Lan/Hoa don GTGT Minh Long 0001234.pdf', 'rieng', chu)[:2], ('Hoá đơn', 'Hoa don GTGT Minh Long 0001234'))
-        for duong in ('Nhan-vien/Lan/HD Minh Long.docx', 'Nhan-vien/Lan/bao gia.txt', 'Nhan-vien/Lan/scan_0042.pdf', 'Nhan-vien/Lan/Bang luong T10 Nguyen Van A.xlsx'):
+        self.assertEqual(tai_lieu.tu_dat('Nhan-vien/NhanvienD/Hoa don GTGT Minh Long 0001234.pdf', 'rieng', chu)[:2], ('Hoá đơn', 'Hoa don GTGT Minh Long 0001234'))
+        for duong in ('Nhan-vien/NhanvienD/HD Minh Long.docx', 'Nhan-vien/NhanvienD/bao gia.txt', 'Nhan-vien/NhanvienD/scan_0042.pdf', 'Nhan-vien/NhanvienD/Bang luong T10 Nguyen Van A.xlsx'):
             self.assertIsNone(tai_lieu.tu_dat(duong, 'rieng', chu), duong)         # HĐ trơn, chỉ có tên loại, tên gõ bừa, giấy tờ nhạy cảm: không tự đặt
-        self.assertIsNone(tai_lieu.tu_dat('Nhan-vien/Lan/Hoa don GTGT Minh Long 0001234.pdf', 'rieng', ''))   # ảnh, bản scan không có chữ: không biết có nhạy cảm không
-        self.assertIsNone(tai_lieu.tu_dat('Nhan-vien/Lan/Bao gia Minh Long.docx', 'rieng', self.HD))   # tên nói báo giá, tiêu đề nói hợp đồng: để đầu não đọc
-        self.assertIsNone(tai_lieu.tu_dat('Nhan-vien/Lan/scan_0042.docx', 'rieng', self.HD))          # B41: tên đặt phải có ngày: tài liệu không ghi ngày thì để đầu não
-        loai, ten, tom = tai_lieu.tu_dat('Nhan-vien/Lan/scan_0042.docx', 'rieng', self.HD + '\nNgày 05/11/2026')   # tiêu đề kèm số hiệu: bộ nhận biết của chỉ mục tri thức
+        self.assertIsNone(tai_lieu.tu_dat('Nhan-vien/NhanvienD/Hoa don GTGT Minh Long 0001234.pdf', 'rieng', ''))   # ảnh, bản scan không có chữ: không biết có nhạy cảm không
+        self.assertIsNone(tai_lieu.tu_dat('Nhan-vien/NhanvienD/Bao gia Minh Long.docx', 'rieng', self.HD))   # tên nói báo giá, tiêu đề nói hợp đồng: để đầu não đọc
+        self.assertIsNone(tai_lieu.tu_dat('Nhan-vien/NhanvienD/scan_0042.docx', 'rieng', self.HD))          # B41: tên đặt phải có ngày: tài liệu không ghi ngày thì để đầu não
+        loai, ten, tom = tai_lieu.tu_dat('Nhan-vien/NhanvienD/scan_0042.docx', 'rieng', self.HD + '\nNgày 05/11/2026')   # tiêu đề kèm số hiệu: bộ nhận biết của chỉ mục tri thức
         self.assertEqual((loai, ten), ('Hợp đồng', 'Hợp đồng mua bán phế liệu số 12 2026 HĐMB - Công ty TNHH Thép An Phát - 05.11.2026'))
         for ten in ('HD_ThepTuanPhat_2026-11-05.docx', 'BaoGia_CoKhiHoaPhu_2026-11-20.xlsx'):           # tên chuẩn Loai_DoiTac_Ngay: giữ nguyên
-            self.assertEqual(tai_lieu.tu_dat('Nhan-vien/Lan/' + ten, 'rieng', self.HD + '\nNgày 05/11/2026')[1], os.path.splitext(ten)[0])
+            self.assertEqual(tai_lieu.tu_dat('Nhan-vien/NhanvienD/' + ten, 'rieng', self.HD + '\nNgày 05/11/2026')[1], os.path.splitext(ten)[0])
         self.assertTrue('12/2026/HĐMB' in tom and 'Thép An Phát' in tom, tom)
 
     def test_tai_lieu_nguoi_dieu_hanh_da_xep_may_khong_tu_dat_lai(self):
         ten = 'Bao gia Thep Viet thang 11.txt'
-        p = keo(self.kho, 'Lan', ten)       # bản kéo Drive: sua không dời file như với Luu-tru, đọc lại đúng dòng đó
+        p = keo(self.kho, 'NhanvienD', ten)       # bản kéo Drive: sua không dời file như với Luu-tru, đọc lại đúng dòng đó
         viet(p, 'Báo giá sắt vụn gửi Thép Việt tháng 11, giao tại bãi ' * 3)
         tai_lieu.quet(self.kho, self.db)
         i = tai_lieu.lay_duong(self.db, os.path.relpath(p, self.kho))['id']
@@ -933,7 +933,7 @@ class DatTenNhieuTaiLieu(unittest.TestCase):
         self.assertEqual(c.execute('SELECT gan, nhan FROM tl WHERE ten=?', (ten,)).fetchone(), (0, ''))
         c.close()
         self.assertEqual(tai_lieu.can_gan(self.db), [])                           # xếp mục theo tên, không đặt tên, không đưa Claude
-        d = tai_lieu.lay_duong(self.db, os.path.join(tai_lieu.LUU_TRU, 'Lan', ten))
+        d = tai_lieu.lay_duong(self.db, os.path.join(tai_lieu.LUU_TRU, 'NhanvienD', ten))
         self.assertEqual((d['loai'], d['nhan']), ('Hoá đơn', ''))
 
     def test_claude_qua_gio_khong_chay_khong_tra_loi_chi_nghi_khong_ghi_khong_doc_duoc(self):
@@ -976,7 +976,7 @@ class DatTenNhieuTaiLieu(unittest.TestCase):
         for i in range(30):
             self.day('f%02d.txt' % i, ('giay to so %d cua khach Minh Phat ' % i) * 5, luc=t0 + i)
         tai_lieu.quet(self.kho, self.db)
-        cu = tai_lieu.lay_duong(self.db, os.path.join(tai_lieu.LUU_TRU, 'Lan', 'f00.txt'))['id']
+        cu = tai_lieu.lay_duong(self.db, os.path.join(tai_lieu.LUU_TRU, 'NhanvienD', 'f00.txt'))['id']
         self.assertEqual([t for _i, _d, t, _c in tai_lieu.can_gan(self.db, 2)], ['f29.txt', 'f28.txt'])    # mặc định: mới trước
         j = post('/api/act', {'do': 'doc_tim', 'q': 'f00'})[1]                        # người điều hành tìm đúng tệp cũ nhất
         self.assertEqual([d['file'] for d in j['ds']], ['f00.txt'])
@@ -993,7 +993,7 @@ class DatTenNhieuTaiLieu(unittest.TestCase):
         tai_lieu.quet(self.kho, self.db)
         self.assertEqual(tai_lieu.thong_ke(self.db)['cho_ten'], 30)                    # chưa tệp nào qua Claude
         self.assertEqual([d['ten'] for d in tai_lieu.tim(self.db, 'IMG_0007')[0]], ['IMG_0007.txt'])          # theo tên file
-        tra = tai_lieu.xu_ly(self.kho, self.db, 'Lan', {'hoi': 'bien ban lo sat so 17 hoang long'})[0]     # theo chữ bên trong
+        tra = tai_lieu.xu_ly(self.kho, self.db, 'NhanvienD', {'hoi': 'bien ban lo sat so 17 hoang long'})[0]     # theo chữ bên trong
         self.assertEqual((tra['tt'], tra['ds'][0]['goc']), ('chon', 'IMG_0017.txt'))
         cu = tai_lieu.PHAN_QUYEN
         self.addCleanup(setattr, tai_lieu, 'PHAN_QUYEN', cu)

@@ -17,11 +17,11 @@ def keo(kho, *phan):
 
 class KhungHoc(unittest.TestCase):
     """Một kho nhỏ, sổ mục lục và sổ học riêng; tai_lieu.HOC trỏ vào sổ học trong lúc bài chạy."""
-    PQ = {'Lan': ['Hợp đồng', 'Báo giá'], 'Phúc': ['Báo giá'], 'Admin': '*'}
-    TEP = (('Lan', 'Hop dong mua ban Tuan Phat.txt', 'hợp đồng mua bán phế liệu với công ty thép tuấn phát ' * 6),
-           ('Lan', 'Bao gia Hoa Phu dot 1.txt', 'báo giá thu mua nhôm cơ khí hoà phú đợt một ' * 6),
-           ('Lan', 'Bao gia Hoa Phu dot 2.txt', 'báo giá thu mua nhôm cơ khí hoà phú đợt hai ' * 6),
-           ('Minh', 'Hop dong mua ban Mien Nam.txt', 'hợp đồng mua bán với thép miền nam ' * 6))
+    PQ = {'NhanvienD': ['Hợp đồng', 'Báo giá'], 'Phúc': ['Báo giá'], 'Admin': '*'}
+    TEP = (('NhanvienD', 'Hop dong mua ban Tuan Phat.txt', 'hợp đồng mua bán phế liệu với công ty thép tuấn phát ' * 6),
+           ('NhanvienD', 'Bao gia Hoa Phu dot 1.txt', 'báo giá thu mua nhôm cơ khí hoà phú đợt một ' * 6),
+           ('NhanvienD', 'Bao gia Hoa Phu dot 2.txt', 'báo giá thu mua nhôm cơ khí hoà phú đợt hai ' * 6),
+           ('NhanvienE', 'Hop dong mua ban Mien Nam.txt', 'hợp đồng mua bán với thép miền nam ' * 6))
 
     def setUp(self):
         self.kho = tempfile.mkdtemp(prefix='b72-', dir=TMP)
@@ -62,23 +62,23 @@ class KhungHoc(unittest.TestCase):
 
 class HocNhatKy(KhungHoc):
     def test_moi_lan_tim_ghi_mot_dong(self):
-        self.xin('Lan', 'Báo giá Hoà Phú')
+        self.xin('NhanvienD', 'Báo giá Hoà Phú')
         (ban, kenh, cau, so, bac, ids, lay), = self.dong()
-        self.assertEqual((ban, kenh, cau, so, bac, lay), ('Lan', 'ban', 'bao gia hoa phu', 2, 'du-tu', None))
+        self.assertEqual((ban, kenh, cau, so, bac, lay), ('NhanvienD', 'ban', 'bao gia hoa phu', 2, 'du-tu', None))
         self.assertEqual(sorted(json.loads(ids)), sorted([self.id('Bao gia Hoa Phu dot 1.txt'), self.id('Bao gia Hoa Phu dot 2.txt')]))
 
     def test_tim_khong_ra_ghi_bac_khong_ra(self):
-        self.xin('Lan', 'giấy phép xây dựng')
+        self.xin('NhanvienD', 'giấy phép xây dựng')
         self.assertEqual([(r[3], r[4]) for r in self.dong()], [(0, 'khong-ra')])
 
     def test_lay_tai_lieu_ghi_vao_lan_tim_vua_roi(self):
-        self.xin('Lan', 'báo giá hoà phú')
+        self.xin('NhanvienD', 'báo giá hoà phú')
         x = self.id('Bao gia Hoa Phu dot 2.txt')
-        self.assertEqual(self.xin('Lan', chon=x)['tt'], 'da-giao')
+        self.assertEqual(self.xin('NhanvienD', chon=x)['tt'], 'da-giao')
         self.assertEqual([r[6] for r in self.dong()], [x])
 
     def test_lay_cua_ban_khac_khong_gan_vao_lan_tim_cua_minh(self):
-        self.xin('Lan', 'báo giá hoà phú')
+        self.xin('NhanvienD', 'báo giá hoà phú')
         self.so.lay('Phúc', self.id('Bao gia Hoa Phu dot 2.txt'))
         self.assertEqual([r[6] for r in self.dong()], [None])
 
@@ -86,25 +86,25 @@ class HocNhatKy(KhungHoc):
         so = hoc_tim.So(self.so.db, dong_ho=lambda: self.luc[0], giu=5)
         for i in range(9):
             self.luc[0] += 20
-            so.ghi('Lan', 'ban', 'cau so %d' % i, 'khong-ra', [])
+            so.ghi('NhanvienD', 'ban', 'cau so %d' % i, 'khong-ra', [])
         self.assertEqual([r[2] for r in self.dong()], ['cau so %d' % i for i in range(4, 9)])
 
     def test_bam_hai_lan_lien_chi_ghi_mot_dong(self):
-        self.xin('Lan', 'báo giá hoà phú')
+        self.xin('NhanvienD', 'báo giá hoà phú')
         self.luc[0] += 3
-        self.xin('Lan', 'báo giá hoà phú')
+        self.xin('NhanvienD', 'báo giá hoà phú')
         self.assertEqual(len(self.dong()), 1)
 
     def test_tat_thi_khong_ghi_gi(self):
         tai_lieu.HOC = None
-        self.assertEqual(self.xin('Lan', 'báo giá hoà phú')['tt'], 'chon')
+        self.assertEqual(self.xin('NhanvienD', 'báo giá hoà phú')['tt'], 'chon')
         self.assertFalse(os.path.exists(self.so.db))
 
     def test_so_hoc_hong_khong_lam_hong_viec_tim(self):
         viet(self.so.db, 'đây không phải SQLite ' * 50)
         loi = []
         tai_lieu.HOC = hoc_tim.So(self.so.db, bao=lambda: loi.append(1))
-        self.assertEqual(self.xin('Lan', 'báo giá hoà phú')['tt'], 'chon')
+        self.assertEqual(self.xin('NhanvienD', 'báo giá hoà phú')['tt'], 'chon')
         self.assertTrue(loi)
 
     def test_so_hoc_nam_trong_luat_loai_cua_sao_luu(self):
@@ -120,49 +120,49 @@ class HocDongNghia(KhungHoc):
         return {(x['a'], x['b']): (x['tt'], x['lan']) for x in self.so.cap()}
 
     def test_cau_hong_roi_cau_ra_thanh_ung_vien(self):
-        self.hong_roi_lay('Lan', 'hdmb tuấn phát', 'hợp đồng mua bán tuấn phát', 'Hop dong mua ban Tuan Phat.txt')
+        self.hong_roi_lay('NhanvienD', 'hdmb tuấn phát', 'hợp đồng mua bán tuấn phát', 'Hop dong mua ban Tuan Phat.txt')
         self.assertEqual(self.cap(), {('hdmb', 'hop dong mua ban'): ('cho', 1)})
         self.assertEqual(self.so.dong_nghia(), {})                     # ứng viên chưa dùng khi tìm
 
     def test_ba_lan_tu_hai_ban_thanh_tu_dung(self):
-        for ban in ('Lan', 'Lan', 'Admin'):
+        for ban in ('NhanvienD', 'NhanvienD', 'Admin'):
             self.hong_roi_lay(ban, 'hdmb tuấn phát', 'hợp đồng mua bán tuấn phát', 'Hop dong mua ban Tuan Phat.txt')
         self.assertEqual(self.cap(), {('hdmb', 'hop dong mua ban'): ('dung', 3)})
         self.assertEqual(self.so.dong_nghia(), {'hdmb': ['hop dong mua ban'], 'hop dong mua ban': ['hdmb']})
 
     def test_ba_lan_mot_ban_trong_mot_ngay_chua_du(self):
         for _ in range(3):
-            self.hong_roi_lay('Lan', 'hdmb tuấn phát', 'hợp đồng mua bán tuấn phát', 'Hop dong mua ban Tuan Phat.txt')
+            self.hong_roi_lay('NhanvienD', 'hdmb tuấn phát', 'hợp đồng mua bán tuấn phát', 'Hop dong mua ban Tuan Phat.txt')
         self.assertEqual(self.cap(), {('hdmb', 'hop dong mua ban'): ('cho', 3)})
 
     def test_ba_lan_mot_ban_hai_ngay_thanh_tu_dung(self):
         for i in range(3):
             self.luc[0] += NGAY * (i == 2)
-            self.hong_roi_lay('Lan', 'hdmb tuấn phát', 'hợp đồng mua bán tuấn phát', 'Hop dong mua ban Tuan Phat.txt')
+            self.hong_roi_lay('NhanvienD', 'hdmb tuấn phát', 'hợp đồng mua bán tuấn phát', 'Hop dong mua ban Tuan Phat.txt')
         self.assertEqual(self.cap()[('hdmb', 'hop dong mua ban')][0], 'dung')
 
     def test_nguong_dat_duoc(self):
         tai_lieu.HOC = self.so = hoc_tim.So(self.so.db, dong_ho=lambda: self.luc[0], lan=lambda: 2)
-        for ban in ('Lan', 'Admin'):
+        for ban in ('NhanvienD', 'Admin'):
             self.hong_roi_lay(ban, 'hdmb tuấn phát', 'hợp đồng mua bán tuấn phát', 'Hop dong mua ban Tuan Phat.txt')
         self.assertEqual(self.cap()[('hdmb', 'hop dong mua ban')], ('dung', 2))
 
     def test_cau_hong_qua_lau_khong_tinh(self):
-        self.xin('Lan', 'hdmb tuấn phát')
+        self.xin('NhanvienD', 'hdmb tuấn phát')
         self.luc[0] += hoc_tim.CUA_SO + 60
-        self.xin('Lan', 'hợp đồng mua bán tuấn phát')
-        self.xin('Lan', chon=self.id('Hop dong mua ban Tuan Phat.txt'))
+        self.xin('NhanvienD', 'hợp đồng mua bán tuấn phát')
+        self.xin('NhanvienD', chon=self.id('Hop dong mua ban Tuan Phat.txt'))
         self.assertEqual(self.cap(), {})
 
     def test_hai_cau_khac_han_nhau_khong_thanh_cap(self):
         """Đổi quá bốn từ thì không biết từ nào ứng với từ nào: không đoán."""
-        self.hong_roi_lay('Lan', 'giấy phép xây dựng nhà xưởng mới', 'hợp đồng mua bán tuấn phát', 'Hop dong mua ban Tuan Phat.txt')
+        self.hong_roi_lay('NhanvienD', 'giấy phép xây dựng nhà xưởng mới', 'hợp đồng mua bán tuấn phát', 'Hop dong mua ban Tuan Phat.txt')
         self.assertEqual(self.cap(), {})
 
     def test_xoa_roi_khong_tu_hoc_lai(self):
         self.so.them('hdmb', 'hợp đồng mua bán')
         self.assertTrue(self.so.xoa('hdmb', 'hop dong mua ban'))
-        for ban in ('Lan', 'Lan', 'Admin'):
+        for ban in ('NhanvienD', 'NhanvienD', 'Admin'):
             self.hong_roi_lay(ban, 'hdmb tuấn phát', 'hợp đồng mua bán tuấn phát', 'Hop dong mua ban Tuan Phat.txt')
         self.assertEqual(self.so.dong_nghia(), {})
         self.assertEqual(self.so.cap(), [])                             # cặp đã xoá không hiện lại trong bảng
@@ -170,7 +170,7 @@ class HocDongNghia(KhungHoc):
     def test_them_tay_dung_ngay_va_duyet_ung_vien(self):
         self.so.them('BG', 'báo giá')
         self.assertEqual(self.cap(), {('bg', 'bao gia'): ('dung', 0)})
-        self.hong_roi_lay('Lan', 'hdmb tuấn phát', 'hợp đồng mua bán tuấn phát', 'Hop dong mua ban Tuan Phat.txt')
+        self.hong_roi_lay('NhanvienD', 'hdmb tuấn phát', 'hợp đồng mua bán tuấn phát', 'Hop dong mua ban Tuan Phat.txt')
         self.assertTrue(self.so.duyet('hdmb', 'hop dong mua ban'))
         self.assertFalse(self.so.duyet('khong', 'co cap nay'))
         self.assertEqual(self.so.dong_nghia()['hdmb'], ['hop dong mua ban'])
@@ -204,7 +204,7 @@ class HocDongNghia(KhungHoc):
 
     def test_ten_file_nguyen_van_van_giao_ngay(self):
         self.so.them('hdmb', 'hợp đồng mua bán')
-        self.assertEqual(self.xin('Lan', 'Hop dong mua ban Tuan Phat')['tt'], 'da-giao')
+        self.assertEqual(self.xin('NhanvienD', 'Hop dong mua ban Tuan Phat')['tt'], 'da-giao')
 
 
 class HocXepHang(KhungHoc):
@@ -212,53 +212,53 @@ class HocXepHang(KhungHoc):
         return [x['goc'] for x in tra['ds']]
 
     def test_tai_lieu_hay_duoc_lay_len_dau(self):
-        dau = self.ten(self.xin('Lan', 'báo giá hoà phú'))
+        dau = self.ten(self.xin('NhanvienD', 'báo giá hoà phú'))
         self.assertEqual(len(dau), 2)
         for _ in range(2):
             self.luc[0] += 3600
-            self.xin('Lan', 'báo giá hoà phú')
-            self.xin('Lan', chon=self.id(dau[1]))
+            self.xin('NhanvienD', 'báo giá hoà phú')
+            self.xin('NhanvienD', chon=self.id(dau[1]))
         self.luc[0] += 3600
-        self.assertEqual(self.ten(self.xin('Lan', 'hoà phú báo giá')), dau[::-1])       # cùng các từ, khác thứ tự: vẫn là câu đó
+        self.assertEqual(self.ten(self.xin('NhanvienD', 'hoà phú báo giá')), dau[::-1])       # cùng các từ, khác thứ tự: vẫn là câu đó
 
     def test_lay_mot_lan_chua_doi_thu_tu(self):
-        dau = self.ten(self.xin('Lan', 'báo giá hoà phú'))
-        self.xin('Lan', chon=self.id(dau[1]))
+        dau = self.ten(self.xin('NhanvienD', 'báo giá hoà phú'))
+        self.xin('NhanvienD', chon=self.id(dau[1]))
         self.luc[0] += 3600
-        self.assertEqual(self.ten(self.xin('Lan', 'báo giá hoà phú')), dau)
+        self.assertEqual(self.ten(self.xin('NhanvienD', 'báo giá hoà phú')), dau)
 
     def test_lau_khong_ai_lay_thi_het_duoc_day(self):
-        dau = self.ten(self.xin('Lan', 'báo giá hoà phú'))
+        dau = self.ten(self.xin('NhanvienD', 'báo giá hoà phú'))
         for _ in range(2):
             self.luc[0] += 3600
-            self.xin('Lan', 'báo giá hoà phú')
-            self.xin('Lan', chon=self.id(dau[1]))
+            self.xin('NhanvienD', 'báo giá hoà phú')
+            self.xin('NhanvienD', chon=self.id(dau[1]))
         self.luc[0] += 200 * NGAY
-        self.assertEqual(self.ten(self.xin('Lan', 'báo giá hoà phú')), dau)
+        self.assertEqual(self.ten(self.xin('NhanvienD', 'báo giá hoà phú')), dau)
 
     def test_ket_qua_chac_khong_bi_xep_lai(self):
         """Gõ nguyên tên một file thì máy giao đúng file đó, dù với câu ấy người ta hay lấy file khác."""
-        viet(keo(self.kho, 'Lan', 'Bao gia Hoa Phu.txt'), 'báo giá thu mua nhôm cơ khí hoà phú bản gốc ' * 6)
+        viet(keo(self.kho, 'NhanvienD', 'Bao gia Hoa Phu.txt'), 'báo giá thu mua nhôm cơ khí hoà phú bản gốc ' * 6)
         tai_lieu.quet(self.kho, self.db)
         d2 = self.id('Bao gia Hoa Phu dot 2.txt')
         for _ in range(3):
             self.luc[0] += 3600
-            self.so.ghi('Lan', 'ban', 'Bao gia Hoa Phu', 'du-tu', [d2])
-            self.so.lay('Lan', d2)
+            self.so.ghi('NhanvienD', 'ban', 'Bao gia Hoa Phu', 'du-tu', [d2])
+            self.so.lay('NhanvienD', d2)
         self.luc[0] += 3600
-        tra = self.xin('Lan', 'Bao gia Hoa Phu')
+        tra = self.xin('NhanvienD', 'Bao gia Hoa Phu')
         self.assertEqual((tra['tt'], self.ten(tra)), ('da-giao', ['Bao gia Hoa Phu.txt']))
 
 
 class HocQuyen(KhungHoc):
-    """Phúc chỉ được xem Báo giá: hợp đồng của Lan và Minh là 'an' với Phúc."""
+    """Phúc chỉ được xem Báo giá: hợp đồng của NhanvienD và NhanvienE là 'an' với Phúc."""
 
     def test_muc_dung_khong_dua_tai_lieu_ban_khac_len(self):
         truoc = self.xin('Phúc', 'mua bán')
         for _ in range(4):
             self.luc[0] += 3600
-            self.xin('Lan', 'mua bán')
-            self.xin('Lan', chon=self.id('Hop dong mua ban Tuan Phat.txt'))
+            self.xin('NhanvienD', 'mua bán')
+            self.xin('NhanvienD', chon=self.id('Hop dong mua ban Tuan Phat.txt'))
         self.luc[0] += 3600
         sau = self.xin('Phúc', 'mua bán')
         self.assertEqual(sau, truoc)
@@ -271,7 +271,7 @@ class HocQuyen(KhungHoc):
         tra = self.xin('Phúc', 'hdmb')
         self.assertEqual(tra['tt'], 'khong-thay')
         self.assertEqual(tra['loi'].replace('hdmb', 'zzkhongco'), khong['loi'])
-        self.assertEqual(self.xin('Lan', 'hdmb tuấn phát')['tt'], 'chon')                # Lan được xem hợp đồng: ra
+        self.assertEqual(self.xin('NhanvienD', 'hdmb tuấn phát')['tt'], 'chon')                # NhanvienD được xem hợp đồng: ra
 
     def test_nhat_ky_cua_ban_khong_ghi_ma_tai_lieu_bi_an(self):
         self.xin('Phúc', 'mua bán')
@@ -279,7 +279,7 @@ class HocQuyen(KhungHoc):
 
     def test_tu_cung_nghia_chi_lay_chu_nguoi_tim_go(self):
         """Ứng viên chỉ gồm chữ trong hai câu người tìm đã gõ, không lấy chữ từ tên hay nội dung tài liệu."""
-        self.hong_roi_lay('Lan', 'hdmb', 'hợp đồng mua bán', 'Hop dong mua ban Tuan Phat.txt')
+        self.hong_roi_lay('NhanvienD', 'hdmb', 'hợp đồng mua bán', 'Hop dong mua ban Tuan Phat.txt')
         chu = json.dumps(self.so.cap(), ensure_ascii=False)
         self.assertIn('hdmb', chu)
         for x in ('tuan', 'phat', 'mien', 'thep'):
@@ -288,7 +288,7 @@ class HocQuyen(KhungHoc):
 
 class HocBaoCao(KhungHoc):
     def test_cau_tim_khong_ra_nhieu_nhat(self):
-        for ban, cau in (('Lan', 'giấy phép xây dựng'), ('Phúc', 'xây dựng giấy phép'), ('Lan', 'sổ hồng'), ('Lan', 'báo giá hoà phú')):
+        for ban, cau in (('NhanvienD', 'giấy phép xây dựng'), ('Phúc', 'xây dựng giấy phép'), ('NhanvienD', 'sổ hồng'), ('NhanvienD', 'báo giá hoà phú')):
             self.luc[0] += 60
             self.xin(ban, cau)
         self.luc[0] += 60
@@ -300,11 +300,11 @@ class HocBaoCao(KhungHoc):
 
     def test_tim_lai_ra_duoc_thi_khong_con_trong_danh_sach(self):
         """Câu trước không ra, nay đã ra (có từ cùng nghĩa, hay tài liệu đã vào): không còn là việc phải xử lý."""
-        self.xin('Lan', 'hdmb')
+        self.xin('NhanvienD', 'hdmb')
         self.assertEqual([x['cau'] for x in self.so.khong_ra(7)], ['hdmb'])
         self.luc[0] += 60
         self.so.them('hdmb', 'hợp đồng mua bán')
-        self.assertEqual(self.xin('Lan', 'hdmb')['tt'], 'chon')
+        self.assertEqual(self.xin('NhanvienD', 'hdmb')['tt'], 'chon')
         self.assertEqual(self.so.khong_ra(7), [])
 
 

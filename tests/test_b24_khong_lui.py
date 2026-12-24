@@ -281,7 +281,7 @@ def test_W_021_ban_nay_hong_van_trang_moi(t=None):
     import suc_khoe
     with ban_thu() as goc:
         tm = giao_dien.S['thu_muc']
-        for ten, noi in (('quá 500.000 byte', json.dumps({'ten': 'Lan', 'giao_dien': 'moi', 'dem': 'x' * 500001})), ('JSON hỏng', '{"ten": "Lan",'),
+        for ten, noi in (('quá 500.000 byte', json.dumps({'ten': 'NhanvienD', 'giao_dien': 'moi', 'dem': 'x' * 500001})), ('JSON hỏng', '{"ten": "NhanvienD",'),
                          ('thiếu tên', json.dumps({'giao_dien': 'moi'}))):
             viet(os.path.join(tm, '_hop-thu', 'ban-nay.json'), noi)
             for d in TRANG:

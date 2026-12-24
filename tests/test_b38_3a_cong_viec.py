@@ -20,7 +20,7 @@ addEventListener('load',async function(){var kq={};try{await ngu(800);
  /* ---- Giao việc ---- */
  await di('#/man/giao-viec');
  await ngu(400);kq.gv={tieu:chu('#hm-man-t'),so:$$('.cv-cot-viec .cv-so-lon').map(function(e){return e.textContent}),phieu:$$('.cv-phieu').length,them:chu('.cv-them'),bang:!!$('.cv-hien table'),kh:!!$('[data-ok="k1"]')};
- $('input[name=gv-kieu][value=giao]').click();$('#gv-ai').value='Minh';$('#gv-vai').value='ke-toan';$('#gv-in').value='Gửi bảng giá cho khách A';$('form.cv-giao').requestSubmit();await ngu(300);
+ $('input[name=gv-kieu][value=giao]').click();$('#gv-ai').value='NhanvienE';$('#gv-vai').value='ke-toan';$('#gv-in').value='Gửi bảng giá cho khách A';$('form.cv-giao').requestSubmit();await ngu(300);
  $('#gv-in').value='Gửi hợp đồng cho khách B';var cE=function(){$('#gv-in').dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',ctrlKey:true,bubbles:true}))};cE();cE();await ngu(300);
  kq.gv.xss=[!!document.querySelector('.hm-man img'),!!window.__xss,chu('.cv-phieu.cho .cv-tt')];
  $('input[name=gv-kieu][value=kh]').click();$('#gv-in').value='ngắn';$('form.cv-giao').requestSubmit();kq.gv.loi=$('.cv-giao .cv-loi').hidden?'':chu('.cv-giao .cv-loi');
@@ -37,7 +37,7 @@ addEventListener('load',async function(){var kq={};try{await ngu(800);
  kq.cd={dem:chu('#cd-dem'),mot:$$('.cv-watch-mot').length,nhe:chu('.cv-watch-them summary'),nut:$$('.cv-watch-mot button').map(function(b){return b.textContent})};
  var dn=$('.cv-watch-them details');dn.open=true;await ngu(4500);kq.cd.giuNhe=[dn.isConnected,dn.open];
  var o=$('[data-nhap="may-moi-1"]');o.value='Tuấn';bao(o,'input');$('.cv-watch-mot.cao button').click();await ngu(300);
- $$('.cv-watch-mot button').filter(function(b){return b.textContent==='Xem bàn Lan'})[0].click();await ngu(300);kq.cd.ban=location.hash;
+ $$('.cv-watch-mot button').filter(function(b){return b.textContent==='Xem bàn NhanvienD'})[0].click();await ngu(300);kq.cd.ban=location.hash;
  await di('#/man/can-de-y');$$('.cv-watch-mot button').filter(function(b){return b.textContent==='Xem kế hoạch'})[0].click();await ngu(400);
  kq.cd.kh=[location.hash,$('input[name=gv-kieu]:checked').value];
  /* ---- Tài liệu ---- */
@@ -48,7 +48,7 @@ addEventListener('load',async function(){var kq={};try{await ngu(800);
  $('#tl-sl-7').value='Báo giá';$('#tl-st-7').value='Báo giá - An Phát - 12/2026';$('[data-luu="7"]').click();await ngu(300);
  $('#tl-q').value='An Phát';$('form.cv-tim').requestSubmit();await ngu(300);
  await di('#/');await di('#/man/tai-lieu/so-lay');
- kq.tl.sl2=$('#sl').open;kq.tl.dong=$$('#sl tbody tr').length;$('#sl-ban').value='Lan';bao($('#sl-ban'),'input');await ngu(50);kq.tl.dongLan=$$('#sl tbody tr').length;
+ kq.tl.sl2=$('#sl').open;kq.tl.dong=$$('#sl tbody tr').length;$('#sl-ban').value='NhanvienD';bao($('#sl-ban'),'input');await ngu(50);kq.tl.dongNhanvienD=$$('#sl tbody tr').length;
  $('#sl-ten').value='hop dong';bao($('#sl-ten'),'input');await ngu(50);kq.tl.dongTen=$$('#sl tbody tr').length;
  /* ---- AI tài liệu ---- */
  await di('#/man/ai-tai-lieu');await ngu(300);
@@ -115,7 +115,7 @@ class CongViecHostMoi(unittest.TestCase):
         self.assertEqual((gv['phieu'], gv['phieu2']), (6, 7))                    # việc xong hiện 4, "Xem thêm" mở hết
         self.assertEqual(gv['them'], 'Xem thêm 1 việc đã xong')
         self.assertTrue(gv['bang'] and gv['kh'])
-        self.assertEqual(self.lenh(do='assign')[0], {'do': 'assign', 'staff': 'Minh', 'text': 'Gửi bảng giá cho khách A', 'can': 'ke-toan'})
+        self.assertEqual(self.lenh(do='assign')[0], {'do': 'assign', 'staff': 'NhanvienE', 'text': 'Gửi bảng giá cho khách A', 'can': 'ke-toan'})
         self.assertEqual(len(self.lenh(do='assign', text='Gửi hợp đồng cho khách B')), 1)      # Ctrl Enter hai lần liền: chỉ một phiếu
         self.assertEqual(gv['xss'], [False, False, 'Soạn báo giá 20 tấn sắt vụn <img src=x onerror="window.__xss=1">'])   # chữ máy chủ chỉ là chữ
         self.assertEqual(gv['giuCho'], ['gv-in', True])                          # vẽ lại đường việc không kéo con trỏ vào ô góp ý đang mở
@@ -137,9 +137,9 @@ class CongViecHostMoi(unittest.TestCase):
         self.assertEqual(cd['mot'], 4)
         self.assertEqual(cd['nhe'], '1 ghi chú khác')
         self.assertEqual(cd['giuNhe'], [True, True])                             # mở ghi chú nhẹ: không dựng lại cả danh sách mỗi lượt hỏi máy chủ
-        self.assertEqual(cd['nut'], ['Nhận máy', 'Xem kế hoạch', 'Xem bàn Lan'])
+        self.assertEqual(cd['nut'], ['Nhận máy', 'Xem kế hoạch', 'Xem bàn NhanvienD'])
         self.assertEqual(self.lenh(do='pair_ok'), [{'do': 'pair_ok', 'id': 'm1', 'ten': 'Tuấn'}])     # ô nhập đi kèm lệnh máy chủ soạn sẵn
-        self.assertEqual(cd['ban'], '#/man/ban-lam-viec/Lan')
+        self.assertEqual(cd['ban'], '#/man/ban-lam-viec/NhanvienD')
         self.assertEqual(cd['kh'], ['#/man/giao-viec/kh', 'kh'])
 
     def test_tai_lieu(self):
@@ -155,7 +155,7 @@ class CongViecHostMoi(unittest.TestCase):
         self.assertEqual(self.lenh(do='doc_mo'), [{'do': 'doc_mo', 'id': 7, 'thu_muc': 0}])
         self.assertEqual(self.lenh(do='doc_sua'), [{'do': 'doc_sua', 'id': 7, 'loai': 'Báo giá', 'ten': 'Báo giá - An Phát - 12/2026'}])
         self.assertTrue(tl['sl2'])                                                # #/man/tai-lieu/so-lay mở sẵn sổ lấy
-        self.assertEqual((tl['dong'], tl['dongLan'], tl['dongTen']), (3, 2, 1))  # lọc theo bàn rồi theo tên (không cần dấu)
+        self.assertEqual((tl['dong'], tl['dongNhanvienD'], tl['dongTen']), (3, 2, 1))  # lọc theo bàn rồi theo tên (không cần dấu)
 
     def test_ai_tai_lieu(self):
         ai = self.kq['ai']

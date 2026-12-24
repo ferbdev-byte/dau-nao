@@ -99,7 +99,7 @@ class CongTrang(NenS):
 
     def setUp(self):
         super().setUp()
-        giao_dien.S.update(thu_muc=tempfile.mkdtemp(dir=TMP), chung='', tac_nhan=[], luong=[], ten='Lan', ban_moi=True, ban_moi_so=200,
+        giao_dien.S.update(thu_muc=tempfile.mkdtemp(dir=TMP), chung='', tac_nhan=[], luong=[], ten='NhanvienD', ban_moi=True, ban_moi_so=200,
                            bat_dau=time.time())
         sv = giao_dien.Sv(('127.0.0.1', 0), giao_dien.H)
         threading.Thread(target=sv.serve_forever, daemon=True).start()

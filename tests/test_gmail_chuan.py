@@ -14,8 +14,8 @@ from thienkhu import drive_nhac
 MAU = os.path.join(GOC, 'tests', 'mau-gmail-chuan.json')
 LAM = '01_LamViec_NhanSu'
 MA_AN, MA_BINH = '1AnAnAnAnAnAnAnAn', '1BinhBinhBinhBinh'
-HO_TEN = 'Phạm Gia Khiêm'                       # họ tên riêng của bài này: không bài nào khác ghi chữ này ra đĩa
-GMAIL = 'bls.phamgiakhiem@gmail.com'
+HO_TEN = 'Phạm Gia Mẫu'                       # họ tên riêng của bài này: không bài nào khác ghi chữ này ra đĩa
+GMAIL = 'bls.phamgiamau@gmail.com'
 
 
 def doc_byte(p):
@@ -40,17 +40,17 @@ class GmailChuanMayChu(unittest.TestCase):
     # ---------- B55: Gmail ngoại lệ luật bls. ----------
     def test_b55_gmail_ngoai_le(self):
         f = drive_nhac.gmail_ngoai_le
-        v = {' Sep.Rieng@Gmail.com ': 'thanhduy', 'bls.an@gmail.com': 'An'}
-        self.assertEqual(f(v, 'Thanhduy'), 'sep.rieng@gmail.com')               # không phân biệt hoa thường, cả tên bàn
+        v = {' Sep.Rieng@Gmail.com ': 'nhanviena', 'bls.an@gmail.com': 'An'}
+        self.assertEqual(f(v, 'NhanvienA'), 'sep.rieng@gmail.com')               # không phân biệt hoa thường, cả tên bàn
         self.assertEqual(f(v, 'An'), 'bls.an@gmail.com')
         self.assertEqual(f(v, 'Binh'), '')                                       # bàn khác: không có ngoại lệ
         self.assertEqual(f({'a@gmail.com': 'An', 'b@gmail.com': 'an'}, 'An'), '')  # hai email cho một bàn: không đoán
         for sai in (None, [], 'a@gmail.com', {'khong-phai-email': 'An'}, {'a@gmail.com': 5}, {'a@gmail.com': [5, None]}, {'a@gmail.com': []}):
             self.assertEqual(f(sai, 'An'), '')
         self.assertEqual(f(v, None), '')
-        n = {'ThanhDuyOneDrive@gmail.com': ['Thanhduy', ' admin ']}              # một người hai máy: danh sách bàn
-        self.assertEqual(f(n, 'Thanhduy'), 'thanhduyonedrive@gmail.com')
-        self.assertEqual(f(n, 'Admin'), 'thanhduyonedrive@gmail.com')
+        n = {'NhanVienAOneDrive@gmail.com': ['NhanvienA', ' admin ']}              # một người hai máy: danh sách bàn
+        self.assertEqual(f(n, 'NhanvienA'), 'nhanvienaonedrive@gmail.com')
+        self.assertEqual(f(n, 'Admin'), 'nhanvienaonedrive@gmail.com')
         self.assertEqual(f(n, 'An'), '')                                         # bàn ngoài danh sách: vẫn chặn
         self.assertEqual(f({'a@gmail.com': ['An', 5]}, 'An'), 'a@gmail.com')     # phần tử sai kiểu bỏ qua
         self.assertEqual(f({'a@gmail.com': ['An'], 'b@gmail.com': 'an'}, 'An'), '')   # hai email cho một bàn: không đoán
@@ -76,12 +76,12 @@ class GmailChuanMayChu(unittest.TestCase):
         self.assertEqual(drive_nhac.ho_ten_hop_le(unicodedata.normalize('NFD', 'Võ Ngọc Cường')), unicodedata.normalize('NFC', 'Võ Ngọc Cường'))
         self.assertEqual(drive_nhac.ho_ten_hop_le('A'), 'A')
         self.assertEqual(drive_nhac.ho_ten_hop_le('x' * 120), 'x' * 120)
-        for x in ('', '   ', 'x' * 121, 'Lan\x01', 'Lan\nAn', 'Lan\tAn', 'Lan\x7f', None, 5, ['Lan']):
+        for x in ('', '   ', 'x' * 121, 'NhanvienD\x01', 'NhanvienD\nAn', 'NhanvienD\tAn', 'NhanvienD\x7f', None, 5, ['NhanvienD']):
             self.assertIsNone(drive_nhac.ho_ten_hop_le(x), repr(x))
 
     # ---------- đọc bảng ----------
     TEN, MA_BANG, MA01 = 'Bảo Long - Thư mục nhân sự (quản trị)', '11CUx9iRsoIuG9koGnTJBBc6Z7PNhP-sqlV9ZgZ44Gug', 'MaThuMuc01xxxxxx'
-    MA_CUONG, MA_TD = 'MaCuong000000001', 'MaThanhduy000001'
+    MA_CUONG, MA_NVA = 'MaCuong000000001', 'MaNhanvienA000001'
     COT = ['Bàn', 'Gmail nhân sự', 'Mã thư mục bàn', 'Trạng thái', 'Lúc kiểm', 'Dấu (máy dùng)']
 
     def phong_gia(self, bang):
@@ -100,7 +100,7 @@ class GmailChuanMayChu(unittest.TestCase):
             if lenh[1] == 'lsjson' and '--files-only' in lenh:
                 return 0, json.dumps([{'Name': self.TEN + '.csv', 'IsDir': False, 'ID': self.MA_BANG}], ensure_ascii=False).encode('utf-8')
             if lenh[1] == 'lsjson' and '--dirs-only' in lenh:
-                return 0, json.dumps([{'Name': 'Cuong', 'IsDir': True, 'ID': self.MA_CUONG}, {'Name': 'Thanhduy', 'IsDir': True, 'ID': self.MA_TD}]).encode('utf-8')
+                return 0, json.dumps([{'Name': 'Cuong', 'IsDir': True, 'ID': self.MA_CUONG}, {'Name': 'NhanvienA', 'IsDir': True, 'ID': self.MA_NVA}]).encode('utf-8')
             return 3, b''
         ph = phong_drive.TaiLieuDrive(kho, rclone=lambda: 'rclone', chay_ra=ra)
         return ph, kho, {'bang': self.MA_BANG, 'ten': self.TEN, 'thu_muc': self.MA01}
@@ -111,7 +111,7 @@ class GmailChuanMayChu(unittest.TestCase):
 
     def test_cot_ho_va_ten_o_vi_tri_7(self):
         bang = [[self.COT + ['Họ và tên'], self.dong('Cuong', self.MA_CUONG, 'ĐỦ: Cuong.', 'Võ Ngọc Cường'),
-                 self.dong('Thanhduy', self.MA_TD, 'CHỜ (tự động đang tắt).', 'Nguyễn Thanh Duy')]]     # dòng chưa được nhận: không lấy họ tên
+                 self.dong('NhanvienA', self.MA_NVA, 'CHỜ (tự động đang tắt).', 'Nguyễn Văn Mẫu')]]     # dòng chưa được nhận: không lấy họ tên
         ph, kho, cf = self.phong_gia(bang)
         self.assertEqual(ph.ho_ten_ban(), {})                                                   # chưa đọc bảng lần nào
         ph._dong_bo_bang('rclone', cf, 1000)
@@ -126,7 +126,7 @@ class GmailChuanMayChu(unittest.TestCase):
         for d, _c, fs in os.walk(kho):
             for f in fs:
                 chu += (doc_byte(os.path.join(d, f)) or b'').decode('utf-8', 'replace')
-        for x in ('Võ Ngọc Cường', 'Nguyễn Thanh Duy', 'bls.'):
+        for x in ('Võ Ngọc Cường', 'Nguyễn Văn Mẫu', 'bls.'):
             self.assertNotIn(x, chu)
 
     def test_tim_cot_theo_tieu_de(self):
@@ -137,21 +137,21 @@ class GmailChuanMayChu(unittest.TestCase):
         self.assertEqual(ph.ho_ten_ban(), {'Cuong': 'Võ Ngọc Cường'})
 
     def test_khong_co_cot_thi_rong_va_nhan_ban_nhu_cu(self):
-        bang = [[self.COT, self.dong('Cuong', self.MA_CUONG, 'ĐỦ: Cuong.'), self.dong('Thanhduy', self.MA_TD, 'ĐÃ LÀM: đã cấp quyền.')]]
+        bang = [[self.COT, self.dong('Cuong', self.MA_CUONG, 'ĐỦ: Cuong.'), self.dong('NhanvienA', self.MA_NVA, 'ĐÃ LÀM: đã cấp quyền.')]]
         ph, _k, cf = self.phong_gia(bang)
         ph._dong_bo_bang('rclone', cf, 1000)
-        self.assertEqual(ph._bang_ds, ['Cuong', 'Thanhduy'])
+        self.assertEqual(ph._bang_ds, ['Cuong', 'NhanvienA'])
         self.assertEqual(ph.ho_ten_ban(), {})
         self.assertEqual(phong_drive.BANG_HO_TEN, 'Họ và tên')
 
     def test_ho_ten_sai_luat_bi_bo(self):
         for xau in ('Võ\x01Cường', '', '   ', 'x' * 121):
             bang = [[self.COT + ['Họ và tên'], self.dong('Cuong', self.MA_CUONG, 'ĐỦ: Cuong.', xau),
-                     self.dong('Thanhduy', self.MA_TD, 'ĐỦ: Thanhduy.', 'Nguyễn Thanh Duy')]]
+                     self.dong('NhanvienA', self.MA_NVA, 'ĐỦ: NhanvienA.', 'Nguyễn Văn Mẫu')]]
             ph, _k, cf = self.phong_gia(bang)
             ph._dong_bo_bang('rclone', cf, 1000)
-            self.assertEqual(ph._bang_ds, ['Cuong', 'Thanhduy'], repr(xau))                       # bàn vẫn được nhận
-            self.assertEqual(ph.ho_ten_ban(), {'Thanhduy': 'Nguyễn Thanh Duy'}, repr(xau))
+            self.assertEqual(ph._bang_ds, ['Cuong', 'NhanvienA'], repr(xau))                       # bàn vẫn được nhận
+            self.assertEqual(ph.ho_ten_ban(), {'NhanvienA': 'Nguyễn Văn Mẫu'}, repr(xau))
 
     def test_bang_hong_thi_giu_lan_doc_gan_nhat(self):
         bang = [[self.COT + ['Họ và tên'], self.dong('Cuong', self.MA_CUONG, 'ĐỦ: Cuong.', 'Võ Ngọc Cường')]]
@@ -257,7 +257,7 @@ class GmailChuanMayChuBan5(unittest.TestCase):
     def test_ho_ten_chan_cf_zl_zp(self):
         for c in ('‮', '​', ' ', ' ', '­', '﻿'):
             self.assertIsNone(drive_nhac.ho_ten_hop_le('Võ Ngọc' + c + 'Cường'), repr(c))
-        for x in ('Võ Ngọc Cường', 'Phạm Gia Khiêm', "O'Neil Anne-Marie", 'Lê Thị Ánh'):
+        for x in ('Võ Ngọc Cường', 'Phạm Gia Mẫu', "O'Neil Anne-Marie", 'Lê Thị Ánh'):
             self.assertEqual(drive_nhac.ho_ten_hop_le(x), x)
 
 
@@ -318,7 +318,7 @@ class GmailChuanBanNay(unittest.TestCase):
         self.assertNotIn('tai_khoan_google', r['Binh'])                                    # thiếu họ tên: không có khoá
         ben_kia = json.dumps(r['Binh'], ensure_ascii=False)
         self.assertNotIn(HO_TEN, ben_kia)
-        self.assertNotIn('phamgiakhiem', ben_kia)
+        self.assertNotIn('phamgiamau', ben_kia)
         r = self.ghi({'An': HO_TEN, 'Binh': 'Ab'})                                          # họ tên không tạo được Gmail chuẩn
         self.assertEqual(r['Binh']['tai_khoan_google'], {'ho_ten': 'Ab', 'gmail': ''})
         self.assertNotIn(HO_TEN, json.dumps(r['Binh'], ensure_ascii=False))
@@ -336,7 +336,7 @@ class GmailChuanBanNay(unittest.TestCase):
         chu += json.dumps(srv.tt_cong_khai(), ensure_ascii=False)
         chu += (doc_byte(self.log) or b'')[self.log_truoc:].decode('utf-8', 'replace')
         self.assertTrue(chu)
-        for x in (HO_TEN, 'phamgiakhiem', '@gmail.com'):
+        for x in (HO_TEN, 'phamgiamau', '@gmail.com'):
             self.assertNotIn(x, chu)
 
     def test_b55_gmail_ngoai_le_chi_dung_ban(self):

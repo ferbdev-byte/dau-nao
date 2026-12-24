@@ -44,16 +44,16 @@ class HopThu(unittest.TestCase):
 
     def test_hop_thu_ten_cu_van_doc_duoc_nhung_khong_ghi_vao(self):
         kho2 = os.path.join(TMP, 'Kho-cu')
-        cu = os.path.join(kho2, 'Nhan-vien', 'Lan', '_thien-khu', 'viec-moi')
+        cu = os.path.join(kho2, 'Nhan-vien', 'NhanvienD', '_thien-khu', 'viec-moi')
         os.makedirs(cu)
         with open(os.path.join(cu, '20261112-090000-aaaa.md'), 'w', encoding='utf-8') as f:
-            f.write('---\nthien-khu: 1\nid: 20261112-090000-aaaa\ncho: Lan\n---\nViệc giao từ thời tên cũ\n')
-        h = hop_thu.doc(kho2, 'Lan', time.time())
+            f.write('---\nthien-khu: 1\nid: 20261112-090000-aaaa\ncho: NhanvienD\n---\nViệc giao từ thời tên cũ\n')
+        h = hop_thu.doc(kho2, 'NhanvienD', time.time())
         self.assertEqual((h['inbox'], h['tasks'][0]['v'], h['tasks'][0]['title']), (1, 1, 'Việc giao từ thời tên cũ'))
-        hop_thu.dat_viec(kho2, 'Lan', 'Việc mới sau khi đổi tên', datetime.datetime(2026, 11, 13, 9, 0, 0))
+        hop_thu.dat_viec(kho2, 'NhanvienD', 'Việc mới sau khi đổi tên', datetime.datetime(2026, 11, 13, 9, 0, 0))
         self.assertEqual(len(os.listdir(cu)), 1)  # việc mới không rơi vào thư mục tên cũ
-        self.assertEqual(len(os.listdir(os.path.join(kho2, 'Nhan-vien', 'Lan', '_hop-thu', 'viec-moi'))), 1)
-        self.assertEqual(hop_thu.doc(kho2, 'Lan', time.time())['inbox'], 2)
+        self.assertEqual(len(os.listdir(os.path.join(kho2, 'Nhan-vien', 'NhanvienD', '_hop-thu', 'viec-moi'))), 1)
+        self.assertEqual(hop_thu.doc(kho2, 'NhanvienD', time.time())['inbox'], 2)
 
     def test_hop_thu_khong_bi_dem_la_ho_so(self):
         post('/api/act', {'do': 'assign', 'staff': 'Binh', 'text': 'Một việc thử nghiệm'})
@@ -72,7 +72,7 @@ class HopThu(unittest.TestCase):
         """B43: máy chủ không quét thư mục bàn nên không nhắc "chưa gửi file" hay "vắng" với bàn nào, kể cả đội máy chủ."""
         with srv.lock:
             trang = json.loads(json.dumps(srv.snap))
-        w = srv.attention(dict(trang, staff_base=[{'name': srv.DOI_NGUOI, 'last': None}, {'name': 'Lan', 'last': None}]))
+        w = srv.attention(dict(trang, staff_base=[{'name': srv.DOI_NGUOI, 'last': None}, {'name': 'NhanvienD', 'last': None}]))
         self.assertEqual([x['ai'] for x in w if x['ma'] in ('chua-gui', 'vang')], [])
 
 
@@ -87,7 +87,7 @@ class HaiBenCungHieu(unittest.TestCase):
 
     def setUp(self):
         self.kho = tempfile.mkdtemp(dir=TMP)
-        self.nha = os.path.join(self.kho, 'Nhan-vien', 'Lan')    # thư mục của bàn Lan: trên máy chủ và trên máy Lan là một, Syncthing giữ cho khớp
+        self.nha = os.path.join(self.kho, 'Nhan-vien', 'NhanvienD')    # thư mục của bàn NhanvienD: trên máy chủ và trên máy NhanvienD là một, Syncthing giữ cho khớp
         self.hop = os.path.join(self.nha, '_hop-thu')
         shutil.copytree(MAU, self.hop, copy_function=shutil.copyfile)   # giờ sửa là lúc chép: nhịp tim và lời tự kể còn mới
         with open(os.path.join(self.hop, 'cap-nhat', 'Tram.exe'), 'wb') as f:
@@ -110,16 +110,16 @@ class HaiBenCungHieu(unittest.TestCase):
         for f in ten:
             with open(os.path.join(d, f), encoding='utf-8-sig', errors='replace') as fh:   # như Bàn Việc đọc việc vừa nhận
                 _, loi_bv = tram.tach(fh.read(20000))
-            loi_mc, can_mc = hop_thu.than_viec(self.kho, 'Lan', f[:-3])
-            self.assertEqual(loi_bv, loi_mc, f)                         # Claude trên máy Lan nhận đúng lời máy chủ đang hiện
+            loi_mc, can_mc = hop_thu.than_viec(self.kho, 'NhanvienD', f[:-3])
+            self.assertEqual(loi_bv, loi_mc, f)                         # Claude trên máy NhanvienD nhận đúng lời máy chủ đang hiện
             self.assertEqual(tram.can_cua(os.path.join(d, f)), can_mc, f)
             can[f[:-3]] = can_mc
         self.assertEqual({k: v for k, v in can.items() if v}, {'20261117-091500-37ae': 'doi-chieu', '20261117-093000-9a9a': 'bao-gia'})
-        h = hop_thu.doc(self.kho, 'Lan', self.now)
+        h = hop_thu.doc(self.kho, 'NhanvienD', self.now)
         self.assertEqual((h['inbox'], h['doing'], h['done']), (6, 1, 1))
         v = {t['id']: t for t in h['tasks']}
         self.assertEqual((v['20261112-090000-aaaa']['v'], v['20261117-090000-829d']['v'], v['viec-kieu-cu']['v']), (1, 1, 0))   # khoá tên cũ; kiểu cũ là bản 0
-        self.assertEqual((v['viec-kieu-cu']['cho'], v['viec-kieu-cu']['title']), ('Lan', 'Chép danh sách khách hàng mới vào sổ.'))
+        self.assertEqual((v['viec-kieu-cu']['cho'], v['viec-kieu-cu']['title']), ('NhanvienD', 'Chép danh sách khách hàng mới vào sổ.'))
         self.assertEqual(v['20261117-091500-37ae']['title'], 'Đối chiếu công nợ khách hàng Hoà Phát tháng 11')
         self.assertEqual(v['20261117-094000-0f0f']['title'], '---')                     # phần đầu không đóng: cả file là lời giao, không đoán
 
@@ -133,8 +133,8 @@ class HaiBenCungHieu(unittest.TestCase):
         kho = tempfile.mkdtemp(dir=TMP)
         text = self.mau('viec-moi/20261117-091500-37ae.md')
         meta, loi = tram.tach(text)
-        ma = hop_thu.dat_viec(kho, 'Lan', loi, datetime.datetime(2026, 11, 17, 9, 15), can='doi-chieu')
-        with open(os.path.join(kho, 'Nhan-vien', 'Lan', '_hop-thu', 'viec-moi', ma + '.md'), encoding='utf-8', newline='') as f:
+        ma = hop_thu.dat_viec(kho, 'NhanvienD', loi, datetime.datetime(2026, 11, 17, 9, 15), can='doi-chieu')
+        with open(os.path.join(kho, 'Nhan-vien', 'NhanvienD', '_hop-thu', 'viec-moi', ma + '.md'), encoding='utf-8', newline='') as f:
             self.assertEqual(f.read(), text)
 
     def test_moi_tac_nhan_nhan_dung_viec_may_chu_danh_cho_vai_cua_no(self):
@@ -144,7 +144,7 @@ class HaiBenCungHieu(unittest.TestCase):
         self.assertEqual(ten(tram.nhan(self.hop, 'claude-4', 'bao-gia')), '20261117-093000-9a9a')      # vai viết hoa trong file vẫn là vai đó
         self.assertEqual(ten(tram.nhan(self.hop, 'claude-1')), '20261112-090000-aaaa')                 # không giữ vai: việc không đòi vai, cũ trước
         self.assertIsNone(tram.nhan(self.hop, 'claude-5', 'hop-dong'))                                 # không việc nào cho vai này: để nguyên
-        v = {t['id']: (t['state'], t['agent']) for t in hop_thu.doc(self.kho, 'Lan', self.now)['tasks']}
+        v = {t['id']: (t['state'], t['agent']) for t in hop_thu.doc(self.kho, 'NhanvienD', self.now)['tasks']}
         self.assertEqual([v[k] for k in ('20261117-080000-b94b', '20261117-091500-37ae', '20261117-093000-9a9a', '20261112-090000-aaaa', '20261117-090000-829d')],
                          [('dang-lam', 'claude-2'), ('dang-lam', 'claude-3'), ('dang-lam', 'claude-4'), ('dang-lam', 'claude-1'), ('cho', '')])
 
@@ -160,9 +160,9 @@ class HaiBenCungHieu(unittest.TestCase):
         dich = tram.tra(p, self.hop, 'claude-1', kq)
         with open(dich, encoding='utf-8', newline='') as f:
             self.assertEqual(f.read(), text)
-        self.assertEqual(hop_thu.than_xong(self.kho, 'Lan', '20261116-150000-61d4'),
+        self.assertEqual(hop_thu.than_xong(self.kho, 'NhanvienD', '20261116-150000-61d4'),
                          ('Rà hợp đồng thuê bãi, đánh dấu điều khoản phạt.', '', kq.strip()))
-        t = hop_thu.tim_viec(self.kho, 'Lan', '20261116-150000-61d4')
+        t = hop_thu.tim_viec(self.kho, 'NhanvienD', '20261116-150000-61d4')
         self.assertEqual((t['state'], t['agent'], t['ket_qua']), ('xong', 'claude-1', kq.strip()))
 
     def test_nhip_tim(self):
@@ -183,10 +183,10 @@ class HaiBenCungHieu(unittest.TestCase):
     def test_xin_tai_lieu_va_cau_tra_loi(self):
         tra = os.path.join(self.hop, 'tra')
         os.rename(tra, tra + '-cat')                    # lúc máy chủ chưa trả lời
-        self.assertEqual(tai_lieu.phieu_cho(self.kho, 'Lan'), [('tl-20261117-093000-001', {'hoi': 'hợp đồng mua bán sắt vụn với Nguyễn Văn A'}),
+        self.assertEqual(tai_lieu.phieu_cho(self.kho, 'NhanvienD'), [('tl-20261117-093000-001', {'hoi': 'hợp đồng mua bán sắt vụn với Nguyễn Văn A'}),
                                                                ('tl-20261117-093100-002', {'chon': 17})])
         os.rename(tra + '-cat', tra)
-        self.assertEqual(tai_lieu.phieu_cho(self.kho, 'Lan'), [])                     # phiếu đã có câu trả lời thì thôi
+        self.assertEqual(tai_lieu.phieu_cho(self.kho, 'NhanvienD'), [])                     # phiếu đã có câu trả lời thì thôi
         nha = tempfile.mkdtemp(dir=TMP)
         for mau, ma in ((json.loads(self.mau('xin/tl-20261117-093000-001.json')), tram.xin_tai_lieu(nha, hoi='  hợp đồng mua bán   sắt vụn với Nguyễn Văn A ')),
                         (json.loads(self.mau('xin/tl-20261117-093100-002.json')), tram.xin_tai_lieu(nha, chon='17'))):
@@ -195,8 +195,8 @@ class HaiBenCungHieu(unittest.TestCase):
         kho = tempfile.mkdtemp(dir=TMP)
         for ma in ('tl-20261117-093000-001', 'tl-20261117-093100-002'):
             mau = json.loads(self.mau('tra/%s.json' % ma))
-            tai_lieu.tra_loi(kho, 'Lan', ma, {k: v for k, v in mau.items() if k != 'ma'})
-            self.assertEqual(self.doc_json(os.path.join(kho, 'Nhan-vien', 'Lan', '_hop-thu', 'tra', ma + '.json')), mau)   # máy chủ trả lời đúng dạng mẫu
+            tai_lieu.tra_loi(kho, 'NhanvienD', ma, {k: v for k, v in mau.items() if k != 'ma'})
+            self.assertEqual(self.doc_json(os.path.join(kho, 'Nhan-vien', 'NhanvienD', '_hop-thu', 'tra', ma + '.json')), mau)   # máy chủ trả lời đúng dạng mẫu
             self.assertEqual(tram.doc_tra(self.nha, ma), mau)
         dong = [(17, '[Hợp đồng] Hợp đồng mua bán sắt vụn - Nguyễn Văn A.docx, Nhan-vien/Binh, 14/11/2026'),
                 (23, '[Hợp đồng] Phụ lục hợp đồng - Nguyễn Văn A.pdf, Chung/Hop-dong, 15/11/2026')]
@@ -212,7 +212,7 @@ class HaiBenCungHieu(unittest.TestCase):
     def test_loi_tu_ke_cua_ban_viec(self):
         import khoi_dong
         p = os.path.join(self.hop, 'may-nay.json')
-        self.assertEqual(hop_thu.may_nay(self.hop, self.now), {'may': 'MAY-LAN', 'ban': 25, 'thay': False, 'luc': os.path.getmtime(p), 'van_de': []})
+        self.assertEqual(hop_thu.may_nay(self.hop, self.now), {'may': 'MAY-NHANVIEND', 'ban': 25, 'thay': False, 'luc': os.path.getmtime(p), 'van_de': []})
         mau = json.loads(self.mau('may-nay.json'))
         d = tempfile.mkdtemp(dir=TMP)
         khoi_dong.ghi_may_nay(d, {k: v for k, v in mau.items() if k not in ('v', 'luc')})
@@ -239,10 +239,10 @@ class HaiBenCungHieu(unittest.TestCase):
     def test_quay_ve_may_chu_doc_mau_cu_va_mau_moi(self):
         """FR-023 (B27-2, bên đọc): mẫu may-nay.json cũ không có quay_ve; mẫu mới may-nay-quay-ve.json cho đúng tu, ve. Bên ghi (Bàn Việc) thêm ở PR B27-1."""
         self.assertIsNone(hop_thu.may_nay_quay_ve(self.hop, self.now))
-        self.assertIsNone(hop_thu.doc(self.kho, 'Lan', self.now)['quay_ve'])
+        self.assertIsNone(hop_thu.doc(self.kho, 'NhanvienD', self.now)['quay_ve'])
         os.replace(os.path.join(self.hop, 'may-nay-quay-ve.json'), os.path.join(self.hop, 'may-nay.json'))
         self.assertEqual(hop_thu.may_nay_quay_ve(self.hop, self.now), {'tu': 70, 've': 69})
-        self.assertEqual(hop_thu.doc(self.kho, 'Lan', self.now)['quay_ve'], {'tu': 70, 've': 69})
+        self.assertEqual(hop_thu.doc(self.kho, 'NhanvienD', self.now)['quay_ve'], {'tu': 70, 've': 69})
         self.assertEqual(hop_thu.may_nay(self.hop, self.now)['ban'], 69)                    # khoá mới không đổi cách đọc khoá cũ
 
     def test_may_nay_xac_minh(self):
@@ -260,14 +260,14 @@ class HaiBenCungHieu(unittest.TestCase):
 
     def test_gop_y_va_loi_dap(self):
         mau, dap = json.loads(self.mau('gop-y/20261117-094500-ab12.json')), json.loads(self.mau('gop-y-tra/20261117-094500-ab12.json'))
-        self.assertEqual(gop_y.doc(self.kho, ['Lan']), [{'ban': 'Lan', 'ma': mau['ma'], 'loai': mau['loai'], 'nd': mau['nd'], 'nguoi': mau['nguoi'], 'may': mau['may'],
+        self.assertEqual(gop_y.doc(self.kho, ['NhanvienD']), [{'ban': 'NhanvienD', 'ma': mau['ma'], 'loai': mau['loai'], 'nd': mau['nd'], 'nguoi': mau['nguoi'], 'may': mau['may'],
                                                          'luc': mau['luc'], 'xem': True, 'tra': dap['tra']}])
         self.assertEqual(gy_bv.xem(self.nha)['ds'], [{'ma': mau['ma'], 'loai': mau['loai'], 'nd': mau['nd'], 'luc': mau['luc'], 'xem': True, 'tra': dap['tra']}])
         d = tempfile.mkdtemp(dir=TMP)
         ma = gy_bv.gui(d, mau['loai'], mau['nd'], nguoi=mau['nguoi'], may=mau['may'], now=mau['luc'])
         self.assertEqual(dict(self.doc_json(os.path.join(d, '_hop-thu', 'gop-y', ma + '.json')), ma=''), dict(mau, ma=''))   # Bàn Việc ghi đúng dạng mẫu
         os.remove(os.path.join(self.hop, 'gop-y-tra', mau['ma'] + '.json'))
-        gop_y.da_xem(self.kho, 'Lan', mau['ma'], dap['tra'], dap['luc'])
+        gop_y.da_xem(self.kho, 'NhanvienD', mau['ma'], dap['tra'], dap['luc'])
         self.assertEqual(self.doc_json(os.path.join(self.hop, 'gop-y-tra', mau['ma'] + '.json')), dap)                    # máy chủ đáp đúng dạng mẫu
 
     def test_bao_xoa_va_lay_lai(self):
@@ -288,16 +288,16 @@ class HaiBenCungHieu(unittest.TestCase):
     def test_tai_khoan_va_mat_khau_rieng(self):
         tk = khoa.doc(self.nha)
         self.assertEqual(tk, json.loads(self.mau('tai-khoan/001794750000000.json')))
-        self.assertEqual(tai_khoan.moi_nhat(self.kho, 'Lan'), tk)                                # hai bên chọn cùng một bản
+        self.assertEqual(tai_khoan.moi_nhat(self.kho, 'NhanvienD'), tk)                                # hai bên chọn cùng một bản
         r = khoa.doc_rieng(self.nha, tk)
         self.assertTrue(khoa._khop(MK_RIENG, r) and khoa._khop(MK_TAM, tk))                       # mã băm hai bên tính như nhau
-        self.assertEqual(tai_khoan.xem(self.kho, 'Lan'), {'co': True, 'khoa': False, 'quyen': ['ke-toan'], 'luc': 1794750000.0, 'tam': False,
-                                                         'ten': 'Nguyễn Thị Lan', 'doi_luc': 1794753600.0})
-        self.assertEqual(khoa.tinh_trang(self.nha), {'co_tk': True, 'bi_khoa': False, 'ten': 'Nguyễn Thị Lan'})
-        tai_khoan.doi(self.kho, 'Lan', 1794760000.0, khoa=True)                                  # khoá bàn: bản mới cùng lần cấp
+        self.assertEqual(tai_khoan.xem(self.kho, 'NhanvienD'), {'co': True, 'khoa': False, 'quyen': ['ke-toan'], 'luc': 1794750000.0, 'tam': False,
+                                                         'ten': 'Nguyễn Thị Mẫu', 'doi_luc': 1794753600.0})
+        self.assertEqual(khoa.tinh_trang(self.nha), {'co_tk': True, 'bi_khoa': False, 'ten': 'Nguyễn Thị Mẫu'})
+        tai_khoan.doi(self.kho, 'NhanvienD', 1794760000.0, khoa=True)                                  # khoá bàn: bản mới cùng lần cấp
         tk2 = khoa.doc(self.nha)
         self.assertEqual((tk2['khoa'], khoa.doc_rieng(self.nha, tk2)), (True, r))
-        tai_khoan.ghi(self.kho, 'Lan', tai_khoan.soan('Lan', 'MOIC-APLA-IMAU', [], 1794770000.0))   # cấp lại: mật khẩu riêng hết hiệu lực
+        tai_khoan.ghi(self.kho, 'NhanvienD', tai_khoan.soan('NhanvienD', 'MOIC-APLA-IMAU', [], 1794770000.0))   # cấp lại: mật khẩu riêng hết hiệu lực
         tk3 = khoa.doc(self.nha)
         self.assertEqual((tk3['quyen'], tk3['khoa'], khoa.doc_rieng(self.nha, tk3), khoa._khop('MOIC-APLA-IMAU', tk3)), ([], False, None, True))
 
@@ -308,7 +308,7 @@ class HaiBenCungHieu(unittest.TestCase):
         x = nh_bv.xem(self.nha, self.now)
         self.assertEqual([b['id'] for b in x['cho']], [id4])
         self.assertEqual([(b['id'], b['loai'], b['tien'], b['goi_y']) for b in x['xong']], [(id3, 'Chi lương', 9000000, 'Chi lương')])
-        self.assertEqual(ngan_hang.doc_giai_trinh(self.hop, 'Lan'), [{'id': id3, 'loai': 'Chi lương', 'ghi_chu': '', 'nguoi': 'Kế toán An', 'ban': 'Lan', 'luc': 1794800000}])
+        self.assertEqual(ngan_hang.doc_giai_trinh(self.hop, 'NhanvienD'), [{'id': id3, 'loai': 'Chi lương', 'ghi_chu': '', 'nguoi': 'Kế toán An', 'ban': 'NhanvienD', 'luc': 1794800000}])
         hop = tempfile.mkdtemp(dir=TMP)
         for b in (b3, b4):                                     # máy chủ đặt khoản đúng dạng mẫu: không số dư, số tài khoản chỉ bốn số cuối
             g = dict(b, tk='012345' + b['tk'], du=123456789)
@@ -330,8 +330,8 @@ class HaiBenCungHieu(unittest.TestCase):
             shutil.copyfile(os.path.join(d, f), os.path.join(pb, f))
         ph = hop_thu.ban_phat_hanh(pb)
         kho = tempfile.mkdtemp(dir=TMP)
-        self.assertTrue(hop_thu.dat_ban_moi(kho, 'Lan', pb, ph))
-        moi = os.path.join(kho, 'Nhan-vien', 'Lan', '_hop-thu', 'cap-nhat')
+        self.assertTrue(hop_thu.dat_ban_moi(kho, 'NhanvienD', pb, ph))
+        moi = os.path.join(kho, 'Nhan-vien', 'NhanvienD', '_hop-thu', 'cap-nhat')
         self.assertEqual(self.doc_json(os.path.join(moi, 'phien-ban.json')), json.loads(self.mau('cap-nhat/phien-ban.json')))   # máy chủ đặt đúng dạng mẫu
         self.assertEqual(khoi_dong._ban_trong(moi), (os.path.join(moi, 'Tram.exe'), 99999))
         with open(os.path.join(moi, 'Tram.exe'), 'ab') as f:

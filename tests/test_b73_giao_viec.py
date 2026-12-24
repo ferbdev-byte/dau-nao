@@ -25,46 +25,46 @@ class DaXem(b65.Nen):
         return gn.tra_loi(self.so, self.sd, ban, {}, ma, 'thay', {}, self.now)
 
     def test_nguoi_nhan_thay_thi_nguoi_giao_biet(self):
-        ma = self.g(den='Lan')
-        self.assertEqual(self.dg('Thanh Duy', ma)['thay'], {})
+        ma = self.g(den='Nhân viên D')
+        self.assertEqual(self.dg('Nhân viên A', ma)['thay'], {})
         self.now += 300
-        v, loi, doi = self.thay('Lan', ma)
+        v, loi, doi = self.thay('NhanvienD', ma)
         self.assertEqual((loi, doi), ('', True))
-        self.assertEqual(self.dg('Thanh Duy', ma)['thay'], {'Lan': T0 + 300})
+        self.assertEqual(self.dg('Nhân viên A', ma)['thay'], {'Nhân viên D': T0 + 300})
         self.assertEqual(self.so['viec'][ma]['tt'], 'cho')                          # xem chưa phải là nhận
 
     def test_lan_hai_khong_doi_va_khong_vao_lich_su(self):
-        ma = self.g(den='Lan')
+        ma = self.g(den='Nhân viên D')
         lich = list(self.so['viec'][ma]['lich'])
-        self.thay('Lan', ma)
+        self.thay('NhanvienD', ma)
         self.now += 600
-        v, loi, doi = self.thay('Lan', ma)
-        self.assertEqual((loi, doi, v['thay']), ('', False, {'Lan': T0}))
+        v, loi, doi = self.thay('NhanvienD', ma)
+        self.assertEqual((loi, doi, v['thay']), ('', False, {'Nhân viên D': T0}))
         self.assertEqual(self.so['viec'][ma]['lich'], lich)
 
     def test_nguoi_khong_duoc_giao_khong_ghi_dau(self):
-        ma = self.g(den='Lan')
-        for ban in ('Admin', 'Thinh'):                                              # người giao, và người quyền cao nhìn thấy việc
+        ma = self.g(den='Nhân viên D')
+        for ban in ('Admin', 'NhanvienB'):                                              # người giao, và người quyền cao nhìn thấy việc
             v, loi, doi = self.thay(ban, ma)
             self.assertEqual((doi, v['thay']), (False, {}), ban)
 
     def test_gui_nhieu_nguoi_thi_ghi_tung_nguoi(self):
-        ma = self.g(kieu='ai_truoc', ung=['Lan', 'Ngọc Minh'])
-        self.thay('Minh', ma)
-        self.assertEqual(list(self.dg('Thanh Duy', ma)['thay']), ['Ngọc Minh'])
+        ma = self.g(kieu='ai_truoc', ung=['Nhân viên D', 'Nhân viên E'])
+        self.thay('NhanvienE', ma)
+        self.assertEqual(list(self.dg('Nhân viên A', ma)['thay']), ['Nhân viên E'])
 
     def test_giao_lai_thi_xoa_dau_cua_nguoi_cu(self):
-        ma = self.g(den='Lan')
-        self.thay('Lan', ma)
-        self.b('Admin', ma, 'giao_lai', cho='Ngọc Minh')
-        self.assertEqual(self.dg('Thanh Duy', ma)['thay'], {})
+        ma = self.g(den='Nhân viên D')
+        self.thay('NhanvienD', ma)
+        self.b('Admin', ma, 'giao_lai', cho='Nhân viên E')
+        self.assertEqual(self.dg('Nhân viên A', ma)['thay'], {})
 
     def test_viec_ghi_tu_ban_truoc_chua_co_dau(self):
-        ma = self.g(den='Lan')
+        ma = self.g(den='Nhân viên D')
         del self.so['viec'][ma]['thay']                                             # sổ ghi trước khi có dấu
-        self.assertEqual(self.dg('Thanh Duy', ma)['thay'], {})
-        self.thay('Lan', ma)
-        self.assertEqual(list(self.dg('Thanh Duy', ma)['thay']), ['Lan'])
+        self.assertEqual(self.dg('Nhân viên A', ma)['thay'], {})
+        self.thay('NhanvienD', ma)
+        self.assertEqual(list(self.dg('Nhân viên A', ma)['thay']), ['Nhân viên D'])
 
 
 class GiaoChoAiQuaKenh(unittest.TestCase):
@@ -73,36 +73,36 @@ class GiaoChoAiQuaKenh(unittest.TestCase):
     def test_nguoi_giao_thay_tung_nguoi_nhan_duoc_viec(self):
         """Người quyền cao nhất: mỗi người kèm máy đang mở, mảng phụ trách, loại việc làm được. Người thường không nhận phần đó."""
         self.dien_ban()
-        mc.giao_nguoi.sua('sua_nguoi', 'Lan: khách=Thép A')
-        mc.giao_nguoi.sua('sua_nguoi', 'Cường: bàn=')                                # Cường chưa có bàn
-        with mock.patch.object(mc.nhan_tin, '_dang_mo', return_value=frozenset(['Lan'])):
+        mc.giao_nguoi.sua('sua_nguoi', 'Nhân viên D: khách=Thép A')
+        mc.giao_nguoi.sua('sua_nguoi', 'Nhân viên F: bàn=')                                # Nhân viên F chưa có bàn
+        with mock.patch.object(mc.nhan_tin, '_dang_mo', return_value=frozenset(['NhanvienD'])):
             r = {p['ten']: p for p in self.k('Admin', 'giao_ds')['nguoi']}
-            thuong = self.k('Lan', 'giao_ds')['nguoi']
-        self.assertEqual((r['Lan']['co_ban'], r['Lan']['mo'], r['Ngọc Minh']['mo'], r['Cường']['co_ban'], r['Cường']['mo']), (True, True, False, False, False))
-        self.assertEqual(r['Lan']['phu_trach']['khach'], ['Thép A'])
+            thuong = self.k('NhanvienD', 'giao_ds')['nguoi']
+        self.assertEqual((r['Nhân viên D']['co_ban'], r['Nhân viên D']['mo'], r['Nhân viên E']['mo'], r['Nhân viên F']['co_ban'], r['Nhân viên F']['mo']), (True, True, False, False, False))
+        self.assertEqual(r['Nhân viên D']['phu_trach']['khach'], ['Thép A'])
         sd = mc.giao_nguoi.so_do()
-        self.assertEqual(r['Lan']['lam_duoc'], [x['ten'] for x in sd['loai_viec'] if 'Lan' in x['nguoi']])
-        self.assertTrue(r['Lan']['lam_duoc'])
+        self.assertEqual(r['Nhân viên D']['lam_duoc'], [x['ten'] for x in sd['loai_viec'] if 'Nhân viên D' in x['nguoi']])
+        self.assertTrue(r['Nhân viên D']['lam_duoc'])
         self.assertEqual({k for p in thuong for k in p}, {'ten', 'co_ban', 'vai_tro'})
 
     def test_dau_da_xem_qua_kenh_khong_len_nhat_ky(self):
         self.dien_ban()
-        ma = self.k('Admin', 'giao_gui', noi_dung='soạn hợp đồng xyz', den='Lan')['ma']
+        ma = self.k('Admin', 'giao_gui', noi_dung='soạn hợp đồng xyz', den='Nhân viên D')['ma']
         n = len(list(mc.nen.events))
-        r = self.k('Lan', 'giao_bam', ma=ma, lenh='thay')
+        r = self.k('NhanvienD', 'giao_bam', ma=ma, lenh='thay')
         self.assertNotIn('error', r)
-        self.assertEqual(list(self.k('Thanhduy', 'giao_ds')['da_giao'][0]['thay']), ['Lan'])
-        self.assertEqual(list(self.k('Lan', 'giao_ds')['cua_toi'][0]['thay']), ['Lan'])      # bàn người nhận biết đã báo, không báo lại
+        self.assertEqual(list(self.k('NhanvienA', 'giao_ds')['da_giao'][0]['thay']), ['Nhân viên D'])
+        self.assertEqual(list(self.k('NhanvienD', 'giao_ds')['cua_toi'][0]['thay']), ['Nhân viên D'])      # bàn người nhận biết đã báo, không báo lại
         self.assertEqual(len(list(mc.nen.events)), n)
 
     def test_giao_cho_nguoi_chua_co_ban_viec_thi_noi_ro_viec_cho(self):
         self.dien_ban()
-        mc.giao_nguoi.sua('sua_nguoi', 'Cường: bàn=')
-        r = self.k('Admin', 'giao_gui', noi_dung='sửa máy in phòng kế toán', den='Cường')
-        self.assertIn('Cường chưa có Bàn Việc', r['msg'])
+        mc.giao_nguoi.sua('sua_nguoi', 'Nhân viên F: bàn=')
+        r = self.k('Admin', 'giao_gui', noi_dung='sửa máy in phòng kế toán', den='Nhân viên F')
+        self.assertIn('Nhân viên F chưa có Bàn Việc', r['msg'])
         self.assertIn('chờ', r['msg'])
         self.assertEqual(mc.giao_nguoi._doc()['viec'][r['ma']]['tt'], 'cho')
-        self.assertNotIn('chưa có Bàn Việc', self.k('Admin', 'giao_gui', noi_dung='soạn hợp đồng xyz', den='Lan')['msg'])
+        self.assertNotIn('chưa có Bàn Việc', self.k('Admin', 'giao_gui', noi_dung='soạn hợp đồng xyz', den='Nhân viên D')['msg'])
 
 
 class DauDiImLang(unittest.TestCase):
@@ -110,28 +110,28 @@ class DauDiImLang(unittest.TestCase):
     setUp, bv, tick, hop = b71.GiaoQuaHopThu.setUp, b71.GiaoQuaHopThu.bv, b71.GiaoQuaHopThu.tick, b71.GiaoQuaHopThu.hop
 
     def test_di_hop_thu_khong_dong_bao_nao(self):
-        sep, lan = self.bv('Admin'), self.bv('Lan')
+        sep, nvd = self.bv('Admin'), self.bv('NhanvienD')
         self.tick()
-        sep.hoi('giao_gui', {'noi_dung': 'soạn hợp đồng xyz', 'den': 'Lan'})
+        sep.hoi('giao_gui', {'noi_dung': 'soạn hợp đồng xyz', 'den': 'Nhân viên D'})
         self.tick()
         ma = sep.xem()['ds']['da_giao'][0]['ma']
-        self.assertTrue(lan.hoi('giao_bam', {'ma': ma, 'lenh': 'thay'})['cho_gui'])
-        self.assertEqual(lan.xem()['cho_gui'], [])                                  # trang không ghi "đang gửi 1 lệnh"
-        lan.hoi('giao_bam', {'ma': ma, 'lenh': 'thay'})                             # mở lại trang lúc chưa gửi được: không chất thêm phiếu
-        self.assertEqual(lan.chan_doan()['cho'], 1)                                 # chẩn đoán vẫn đếm đủ phiếu
+        self.assertTrue(nvd.hoi('giao_bam', {'ma': ma, 'lenh': 'thay'})['cho_gui'])
+        self.assertEqual(nvd.xem()['cho_gui'], [])                                  # trang không ghi "đang gửi 1 lệnh"
+        nvd.hoi('giao_bam', {'ma': ma, 'lenh': 'thay'})                             # mở lại trang lúc chưa gửi được: không chất thêm phiếu
+        self.assertEqual(nvd.chan_doan()['cho'], 1)                                 # chẩn đoán vẫn đếm đủ phiếu
         self.tick()
-        self.assertEqual(lan.xem()['tra'], [])                                      # không dòng "đã gửi"
-        self.assertEqual(os.listdir(self.hop('Lan', 'giao-hoi')), [])
+        self.assertEqual(nvd.xem()['tra'], [])                                      # không dòng "đã gửi"
+        self.assertEqual(os.listdir(self.hop('NhanvienD', 'giao-hoi')), [])
         self.tick()
-        self.assertEqual(list(sep.xem()['ds']['da_giao'][0]['thay']), ['Lan'])
+        self.assertEqual(list(sep.xem()['ds']['da_giao'][0]['thay']), ['Nhân viên D'])
 
     def test_may_chu_ban_cu_tu_choi_cung_khong_bao(self):
-        lan = self.bv('Lan')
-        lan.hoi('giao_bam', {'ma': 'gv-1', 'lenh': 'thay'})
-        lan.hoi('giao_bam', {'ma': 'gv-1', 'lenh': 'nhan'})
-        lan.gui = lambda loai, d: {'error': 'Lệnh không hợp lệ.'}                   # kênh bàn nối lại, máy chủ chưa biết lệnh thay
-        self.assertEqual(lan.gui_lai(), 2)
-        self.assertEqual([x['loi'] for x in lan.xem()['tra']], ['Lệnh không hợp lệ.'])      # chỉ lệnh người dùng bấm mới được báo
+        nvd = self.bv('NhanvienD')
+        nvd.hoi('giao_bam', {'ma': 'gv-1', 'lenh': 'thay'})
+        nvd.hoi('giao_bam', {'ma': 'gv-1', 'lenh': 'nhan'})
+        nvd.gui = lambda loai, d: {'error': 'Lệnh không hợp lệ.'}                   # kênh bàn nối lại, máy chủ chưa biết lệnh thay
+        self.assertEqual(nvd.gui_lai(), 2)
+        self.assertEqual([x['loi'] for x in nvd.xem()['tra']], ['Lệnh không hợp lệ.'])      # chỉ lệnh người dùng bấm mới được báo
 
     def test_lenh_im_lang(self):
         self.assertTrue(giao_viec.im('giao_bam', {'lenh': 'thay'}))
@@ -153,7 +153,7 @@ BUOC = ("(function(ma){return [].map.call(document.querySelectorAll('#g-ds .m-gi
 
 
 def viec_mau(ma, **o):
-    x = {'ma': ma, 'tu': 'Thanh Duy', 'kieu': 'mot', 'den': 'Lan', 'phu': [], 'ung': [], 'nhan': {}, 'chiu': 'Lan', 'tieu_de': 'Soạn hợp đồng ' + ma,
+    x = {'ma': ma, 'tu': 'Nhân viên A', 'kieu': 'mot', 'den': 'Nhân viên D', 'phu': [], 'ung': [], 'nhan': {}, 'chiu': 'Nhân viên D', 'tieu_de': 'Soạn hợp đồng ' + ma,
          'noi_dung': 'Soạn hợp đồng ' + ma, 'ghi_chu': '', 'khach': '', 'sdt': '', 'loai': '', 'han': '', 'tep': '', 'ten_tep': '', 'luc': int(time.time()) - 600,
          'tt': 'cho', 'ly_do': '', 'doi': 0, 'nhac': {}, 'ket': None, 'ket_cu': [], 'lan': 0, 'chuyen': None, 'so_chuyen': 0, 'sua': 0, 'phai_xem': False,
          'bo_sung': [], 'phan': {}, 'lich': [], 'xem': [], 'chuyen_nhieu': '', 'uu_tien': '', 'nhac_tay': None, 'thay': {}}
@@ -318,10 +318,10 @@ class ManGiaoViec(unittest.TestCase):
         máy chủ bản cũ (chưa có dấu) thì không gửi gì."""
         cu = viec_mau('gv-cu')
         del cu['thay']
-        ds = {'bat': True, 'ten': 'Lan', 'cao_nhat': False, 'quan_ly': False, 'tu_giao': False, 'claude': False, 'loai_viec': [], 'nguoi': [], 'luc': int(time.time()),
-              'cua_toi': [viec_mau('gv-moi'), viec_mau('gv-roi', thay={'Lan': 5}), cu,
-                          viec_mau('gv-khac', kieu='ai_truoc', den='Ngọc Minh', ung=['Lan', 'Ngọc Minh'], nhan={'Ngọc Minh': 9}, tt='nhan')],
-              'cung_lam': [viec_mau('gv-phu', den='Ngọc Minh', phu=['Lan'], kieu='cung')], 'da_giao': [], 'theo_doi': []}
+        ds = {'bat': True, 'ten': 'Nhân viên D', 'cao_nhat': False, 'quan_ly': False, 'tu_giao': False, 'claude': False, 'loai_viec': [], 'nguoi': [], 'luc': int(time.time()),
+              'cua_toi': [viec_mau('gv-moi'), viec_mau('gv-roi', thay={'Nhân viên D': 5}), cu,
+                          viec_mau('gv-khac', kieu='ai_truoc', den='Nhân viên E', ung=['Nhân viên D', 'Nhân viên E'], nhan={'Nhân viên E': 9}, tt='nhan')],
+              'cung_lam': [viec_mau('gv-phu', den='Nhân viên E', phu=['Nhân viên D'], kieu='cung')], 'da_giao': [], 'theo_doi': []}
         td = self.mo('viec', {'ds': ds, 'cho_gui': [], 'tra': []}, thay="document.querySelector('.m-viec .m-v-the')")
         self.cho("window.__gui.length>=2")
         td.tinh("HM.api.hoiNgay().then(function(){return HM.api.hoiNgay()}).then(function(){return 1})")

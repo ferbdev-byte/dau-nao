@@ -75,7 +75,7 @@ class KenhVao(_NenKenh):
         with self.assertRaises(kenh.LoiKenh):
             k.vao('An', 'sai mat khau')
         with self.assertRaises(kenh.LoiKenh):
-            k.vao('Lan', MK)                                                            # không có trong kho
+            k.vao('NhanvienD', MK)                                                            # không có trong kho
         k.vao('An', MK)
         self.assertTrue(k.phien and k.s['the'])
         k2 = kenh.Kenh(self.tm, bao_ve=lambda b: b[::-1], mo_bao_ve=lambda b: b[::-1], tim=lambda: [], cong=self.cong)
@@ -324,17 +324,17 @@ class KenhKhac(unittest.TestCase):
     def test_kiem_mat_khau_may_chu_theo_luat_ban_viec(self):
         kho = tempfile.mkdtemp(dir=TMP)
         now = time.time()
-        tk = tai_khoan.soan('Lan', 'Tam-123456', [], now)
-        tai_khoan.ghi(kho, 'Lan', tk)
-        self.assertTrue(tai_khoan.kiem(kho, 'Lan', 'Tam-123456'))
-        self.assertIsNone(tai_khoan.kiem(kho, 'Lan', 'sai'))
+        tk = tai_khoan.soan('NhanvienD', 'Tam-123456', [], now)
+        tai_khoan.ghi(kho, 'NhanvienD', tk)
+        self.assertTrue(tai_khoan.kiem(kho, 'NhanvienD', 'Tam-123456'))
+        self.assertIsNone(tai_khoan.kiem(kho, 'NhanvienD', 'sai'))
         muoi = '00' * 16
-        viet(os.path.join(kho, 'Nhan-vien', 'Lan', '_hop-thu', 'mat-khau', '%015d.json' % int(now * 1000)),
-             json.dumps({'kieu': tai_khoan.KIEU, 'vong': 100000, 'muoi': muoi, 'bam': tai_khoan.bam('Rieng-cua-Lan', muoi, 100000), 'goc': tk['cap']}))
-        self.assertTrue(tai_khoan.kiem(kho, 'Lan', 'Rieng-cua-Lan'))
-        self.assertIsNone(tai_khoan.kiem(kho, 'Lan', 'Tam-123456'))                    # đã đặt mật khẩu riêng: mật khẩu tạm hết tác dụng
-        tai_khoan.ghi(kho, 'Lan', tai_khoan.soan_tu_dat('Lan', now + 5))
-        self.assertIsNone(tai_khoan.kiem(kho, 'Lan', ''))                               # bàn tự đăng ký chưa đặt mật khẩu: không vào được kênh
+        viet(os.path.join(kho, 'Nhan-vien', 'NhanvienD', '_hop-thu', 'mat-khau', '%015d.json' % int(now * 1000)),
+             json.dumps({'kieu': tai_khoan.KIEU, 'vong': 100000, 'muoi': muoi, 'bam': tai_khoan.bam('Rieng-cua-NhanvienD', muoi, 100000), 'goc': tk['cap']}))
+        self.assertTrue(tai_khoan.kiem(kho, 'NhanvienD', 'Rieng-cua-NhanvienD'))
+        self.assertIsNone(tai_khoan.kiem(kho, 'NhanvienD', 'Tam-123456'))                    # đã đặt mật khẩu riêng: mật khẩu tạm hết tác dụng
+        tai_khoan.ghi(kho, 'NhanvienD', tai_khoan.soan_tu_dat('NhanvienD', now + 5))
+        self.assertIsNone(tai_khoan.kiem(kho, 'NhanvienD', ''))                               # bàn tự đăng ký chưa đặt mật khẩu: không vào được kênh
 
 if __name__ == '__main__':
     unittest.main()

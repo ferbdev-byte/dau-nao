@@ -64,7 +64,7 @@ Một Việc là một file `.md`. Tên file là mã việc cộng `.md`. Mã vi
 ---
 giao-thuc: 1
 id: 20261113-093000-a3f1
-cho: Lan
+cho: NhanvienD
 tu: trung-tam
 luc: 2026-11-13T09:30:00
 ---
@@ -254,13 +254,13 @@ Mỗi bàn một tài khoản. Tên bàn là tên thư mục của người đó
 **Bước 1, máy chủ cấp mật khẩu tạm.** Người điều hành bấm Cấp mật khẩu tạm (thẻ Quản lý, mục Tài khoản Bàn Việc). Máy chủ sinh mật khẩu ngẫu nhiên dạng `ABCD-EFGH-JKLM`, hiện đúng một lần để đưa cho người dùng, và ghi `_hop-thu\tai-khoan\<số>.json` vào thư mục của đúng bàn đó. Syncthing chỉ đưa thư mục của bàn nào về máy bàn đó, nên một máy không giữ mã băm của bàn khác.
 
 ```json
-{"v": 1, "nguoi": "Lan", "kieu": "pbkdf2-sha256", "vong": 600000, "muoi": "<hex>", "bam": "<hex>", "quyen": ["ke-toan"], "khoa": false, "tam": true, "cap": 1794750000.0, "luc": 1794750000.0}
+{"v": 1, "nguoi": "NhanvienD", "kieu": "pbkdf2-sha256", "vong": 600000, "muoi": "<hex>", "bam": "<hex>", "quyen": ["ke-toan"], "khoa": false, "tam": true, "cap": 1794750000.0, "luc": 1794750000.0}
 ```
 
 **Bước 2, người dùng đặt tên và mật khẩu mới.** Gõ đúng mật khẩu tạm thì chưa vào được gì: Bàn Việc bắt đặt tên của mình và một mật khẩu mới (ít nhất 8 ký tự, khác mật khẩu tạm), rồi ghi `_hop-thu\mat-khau\<số>.json`:
 
 ```json
-{"v": 1, "kieu": "pbkdf2-sha256", "vong": 600000, "muoi": "<hex>", "bam": "<hex>", "ten": "Nguyễn Thị Lan", "goc": 1794750000.0, "luc": 1794753600.0}
+{"v": 1, "kieu": "pbkdf2-sha256", "vong": 600000, "muoi": "<hex>", "bam": "<hex>", "ten": "Nguyễn Thị Mẫu", "goc": 1794750000.0, "luc": 1794753600.0}
 ```
 
 - `goc` bằng `cap` của bản máy chủ: bản của người dùng chỉ có hiệu lực cho đúng lần cấp đó. Còn hiệu lực thì chỉ mật khẩu của người dùng dùng được, mật khẩu tạm hết tác dụng. Máy chủ cấp lại thì `cap` đổi, bản của người dùng hết hiệu lực, và người dùng phải đặt lại từ mật khẩu tạm mới.
@@ -519,7 +519,7 @@ Cách dựng khuyên dùng (có bước duyệt):
 
 ```
 Công ty/
-  01_LamViec_NhanSu/        mỗi người một thư mục con, đặt đúng tên bàn (Thanhduy, Cuong...)
+  01_LamViec_NhanSu/        mỗi người một thư mục con, đặt đúng tên bàn (NhanvienA, Cuong...)
                             người đó: Người chỉnh sửa; người duyệt của họ: Người xem hay Người nhận xét
   02_BaoCao_DaDuyet/        mọi người: Người xem; người duyệt: Người chỉnh sửa (thư mục con mình phụ trách)
     BaoGia/  HopDong/  BaoCao/ ...
@@ -529,7 +529,7 @@ Công ty/
 - Máy chủ: chọn hai thư mục `Công ty/01_LamViec_NhanSu; Công ty/02_BaoCao_DaDuyet` (chọn cả `Công ty` thì thư mục con đầu tiên là `01_LamViec_NhanSu`, không phải tên người, nên bản làm việc không có chủ). `cau-hinh.json` `drive_chung` = `["02_BaoCao_DaDuyet"]`.
 
 - **Máy chủ kéo.** Phòng Tài Liệu Drive đăng nhập một lần bằng tài khoản chủ (chỉ đọc), người điều hành chọn thư mục công ty. Trong giờ làm máy kéo lại mỗi vài phút, một chiều, không bao giờ xoá; bản bị sửa chuyển vào `Luu-tru\_Drive-cu\<ngày>` (mỗi ngày một bản cũ); Docs, Sheets, Slides thành .docx, .xlsx, .pptx.
-- **Của ai.** File trong `Luu-tru\_Drive\<thư mục công ty>\<thư mục con>\...` là của bàn trùng tên thư mục con (không kể dấu, hoa thường, dấu cách: `Thanh Duy` là bàn `Thanhduy`), hay của bàn ghi trong `cau-hinh.json` `drive_ban` = `{"<tên thư mục con>": "<bàn>"}`. Có chủ thì quyền như file trong thư mục của bàn đó (§18): chủ thấy, bàn khác không thấy nếu không được giao mục đó. Đổi `drive_ban` thì lượt quét sau đổi chủ, file không cần đổi.
+- **Của ai.** File trong `Luu-tru\_Drive\<thư mục công ty>\<thư mục con>\...` là của bàn trùng tên thư mục con (không kể dấu, hoa thường, dấu cách: `Nhân viên A` là bàn `NhanvienA`), hay của bàn ghi trong `cau-hinh.json` `drive_ban` = `{"<tên thư mục con>": "<bàn>"}`. Có chủ thì quyền như file trong thư mục của bàn đó (§18): chủ thấy, bàn khác không thấy nếu không được giao mục đó. Đổi `drive_ban` thì lượt quét sau đổi chủ, file không cần đổi.
 - **Tên theo mã thư mục** (từ 19/11/2026). Người chỉnh sửa đổi được tên thư mục của mình, nên tên không phải bằng chứng. Trước mỗi lượt kéo máy liệt kê thư mục con kèm mã Drive (`rclone lsjson --dirs-only`) và ghim tên lúc thấy mỗi mã lần đầu (`_so.json` khoá `ghim` = `{<thư mục ở kho>: {<mã>: {goc, ten}}}`). Chủ và `drive_chung` tính theo tên ghim (`goc`): thư mục bị đổi tên thì file trong đó vẫn của bàn cũ, đổi thành tên thư mục chung cũng không thành chung. Đổi tên thì Cần để ý báo mức vừa kèm nút Nhận tên mới (lệnh phòng `nhan-ten`: ghim lại theo tên đang có). Hai thư mục cùng tên (không kể dấu, hoa thường) thì file trong đó không của bàn nào và Cần để ý báo cho tới khi đổi tên một cái. Thư mục không còn trên Drive thì bản đã kéo về theo tên trên ổ.
 - **Thư mục chung trên Drive.** `cau-hinh.json` `drive_chung` = `["02_BaoCao_DaDuyet", ...]`: tên một thư mục đã chọn (mọi thứ bên trong đều chung) hay một thư mục con ngay dưới thư mục đã chọn (theo tên ghim). Chia sẻ quyền Người xem cho mọi người, chỉ người duyệt sửa. Mọi bàn thấy và lấy thẳng file trong đó, trừ giấy tờ nhạy cảm.
 - **Xoá trên Drive.** Gmail thường: người tạo file vẫn xoá được file của mình. Mỗi lượt máy so mã Drive với lượt trước; thư mục con mất từ 5 file trong 24 giờ (bị xoá hay chuyển ra ngoài) thì Cần để ý báo mức vừa, kèm tên thư mục con. Lượt đầu và lượt cả thư mục biến mất (sai quyền, đổi tên gốc) không tính.
@@ -562,8 +562,8 @@ Mã hồ sơ cấp theo từng bàn. File chỉ vào hồ sơ khi người dùng
 Thêm vào mục 17a và 17b, không đổi gì đã có. Bàn Việc 63 tự cài Google Drive for desktop trên máy nhân sự và tự tìm thư mục bàn trên ổ Google Drive; để tìm, nó cần mã thư mục bàn. `ban-nay.json` của bàn có thêm một khoá; Bàn Việc 62 trở về trước bỏ qua khoá lạ.
 
 ```json
-{"v": 1, "ten": "Lan", "...": "...các khoá cũ...",
- "thu_muc_drive": {"ma": "1LanThuMucBanMau01", "ten": "Lan"}}
+{"v": 1, "ten": "NhanvienD", "...": "...các khoá cũ...",
+ "thu_muc_drive": {"ma": "1NhanvienDThuMucBanMau01", "ten": "NhanvienD"}}
 ```
 
 - **Khi nào có.** Máy chủ ghi khoá khi và chỉ khi nó đang kéo thư mục bàn đó theo mã: sổ của phòng Drive (`Luu-tru\_Drive\_so.json`) có nguồn thư mục bàn theo mã (`noi` là `ma`, tức dòng `ĐỦ`/`ĐÃ LÀM` của bảng điều khiển nhân sự, hay người điều hành chọn theo mã), và tên thư mục đó nằm trong trần `drive_chi_ban` hiện hành, đọc đúng luật của phòng Drive (chuỗi đơn là danh sách một bàn; `[]` không giới hạn; không phải danh sách hay có tên sai luật thì coi là hỏng, không bàn nào có khoá). Thư mục con ghép vào bàn theo `drive_ban` rồi theo tên gọn không dấu, như mục lục (mục 17a). Một bàn ghép được hai thư mục hay hai mã, một mã ghép vào hai bàn, hay một thư mục ghép vào hai bàn: không bàn nào trong đó có khoá. Không đủ điều kiện thì không có khoá (không ghi `null`). Chưa có sổ thì không có khoá. Sổ không mở được trong một nhịp (phòng Drive đang thay sổ) thì máy chủ dùng lần đọc được gần nhất, khoá không mất. Sổ không phải JSON thì không có khoá và máy chủ ghi lỗi vào nhật ký. Sổ là JSON nhưng sai dạng (không phải đối tượng, hay `nguon` không phải danh sách) thì không có khoá.
@@ -573,16 +573,16 @@ Thêm vào mục 17a và 17b, không đổi gì đã có. Bàn Việc 63 tự c�
   - Máy chủ không ghi khoá có trường sai luật. Bàn Việc coi khoá có trường sai luật như không có khoá.
 - Chỉ mã và tên thư mục của chính bàn đó. Không bao giờ có Gmail, mã hay tên thư mục của bàn khác. Máy chủ vẫn chỉ đọc Drive: khoá này lấy từ sổ của phòng Drive, máy chủ không gọi Drive thêm.
 - **Bàn Việc.** Coi khoá là dữ liệu: `ten` chỉ dùng để so tên thư mục ngay dưới "Drive của tôi" và hiện chữ, không ghép vào dòng lệnh. Khoá mất (bàn ra khỏi trần, sổ đổi) thì Bàn Việc ngừng luồng, ẩn thẻ, không xoá gì trên máy.
-- Mẫu: `tests/mau-hop-thu/_hop-thu/ban-nay.json` (bàn Lan).
+- Mẫu: `tests/mau-hop-thu/_hop-thu/ban-nay.json` (bàn NhanvienD).
 
 ## 17d. Họ tên và Gmail chuẩn của bàn (bản 65, từ 24/11/2026)
 
 Thêm vào mục 17c, không đổi gì đã có. Mỗi bàn dùng một Gmail chuẩn dạng `bls.<họ và tên>@gmail.com`, vì thư mục bàn trên Drive chỉ chia sẻ cho đúng Gmail đó. `ban-nay.json` của bàn có thêm một khoá; Bàn Việc 64 trở về trước bỏ qua khoá lạ.
 
 ```json
-{"v": 1, "ten": "Lan", "...": "...các khoá cũ...",
- "thu_muc_drive": {"ma": "1LanThuMucBanMau01", "ten": "Lan"},
- "tai_khoan_google": {"ho_ten": "Trần Thị Lan", "gmail": "bls.tranthilan@gmail.com"}}
+{"v": 1, "ten": "NhanvienD", "...": "...các khoá cũ...",
+ "thu_muc_drive": {"ma": "1NhanvienDThuMucBanMau01", "ten": "NhanvienD"},
+ "tai_khoan_google": {"ho_ten": "Trần Thị Mẫu", "gmail": "bls.tranthimau@gmail.com"}}
 ```
 
 - **Khi nào có.** Bàn có `thu_muc_drive` (mục 17c) VÀ máy chủ có họ tên hợp lệ cho thư mục bàn đó từ lần đọc bảng điều khiển nhân sự gần nhất (cột có tiêu đề "Họ và tên", tìm theo tiêu đề). Bảng không có cột đó, hay ô trống: không có khoá (không ghi `null`).
@@ -592,21 +592,21 @@ Thêm vào mục 17c, không đổi gì đã có. Mỗi bàn dùng một Gmail c
 - **Bàn Việc** tự tính lại Gmail từ `ho_ten` và chỉ dùng khi khớp `gmail` máy chủ gửi, so theo dạng rút gọn (viết thường, bỏ khoảng trắng hai đầu, với `gmail.com` bỏ mọi dấu chấm trước `@`). Không khớp hay không tính được thì báo "chưa tạo được Gmail chuẩn", không dùng Gmail nào. Họ tên và Gmail chỉ để hiện chữ và nút mở trang tạo Gmail cố định của Google; không ghép vào dòng lệnh, không ghi vào `lo-drive.json` hay tệp nào trong hộp thư.
 - Chỉ họ tên và Gmail của chính bàn đó. Không có trong tệp trạng thái chung, sổ phòng Drive, nhật ký máy chủ, hay `ban-nay.json` của bàn khác. Máy chủ vẫn chỉ đọc Drive.
 - Mục này không đổi nghĩa mục 17c: khoá `thu_muc_drive` vẫn không bao giờ có Gmail; Gmail chỉ nằm trong khoá mới `tai_khoan_google` (giao thức chỉ thêm).
-- Mẫu: `tests/mau-hop-thu/_hop-thu/ban-nay.json` (bàn Lan).
+- Mẫu: `tests/mau-hop-thu/_hop-thu/ban-nay.json` (bàn NhanvienD).
 
 ## 17e. Dấu đã cấp Claude của bàn (spec 025)
 
 Thêm một khoá vào `ban-nay.json`, không đổi nghĩa mục 17c, 17d. Người điều hành bấm "Đánh dấu đã cấp Claude" trên thẻ tài khoản bàn khi người ở bàn đó đã có tài khoản Claude công ty cấp; từ đó Bàn Việc ở bàn đó bắt đăng nhập Claude lần đầu mới vào được màn chính. Bàn Việc cũ bỏ qua khoá lạ.
 
 ```json
-{"v": 1, "ten": "Lan", "...": "...các khoá cũ...", "claude_da_cap": true}
+{"v": 1, "ten": "NhanvienD", "...": "...các khoá cũ...", "claude_da_cap": true}
 ```
 
 - Có khoá khi và chỉ khi bàn đó đang được đánh dấu. Chưa đánh dấu hay đã bỏ dấu: không có khoá (không ghi `false`, không ghi `null`).
 - Bàn Việc chỉ coi là có dấu khi giá trị là `true` kiểu bool; `"true"`, `1` hay thiếu khoá đều là không có dấu.
 - Chỉ trong `ban-nay.json` của chính bàn đó; không có trong `Chung\Claude\trang-thai.json` hay `ban-nay.json` của bàn khác. Trung tâm ghi lại `ban-nay.json` khi nội dung đổi hoặc hai phút một lần, nên dấu tới bàn trong vài phút cộng thời gian đồng bộ.
 - Trung tâm giữ dấu trong `_DAU-NAO\Nhat-ky\claude-cap.json` (`{"v": 1, "ban": {"<tên bàn>": <lúc đánh dấu>}}`, không có email hay họ tên). Tệp đó hỏng thì coi như không bàn nào có dấu, để không chặn nhầm ai.
-- Mẫu: `tests/mau-hop-thu/_hop-thu/ban-nay.json` (bàn Lan).
+- Mẫu: `tests/mau-hop-thu/_hop-thu/ban-nay.json` (bàn NhanvienD).
 
 ## 17f. Người duyệt, kết quả duyệt và sổ lấy tài liệu (bản 75, B35)
 

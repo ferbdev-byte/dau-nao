@@ -178,7 +178,7 @@ def test_H_014_H_022_H_099_hop_bao(t=None):
     with open(os.path.join(TRAM, 'khoi_dong.py'), encoding='utf-8') as f:
         if 'đang đồng bộ về máy chủ' in f.read():
             raise AssertionError('H-017 (gỡ ở B43): còn lời không thấy thư mục đang đồng bộ')
-    _, (lam,) = thu_muc('Lan')
+    _, (lam,) = thu_muc('NhanvienD')
     kq, ve, mb, log, da = chay_cai_dat(lam, tra=1)
     xong = [chu_hop(o) for _, o in ve.ds if 'Đã cài xong Bàn Việc' in chu_hop(o)]
     if not xong or 'Bấm đúp tệp chương trình Bàn Việc' not in xong[0] or not da:
@@ -199,7 +199,7 @@ def test_H_014_H_022_H_099_hop_bao(t=None):
 def test_H_020_H_021_hoi_tu_chay(t=None):
     """H-020: hộp hỏi Có/Không tự vẽ, mặc định Không, Esc là Không; câu không còn "Yes". H-021: nút là chữ tiếng Việt do Bàn Việc vẽ.
     Bấm Không thì hộp Đã cài xong ghi dòng tự chạy chưa bật (F22)."""
-    _, (lam,) = thu_muc('Lan')
+    _, (lam,) = thu_muc('NhanvienD')
     kq, ve, mb, log, da = chay_cai_dat(lam, tra=lambda loai, o: 1 if loai == 'hoi' else 0)
     hoi = [o for l, o in ve.ds if l == 'hoi']
     if not hoi:
@@ -231,7 +231,7 @@ def test_H_025_tk_hong(t=None):
     kq, ve, mb, log, da = chay_cai_dat(None, loi=True)
     if kq is not None or da is not None or CHON_LOI not in mb:
         raise AssertionError('chon hỏng: cai_dat phải báo "%s" rồi dừng, không ghi cấu hình: %r' % (CHON_LOI, mb))
-    _, (lam,) = thu_muc('Lan')
+    _, (lam,) = thu_muc('NhanvienD')
     kq, ve, mb, log, da = chay_cai_dat(lam, loi=True)
     xong = [m for m in mb if 'Đã cài xong' in m]
     if not xong or CHUA_BAT not in xong[0]:

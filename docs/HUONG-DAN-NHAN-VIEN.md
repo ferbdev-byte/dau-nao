@@ -60,7 +60,7 @@ Máy Mac: chưa có Bàn Việc cho Mac; cài Syncthing như cách cũ và nhờ
 
 ## 2. Báo người điều hành
 
-Nhắn người điều hành mã máy 7 ký tự, kèm tên bạn muốn dùng làm tên thư mục (không dấu, không khoảng trắng, ví dụ `Lan` hoặc `Minh-Anh`). Người điều hành duyệt máy của bạn trên trang điều hành (mục Cần để ý, nút "Duyệt máy này").
+Nhắn người điều hành mã máy 7 ký tự, kèm tên bạn muốn dùng làm tên thư mục (không dấu, không khoảng trắng, ví dụ `Loan` hoặc `Mai-Anh`). Người điều hành duyệt máy của bạn trên trang điều hành (mục Cần để ý, nút "Duyệt máy này").
 
 Chờ quá mười phút chưa được duyệt thì cửa sổ đổi lời: cứ để máy bật và cửa sổ mở, được duyệt là Bàn Việc tự chạy tiếp. Bấm "Thôi, để sau" thì Bàn Việc chưa chạy; lần sau bấm đúp lối tắt "Bàn Việc" trên Desktop để làm tiếp.
 
@@ -76,7 +76,7 @@ Cửa sổ "Đường đồng bộ của máy này chưa lên" hiện ra thì c�
 
 ## 4. Lấy mật khẩu
 
-Cửa sổ Bàn Việc hỏi mật khẩu (của Bàn Việc, không phải màn hình khoá của Windows) ghi tên bàn và tên máy của bạn, dạng "Bàn ..., máy ...". Báo hai thứ đó cho người điều hành để nhận một mật khẩu tạm. Gõ mật khẩu tạm, rồi viết tên của bạn (ví dụ Nguyễn Thị Lan) và đặt một mật khẩu mới; từ lần sau chỉ mật khẩu mới dùng được.
+Cửa sổ Bàn Việc hỏi mật khẩu (của Bàn Việc, không phải màn hình khoá của Windows) ghi tên bàn và tên máy của bạn, dạng "Bàn ..., máy ...". Báo hai thứ đó cho người điều hành để nhận một mật khẩu tạm. Gõ mật khẩu tạm, rồi viết tên của bạn (ví dụ Nguyễn Văn An) và đặt một mật khẩu mới; từ lần sau chỉ mật khẩu mới dùng được.
 
 Vào xong là một trang duy nhất: tên bạn ở giữa, quanh đó ba vòng tròn, mỗi vòng một việc và một nút (**Bỏ file vào Drive**, **Tìm tài liệu**, **Việc của tôi**); ô **Hỏi trợ lý** ở trên cùng. Mọi thứ khác nằm trong nút **Thêm** ở góc trên bên phải, cùng hai nút **Đăng xuất** và **Thoát Bàn Việc**.
 

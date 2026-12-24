@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""B69 phần 3 (chủ 10/12 17:28): thư mục bàn Thanhduy chưa từng được chia sẻ cho Gmail của bàn, cả tuần máy báo "chưa thấy thư mục" mà hệ thống
+"""B69 phần 3 (chủ 10/12 17:28): thư mục bàn NhanvienA chưa từng được chia sẻ cho Gmail của bàn, cả tuần máy báo "chưa thấy thư mục" mà hệ thống
 không nói "chưa chia sẻ". Máy chủ đọc quyền các thư mục bàn cùng lượt đọc bảng nhân sự (rclone lsjson -M --drive-metadata-permissions read,
 chỉ đọc), so với Gmail đăng ký của bàn, thiếu thì Cần để ý màu đỏ và báo xuống Bàn Việc. Máy giả, không đụng Drive thật.
 Chạy riêng: python van-phong/test_server.py test_b69_chia_se."""
@@ -12,7 +12,7 @@ from thienkhu import bang_quan_ly as bql
 
 TEN, MA_BANG, MA01 = 'Bảng nhân sự', '11CUx9iRsoIuG9koGnTJBBc6Z7PNhP-sqlV9ZgZ44Gug', 'MaThuMuc01xxxxxx'
 COT = ['Bàn', 'Gmail nhân sự', 'Mã thư mục bàn', 'Trạng thái', 'Lúc kiểm', 'Dấu (máy dùng)', 'Họ và tên']
-MA_TD, MA_LAN = 'MaThanhduy000001', 'MaLan00000000001'
+MA_NVA, MA_NVD = 'MaNhanvienA000001', 'MaNhanvienD00000000001'
 
 
 def quyen(*cap):
@@ -22,8 +22,8 @@ def quyen(*cap):
 class DocQuyen(unittest.TestCase):
     def test_quyen_sua(self):
         q = phong_drive.quyen_sua
-        self.assertEqual(q({'Metadata': quyen(('baolongscrap@gmail.com', 'owner'), ('Thanh.Duy@Gmail.com', 'writer'), ('xem@gmail.com', 'reader'))}),
-                         {'baolongscrap@gmail.com', 'thanhduy@gmail.com'})       # chỉ vai sửa được; Gmail rút gọn (bỏ chấm, chữ thường)
+        self.assertEqual(q({'Metadata': quyen(('baolongscrap@gmail.com', 'owner'), ('Nhan.Vien.A@Gmail.com', 'writer'), ('xem@gmail.com', 'reader'))}),
+                         {'baolongscrap@gmail.com', 'nhanviena@gmail.com'})       # chỉ vai sửa được; Gmail rút gọn (bỏ chấm, chữ thường)
         self.assertEqual(q({'Metadata': quyen(('baolongscrap@gmail.com', 'owner'))}), {'baolongscrap@gmail.com'})
         for x in ({}, {'Metadata': {}}, {'Metadata': {'permissions': '[1'}}, {'Metadata': 'x'}, {'Metadata': {'permissions': '{}'}}):
             self.assertIsNone(q(x), repr(x))                                      # rclone không trả phần quyền: chưa biết, không phải "không ai"
@@ -37,7 +37,7 @@ class DocQuyen(unittest.TestCase):
             self.lenh.append(lenh)
             if lenh[1] == 'cat':
                 s = io.StringIO()
-                csv.writer(s).writerows([COT, ['Thanhduy', '', MA_TD, 'ĐỦ', '', '', ''], ['Lan', 'lan@gmail.com', MA_LAN, 'ĐỦ', '', '', '']])
+                csv.writer(s).writerows([COT, ['NhanvienA', '', MA_NVA, 'ĐỦ', '', '', ''], ['NhanvienD', 'nhanviend@gmail.com', MA_NVD, 'ĐỦ', '', '', '']])
                 return 0, s.getvalue().encode('utf-8')
             if lenh[1] == 'lsjson' and '--files-only' in lenh:
                 return 0, json.dumps([{'Name': TEN + '.csv', 'IsDir': False, 'ID': MA_BANG}], ensure_ascii=False).encode('utf-8')
@@ -49,24 +49,24 @@ class DocQuyen(unittest.TestCase):
         return ph, ph.cau_hinh_bang()
 
     def test_cung_luot_doc_bang_chi_doc(self):
-        ph, cf = self.phong([{'Name': 'Thanhduy', 'IsDir': True, 'ID': MA_TD, 'Metadata': quyen(('baolongscrap@gmail.com', 'owner'))},
-                             {'Name': 'Lan', 'IsDir': True, 'ID': MA_LAN, 'Metadata': quyen(('lan@gmail.com', 'writer'))}])
-        self.assertIsNone(ph.quyen_ban('Thanhduy'))                               # chưa đọc bảng: chưa biết
+        ph, cf = self.phong([{'Name': 'NhanvienA', 'IsDir': True, 'ID': MA_NVA, 'Metadata': quyen(('baolongscrap@gmail.com', 'owner'))},
+                             {'Name': 'NhanvienD', 'IsDir': True, 'ID': MA_NVD, 'Metadata': quyen(('nhanviend@gmail.com', 'writer'))}])
+        self.assertIsNone(ph.quyen_ban('NhanvienA'))                               # chưa đọc bảng: chưa biết
         ph._dong_bo_bang('rclone', cf, 1000)
-        self.assertEqual(ph.quyen_ban('Thanhduy'), {'baolongscrap@gmail.com'})
-        self.assertEqual(ph.quyen_ban('lan'), {'lan@gmail.com'})
+        self.assertEqual(ph.quyen_ban('NhanvienA'), {'baolongscrap@gmail.com'})
+        self.assertEqual(ph.quyen_ban('nhanviend'), {'nhanviend@gmail.com'})
         con = [x for x in self.lenh if '--dirs-only' in x][0]
         self.assertEqual(con[con.index('-M'):con.index('-M') + 3], ['-M', '--drive-metadata-permissions', 'read'])
         self.assertFalse({'copy', 'sync', 'move', 'delete', 'purge'} & {x[1] for x in self.lenh})   # chỉ đọc
-        self.assertNotIn('lan@gmail.com', json.dumps(ph._doc_so(), ensure_ascii=False))           # Gmail không vào sổ của phòng
+        self.assertNotIn('nhanviend@gmail.com', json.dumps(ph._doc_so(), ensure_ascii=False))           # Gmail không vào sổ của phòng
 
     def test_hai_thu_muc_cung_ten_hay_khong_co_quyen_la_chua_biet(self):
-        ph, cf = self.phong([{'Name': 'Thanhduy', 'IsDir': True, 'ID': MA_TD, 'Metadata': quyen(('a@gmail.com', 'writer'))},
-                             {'Name': 'Thanhduy', 'IsDir': True, 'ID': 'MaKhac0000000001', 'Metadata': quyen(('a@gmail.com', 'writer'))},
-                             {'Name': 'Lan', 'IsDir': True, 'ID': MA_LAN}])
+        ph, cf = self.phong([{'Name': 'NhanvienA', 'IsDir': True, 'ID': MA_NVA, 'Metadata': quyen(('a@gmail.com', 'writer'))},
+                             {'Name': 'NhanvienA', 'IsDir': True, 'ID': 'MaKhac0000000001', 'Metadata': quyen(('a@gmail.com', 'writer'))},
+                             {'Name': 'NhanvienD', 'IsDir': True, 'ID': MA_NVD}])
         ph._dong_bo_bang('rclone', cf, 1000)
-        self.assertIsNone(ph.quyen_ban('Thanhduy'))
-        self.assertIsNone(ph.quyen_ban('Lan'))
+        self.assertIsNone(ph.quyen_ban('NhanvienA'))
+        self.assertIsNone(ph.quyen_ban('NhanvienD'))
 
     def test_cua_gia_nhan_co(self):
         sp = importlib.util.spec_from_file_location('drive_gia_b69', os.path.join(GOC, 'cong-cu', 'drive_gia.py'))
@@ -100,40 +100,40 @@ class MayChu(unittest.TestCase):
             self.addCleanup(p.stop)
 
     def test_thieu_quyen_can_de_y_do_va_nut_mo_bang(self):
-        self.dat(_PhongGia({'Thanhduy': {'baolongscrap@gmail.com'}}))
-        self.assertIs(mc.ban.chia_se('Thanhduy', 'Thanhduy', 'thanhduyonedrive@gmail.com'), False)
+        self.dat(_PhongGia({'NhanvienA': {'baolongscrap@gmail.com'}}))
+        self.assertIs(mc.ban.chia_se('NhanvienA', 'NhanvienA', 'nhanvienaonedrive@gmail.com'), False)
         w = mc.ban.cs_can_de_y()
-        self.assertEqual([(x['muc'], x['ma'], x['do'], x['nut']) for x in w], [('cao', 'chia-se-Thanhduy', {'do': 'mo_bang_ns'}, 'Mở bảng nhân sự')])
-        self.assertIn('chưa chia sẻ cho thanhduyonedrive@gmail.com', w[0]['text'])
-        self.assertIn('điền Gmail này vào dòng Thanhduy', w[0]['goi_y'])            # bảng chưa có Gmail: bảo điền
+        self.assertEqual([(x['muc'], x['ma'], x['do'], x['nut']) for x in w], [('cao', 'chia-se-NhanvienA', {'do': 'mo_bang_ns'}, 'Mở bảng nhân sự')])
+        self.assertIn('chưa chia sẻ cho nhanvienaonedrive@gmail.com', w[0]['text'])
+        self.assertIn('điền Gmail này vào dòng NhanvienA', w[0]['goi_y'])            # bảng chưa có Gmail: bảo điền
         with mock.patch.object(mc.so_sach, 'mo_trang') as mo:
             self.assertIn('msg', mc.ban.mo_bang_ns())
         mo.assert_called_once_with('https://docs.google.com/spreadsheets/d/%s/edit' % MA_BANG)
 
     def test_du_quyen_thi_het_bao(self):
-        ph = _PhongGia({'Thanhduy': {'baolongscrap@gmail.com'}})
+        ph = _PhongGia({'NhanvienA': {'baolongscrap@gmail.com'}})
         self.dat(ph)
-        mc.ban.chia_se('Thanhduy', 'Thanhduy', 'thanhduyonedrive@gmail.com')
-        ph.q['Thanhduy'] = {'baolongscrap@gmail.com', 'thanhduyonedrive@gmail.com'}
-        self.assertIs(mc.ban.chia_se('Thanhduy', 'Thanhduy', 'Thanh.Duy.OneDrive@gmail.com'), True)    # Gmail bỏ chấm, không phân hoa thường
+        mc.ban.chia_se('NhanvienA', 'NhanvienA', 'nhanvienaonedrive@gmail.com')
+        ph.q['NhanvienA'] = {'baolongscrap@gmail.com', 'nhanvienaonedrive@gmail.com'}
+        self.assertIs(mc.ban.chia_se('NhanvienA', 'NhanvienA', 'Nhan.Vien.A.OneDrive@gmail.com'), True)    # Gmail bỏ chấm, không phân hoa thường
         self.assertEqual(mc.ban.cs_can_de_y(), [])
 
     def test_chua_biet_thi_khong_bao(self):
         self.dat(_PhongGia({}))
-        self.assertIsNone(mc.ban.chia_se('Thanhduy', 'Thanhduy', 'thanhduyonedrive@gmail.com'))      # chưa đọc được quyền
-        self.dat(_PhongGia({'Thanhduy': set()}))
-        self.assertIsNone(mc.ban.chia_se('Thanhduy', 'Thanhduy', ''))                               # chưa có Gmail đăng ký
+        self.assertIsNone(mc.ban.chia_se('NhanvienA', 'NhanvienA', 'nhanvienaonedrive@gmail.com'))      # chưa đọc được quyền
+        self.dat(_PhongGia({'NhanvienA': set()}))
+        self.assertIsNone(mc.ban.chia_se('NhanvienA', 'NhanvienA', ''))                               # chưa có Gmail đăng ký
         self.assertEqual(mc.ban.cs_can_de_y(), [])
 
     def test_gmail_ngoai_le_da_co_trong_bang(self):
-        self.dat(_PhongGia({'Thanhduy': {'baolongscrap@gmail.com'}}, ['thanhduyonedrive@gmail.com']))
-        mc.ban.chia_se('Thanhduy', 'Thanhduy', 'thanhduyonedrive@gmail.com')
+        self.dat(_PhongGia({'NhanvienA': {'baolongscrap@gmail.com'}}, ['nhanvienaonedrive@gmail.com']))
+        mc.ban.chia_se('NhanvienA', 'NhanvienA', 'nhanvienaonedrive@gmail.com')
         self.assertIn('script chưa cấp quyền', mc.ban.cs_can_de_y()[0]['goi_y'])
 
     def test_ban_phu_theo_ban_chinh(self):
-        self.dat(_PhongGia({'Thanhduy': {'baolongscrap@gmail.com'}}), {'Admin': 'Thanhduy'})
-        mc.ban.chia_se('Thanhduy', 'Thanhduy', 'thanhduyonedrive@gmail.com')
-        for b in ('Admin', 'Thanhduy'):
+        self.dat(_PhongGia({'NhanvienA': {'baolongscrap@gmail.com'}}), {'Admin': 'NhanvienA'})
+        mc.ban.chia_se('NhanvienA', 'NhanvienA', 'nhanvienaonedrive@gmail.com')
+        for b in ('Admin', 'NhanvienA'):
             hop = os.path.join(KHO, 'Nhan-vien', b, hop_thu.TEN)
             os.makedirs(hop, exist_ok=True)
             self.addCleanup(shutil.rmtree, os.path.dirname(hop), True)
@@ -144,9 +144,9 @@ class MayChu(unittest.TestCase):
 
     def test_xac_nhan_gmail_noi_ngay_khi_bang_chua_co(self):
         self.dat(_PhongGia({}))
-        with mock.patch.object(mc.ban, 'gdk_so', lambda: {'Lan': {'gmail': 'bls.lan@gmail.com', 'luc': 1, 'xn': False}}), \
+        with mock.patch.object(mc.ban, 'gdk_so', lambda: {'NhanvienD': {'gmail': 'bls.nhanviend@gmail.com', 'luc': 1, 'xn': False}}), \
                 mock.patch.object(mc.ban, '_gdk_luu', lambda so: None):
-            self.assertIn('Bảng nhân sự chưa có Gmail này', mc.ban.gdk_act({'ban': 'Lan'})['msg'])
+            self.assertIn('Bảng nhân sự chưa có Gmail này', mc.ban.gdk_act({'ban': 'NhanvienD'})['msg'])
 
 
 class SauNac(unittest.TestCase):

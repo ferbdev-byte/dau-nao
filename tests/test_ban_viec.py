@@ -10,7 +10,7 @@ class Tram(unittest.TestCase):
     """Bàn Việc trên máy nhân viên và trung tâm chỉ gặp nhau qua file. Ở đây Claude được thay bằng một hàm giả."""
     def dung(self, ten, dap=(True, 'Đã soạn xong, file là 2026-11-13 Bao gia.md.')):
         kho = os.path.join(TMP, 'Kho-tram-' + ten)
-        nha = os.path.join(kho, 'Nhan-vien', 'Lan')
+        nha = os.path.join(kho, 'Nhan-vien', 'NhanvienD')
         os.makedirs(nha)
         goi = []
         cu = tram.chay_claude
@@ -20,12 +20,12 @@ class Tram(unittest.TestCase):
 
     def test_mot_vong_tron_trung_tam_giao_tram_lam_trung_tam_thay_ket_qua(self):
         kho, nha, goi = self.dung('a')
-        ma = hop_thu.dat_viec(kho, 'Lan', 'Soạn báo giá cho công ty A trước thứ Sáu', datetime.datetime(2026, 11, 13, 9, 0, 0))
+        ma = hop_thu.dat_viec(kho, 'NhanvienD', 'Soạn báo giá cho công ty A trước thứ Sáu', datetime.datetime(2026, 11, 13, 9, 0, 0))
         self.assertEqual(tram.chay(nha, 'claude-1', 'claude', mot_lan=True, ghi=lambda s: None), 1)
         self.assertEqual(len(goi), 1)
         self.assertIn('Soạn báo giá cho công ty A trước thứ Sáu', goi[0][1])
-        self.assertIn('Claude của Lan', goi[0][1])
-        h = hop_thu.doc(kho, 'Lan', time.time())
+        self.assertIn('Claude của NhanvienD', goi[0][1])
+        h = hop_thu.doc(kho, 'NhanvienD', time.time())
         self.assertEqual((h['inbox'], h['doing'], h['done']), (0, 0, 1))
         t = h['tasks'][0]
         self.assertEqual((t['id'], t['state'], t['agent'], t['v']), (ma, 'xong', 'claude-1', 1))
@@ -90,9 +90,9 @@ class Tram(unittest.TestCase):
         kho, nha, goi = self.dung('vai')
         chung = self.vai_mau(kho)
         d = datetime.datetime(2026, 11, 13, 9, 0, 0)
-        hop_thu.dat_viec(kho, 'Lan', 'Soạn báo giá sắt cho công ty A', d, can='bao-gia')
-        hop_thu.dat_viec(kho, 'Lan', 'Soạn hợp đồng cho công ty B', d + datetime.timedelta(seconds=1), can='hop-dong')
-        hop_thu.dat_viec(kho, 'Lan', 'Tóm tắt file mới hôm nay', d + datetime.timedelta(seconds=2))
+        hop_thu.dat_viec(kho, 'NhanvienD', 'Soạn báo giá sắt cho công ty A', d, can='bao-gia')
+        hop_thu.dat_viec(kho, 'NhanvienD', 'Soạn hợp đồng cho công ty B', d + datetime.timedelta(seconds=1), can='hop-dong')
+        hop_thu.dat_viec(kho, 'NhanvienD', 'Tóm tắt file mới hôm nay', d + datetime.timedelta(seconds=2))
         self.assertEqual(tram.chay(nha, 'claude-2', 'claude', mot_lan=True, ghi=lambda s: None, chung=chung, vai='bao-gia'), 1)
         loi = goi[0][1]
         self.assertIn('Soạn báo giá sắt', loi)                                   # chỉ nhận việc của vai mình
@@ -103,7 +103,7 @@ class Tram(unittest.TestCase):
         self.assertNotIn('hop-dong', loi)                                       # kỹ năng ngoài vai không được đưa vào
         self.assertEqual(tram.chay(nha, 'claude-1', 'claude', mot_lan=True, ghi=lambda s: None, chung=chung), 1)
         self.assertIn('Tóm tắt file mới', goi[1][1])                            # tác nhân không vai chỉ nhận việc không đòi vai
-        h = hop_thu.doc(kho, 'Lan', time.time())
+        h = hop_thu.doc(kho, 'NhanvienD', time.time())
         self.assertEqual(h['inbox'], 1)                                          # việc hợp đồng vẫn chờ tác nhân giữ vai đó
         ag = {a['name']: a for a in h['agents']}
         self.assertEqual((ag['claude-2']['vai'], ag['claude-2']['ky_nang'], ag['claude-1']['vai']), ('bao-gia', ['bao-gia'], ''))
@@ -127,9 +127,9 @@ class Tram(unittest.TestCase):
     def test_viec_ngoai_vai_thi_khong_lam_va_bao_ro(self):
         kho, nha, goi = self.dung('vai3', dap=(True, 'NGOAI-VAI: việc này là hợp đồng, không phải báo giá.'))
         chung = self.vai_mau(kho)
-        hop_thu.dat_viec(kho, 'Lan', 'Soạn báo giá nhưng thật ra là hợp đồng', datetime.datetime(2026, 11, 13, 9, 0, 0), can='bao-gia')
+        hop_thu.dat_viec(kho, 'NhanvienD', 'Soạn báo giá nhưng thật ra là hợp đồng', datetime.datetime(2026, 11, 13, 9, 0, 0), can='bao-gia')
         tram.chay(nha, 'claude-1', 'claude', mot_lan=True, ghi=lambda s: None, chung=chung, vai='bao-gia')
-        t = hop_thu.doc(kho, 'Lan', time.time())['tasks'][0]
+        t = hop_thu.doc(kho, 'NhanvienD', time.time())['tasks'][0]
         self.assertIn('Không làm: việc này ngoài vai "bao-gia"', t['ket_qua'])
 
     def test_giao_viec_cho_vai_tu_trang(self):
@@ -151,7 +151,7 @@ class Tram(unittest.TestCase):
         kho, nha, goi = self.dung('kd')
         chung = self.vai_mau(kho)
         viet(os.path.join(chung, 'CLAUDE.md'), 'Quy tắc công ty: xưng hô lịch sự với khách.')
-        viet(os.path.join(nha, 'CLAUDE.md'), 'Ghi chú riêng của Lan.\n')
+        viet(os.path.join(nha, 'CLAUDE.md'), 'Ghi chú riêng của NhanvienD.\n')
         viet(os.path.join(nha, '.claude', 'skills', 'cua-lan', 'SKILL.md'), '---\nname: cua-lan\n---\n')
         doi = tram.dat_khoi_dau(nha, chung, ['bao-gia'])
         self.assertEqual(doi, ['CLAUDE.md', 'AGENTS.md', 'GEMINI.md'])
@@ -164,7 +164,7 @@ class Tram(unittest.TestCase):
             self.assertIn('**bao-gia**: Cách soạn báo giá.', t)
             self.assertIn('Giá lấy từ bảng giá tuần này', t)                   # quy tắc riêng của vai
         with open(os.path.join(nha, 'CLAUDE.md'), encoding='utf-8') as fh:
-            self.assertTrue(fh.read().endswith('Ghi chú riêng của Lan.\n'))   # phần người dùng tự viết giữ nguyên
+            self.assertTrue(fh.read().endswith('Ghi chú riêng của NhanvienD.\n'))   # phần người dùng tự viết giữ nguyên
         self.assertTrue(os.path.isfile(os.path.join(nha, '.claude', 'skills', 'bao-gia', 'SKILL.md')))   # Claude Code tự thấy kỹ năng
         self.assertEqual(tram.dat_khoi_dau(nha, chung, ['bao-gia']), [])          # không đổi gì thì không ghi lại
         shutil.rmtree(os.path.join(chung, 'ky-nang', 'hop-dong'))
@@ -174,7 +174,7 @@ class Tram(unittest.TestCase):
         cho, cam = tram.quyen(nha)
         self.assertIn('CLAUDE.md)', cam)
         self.assertIn('/.claude/**)', cam)                                      # việc của Bàn Việc không sửa được quy tắc hay kỹ năng
-        hop_thu.dat_viec(kho, 'Lan', 'Việc thử sau khi đặt quy tắc', datetime.datetime(2026, 11, 13, 9, 0, 0))
+        hop_thu.dat_viec(kho, 'NhanvienD', 'Việc thử sau khi đặt quy tắc', datetime.datetime(2026, 11, 13, 9, 0, 0))
         tram.chay(nha, 'claude-1', 'claude', mot_lan=True, ghi=lambda s: None, chung=chung)
         self.assertFalse(any(f.endswith('.docx') for f in os.listdir(nha)))     # file quy tắc không bị dựng thành Word
         loi = goi[-1][1]                                                        # phiên tự chạy không tự đọc CLAUDE.md: Bàn Việc nạp sẵn quy tắc
@@ -211,22 +211,22 @@ class Tram(unittest.TestCase):
 
     def test_hai_tram_khong_nhan_trung_mot_viec(self):
         kho, nha, goi = self.dung('b')
-        hop_thu.dat_viec(kho, 'Lan', 'Việc duy nhất trong hộp thư', datetime.datetime(2026, 11, 13, 9, 0, 0))
+        hop_thu.dat_viec(kho, 'NhanvienD', 'Việc duy nhất trong hộp thư', datetime.datetime(2026, 11, 13, 9, 0, 0))
         hop = os.path.join(nha, '_hop-thu')
         self.assertTrue(tram.nhan(hop, 'claude-1'))
         self.assertIsNone(tram.nhan(hop, 'claude-2'))
 
     def test_claude_khong_lam_duoc_thi_viec_van_duoc_tra_kem_ly_do(self):
         kho, nha, goi = self.dung('c', dap=(False, 'Chưa làm được: Claude dừng giữa chừng (mã 1).'))
-        hop_thu.dat_viec(kho, 'Lan', 'Việc sẽ không làm được', datetime.datetime(2026, 11, 13, 9, 0, 0))
+        hop_thu.dat_viec(kho, 'NhanvienD', 'Việc sẽ không làm được', datetime.datetime(2026, 11, 13, 9, 0, 0))
         tram.chay(nha, 'claude-1', 'claude', mot_lan=True, ghi=lambda s: None)
-        h = hop_thu.doc(kho, 'Lan', time.time())
+        h = hop_thu.doc(kho, 'NhanvienD', time.time())
         self.assertEqual((h['doing'], h['done']), (0, 1))
         self.assertIn('Chưa làm được', h['tasks'][0]['ket_qua'])
 
     def test_viec_lam_do_tu_lan_truoc_duoc_lam_tiep_va_khong_ghi_ket_qua_hai_lan(self):
         kho, nha, goi = self.dung('d')
-        ma = hop_thu.dat_viec(kho, 'Lan', 'Việc bị ngắt giữa chừng', datetime.datetime(2026, 11, 13, 9, 0, 0))
+        ma = hop_thu.dat_viec(kho, 'NhanvienD', 'Việc bị ngắt giữa chừng', datetime.datetime(2026, 11, 13, 9, 0, 0))
         hop = os.path.join(nha, '_hop-thu')
         p = tram.nhan(hop, 'claude-1')  # trạm nhận việc rồi chết trước khi làm
         self.assertEqual(tram.nhan(hop, 'claude-1'), p)  # chạy lại thì thấy việc dở của chính mình trước
@@ -252,17 +252,17 @@ class Tram(unittest.TestCase):
             return True, 'Đã soạn báo giá và bảng kê.'
         tram.chay_claude = claude_gia
         for lan in (1, 2):
-            hop_thu.dat_viec(kho, 'Lan', 'Soạn báo giá và bảng kê lần %d' % lan, datetime.datetime(2026, 11, 13, 9, lan, 0))
+            hop_thu.dat_viec(kho, 'NhanvienD', 'Soạn báo giá và bảng kê lần %d' % lan, datetime.datetime(2026, 11, 13, 9, lan, 0))
             tram.chay(nha, 'claude-1', 'claude', mot_lan=True, ghi=lambda s: None)
         liet_ke = lambda: sorted(f for f in os.listdir(nha) if f.endswith(('.docx', '.xlsx')))
         self.assertEqual(liet_ke(), ['2026-11-13 Bang ke.xlsx', '2026-11-13 Bao gia.docx'])   # dựng lại thì thay bản chưa ai sửa, không sinh "(ban 2)"
         self.assertFalse(os.path.exists(os.path.join(nha, 'Ghi chu cu.docx')))  # file có từ trước không bị đụng tới
         self.assertIn('word/document.xml', zipfile.ZipFile(os.path.join(nha, '2026-11-13 Bao gia.docx')).namelist())
-        kq = [t['ket_qua'] for t in hop_thu.doc(kho, 'Lan', time.time())['tasks']]
+        kq = [t['ket_qua'] for t in hop_thu.doc(kho, 'NhanvienD', time.time())['tasks']]
         self.assertTrue(all('Bàn Việc đã dựng: ' in k and '.docx' in k and '.xlsx' in k for k in kq))
         with open(os.path.join(nha, '2026-11-13 Bao gia.docx'), 'wb') as f:
             f.write(b'nguoi dung da sua tay')
-        hop_thu.dat_viec(kho, 'Lan', 'Soạn báo giá và bảng kê lần 3', datetime.datetime(2026, 11, 13, 9, 3, 0))
+        hop_thu.dat_viec(kho, 'NhanvienD', 'Soạn báo giá và bảng kê lần 3', datetime.datetime(2026, 11, 13, 9, 3, 0))
         tram.chay(nha, 'claude-1', 'claude', mot_lan=True, ghi=lambda s: None)
         self.assertEqual(liet_ke(), ['2026-11-13 Bang ke.xlsx', '2026-11-13 Bao gia (ban 2).docx', '2026-11-13 Bao gia.docx'])
         with open(os.path.join(nha, '2026-11-13 Bao gia.docx'), 'rb') as f:
@@ -311,7 +311,7 @@ class Tram(unittest.TestCase):
             f.write(tram.csv_sang_xlsx('a,b\nBIMAT,1\n'))
         with open(os.path.join(nha, 'hong.docx'), 'wb') as f:
             f.write(b'day khong phai file word')
-        hop_thu.dat_viec(kho, 'Lan', 'Sửa thời hạn thanh toán trong hop dong minh long thành 7 ngày', datetime.datetime(2026, 11, 13, 9, 0, 0))
+        hop_thu.dat_viec(kho, 'NhanvienD', 'Sửa thời hạn thanh toán trong hop dong minh long thành 7 ngày', datetime.datetime(2026, 11, 13, 9, 0, 0))
         tram.chay(nha, 'claude-1', 'claude', mot_lan=True, ghi=lambda s: None)
         bc = os.path.join(nha, '_hop-thu', 'ban-chu')
         with open(os.path.join(bc, 'Hop-dong', 'Hợp đồng Minh Long.docx.md'), encoding='utf-8') as f:
@@ -324,7 +324,7 @@ class Tram(unittest.TestCase):
             self.assertIn(can, t)
         self.assertEqual(sorted(os.listdir(bc)), ['Cong no.xlsx.md', 'Hop-dong'])       # file tên giống bí mật và file hỏng không được chép
         self.assertIn('_hop-thu/ban-chu/Hop-dong/Hợp đồng Minh Long.docx.md', goi[0][1])  # Claude được chỉ chỗ đọc
-        self.assertEqual(hop_thu.doc(kho, 'Lan', time.time())['done'], 1)               # bản chữ không bị trung tâm đếm là việc
+        self.assertEqual(hop_thu.doc(kho, 'NhanvienD', time.time())['done'], 1)               # bản chữ không bị trung tâm đếm là việc
         self.assertEqual(sorted(f for f in os.listdir(nha) if f.endswith('.docx')), ['hong.docx'])  # không sinh file Word nào ngoài ý muốn
 
     def test_khong_nhan_file_van_phong_co_khai_bao_la(self):
@@ -336,7 +336,7 @@ class Tram(unittest.TestCase):
 
     def test_quyen_cua_claude_bo_hep_trong_thu_muc_lam_viec(self):
         self.assertEqual(tram.quy_tac('C:\\BaoLongScrap'), '//c/BaoLongScrap')
-        self.assertEqual(tram.quy_tac('/Users/lan/BaoLongScrap/'), '//Users/lan/BaoLongScrap')
+        self.assertEqual(tram.quy_tac('/Users/nhanviend/BaoLongScrap/'), '//Users/nhanviend/BaoLongScrap')
         cho, cam = tram.quyen('C:\\BaoLongScrap')
         self.assertEqual(cho, 'Read(//c/BaoLongScrap/**),Glob,Edit(//c/BaoLongScrap/**)')
         self.assertIn('Read(//c/BaoLongScrap/**/*cookie*)', cam)
@@ -363,7 +363,7 @@ class Tram(unittest.TestCase):
         self.assertNotIn('stdin', k)
 
     def test_file_viec_viet_hong_van_tach_duoc_loi_giao(self):
-        self.assertEqual(tram.tach('---\ngiao-thuc: 1\ncho: Lan\n---\nLàm việc A\n'), ({'giao-thuc': '1', 'cho': 'Lan'}, 'Làm việc A'))
+        self.assertEqual(tram.tach('---\ngiao-thuc: 1\ncho: NhanvienD\n---\nLàm việc A\n'), ({'giao-thuc': '1', 'cho': 'NhanvienD'}, 'Làm việc A'))
         self.assertEqual(tram.tach('---\nkhông đóng phần đầu\nLàm việc B'), ({}, '---\nkhông đóng phần đầu\nLàm việc B'))
         self.assertEqual(tram.tach('Làm việc C')[1], 'Làm việc C')
 
@@ -432,13 +432,13 @@ class TrangThaiChoTram(unittest.TestCase):
     def test_ban_viec_dung_lai_khung_tu_ban_chung_toi_thieu(self):
         s = {'v': 2, 'cong_khai': True, 'luc': 1, 'name': 'BLS', 'org': 'Cty', 'ver': 5, 'conf': {'nhac_viec': '17:00'}, '_tuoi': 10,
              'phong': [{'ma': 'ketoan', 'ten': 'Kế Toán', 'mau': '#e3a008', 'noi': 'report'}],
-             'staff': [{'name': 'An', 'online': True, 'hoat_dong': True, 'tro_ly': 2, 'lien_lac': 100}, {'name': 'Lan', 'online': False, 'tro_ly': 'x'}]}
-        rieng = {'ten': 'Lan', 'files': 7, 'last': 12.5, 'devices': [{'name': 'LAN-PC', 'connected': False, 'lien_lac': 50}],
+             'staff': [{'name': 'An', 'online': True, 'hoat_dong': True, 'tro_ly': 2, 'lien_lac': 100}, {'name': 'NhanvienD', 'online': False, 'tro_ly': 'x'}]}
+        rieng = {'ten': 'NhanvienD', 'files': 7, 'last': 12.5, 'devices': [{'name': 'NHANVIEND-PC', 'connected': False, 'lien_lac': 50}],
                  'agents': [{'name': 'claude-1', 'active': False, 'viec': 'x'}]}
         v = giao_dien.mo_cong_khai(s, rieng)
         an, lan = v['staff']
         self.assertEqual((an['an'], an['online'], len(an['agents']), an['devices'], an['files']), (True, True, 2, [], 0))   # bàn khác: chỉ kết nối và số trợ lý
-        self.assertEqual((lan['an'], lan['files'], lan['last'], lan['devices'][0]['name'], lan['agents'][0]['viec']), (False, 7, 12.5, 'LAN-PC', 'x'))
+        self.assertEqual((lan['an'], lan['files'], lan['last'], lan['devices'][0]['name'], lan['agents'][0]['viec']), (False, 7, 12.5, 'NHANVIEND-PC', 'x'))
         self.assertEqual((v['phong'][0]['st'], v['cong_khai'], v['conf'], v['_tuoi']), ('an', True, {'nhac_viec': '17:00'}, 10))
         for k in ('brain', 'backup', 'kho', 'cookie', 'sync', 'models', 'toa' if 'toa' in v else 'skills'):
             self.assertIn(k, v)                                                   # đủ khung cho trang vẽ, không có số liệu thật
@@ -714,7 +714,7 @@ class CapNhatMotLanBam(unittest.TestCase):
     def test_co_ban_moi_van_dung_tiep_va_khong_can_dang_nhap_de_cap_nhat(self):
         nha, da_goi = os.path.join(self.goc, 'lam'), []
         os.makedirs(nha)
-        giao_dien.S.update(thu_muc=nha, chung='', tac_nhan=[], luong=[], ten='Lan', ban_moi=False, cap_nhat=lambda: (da_goi.append(1), True)[1])
+        giao_dien.S.update(thu_muc=nha, chung='', tac_nhan=[], luong=[], ten='NhanvienD', ban_moi=False, cap_nhat=lambda: (da_goi.append(1), True)[1])
         sv = giao_dien.Sv(('127.0.0.1', 0), giao_dien.H)
         threading.Thread(target=sv.serve_forever, daemon=True).start()
         self.addCleanup(lambda: (sv.shutdown(), sv.server_close()))
@@ -818,7 +818,7 @@ class BanViecTuLo(unittest.TestCase):
         self.addCleanup(tra)
 
     def test_tim_thu_muc_chung_trong_thu_muc_rieng_va_cho_nguoi_dung_chi_cho(self):
-        kd, nha = self.kd, os.path.join(self.goc, 'Users', 'Lan')
+        kd, nha = self.kd, os.path.join(self.goc, 'Users', 'NhanvienD')
         lam, that = os.path.join(self.goc, 'D', 'BaoLongScrap'), os.path.join(nha, 'Documents', 'Chung', 'Claude')
         os.makedirs(lam)
         os.makedirs(os.path.join(nha, 'AppData', 'Chung', 'Claude'))
@@ -836,7 +836,7 @@ class BanViecTuLo(unittest.TestCase):
         for xau in ('', '   ', 'Chung', lam, os.path.join(self.goc, 'khong-co')):
             self.assertRaises(ValueError, kd.nhan_chung, xau)
         da_luu = []
-        giao_dien.S.update(thu_muc=lam, chung='', tac_nhan=[], luong=[], ten='Lan', tim_luc=time.time(), tim_chung=lambda: '', luu_chung=lambda d: (da_luu.append(d), kd.nhan_chung(d))[1])
+        giao_dien.S.update(thu_muc=lam, chung='', tac_nhan=[], luong=[], ten='NhanvienD', tim_luc=time.time(), tim_chung=lambda: '', luu_chung=lambda d: (da_luu.append(d), kd.nhan_chung(d))[1])
         self.assertEqual(giao_dien.xem_may_chu(), ('', None, 'chua-tim-thay-thu-muc-chung'))
         giao_dien.S['chung'] = lam
         self.assertEqual(giao_dien.xem_may_chu()[1:], (None, 'thu-muc-khong-co-ban-trang-thai'))
@@ -2348,7 +2348,7 @@ class BuocDungB27(_GocB27, unittest.TestCase):
     def may_chu(self, han=5):
         """Trang thật của Bàn Việc (giao_dien.Sv): bấm Cập nhật đi qua lượt cập nhật."""
         g = self.kd.giao_dien
-        g.S.update(thu_muc=self.nha, chung='', tac_nhan=[], luong=[], ten='Lan', cap_nhat=lambda: self.lam(han=han))
+        g.S.update(thu_muc=self.nha, chung='', tac_nhan=[], luong=[], ten='NhanvienD', cap_nhat=lambda: self.lam(han=han))
         sv = g.Sv(('127.0.0.1', 0), g.H)
         threading.Thread(target=sv.serve_forever, daemon=True).start()
         self.addCleanup(lambda: (sv.shutdown(), sv.server_close()))

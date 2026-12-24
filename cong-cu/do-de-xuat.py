@@ -11,7 +11,7 @@ thuộc loại nào) và nguoi (các người nhận đúng, người hợp nh�
 
 Mỗi câu chạy qua đúng hai hàm máy chủ đang gọi khi người giao bấm Xem đề xuất (may_chu/giao_nguoi._doc_hieu): gn.doc_hieu rồi gn.chon.
 Điều kiện đo: sổ việc trống (ngày đầu, chưa có lịch sử ai làm gì cho khách nào), mọi người trong sơ đồ đều có bàn đang mở, người giao là
-Thanh Duy. Không gọi trợ lý AI: chỉ đo luật. Vì sổ trống, hai người cùng làm được một loại việc là ngang nhau nên máy hỏi lại thay vì
+Nhân viên A. Không gọi trợ lý AI: chỉ đo luật. Vì sổ trống, hai người cùng làm được một loại việc là ngang nhau nên máy hỏi lại thay vì
 tự chọn; số "không biết" ở đây là mức cao nhất, có lịch sử thì giảm.
 
 Phần giữ riêng: câu có id chia hết cho 3 và lớn hơn 14 (46 câu; 14 câu đầu người sửa luật đã nhìn thấy lúc xem thử tệp nên không tính là
@@ -27,7 +27,7 @@ from thienkhu import giao_nguoi as gn  # noqa: E402
 
 BO_THU = os.path.join(GOC, 'cong-cu', 'do-de-xuat', 'bo-thu.json')
 SO_DO = os.path.join(GOC, 'van-phong', 'so-do-nguoi.mau.json')
-NGUOI_GIAO = 'Thanh Duy'
+NGUOI_GIAO = 'Nhân viên A'
 NOW = 1765400000          # cố định (10/12/2026): "mai", "thứ 6" không làm số đổi theo ngày chạy
 
 

@@ -126,8 +126,8 @@ class GiaoDien(unittest.TestCase):
         self.addCleanup(lambda: mc.an_giang.AG.update(cu_ag))
         so = {}
         for i, (ma, thay) in enumerate(AG_MAU):
-            ag_mc.sua(so, ma, thay, 'Lan', time.time() - 3600 + i)
-        ag_mc.sua(so, 'xa-vinh-hau', {'gui': True}, 'Lan', time.time() - 20 * 86400)       # gửi lâu chưa chốt: có đề xuất gọi lại
+            ag_mc.sua(so, ma, thay, 'NhanvienD', time.time() - 3600 + i)
+        ag_mc.sua(so, 'xa-vinh-hau', {'gui': True}, 'NhanvienD', time.time() - 20 * 86400)       # gửi lâu chưa chốt: có đề xuất gọi lại
         mc.an_giang.AG.update(tt=so['tt'], ls=so['ls'], giao={})
         return BASE + '/'
 

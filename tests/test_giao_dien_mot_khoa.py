@@ -28,18 +28,18 @@ class GiaoDienMotKhoaQuyTac(unittest.TestCase):
 
     def test_ban_trong_tran_co_co(self):
         self.assertEqual(self.gd(None, ['An']), {'An'})
-        self.assertEqual(self.gd(None, ['An', 'Lan']), {'An', 'Lan'})
+        self.assertEqual(self.gd(None, ['An', 'NhanvienD']), {'An', 'NhanvienD'})
 
     def test_ban_ngoai_tran_khong_co(self):
         self.assertNotIn('Binh', self.gd(None, ['An']))
 
     def test_ghi_ro_tat_thang_tran(self):
         self.assertEqual(self.gd({'An': False}, ['An']), set())
-        self.assertEqual(self.gd({'An': False}, ['An', 'Lan']), {'Lan'})
+        self.assertEqual(self.gd({'An': False}, ['An', 'NhanvienD']), {'NhanvienD'})
 
     def test_gia_tri_la_bo_qua(self):
         self.assertEqual(self.gd({'An': 'khong'}, ['An']), {'An'})                        # giá trị lạ: không phải tắt, trần vẫn bật
-        self.assertEqual(self.gd({'An': 'khong', 'Binh': None, 'Lan': 1, 'Mai': 0, 'Hoa': [True]}, []), set())   # và cũng không phải bật
+        self.assertEqual(self.gd({'An': 'khong', 'Binh': None, 'NhanvienD': 1, 'Mai': 0, 'Hoa': [True]}, []), set())   # và cũng không phải bật
         self.assertEqual(self.gd({'An': 0}, ['An']), {'An'})                              # 0 không phải false
 
     def test_ban_ke_toan_khong_bat_nho_tran(self):

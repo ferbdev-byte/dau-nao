@@ -44,7 +44,7 @@ HM.lam=async(nut,cong,than,xong)=>{let cham=false;if(nut){nut.disabled=true;nut.
   if(!j||j.loi){HM.bao(HM.loiDoc(j&&j.loi),j&&j.mang?'cho':true);return null}if(xong||cham)HM.bao(xong||'Đã xong.');return j};
 /* gắn việc cho các nút mang data-lam trong một màn: viec = {ten: hàm(nut, e)} */
 HM.bam=(goc,viec)=>goc.addEventListener('click',e=>{const b=e.target.closest('[data-lam]');if(b&&goc.contains(b)&&!b.disabled&&viec[b.dataset.lam]){e.preventDefault();viec[b.dataset.lam](b,e)}});
-/* tên gọi: chữ cuối của họ tên ("Nguyễn Thị Lan" → "Lan") */
+/* tên gọi: chữ cuối của họ tên ("Nguyễn Văn An" → "An") */
 HM.tenGoi=t=>{const n=String(t.nguoi_dung||t.ten||'').trim().split(/\s+/);return n[n.length-1]||''};
 HM.baoLoi=(e,noi)=>{const t=(noi?noi+': ':'')+String(e&&e.message||e);HM.loi.push({t:Date.now()/1000,chu:t});if(HM.loi.length>50)HM.loi.shift();
   const el=HM.$('hm-loi');if(el){el.hidden=false;el.textContent='Phần "'+(noi||'này')+'" đang gặp trục trặc. Các phần khác vẫn dùng được. Báo người điều hành giúp em.'}if(window.console)console.error(t)};

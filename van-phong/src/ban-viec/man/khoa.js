@@ -21,7 +21,7 @@ HM.dangKy({ten:'khoa',nhan:'Đăng nhập',uu:2,
         :'Gõ mật khẩu của bạn để vào. Máy này nhớ đăng nhập 30 ngày.';
       const moi=an?'an':doi?'doi':tu?'tu':'vao';if(moi===kieu)return;kieu=moi;loi('');
       $('k-f').hidden=an;
-      $('k-f').innerHTML=an?'':(doi?'<label class="bv-nhan" for="k-ho-ten">Tên của bạn</label><input class="bv-o" id="k-ho-ten" maxlength="40" autocomplete="name" placeholder="Ví dụ: Nguyễn Thị Lan">':'')
+      $('k-f').innerHTML=an?'':(doi?'<label class="bv-nhan" for="k-ho-ten">Tên của bạn</label><input class="bv-o" id="k-ho-ten" maxlength="40" autocomplete="name" placeholder="Ví dụ: Nguyễn Văn An">':'')
         +(tu?'':O_MK('k-mk',doi?'Mật khẩu mới':'Mật khẩu',doi?'Ít nhất 8 ký tự':'Mật khẩu',doi))
         +(doi?O_MK('k-mk2','Gõ lại mật khẩu mới','Gõ lại mật khẩu mới',true):'')
         +'<button type="submit" class="dna-nut hm-nut-chinh">'+(doi?'Lưu và vào':tu?'Vào':'Đăng nhập')+'</button>'

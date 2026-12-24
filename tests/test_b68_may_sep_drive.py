@@ -115,24 +115,24 @@ class TuChonHopLe(unittest.TestCase):
         self.addCleanup(shutil.rmtree, self.goc, True)
 
     def test_luat(self):
-        ban = thu_muc(self.goc, 'G', lo_drive.LOI_TAT_ID, MA, 'Thanhduy')
+        ban = thu_muc(self.goc, 'G', lo_drive.LOI_TAT_ID, MA, 'NhanvienA')
         thu_muc(ban, '1_DangLam')
         k = lo_drive.tu_chon_hop_le
-        self.assertEqual(k(ban, 'Thanhduy'), ban)
-        self.assertEqual(k(os.path.join(ban, '1_DangLam'), 'Thanhduy'), ban)                         # chọn nhầm ngăn: lấy thư mục cha
-        self.assertEqual(k(ban, 'thanhduy'), ban)                                                     # tên so không phân hoa thường
+        self.assertEqual(k(ban, 'NhanvienA'), ban)
+        self.assertEqual(k(os.path.join(ban, '1_DangLam'), 'NhanvienA'), ban)                         # chọn nhầm ngăn: lấy thư mục cha
+        self.assertEqual(k(ban, 'nhanviena'), ban)                                                     # tên so không phân hoa thường
         self.assertEqual(k(ban, 'Cuong'), '')                                                         # sai tên
-        ngoai = thu_muc(self.goc, 'Syncthing', 'Thanhduy')
+        ngoai = thu_muc(self.goc, 'Syncthing', 'NhanvienA')
         thu_muc(ngoai, '1_DangLam')
-        self.assertEqual(k(ngoai, 'Thanhduy'), '')                                                    # không nằm trong Google Drive
-        g = thu_muc(self.goc, 'My Drive', 'Thanhduy')
+        self.assertEqual(k(ngoai, 'NhanvienA'), '')                                                    # không nằm trong Google Drive
+        g = thu_muc(self.goc, 'My Drive', 'NhanvienA')
         thu_muc(g, '1_DangLam')
-        self.assertEqual(k(g, 'Thanhduy'), g)
-        self.assertEqual(k(g, 'Thanhduy', g), '')                                                     # là thư mục làm việc của Bàn Việc
-        self.assertEqual(k(g, 'Thanhduy', os.path.join(g, '_hop-thu')), '')
+        self.assertEqual(k(g, 'NhanvienA'), g)
+        self.assertEqual(k(g, 'NhanvienA', g), '')                                                     # là thư mục làm việc của Bàn Việc
+        self.assertEqual(k(g, 'NhanvienA', os.path.join(g, '_hop-thu')), '')
         thu_muc(self.goc, 'My Drive', 'Rong')
         self.assertEqual(k(os.path.join(self.goc, 'My Drive', 'Rong'), 'Rong'), '')                  # thiếu ngăn 1_DangLam
-        self.assertEqual(k('tuong-doi', 'Thanhduy'), '')
+        self.assertEqual(k('tuong-doi', 'NhanvienA'), '')
 
 
 class MayB68(tld.MayGia):
@@ -276,25 +276,25 @@ class LuongB68(tld._NenLoDrive):
 
 class BanPhuGiaoDien(unittest.TestCase):
     def test_ban_phu_nhan_giao_dien_cua_ban_chinh(self):
-        """Máy Admin là bàn phụ của Thanhduy (cung_nguoi): giao_dien_moi chỉ ghi Thanhduy mà ban-nay.json của Admin cũng phải có giao_dien
+        """Máy Admin là bàn phụ của NhanvienA (cung_nguoi): giao_dien_moi chỉ ghi NhanvienA mà ban-nay.json của Admin cũng phải có giao_dien
         "moi", không thì Bàn Việc trên máy Admin không bao giờ chạy luồng Drive."""
         kho = tempfile.mkdtemp(prefix='b68-kho-')
         self.addCleanup(shutil.rmtree, kho, True)
-        for b in ('Admin', 'Thanhduy', 'Khac'):
+        for b in ('Admin', 'NhanvienA', 'Khac'):
             thu_muc(kho, 'Nhan-vien', b, hop_thu.TEN)
         with mock.patch.object(mc.ban, 'KHO', kho), \
                 mock.patch.object(mc.ban, 'TT_FILE', os.path.join(kho, 'khong', 'tt.json')), \
-                mock.patch.object(mc.web, 'snapshot', lambda *a: {'staff': [{'name': 'Admin'}, {'name': 'Thanhduy'}, {'name': 'Khac'}]}), \
+                mock.patch.object(mc.web, 'snapshot', lambda *a: {'staff': [{'name': 'Admin'}, {'name': 'NhanvienA'}, {'name': 'Khac'}]}), \
                 mock.patch.object(mc.ban, 'tt_cong_khai', lambda snap, now: {}), \
                 mock.patch.object(mc.ban, 'tt_rieng', lambda u, now: {}), \
                 mock.patch.object(mc.ban, 'ngan_xem', lambda now: ({}, [])), \
-                mock.patch.object(mc.ban, 'giao_dien_moi', lambda: {'Thanhduy'}), \
-                mock.patch.object(mc.ban, 'thu_muc_drive', lambda: {'Thanhduy': {'ma': 'MaThanhduy0001', 'ten': 'Thanhduy'}}), \
+                mock.patch.object(mc.ban, 'giao_dien_moi', lambda: {'NhanvienA'}), \
+                mock.patch.object(mc.ban, 'thu_muc_drive', lambda: {'NhanvienA': {'ma': 'MaNhanvienA0001', 'ten': 'NhanvienA'}}), \
                 mock.patch.object(mc.ban, 'tdk_chan', lambda: set()), \
                 mock.patch.object(mc.ban, 'tdk_giao_dien', lambda: set()), \
                 mock.patch.object(mc.ban, 'tdk_thu_muc', lambda: {}), \
                 mock.patch.object(mc.ban, 'gmail_ban', lambda n: {'tt': 'co', 'ho_ten': 'Mau', 'gmail': 'mau@example.com'}), \
-                mock.patch.object(mc.ban, 'cung_nguoi', lambda: {'Admin': 'Thanhduy'}), \
+                mock.patch.object(mc.ban, 'cung_nguoi', lambda: {'Admin': 'NhanvienA'}), \
                 mock.patch.object(mc.ban, 'dat_tim', lambda d, s: d), \
                 mock.patch.object(mc.duyet, 'dv_kq', lambda d, so: d), \
                 mock.patch.object(mc.duyet, 'dv_ghi_rieng', lambda *a: None), \
@@ -307,7 +307,7 @@ class BanPhuGiaoDien(unittest.TestCase):
             with open(os.path.join(kho, 'Nhan-vien', b, hop_thu.TEN, 'ban-nay.json'), encoding='utf-8') as f:
                 return json.load(f)
         self.assertEqual(doc('Admin').get('giao_dien'), 'moi')
-        self.assertEqual(doc('Thanhduy').get('giao_dien'), 'moi')
+        self.assertEqual(doc('NhanvienA').get('giao_dien'), 'moi')
         self.assertNotIn('giao_dien', doc('Khac'))
 
 

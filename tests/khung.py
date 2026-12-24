@@ -290,7 +290,7 @@ class LoDriveThu:
     def trang_thai(self, tk):
         dong = [{'ten': t, 'tt': 'xong', 'cau': c} for t, c in (('Google Drive', ''), ('Thư mục bàn', ''), ('Sẵn sàng', 'Sẵn sàng làm việc.'))]
         return {'tt': 'san-sang', 'buoc': 'san-sang', 'dang_chay': False, 'dong': dong, 'nut': {'lenh': 'mo-thu-muc', 'nhan': 'Mở thư mục của tôi'},
-                'nut_phu': None, 'thu_lai': False, 'ten_ban': 'Lan', 'noi_lam': self.noi, 'theo': 'ma', 'ho_ten': '', 'gmail': '', 'gmail_loi': False,
+                'nut_phu': None, 'thu_lai': False, 'ten_ban': 'NhanvienD', 'noi_lam': self.noi, 'theo': 'ma', 'ho_ten': '', 'gmail': '', 'gmail_loi': False,
                 'thieu_ho_ten': True}
 
     def co_the_bat_dau(self, tk, luon=False):
@@ -318,7 +318,7 @@ def ban_viec_thu(tc, bo='du-man', dang_nhap=True, trang=True):
     trang: phục vụ trang thử (có window.__bvThu) từ một thư mục web tạm (TRAM_WEB); không thì phục vụ đúng van-phong như khi chạy từ mã nguồn.
     Có đường thử /__thu/bo?ten=<bộ> đổi bộ dữ liệu, chỉ ở máy chủ thử này, không ở tram/giao_dien.py (contracts/trang-va-may-chu-ban-viec.md)."""
     kho = tempfile.mkdtemp(dir=TMP)
-    nha = os.path.join(kho, 'Nhan-vien', 'Lan')
+    nha = os.path.join(kho, 'Nhan-vien', 'NhanvienD')
     shutil.copytree(os.path.join(GOC, 'tests', 'mau-hop-thu', '_hop-thu'), os.path.join(nha, '_hop-thu'), copy_function=shutil.copyfile,
                     ignore=shutil.ignore_patterns('cap-nhat'))
     # B125: báo cáo file đã xoá mẫu ghi giờ cố định (17/11/2026); Bàn Việc chỉ giữ báo cáo 30 ngày (lay_lai.GIU_BAO), nên quá hạn thì danh sách
@@ -341,7 +341,7 @@ def ban_viec_thu(tc, bo='du-man', dang_nhap=True, trang=True):
     viet(os.path.join(chung, 'trang-thai.json'), json.dumps(vp, ensure_ascii=False))
     cu = dict(giao_dien.S)
     tc.addCleanup(lambda: (giao_dien.S.clear(), giao_dien.S.update(cu)))
-    giao_dien.S.update(thu_muc=nha, chung=chung, tac_nhan=[{'ten': 'claude-1', 'vai': '', 'nguon': 'claude'}], luong=[], ten='Lan', ban_moi=False,
+    giao_dien.S.update(thu_muc=nha, chung=chung, tac_nhan=[{'ten': 'claude-1', 'vai': '', 'nguon': 'claude'}], luong=[], ten='NhanvienD', ban_moi=False,
                        bat_dau=time.time())
     if trang:
         web = _WEB_THU.get('web')
@@ -372,9 +372,9 @@ def ban_viec_thu(tc, bo='du-man', dang_nhap=True, trang=True):
                                 'pl': ag_mc.phan_loai(so, time.time()), 'dx': ag_mc.de_xuat(so, time.time())}, ensure_ascii=False))
         elif os.path.exists(p):
             os.remove(p)
-        giao_dien.S['lo_drive'] = LoDriveThu(os.path.join(kho, 'Drive', 'Lan')) if ten == 'da-len-drive' else None
+        giao_dien.S['lo_drive'] = LoDriveThu(os.path.join(kho, 'Drive', 'NhanvienD')) if ten == 'da-len-drive' else None
         if thu['dang_nhap']:
-            tai_khoan.doi(kho, 'Lan', time.time(), quyen=['ke-toan'] if ten == 'du-man' else [])
+            tai_khoan.doi(kho, 'NhanvienD', time.time(), quyen=['ke-toan'] if ten == 'du-man' else [])
             ma, loi = khoa.dang_nhap(nha, MK_MAU)
             if loi:
                 raise AssertionError('bàn mẫu không đăng nhập được: ' + loi)

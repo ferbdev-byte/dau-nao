@@ -26,25 +26,25 @@ class NguoiDayDu(b65.Nen):
     """Dòng người của bảng tổng quan đủ cho ngăn người: bản Bàn Việc đang chạy, mảng phụ trách và loại việc làm được (sơ đồ người)."""
 
     def test_ban_phu_trach_va_loai_viec(self):
-        lan = next(p for p in self.sd['nguoi'] if p['ten'] == 'Lan')
-        lan['phu_trach'] = {'khach': ['Thép A'], 'giay_to': ['Hợp đồng'], 'khu_vuc': []}
-        may = {'Lan': {'luc': T0 - 60, 'mo': True, 'drive': None, 'giup': None, 'ban': 120},
-               'Thanhduy': {'luc': T0, 'mo': False, 'drive': None, 'giup': None, 'ban': 118}, 'Admin': {'luc': T0, 'mo': True, 'drive': None, 'giup': None, 'ban': 121}}
+        nvd = next(p for p in self.sd['nguoi'] if p['ten'] == 'Nhân viên D')
+        nvd['phu_trach'] = {'khach': ['Thép A'], 'giay_to': ['Hợp đồng'], 'khu_vuc': []}
+        may = {'NhanvienD': {'luc': T0 - 60, 'mo': True, 'drive': None, 'giup': None, 'ban': 120},
+               'NhanvienA': {'luc': T0, 'mo': False, 'drive': None, 'giup': None, 'ban': 118}, 'Admin': {'luc': T0, 'mo': True, 'drive': None, 'giup': None, 'ban': 121}}
         r = {p['ten']: p for p in bql.tong_quan(self.so, self.sd, may, [], self.now)['nguoi']}
-        self.assertEqual(r['Lan']['ban'], 120)
-        self.assertEqual(r['Thanh Duy']['ban'], 121)                                # hai máy: bản mới nhất
-        self.assertEqual(r['Ngọc Minh']['ban'], 0)                                  # chưa có bàn kể: 0, trang ghi "chưa rõ"
-        self.assertEqual(r['Lan']['phu_trach'], {'khach': ['Thép A'], 'giay_to': ['Hợp đồng'], 'khu_vuc': []})
-        self.assertEqual(r['Lan']['lam_duoc'], [x['ten'] for x in self.sd['loai_viec'] if 'Lan' in x['nguoi']])
-        self.assertTrue(r['Lan']['lam_duoc'])
+        self.assertEqual(r['Nhân viên D']['ban'], 120)
+        self.assertEqual(r['Nhân viên A']['ban'], 121)                                # hai máy: bản mới nhất
+        self.assertEqual(r['Nhân viên E']['ban'], 0)                                  # chưa có bàn kể: 0, trang ghi "chưa rõ"
+        self.assertEqual(r['Nhân viên D']['phu_trach'], {'khach': ['Thép A'], 'giay_to': ['Hợp đồng'], 'khu_vuc': []})
+        self.assertEqual(r['Nhân viên D']['lam_duoc'], [x['ten'] for x in self.sd['loai_viec'] if 'Nhân viên D' in x['nguoi']])
+        self.assertTrue(r['Nhân viên D']['lam_duoc'])
 
     def test_may_ke_ban_tu_may_nay(self):
         """may-nay.json của bàn (hop_thu.may_nay) có bản đang chạy: _may đưa vào dòng của bàn."""
-        mn = {'may': 'PC-LAN', 'ban': 120, 'thay': True, 'luc': T0, 'van_de': []}
-        with mock.patch.object(mc.giao_nguoi, 'cac_ban', return_value=['Lan']), mock.patch.object(mc.giao_nguoi, 'luc_ban', return_value={'Lan': T0}), \
+        mn = {'may': 'PC-NHANVIEND', 'ban': 120, 'thay': True, 'luc': T0, 'van_de': []}
+        with mock.patch.object(mc.giao_nguoi, 'cac_ban', return_value=['NhanvienD']), mock.patch.object(mc.giao_nguoi, 'luc_ban', return_value={'NhanvienD': T0}), \
                 mock.patch.object(hop_thu, 'may_nay', return_value=mn), mock.patch.object(hop_thu, 'can_giup', return_value=None), \
                 mock.patch.object(mc.ban, 'drive_ban', return_value=None):
-            self.assertEqual(mc.giao_nguoi._may(self.sd, T0)['Lan']['ban'], 120)
+            self.assertEqual(mc.giao_nguoi._may(self.sd, T0)['NhanvienD']['ban'], 120)
 
 
 @unittest.skipIf(os.environ.get('KIEM_GIAO_DIEN') == '0', 'KIEM_GIAO_DIEN=0')
@@ -119,7 +119,7 @@ class DongNgan(unittest.TestCase):
         td = self.mo_quan_ly()
         self.assertTrue(td.tinh("document.getElementById('ql-k-can').getBoundingClientRect().left<document.querySelector('.m-ql-sao').getBoundingClientRect().left"))
         self.assertEqual(td.tinh("document.querySelector('#ql-bang .m-ql-cot h3').textContent.replace(/\\d+$/,'')"), 'Trễ hạn')
-        self.assertEqual(td.tinh("[].map.call(document.querySelectorAll('#ql-ng .m-ql-ng'),function(e){return e.dataset.ng}).join('|')"), 'Bình|Chi|Dung|Thanh Duy|Em')
+        self.assertEqual(td.tinh("[].map.call(document.querySelectorAll('#ql-ng .m-ql-ng'),function(e){return e.dataset.ng}).join('|')"), 'Bình|Chi|Dung|Nhân viên A|Em')
         self.assertEqual(td.tinh("[].map.call(document.querySelectorAll('#ql-ng .m-ql-ngc'),function(e){return e.dataset.ng}).join('|')"), 'Giang')
         self.assertIn('Chưa cài Bàn Việc', td.tinh("document.querySelector('#ql-ng .m-ql-chua').textContent"))
         self.assertEqual(td.loi, [], td.loi)
@@ -160,7 +160,7 @@ class DongNgan(unittest.TestCase):
                                "thap:Math.min.apply(0,[].map.call(L.querySelectorAll('input,select,button'),function(e){return e.getBoundingClientRect().height}))}})())"))
         self.assertEqual((r['so'], r['nut'], r['loai']), (4, 'Hôm nay|Tuần này|Trễ hạn|Đã xong', 'Mọi loại việc'), r)
         self.assertLessEqual(r['lech'], 2, r)                                       # cả bốn nằm trên một hàng
-        self.assertEqual(r['nguoi'], 'Mọi người|Thanh Duy|Bình|Chi|Dung|Em|Giang', r)
+        self.assertEqual(r['nguoi'], 'Mọi người|Nhân viên A|Bình|Chi|Dung|Em|Giang', r)
         self.assertGreaterEqual(r['thap'], 44, r)
         td.tinh("var s=document.querySelector('.m-ql-loc select[data-k=nguoi]');s.focus();s.value='Chi';s.dispatchEvent(new Event('change',{bubbles:true}));" + HAI_KHUNG)
         self.assertEqual(td.tinh("[].map.call(document.querySelectorAll('#ql-bang .m-ql-v-ai'),function(e){return e.textContent}).filter(function(x){return x.indexOf('Chi')<0}).length+'|'"
@@ -194,13 +194,13 @@ class DongNgan(unittest.TestCase):
         """Công ty chưa giao việc nào: khối Việc vẫn vẽ khung bốn cột ở dạng mờ, một dòng hướng dẫn và nút Giao việc (không còn khung nét đứt
         trống); thanh lọc ẩn; Tóm tắt thu thành một dòng thay cho bốn số 0, vẫn giữ hàng Cần giúp."""
         ql = xem_quan_ly.mau_trong(time.time())
-        td = self.mo_quan_ly({'ds': xem_quan_ly.ds_cua(ql, 'Thanh Duy'), 'ql': ql, 'cho_gui': [], 'tra': []})
+        td = self.mo_quan_ly({'ds': xem_quan_ly.ds_cua(ql, 'Nhân viên A'), 'ql': ql, 'cho_gui': [], 'tra': []})
         self.assertEqual(td.tinh("[].map.call(document.querySelectorAll('#ql-bang .m-ql-cots.mo .m-ql-cot h3'),function(e){return e.textContent}).join('|')"), 'Trễ hạn|Chờ nhận|Đang làm|Chờ duyệt')
         self.assertEqual(td.tinh("document.querySelector('#ql-bang .m-ql-cots').getAttribute('aria-hidden')+'|'+document.querySelector('.m-ql-loc').hidden"
                                  "+'|'+document.querySelectorAll('#ql-bang a.hm-nut-chinh[href=\"#/man/giao\"]').length+'|'+document.querySelectorAll('#ql-than .m-ql-khoi .m-ql-rong').length"), 'true|true|1|0')
         self.assertIn('Chưa có việc nào đang chạy.', td.tinh("document.querySelector('#ql-bang .m-ql-huong').textContent"))
         self.assertEqual(td.tinh("document.querySelectorAll('#ql-cuoi .m-ql-tom').length+'|'+document.querySelector('#ql-cuoi .m-ql-tom-khong').textContent"
-                                 "+'|'+document.querySelector('#ql-cuoi .m-ql-giup [data-lam=ql-mo]').textContent"), '0|Hôm nay chưa có việc nào.|Cường: máy cần giúp')
+                                 "+'|'+document.querySelector('#ql-cuoi .m-ql-giup [data-lam=ql-mo]').textContent"), '0|Hôm nay chưa có việc nào.|Nhân viên F: máy cần giúp')
         self.assertEqual(td.tinh(self.KHOI), 'ql-k-tl:true ql-k-can:true sao:true ql-k-ng:true ql-k-viec:true ql-cuoi:true')
         r = json.loads(td.tinh(self.LUOI))
         self.assertEqual((r['viec_cuoi'], r['ho_cuoi'], r['ngang']), (0, 0, 0), r)

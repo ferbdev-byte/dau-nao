@@ -55,7 +55,7 @@ const GIA_GV = `var F=window.fetch;window.fetch=function(u,o){return String(u).i
 const q = (s) => `document.querySelector(${JSON.stringify(s)})`;
 // B70: màn Quản lý dùng đúng bộ mẫu đầy của bản xem thử (xem_quan_ly.py), cùng file chờ duyệt mẫu của người duyệt
 const QLM = { giao: JSON.parse(execFileSync('python', ['-c', "import json,time,xem_quan_ly as x;q=x.mau_day(time.time());"
-  + "print(json.dumps({'ds':x.ds_cua(q,'Thanh Duy'),'ql':q,'cho_gui':[],'tra':[]}))"], { cwd: path.dirname(fileURLToPath(import.meta.url)) }).toString()), duyet: SEP.duyet };
+  + "print(json.dumps({'ds':x.ds_cua(q,'Nhân viên A'),'ql':q,'cho_gui':[],'tra':[]}))"], { cwd: path.dirname(fileURLToPath(import.meta.url)) }).toString()), duyet: SEP.duyet };
 const QLC = q('#ql-so .m-ql-so');
 // B73: màn Tin nhắn. Cổng tin-nhan của bàn chụp được thay bằng câu trả lời mẫu (tin_mau.py) ngay trong trình duyệt rồi mới mở màn; khung thấp lại cho ảnh gọn
 const TNM = execFileSync('python', ['-c', "import json,tin_mau as t;print(json.dumps({'ok':True,'ds':t.mau().kenh('tin_ds',{}),'cho':[],'hong':[],'kenh':'lan'}))"],

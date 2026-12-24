@@ -12,7 +12,7 @@ from khung import *  # noqa: F401,F403  (kho tạm, máy chủ tạm, các mô-�
 
 MAU = os.path.join(GOC, 'tests', 'mau-hop-thu', '_hop-thu')
 EMAIL_RIENG = 'claude.rieng.an@example.com'      # email Claude riêng của bài này: không bài nào khác ghi chữ này ra đĩa
-GMAIL_AN = 'bls.tranthilan@gmail.com'
+GMAIL_AN = 'bls.tranthimau@gmail.com'
 VAN_DE_GOC = ['cho-lau', 'dong-bo-loi', 'dong-bo-ngoai', 'dong-bo-tat', 'drive-bo-cai-hong', 'drive-can-quan-tri', 'drive-chua-thay-ban',
               'drive-loi-tat-lap', 'drive-sai-tai-khoan', 'drive-tai-hong', 'gui-ket', 'o-day', 'quy-tac-bi-sua', 'trung-sua']
 # mã trên main d70c741, cộng hai mã của B46 phần B (tài khoản Drive không phải bls.<tên>, tệp luật công ty bị sửa): không mã nào của Claude
@@ -74,7 +74,7 @@ class LocClaude(unittest.TestCase):
     """Ca 46: lọc khoá claude hỏng hay độc theo luật trường; ca 47-50: so Gmail và cảnh báo; ca 51: bảng ánh xạ tt (B3)."""
 
     def test_loc_dung_luat_truong(self):
-        self.assertEqual(mien.loc_claude({'claude': claude(email='bls.tranthilan@gmail.com')}), claude(email='bls.tranthilan@gmail.com'))
+        self.assertEqual(mien.loc_claude({'claude': claude(email='bls.tranthimau@gmail.com')}), claude(email='bls.tranthimau@gmail.com'))
         for j in (None, [], 'x', {}, {'claude': None}, {'claude': []}, {'claude': 'co'}, {'claude': claude(co='true')}, {'claude': claude(co=1)},
                   {'claude': {k: v for k, v in claude().items() if k != 'co'}}):
             self.assertIsNone(mien.loc_claude(j), repr(j))
@@ -88,9 +88,9 @@ class LocClaude(unittest.TestCase):
         self.assertLess(len(json.dumps(loc, ensure_ascii=False).encode('utf-8')), 400)
 
     def test_email(self):
-        tot = ('bls.tranthilan@gmail.com', 'a@b.vn', 'Nguoi.Khac+1@cong-ty.com.vn', 'x' * 64 + '@' + 'b' * 50 + '.com')
-        xau = ("lan'@gmail.com", 'lan"@gmail.com', '<a>@gmail.com', 'a\\b@gmail.com', 'a b@gmail.com', 'a@@gmail.com', 'a@gmail', '@gmail.com',
-               'a@', 'a@b_c.com', 'x' * 65 + '@gmail.com', 'a@' + 'b' * 101 + '.com', 'lan\x01@gmail.com', 'lân@gmail.com', 5, None, True)
+        tot = ('bls.tranthimau@gmail.com', 'a@b.vn', 'Nguoi.Khac+1@cong-ty.com.vn', 'x' * 64 + '@' + 'b' * 50 + '.com')
+        xau = ("nhanviend'@gmail.com", 'nhanviend"@gmail.com', '<a>@gmail.com', 'a\\b@gmail.com', 'a b@gmail.com', 'a@@gmail.com', 'a@gmail', '@gmail.com',
+               'a@', 'a@b_c.com', 'x' * 65 + '@gmail.com', 'a@' + 'b' * 101 + '.com', 'nhanviend\x01@gmail.com', 'nhânviênd@gmail.com', 5, None, True)
         for e in tot:
             self.assertEqual(mien.loc_claude({'claude': claude(email=e)})['email'], e, e)
         for e in xau:
@@ -113,9 +113,9 @@ class LocClaude(unittest.TestCase):
             self.assertEqual(mien.loc_claude({'claude': claude(xac_minh=x)})['xac_minh'], x)
 
     def test_so_gmail(self):
-        self.assertEqual(mien.so_gmail_claude('BLS.Tran.Thi.Lan@Gmail.com', GMAIL_AN), 'khop')               # ca 47: hoa thường, dấu chấm
+        self.assertEqual(mien.so_gmail_claude('BLS.Tran.Thi.Mau@Gmail.com', GMAIL_AN), 'khop')               # ca 47: hoa thường, dấu chấm
         self.assertEqual(mien.so_gmail_claude('nguoi.khac@gmail.com', GMAIL_AN), 'lech')                     # ca 48
-        self.assertEqual(mien.so_gmail_claude('bls.tranthilan@gmail.com', ''), 'khong-so')                  # ca 49: bàn chưa có Gmail chuẩn
+        self.assertEqual(mien.so_gmail_claude('bls.tranthimau@gmail.com', ''), 'khong-so')                  # ca 49: bàn chưa có Gmail chuẩn
         self.assertEqual(mien.so_gmail_claude('', GMAIL_AN), 'khong-so')
         loc = mien.loc_claude({'claude': claude(email='nguoi.khac@gmail.com')})
         self.assertEqual(mien.canh_bao_claude(loc, 'lech'), ['lech-gmail'])
@@ -147,7 +147,7 @@ class LocClaude(unittest.TestCase):
 
     def test_cap_hop_le(self):
         self.assertTrue(mien.cap_claude_hop_le('An', ['An', 'Binh']))
-        for b in ('Lan', '', None, 5, ['An'], 'An/../Binh'):
+        for b in ('NhanvienD', '', None, 5, ['An'], 'An/../Binh'):
             self.assertFalse(mien.cap_claude_hop_le(b, ['An', 'Binh']), repr(b))
 
     def test_can_de_y_claude(self):
@@ -390,13 +390,13 @@ class ClaudeTrenTrang(_NenKho):
         self.assertEqual(ban_trong(s, 'An')['claude']['tt'], 'khong-ro')
 
     def gmail(self, g):
-        return mock.patch.object(mc.ban, 'gmail_ban', lambda ten: {'tt': 'co', 'ho_ten': 'Trần Thị Lan', 'gmail': g} if ten == 'An' and g
+        return mock.patch.object(mc.ban, 'gmail_ban', lambda ten: {'tt': 'co', 'ho_ten': 'Trần Thị Mẫu', 'gmail': g} if ten == 'An' and g
                                  else {'tt': 'chua-co-thu-muc', 'ho_ten': '', 'gmail': ''})
 
     def test_gmail_khop_lech_khong_so(self):
         """Ca 47-50 trên /api/state, dòng Cần để ý trên watch thật (E8), không chứa email."""
         with self.gmail(GMAIL_AN):
-            self.ke('An', claude(email='BLS.Tran.Thi.Lan@gmail.com'))
+            self.ke('An', claude(email='BLS.Tran.Thi.Mau@gmail.com'))
             _raw, s = lay_state()
             c = ban_trong(s, 'An')['claude']
             self.assertEqual((c['gmail_khop'], c['canh_bao']), ('khop', []))
@@ -680,7 +680,7 @@ class DauDaCap(_NenKho):
             self.assertEqual(json.load(f)['ban'], {})
 
     def test_tu_choi(self):
-        for b in ({'do': 'claude_cap', 'ban': 'Lan', 'cap': True}, {'do': 'claude_cap', 'ban': '', 'cap': True}, {'do': 'claude_cap', 'cap': True}):
+        for b in ({'do': 'claude_cap', 'ban': 'NhanvienD', 'cap': True}, {'do': 'claude_cap', 'ban': '', 'cap': True}, {'do': 'claude_cap', 'cap': True}):
             self.assertEqual(post('/api/act', b)[1], {'error': 'Không có bàn đó.'}, b)
         for cap in ('false', 'true', 0, 1, None):                                     # E6: chỉ bool đúng kiểu
             self.assertEqual(post('/api/act', {'do': 'claude_cap', 'ban': 'An', 'cap': cap})[1], {'error': 'Yêu cầu không hợp lệ.'}, repr(cap))
@@ -871,7 +871,7 @@ class MauHopThu(unittest.TestCase):
         with open(os.path.join(MAU, 'ban-nay.json'), encoding='utf-8') as f:
             bn = json.load(f)
         self.assertIs(bn['claude_da_cap'], True)
-        self.assertEqual(bn['tai_khoan_google']['gmail'], mau['claude']['email'])      # email mẫu khớp Gmail chuẩn của bàn Lan
+        self.assertEqual(bn['tai_khoan_google']['gmail'], mau['claude']['email'])      # email mẫu khớp Gmail chuẩn của bàn NhanvienD
         self.assertIsNone(hop_thu.may_nay_claude(d, time.time() + 3600))              # cũ quá nửa giờ
 
     def test_giao_thuc_ghi_hai_khoa(self):

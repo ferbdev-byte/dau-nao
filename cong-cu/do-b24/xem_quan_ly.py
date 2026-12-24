@@ -35,12 +35,12 @@ def mau_day(now):
     V = []
 
     def v(ma, ten, den, tt, **o):
-        x = dict(ma=ma, ten=ten, tu='Thanh Duy', den=den, phu=[], ung=[], chiu=den, khach='', loai='Hợp đồng', tt=tt, han='', luc=int(now - 20 * H),
+        x = dict(ma=ma, ten=ten, tu='Nhân viên A', den=den, phu=[], ung=[], chiu=den, khach='', loai='Hợp đồng', tt=tt, han='', luc=int(now - 20 * H),
                  han_tt='', uu_tien='', so_chuyen=0, ly_do='', nhac_tay=None, cuoi=int(now - H))
         x.update(o)
         V.append(x)
     v('v01', 'Soạn hợp đồng mua phế liệu Thép Tuấn Phát', 'Bình', 'nhan', khach='Thép Tuấn Phát', han=ngay(-1), han_tt='tre', uu_tien='gap',
-      nhac_tay={'ai': 'Thanh Duy', 'luc': int(now - 2 * H), 'chu': 'Chiều nay gửi giúp anh nhé'})
+      nhac_tay={'ai': 'Nhân viên A', 'luc': int(now - 2 * H), 'chu': 'Chiều nay gửi giúp anh nhé'})
     v('v02', 'Báo giá nhôm tháng 12 cho Tân Á', 'Chi', 'nhan', khach='Nhôm Tân Á', loai='Báo giá', han=ngay(1), han_tt='sap')
     v('v03', 'Đối chiếu công nợ tháng 11', 'Dung', 'cho', loai='Công nợ', han=ngay(4), luc=int(now - 3 * H))
     v('v04', 'Phụ lục hợp đồng Nhựa Minh Long', 'Bình', 'tra', khach='Nhựa Minh Long', ly_do='Khách này chị Chi đang giữ, nhờ anh giao lại cho chị Chi.')
@@ -61,7 +61,7 @@ def mau_day(now):
         return {'ten': ten, 'vai_tro': vai, 'co_ban': co, 'giu': len(g), 'gap': {k: g[0][k] for k in ('ma', 'ten', 'han', 'uu_tien')} if g else None,
                 'cuoi': int(now - cuoi) if co else 0, 'mo': mo_, 'drive': {'nac': dr, 'nac6': dr + (dr >= 3), 'ket': ket, 'luc': int(now - cuoi)} if co else None,
                 'ban': 120 if co else 0, 'phu_trach': {'khach': list(khach), 'giay_to': [], 'khu_vuc': []}, 'lam_duoc': list(lam)}
-    nguoi = [ng('Thanh Duy', 'Giám đốc', True, 60), ng('Bình', 'Kinh doanh', True, 300, lam=['Hợp đồng'], khach=['Thép Tuấn Phát', 'KCN Sóng Thần']),
+    nguoi = [ng('Nhân viên A', 'Giám đốc', True, 60), ng('Bình', 'Kinh doanh', True, 300, lam=['Hợp đồng'], khach=['Thép Tuấn Phát', 'KCN Sóng Thần']),
              ng('Chi', 'Kế toán', False, 2 * H, lam=['Báo giá', 'Công nợ'], khach=['Nhôm Tân Á']),
              ng('Dung', 'Văn phòng', True, 40 * 60, 3, 'thu-muc', lam=['Hoá đơn', 'Công nợ']), ng('Em', 'Bàn cân', True, 600, lam=['Bàn cân']), ng('Giang', 'Lái xe', False, 0, co=False)]
     tom = [{'ngay': ngay(-i), 'luc': int(now - i * 86400), 'ngan': 'Hôm nay xong 2 việc, giao mới 3. Còn 11 việc mở, 3 việc trễ hạn; Bình giữ 2 việc trễ. Máy của Dung cần giúp với Google Drive.' if i == 1 else '',
@@ -80,19 +80,19 @@ def mau_day(now):
 
 def mau_trong(now):
     rong = {'ban': 0, 'phu_trach': {'khach': [], 'giay_to': [], 'khu_vuc': []}, 'lam_duoc': []}
-    nguoi = [dict(rong, ten='Thanh Duy', vai_tro='Giám đốc', co_ban=True, giu=0, gap=None, cuoi=int(now - 60), mo=True, drive={'nac': 5, 'nac6': 6, 'ket': ''}, ban=120),
-             dict(rong, ten='Lan', vai_tro='Kế toán', co_ban=True, giu=0, gap=None, cuoi=int(now - 3 * H), mo=False, drive={'nac': 3, 'nac6': 3, 'ket': 'chia-se'}, ban=119,
+    nguoi = [dict(rong, ten='Nhân viên A', vai_tro='Giám đốc', co_ban=True, giu=0, gap=None, cuoi=int(now - 60), mo=True, drive={'nac': 5, 'nac6': 6, 'ket': ''}, ban=120),
+             dict(rong, ten='Nhân viên D', vai_tro='Kế toán', co_ban=True, giu=0, gap=None, cuoi=int(now - 3 * H), mo=False, drive={'nac': 3, 'nac6': 3, 'ket': 'chia-se'}, ban=119,
                   lam_duoc=['Hợp đồng', 'Công nợ'])]
-    nguoi.append(dict(rong, ten='Cường', vai_tro='Kỹ thuật', co_ban=True, giu=0, gap=None, cuoi=int(now - 20 * 60), mo=True, drive={'nac': 1, 'nac6': 1, 'ket': 'chay'}, ban=121))
+    nguoi.append(dict(rong, ten='Nhân viên F', vai_tro='Kỹ thuật', co_ban=True, giu=0, gap=None, cuoi=int(now - 20 * 60), mo=True, drive={'nac': 1, 'nac6': 1, 'ket': 'chay'}, ban=121))
     nguoi += [dict(rong, ten=t, vai_tro=r, co_ban=False, giu=0, gap=None, cuoi=0, mo=False, drive=None)
-              for t, r in (('Bùi Nhựt Thịnh', 'Kinh doanh'), ('Ngọc Minh', 'Văn phòng'), ('Hải', 'Bàn cân'))]
+              for t, r in (('Nhân viên B', 'Kinh doanh'), ('Nhân viên E', 'Văn phòng'), ('Nhân viên C', 'Bàn cân'))]
     # tóm tắt của một ngày chưa có việc nào, đúng các câu bang_quan_ly.tom_tat_ngay viết ra (màn phải gọn lại, không bày bốn số 0)
-    tom = [{'ngay': ngay(0), 'luc': int(now - H), 'ngan': 'Hôm nay chưa có việc nào xong và không có việc mới. Không còn việc nào mở. Máy của Cường đang cần giúp.',
+    tom = [{'ngay': ngay(0), 'luc': int(now - H), 'ngan': 'Hôm nay chưa có việc nào xong và không có việc mới. Không còn việc nào mở. Máy của Nhân viên F đang cần giúp.',
             'so': {'xong': 0, 'moi': 0, 'mo': 0, 'tre': 0, 'giup': 1, 'duyet': 0},
-            'dong': ['Xong hôm nay: chưa có việc nào.', 'Giao mới hôm nay: không có.', 'Còn mở: 0 việc.', 'Cần giúp: Cường (máy cần giúp).']}]
+            'dong': ['Xong hôm nay: chưa có việc nào.', 'Giao mới hôm nay: không có.', 'Còn mở: 0 việc.', 'Cần giúp: Nhân viên F (máy cần giúp).']}]
     return {'luc': int(now), 'viec': [], 'nguoi': nguoi, 'cuoi_ngay': tom, 'nhac_duyet': [],
             'can': {'duyet': [], 'cho_nhan': [], 'tra': [], 'chuyen_nhieu': [],
-                    'giup': [{'nguoi': 'Cường', 'ban': 'Cuong', 'luc': int(now - 20 * 60), 'cau': 'Google Drive trên máy chưa mở.'}]},
+                    'giup': [{'nguoi': 'Nhân viên F', 'ban': 'NhanvienF', 'luc': int(now - 20 * 60), 'cau': 'Google Drive trên máy chưa mở.'}]},
             'chay': {'tong': 0, 'sap_han': [], 'tre_han': []}}
 
 
@@ -126,7 +126,7 @@ def bam(ql, d):
         return {'error': 'Không thấy việc này.'}
     l, now = d.get('lenh'), int(time.time())
     if l == 'nhac':
-        v['nhac_tay'] = {'ai': 'Thanh Duy', 'luc': now, 'chu': d.get('chu') or 'Nhắc bạn làm việc này.'}
+        v['nhac_tay'] = {'ai': 'Nhân viên A', 'luc': now, 'chu': d.get('chu') or 'Nhắc bạn làm việc này.'}
     elif l == 'uu_tien':
         v['uu_tien'] = 'gap' if d.get('muc') == 'gap' else ''
     elif l == 'sua':
@@ -181,7 +181,7 @@ def cua(cong, goc_url, ql, tn=None):
                 j = json.loads(b)
                 with khoa:
                     t = j.setdefault('tram', {})
-                    t['giao'] = {'ds': ds_cua(ql, 'Thanh Duy'), 'ql': copy.deepcopy(ql), 'cho_gui': [], 'tra': []}
+                    t['giao'] = {'ds': ds_cua(ql, 'Nhân viên A'), 'ql': copy.deepcopy(ql), 'cho_gui': [], 'tra': []}
                     t.setdefault('bo_file', {})['san'] = True
                     t['noi'] = {'tt': 'noi'}           # bản thử không có kênh mạng thật: chip trên cùng giữ "Đã kết nối"
                     t.pop('vang', None)                # bàn mẫu không ai ngồi nên tự sang "tạm vắng"; bản thử bỏ cho chip không báo mất nối

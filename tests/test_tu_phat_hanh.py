@@ -2157,9 +2157,9 @@ class LuotThuQuyTac(unittest.TestCase):
         self.assertEqual(x(65, luot_thu('thoi'), 'chinh'), 'di-tiep')
 
     def test_chon_ban_thu(self):
-        c, ds = mien.chon_ban_thu, ['Cuong', 'Thanhduy', 'May-chu']
-        self.assertEqual(c('Thanhduy', ['Cuong'], ds, 'May-chu'), ('Thanhduy', ''))
-        self.assertEqual(c(None, ['Cuong', 'Thanhduy'], ds, 'May-chu'), ('Cuong', ''))
+        c, ds = mien.chon_ban_thu, ['Cuong', 'NhanvienA', 'May-chu']
+        self.assertEqual(c('NhanvienA', ['Cuong'], ds, 'May-chu'), ('NhanvienA', ''))
+        self.assertEqual(c(None, ['Cuong', 'NhanvienA'], ds, 'May-chu'), ('Cuong', ''))
         ten, cb = c('Ai-do-la', ['Cuong'], ds, 'May-chu')
         self.assertEqual(ten, 'Cuong')
         self.assertTrue(cb)
