@@ -166,6 +166,8 @@ Kiểm thử tự động (`tests/test_sao_luu_that.py`, rclone thật, trên Li
 - Đường dẫn rclone máy chủ tìm thấy trên máy host không đổi so với trước bản sửa (cùng bản winget trong `%LOCALAPPDATA%\Microsoft\WinGet\Packages`): đo bằng cách chạy riêng hàm `find_rclone` của hai bản, không nạp máy chủ.
 - Cả bộ `python van-phong\test_server.py` trên cùng commit, chạy như lượt tự cập nhật (`THIENKHU_AUTO_UPDATE=0`, `KIEM_GIAO_DIEN=0`, đầu ra vào tệp): 1445 bài, đạt, 266 giây; 25 bài bỏ qua: đúng 24 bài bỏ qua khi chạy cùng cách trên bản trước khi sửa (kiểm giao diện, bài rclone thật, bài chỉ chạy ngoài Windows hay cần symlink), thêm bài giết máy chủ thật của `main` (`test_giet_may_chu`, lượt tự cập nhật chạy nó riêng).
 
+**B236 (thử lại lượt đêm hỏng mỗi 2 giờ tới 06:00, mục Cần để ý nêu thư mục chưa có bản sao), ngày 24/12/2026** trên máy host (rclone 1.76.0), bản chép tạm của nhánh `de-xuat/b236-host-ben-vung` kèm các sửa chưa commit của `mien.py` và `phong/thu_kho.py`, `--bo-phat-hanh`, dữ liệu mẫu, thư mục tạm mới: **35/35 bước đạt**. Phạm vi chép, lệnh rclone và mã hoá không đổi.
+
 Kiểm trên dữ liệu thật làm sau khi người điều hành nối Drive: lượt đầu, Thử khôi phục (kiểm toàn bộ bằng cryptcheck), và `khoa-sao-luu.py kiem` từ một máy khác.
 
 ## Khoảng trống còn lại

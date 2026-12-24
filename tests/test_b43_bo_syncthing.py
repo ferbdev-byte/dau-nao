@@ -15,7 +15,9 @@ from unittest import mock  # noqa: E402
 DAU_GOI = re.compile(r"stctl|/rest/(db|config|system|cluster|events)\b|X-API-Key|\bst_(goi|day|conf|get)\(|ST_CFG|Syncthing[\\/]config\.xml")
 QUET = ('tram', 'cong-cu', os.path.join('van-phong', 'thienkhu'), os.path.join('van-phong', 'server.py'))
 # Ngoại lệ có lý do: hàm giả của bài chụp hộp cho bản Bàn Việc cũ (không gọi gì, ném lỗi với mọi đường ghi).
-NGOAI_LE = {os.path.join('cong-cu', 'do-b24', 'chup_hop.py')}
+NGOAI_LE = {os.path.join('cong-cu', 'do-b24', 'chup_hop.py'),
+            # B236: bộ chuyển canh Syncthing của chính máy chủ, chỉ GET 127.0.0.1 (tests/test_canh_syncthing.py giữ: không phương thức ghi, không địa chỉ khác).
+            os.path.join('van-phong', 'thienkhu', 'syncthing_tai_cho.py')}
 
 
 def tep_ma():
