@@ -394,6 +394,7 @@ class TruyenThong:
         self._khoa = threading.Lock()
         self._dang_dung = threading.Lock()      # mỗi lúc một video được dựng
         self._page, self._moc, self._ma_hong = None, None, False
+        self._phien = os.urandom(6).hex()      # B231: bài "đang đăng" mang mã này; mã khác là của lần chạy trước đã tắt giữa lúc đăng
 
     # ---------- sổ ----------
     def _doc(self):
@@ -558,6 +559,13 @@ class TruyenThong:
             if 'bl' in cap:
                 co = {b['id'] for b in so['bl']}
                 so['bl'] += [b for b in cap['bl'] if b['id'] not in co]
+            for b in so['bai']:         # B231: lần chạy trước tắt giữa lúc đăng: không biết Facebook đã nhận chưa nên không tự đăng lại
+                if b.get('tt') == 'dang-dang' and b.get('dang_boi') != self._phien:
+                    cap['dang_do'] = True
+                    b.update(tt='khong-ro', luc_dang=b.get('cho_luc') or time.time(), ly='Máy chủ tắt giữa lúc đăng bài này nên không biết Facebook '
+                             'đã nhận chưa. Mở page xem bài đã lên chưa; nếu lên rồi thì gỡ hay giữ ngay trên Facebook.')
+                    if b.get('media') == 'video':
+                        self._nk_doi(b['ma'], tt='khong-ro', luc_dang=b['luc_dang'])
             if cap:
                 self._ghi(so)
         if any(self._cho_dung(b) for b in so['bai']) or (page and self._bai_thu(so)):
@@ -1453,7 +1461,7 @@ class TruyenThong:
                 b.update(tt='truot', ly=ly)
                 self._ghi(so)
                 return {'error': 'Bài "%s" không được đăng: %s' % (b.get('tieu_de', '')[:60], ly)}
-            b['tt'] = 'dang-dang'               # giữ chỗ: lần gọi khác không đăng trùng
+            b.update(tt='dang-dang', dang_boi=self._phien)      # giữ chỗ: lần gọi khác không đăng trùng
             self._ghi(so)
             bai = dict(b)
         ro = True           # False: chưa chắc Facebook đã nhận hay chưa (đứt mạng giữa chừng, trả lời lạ)

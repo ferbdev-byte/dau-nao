@@ -79,7 +79,7 @@ class BoBoc:
 
 
 def tt_moi(now=None, **kw):
-    d = tempfile.mkdtemp(dir=TMP)
+    d = kw.pop('d', None) or tempfile.mkdtemp(dir=TMP)         # B231: cùng thư mục = máy chủ chạy lại trên sổ cũ
     g = kw.pop('graph', None) or GraphGia()
     goi = []
 
@@ -438,6 +438,30 @@ class PhanFacebook(unittest.TestCase):
         self.assertFalse(ttg.duoc_dang(x['luc_dang'] + 60, [x])[0])
         self.assertEqual(p.can_de_y(p.kiem(tt, b['cho_luc'] + 120), time.time())[0]['ma'], 'facebook-truot')
         self.assertIn('error', p.lam('fb_sua', tt, b['ma'] + ': viết lại'))
+
+    def test_may_chu_tat_giua_luc_dang_thi_khong_ro_va_bao(self):
+        """B231: máy chủ chết (mất điện) đúng lúc Facebook đang nhận bài. Máy chủ mới mở cùng sổ: bài không kẹt "Đang đăng" mãi,
+        thành không rõ có lời dặn xem page, lên mục Cần để ý, và không tự đăng lại (có thể Facebook đã nhận)."""
+        class Tat(BaseException):
+            pass
+        g = GraphGia()
+        p, _, _, d = tt_moi(graph=g)
+        tt = p.kiem(None, time.time())
+        p.lam('fb_soan', tt)
+        b = p.xem(tt)['cho'][0]
+        anh = ('POST', '/%s/photos' % PAGE)
+        g.loi[anh] = Tat()
+        with self.assertRaises(Tat):
+            p.dang_den_han(b['cho_luc'] + 60)
+        del g.loi[anh]
+        p2, _, _, _ = tt_moi(graph=g, d=d)
+        tt = p2.kiem(None, b['cho_luc'] + 120)
+        x = next(y for y in p2.xem(tt)['cho'] if y['ma'] == b['ma'])
+        self.assertEqual((x['tt'], bool(x['luc_dang'])), ('khong-ro', True))
+        self.assertIn('Mở page xem', x['ly'])
+        self.assertEqual(p2.can_de_y(tt, time.time())[0]['ma'], 'facebook-truot')
+        self.assertEqual(p2.dang_den_han(b['cho_luc'] + 180)['msg'], 'Không có bài nào tới giờ.')
+        self.assertEqual(sum(1 for c in g.goi_ds if c[:2] == anh), 1)
 
     def test_binh_luan_soan_san_chi_gui_khi_nguoi_bam(self):
         g = GraphGia()
