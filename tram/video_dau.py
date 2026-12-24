@@ -123,7 +123,7 @@ class VideoDau:
                 self.tt['xong'] = True
                 self._luu()
         if self.tt['loai'] and not self.tt['sha']:
-            self.loi = 'Máy chủ chưa có video hướng dẫn. Báo người điều hành.'
+            self.loi = 'Công ty chưa có video hướng dẫn. Báo người điều hành.'
         if not self.tt['loai'] or not self.tt['sha'] or self.tep():
             return (bool(self.tep()) or not self.tt['loai']) and self._tai_thu(r.get('thu'), r.get('hop'))
         co = r.get('co')
