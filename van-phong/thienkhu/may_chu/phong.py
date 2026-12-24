@@ -44,7 +44,8 @@ def _ban_do_seo():
     return cum or chinh
 
 
-# B95: Truyền thông Facebook, chạy trong phòng Website & SEO. Chân bài và linh vật lấy từ cau-hinh.json, mặc định theo page hiện có (chủ 13/12/2026).
+# B95: Truyền thông Facebook, chạy trong phòng Website & SEO. Chân bài và linh vật lấy từ cau-hinh.json, mặc định theo page hiện có (chủ 13/12/2026);
+# tên người nghe hotline chỉ có trong cau-hinh.json (facebook_lien_he, B232: mã không mang tên người thật), thiếu khoá thì chân bài chỉ có số.
 TRUYEN_THONG = facebook.TruyenThong(
     os.path.join(LOG_DIR, 'truyen-thong.json'), os.path.join(LOG_DIR, 'truyen-thong'), os.path.join(CONF_DIR, facebook.TEP_PAGE),
     doc_ma=lambda: _khoa_fb(facebook.TEP_MA, facebook.MA_NGUOI), graph=facebook.Graph(str(conf('facebook_graph', None, facebook.GRAPH))),
@@ -53,7 +54,7 @@ TRUYEN_THONG = facebook.TruyenThong(
                facebook.ClaudeVe(lambda loi: mc.tro_ly.dau_nao_nghi(loi, doc_kho=False, het_gio=600, viec='facebook-anh')),
                facebook.Muse(lambda: _khoa_fb(facebook.TEP_MUSE, facebook.MA_MUSE)[0])),
     chup=lambda html, kho=None: facebook.chup(html, os.path.join(tempfile.gettempdir(), 'may-chu-dung-anh'), kho=kho),     # hồ sơ trình duyệt ẩn nằm ngoài kho: không vào bản sao lưu
-    page_id=str(conf('facebook_page_id', None, '')), lien_he=str(conf('facebook_lien_he', None, 'Mr. Thịnh')), hotline=str(conf('facebook_hotline', None, '')),
+    page_id=str(conf('facebook_page_id', None, '')), lien_he=str(conf('facebook_lien_he', None, '')), hotline=str(conf('facebook_hotline', None, '')),
     linh_vat=str(conf('facebook_linh_vat', None, 'Scrapoo')), nhom=conf('facebook_nhom', None, []) or [], blog=lambda: WEBSITE.blog(), web=WEB_URL,
     mau=str(conf('facebook_mau', None, '#0b6b4f')),
     # B101 (chủ 14/12/2026): bài page là video Reel; 'anh' để quay về bài ảnh. Dựng bằng node + Chrome ẩn + ffmpeg trong luồng nền.

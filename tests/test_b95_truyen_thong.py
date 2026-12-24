@@ -596,6 +596,11 @@ class TrongPhongWebsite(unittest.TestCase):
         self.assertEqual((m.call_args.kwargs.get('doc_kho'), m.call_args.kwargs.get('viec')), (False, 'facebook'))
         self.assertFalse(p.fb.noi()[0])                                               # máy chủ thử không thấy khoá thật: không gọi mạng
 
+    def test_lien_he_chi_tu_cau_hinh(self):
+        """B232: tên người nghe hotline chỉ lấy từ cau-hinh.json (facebook_lien_he); mã không mang tên người thật làm mặc định."""
+        self.assertEqual(mc.phong.TRUYEN_THONG.lien_he, '')                          # máy chủ thử không có cau-hinh.json
+        self.assertEqual(ttg.chan_bai('0900000001', mc.phong.TRUYEN_THONG.lien_he), 'Hotline: 090.0000.001')
+
     def test_man_truyen_thong_dang_ky_va_luat_ma(self):
         with open(os.path.join(HERE, 'host-moi.html'), encoding='utf-8') as f:
             chu = f.read()
