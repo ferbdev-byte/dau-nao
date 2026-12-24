@@ -287,7 +287,7 @@ def _anh(td, ten):
 @unittest.skipIf(os.environ.get('KIEM_GIAO_DIEN') == '0', 'KIEM_GIAO_DIEN=0')
 class ManThaNhieuTrinhDuyet(_NenB78Lo):
     """Trang thật: chọn một tệp .zip chứa 200 kỹ năng, một kỹ năng bị chặn, một thư mục không có SKILL.md. Thanh tiến độ, bảng kết quả, bàn gửi
-    theo lô qua hộp thư; máy chủ nhận thì bảng Của tôi ghi "Host đã nhận, chờ duyệt"; lọc Lỗi đưa mục bị chặn lên."""
+    theo lô qua hộp thư; máy chủ nhận thì bảng Của tôi ghi "Công ty đã nhận, chờ duyệt" (B221: không chữ "Host"); lọc Lỗi đưa mục bị chặn lên."""
 
     def test_tha_zip_nhieu_ky_nang(self):
         import io
@@ -342,7 +342,7 @@ class ManThaNhieuTrinhDuyet(_NenB78Lo):
         kq = T("document.getElementById('kn-kq').innerText")
         self.assertIn('Đã rà xong 201/201 trên máy bạn, đã bật 200 kỹ năng cho bạn dùng.', kq)      # B86: dùng được ngay, không chờ công ty
         self.assertIn('Đã lên công ty 0 - Trùng bỏ qua 0 - Lỗi 0', kq)
-        self.assertIn('Gửi lên công ty: đang gửi… Host đã nhận 0/200.', kq)
+        self.assertIn('Gửi lên công ty: đang gửi… Công ty đã nhận 0/200.', kq)
         nhom = "JSON.stringify([].map.call(document.querySelectorAll('#kn-kq .m-kn-mo'),function(b){return [b.textContent,b.getAttribute('aria-expanded')]}))"
         self.assertEqual(json.loads(T(nhom)), [['Lỗi (0)', 'false'], ['Bị chặn (1)', 'true'], ['Trùng bỏ qua (0)', 'false'], ['Đang gửi (200)', 'false'],
                                                ['Đã lên công ty (0)', 'false'], ['Bỏ qua, không phải kỹ năng (1)', 'false']])   # chỉ nhóm cần làm gì mới tự mở
@@ -372,10 +372,13 @@ class ManThaNhieuTrinhDuyet(_NenB78Lo):
         T("HM.api.hoiNgay().then(function(){return 1})")
         het = time.time() + 20
         T("document.getElementById('kn-t-toi').click()")                      # thả xong màn ở thẻ Thêm; bảng Của tôi ở thẻ Của tôi
-        while 'Host đã nhận, chờ duyệt' not in T("document.getElementById('kn-noi').innerText"):
-            self.assertLess(time.time(), het, 'bảng Của tôi chưa ghi trạng thái trên Host')
+        while 'Công ty đã nhận, chờ duyệt' not in T("document.getElementById('kn-noi').innerText"):
+            self.assertLess(time.time(), het, 'bảng Của tôi chưa ghi trạng thái ở công ty')
             time.sleep(0.1)
-        self.assertIn('Đã lên Host (200)', T("document.getElementById('kn-noi').innerText"))
+        noi = T("document.getElementById('kn-noi').innerText")
+        self.assertIn('Đã lên công ty (200)', noi)
+        self.assertIn('Ở công ty', noi)                     # tiêu đề cột như mục Hướng dẫn (10-ky-nang.md)
+        self.assertNotIn('Host', noi)                       # B221: chữ trên màn nhân viên không gọi máy chủ là Host
         self.assertIn('Đã lên công ty 200 - Trùng bỏ qua 0 - Lỗi 0', T("document.getElementById('kn-kq').innerText"))      # bảng kết quả theo câu trả lời
         self.assertEqual(T("document.querySelectorAll('#kn-noi .m-kn-bang tbody tr').length"), 50)        # mỗi trang 50 mục
         self.assertIn('Trang 1/5', T("document.getElementById('kn-noi').innerText"))
