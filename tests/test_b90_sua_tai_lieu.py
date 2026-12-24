@@ -203,7 +203,7 @@ class TheoDoiB90(t87._NenB87):
     def test_ly_do_theo_bang_nhan_su_va_bo_doi_may_chu(self):
         s = self.s
         with mock.patch.object(s.ph, 'cau_hinh_bang', lambda: {'bang': 'x', 'ten': 'Bang'}), mock.patch.object(s.ph, 'ds_chi_ban', lambda: ['Binh']), \
-                mock.patch.object(s.ph, '_bang_ds', ['Binh', 'NhanvienD']), mock.patch.object(s.ph, 'bang_dong', lambda: {'ban': {'binh', 'lan'}}):
+                mock.patch.object(s.ph, '_bang_ds', ['Binh', 'NhanvienD']), mock.patch.object(s.ph, 'bang_dong', lambda: {'ban': {'binh', 'nhanviend'}}):
             self.assertEqual(NK.duoc_keo(s.ph, 'An')[1], 'Bảng nhân sự trên Drive chưa có dòng của bàn này. Nhờ người điều hành thêm.')
             with mock.patch.object(s.ph, 'bang_dong', lambda: {'ban': {'binh', 'an'}}), mock.patch.object(s.ph, '_bang_ds', ['Binh']):
                 self.assertEqual(NK.duoc_keo(s.ph, 'An')[1], 'Dòng của bàn này trong bảng nhân sự chưa đủ: cần đúng mã thư mục bàn và trạng thái ĐỦ.')

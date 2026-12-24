@@ -313,7 +313,7 @@ KY_NANG = {'dang': [{'ma': 'soan-bao-gia', 'ten': 'Soạn báo giá', 'mo_ta': '
                     {'ma': 'nhac-no', 'ten': 'Viết thư nhắc nợ <b>', 'mo_ta': '', 'nguon': 'toi', 'bat': True}],
            'kho': [{'ma': 'ra-hop-dong', 'ten': 'Rà hợp đồng', 'mo_ta': '', 'ly_do': 'bạn hay làm hợp đồng', 'da_cai': False},
                    {'ma': 'soan-bao-gia', 'ten': 'Soạn báo giá', 'mo_ta': '', 'ly_do': '', 'da_cai': True}]}
-CAU_BLS = 'Máy này đang đăng nhập Drive bằng nhanviend@gmail.com. Hãy đăng nhập bằng tài khoản bls.lan của công ty.'
+CAU_BLS = 'Máy này đang đăng nhập Drive bằng nhanviend@gmail.com. Hãy đăng nhập bằng tài khoản bls.nhanviend của công ty.'
 DRIVE_SAI = {'tt': 'chua', 'buoc': 2, 'dang_chay': False, 'thu_lai': True, 'nut': {'lenh': 'mo-google-drive', 'nhan': 'Mở Google Drive để đăng nhập'}, 'nut_phu': None,
              'dong': [{'ten': 'Cài Google Drive', 'tt': 'xong', 'cau': 'Google Drive đã cài.'}, {'ten': 'Đăng nhập', 'tt': 'loi', 'cau': CAU_BLS}]}
 # B69: bước chờ lối tắt, Drive đúng tài khoản: máy kèm thẻ một lần bấm (lo_drive.trang_thai mot_buoc)

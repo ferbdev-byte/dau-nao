@@ -12,7 +12,7 @@ from thienkhu import bang_quan_ly as bql
 
 TEN, MA_BANG, MA01 = 'Bảng nhân sự', '11CUx9iRsoIuG9koGnTJBBc6Z7PNhP-sqlV9ZgZ44Gug', 'MaThuMuc01xxxxxx'
 COT = ['Bàn', 'Gmail nhân sự', 'Mã thư mục bàn', 'Trạng thái', 'Lúc kiểm', 'Dấu (máy dùng)', 'Họ và tên']
-MA_TD, MA_NVD = 'MaNhanvienA000001', 'MaNhanvienD00000000001'
+MA_NVA, MA_NVD = 'MaNhanvienA000001', 'MaNhanvienD00000000001'
 
 
 def quyen(*cap):
@@ -37,7 +37,7 @@ class DocQuyen(unittest.TestCase):
             self.lenh.append(lenh)
             if lenh[1] == 'cat':
                 s = io.StringIO()
-                csv.writer(s).writerows([COT, ['NhanvienA', '', MA_TD, 'ĐỦ', '', '', ''], ['NhanvienD', 'nhanviend@gmail.com', MA_NVD, 'ĐỦ', '', '', '']])
+                csv.writer(s).writerows([COT, ['NhanvienA', '', MA_NVA, 'ĐỦ', '', '', ''], ['NhanvienD', 'nhanviend@gmail.com', MA_NVD, 'ĐỦ', '', '', '']])
                 return 0, s.getvalue().encode('utf-8')
             if lenh[1] == 'lsjson' and '--files-only' in lenh:
                 return 0, json.dumps([{'Name': TEN + '.csv', 'IsDir': False, 'ID': MA_BANG}], ensure_ascii=False).encode('utf-8')
@@ -49,19 +49,19 @@ class DocQuyen(unittest.TestCase):
         return ph, ph.cau_hinh_bang()
 
     def test_cung_luot_doc_bang_chi_doc(self):
-        ph, cf = self.phong([{'Name': 'NhanvienA', 'IsDir': True, 'ID': MA_TD, 'Metadata': quyen(('baolongscrap@gmail.com', 'owner'))},
+        ph, cf = self.phong([{'Name': 'NhanvienA', 'IsDir': True, 'ID': MA_NVA, 'Metadata': quyen(('baolongscrap@gmail.com', 'owner'))},
                              {'Name': 'NhanvienD', 'IsDir': True, 'ID': MA_NVD, 'Metadata': quyen(('nhanviend@gmail.com', 'writer'))}])
         self.assertIsNone(ph.quyen_ban('NhanvienA'))                               # chưa đọc bảng: chưa biết
         ph._dong_bo_bang('rclone', cf, 1000)
         self.assertEqual(ph.quyen_ban('NhanvienA'), {'baolongscrap@gmail.com'})
-        self.assertEqual(ph.quyen_ban('lan'), {'nhanviend@gmail.com'})
+        self.assertEqual(ph.quyen_ban('nhanviend'), {'nhanviend@gmail.com'})
         con = [x for x in self.lenh if '--dirs-only' in x][0]
         self.assertEqual(con[con.index('-M'):con.index('-M') + 3], ['-M', '--drive-metadata-permissions', 'read'])
         self.assertFalse({'copy', 'sync', 'move', 'delete', 'purge'} & {x[1] for x in self.lenh})   # chỉ đọc
         self.assertNotIn('nhanviend@gmail.com', json.dumps(ph._doc_so(), ensure_ascii=False))           # Gmail không vào sổ của phòng
 
     def test_hai_thu_muc_cung_ten_hay_khong_co_quyen_la_chua_biet(self):
-        ph, cf = self.phong([{'Name': 'NhanvienA', 'IsDir': True, 'ID': MA_TD, 'Metadata': quyen(('a@gmail.com', 'writer'))},
+        ph, cf = self.phong([{'Name': 'NhanvienA', 'IsDir': True, 'ID': MA_NVA, 'Metadata': quyen(('a@gmail.com', 'writer'))},
                              {'Name': 'NhanvienA', 'IsDir': True, 'ID': 'MaKhac0000000001', 'Metadata': quyen(('a@gmail.com', 'writer'))},
                              {'Name': 'NhanvienD', 'IsDir': True, 'ID': MA_NVD}])
         ph._dong_bo_bang('rclone', cf, 1000)

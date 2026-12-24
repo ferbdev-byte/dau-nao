@@ -89,8 +89,8 @@ class LocClaude(unittest.TestCase):
 
     def test_email(self):
         tot = ('bls.tranthimau@gmail.com', 'a@b.vn', 'Nguoi.Khac+1@cong-ty.com.vn', 'x' * 64 + '@' + 'b' * 50 + '.com')
-        xau = ("lan'@gmail.com", 'lan"@gmail.com', '<a>@gmail.com', 'a\\b@gmail.com', 'a b@gmail.com', 'a@@gmail.com', 'a@gmail', '@gmail.com',
-               'a@', 'a@b_c.com', 'x' * 65 + '@gmail.com', 'a@' + 'b' * 101 + '.com', 'lan\x01@gmail.com', 'nhânviênd@gmail.com', 5, None, True)
+        xau = ("nhanviend'@gmail.com", 'nhanviend"@gmail.com', '<a>@gmail.com', 'a\\b@gmail.com', 'a b@gmail.com', 'a@@gmail.com', 'a@gmail', '@gmail.com',
+               'a@', 'a@b_c.com', 'x' * 65 + '@gmail.com', 'a@' + 'b' * 101 + '.com', 'nhanviend\x01@gmail.com', 'nhânviênd@gmail.com', 5, None, True)
         for e in tot:
             self.assertEqual(mien.loc_claude({'claude': claude(email=e)})['email'], e, e)
         for e in xau:

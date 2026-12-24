@@ -74,7 +74,7 @@ class ThuMucDriveGhep(unittest.TestCase):
         so = self.so(nguon('NhanvienD Anh', MA_NVD), nguon('BÌNH', MA_BINH))
         kq = drive_nhac.thu_muc_ban(so, self.BAN, {'NhanvienD Anh': 'NhanvienD'}, ['NhanvienD Anh', 'BÌNH'])
         self.assertEqual(kq, {'NhanvienD': {'ma': MA_NVD, 'ten': 'NhanvienD Anh'}, 'Binh': {'ma': MA_BINH, 'ten': 'BÌNH'}})
-        self.assertEqual(drive_nhac.thu_muc_ban(so, self.BAN, {'lan anh': 'NhanvienD'}, []), kq)            # khoá drive_ban cũng so theo _gon_ten
+        self.assertEqual(drive_nhac.thu_muc_ban(so, self.BAN, {'nhân viên d anh': 'NhanvienD'}, []), kq)            # khoá drive_ban cũng so theo _gon_ten
         self.assertEqual(drive_nhac.thu_muc_ban(so, self.BAN, {'NhanvienD Anh': 'Khong-co'}, []), {'Binh': {'ma': MA_BINH, 'ten': 'BÌNH'}})   # bàn không có thì bỏ
         self.assertEqual(drive_nhac.thu_muc_ban(so, self.BAN, {}, ['BÌNH']), {'Binh': {'ma': MA_BINH, 'ten': 'BÌNH'}})   # trần so đúng tên thư mục bàn
         nfd = self.so(nguon(unicodedata.normalize('NFD', 'BÌNH'), MA_BINH))
@@ -88,8 +88,8 @@ class ThuMucDriveGhep(unittest.TestCase):
         mot_ma_hai_ban = self.so(nguon('An', MA_AN), nguon('Binh', MA_AN))                               # một mã cho hai bàn
         self.assertEqual(drive_nhac.thu_muc_ban(mot_ma_hai_ban, self.BAN, {}, []), {})
         hai_ban = self.so(nguon('NhanvienD', MA_NVD))                                                          # thư mục ghép vào hai bàn trùng tên gọn
-        self.assertEqual(drive_nhac.thu_muc_ban(hai_ban, ['NhanvienD', 'Lân', 'An'], {}, []), {})
-        self.assertEqual(drive_nhac.thu_muc_ban(hai_ban, ['NhanvienD', 'Lân'], {'NhanvienD': 'Lân'}, []), {'Lân': {'ma': MA_NVD, 'ten': 'NhanvienD'}})   # drive_ban chỉ rõ thì hết nhập nhằng
+        self.assertEqual(drive_nhac.thu_muc_ban(hai_ban, ['NhanvienD', 'NhânviênD', 'An'], {}, []), {})
+        self.assertEqual(drive_nhac.thu_muc_ban(hai_ban, ['NhanvienD', 'NhânviênD'], {'NhanvienD': 'NhânviênD'}, []), {'NhânviênD': {'ma': MA_NVD, 'ten': 'NhanvienD'}})   # drive_ban chỉ rõ thì hết nhập nhằng
         lap = self.so(nguon('An', MA_AN), nguon('An', MA_AN))                                            # cùng một nguồn ghi hai lần: vẫn một mã
         self.assertEqual(drive_nhac.thu_muc_ban(lap, self.BAN, {}, []), {'An': {'ma': MA_AN, 'ten': 'An'}})
 
