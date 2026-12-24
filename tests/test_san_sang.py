@@ -261,7 +261,7 @@ class SanSangMayChuThat(unittest.TestCase):
         with open(os.path.join(m.nk, 'kinh-nghiem.json'), 'wb') as f:
             f.write(tot[:len(tot) // 2])                                                          # sổ lớn ghi dở
         os.makedirs(m.tam)
-        viet(os.path.join(m.tam, 'lich.json.4242.1.dang-ghi.tmp'), '[')
+        viet(os.path.join(m.tam, 'lich.json.70000001.1.dang-ghi.tmp'), '[')
         m.lam_repo()
         t = m.bat()
         r = m.cho_ping(HAN_SAN_SANG)
@@ -279,5 +279,5 @@ class SanSangMayChuThat(unittest.TestCase):
             kq = json.load(f)
         self.assertEqual(kq['truoc'], 'khong-sach')
         self.assertIsInstance(kq['giay_san_sang'], float)
-        self.assertFalse(os.path.exists(os.path.join(m.tam, 'lich.json.4242.1.dang-ghi.tmp')))
+        self.assertFalse(os.path.exists(os.path.join(m.tam, 'lich.json.70000001.1.dang-ghi.tmp')))
         self.assertEqual(m.cay_ban(), '', 'sau phục hồi, cây làm việc của kho mẫu không sạch')
