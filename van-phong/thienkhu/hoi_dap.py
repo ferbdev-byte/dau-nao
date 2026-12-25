@@ -148,8 +148,8 @@ def chon_cau(ds, da_dung):
 
 
 def de_tai(cau):
-    return ('bài hỏi đáp: trả lời câu khách hay hỏi "%s". "hook" là câu hỏi đó viết lại thành câu chung (không tên người, không địa chỉ, '
-            'không số điện thoại); các ô trả lời ngắn, đúng, chỉ theo dữ kiện được phép; không nêu giá' % cau)
+    return ('bài hỏi đáp: trả lời câu khách hay hỏi "%s". Câu đọc đầu tiên là câu hỏi đó viết lại thành câu chung (không tên người, không địa chỉ, '
+            'không số điện thoại); các cảnh sau trả lời ngắn, đúng, chỉ theo dữ kiện được phép; không nêu giá' % cau)
 
 
 # ---------- kiểm câu trả lời đã gửi ----------

@@ -1,25 +1,28 @@
 # -*- coding: utf-8 -*-
-"""Video Reel cho page Facebook (B101, chủ 14/12/2026): mọi bài page là video dọc 9:16, 15 tới 30 giây, chủ đề đổi liên tục.
+"""Video Reel cho page Facebook (B101, chủ 14/12/2026): mọi bài page là video dọc 9:16, chủ đề đổi liên tục.
+B243 (chủ 25/12/2026): mọi video theo kiểu giấy cắt dán của video mẫu chủ duyệt, 30 tới 40 giây, có giọng đọc nữ và phụ đề lớn.
 
 - Quy tắc thuần (không đụng đĩa, mạng): chọn chủ đề và kiểu kể theo luật chống nhàm (2 kiến thức : 1 vui, không lặp chủ đề trong 10 bài gần nhất,
   không lặp kiểu kể hai bài liền, kiểu kém hai lần liền thì tạm bỏ 2 tuần; B115: màu, bối cảnh, nhân vật phụ, kiểu đùa, nhạc đổi theo từng video,
-  cùng tổ hợp không lặp trong 14 ngày), lời dặn Claude viết kịch bản, đọc kịch bản Claude trả, sinh score.js
-  và film.js cho dự án dựng trong van-phong/reels.
-- Bộ chuyển dựng (đụng đĩa, chạy node, Chrome ẩn, ffmpeg): hàm dung() ở cuối tệp.
-Kho chủ đề, kiểu kể theo tệp luật chủ đưa (reels-chu-de.md, 14/12/2026). Không có dữ kiện công ty ở đây: tên, số liên hệ truyền vào lúc dựng."""
+  cùng tổ hợp không lặp trong 14 ngày), lời dặn Claude viết kịch bản theo các cảnh xếp sẵn, đọc kịch bản Claude trả, xếp lịch cảnh theo giọng đọc.
+- Bộ chuyển dựng (đụng đĩa, chạy giọng đọc, node, Chrome ẩn, ffmpeg): hàm dung() ở cuối tệp, trang cảnh ở van-phong/reels/giay.
+Kho chủ đề, kiểu kể theo tệp luật chủ đưa (reels-chu-de.md, 14/12/2026). Không có dữ kiện công ty ở đây: tên, số liên hệ, logo truyền vào lúc dựng."""
 import json
+import math
 import os
 import re
 import shutil
 import subprocess
 import tempfile
 import time
+import wave
+from array import array
 
 TUAN = 7 * 86400
 GAN = 10                    # không lặp chủ đề trong chừng ấy bài gần nhất
 TAM_BO = 14 * 86400         # kiểu kể kém hai lần liền: tạm bỏ chừng ấy
 GAN_NGAY = 14 * 86400       # B115: cùng tổ hợp (chủ đề, kiểu kể, bối cảnh, màu, nhân vật phụ, kiểu đùa, nhạc) không lặp trong chừng ấy
-GIAY_MIN, GIAY_MAX = 16, 28  # độ dài video (giây), trong khung 15-30 của luật
+GIAY_MIN, GIAY_MAX = 30, 40  # B243: độ dài video (giây)
 
 # kho chủ đề: (mã, loại, đề tài, vật gợi ý, bối cảnh hợp)
 # B214 (chủ 22/12/2026): page chỉ còn hai nhóm, tiêu hủy tài liệu, hồ sơ và chất thải y tế; không còn chủ đề phế liệu, đồ cũ.
@@ -42,31 +45,25 @@ CHU_DE = (
 DA_LAM = set()
 # B102 (chủ 14/12/2026): mỗi tuần một video kiến thức về chất thải y tế để kéo khách phòng khám, nha khoa; xoay trong các đề tài này
 Y_TE = ('chat-thai-nguy-hai', 'kim-tiem', 'phan-loai-y-te', 'luu-giu-y-te', 'ban-giao-y-te')
-VAT = ('tv', 'thung', 'banh-xe', 'noi', 'lon', 'ong', 'quat', 'pin', 'ac-quy', 'giay', 'chai-nhua', 'dong', 'sat', 'nam-cham', 'dien-thoai',
-       'kim-tiem', 'chai-thuoc', 'thung-y-te', 'tra-sua')
-
-# cảnh: số ô nhịp và các phách có sự kiện (âm thanh và hình cùng lúc) tính từ đầu cảnh
-CANH = {'hook': (2, (0,)), 'chong': (5, (1, 7, 13)), 'am': (1, (0,)), 'noi': (2, (0,)), 'buoc': (2, (0, 1)), 'chon': (3, (0, 1, 2, 8, 9, 10)),
-        'dap_an': (2, (0, 1)), 'sai': (2, (0, 2)), 'dung': (2, (0, 2)), 'truoc': (2, (0,)), 'sau': (2, (0, 1)), 'gio': (2, (0,)), 'ket': (2, (0, 1, 2))}
-# kiểu kể: tên, các cảnh, các ô Claude điền cho từng cảnh (mỗi ô một dict trong "canh")
+# kiểu kể: (tên,). B243: các cảnh của từng kiểu kể nằm ở KHUNG_CANH
 KIEU = {
-    'hai-lap-3': ('Hài lặp 3 lần, lần sau to hơn', ('hook', 'chong', 'am', 'noi', 'ket'),
-                  ({'thoai', 'vat'},) * 3 + ({'thoai'},)),
-    'truoc-sau': ('Trước / sau', ('hook', 'truoc', 'sau', 'noi', 'ket'), ({'chu', 'thoai', 'vat'}, {'chu', 'thoai'}, {'thoai'})),
-    'meo-3-buoc': ('Mẹo nhanh 3 bước', ('hook', 'buoc', 'buoc', 'buoc', 'ket'), ({'chu', 'vat'},) * 3),
-    'do-vui': ('Đố vui, đáp án ở cuối', ('hook', 'chon', 'dap_an', 'ket'), ({'chu', 'vat'},) * 3 + ({'chu'},)),
-    'hieu-lam': ('Hiểu lầm và sự thật', ('hook', 'sai', 'dung', 'noi', 'ket'), ({'chu'}, {'chu'}, {'thoai'})),
-    'mot-ngay': ('Một ngày của Scrapoo', ('hook', 'gio', 'gio', 'gio', 'ket'), ({'gio', 'chu', 'vat'},) * 3),
-    'theo-mua': ('Theo mùa', ('hook', 'noi', 'buoc', 'buoc', 'ket'), ({'thoai'}, {'chu', 'vat'}, {'chu', 'vat'})),
+    'hai-lap-3': ('Hài lặp 3 lần, lần sau to hơn',),
+    'truoc-sau': ('Trước / sau',),
+    'meo-3-buoc': ('Mẹo nhanh 3 bước',),
+    'do-vui': ('Đố vui, đáp án ở cuối',),
+    'hieu-lam': ('Hiểu lầm và sự thật',),
+    'mot-ngay': ('Một ngày của Scrapoo',),
+    'theo-mua': ('Theo mùa',),
 }
-DAI = {'hook': 60, 'thoai': 44, 'chu': 70, 'tieu_de': 80, 'chu_bai': 300, 'ket': 40}
+DAI = {'tieu_de': 80, 'chu_bai': 300}
 MUA = {1: 'tet', 2: 'tet', 8: 'tuu-truong', 9: 'mua-bao', 10: 'mua-bao', 11: 'mua-bao', 12: 'don-nha'}
 TEN_MUA = {'tet': 'Tết', 'tuu-truong': 'tựu trường', 'mua-bao': 'mùa mưa bão', 'don-nha': 'dọn nhà cuối năm'}
-# bảng màu: nền trên, nền dưới, màu nhấn, màu đậm, thẻ. B115: màu mực in giấy của kiểu Lemo Mid-century Cartoon (lemo/toon.js PAL)
+# bảng màu: nền trên, nền dưới, màu nhấn, màu đậm, thẻ. B115: màu mực in giấy của kiểu Lemo Mid-century Cartoon. B243: bộ giấy cắt
+# dùng màu thương hiệu, không dùng bảng này; giữ để lượt chọn và nhật ký không đổi.
 BANG_MAU = {'kem-xanh': ('#F4EAD5', '#CBD08E', '#3E8C4A', '#2C6B39', '#FBF6EA'), 'troi-xanh': ('#E3ECF3', '#B5C8DE', '#5B789E', '#3B4766', '#FBF6EA'),
             'cam-chieu': ('#F6E2D0', '#F0917A', '#E4613F', '#B8452B', '#FBF6EA'), 'bac-ha': ('#E4F1EC', '#8ACFC6', '#3FA7A0', '#1B5753', '#FBF6EA'),
             'tim-nhat': ('#EDE4F0', '#C9B6D6', '#8E79A3', '#6E4A6B', '#FBF6EA'), 'vang-nang': ('#F7EBC8', '#F3D37F', '#E8B43A', '#7B4B2E', '#FBF6EA')}
-PHONG_CACH = 'lemo-mid-century'      # B115: kiểu vẽ của thu-vien.js, ghi vào kịch bản để biết video dựng bằng bộ nào
+PHONG_CACH = 'giay-cat'      # B243: kiểu vẽ của reels/giay, ghi vào kịch bản để biết video dựng bằng bộ nào (trước là 'lemo-mid-century')
 BOI_CANH = ('phong-khach', 'san-nha', 'kho-xuong', 'duong-pho', 'phong-kham', 'cong-trinh', 'bai-phe-lieu', 'mat-tien-pk', 'dong-que')     # mat-tien-pk, bai-phe-lieu: B104; dong-que: B119
 AN_GIANG = 7                # B119: bậc cải tiến mở cảnh nền An Giang (dong-que) cho các đề tài không phải y tế
 NHAC = (('chiptune', 136), ('afrobeats', 108), ('edm', 124), ('boombap', 92), ('orchestral', 100), ('lofi', 88))
@@ -79,7 +76,8 @@ CAU_DUA = {'phong-dai': 'phóng đại: chuyện nhỏ nói quá lên cho buồn
            'cau-cua-mieng': 'câu cửa miệng quen trong nhà ("để mai", "còn xài được mà")',
            'scrapoo-ho': 'Scrapoo tự tin quá rồi hớ nhẹ, cả nhà bật cười',
            'hoi-nhanh': 'hỏi nhanh đáp gọn, câu trả lời bất ngờ'}       # 7 kiểu: lệch nhịp với 6 màu, 6 nhạc để các thứ không đi thành cặp cố định
-# cải tiến hình mở dần, mỗi tuần một bậc (nhật ký ghi tuần nào mở bậc nào). Thêm bậc mới: viết trong thu-vien.js, ghi một dòng ở đây.
+# cải tiến hình mở dần, mỗi tuần một bậc (nhật ký ghi tuần nào mở bậc nào). B243: bộ giấy cắt không đổi hình theo bậc; bậc chỉ còn
+# quyết lượt chọn (bối cảnh An Giang từ bậc AN_GIANG) và dòng nhật ký, giữ nguyên để lịch và cách chọn đề tài không đổi.
 CAI_TIEN = ('Bộ cảnh cơ bản: mở bằng câu hỏi, bong bóng thoại, linh vật, thẻ cuối.',
             'Máy quay đẩy gần ở cảnh mở đầu cho câu hỏi nổi hơn.',
             'Chuyển cảnh đa dạng: lau ngang, lật giấy, phóng to.',
@@ -217,49 +215,127 @@ def to_hop(b):
     return tuple(str(x) for x in (b.get('chu_de'), b.get('kieu'), b.get('boi_canh'), b.get('bang_mau'), b.get('nhan_vat'), b.get('cau_dua'), _nhac(b.get('nhac'))))
 
 
-# ---------- lời dặn và đọc kịch bản ----------
-MO_TA_O = {'thoai': 'câu thoại trong bong bóng, tối đa %d ký tự' % DAI['thoai'], 'chu': 'dòng chữ trên màn, tối đa %d ký tự' % DAI['chu'],
-           'vat': 'một vật để vẽ, chọn đúng một mã trong danh sách vật', 'gio': 'giờ trong ngày dạng 7:00'}
-Y_O = {'hai-lap-3': ('Ô 1-3: nhân vật phụ viện cớ, mỗi lần một câu (lần sau gấp hơn), kèm vật bị vứt thêm vào đống. Ô 4: Scrapoo nói giải pháp.'),
-       'truoc-sau': 'Ô 1: cảnh TRƯỚC (bừa bộn), nhân vật phụ than. Ô 2: cảnh SAU (gọn gàng), Scrapoo nói. Ô 3: Scrapoo chốt một mẹo.',
-       'meo-3-buoc': 'Ba ô là ba bước làm, mỗi bước một vật minh họa.',
-       'do-vui': 'Ô 1-3: ba lựa chọn A, B, C (chữ ngắn, mỗi lựa chọn một vật). Ô 4: chữ giải thích đáp án. Thêm khoá "dap_an": 0, 1 hay 2.',
-       'hieu-lam': 'Ô 1: điều nhiều người hiểu lầm. Ô 2: sự thật. Ô 3: Scrapoo chốt một câu.',
-       'mot-ngay': 'Ba ô là ba lúc trong một ngày làm việc của Scrapoo (minh họa, không giả là việc thật của công ty nào).',
-       'theo-mua': 'Ô 1: Scrapoo nói về dịp %s. Ô 2-3: hai mẹo cho dịp đó.'}
+# ---------- B243: cảnh giấy cắt, lời dặn và đọc kịch bản ----------
+VAT_GIAY = ('giay', 'bia', 'bia-y-te', 'thung', 'kim-tiem', 'bong-bang', 'chai-thuoc', 'hop-vang')
+TEN_VAT = {'giay': 'xấp giấy tờ', 'bia': 'bìa hồ sơ', 'bia-y-te': 'bìa hồ sơ bệnh án', 'thung': 'thùng hồ sơ', 'kim-tiem': 'kim tiêm đã dùng',
+           'bong-bang': 'bông băng', 'chai-thuoc': 'chai lọ thuốc', 'hop-vang': 'hộp vàng đựng vật sắc nhọn'}
+CHU_VAT = {'bia': 'HỒ SƠ', 'bia-y-te': 'HỒ SƠ\nBỆNH ÁN'}      # chữ in sẵn trên hình đồ vật (reels/giay/canh.js)
+CO_BIA = ('dot', 'niem_phong', 'may_huy')                     # các cảnh có vẽ sẵn bìa "HỒ SƠ"
+# Mẫu cảnh của reels/giay/canh.js: hình của cảnh (cho lời dặn) và các ô tham số. Ô: số n là chữ tối đa n ký tự (số âm: được để trống);
+# tuple là một mã trong đó (mã lạ thì lấy mã đầu, không vẽ thứ không có); [ít nhất, nhiều nhất, ô con] là danh sách.
+MAU_CANH = {
+    'moc': ('một món bị bỏ nhầm vào sọt rác ("noi": rac) hay bao giấy vụn (bao) rồi bật ngược ra, dấu đỏ đóng lên, Scrapoo giật mình. '
+            '"nhan": nhãn dưới sọt hay bao; "dau": chữ trên dấu đỏ, viết hoa', {'vat': VAT_GIAY, 'noi': ('rac', 'bao'), 'nhan': 16, 'dau': 18}),
+    'ba_mon': ('ba món hiện trên ba đĩa giấy, mỗi món một nhãn, rồi rơi vào một hộp riêng ("hop": vang là hộp vàng, thung là thùng giấy)',
+               {'mon': [3, 3, {'vat': VAT_GIAY, 'ten': 14}], 'hop': ('vang', 'thung')}),
+    'co_so': ('hai hay ba cơ sở mọc lên, mỗi nơi nhận một tờ hợp đồng nhỏ. "kieu": cong là chữ thập xanh (cơ sở y tế), sao, giay là văn phòng',
+              {'nha': [2, 3, {'ten': 14, 'kieu': ('cong', 'sao', 'giay')}]}),
+    'xe': ('xe thu gom chạy tới, ba món ("hang") nhảy lên thùng xe, cửa cuốn kéo xuống, băng chữ "chu" hiện trên cửa', {'chu': 16, 'hang': ('hop-vang', 'thung')}),
+    'hop_dong': ('một tờ giấy lớn có tiêu đề, từng dòng được tích theo lời đọc, hai bên ký', {'tieu_de': 20, 'dong': [2, 3, 18]}),
+    'lich': ('tờ lịch treo tường có tiêu đề, các ô định kỳ được tích, điện thoại reo để hẹn thêm', {'tieu_de': 16}),
+    'bien_ban': ('biên bản trên bìa kẹp có hai dòng được tích, một món ("vat") được đặt lên cân', {'tieu_de': 20, 'dong': [2, 2, 16], 'vat': ('hop-vang', 'thung')}),
+    'dot': ('đốt giấy tờ trong thùng phuy: khói bụi bay lên, một tờ giấy chỉ còn nét đứt có chữ "chu" bị gạch chéo đỏ', {'chu': 12}),
+    'niem_phong': ('thùng hồ sơ trên xe đẩy được đậy nắp, dán băng, đóng dấu "dau"; máy hủy giấy đứng chờ', {'dau': 14}),
+    'may_huy': ('máy hủy giấy công nghiệp cắt hồ sơ thành sợi, kính lúp phóng to một sợi, nhãn "nhan" dưới kính (được để trống)', {'nhan': -14}),
+    'chuan': ('một hay hai thẻ lớn, mỗi thẻ có hình ("hinh": khoa là ổ khóa, la là chiếc lá, tich là dấu tích), dòng "ten" và dòng "mo"',
+              {'the': [1, 2, {'ten': 22, 'mo': -22, 'hinh': ('khoa', 'la', 'tich')}]}),
+    'luu': ('biên bản ký xong bay vào hộp lưu hồ sơ có nhãn "hop"', {'tieu_de': 20, 'hop': 14}),
+    'ket': ('thẻ kết: logo, tên công ty, dòng "dich_vu", cụm "nhan_manh" trên vệt bút vàng chanh. Máy chủ tự đọc tên công ty rồi hai dòng này',
+            {'dich_vu': 28, 'nhan_manh': 24}),
+}
+# kiểu kể -> các cảnh giữa (sau 'moc', trước 'ket'): cho đề tài tài liệu, rồi cho đề tài y tế
+KHUNG_CANH = {
+    'hai-lap-3': (('ba_mon', 'dot', 'niem_phong', 'xe', 'may_huy', 'luu'), ('ba_mon', 'co_so', 'xe', 'hop_dong', 'lich', 'bien_ban')),
+    'truoc-sau': (('dot', 'co_so', 'niem_phong', 'may_huy', 'chuan', 'luu'), ('ba_mon', 'hop_dong', 'xe', 'lich', 'bien_ban', 'luu')),
+    'meo-3-buoc': (('ba_mon', 'niem_phong', 'xe', 'may_huy', 'bien_ban', 'luu'), ('ba_mon', 'co_so', 'hop_dong', 'xe', 'lich', 'bien_ban')),
+    'do-vui': (('ba_mon', 'dot', 'may_huy', 'chuan', 'hop_dong', 'luu'), ('ba_mon', 'co_so', 'xe', 'bien_ban', 'lich', 'luu')),
+    'hieu-lam': (('dot', 'ba_mon', 'xe', 'may_huy', 'chuan', 'luu'), ('co_so', 'ba_mon', 'hop_dong', 'xe', 'bien_ban', 'luu')),
+    'mot-ngay': (('lich', 'co_so', 'xe', 'niem_phong', 'may_huy', 'bien_ban'), ('lich', 'co_so', 'xe', 'ba_mon', 'bien_ban', 'luu')),
+    'theo-mua': (('ba_mon', 'co_so', 'niem_phong', 'xe', 'may_huy', 'luu'), ('ba_mon', 'co_so', 'xe', 'hop_dong', 'lich', 'bien_ban')),
+}
+Y_KE = {'hai-lap-3': 'Một tình huống lặp ba lần, lần sau gấp hơn (ví dụ ba lần định bỏ chung), rồi Scrapoo chỉ cách đúng.',
+        'truoc-sau': 'Nửa đầu là cách làm chưa đúng và điều có thể xảy ra, nửa sau là cách làm đúng.',
+        'meo-3-buoc': 'Ba bước làm đúng, đọc rõ "Bước một", "Bước hai", "Bước ba" ở ba cảnh giữa.',
+        'do-vui': 'Cảnh đầu đặt câu đố, các cảnh sau gợi ý, cảnh gần cuối nói đáp án.',
+        'hieu-lam': 'Nêu một điều nhiều người hiểu lầm, rồi nói sự thật.',
+        'mot-ngay': 'Theo chân Scrapoo qua các lúc trong một ngày làm việc (minh họa, không giả là việc thật của công ty nào).',
+        'theo-mua': 'Gắn với dịp %s.'}
+VAT_Y_TE = {'thung-y-te', 'kim-tiem', 'chai-thuoc'}
+AM_CANH, AM_MIN, AM_MAX = 16, 70, 125     # âm tiết đọc tối đa mỗi cảnh; cả video trừ thẻ kết (Mỹ Duyên x1,2 đọc chừng 4 âm tiết mỗi giây)
+DONG_PD = 26                              # ký tự tối đa mỗi dòng phụ đề
+MA_O = {'mau', 'vat', 'noi', 'hop', 'hang', 'kieu', 'hinh', 'gio'}     # ô là mã, không phải chữ hiện ra
+
+
+def la_y_te(luot):
+    """Đề tài y tế (chất thải, kim tiêm, phòng khám) hay tài liệu: chọn bộ cảnh."""
+    return (luot.get('chu_de') in Y_TE or bool(VAT_Y_TE & set(luot.get('vat_goi_y') or ()))
+            or bool(re.search(r'y tế|chất thải|kim tiêm|phòng khám|nha khoa', str(luot.get('de_tai') or ''), re.I)))
+
+
+def khung_canh(luot):
+    """Các mẫu cảnh của video theo kiểu kể và nhóm đề tài: mở bằng 'moc', đóng bằng 'ket'."""
+    return ('moc',) + KHUNG_CANH.get(luot.get('kieu'), KHUNG_CANH['meo-3-buoc'])[1 if la_y_te(luot) else 0] + ('ket',)
+
+
+def _mau_o(o):
+    if isinstance(o, int):
+        return '...'
+    if isinstance(o, tuple):
+        return '|'.join(o)
+    if isinstance(o, list):
+        return [_mau_o(o[2])] * o[0]
+    return {k: _mau_o(v) for k, v in o.items()}
+
+
+def mau_kich_ban(luot):
+    """Khối JSON mẫu ở cuối lời dặn: đúng các cảnh xếp sẵn, mọi chỗ Claude điền là "..." hay "mã|mã"."""
+    canh = []
+    for m in khung_canh(luot):
+        x = {'mau': m}
+        if m != 'ket':
+            x['cau'] = [{'doc': '...', 'hien': ['...', '...'], 'vang': '...'}]
+        x.update(_mau_o(MAU_CANH[m][1]))
+        canh.append(x)
+    return {'tieu_de': '...', 'chu_bai': '...', 'hashtag': ['...', '...'], 'canh': canh}
 
 
 def loi_dan_reel(luot, su_that, gan_day=(), sua=None):
-    """Lời dặn MỘT lượt Claude viết kịch bản video. su_that: hồ sơ page và bài cũ (dữ kiện được phép); gan_day: tiêu đề bài gần đây để né trùng."""
-    ten, _, o = KIEU[luot['kieu']]
-    y = Y_O[luot['kieu']] % TEN_MUA.get(luot.get('mua'), 'theo mùa') if '%s' in Y_O[luot['kieu']] else Y_O[luot['kieu']]
-    mau = {'chu_de': luot['chu_de'], 'kieu': luot['kieu'], 'tieu_de': '...', 'chu_bai': '...', 'hook': '...',
-           'canh': [{k: '...' for k in sorted(x)} for x in o], 'ket': '...'}
-    if luot['kieu'] == 'do-vui':
-        mau['dap_an'] = 1
-    return ('Bạn viết kịch bản cho MỘT video Reel 9:16 dài chừng 20 giây trên page Facebook của một công ty tiêu hủy tài liệu và thu gom chất thải y tế.\n'
-            'Linh vật là Scrapoo (tròn, vàng, đội mũ xanh). Video không có giọng đọc: chỉ có nhạc, tiếng động và bong bóng thoại, chữ trên màn.\n\n'
-            'Đề tài: %s (loại: %s).\nKiểu kể: %s. %s%s\n%s%s\n'
-            'Danh sách vật được vẽ: %s. Vật gợi ý cho đề tài: %s.\n\n'
+    """Lời dặn MỘT lượt Claude viết kịch bản video theo các cảnh xếp sẵn. su_that: hồ sơ page và bài cũ (dữ kiện được phép);
+    gan_day: tiêu đề bài gần đây để né trùng; sua: (kịch bản cũ, yêu cầu của chủ) khi viết lại."""
+    y = Y_KE[luot['kieu']]
+    y = y % TEN_MUA.get(luot.get('mua'), 'theo mùa') if '%s' in y else y
+    khung = khung_canh(luot)
+    return ('Bạn viết kịch bản cho MỘT video Reel dọc 9:16 dài 30 tới 40 giây trên page Facebook của một công ty tiêu hủy tài liệu và thu gom chất thải y tế.\n'
+            'Hình là giấy cắt dán, có linh vật Scrapoo (tròn, vàng, đội mũ xanh). Video có giọng đọc nữ; phụ đề lớn hiện đúng lời đọc, một cụm tô vàng chanh.\n\n'
+            'Đề tài: %s (loại: %s).\nKiểu kể: %s. %s%s\n%s\n'
+            'Các cảnh đã xếp sẵn, giữ đúng thứ tự và mã "mau":\n%s\n'
+            'Đồ vật có thể chọn cho ô "vat": %s.\n\n'
             'Luật:\n'
-            '- "hook" là câu mở đầu hiện ngay giây đầu: câu hỏi, điều bất ngờ hay hình ảnh gây tò mò, tối đa %d ký tự. Không mở bằng tên công ty.\n'
-            '- Tiếng Việt có dấu, lời thường, vui, ngắn. Mỗi câu phải đọc kịp trong 2 giây.\n'
-            '- Không ghi giá, số tiền, giấy phép, chứng nhận, địa chỉ, số điện thoại, tên người thật. Không cam kết, không "rẻ nhất", "số 1".\n'
+            '- Mỗi cảnh trừ "ket" có "cau": 1 hay 2 câu đọc liền. Mỗi câu có "doc" (câu cho máy đọc), "hien" (phụ đề của chính câu đó, 1 hay 2 dòng, '
+            'mỗi dòng tối đa %d ký tự) và "vang" (một cụm chép đúng từ một dòng của "hien" để tô vàng chanh, được để "").\n'
+            '- "doc" viết bằng chữ, không chữ số, không viết tắt: 2 cm đọc là "hai xăng ti mét", ISO đọc là "i xô". "hien" được viết số như thường.\n'
+            '- Mỗi cảnh đọc tối đa %d âm tiết, chừng 4 giây. Cả video chừng 85 tới 110 âm tiết.\n'
+            '- Câu đầu tiên là câu hỏi, điều bất ngờ hay hình ảnh gây tò mò. Không mở bằng tên công ty.\n'
+            '- Lời đọc khớp hình của từng cảnh. Chữ trên hình (nhãn, dấu, tiêu đề, dòng) ngắn, không quá số ký tự ghi trong luật này.\n'
+            '- Tiếng Việt có dấu, lời thường, ngắn, dễ nghe.\n'
+            '- Không ghi giá, số tiền, giấy phép, chứng nhận, địa chỉ, số điện thoại, tên người thật. Không cam kết, không "rẻ nhất", "số 1", không "nhà máy".\n'
             '- Chỉ nói điều chung, đúng, có trong hiểu biết phổ thông hay trong dữ kiện dưới đây. Không bịa số liệu.\n'
             '- Chất thải: chỉ nói thu gom. Không nói công ty xử lý hay tiêu hủy chất thải. Không nói về phế liệu, đồ cũ.\n'
-            '- "tieu_de": tiêu đề bài, tối đa %d ký tự, có thể có 1 biểu tượng cảm xúc. "chu_bai": 1-2 câu cho phần chữ của bài, tối đa %d ký tự.\n'
-            '- "ket": câu chốt trên thẻ cuối, tối đa %d ký tự (máy chủ tự thêm số liên hệ).\n'
+            '- "tieu_de": tiêu đề bài, tối đa %d ký tự, có thể có 1 biểu tượng cảm xúc. "chu_bai": 1-2 câu ngắn cho phần chữ của bài, tối đa 200 ký tự '
+            '(máy chủ tự thêm số liên hệ). "hashtag": 2 tới 4 hashtag viết liền, có dấu, không có dấu #.\n'
             '- Không trùng ý với các bài gần đây: %s\n\n'
             '=== DỮ KIỆN ĐƯỢC PHÉP DÙNG ===\n%s\n\n'
             '%s'
-            'Chỉ trả về đúng một khối JSON theo mẫu, không giải thích:\n%s'
-            % (luot['de_tai'], 'kiến thức' if luot['loai'] == 'kien-thuc' else 'vui', ten, y,
+            'Chỉ trả về đúng một khối JSON theo mẫu (ô "mã|mã" là chọn một mã), không giải thích:\n%s'
+            % (luot['de_tai'], 'kiến thức' if luot['loai'] == 'kien-thuc' else 'vui', KIEU[luot['kieu']][0], y,
                ' Kiểu kể này đang được xem nhiều: giữ nhịp kể, đổi tình huống và câu mở đầu cho mới.' if luot.get('bien_the') else '',
                ('Kiểu đùa cho thoại và chữ: %s.\n' % CAU_DUA[luot['cau_dua']]) if luot.get('cau_dua') in CAU_DUA else '',
-               '\n'.join('- %s: %s' % (k, MO_TA_O[k]) for k in ('thoai', 'chu', 'vat', 'gio')), ', '.join(VAT), ', '.join(luot.get('vat_goi_y') or []),
-               DAI['hook'], DAI['tieu_de'], DAI['chu_bai'], DAI['ket'], '; '.join(gan_day) or '(chưa có)', (su_that or '')[:6000],
+               '\n'.join('%d. %s: %s; ô %s' % (i + 1, m, MAU_CANH[m][0], ', '.join('"%s"%s' % (k, ' tối đa %d ký tự' % abs(v) if isinstance(v, int) else '')
+                                                                                for k, v in MAU_CANH[m][1].items())) for i, m in enumerate(khung)),
+               ', '.join('%s (%s)' % (k, TEN_VAT[k]) for k in VAT_GIAY), DONG_PD, AM_CANH,
+               DAI['tieu_de'], '; '.join(gan_day) or '(chưa có)', (su_that or '')[:6000],
                ('=== YÊU CẦU CỦA CHỦ ===\n%s\n\n=== KỊCH BẢN CŨ ===\n%s\n\n' % (sua[1], json.dumps(sua[0], ensure_ascii=False)[:3000])) if sua else '',
-               json.dumps(mau, ensure_ascii=False, indent=1)))
+               json.dumps(mau_kich_ban(luot), ensure_ascii=False, indent=1)))
 
 
 def _chu(x, k):
@@ -271,48 +347,138 @@ def _chu(x, k):
     return s
 
 
+def _o(x, o, ten):
+    """Một ô tham số của mẫu cảnh theo khuôn o (xem MAU_CANH)."""
+    if isinstance(o, int):
+        s = re.sub(r'\s+', ' ', str(x or '')).strip()
+        if not s and o > 0:
+            raise ValueError('%s: thiếu chữ' % ten)
+        if len(s) > abs(o):
+            raise ValueError('%s: dài quá %d ký tự' % (ten, abs(o)))
+        return s
+    if isinstance(o, tuple):
+        s = str(x or '').strip()
+        return s if s in o else o[0]
+    if isinstance(o, list):
+        if not isinstance(x, list) or not o[0] <= len(x) <= o[1]:
+            raise ValueError('%s: cần %d tới %d mục' % (ten, o[0], o[1]))
+        return [_o(v, o[2], ten) for v in x]
+    if not isinstance(x, dict):
+        raise ValueError('%s: không đúng dạng' % ten)
+    return {k: _o(x.get(k), v, '%s "%s"' % (ten, k)) for k, v in o.items()}
+
+
+def _gap(s):
+    """Chia một câu phụ đề thành các dòng tối đa DONG_PD ký tự."""
+    dong = []
+    for t in s.split():
+        if dong and len(dong[-1]) + 1 + len(t) <= DONG_PD:
+            dong[-1] += ' ' + t
+        else:
+            dong.append(t)
+    return dong
+
+
+def _cau(x, i):
+    if not isinstance(x, dict):
+        raise ValueError('cảnh %d: câu không đúng dạng' % i)
+    doc = re.sub(r'\s+', ' ', str(x.get('doc') or '')).strip()
+    if not doc:
+        raise ValueError('cảnh %d: thiếu lời đọc' % i)
+    if re.search(r'\d', doc):
+        raise ValueError('cảnh %d: lời đọc còn chữ số, phải viết bằng chữ' % i)
+    h = x.get('hien')
+    hien = _gap(re.sub(r'\s+', ' ', h).strip()) if isinstance(h, str) else [re.sub(r'\s+', ' ', str(d)).strip() for d in h if str(d).strip()] if isinstance(h, list) else []
+    if not 1 <= len(hien) <= 2 or any(len(d) > DONG_PD for d in hien):
+        raise ValueError('cảnh %d: phụ đề cần 1 hay 2 dòng, mỗi dòng tối đa %d ký tự' % (i, DONG_PD))
+    vang = re.sub(r'\s+', ' ', str(x.get('vang') or '')).strip()
+    return {'doc': doc, 'hien': hien, 'vang': vang if vang and any(vang in d for d in hien) else ''}
+
+
 def doc_kich_ban(chu, luot):
-    """Kịch bản Claude trả, đối chiếu với khung của kiểu kể. Trả (kịch bản đủ để dựng, '') hay (None, lý do)."""
+    """Kịch bản Claude trả, đối chiếu với các cảnh xếp sẵn. Trả (kịch bản đủ để dựng, '') hay (None, lý do)."""
     m = re.search(r'\{[\s\S]*\}', chu or '')
     try:
         j = json.loads(m.group(0)) if m else None
         if not isinstance(j, dict):
             raise ValueError('không có JSON')
-        o = KIEU[luot['kieu']][2]
+        khung = khung_canh(luot)
         canh = j.get('canh')
-        if not isinstance(canh, list) or len(canh) != len(o):
-            raise ValueError('cần đúng %d ô trong "canh"' % len(o))
-        ra = []
-        for i, (x, can) in enumerate(zip(canh, o)):
+        if not isinstance(canh, list) or len(canh) != len(khung):
+            raise ValueError('cần đúng %d cảnh trong "canh"' % len(khung))
+        ra, tong = [], 0
+        for i, (x, mau) in enumerate(zip(canh, khung), 1):
             if not isinstance(x, dict):
-                raise ValueError('ô %d không đúng dạng' % (i + 1))
-            d = {}
-            for k in sorted(can):
-                if k == 'vat':
-                    v = str(x.get('vat') or '').strip()
-                    d['vat'] = v if v in VAT else (luot.get('vat_goi_y') or ['thung'])[i % len(luot.get('vat_goi_y') or ['thung'])]
-                elif k == 'gio':
-                    if not re.fullmatch(r'\d{1,2}:\d{2}', str(x.get('gio') or '').strip()):
-                        raise ValueError('ô %d: giờ phải dạng 7:00' % (i + 1))
-                    d['gio'] = str(x['gio']).strip()
-                else:
-                    d[k] = _chu(x.get(k), k)
+                raise ValueError('cảnh %d không đúng dạng' % i)
+            d = dict(_o(x, MAU_CANH[mau][1], 'cảnh %d' % i), mau=mau)
+            if mau == 'ket':
+                if re.search(r'\d', d['dich_vu'] + d['nhan_manh']):
+                    raise ValueError('thẻ kết còn chữ số, máy đọc sẽ đọc sai')
+            else:
+                if not isinstance(x.get('cau'), list) or not 1 <= len(x['cau']) <= 2:
+                    raise ValueError('cảnh %d cần 1 hay 2 câu' % i)
+                d['cau'] = [_cau(c, i) for c in x['cau']]
+                am = sum(len(c['doc'].split()) for c in d['cau'])
+                if am > AM_CANH:
+                    raise ValueError('cảnh %d đọc %d âm tiết, tối đa %d' % (i, am, AM_CANH))
+                tong += am
             ra.append(d)
-        kb = dict(luot, tieu_de=_chu(j.get('tieu_de'), 'tieu_de'), chu_bai=_chu(j.get('chu_bai'), 'chu_bai'), hook=_chu(j.get('hook'), 'hook'),
-                  ket=_chu(j.get('ket'), 'ket'), canh=ra, phong_cach=PHONG_CACH)
-        if luot['kieu'] == 'do-vui':
-            if j.get('dap_an') not in (0, 1, 2):
-                raise ValueError('"dap_an" phải là 0, 1 hay 2')
-            kb['dap_an'] = j['dap_an']
-        kb.pop('vat_goi_y', None)
+        if not AM_MIN <= tong <= AM_MAX:
+            raise ValueError('cả video đọc %d âm tiết, cần %d tới %d' % (tong, AM_MIN, AM_MAX))
+        the = [re.sub(r'[^\wÀ-ỹ]', '', str(x)) for x in (j.get('hashtag') if isinstance(j.get('hashtag'), list) else [])][:4]
+        kb = dict(luot, tieu_de=_chu(j.get('tieu_de'), 'tieu_de'), chu_bai=_chu(j.get('chu_bai'), 'chu_bai'),
+                  hashtag=[x for x in the if 2 <= len(x) <= 40], canh=ra, phong_cach=PHONG_CACH)
+        for k in ('vat_goi_y', 'hook', 'ket', 'dap_an'):      # hook, ket, dap_an: ô của kịch bản kiểu cũ khi viết lại
+            kb.pop(k, None)
         return kb, ''
     except (ValueError, TypeError, KeyError) as e:
         return None, 'Kịch bản chưa dùng được: %s.' % e
 
 
+def _chu_o(x):
+    if isinstance(x, str):
+        return [x]
+    if isinstance(x, list):
+        return [s for v in x for s in _chu_o(v)]
+    if isinstance(x, dict):
+        return [s for k, v in x.items() if k not in MA_O for s in _chu_o(v)]
+    return []
+
+
 def chu_tren_man(kb):
-    """Mọi chữ sẽ hiện trong video (cho cổng kiểm)."""
-    return '\n'.join([kb.get('hook', ''), kb.get('ket', '')] + [x.get(k, '') for x in kb.get('canh') or [] for k in ('chu', 'thoai')])
+    """Mọi chữ sẽ hiện hay được đọc trong video (cho cổng kiểm). Kịch bản kiểu cũ: câu mở, câu chốt, chữ và thoại từng ô."""
+    canh = [x for x in kb.get('canh') or [] if isinstance(x, dict)]
+    vat = {x.get('vat') for x in canh} | {m.get('vat') for x in canh for m in x.get('mon') or [] if isinstance(m, dict)}
+    them = [CHU_VAT[v] for v in sorted(vat & set(CHU_VAT))] + ([CHU_VAT['bia']] if any(x.get('mau') in CO_BIA for x in canh) else [])
+    return '\n'.join([kb.get('hook', ''), kb.get('ket', '')] + _chu_o(canh) + them)
+
+
+def _cau_ket(s):
+    s = re.sub(r'\s+', ' ', s or '').strip().rstrip('.!?,;:')
+    return s + '.' if s else ''
+
+
+def loi_doc(kb, cty):
+    """Lời cho bộ đọc giọng (loi.json): mỗi cảnh một đoạn, mỗi câu một phần tử để mốc đầu, cuối từng câu là mốc thật.
+    Thẻ kết đọc tên công ty rồi dòng dịch vụ với cụm nhấn."""
+    ra = []
+    for i, x in enumerate(kb['canh']):
+        cau = [c['doc'] for c in x.get('cau') or []]
+        if x['mau'] == 'ket':
+            cau = [s for s in (_cau_ket(cty), _cau_ket('%s %s' % (x['dich_vu'], x['nhan_manh']))) if s]
+        if not cau:
+            raise ValueError('cảnh %d không có lời đọc' % (i + 1))
+        ra.append({'ma': 'c%d' % (i + 1), 'cau': cau})
+    return ra
+
+
+def cau_doc(kb):
+    """Lời trong video theo thứ tự cảnh, cho bài blog đi kèm video (B109): câu đọc của cảnh giấy cắt, thoại của kịch bản kiểu cũ."""
+    ra = []
+    for c in kb.get('canh') or []:
+        if isinstance(c, dict):
+            ra += [q['doc'] for q in c.get('cau') or [] if isinstance(q, dict) and q.get('doc')] or ([c['thoai']] if c.get('thoai') else [])
+    return [str(x) for x in ra]
 
 
 def so_dep(sdt):
@@ -323,19 +489,13 @@ def so_dep(sdt):
 
 
 def chu_bai(kb, sdt):
-    """Phần chữ của bài Reel: tiêu đề, 1-2 câu, dòng liên hệ (chỉ số điện thoại và Zalo, luật chủ)."""
+    """Phần chữ của bài Reel: tiêu đề, 1-2 câu, dòng liên hệ (chỉ số điện thoại và Zalo, luật chủ), vài hashtag (B243, chủ 25/12/2026)."""
     so = so_dep(sdt)
     lh = ('📞 %s · Zalo: zalo.me/%s' % (so, so.replace('.', ''))) if so else ''
-    return '\n\n'.join(x for x in (kb['tieu_de'], kb['chu_bai'], lh) if x)
+    return '\n\n'.join(x for x in (kb['tieu_de'], kb['chu_bai'], lh, ' '.join('#' + x for x in kb.get('hashtag') or [])) if x)
 
 
-def ten_mien(web):
-    """https://www.vi-du.vn/ thành vi-du.vn cho thẻ cuối video (B119). Chuỗi không phải tên miền thì rỗng."""
-    m = re.match(r'(?:https?://)?(?:www\.)?([a-z0-9-]+(?:\.[a-z0-9-]+)+)(?::\d+)?(?:[/?#]\S*)?$', str(web or '').strip().lower())
-    return m.group(1) if m else ''
-
-
-# ---------- B119: chủ đề từ từ khoá SEO, số liệu theo ngày, bộ hiệu ứng ----------
+# ---------- B119: chủ đề từ từ khoá SEO, số liệu theo ngày ----------
 def chon_tu_khoa(cum, da_dung):
     """Cụm từ khoá cho video kiến thức tuần này. cum: bản đồ từ khoá ([{'cum', 'hien'}] hay chuỗi); da_dung: cụm đã làm video, cũ trước.
     Cụm chưa làm có nhiều lượt hiển thị trước (người đang tìm thật), rồi cụm làm lâu nhất. '' khi không có cụm."""
@@ -360,124 +520,97 @@ def dong_so_lieu(b, ngay):
                 **{k: so[k] for k in ('xem_3s', 'xem_het', 'xem_tb', 'tuong_tac', 'tin_moi') if isinstance(so.get(k), int)})
 
 
-def bo_hieu_ung(nk):
-    """Bộ hiệu ứng đang dùng: phiên bản (bậc cải tiến cao nhất đã mở, đếm từ 1), dòng mô tả, lúc mở, số bậc làm sẵn còn lại."""
-    ct = [x for x in nk.get('cai_tien') or [] if isinstance(x.get('cap'), int) and 0 <= x['cap'] < len(CAI_TIEN)]
-    x = max(ct, key=lambda x: x['cap']) if ct else {'cap': 0, 'luc': None}
-    return {'phien_ban': x['cap'] + 1, 'cap': x['cap'], 'mo_ta': CAI_TIEN[x['cap']], 'luc': x.get('luc'), 'con': len(CAI_TIEN) - 1 - x['cap']}
+# ---------- B243: xếp lịch cảnh theo giọng đọc ----------
+FPS, SR = 30, 48000
+KIEU_DANG = (PHONG_CACH, 'giay-cat-dan')      # kiểu vẽ được đăng: bộ dựng này và video giấy cắt làm tay (B235). Kiểu khác là kiểu cũ (chủ 25/12/2026)
 
 
-# ---------- sinh score.js và film.js ----------
-def dong_thoi_gian(kb):
-    """Các cảnh theo thứ tự với ô nhịp bắt đầu, kết thúc, phách sự kiện và dữ liệu của cảnh; tổng số ô nhịp; nhịp độ (bpm) đã kẹp cho video
-    dài GIAY_MIN tới GIAY_MAX giây."""
-    _, loai, o = KIEU[kb['kieu']]
-    canh, bar, i = [], 0, 0
-    for c in loai:
-        so_o, nhip = CANH[c]
-        d = {'loai': c, 'bar0': bar, 'bar1': bar + so_o, 'nhip': list(nhip)}
-        if c == 'hook':
-            d['chu'] = kb['hook']
-        elif c == 'ket':
-            d['chu'] = kb['ket']
-        elif c == 'chong':
-            d['thoai'], d['vat'] = [x['thoai'] for x in kb['canh'][:3]], [x['vat'] for x in kb['canh'][:3]]
-            i = 3
-        elif c == 'chon':
-            d['lua'] = [{'chu': x['chu'], 'vat': x['vat']} for x in kb['canh'][:3]]
-            i = 3
-        elif c == 'dap_an':
-            d['lua'], d['dap_an'], d['chu'] = [{'chu': x['chu'], 'vat': x['vat']} for x in kb['canh'][:3]], kb.get('dap_an', 0), kb['canh'][3]['chu']
-            i = 4
-        elif c != 'am':
-            d.update(kb['canh'][i])
-            i += 1
-        if c == 'buoc':
-            d['so'] = sum(1 for x in canh if x['loai'] == 'buoc') + 1
-        canh.append(d)
-        bar += so_o
-    beat = 4 * bar
-    bpm = max(beat * 60.0 / GIAY_MAX, min(beat * 60.0 / GIAY_MIN, float(kb['nhac']['tempo'])))
-    return canh, bar, round(bpm, 2)
+def xep_lich(canh, them=0.0):
+    """Xếp các cảnh lên trục thời gian theo giọng đã đọc. canh: mỗi cảnh một danh sách câu (đầu, cuối, dòng phụ đề, cụm vàng), mốc tính
+    từ đầu tệp giọng của cảnh; câu không có dòng phụ đề thì không hiện chữ (thẻ kết). them: giây thêm vào cuối mỗi cảnh.
+    Trả (DUR, CUT, PHU_DE, NOI): độ dài, lúc mỗi cảnh bắt đầu, phụ đề {c, s, e, l, k}, lúc đặt tệp giọng của mỗi cảnh trong voice.wav."""
+    t, cut, pd, noi = 0.0, [], [], []
+    for i, cau in enumerate(canh):
+        s, e = cau[0][0], cau[-1][1]
+        truoc = 0.12 if i == 0 else 0.18                     # im trước khi nói
+        sau = 0.8 if i == len(canh) - 1 else 0.36            # im sau khi nói; thẻ kết giữ lâu hơn
+        dai = max(3.2 if i == 0 else 3.5, truoc + (e - s) + sau)
+        tam = [(truoc + a - s, l, k) for a, _, l, k in cau]
+        if tam[-1][1]:                                        # câu cuối giữ tới hết cảnh, không quá 15 ký tự mỗi giây
+            dai = max(dai, tam[-1][0] - 0.05 + sum(len(x) for x in tam[-1][1]) / 15 + 0.06)
+        dai = math.ceil(round((dai + them) * FPS, 3)) / FPS   # làm tròn lên theo khung hình
+        cut.append(math.floor(t * 10000 + 1e-6) / 10000)     # cắt xuống: bộ dựng tua tới f/FPS, khung đầu của cảnh phải thuộc cảnh mới
+        noi.append(round(t + truoc - s, 4))
+        for n, (bd, l, k) in enumerate(tam):
+            if l:
+                het = tam[n + 1][0] - 0.05 if n + 1 < len(tam) else dai - 0.06      # câu sau hiện thì câu trước tắt
+                pd.append({'c': i, 's': round(t + bd - 0.05, 3), 'e': round(t + het, 3), 'l': l, 'k': k})
+        t += dai
+    return round(t, 4), cut, pd, noi
+
+
+def lich_video(canh):
+    """xep_lich đủ GIAY_MIN tới GIAY_MAX giây: ngắn thì thêm đều vào mỗi cảnh (tối đa 1,5 giây một cảnh)."""
+    lich = xep_lich(canh)
+    if lich[0] < GIAY_MIN:
+        them = (GIAY_MIN - lich[0]) / len(canh) + 0.01
+        if them > 1.5:
+            raise LoiDung('Lời đọc ngắn quá: video chỉ được %.1f giây, cần ít nhất %d giây.' % (lich[0], GIAY_MIN))
+        lich = xep_lich(canh, them)
+    if lich[0] > GIAY_MAX:
+        raise LoiDung('Lời đọc dài quá: video %.1f giây, tối đa %d giây.' % (lich[0], GIAY_MAX))
+    return lich
+
+
+def ten_hai_dong(cty):
+    """Tên công ty thành hai dòng cho thẻ kết: ba từ trở xuống thì từ cuối xuống dòng, dài hơn thì ngắt gần giữa."""
+    t = (cty or '').split()
+    if len(t) < 2:
+        return [' '.join(t), '']
+    k = len(t) - 1 if len(t) <= 3 else min(range(1, len(t)), key=lambda k: abs(len(' '.join(t[:k])) - len(' '.join(t[k:]))))
+    return [' '.join(t[:k]), ' '.join(t[k:])]
 
 
 def _js(x):
     return json.dumps(x, ensure_ascii=False).replace('</', '<\\/')
 
 
-def sinh_score(kb, cty, sdt, web=''):
-    """score.js: dòng thời gian của video (engine đọc FPS, DURATION, clock; film.js và song.js đọc KB, CANH, SFX)."""
-    canh, bars, bpm = dong_thoi_gian(kb)
-    vong = VONG_HOP_AM[kb['nhac'].get('hop_am', 0) % len(VONG_HOP_AM)]
-    rows = [[b, 0, 4, vong[b % 4]] for b in range(bars + 1)]
-    xem = {'cty': cty, 'so': so_dep(sdt), 'web': ten_mien(web), 'mau': BANG_MAU[kb['bang_mau']]}
-    return ('// Sinh tự động từ kịch bản JSON (B101, thienkhu/reels.py). Không sửa tay.\n'
-            '(function () {\n'
-            '  const node = typeof require !== \'undefined\';\n'
-            '  const U = node ? require(\'./engine/util\') : globalThis.U;\n'
-            '  const MU = node ? require(\'./engine/music\') : globalThis.MUSIC;\n'
-            '  const { m, makeClock, makeChords, placeBar } = MU;\n'
-            '  const FPS = 30, FORMAT = \'9:16\', STYLE = \'flat\';\n'
-            '  const [W, H] = U.formatSize(FORMAT);\n'
-            '  const SAFE = U.safeArea(W, H);\n'
-            '  const KB = %s;\n'
-            '  const XEM = %s;\n'
-            '  const clock = makeClock({ bpm: %s, offset: 0.25 });\n'
-            '  const { T, BEAT } = clock;\n'
-            '  const CANH = %s.map((c) => Object.assign(c, { t0: T(c.bar0), t1: T(c.bar1), nhip: c.nhip.map((b) => T(c.bar0, b)) }));\n'
-            '  const DURATION = T(%d) + 0.4;\n'
-            '  const HOP = %s;\n'
-            '  const { chords, chordAt } = makeChords(clock, Object.fromEntries(Object.entries(HOP).map(([k, v]) => [k, { notes: v[0], bass: v[1] }])), %s);\n'
-            '  const hook = %s;\n'
-            '  const SFX = [];\n'
-            '  for (const c of CANH) c.nhip.forEach((t, i) => SFX.push({ t, k: c.loai, i }));\n'
-            '  const S = Object.fromEntries(CANH.map((c, i) => [c.loai + i, [c.t0, c.t1]]));\n'
-            '  const markers = Object.fromEntries(CANH.map((c, i) => [c.loai + i, c.t0]));\n'
-            '  const SCORE = { FPS, FORMAT, STYLE, W, H, SAFE, DURATION, clock, T, BEAT, S, m, placeBar, chords, chordAt, KB, XEM, CANH, SFX, hook, markers, lines: [], subtitles: [] };\n'
-            '  if (node) module.exports = SCORE; else globalThis.SCORE = SCORE;\n'
-            '})();\n'
-            % (_js(kb), _js(xem), bpm, _js(canh), bars, _js({k: list(v) for k, v in HOP_AM.items()}), _js(rows), _js([list(x) for x in GIAI[kb['nhac'].get('giai', 0) % len(GIAI)]])))
-
-
-CHUYEN = ('whip', 'wipe', 'paper', 'zoom', 'push', 'fade', 'dip')   # không dùng 'iris': giữa chuyển cảnh có khung đen trọn màn. B104: hoà dần, nhúng màu
-
-
-def sinh_film(kb):
-    """film.js: danh sách cảnh (cảnh nào vẽ bằng hàm nào trong thu-vien.js, chuyển cảnh, máy quay) rồi gọi Studio.film."""
-    canh, _, _ = dong_thoi_gian(kb)
-    cap = int(kb.get('cap') or 0)
-    dong = []
-    for i, c in enumerate(canh):
-        vao = '' if i == 0 else ('flash' if c['loai'] in ('am', 'dap_an') else CHUYEN[(i + len(kb['chu_de'])) % len(CHUYEN)] if cap >= 2 else 'whip')
-        vao = "{ type: 'dip', color: '%s' }" % BANG_MAU[kb['bang_mau']][1] if vao == 'dip' else "'%s'" % vao if vao else ''      # nhúng qua màu nhạt của bảng màu, không qua đen
-        cam = 'Shots.push(1, 1.08)' if c['loai'] == 'hook' and cap >= 1 else 'Shots.shake(30, S.CANH[%d].t0, 5)' % i if c['loai'] == 'am' else ''
-        dong.append('    { at: S.CANH[%d].t0, draw: (ctx, t) => R.canh.%s(ctx, t, S.CANH[%d])%s%s },'
-                    % (i, c['loai'], i, ', in: ' + vao if vao else '', ', cam: ' + cam if cam else ''))
-    return ('// Sinh tự động từ kịch bản JSON (B101, thienkhu/reels.py). Không sửa tay. Hàm vẽ cảnh nằm trong thu-vien.js.\n'
-            '(function () {\n'
-            '  const S = globalThis.SCORE, Shots = globalThis.Shots, Studio = globalThis.Studio, R = globalThis.REEL;\n'
-            '  const film = Shots.film([\n%s\n  ]);\n'
-            '  Studio.film({\n'
-            '    post: { vignette: 0, grain: 0, paper: 0 },\n'      # B115: hạt giấy do thu-vien.js phủ (paperFinish của kiểu Lemo)
-            '    fadeOut: 0.3,\n'
-            '    init: R.init,\n'
-            '    draw(ctx, t) { film(ctx, t); R.nhan(ctx); },\n'
-            '  });\n'
-            '})();\n' % '\n'.join(dong))
+def du_lieu_js(kb, lich, ten, logo):
+    """du-lieu.js cho trang cảnh reels/giay: lịch, phụ đề, các cảnh (không kèm lời đọc), tên hai dòng, tệp logo."""
+    dur, cut, pd, _ = lich
+    canh = [{k: v for k, v in x.items() if k != 'cau'} for x in kb['canh']]
+    return ('// Sinh tự động lúc dựng (thienkhu/reels.py). Không sửa tay.\n'
+            + ''.join('export const %s = %s;\n' % (k, _js(v)) for k, v in (('DUR', dur), ('CUT', cut), ('PHU_DE', pd),
+                                                                           ('KB', {'tieu_de': kb['tieu_de'], 'canh': canh}), ('XEM', {'ten': ten, 'logo': logo}))))
 
 
 def dung_duoc(kb):
-    """Kịch bản có dựng lại được bằng bộ này không (B115: video làm tay theo kiểu Lemo có kịch bản khác khung, dựng lại là hỏng)."""
+    """Kịch bản có dựng được bằng bộ giấy cắt không (B115: video làm tay, kịch bản kiểu cũ khác khung: dựng lại là hỏng)."""
     try:
-        sinh_score(kb, '', '')
-        sinh_film(kb)
-        return True
+        canh = kb['canh']
+        if kb.get('phong_cach') != PHONG_CACH or canh[0]['mau'] != 'moc' or canh[-1]['mau'] != 'ket':
+            return False
+        for i, x in enumerate(canh, 1):
+            _o(x, MAU_CANH[x['mau']][1], 'cảnh %d' % i)
+            if x['mau'] != 'ket' and not [_cau(c, i) for c in x['cau']]:
+                return False
+        return bool(kb['tieu_de'])
     except (KeyError, TypeError, IndexError, ValueError, AttributeError):
         return False
 
 
+def kieu_cu(b):
+    """Bài video vẽ theo kiểu cũ (không phải giấy cắt): không đăng nữa (chủ 25/12/2026)."""
+    return b.get('media') == 'video' and (b.get('kich_ban') or {}).get('phong_cach') not in KIEU_DANG
+
+
 # ---------- dựng (đụng đĩa, chạy chương trình ngoài) ----------
-GOC_MAU = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'reels')
+GOC_GIAY = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'reels', 'giay')
+DANG_LINH_VAT = ('cuoi', 'giat', 'lo', 'quyet')       # reels/giay/chung.js nạp anh/linh-vat-<dáng>.jpg
+NHAC_NEN = {'chiptune': 'bento_warm', 'afrobeats': 'bento_warm', 'edm': 'bento_warm', 'boombap': 'editorial_pulse', 'orchestral': 'minimal_pad', 'lofi': 'minimal_pad'}
+# engine ghi khung JPEG dải đầy (bt601): đổi về dải hẹp bt709 và ghi rõ nhãn màu, không thì máy xem tự đoán, màu lệch
+MAU_BT709 = ('scale=in_range=pc:in_color_matrix=bt601:out_range=tv:out_color_matrix=bt709:flags=accurate_rnd+full_chroma_int,format=yuv420p,'
+             'setparams=range=tv:colorspace=bt709:color_primaries=bt709:color_trc=bt709')
 
 
 class LoiDung(Exception):
@@ -494,6 +627,7 @@ def tim_ffmpeg():
 
 
 def _chay(lenh, cwd, env, het_gio):
+    """Chạy một chương trình, trả chữ nó in ra (cả lỗi). Quá giờ hay mã thoát khác 0 thì LoiDung."""
     try:
         p = subprocess.Popen(lenh, cwd=cwd, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                              creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
@@ -509,42 +643,139 @@ def _chay(lenh, cwd, env, het_gio):
         p.kill()
         p.communicate()
         raise LoiDung('Dựng quá %d phút.' % (het_gio // 60))
+    ra = ra.decode('utf-8', 'replace')
     if p.returncode != 0:
-        cuoi = ra.decode('utf-8', 'replace').strip().splitlines()[-1:] or ['']
+        cuoi = ra.strip().splitlines()[-1:] or ['']
         raise LoiDung('%s dừng với mã %d: %s' % (' '.join(os.path.basename(x) for x in lenh[:3]), p.returncode, cuoi[0][:200]))
+    return ra
 
 
-def dung(kb, ra, cty, sdt, logo=b'', chrome='', node='', ffmpeg='', goc=GOC_MAU, luong=4, het_gio=900, web=''):
+def _do_am(ffmpeg, tep, cwd, env, het_gio):
+    """Số đo độ to (loudnorm, EBU R128) của tiếng trong tệp: dict input_i, input_tp, input_lra, input_thresh, target_offset."""
+    ra = _chay([ffmpeg, '-hide_banner', '-nostats', '-i', tep, '-map', '0:a:0', '-af', 'loudnorm=I=-14:TP=-1.5:LRA=11:print_format=json',
+                '-f', 'null', '-'], cwd, env, het_gio)
+    m = re.findall(r'\{[^{}]*"input_i"[^{}]*\}', ra)
+    if not m:
+        raise LoiDung('Không đo được độ to của tiếng.')
+    return json.loads(m[-1])
+
+
+def _doc_giong(thu_muc, doan):
+    """Mốc đầu, cuối từng câu trong tệp giọng của mỗi đoạn (doc-ban.py ghi <mã>.json). Tệp không khớp lời thì LoiDung."""
+    ra = []
+    for d in doan:
+        try:
+            with open(os.path.join(thu_muc, d['ma'] + '.json'), encoding='utf-8') as f:
+                j = json.load(f)
+        except (OSError, ValueError):
+            raise LoiDung('Bộ đọc giọng không ghi ra đoạn %s.' % d['ma'])
+        w, dem = j.get('words') or [], [len(c.split()) for c in d['cau']]
+        if j.get('engine') != 'vieneu' or j.get('text') != ' '.join(d['cau']) or len(w) != sum(dem):
+            raise LoiDung('Giọng đọc đoạn %s không khớp lời.' % d['ma'])
+        moc, k = [], 0
+        for n in dem:
+            moc.append((float(w[k]['start']), float(w[k + n - 1]['end'])))
+            k += n
+        ra.append(moc)
+    return ra
+
+
+def _ghep_giong(thu_muc, doan, noi, dai, ra):
+    """voice.wav dài dai giây: tệp giọng của mỗi đoạn đặt ở lúc noi của nó. Các đoạn không chồng nhau (mỗi đoạn nằm trọn trong cảnh)."""
+    buf = array('h', bytes(int(round(dai * SR)) * 4))
+    for d, luc in zip(doan, noi):
+        with wave.open(os.path.join(thu_muc, d['ma'] + '.wav'), 'rb') as wf:
+            if (wf.getframerate(), wf.getnchannels(), wf.getsampwidth()) != (SR, 2, 2):
+                raise LoiDung('Tệp giọng đoạn %s không đúng dạng.' % d['ma'])
+            a = array('h', wf.readframes(wf.getnframes()))
+        b = int(round(luc * SR)) * 2
+        if b < 0:                                             # đầu tệp là khoảng lặng: bỏ phần lọt ra trước cảnh
+            a, b = a[-b:], 0
+        n = max(0, min(len(a), len(buf) - b))
+        buf[b:b + n] = a[:n]
+    with wave.open(ra, 'wb') as wf:
+        wf.setnchannels(2)
+        wf.setsampwidth(2)
+        wf.setframerate(SR)
+        wf.writeframes(buf.tobytes())
+
+
+def dung(kb, ra, cty, sdt='', logo=b'', chrome='', web='', cong_cu=None, goc=GOC_GIAY, het_gio=900):
     """Dựng kịch bản kb thành video MP4 và ảnh đầu video. ra: đường dẫn gốc không đuôi (ghi ra.mp4, ra.png). Trả số giây video.
-    Lỗi gì cũng nêu LoiDung với lý do bằng chữ."""
-    node = node or shutil.which('node') or ''
-    ffmpeg = ffmpeg or tim_ffmpeg()
-    for ten, p in (('node', node), ('Chrome', chrome), ('ffmpeg', ffmpeg)):
-        if not p or not os.path.isfile(p):
-            raise LoiDung('Máy chủ thiếu %s để dựng video.' % ten)
+    cong_cu (cấu hình reels_cong_cu): explainer (thư mục engine explainer-video), python (Python có numpy, scipy, PIL để trộn tiếng, soát hình),
+    giong (Python của bộ đọc VieNeu), doc_giong (doc-ban.py), linh_vat (thư mục ảnh linh-vat-<dáng>.jpg), ten_giong, toc; ffmpeg, node nếu
+    không lấy trên PATH. Số liên hệ (sdt) và website (web) không hiện trong video: chúng nằm ở chữ bài. Lỗi gì cũng nêu LoiDung bằng chữ."""
+    cc = dict(cong_cu or {})
+    node = cc.get('node') or shutil.which('node') or ''
+    ffmpeg = cc.get('ffmpeg') or tim_ffmpeg()
+    eng, py, giong, doc, lv = (str(cc.get(k) or '') for k in ('explainer', 'python', 'giong', 'doc_giong', 'linh_vat'))
+    for ten, p, tm in (('node', node, 0), ('ffmpeg', ffmpeg, 0), ('Chrome', chrome, 0), ('bộ dựng explainer-video', eng, 1), ('Python trộn tiếng', py, 0),
+                       ('bộ đọc giọng', giong, 0), ('tệp doc-ban.py', doc, 0), ('thư mục ảnh linh vật', lv, 1)):
+        if not p or not (os.path.isdir(p) if tm else os.path.isfile(p)):
+            raise LoiDung('Máy chủ thiếu %s để dựng video (cấu hình reels_cong_cu).' % ten)
+    if not logo:
+        raise LoiDung('Chưa có logo của page để dựng video.')
     tam = tempfile.mkdtemp(prefix='dung-reel-')
     try:
-        for x in ('engine', 'assets', 'lemo'):
-            shutil.copytree(os.path.join(goc, x), os.path.join(tam, x))
-        for x in ('index.html', 'song.js', 'thu-vien.js', 'dung.js'):
-            shutil.copy2(os.path.join(goc, x), tam)
-        if logo:
-            with open(os.path.join(tam, 'assets', 'logo.png'), 'wb') as f:
-                f.write(logo)
-        with open(os.path.join(tam, 'score.js'), 'w', encoding='utf-8', newline='\n') as f:
-            f.write(sinh_score(kb, cty, sdt, web))
-        with open(os.path.join(tam, 'film.js'), 'w', encoding='utf-8', newline='\n') as f:
-            f.write(sinh_film(kb))
-        env = dict(os.environ, FFMPEG_PATH=ffmpeg, FFMPEG=ffmpeg, CHROME_PATH=chrome, PATH=os.path.dirname(ffmpeg) + os.pathsep + os.environ.get('PATH', ''))
-        _chay([node, 'song.js'], tam, env, het_gio)
-        _chay([node, 'dung.js', 'video', str(luong)], tam, env, het_gio)
-        _chay([node, 'dung.js', 'mux', 'reel'], tam, env, het_gio)
-        goc_mp4 = os.path.join(tam, 'out', 'reel.mp4')
-        # nén lại cho nhẹ (Facebook tự nén lần nữa); ảnh đầu video lấy ở giây 3 (câu mở đầu đã hiện đủ)
-        _chay([ffmpeg, '-v', 'error', '-y', '-i', goc_mp4, '-c:v', 'libx264', '-preset', 'medium', '-crf', '23', '-pix_fmt', 'yuv420p',
-               '-movflags', '+faststart', '-c:a', 'aac', '-b:a', '160k', ra + '.mp4'], tam, env, het_gio)
+        trang = os.path.join(tam, 'trang')
+        shutil.copytree(goc, trang)
+        os.makedirs(os.path.join(trang, 'anh'), exist_ok=True)
+        for d in DANG_LINH_VAT:
+            p = os.path.join(lv, 'linh-vat-%s.jpg' % d)
+            if not os.path.isfile(p):
+                raise LoiDung('Thiếu ảnh linh vật %s.' % os.path.basename(p))
+            shutil.copy2(p, os.path.join(trang, 'anh'))
+        tep_logo = 'anh/logo.' + ('png' if logo[:4] == b'\x89PNG' else 'jpg')
+        with open(os.path.join(trang, tep_logo), 'wb') as f:
+            f.write(logo)
+        if os.path.splitext(os.path.basename(ffmpeg))[0].lower() != 'ffmpeg':     # engine và doc-ban.py gọi đúng tên "ffmpeg" trên PATH
+            os.makedirs(os.path.join(tam, 'bin'))
+            moi = os.path.join(tam, 'bin', 'ffmpeg' + os.path.splitext(ffmpeg)[1])
+            try:
+                os.link(ffmpeg, moi)
+            except OSError:
+                shutil.copy2(ffmpeg, moi)
+            ffmpeg = moi
+        env = dict(os.environ, PATH=os.pathsep.join([os.path.dirname(ffmpeg), os.path.dirname(node), os.environ.get('PATH', '')]),
+                   CHROME_PATH=chrome, EXPLAINER_ROOT=eng, EXPLAINER_PYTHON=py, PYTHONIOENCODING='utf-8')
+        # 1. giọng đọc: mỗi cảnh một đoạn, mốc từng câu là mốc thật
+        doan, tm_giong = loi_doc(kb, cty), os.path.join(tam, 'giong')
+        with open(os.path.join(tam, 'loi.json'), 'w', encoding='utf-8') as f:
+            json.dump(doan, f, ensure_ascii=False)
+        _chay([giong, '-I', '-X', 'utf8', doc, str(cc.get('ten_giong') or 'Mỹ Duyên'), os.path.join(tam, 'loi.json'), tm_giong, str(cc.get('toc') or 1.2)],
+              tam, env, het_gio)
+        canh = [[(a, b, c.get('hien') or [], c.get('vang') or '') for (a, b), c in zip(m, x.get('cau') or [{}] * len(m))]
+                for m, x in zip(_doc_giong(tm_giong, doan), kb['canh'])]
+        lich = lich_video(canh)
+        _ghep_giong(tm_giong, doan, lich[3], lich[0] - 0.7, os.path.join(tam, 'voice.wav'))      # bộ trộn kéo dài 0,6 giây sau tệp giọng
+        with open(os.path.join(trang, 'du-lieu.js'), 'w', encoding='utf-8', newline='\n') as f:
+            f.write(du_lieu_js(kb, lich, ten_hai_dong(cty), tep_logo))
+        # 2. soát chữ mỗi 0,1 giây và readcheck của engine: chữ sát mép, chữ đè chữ, trang lỗi thì không dựng tiếp
+        html = os.path.join(trang, 'index.html')
+        _chay([node, os.path.join(trang, 'soat.mjs'), html, os.path.join(tam, 'soat.json')], tam, env, het_gio)
+        if not re.search(r'"passed"\s*:\s*true', _chay([node, os.path.join(eng, 'core', 'render', 'readcheck.mjs'), html, '--aspect', '9:16'], tam, env, het_gio)):
+            raise LoiDung('Soát chữ của engine (readcheck) chưa đạt.')
+        with open(os.path.join(tam, 'soat.json'), encoding='utf-8') as f:
+            su_kien = json.load(f)['events']
+        with open(os.path.join(tam, 'ev.json'), 'w', encoding='utf-8') as f:
+            json.dump({'duration': lich[0], 'events': su_kien}, f)
+        # 3. tiếng: giọng + nhạc nền + tiếng động; hình: khung từ Chrome ẩn
+        _chay([py, '-I', '-X', 'utf8', os.path.join(trang, 'tron.py'), eng, os.path.join(tam, 'ev.json'), os.path.join(tam, 'voice.wav'),
+               os.path.join(tam, 'tron.wav'), NHAC_NEN.get((kb.get('nhac') or {}).get('the_loai'), 'bento_warm')], tam, env, het_gio)
+        _chay([node, os.path.join(eng, 'core', 'render', 'render-video.mjs'), html, '--aspect', '9:16', '--fps', str(FPS), '--out', os.path.join(tam, 'hinh.mp4')],
+              tam, env, het_gio)
+        # 4. ghép, chuẩn màu bt709, đưa tiếng về -14 LUFS (đo trước, chỉnh một lần), nén cho nhẹ; ảnh đầu video ở giây 3
+        m = _do_am(ffmpeg, os.path.join(tam, 'tron.wav'), tam, env, het_gio)
+        _chay([ffmpeg, '-v', 'error', '-y', '-i', os.path.join(tam, 'hinh.mp4'), '-i', os.path.join(tam, 'tron.wav'), '-map', '0:v:0', '-map', '1:a:0',
+               '-vf', MAU_BT709, '-c:v', 'libx264', '-preset', 'medium', '-crf', '21', '-maxrate', '3M', '-bufsize', '6M', '-pix_fmt', 'yuv420p',
+               '-color_range', 'tv', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709',
+               '-af', 'loudnorm=I=-14:TP=-1.5:LRA=11:measured_I=%s:measured_TP=%s:measured_LRA=%s:measured_thresh=%s:offset=%s:linear=true'
+               % (m['input_i'], m['input_tp'], m['input_lra'], m['input_thresh'], m['target_offset']),
+               '-c:a', 'aac', '-b:a', '192k', '-ar', '48000', '-shortest', '-movflags', '+faststart', ra + '.mp4'], tam, env, het_gio)
+        do = float(_do_am(ffmpeg, ra + '.mp4', tam, env, het_gio)['input_i'])
+        if abs(do + 14) > 0.5:
+            raise LoiDung('Tiếng video to %.1f LUFS, cần -14.' % do)
         _chay([ffmpeg, '-v', 'error', '-y', '-ss', '3', '-i', ra + '.mp4', '-frames:v', '1', ra + '.png'], tam, env, het_gio)
-        canh, bars, bpm = dong_thoi_gian(kb)
-        return round(0.25 + bars * 4 * 60.0 / bpm + 0.4, 1)
+        return round(lich[0], 1)
     finally:
         shutil.rmtree(tam, ignore_errors=True)

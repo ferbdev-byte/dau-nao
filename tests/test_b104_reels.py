@@ -3,8 +3,6 @@
 chỉ nhóm đã cài), học từ số liệu (biến thể cho kiểu kể tốt, thẻ Reel tuần này, tin nhắn mới theo ngày).
 Phần trình duyệt chạy trên trang nhóm giả lập ở 127.0.0.1: không mở Facebook thật, không đăng gì vào nhóm thật."""
 import calendar
-import re
-import subprocess
 from unittest import mock
 
 from khung import *  # noqa: F401,F403
@@ -21,15 +19,7 @@ THANG12 = b101.THANG12
 
 
 class PhanMoiCuaThuVien(unittest.TestCase):
-    def test_boi_canh_nhan_vat_moi_co_trong_thu_vien(self):
-        with open(os.path.join(reels.GOC_MAU, 'thu-vien.js'), encoding='utf-8') as f:
-            tv = f.read()
-        nen = tv[tv.index('  const NEN = {'):]
-        for k in reels.BOI_CANH:
-            self.assertIn("    '%s'(ctx, t) {" % k, nen, k)
-        for k in reels.NHAN_VAT + ('co-chu-pk',):
-            self.assertIn("    '%s': {" % k, tv, k)
-        self.assertIn('XEM.cty', tv[tv.index("'bai-phe-lieu'(ctx, t)"):tv.index("'mat-tien-pk'(ctx, t)")])     # bảng tên bãi lấy từ cấu hình, không viết cứng
+    def test_boi_canh_cua_de_tai(self):
         dung = {b for c in reels.CHU_DE for b in c[4]}
         self.assertIn('mat-tien-pk', dung)
         self.assertNotIn('bai-phe-lieu', dung)          # B214: page không còn đề tài phế liệu; cảnh bãi vẫn có trong thư viện
@@ -40,30 +30,6 @@ class PhanMoiCuaThuVien(unittest.TestCase):
     def test_de_tai_y_te_co_co_chu_phong_kham(self):
         self.assertEqual(reels.chon_luot({}, THANG12, chu_de='kim-tiem')['nhan_vat'], 'co-chu-pk')
         self.assertNotEqual(reels.chon_luot({}, THANG12, chu_de='tieu-huy-ho-so')['nhan_vat'], 'co-chu-pk')
-
-    def kb(self, chu_de='kim-tiem'):
-        lr = dict(reels.chon_luot({}, THANG12, chu_de=chu_de), cap=6, kieu='meo-3-buoc')
-        return reels.doc_kich_ban(b101.dien_mau(reels.loi_dan_reel(lr, '')), lr)[0]
-
-    def test_chuyen_canh_hoa_dan_va_nhung_mau(self):
-        self.assertLessEqual({'fade', 'dip'}, set(reels.CHUYEN))
-        kb, thay = self.kb(), set()
-        for ten in ('a', 'ab', 'abc', 'abcd', 'abcde', 'abcdef', 'abcdefg'):       # vị trí trong vòng chuyển cảnh đổi theo độ dài mã chủ đề
-            fm = reels.sinh_film(dict(kb, chu_de=ten))
-            thay |= set(re.findall(r"in: '(\w+)'", fm))
-            for mau in re.findall(r"in: \{ type: 'dip', color: '([^']*)' \}", fm):
-                self.assertEqual(mau, reels.BANG_MAU[kb['bang_mau']][1])            # nhúng qua màu nhạt của bảng màu, không qua đen
-                thay.add('dip')
-        self.assertLessEqual({'fade', 'dip'}, thay)
-
-    @unittest.skipUnless(b101.NODE, 'máy không có node')
-    def test_node_doc_duoc_film_co_nhung_mau(self):
-        d = tempfile.mkdtemp(dir=TMP)
-        for ten in ('abc', 'abcd'):
-            with open(os.path.join(d, 'film.js'), 'w', encoding='utf-8') as f:
-                f.write(reels.sinh_film(dict(self.kb(), chu_de=ten)))
-            r = subprocess.run([b101.NODE, '--check', 'film.js'], cwd=d, capture_output=True, timeout=60)
-            self.assertEqual(r.returncode, 0, r.stderr)
 
 
 class HocTuSoLieu(unittest.TestCase):

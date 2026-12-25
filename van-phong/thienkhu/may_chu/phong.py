@@ -18,6 +18,7 @@ from thienkhu.phong import khach_hoi  # noqa: E402
 from thienkhu.phong import hop_thu_khach  # noqa: E402
 from thienkhu.phong import website as phong_web  # noqa: E402
 from thienkhu import chrome_nhom  # noqa: E402
+from thienkhu import reels  # noqa: E402
 from thienkhu import search_console  # noqa: E402
 import tempfile  # noqa: E402
 
@@ -59,6 +60,8 @@ TRUYEN_THONG = facebook.TruyenThong(
     mau=str(conf('facebook_mau', None, '#0b6b4f')),
     # B101 (chủ 14/12/2026): bài page là video Reel; 'anh' để quay về bài ảnh. Dựng bằng node + Chrome ẩn + ffmpeg trong luồng nền.
     media=str(conf('facebook_media', None, 'video')), nhat_ky_reel=os.path.join(LOG_DIR, 'reels-nhat-ky.json'), chrome=chrome_nhom.tim_chrome,
+    # B243: dựng bằng engine explainer-video + giọng VieNeu; đường dẫn công cụ, ảnh linh vật ở cau-hinh.json (reels_cong_cu), ngoài git
+    dung_video=lambda *a, **k: reels.dung(*a, cong_cu=conf('reels_cong_cu', None, {}) or {}, **k),
     # B105: hồ sơ page (nhật ký sửa trước/sau), câu khách y tế cho bài hỏi đáp tuần, lời dặn chỉnh mẫu trả lời từ lượt kiểm hằng ngày
     nhat_ky_hs=os.path.join(LOG_DIR, 'facebook-ho-so.json'), cau_hoi=lambda: KHACH_Y_TE.ds(), dan_tl=lambda: KHACH_HOI.loi_dan(),
     tu_khoa=lambda: _ban_do_seo())      # B119: video kiến thức mỗi tuần theo một cụm từ khoá SEO
