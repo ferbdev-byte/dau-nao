@@ -1,19 +1,9 @@
 # -*- coding: utf-8 -*-
-"""B115: bộ tạo Reel của máy chủ vẽ theo kiểu Lemo Mid-century Cartoon. Bộ vẽ chép nguyên văn (giấy phép MIT) vào reels/lemo, nạp dạng mô-đun
-qua lemo/nap.js; dựng video thì chép cả thư mục lemo; nút Tạo ảnh khác không dựng lại video làm tay (kịch bản khác khung)."""
-import re
-import subprocess
-
+"""B115: Reel không nhàm (màu, bối cảnh, nhân vật phụ, kiểu đùa, nhạc đổi theo từng video, tổ hợp không lặp 14 ngày); nút Tạo ảnh khác không dựng lại
+video làm tay (kịch bản khác khung). B243: bộ vẽ Lemo Mid-century Cartoon đã thay bằng giấy cắt (reels/giay), video kiểu cũ cũng không dựng lại."""
 from khung import *  # noqa: F401,F403
 import test_b101_reels as b101
 from thienkhu import reels
-
-LEMO = os.path.join(reels.GOC_MAU, 'lemo')
-
-
-def doc(*p):
-    with open(os.path.join(reels.GOC_MAU, *p), encoding='utf-8') as f:
-        return f.read()
 
 
 def kb_may():
@@ -30,37 +20,13 @@ def kb_lam_tay():
             'canh': [{'chu': 'Hồ sơ hết hạn để đâu?', 'thoai': 'Bỏ thùng rác nha'}, {'chu': 'Gọi bên tiêu hủy', 'thoai': ''}]}
 
 
-class BoVeLemo(unittest.TestCase):
-    def test_chep_nguyen_van_kem_giay_phep_mit_khong_kem_tai_lieu(self):
-        for x in ('toon.js', 'chars.js', 'scrapoo.js', 'nap.js', 'LICENSE-MIT.txt'):
-            self.assertTrue(os.path.isfile(os.path.join(LEMO, x)), x)
-        lic = doc('lemo', 'LICENSE-MIT.txt')
-        self.assertIn('MIT License', lic)
-        self.assertIn('LemoLab', lic)
-        self.assertEqual([x for x in os.listdir(LEMO) if x.endswith('.md')], [])     # tài liệu của Lemo là CC BY-NC: không chép vào kho mã
-
-    def test_trang_nap_mo_dun_truoc_thu_vien(self):
-        h = doc('index.html')
-        self.assertIn('<script type="module" src="lemo/nap.js"></script>', h)
-        self.assertLess(h.index('lemo/nap.js'), h.index('thu-vien.js'))
-        tv = doc('thu-vien.js')
-        self.assertIn('globalThis.TOON', tv)                  # init() chờ mô-đun nạp xong mới vẽ
-        self.assertIn('paperFinish', tv)
-        self.assertNotIn('BẢO LONG', tv.upper())              # tên công ty lấy từ cấu hình (XEM.cty)
-
-    @unittest.skipUnless(b101.NODE, 'không có node')
-    def test_mo_dun_lemo_nap_duoc(self):
-        r = subprocess.run([b101.NODE, '--input-type=module', '-e',
-                            "await import('./nap.js'); if (typeof globalThis.TOON.paperFinish !== 'function' || typeof globalThis.SCRAPOO.drawScrapoo !== 'function') process.exit(3);"],
-                           cwd=LEMO, capture_output=True, timeout=60)
-        self.assertEqual(r.returncode, 0, r.stderr[-500:])
-
-    def test_film_tat_hau_ky_cu_va_kich_ban_ghi_phong_cach(self):
+class KieuVe(unittest.TestCase):
+    def test_kich_ban_ghi_phong_cach_va_dung_duoc(self):
         kb = kb_may()
         self.assertEqual(kb['phong_cach'], reels.PHONG_CACH)
-        self.assertIn('post: { vignette: 0, grain: 0, paper: 0 }', reels.sinh_film(kb))
         self.assertTrue(reels.dung_duoc(kb))
         self.assertFalse(reels.dung_duoc(kb_lam_tay()))
+        self.assertFalse(reels.dung_duoc(dict(kb, phong_cach='lemo-mid-century')))     # B243: kịch bản kiểu cũ không dựng bằng bộ giấy cắt
         self.assertFalse(reels.dung_duoc({}))
 
     def test_bang_mau_doi_mau_giu_khoa(self):
@@ -68,21 +34,6 @@ class BoVeLemo(unittest.TestCase):
         for v in reels.BANG_MAU.values():
             self.assertEqual(len(v), 5)
             self.assertTrue(all(re.fullmatch(r'#[0-9A-F]{6}', x) for x in v), v)
-
-    def test_dung_chep_thu_muc_lemo(self):
-        thay = []
-
-        def chay(lenh, cwd, env, het_gio):
-            thay.append(os.path.isfile(os.path.join(cwd, 'lemo', 'nap.js')) and os.path.isfile(os.path.join(cwd, 'lemo', 'toon.js')))
-            raise reels.LoiDung('dừng thử')
-        kb, cu = kb_may(), reels._chay
-        reels._chay = chay
-        try:
-            with self.assertRaises(reels.LoiDung):
-                reels.dung(kb, os.path.join(tempfile.mkdtemp(dir=TMP), 'v'), 'Cty Ví Dụ', '', chrome=sys.executable, node=sys.executable, ffmpeg=sys.executable)
-        finally:
-            reels._chay = cu
-        self.assertEqual(thay, [True])
 
 
 NGAY = 86400
@@ -169,24 +120,25 @@ class KhongNham(unittest.TestCase):
 
 
 class TaoAnhKhacVideoLamTay(unittest.TestCase):
-    def test_video_lam_tay_khong_dung_lai(self):
+    def test_video_lam_tay_va_kieu_cu_khong_dung_lai(self):
         p, _, _, _, _ = b101.reel_moi()
         p.kiem(None, time.time())
         p.soan(time.time(), tay=True)
         p._dung_nen()
         b101.cho_dung(p)
-        so = p._doc()
-        b = so['bai'][0]
-        b['kich_ban'] = kb_lam_tay()
-        p._ghi(so)
-        truoc = dict(b101.bai(p, b['ma']))
-        r = p.lam('fb_anh_khac', {}, b['ma'])
-        self.assertIn('làm tay', r.get('error', ''), r)
-        self.assertIn('Nhờ viết lại', r['error'])
-        sau = b101.bai(p, b['ma'])
-        self.assertEqual((sau['video'], sau['anh'], sau.get('anh_lan', 0), sau['kich_ban']),
-                         (truoc['video'], truoc['anh'], truoc.get('anh_lan', 0), truoc['kich_ban']))
-        self.assertEqual(sau['video']['tt'], 'xong')
+        for kb, chu in ((kb_lam_tay(), 'kiểu cũ'), (dict(kb_lam_tay(), phong_cach='giay-cat-dan', kieu='seri'), 'làm tay')):
+            so = p._doc()
+            b = so['bai'][0]
+            b['kich_ban'] = kb
+            p._ghi(so)
+            truoc = dict(b101.bai(p, b['ma']))
+            r = p.lam('fb_anh_khac', {}, b['ma'])
+            self.assertIn(chu, r.get('error', ''), r)
+            self.assertIn('Nhờ viết lại', r['error'])
+            sau = b101.bai(p, b['ma'])
+            self.assertEqual((sau['video'], sau['anh'], sau.get('anh_lan', 0), sau['kich_ban']),
+                             (truoc['video'], truoc['anh'], truoc.get('anh_lan', 0), truoc['kich_ban']))
+            self.assertEqual(sau['video']['tt'], 'xong')
 
 
 if __name__ == '__main__':

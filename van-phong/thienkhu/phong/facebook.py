@@ -45,6 +45,7 @@ MODEL = re.compile(r'models/[\w.\-]{1,100}')      # tên model Gemini trả về
 DUNG_TOI_DA = 80        # phần trăm hạn mức gọi API Meta báo trong header: từ mức này máy chủ chỉ làm việc cần (đăng, gỡ, gửi), nghỉ phần đọc
 REEL_TRUOC = 7 * 86400        # bài video: lịch mỗi ngày một bài, soạn trước 7 ngày (chủ 14/12/2026, B103)
 VIDEO_XEM_TOI_DA = 20 * 1024 * 1024   # video Reel 15-30 giây chừng 3-4 MB; lớn hơn mức này thì không gửi sang app
+LAM_LAI_TRUOC = 2 * 86400              # B243: video kiểu cũ được làm lại theo kiểu giấy cắt khi còn chừng ấy tới giờ đăng
 TRUONG_PAGE = 'name,about,description,phone,emails,website,single_line_address,followers_count,link,category,hours'
 BUOC_NOI = ('Mở trang developers.facebook.com/tools/explorer bằng tài khoản quản lý page. Chọn ứng dụng của công ty, bấm Generate Access Token, '
             'đồng ý mọi quyền về page. Rồi mở Access Token Debugger, bấm Extend Access Token để lấy mã dài hạn và bấm chép mã đó.',
@@ -633,11 +634,13 @@ class TruyenThong:
         return 7 if self.media == 'video' else ttg.TOI_DA_TUAN
 
     def _can_doi(self, so, now):
-        """Bài ảnh còn chờ đăng khi page đã chuyển sang video: máy chủ làm lại thành video, giữ giờ đăng và chủ đề (thử tối đa 3 lần)."""
+        """Bài ảnh còn chờ đăng khi page đã chuyển sang video: máy chủ làm lại thành video, giữ giờ đăng và chủ đề (thử tối đa 3 lần).
+        B243: video kiểu cũ máy chủ soạn cũng được làm lại theo kiểu giấy cắt, khi còn dưới LAM_LAI_TRUOC tới giờ đăng (dựng rải ra, máy đỡ nặng)."""
         if self.media != 'video':
             return None
-        return next((b for b in sorted(so['bai'], key=lambda x: x.get('cho_luc', 0)) if b.get('tt') == 'nhap' and b.get('media') != 'video'
-                     and (b.get('cho_luc') or 0) > now and b.get('doi_lan', 0) < 3), None)
+        return next((b for b in sorted(so['bai'], key=lambda x: x.get('cho_luc', 0)) if b.get('tt') == 'nhap' and (b.get('cho_luc') or 0) > now
+                     and b.get('doi_lan', 0) < 3 and (b.get('media') != 'video' or reels.kieu_cu(b) and (b.get('kich_ban') or {}).get('kieu') in reels.KIEU
+                                                       and b['cho_luc'] - now < LAM_LAI_TRUOC)), None)
 
     def _ho_so(self, page):
         j = self._g('/' + page['id'], {'fields': TRUONG_PAGE})
@@ -1041,6 +1044,9 @@ class TruyenThong:
         ly += [x for x in ttg.kiem_dinh_dang(b.get('chu', ''), 'A') if not x.startswith(('Đầu bài', 'Thiếu chân bài', 'Ý phải'))]
         if vd.get('tt') != 'xong' or not vd.get('tep'):
             ly.insert(0, 'Dựng video không được: %s' % vd.get('ly', '') if vd.get('tt') == 'loi' else 'Video chưa dựng xong.')
+        if reels.kieu_cu(b):        # B243 (chủ 25/12/2026): mọi video page theo kiểu giấy cắt, video kiểu cũ giữ ở nháp
+            ly.insert(0, 'Video kiểu cũ, không đăng nữa. ' + ('Gần giờ đăng máy chủ tự làm lại theo kiểu giấy cắt.' if (b.get('kich_ban') or {}).get('kieu') in reels.KIEU
+                                                             else 'Video này làm tay nên máy chủ không làm lại được.'))
         return ly
 
     def soan(self, now, tay=False, sua=None):
@@ -1169,7 +1175,7 @@ class TruyenThong:
                 cu.update(moi, sua=cu.get('sua', 0) + 1, luc_sua=now, ly='', tt='nhap' if (cu.get('cho_luc') or 0) > now else cu.get('tt'))
             elif doi:
                 cu = next((x for x in so['bai'] if x['ma'] == ma), None)
-                if not cu or cu.get('tt') != 'nhap' or cu.get('media') == 'video':
+                if not cu or cu.get('tt') != 'nhap' or (cu.get('media') == 'video' and not reels.kieu_cu(cu)):
                     return {'error': 'Bài đó vừa đổi trạng thái, video không được ghi.'}
                 cu.update(moi, giong='A', tru_cot='kien-thuc' if kb['loai'] == 'kien-thuc' else 'linh-vat', chu_de=kb['chu_de'], de_tai=kb['de_tai'],
                           ly='', luc_doi=now, anh_lan=0)
@@ -1406,8 +1412,9 @@ class TruyenThong:
                     return {'error': 'Bài đó vừa đổi trạng thái.'}
                 if (cu.get('video') or {}).get('tt') == 'dang':
                     return {'error': 'Video của bài này đang dựng. Chờ dựng xong rồi bấm lại.'}
-                if not reels.dung_duoc(cu.get('kich_ban') or {}):     # B115: video làm tay, dựng lại thì mất video đang có
-                    return {'error': 'Video này làm tay nên máy chủ không dựng lại được. Muốn đổi thì bấm Nhờ viết lại.'}
+                if not reels.dung_duoc(cu.get('kich_ban') or {}):     # B115: video làm tay, dựng lại thì mất video đang có. B243: kiểu cũ cũng vậy
+                    return {'error': 'Video kiểu cũ không dựng lại được. Bấm Nhờ viết lại để làm theo kiểu giấy cắt.' if reels.kieu_cu(cu)
+                            and (cu.get('kich_ban') or {}).get('kieu') in reels.KIEU else 'Video này làm tay nên máy chủ không dựng lại được. Muốn đổi thì bấm Nhờ viết lại.'}
                 ds = list(reels.BANG_MAU)
                 mau = ds[(ds.index(cu['kich_ban'].get('bang_mau')) + 1) % len(ds)] if cu['kich_ban'].get('bang_mau') in ds else ds[0]
                 cu.update(kich_ban=dict(cu['kich_ban'], bang_mau=mau), video={'tt': 'cho'}, anh=None, anh_lan=b.get('anh_lan', 0) + 1, ly='')
@@ -1415,7 +1422,7 @@ class TruyenThong:
                 self._ghi(so)
                 self._nk_doi(b['ma'], bang_mau=mau)
             self._dung_nen()
-            return {'msg': 'Đang dựng lại video với bảng màu khác (lần %d trên %d).' % (cu['anh_lan'], ttg.ANH_KHAC_TOI_DA), 'hoi_ngay': True}
+            return {'msg': 'Đang dựng lại video, giọng đọc mới (lần %d trên %d).' % (cu['anh_lan'], ttg.ANH_KHAC_TOI_DA), 'hoi_ngay': True}
         with self._khoa:
             so = self._doc()
         lan = b.get('anh_lan', 0) + 1

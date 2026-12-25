@@ -484,12 +484,6 @@ def chu_bai(kb, sdt):
     return '\n\n'.join(x for x in (kb['tieu_de'], kb['chu_bai'], lh, ' '.join('#' + x for x in kb.get('hashtag') or [])) if x)
 
 
-def ten_mien(web):
-    """https://www.vi-du.vn/ thành vi-du.vn cho thẻ cuối video (B119). Chuỗi không phải tên miền thì rỗng."""
-    m = re.match(r'(?:https?://)?(?:www\.)?([a-z0-9-]+(?:\.[a-z0-9-]+)+)(?::\d+)?(?:[/?#]\S*)?$', str(web or '').strip().lower())
-    return m.group(1) if m else ''
-
-
 # ---------- B119: chủ đề từ từ khoá SEO, số liệu theo ngày, bộ hiệu ứng ----------
 def chon_tu_khoa(cum, da_dung):
     """Cụm từ khoá cho video kiến thức tuần này. cum: bản đồ từ khoá ([{'cum', 'hien'}] hay chuỗi); da_dung: cụm đã làm video, cũ trước.
@@ -721,6 +715,7 @@ def dung(kb, ra, cty, sdt='', logo=b'', chrome='', web='', cong_cu=None, goc=GOC
     try:
         trang = os.path.join(tam, 'trang')
         shutil.copytree(goc, trang)
+        os.makedirs(os.path.join(trang, 'anh'), exist_ok=True)
         for d in DANG_LINH_VAT:
             p = os.path.join(lv, 'linh-vat-%s.jpg' % d)
             if not os.path.isfile(p):

@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 """B119: Reel tốt dần lên. Số liệu từng video mỗi ngày một dòng vào reels-so-lieu.jsonl (có thời gian xem trung bình), chủ đề kém hai lần liền
-tạm bỏ như kiểu kể, mỗi tuần một video kiến thức theo cụm từ khoá SEO, thẻ cuối có website, bộ hiệu ứng có phiên bản (bậc mới: cảnh nền An Giang).
+tạm bỏ như kiểu kể, mỗi tuần một video kiến thức theo cụm từ khoá SEO, bộ hiệu ứng có phiên bản (bậc mới: cảnh nền An Giang).
+B243: thẻ cuối kiểu giấy cắt theo video mẫu chủ duyệt, không còn dòng website.
 Không gọi Facebook thật: Graph giả của B95/B101."""
 import json
 
@@ -42,20 +43,8 @@ class QuyTacB119(unittest.TestCase):
         self.assertIn('không bịa số liệu', dt)
         self.assertIn('không nêu giá', dt)
 
-    def test_the_cuoi_co_website(self):
-        self.assertEqual(reels.ten_mien('https://www.vi-du.vn/'), 'vi-du.vn')
-        self.assertEqual(reels.ten_mien('javascript:alert(1)'), '')
-        self.assertEqual(reels.ten_mien('https://vi-du.vn:8443/trang?x=1'), 'vi-du.vn')
-        kb = dict(reels.chon_luot({'bai': []}, b101.THANG12), hook='a', ket='b', tieu_de='c', chu_bai='d',
-                  canh=[{'thoai': 'x', 'vat': 'tv', 'chu': 'y', 'gio': '7:00'}] * 5)
-        self.assertIn('"web": "vi-du.vn"', reels.sinh_score(kb, 'Công ty mẫu', '0876789252', 'https://vi-du.vn'))
-        js = open(os.path.join(reels.GOC_MAU, 'thu-vien.js'), encoding='utf-8').read()
-        self.assertIn('XEM.web', js)
-        self.assertIn("'Video minh họa'", js)
-
     def test_bac_an_giang_mo_canh_dong_que_tru_y_te(self):
         self.assertIn('An Giang', reels.CAI_TIEN[reels.AN_GIANG])
-        self.assertIn("'dong-que'(ctx, t)", open(os.path.join(reels.GOC_MAU, 'thu-vien.js'), encoding='utf-8').read())
         bd = b101.THANG12
         som = {reels.chon_luot({'bai': []}, bd + w * reels.TUAN, bd, chu_de='tieu-huy-ho-so')['boi_canh'] for w in range(reels.AN_GIANG)}
         muon = [reels.chon_luot({'bai': []}, bd + w * reels.TUAN, bd, chu_de='tieu-huy-ho-so') for w in range(reels.AN_GIANG, reels.AN_GIANG + 6)]

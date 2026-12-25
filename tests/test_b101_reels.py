@@ -1,10 +1,9 @@
 # -*- coding: utf-8 -*-
 """B101: bài page Facebook là video Reel. Luật chống nhàm (2 kiến thức : 1 vui, không lặp chủ đề trong 10 bài, không lặp kiểu kể hai bài liền,
-kiểu kém hai lần thì tạm bỏ, theo mùa chỉ trong mùa), đọc kịch bản Claude trả, sinh score.js và film.js, dựng lỗi thì bài nằm nháp có lý do
+kiểu kém hai lần thì tạm bỏ, theo mùa chỉ trong mùa), đọc kịch bản Claude trả (B243: các cảnh giấy cắt xếp sẵn), dựng lỗi thì bài nằm nháp có lý do
 (không bao giờ thay bằng thẻ chữ), đăng dạng Reel hay video thường. Graph API, Claude và bộ dựng đều giả: không gọi mạng, không chạy Chrome."""
 import re
 import shutil
-import subprocess
 
 from khung import *  # noqa: F401,F403
 import test_b95_truyen_thong as b95
@@ -28,16 +27,25 @@ def chay_luot(n, now, nk=None):
     return nk['bai']
 
 
-def dien_mau(loi, hook='Pin cũ để đâu mới đúng?'):
-    """Claude giả: lấy mẫu JSON ở cuối lời dặn, điền chữ ngắn vào mọi chỗ "..."."""
+def dien_mau(loi, hook='Hồ sơ cũ để đâu mới đúng?'):
+    """Claude giả: lấy mẫu JSON ở cuối lời dặn, điền chữ ngắn vào mọi chỗ "...", chọn mã đầu ở chỗ "mã|mã", mỗi cảnh một câu đọc.
+    hook: câu đầu tiên (phụ đề y nguyên, lời đọc bỏ chữ số)."""
     j = json.loads(loi[loi.rindex('\n{') + 1:])
-    dem = [0]
 
-    def chu(k):
-        dem[0] += 1
-        return {'vat': 'pin', 'gio': '7:30', 'thoai': 'Câu thoại vui thứ %d nè' % dem[0], 'chu': 'Dòng chữ trên màn thứ %d' % dem[0]}.get(k, '')
-    j.update(tieu_de='Một mẹo nhỏ cho nhà gọn 🙂', chu_bai='Gom đồ cũ đúng chỗ cho nhà thoáng hơn.', hook=hook, ket='Gọn nhà hôm nay nha!')
-    j['canh'] = [{k: chu(k) for k in o} for o in j['canh']]
+    def dien(x):
+        if isinstance(x, str):
+            return x.split('|')[0] if '|' in x else 'Chữ ngắn' if x == '...' else x
+        if isinstance(x, list):
+            return [dien(v) for v in x]
+        return {k: dien(v) for k, v in x.items()} if isinstance(x, dict) else x
+    j = dien(j)
+    for i, c in enumerate(j['canh']):
+        if 'cau' in c:
+            s = hook if i == 0 else 'Cảnh này nói một điều nhỏ mà ai cũng nên nhớ nha'
+            c['cau'] = [{'doc': re.sub(r'\d', '', s), 'hien': s, 'vang': 'điều nhỏ'}]
+        if c['mau'] == 'ket':
+            c.update(dich_vu='Tiêu hủy tài liệu', nhan_manh='kín và đúng cách')
+    j.update(tieu_de='Một mẹo nhỏ cho hồ sơ gọn 🙂', chu_bai='Gom hồ sơ cũ đúng cách cho văn phòng gọn hơn.', hashtag=['HồSơGọn', 'Mẹo Văn Phòng'])
     return json.dumps(j, ensure_ascii=False)
 
 
@@ -95,34 +103,42 @@ class KichBan(unittest.TestCase):
 
     def test_doc_kich_ban_moi_kieu(self):
         for kieu in reels.KIEU:
-            lr = self.luot(kieu)
-            kb, ly = reels.doc_kich_ban('Đây nè:\n' + dien_mau(reels.loi_dan_reel(lr, 'Tên page: Ví dụ')) + '\nhết', lr)
-            self.assertEqual(ly, '', kieu)
-            self.assertEqual(len(kb['canh']), len(reels.KIEU[kieu][2]))
-            self.assertNotIn('vat_goi_y', kb)
-            canh, bars, bpm = reels.dong_thoi_gian(kb)
-            self.assertEqual((canh[0]['loai'], canh[-1]['loai']), ('hook', 'ket'))
-            giay = 0.25 + bars * 4 * 60.0 / bpm + 0.4
-            self.assertTrue(15 <= giay <= 30, '%s dài %.1f giây' % (kieu, giay))
+            for chu_de in ('tieu-huy-ho-so', 'kim-tiem'):
+                lr = dict(self.luot(kieu), chu_de=chu_de)
+                kb, ly = reels.doc_kich_ban('Đây nè:\n' + dien_mau(reels.loi_dan_reel(lr, 'Tên page: Ví dụ')) + '\nhết', lr)
+                self.assertEqual(ly, '', (kieu, chu_de))
+                self.assertEqual([x['mau'] for x in kb['canh']], list(reels.khung_canh(lr)))
+                self.assertEqual((kb['canh'][0]['mau'], kb['canh'][-1]['mau'], len(kb['canh'])), ('moc', 'ket', 8))
+                self.assertNotIn('vat_goi_y', kb)
+                self.assertEqual(kb['phong_cach'], reels.PHONG_CACH)
+                self.assertTrue(reels.dung_duoc(kb))
+        y_te = [reels.khung_canh(dict(self.luot(k), chu_de='kim-tiem')) for k in reels.KIEU]
+        self.assertTrue(all('co_so' in x or 'bien_ban' in x for x in y_te))         # đề tài y tế: cơ sở, biên bản bàn giao
+        self.assertFalse(any('dot' in x or 'may_huy' in x for x in y_te))          # không đốt, không máy hủy giấy cho chất thải
 
     def test_tu_choi_kich_ban_sai(self):
         lr = self.luot('hai-lap-3')
         tot = json.loads(dien_mau(reels.loi_dan_reel(lr, '')))
-        for sua, chu in ((dict(tot, canh=tot['canh'][:2]), 'cần đúng 4 ô'), (dict(tot, hook='x' * 61), '"hook" dài quá'), (dict(tot, ket=''), 'thiếu "ket"')):
-            kb, ly = reels.doc_kich_ban(json.dumps(sua, ensure_ascii=False), lr)
+        hong = []
+        for sua, k, v in ((1, 'doc', 'Có 2 cái hộp nè'), (1, 'hien', ['x' * 27]), (1, 'doc', ' '.join(['tờ'] * 17))):
+            x = json.loads(json.dumps(tot))
+            x['canh'][sua]['cau'][0][k] = v
+            hong.append(x)
+        for x, chu in ((dict(tot, canh=tot['canh'][:7]), 'cần đúng 8 cảnh'), (hong[0], 'còn chữ số'), (hong[1], 'mỗi dòng tối đa 26'),
+                       (hong[2], 'âm tiết'), (dict(tot, tieu_de=''), 'thiếu "tieu_de"')):
+            kb, ly = reels.doc_kich_ban(json.dumps(x, ensure_ascii=False), lr)
             self.assertIsNone(kb)
             self.assertIn(chu, ly)
         self.assertEqual(reels.doc_kich_ban('không có gì', lr)[0], None)
         tot['canh'][0]['vat'] = 'may-bay'
-        kb, _ = reels.doc_kich_ban(json.dumps(tot, ensure_ascii=False), lr)
-        self.assertIn(kb['canh'][0]['vat'], reels.VAT)                          # vật lạ thì thay bằng vật gợi ý, không vẽ thứ không có
-        lv = self.luot('do-vui')
-        dv = json.loads(dien_mau(reels.loi_dan_reel(lv, '')))
-        self.assertIn('dap_an', reels.doc_kich_ban(json.dumps(dict(dv, dap_an=5)), lv)[1])
-        lm = self.luot('mot-ngay')
-        mn = json.loads(dien_mau(reels.loi_dan_reel(lm, '')))
-        mn['canh'][1]['gio'] = 'trưa'
-        self.assertIn('giờ phải dạng', reels.doc_kich_ban(json.dumps(mn, ensure_ascii=False), lm)[1])
+        tot['canh'][1]['cau'][0]['vang'] = 'không có trong phụ đề'
+        tot['canh'][2]['cau'][0]['hien'] = 'Câu phụ đề này máy chủ tự ngắt thành hai dòng'
+        kb, ly = reels.doc_kich_ban(json.dumps(tot, ensure_ascii=False), lr)
+        self.assertEqual(ly, '')
+        self.assertEqual(kb['canh'][0]['vat'], reels.VAT_GIAY[0])                # vật lạ thì lấy vật đầu, không vẽ thứ không có
+        self.assertEqual(kb['canh'][1]['cau'][0]['vang'], '')
+        self.assertEqual(kb['canh'][2]['cau'][0]['hien'], ['Câu phụ đề này máy chủ tự', 'ngắt thành hai dòng'])
+        self.assertEqual(kb['hashtag'], ['HồSơGọn', 'MẹoVănPhòng'])
 
     def test_chu_bai_chi_co_so_va_zalo(self):
         lr = self.luot('meo-3-buoc')
@@ -133,66 +149,10 @@ class KichBan(unittest.TestCase):
         self.assertEqual(reels.so_dep('+84 876 789 252'), '087.678.9252')
         self.assertEqual(reels.so_dep('123'), '')
         self.assertNotIn('Zalo', reels.chu_bai(kb, ''))
+        self.assertTrue(chu.endswith('\n\n#HồSơGọn #MẹoVănPhòng'), chu)            # B243: vài hashtag cuối bài
         loi = reels.loi_dan_reel(lr, '')
         self.assertIn('Không ghi giá', loi)
         self.assertIn('Không mở bằng tên công ty', loi)
-
-
-class SinhScoreFilm(unittest.TestCase):
-    def kb(self, kieu, cap=6):
-        lr = dict(reels.chon_luot({}, THANG12), kieu=kieu, cap=cap)
-        return reels.doc_kich_ban(dien_mau(reels.loi_dan_reel(lr, '')), lr)[0]
-
-    def test_score_va_film_tu_kich_ban(self):
-        kb = self.kb('hai-lap-3', cap=0)
-        sc = reels.sinh_score(kb, 'Công ty mẫu', '0876789252')
-        self.assertIn("FORMAT = '9:16'", sc)
-        self.assertIn('"cty": "Công ty mẫu"', sc)
-        self.assertIn('"so": "087.678.9252"', sc)
-        self.assertIn(json.dumps(kb['hook'], ensure_ascii=False), sc)
-        self.assertIn(json.dumps(reels.BANG_MAU[kb['bang_mau']][0]), sc)
-        fm = reels.sinh_film(kb)
-        self.assertEqual(fm.count('R.canh.'), len(reels.dong_thoi_gian(kb)[0]))
-        self.assertIn('R.nhan(ctx)', fm)                                    # nhãn "Video minh họa" vẽ trên mọi khung
-        self.assertNotIn('Shots.push', fm)                                  # bậc 0: chưa có máy quay đẩy
-        self.assertIn('Shots.push', reels.sinh_film(self.kb('hai-lap-3', cap=1)))
-        self.assertGreater(len(set(re.findall(r"in: '(\w+)'", reels.sinh_film(self.kb('meo-3-buoc', cap=2))))), 1)
-        with open(os.path.join(reels.GOC_MAU, 'thu-vien.js'), encoding='utf-8') as f:
-            tv = f.read()
-        self.assertIn("'Video minh họa'", tv)
-        hook = tv[tv.index('    hook(ctx, t, c) {'):tv.index('    chong(ctx, t, c) {')]
-        self.assertNotIn('LOGO', hook)                                      # không mở video bằng logo
-        for p in ('index.html', 'song.js', 'dung.js', 'thu-vien.js', 'assets/BalooBLS.ttf', 'assets/OFL-Baloo2.txt', 'engine/render.js'):
-            self.assertTrue(os.path.isfile(os.path.join(reels.GOC_MAU, p)), p)
-        self.assertFalse(os.path.exists(os.path.join(reels.GOC_MAU, 'score.js')))     # score.js, film.js sinh theo từng video
-
-    @unittest.skipUnless(NODE, 'máy không có node')
-    def test_node_doc_duoc_score_va_film_moi_kieu(self):
-        d = tempfile.mkdtemp(dir=TMP)
-        for kieu in reels.KIEU:
-            kb = self.kb(kieu)
-            with open(os.path.join(d, 'score.js'), 'w', encoding='utf-8') as f:
-                f.write(reels.sinh_score(kb, 'Công ty mẫu', '0876789252'))
-            with open(os.path.join(d, 'film.js'), 'w', encoding='utf-8') as f:
-                f.write(reels.sinh_film(kb))
-            if not os.path.isdir(os.path.join(d, 'engine')):
-                shutil.copytree(os.path.join(reels.GOC_MAU, 'engine'), os.path.join(d, 'engine'))
-            r = subprocess.run([NODE, '-e', 'const s=require("./score.js");console.log(JSON.stringify({d:s.DURATION,c:s.CANH.map(c=>[c.loai,c.t0]),n:s.SFX.length}))'],
-                               cwd=d, capture_output=True, text=True, timeout=60)
-            self.assertEqual(r.returncode, 0, r.stderr)
-            j = json.loads(r.stdout)
-            self.assertTrue(15 <= j['d'] <= 30, '%s dài %s giây' % (kieu, j['d']))
-            self.assertEqual(j['c'][0][0], 'hook')
-            self.assertLess(j['c'][0][1], 0.5)                              # câu mở đầu hiện trong giây đầu
-            self.assertGreater(j['n'], 3)
-            self.assertEqual(subprocess.run([NODE, '--check', 'film.js'], cwd=d, capture_output=True, timeout=60).returncode, 0, kieu)
-        for x in ('thu-vien.js', 'song.js', 'dung.js'):
-            self.assertEqual(subprocess.run([NODE, '--check', os.path.join(reels.GOC_MAU, x)], capture_output=True, timeout=60).returncode, 0, x)
-
-    def test_dung_thieu_cong_cu_thi_bao_loi_bang_chu(self):
-        with self.assertRaises(reels.LoiDung) as e:
-            reels.dung(self.kb('do-vui'), os.path.join(TMP, 'x'), 'A', '0876789252', chrome=os.path.join(TMP, 'khong-co-chrome.exe'))
-        self.assertIn('Chrome', str(e.exception))
 
 
 class GraphReel(b95.GraphGia):
@@ -400,7 +360,7 @@ class ReelTrongTruyenThong(unittest.TestCase):
         b = so['bai'][0]
         mau = b['kich_ban']['bang_mau']
         r = p.lam('fb_anh_khac', {}, b['ma'])
-        self.assertIn('bảng màu khác', r.get('msg', ''), r)
+        self.assertIn('Đang dựng lại video', r.get('msg', ''), r)
         cho_dung(p)
         b2 = bai(p, b['ma'])
         self.assertNotEqual(b2['kich_ban']['bang_mau'], mau)
