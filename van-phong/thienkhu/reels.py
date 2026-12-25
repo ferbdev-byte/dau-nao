@@ -535,11 +535,11 @@ def xep_lich(canh, them=0.0):
         if tam[-1][1]:                                        # câu cuối giữ tới hết cảnh, không quá 15 ký tự mỗi giây
             dai = max(dai, tam[-1][0] - 0.05 + sum(len(x) for x in tam[-1][1]) / 15 + 0.06)
         dai = math.ceil(round((dai + them) * FPS, 3)) / FPS   # làm tròn lên theo khung hình
-        cut.append(round(t, 4))
+        cut.append(math.floor(t * 10000 + 1e-6) / 10000)     # cắt xuống: bộ dựng tua tới f/FPS, khung đầu của cảnh phải thuộc cảnh mới
         noi.append(round(t + truoc - s, 4))
         for n, (bd, l, k) in enumerate(tam):
             if l:
-                het = tam[n + 1][0] - 0.04 if n + 1 < len(tam) else dai - 0.06
+                het = tam[n + 1][0] - 0.05 if n + 1 < len(tam) else dai - 0.06      # câu sau hiện thì câu trước tắt
                 pd.append({'c': i, 's': round(t + bd - 0.05, 3), 'e': round(t + het, 3), 'l': l, 'k': k})
         t += dai
     return round(t, 4), cut, pd, noi
