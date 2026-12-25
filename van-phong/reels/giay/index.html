@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Video minh họa</title>
+</head>
+<body>
+<script type="module">
+// B243: trang cảnh của một Reel giấy cắt. du-lieu.js do máy chủ sinh lúc dựng (thienkhu/reels.py): lịch, phụ đề, kịch bản, tên, logo.
+import * as L from './du-lieu.js';
+import { taoKhung } from './chung.js';
+import { lapCanh } from './canh.js';
+
+const EV = [];
+const B = taoKhung({ id: 'reel-giay', title: L.KB.tieu_de, lich: L, suKien: EV, ten: L.XEM.ten, logo: L.XEM.logo });
+B.chay(lapCanh(B, L, EV));
+</script>
+</body>
+</html>
