@@ -237,7 +237,7 @@ class BoDung(unittest.TestCase):
         return ''
 
     def dung(self, logo=b'\x89PNG\r\n\x1a\n...'):
-        return reels.dung(kich_ban(), os.path.join(self.d, 'video'), 'Công Ty Ví Dụ', '0876789252', logo=logo, chrome=sys.executable, cong_cu=self.cc)
+        return reels.dung(kich_ban(), os.path.join(self.d, 'video'), 'Công Ty Ví Dụ', '0900000000', logo=logo, chrome=sys.executable, cong_cu=self.cc)
 
     def test_dung_du_buoc(self):
         giay = self.dung()
