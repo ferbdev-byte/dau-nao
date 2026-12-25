@@ -58,7 +58,8 @@ KIEU = {
 DAI = {'tieu_de': 80, 'chu_bai': 300}
 MUA = {1: 'tet', 2: 'tet', 8: 'tuu-truong', 9: 'mua-bao', 10: 'mua-bao', 11: 'mua-bao', 12: 'don-nha'}
 TEN_MUA = {'tet': 'Tết', 'tuu-truong': 'tựu trường', 'mua-bao': 'mùa mưa bão', 'don-nha': 'dọn nhà cuối năm'}
-# bảng màu: nền trên, nền dưới, màu nhấn, màu đậm, thẻ. B115: màu mực in giấy của kiểu Lemo Mid-century Cartoon (lemo/toon.js PAL)
+# bảng màu: nền trên, nền dưới, màu nhấn, màu đậm, thẻ. B115: màu mực in giấy của kiểu Lemo Mid-century Cartoon. B243: bộ giấy cắt
+# dùng màu thương hiệu, không dùng bảng này; giữ để lượt chọn và nhật ký không đổi.
 BANG_MAU = {'kem-xanh': ('#F4EAD5', '#CBD08E', '#3E8C4A', '#2C6B39', '#FBF6EA'), 'troi-xanh': ('#E3ECF3', '#B5C8DE', '#5B789E', '#3B4766', '#FBF6EA'),
             'cam-chieu': ('#F6E2D0', '#F0917A', '#E4613F', '#B8452B', '#FBF6EA'), 'bac-ha': ('#E4F1EC', '#8ACFC6', '#3FA7A0', '#1B5753', '#FBF6EA'),
             'tim-nhat': ('#EDE4F0', '#C9B6D6', '#8E79A3', '#6E4A6B', '#FBF6EA'), 'vang-nang': ('#F7EBC8', '#F3D37F', '#E8B43A', '#7B4B2E', '#FBF6EA')}
@@ -75,7 +76,8 @@ CAU_DUA = {'phong-dai': 'phóng đại: chuyện nhỏ nói quá lên cho buồn
            'cau-cua-mieng': 'câu cửa miệng quen trong nhà ("để mai", "còn xài được mà")',
            'scrapoo-ho': 'Scrapoo tự tin quá rồi hớ nhẹ, cả nhà bật cười',
            'hoi-nhanh': 'hỏi nhanh đáp gọn, câu trả lời bất ngờ'}       # 7 kiểu: lệch nhịp với 6 màu, 6 nhạc để các thứ không đi thành cặp cố định
-# cải tiến hình mở dần, mỗi tuần một bậc (nhật ký ghi tuần nào mở bậc nào). Thêm bậc mới: viết trong thu-vien.js, ghi một dòng ở đây.
+# cải tiến hình mở dần, mỗi tuần một bậc (nhật ký ghi tuần nào mở bậc nào). B243: bộ giấy cắt không đổi hình theo bậc; bậc chỉ còn
+# quyết lượt chọn (bối cảnh An Giang từ bậc AN_GIANG) và dòng nhật ký, giữ nguyên để lịch và cách chọn đề tài không đổi.
 CAI_TIEN = ('Bộ cảnh cơ bản: mở bằng câu hỏi, bong bóng thoại, linh vật, thẻ cuối.',
             'Máy quay đẩy gần ở cảnh mở đầu cho câu hỏi nổi hơn.',
             'Chuyển cảnh đa dạng: lau ngang, lật giấy, phóng to.',
@@ -484,7 +486,7 @@ def chu_bai(kb, sdt):
     return '\n\n'.join(x for x in (kb['tieu_de'], kb['chu_bai'], lh, ' '.join('#' + x for x in kb.get('hashtag') or [])) if x)
 
 
-# ---------- B119: chủ đề từ từ khoá SEO, số liệu theo ngày, bộ hiệu ứng ----------
+# ---------- B119: chủ đề từ từ khoá SEO, số liệu theo ngày ----------
 def chon_tu_khoa(cum, da_dung):
     """Cụm từ khoá cho video kiến thức tuần này. cum: bản đồ từ khoá ([{'cum', 'hien'}] hay chuỗi); da_dung: cụm đã làm video, cũ trước.
     Cụm chưa làm có nhiều lượt hiển thị trước (người đang tìm thật), rồi cụm làm lâu nhất. '' khi không có cụm."""
@@ -507,13 +509,6 @@ def dong_so_lieu(b, ngay):
     so = b.get('so') or {}
     return dict({k: b.get(k) for k in ('ma', 'chu_de', 'kieu', 'cap', 'luc_dang')}, ngay=ngay,
                 **{k: so[k] for k in ('xem_3s', 'xem_het', 'xem_tb', 'tuong_tac', 'tin_moi') if isinstance(so.get(k), int)})
-
-
-def bo_hieu_ung(nk):
-    """Bộ hiệu ứng đang dùng: phiên bản (bậc cải tiến cao nhất đã mở, đếm từ 1), dòng mô tả, lúc mở, số bậc làm sẵn còn lại."""
-    ct = [x for x in nk.get('cai_tien') or [] if isinstance(x.get('cap'), int) and 0 <= x['cap'] < len(CAI_TIEN)]
-    x = max(ct, key=lambda x: x['cap']) if ct else {'cap': 0, 'luc': None}
-    return {'phien_ban': x['cap'] + 1, 'cap': x['cap'], 'mo_ta': CAI_TIEN[x['cap']], 'luc': x.get('luc'), 'con': len(CAI_TIEN) - 1 - x['cap']}
 
 
 # ---------- B243: xếp lịch cảnh theo giọng đọc ----------

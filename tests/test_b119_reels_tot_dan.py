@@ -53,11 +53,6 @@ class QuyTacB119(unittest.TestCase):
         y = reels.chon_luot({'bai': []}, bd + 9 * reels.TUAN, bd, chu_de='kim-tiem')
         self.assertNotEqual(y['boi_canh'], 'dong-que')
 
-    def test_bo_hieu_ung_co_phien_ban(self):
-        hu = reels.bo_hieu_ung({'cai_tien': [{'cap': 0, 'luc': 1}, {'cap': 2, 'luc': 5}]})
-        self.assertEqual((hu['phien_ban'], hu['mo_ta'], hu['con']), (3, reels.CAI_TIEN[2], len(reels.CAI_TIEN) - 3))
-        self.assertEqual(reels.bo_hieu_ung({})['phien_ban'], 1)
-
 
 class GraphXemTB(b101.GraphReel):
     def goi(self, ma, duong, tham=None, phuong='GET', truong=None, tep=None):
@@ -86,9 +81,7 @@ class LapVaoTruyenThong(unittest.TestCase):
         self.assertEqual((dong[0]['xem_3s'], dong[0]['xem_tb'], dong[0]['ngay']), (500, 8400, time.strftime('%Y-%m-%d')))
         rt = p.xem({})['reel_tuan']
         self.assertEqual(rt['bai'][0]['xem_tb'], 8400)
-        hu = rt['hieu_ung']
-        self.assertEqual((hu['phien_ban'], hu['ma']), (1, b101.bai(p)['ma']))
-        self.assertTrue(hu['tep'].endswith('.png'))
+        self.assertNotIn('hieu_ung', rt)          # B243: bộ giấy cắt không có bậc hiệu ứng, thẻ không còn dòng mô tả bậc
 
     def test_moi_tuan_mot_video_theo_tu_khoa_seo(self):
         p, _, goi, _, d = b101.reel_moi()

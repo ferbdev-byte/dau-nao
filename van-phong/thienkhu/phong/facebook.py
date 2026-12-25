@@ -1627,15 +1627,9 @@ class TruyenThong:
                 'nhom': [u for u in self.nhom if re.match(r'https://(?:www\.|m\.)?facebook\.com/groups/[\w.\-]+/?$', str(u))],
                 'gioi_han': {'ngay': ttg.TOI_DA_NGAY, 'tuan': self._tuan()}, 'video': self.media == 'video',
                 'thu_tai': {k: so['thu_tai'].get(k) for k in ('luc', 'kq', 'kieu', 'ly', 'xoa')} if so.get('thu_tai') else None, 'linh_vat': self.linh_vat,
-                'reel_tuan': self._reel_tuan(so, now) if self.media == 'video' else None}
+                'reel_tuan': self._reel_tuan(now) if self.media == 'video' else None}
 
-    def _reel_tuan(self, so, now):
-        """Thẻ Reel tuần này kèm bộ hiệu ứng (B119): dòng mô tả bậc mới nhất và bài có ảnh đầu video của video đầu tiên dùng bậc đó (khung mẫu)."""
-        nk = self._nk()
-        r = reels.bang_tuan(nk, now)
-        hu = reels.bo_hieu_ung(nk)
-        mau = next((b for b in sorted(so['bai'], key=lambda b: b.get('luc', 0)) if b.get('media') == 'video' and (b.get('kich_ban') or {}).get('cap') == hu['cap']
-                    and (b.get('anh') or {}).get('tep') and (b.get('video') or {}).get('tt') == 'xong'), None)
-        r['hieu_ung'] = dict(hu, ma=mau['ma'] if mau else '', tep=mau['anh']['tep'] if mau else '')
-        return r
+    def _reel_tuan(self, now):
+        """Thẻ Reel tuần này. B243: bỏ dòng bộ hiệu ứng (B119): bộ giấy cắt không đổi hình theo bậc, dòng mô tả bậc cũ sẽ sai."""
+        return reels.bang_tuan(self._nk(), now)
 
