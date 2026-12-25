@@ -806,14 +806,15 @@ class TruyenThong:
 
     def reel_da_dang(self, now=None, ngay=3):
         """B104: video Reel đã lên page trong `ngay` ngày gần đây, cũ trước: phần duyệt nhóm chia sẻ vào nhóm công ty.
-        B109: kèm chữ của video (đề tài, câu mở, chữ bài, câu kết, lời thoại) cho bài blog ngắn đi kèm video."""
+        B109: kèm chữ của video (đề tài, câu mở, chữ bài, câu kết, lời thoại) cho bài blog ngắn đi kèm video. B243: video giấy cắt không có
+        câu mở, câu kết riêng; lời thoại là các câu đọc của từng cảnh."""
         now = now or time.time()
         with self._khoa:
             so = self._doc()
         kb = lambda b: b.get('kich_ban') if isinstance(b.get('kich_ban'), dict) else {}     # noqa: E731
         return sorted(({'ma': b['ma'], 'link': b['link'], 'tieu_de': str(b.get('tieu_de') or '')[:120], 'luc_dang': b['luc_dang'],
                         **{k: str(kb(b).get(k) or '')[:600] for k in ('de_tai', 'hook', 'chu_bai', 'ket')},
-                        'thoai': [str(c.get('thoai'))[:200] for c in kb(b).get('canh') or [] if isinstance(c, dict) and c.get('thoai')][:12]} for b in so['bai']
+                        'thoai': [x[:200] for x in reels.cau_doc(kb(b))][:12]} for b in so['bai']
                        if b.get('media') == 'video' and b.get('tt') == 'da-dang' and b.get('link') and 0 <= now - (b.get('luc_dang') or 0) < ngay * 86400),
                       key=lambda x: x['luc_dang'])
 

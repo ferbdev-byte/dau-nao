@@ -101,6 +101,13 @@ class DocKichBan(unittest.TestCase):
         cu = {'hook': 'Mở cũ', 'ket': 'Chốt cũ', 'canh': [{'chu': 'Chữ cũ', 'thoai': 'Thoại cũ', 'vat': 'tv'}]}
         self.assertEqual(set(reels.chu_tren_man(cu).split('\n')) - {''}, {'Mở cũ', 'Chốt cũ', 'Chữ cũ', 'Thoại cũ'})
 
+    def test_cau_doc_cho_blog_va_de_tai_hoi_dap(self):
+        self.assertEqual(reels.cau_doc(kich_ban())[:2], ['Hồ sơ cũ để đâu mới đúng?', 'Cảnh này nói một điều nhỏ mà ai cũng nên nhớ nha'])
+        self.assertEqual(len(reels.cau_doc(kich_ban())), 7)                              # thẻ kết không có câu đọc riêng
+        self.assertEqual(reels.cau_doc({'canh': [{'thoai': 'Câu một'}, {'chu': 'x'}, 'lạ']}), ['Câu một'])     # kịch bản kiểu cũ
+        from thienkhu import hoi_dap
+        self.assertNotIn('hook', hoi_dap.de_tai('Có thu gom ở xa không?'))             # B243: kịch bản không còn ô "hook"
+
     def test_loi_doc_va_ten_hai_dong(self):
         d = reels.loi_doc(kich_ban(), 'Công Ty Ví Dụ')
         self.assertEqual([x['ma'] for x in d], ['c%d' % i for i in range(1, 9)])

@@ -472,6 +472,15 @@ def loi_doc(kb, cty):
     return ra
 
 
+def cau_doc(kb):
+    """Lời trong video theo thứ tự cảnh, cho bài blog đi kèm video (B109): câu đọc của cảnh giấy cắt, thoại của kịch bản kiểu cũ."""
+    ra = []
+    for c in kb.get('canh') or []:
+        if isinstance(c, dict):
+            ra += [q['doc'] for q in c.get('cau') or [] if isinstance(q, dict) and q.get('doc')] or ([c['thoai']] if c.get('thoai') else [])
+    return [str(x) for x in ra]
+
+
 def so_dep(sdt):
     """0876789252 thành 087.678.9252; không đủ 10 chữ số thì chuỗi rỗng."""
     s = re.sub(r'\D', '', sdt or '')
