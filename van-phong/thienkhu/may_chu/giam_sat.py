@@ -18,7 +18,7 @@ GS_NHIP, GS_NHIP_LOI = 300, 600
 def gs_gui(tin):
     """Gửi một tin qua kênh thông báo. True khi đã gửi, hay khi chưa nối kênh (tin chỉ vào nhật ký bến); False khi kênh có mà gửi hỏng."""
     if notify(tin) or not notify_cfg():
-        emit('giam_sat', tin)
+        emit('sys', tin)        # loại Hệ thống sẵn có trong nhật ký trang
         return True
     return False
 
