@@ -4,8 +4,10 @@
 Trung tâm chỉ hỏi hai điều: hệ thống đó có sống không, và có bao nhiêu việc kế toán đang chờ.
 Chỉ đọc. Không lấy số tiền, tên người hay nội dung hồ sơ; những thứ đó ở lại bên hệ thống kế toán.
 Ngoại lệ duy nhất (B97, chủ đồng ý 13/12/2026): bai_blog ghi bài blog của website qua cổng ghi riêng, không đụng sổ sách.
+B249 thêm hai câu hỏi chỉ đọc cho vòng giám sát: suc_khoe (máy chủ và cơ sở dữ liệu có chạy không) và loi_app (báo lỗi app theo nhóm).
 Hợp đồng giữa hai bên nằm trong docs/KET-NOI-KE-TOAN.md.
 """
+import calendar
 import json
 import re
 import time
@@ -65,6 +67,64 @@ def viec(api, khoa, het_gio=30):
             nhom.append({'id': str(g['id']), 'title': ' '.join(str(g.get('title') or g['id']).split())[:80], 'total': n})
     nhom = nhom[:20]
     return {'ok': True, 'code': code, 'groups': nhom, 'total': sum(g['total'] for g in nhom)}
+
+
+def suc_khoe(api, het_gio=75):
+    """B249: máy chủ API và cơ sở dữ liệu của nó, từ /health. 200 là cả hai chạy; 503 kèm 'Database unavailable' là máy chủ chạy nhưng cơ sở
+    dữ liệu không trả lời. Trả về {'api', 'db'}; db là None khi máy chủ không trả lời (không biết)."""
+    try:
+        with urllib.request.urlopen(urllib.request.Request(api + '/health', headers=TAC_NHAN), timeout=het_gio) as r:
+            return {'api': True, 'db': r.status == 200}
+    except urllib.error.HTTPError as e:
+        try:
+            than = e.read(500).decode('utf-8', 'replace')
+        except Exception:
+            than = ''
+        return {'api': True, 'db': False} if e.code == 503 and 'Database unavailable' in than else {'api': False, 'db': None}
+    except Exception:
+        return {'api': False, 'db': None}
+
+
+LOI_MA = re.compile(r'auto-[0-9a-f]{12}|user-(?:BUG|FEEDBACK|ACCOUNT|OTHER)')
+LOI_LUC = re.compile(r'\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z')
+
+
+def loi_app(api, khoa, since, het_gio=30):
+    """B249: báo lỗi app theo nhóm từ lúc since (giờ UTC, dạng 2026-12-26T00:00:00Z). Trả về {'ok', 'code', 'groups'}.
+
+    Mỗi nhóm chỉ giữ mã, loại, nơi lỗi, dòng lỗi (bên kia đã che link, số, chữ trong ngoặc), số báo, số người, lần đầu, lần cuối (giây)
+    và bản cài. Mọi trường khác bị bỏ đi; chữ bị cắt ngắn, một dòng, không còn ký tự làm vỡ bảng markdown."""
+    hong = {'ok': False, 'code': None, 'groups': []}
+    if not LOI_LUC.fullmatch(str(since)):
+        return hong
+    try:
+        req = urllib.request.Request(api + '/api/v1/hub/accounting/app-errors?since=' + since, headers=dict(TAC_NHAN, Authorization='Bearer ' + khoa))
+        with urllib.request.urlopen(req, timeout=het_gio) as r:
+            code, data = r.status, r.read(400000)
+    except urllib.error.HTTPError as e:
+        return dict(hong, code=e.code)
+    except Exception:
+        return hong
+    try:
+        j = json.loads(data.decode('utf-8'))
+    except ValueError:
+        return dict(hong, code=code)
+
+    def chu(x, n):
+        return ' '.join(str(x or '').split())[:n].replace('|', '/').replace('`', "'").replace('<', '‹').replace('>', '›')
+    nhom = []
+    for g in (j.get('groups') if isinstance(j, dict) else None) or []:
+        try:
+            ma, so, nguoi = str(g['id']), int(g['reports']), int(g['users'])
+            dau, cuoi = (calendar.timegm(time.strptime(str(g[k])[:19], '%Y-%m-%dT%H:%M:%S')) for k in ('first', 'last'))
+        except (KeyError, TypeError, ValueError):
+            continue
+        if not LOI_MA.fullmatch(ma) or not 0 < nguoi <= so < 100000:
+            continue
+        ban = g.get('versions') if isinstance(g.get('versions'), list) else []
+        nhom.append({'id': ma, 'kind': ma.split('-')[0], 'screen': chu(g.get('screen'), 40), 'error': chu(g.get('error'), 120), 'reports': so,
+                     'users': nguoi, 'first': dau, 'last': cuoi, 'versions': [v for v in ban[:3] if isinstance(v, str) and re.fullmatch(r'[\w.\-]{1,20}', v)]})
+    return {'ok': True, 'code': code, 'groups': nhom[:50]}
 
 
 CONG_BAI = re.compile(r'/posts(?:/[0-9a-f\-]{36}(?:/status)?)?')
