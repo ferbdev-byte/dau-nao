@@ -7,4 +7,4 @@ chỉ sửa tại chỗ (snap.update, events.append), vì mỗi phần giữ b�
 Giữ đúng thứ tự nạp: có phần dùng tên của phần đứng trước ngay lúc nạp (phong cần doi_may và so_sach, bao_cao cần ao).
 """
 PHAN = ('nen', 'suc_khoe', 'su_kien_tram', 'phuc_hoi', 'quet', 'cap_nhat', 'phat_hanh', 'sao_luu', 'tai_ban_viec', 'tro_ly', 'ke_hoach', 'tai_lieu', 'lay_lai', 'chia_se', 'an_giang', 'claude_cap', 'ban', 'duyet', 'sep_day', 'quan_ly', 'lich', 'doi_may', 'so_sach', 'ky_nang_tt', 'giao_nguoi', 'giao_hop', 'ky_nang_hop', 'nhan_tin', 'xin_tai_lieu', 'video_dau', 'nhat_ky_nhan', 'kenh_ban', 'stignore', 'canh_syncthing', 'vercel_dung', 'phong', 'chinh_sach_google', 'ao',
-        'bao_cao', 'dang_nhap', 'web')
+        'bao_cao', 'giam_sat', 'dang_nhap', 'web')

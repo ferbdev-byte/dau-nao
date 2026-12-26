@@ -91,6 +91,17 @@ Bài blog của website nằm trong hệ thống này. Chủ đồng ý ngày 13
 - B100: cổng có thêm `GET /leads?since=<giờ ISO>`, chỉ đọc. Nó trả tối đa 100 yêu cầu form mới nhất của website, không trả thư rác. Máy chủ chỉ chép yêu cầu của form Nhận báo giá (form này ghi tên cơ sở, không ghi tên người) vào sổ `Nhat-ky\khach-y-te.json` cho màn Khách y tế. Tên, số điện thoại không vào trạng thái, báo cáo hay nhật ký; trạng thái chỉ có số đếm.
 - Máy chủ đăng tối đa 2 bài một tuần, sau khi bài nằm trên màn 24 giờ và qua cổng kiểm. Chủ có nút Tạm dừng tự đăng blog và Ẩn bài trên màn Website & SEO.
 
+## 5. Giám sát hệ thống và lỗi app (B249)
+
+Vòng `giam_sat` của máy chủ (`thienkhu/may_chu/giam_sat.py`) tắt sẵn. Khi bật, nó làm ba việc, chỉ bằng GET:
+
+- Mỗi 5 phút đo máy chủ kế toán (`GET /health`), cơ sở dữ liệu của nó, trang quản trị (`/login`) và website (`website_url`). `/health` trả 503 kèm `Database unavailable` nghĩa là máy chủ chạy mà cơ sở dữ liệu không trả lời. Một mục hỏng 3 lần đo liền thì báo một tin qua kênh thông báo. Chạy lại thì báo thêm một tin. Máy chủ chưa tự sửa gì vì chưa có khoá Render.
+- Mỗi 10 phút đọc `GET /api/v1/hub/accounting/app-errors?since=<nửa đêm, giờ UTC>` bằng khoá đọc ở mục 2. Bên kế toán gom báo lỗi app từ AuditLog `SUPPORT_REPORT`. Lỗi màn tự gửi được gom theo màn và dòng lỗi; link, số, chữ trong ngoặc đã bị che. Báo người dùng tự viết chỉ được đếm theo loại. Mỗi nhóm có `id`, `kind`, `screen`, `error`, `reports`, `users`, `first`, `last`, `versions`; máy chủ bỏ mọi trường khác.
+- Máy chủ ghi sổ ngày `Nhat-ky\loi-app\<yyyy-mm-dd>.md`. Ba trường hợp thành một dòng `CAN SUA LOI APP <mô tả>` trong sổ bước (`so_buoc_tep`): lỗi màn chưa gặp trong 7 ngày, lỗi có từ 3 người gặp, báo lỗi người dùng đầu tiên trong ngày. Máy chủ không tự sửa, không tự phát hành.
+- 07:30 (`gio_ban_tin`) gửi một dòng: hệ thống ổn hay đang hỏng, sự cố đã qua, số lỗi app cần sửa mới. Máy chủ bật sau 10:30 thì bỏ bản tin ngày đó.
+
+Bật: thêm `"giam_sat_he_thong": "1"` vào `cau-hinh.json`, thêm `"so_buoc_tep": "<đường dẫn sổ bước>"` nếu muốn giao việc ra sổ bước, rồi khởi động lại máy chủ. Tắt: bỏ khoá hay đặt `"0"`, rồi khởi động lại. Trạng thái của vòng nằm ở `Nhat-ky\giam-sat.json`.
+
 ## Cấu hình
 
 Trong `C:\Kho\_DAU-NAO\cau-hinh.json` trên máy host (file không bí mật, nằm ngoài git):
@@ -108,6 +119,9 @@ Trong `C:\Kho\_DAU-NAO\cau-hinh.json` trên máy host (file không bí mật, n�
 | `ke_toan_api` | Địa chỉ máy chủ kế toán. Chỉ nhận `https://` | trống |
 | `ke_toan_trang` | Đường dẫn mở ra khi bấm Mở Kế toán | `/accounting` |
 | `ke_toan_nhip` | Số giây giữa hai lần hỏi thăm, từ 120 tới 3600 | 300 |
+| `giam_sat_he_thong` | Bật vòng giám sát B249 (`1`) | `0`: tắt |
+| `so_buoc_tep` | Sổ bước nhận dòng `CAN SUA LOI APP` | trống: chỉ ghi sổ lỗi ngày |
+| `gio_ban_tin` | Giờ gửi bản tin sáng | `07:30` |
 
 Sửa cấu hình xong thì khởi động lại máy chủ (tắt tiến trình, lính canh dựng lại trong một phút).
 
@@ -116,6 +130,7 @@ Sửa cấu hình xong thì khởi động lại máy chủ (tắt tiến trình
 - Không đăng nhập vào hệ thống kế toán thay ai, không giữ mật khẩu hay phiên đăng nhập của ai.
 - Không ghi, sửa, duyệt, chi hay xoá gì bên kế toán. Chỉ tạo, sửa, ẩn hay hiện bài blog qua cổng ở mục 4.
 - Không kéo số tiền, sổ cái, công nợ chi tiết hay bảng lương về kho.
+- Không đọc chữ người dùng viết trong báo lỗi, tên hay mã người gặp lỗi. Mục 5 chỉ có số đếm.
 - Khung chat của Toà Điều hành không gọi được hệ thống kế toán: nó chỉ có quyền đọc file trong kho.
 
 Muốn thêm thứ gì vào danh sách đọc được (ví dụ tổng thu chi trong ngày) thì thêm vào hợp đồng ở mục 2 trước, ở cả hai bên, rồi mới viết mã.
