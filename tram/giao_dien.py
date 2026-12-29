@@ -39,6 +39,7 @@ import hop_gui
 import hop
 import kenh
 import khoa
+import noi_xa
 import lo_claude
 import lay_lai
 import thu_muc_chung
@@ -549,7 +550,9 @@ def trang_thai_chung(tk=None, doi=False):
         t = {'thu_muc': '', 'ten': S.get('ten') or os.path.basename(S['thu_muc'].rstrip('\\/')), 'phien_ban': tram.PHIEN_BAN, 'now': time.time(), 'bat_dau': S['bat_dau'],
              'song': sum(1 for th in S['luong'] if th.is_alive()), 'ban_moi': bool(S.get('ban_moi')), 'bat_buoc': bool(S.get('bat_buoc')), 'ban_moi_gi': list(S.get('ban_moi_gi') or []), 'ban_moi_so': S.get('ban_moi_so') or 0, 'thay_doi': tram.thay_doi_gan(), 'ban_da_xem': S.get('ban_da_xem') or tram.PHIEN_BAN, 'tac_nhan': [], 'viec': {'cho': rong, 'lam': rong, 'xong': rong},
              'nhan': [], 'so_nhan': 0, 'gui': [], 'so_gui': 0, 'nhat_ky': [], 'may': os.environ.get('COMPUTERNAME', '')[:40], 'khoa': dict(khoa.tinh_trang(S['thu_muc']), can=True, doi=bool(doi)),
-             'claude': _claude(None)}     # màn khoá: chỉ tiến trình cài và thanh nhắc (bản rút gọn, không nút)
+             'claude': _claude(None), 'noi_xa': noi_xa.xem()}     # màn khoá: chỉ tiến trình cài và thanh nhắc (bản rút gọn, không nút); B264: mã máy để xin duyệt
+        if t['noi_xa'].get('ten') and not S.get('ten'):
+            t['ten'] = t['noi_xa']['ten']                 # B264: tên bàn máy chủ đặt khi duyệt (nhãn thư mục bàn), thay tên thư mục trên máy
     may = os.environ.get('COMPUTERNAME', '').lower()   # tên nhân viên là tên máy chủ đặt cho thư mục của máy này, không phải tên thư mục trên máy
     if rieng:
         t['ten'] = rieng['ten']                           # bản 59: máy chủ ghi thẳng vào hộp thư riêng, bản chung không còn tên máy

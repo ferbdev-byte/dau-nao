@@ -46,6 +46,7 @@ import mot_tien_trinh
 import suc_khoe
 import ngoai
 import may_cai
+import noi_xa
 import tram
 
 GOC = os.path.dirname(sys.executable if getattr(sys, 'frozen', False) else os.path.abspath(__file__))
@@ -1872,6 +1873,9 @@ def chay_ca(c, nen=False, vua_cai=False, luot=None):
     if not luot or cong:   # B44: kênh mạng nội bộ chở hộp thư, Chung\Claude và Tai-lieu-nhan; không chở file người dùng
         dd = {'doi_duong': lambda lan: may_cai.chon_duong(c['thu_muc'], lan)} if os.name == 'nt' and not la_may_chu() else {}   # B155: LAN thông thì dừng Syncthing đi kèm
         threading.Thread(target=kenh.chay, args=(c['thu_muc'],), kwargs={'ghi': ghi_tram_log, **dd}, daemon=True).start()
+        if os.name == 'nt' and not la_may_chu():   # B264: bàn chưa có tài khoản nối từ xa bằng mã máy qua Syncthing đi kèm, người điều hành duyệt
+            threading.Thread(target=noi_xa.vong, args=(c['thu_muc'], lambda: giao_dien.khoa.doc(c['thu_muc'])),
+                             kwargs={'ghi': ghi_tram_log}, daemon=True).start()
     try:      # bản 63: tự cài Google Drive for desktop, chờ đăng nhập một lần, chờ thư mục bàn hiện trên ổ (thẻ Chuẩn bị máy làm việc)
         if luot and not cong:
             raise _ChuaLen()

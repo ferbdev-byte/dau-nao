@@ -105,7 +105,8 @@ function voDinhTuyen(){
   HM.$('hm-tour').hidden=!(HM.tour&&HM.tour.co(m[1]));if(HM.tour)HM.tour.tu(m[1]);      /* B131: hướng dẫn từng bước lần đầu mở màn; nút ? mở lại */
 }
 /* B124: báo công ty màn vừa mở (chỉ mã màn, cùng tin bao-tim của ô Tìm); một màn mở lại trong một phút thì không báo lại; hỏng thì thôi */
-function voBaoMan(t){const n=Date.now();if(VO.bao&&VO.bao[t]&&n-VO.bao[t]<60000)return;(VO.bao=VO.bao||{})[t]=n;try{Promise.resolve(HM.api.lam('ho-so',{lenh:'bao-tim',man:t},false,true)).catch(()=>{})}catch(e){}}
+function voBaoMan(t){const n=Date.now();if(VO.goc&&VO.goc.chan)return;      /* B263: màn chặn (chưa đăng nhập): không báo, Bàn Việc trả "chưa đăng nhập" */
+  if(VO.bao&&VO.bao[t]&&n-VO.bao[t]<60000)return;(VO.bao=VO.bao||{})[t]=n;try{Promise.resolve(HM.api.lam('ho-so',{lenh:'bao-tim',man:t},false,true)).catch(()=>{})}catch(e){}}
 /* hàng thẻ của khu đang mở: chỉ khi khu có từ hai thẻ trở lên trên máy này */
 function voKhuVe(){const n=HM.$('bv-khu'),ten=VO.dang&&VO.dang.ten,k=ten&&voKhu(ten),t=HM.api.ban(),ds=k?voKhuDs(k,t):[];
   n.hidden=ds.length<2;if(n.hidden)return n.replaceChildren();n.setAttribute('aria-label','Các thẻ trong khu '+k.nhan);

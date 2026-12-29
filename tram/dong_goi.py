@@ -20,7 +20,41 @@ if '--tep-cai' in sys.argv:
     sys.exit(subprocess.call([sys.executable, '-m', 'PyInstaller', '--onefile', '--windowed', '--clean', '--noconfirm', '--noupx', '--name', 'Cai-Ban-Viec', '--icon', ICO,
                               '--add-data', hang + os.pathsep + 'goi', '--distpath', RA, '--workpath', os.path.join(RA, 'tep-cai-dung'),
                               '--specpath', os.path.join(RA, 'tep-cai-dung'), '--paths', GOC, os.path.join(GOC, 'cai_mot_tep.py')]))
+
+
+def _may_chu_txt():
+    """B264: ghi app\\build\\may-chu.txt mang mã Syncthing của máy chủ (máy dựng là máy chủ), để Bàn Việc trên máy mới gọi máy chủ từ xa.
+    Mã nằm ngoài git (repo công khai). Không hỏi được Syncthing máy chủ thì không có tệp: bản dựng không nối từ xa được, in lời báo."""
+    import json
+    import re
+    import ssl
+    import urllib.request
+    sys.path.insert(0, VP)
+    from thienkhu import syncthing_tai_cho as stc
+    p = os.path.join(RA, 'may-chu.txt')
+    try:
+        goc, khoa = stc.dia_chi()
+        q = urllib.request.Request(goc + '/rest/system/status', headers={'X-API-Key': khoa})
+        with urllib.request.urlopen(q, timeout=8, context=ssl._create_unverified_context() if goc.startswith('https') else None) as r:
+            ma = json.loads(r.read().decode('utf-8')).get('myID') or ''
+        if not re.fullmatch(r'[A-Z2-7]{7}(?:-[A-Z2-7]{7}){7}', ma):
+            raise ValueError('mã Syncthing máy chủ lạ')
+        os.makedirs(RA, exist_ok=True)
+        with open(p, 'w', encoding='utf-8') as f:
+            f.write(ma + '\n')
+        return p
+    except Exception as e:
+        print('CANH BAO: khong hoi duoc ma Syncthing may chu (%s): ban dung nay khong noi tu xa duoc (B264).' % type(e).__name__)
+        try:
+            os.remove(p)
+        except OSError:
+            pass
+        return ''
+
+
+MAY_CHU = _may_chu_txt()
 ma = subprocess.call([sys.executable, '-m', 'PyInstaller', '--onefile', '--windowed', '--clean', '--noconfirm', '--name', 'BanViec', '--icon', ICO,
+                          *(['--add-data', MAY_CHU + os.pathsep + '.'] if MAY_CHU else []),    # B264: mã Syncthing máy chủ, ngoài git
                           '--add-data', os.path.join(VP, 'ban-viec.html') + os.pathsep + 'web',     # trang Bàn Việc, giao diện duy nhất (B24)
                           '--add-data', os.path.join(VP, 'vendor', 'an-giang.json') + os.pathsep + 'web/vendor',   # danh sách và bản đồ 105 xã An Giang
                           '--add-data', os.path.join(VP, 'vendor', 'huong-dan-ky-nang.mp4') + os.pathsep + 'web/vendor',   # B81: video hướng dẫn màn Kỹ năng

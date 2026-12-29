@@ -37,7 +37,7 @@ HM.api=(()=>{
       if(CONG.indexOf(cong)<0)return{loi:'Cổng không được phép.'};
       gui++;try{const r=await fetch('/api/'+cong,{method:'POST',headers:{'Content-Type':'application/json','X-Tram':'1'},body:JSON.stringify(than||{})});
         const j=await r.json().catch(()=>({loi:'Bàn Việc trả lời không đọc được. Thử lại sau vài giây.'}));
-        if(j&&j.khoa){location.reload();return j}
+        if(j&&j.khoa){if(!(S&&S.tram&&S.tram.khoa&&S.tram.khoa.can))location.reload();return j}      /* B263: đang ở màn khoá rồi thì không tải lại (tải lại mãi = chớp) */
         if(!yen)await A.hoiNgay();return j||{loi:'Chưa làm được. Thử lại sau vài giây.'}}
       /* B53: Bàn Việc trên máy chưa trả lời: báo dịu (mang: không phải lỗi của người dùng). Chỉ lệnh làm hai lần cũng không sao (LAI) mới tự thử lại
          một lần sau 2 giây rưỡi: lệnh có thể đã tới nơi mà câu trả lời rơi mất, gửi lại góp ý hay đổi mật khẩu là làm hai lần. */

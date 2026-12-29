@@ -14,6 +14,9 @@
 .m-chinh .bd-nut.xong .bd-vong{fill:color-mix(in srgb,var(--dna-ok) 16%,var(--dna-nen));filter:drop-shadow(0 0 12px var(--dna-ok))}
 .m-khoa h1{font-size:24px;font-weight:650;outline:none}
 .m-khoa form{display:flex;flex-direction:column;gap:10px}
+.m-khoa-ma{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 14px;border:1px solid var(--dna-vien,rgba(255,255,255,.14));border-radius:10px}
+.m-khoa-ma[hidden]{display:none}
+.m-khoa-ma b{font:700 28px/1.1 ui-monospace,Consolas,monospace;letter-spacing:.12em;flex:1;min-width:0;user-select:all}
 .m-khoa-mk{display:flex;gap:8px}
 .m-khoa-mk .bv-o{flex:1;min-width:0}
 .m-khoa-mat{min-width:76px;justify-content:center}
