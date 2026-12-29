@@ -6,6 +6,7 @@ Khoá API đọc từ config.xml lúc gọi, chỉ nằm trong biến cục bộ
 Quy tắc 15 phút nằm ở mien.syncthing_do_moi; ở đây chỉ trả số đo."""
 import json
 import os
+import re
 import ssl
 import urllib.parse
 import urllib.request
@@ -31,6 +32,19 @@ def _get(goc, duong, khoa, het_gio):
     ctx = ssl._create_unverified_context() if goc.startswith('https') else None     # chứng chỉ tự ký của Syncthing, chỉ ở 127.0.0.1
     with urllib.request.urlopen(q, timeout=het_gio, context=ctx) as r:
         return json.loads(r.read().decode('utf-8'))
+
+
+def ma_may(goc=None, khoa=None, het_gio=8):
+    """B264: mã Syncthing của chính máy chủ (GET /rest/system/status ở 127.0.0.1), để tệp cài mang theo. Không hỏi được thì ''."""
+    if goc is None:
+        goc, khoa = dia_chi()
+    if urllib.parse.urlsplit(goc).hostname != '127.0.0.1':
+        raise ValueError('chỉ hỏi Syncthing tại chỗ')
+    try:
+        ma = str(_get(goc, '/rest/system/status', khoa, het_gio).get('myID') or '')
+    except (OSError, ValueError, AttributeError):
+        return ''
+    return ma if re.fullmatch(r'[A-Z2-7]{7}(?:-[A-Z2-7]{7}){7}', ma) else ''
 
 
 def do(goc=None, khoa=None, het_gio=4):

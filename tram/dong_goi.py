@@ -25,26 +25,19 @@ if '--tep-cai' in sys.argv:
 def _may_chu_txt():
     """B264: ghi app\\build\\may-chu.txt mang mã Syncthing của máy chủ (máy dựng là máy chủ), để Bàn Việc trên máy mới gọi máy chủ từ xa.
     Mã nằm ngoài git (repo công khai). Không hỏi được Syncthing máy chủ thì không có tệp: bản dựng không nối từ xa được, in lời báo."""
-    import json
-    import re
-    import ssl
-    import urllib.request
+    import ghi_an_toan as gat
     sys.path.insert(0, VP)
     from thienkhu import syncthing_tai_cho as stc
     p = os.path.join(RA, 'may-chu.txt')
     try:
-        goc, khoa = stc.dia_chi()
-        q = urllib.request.Request(goc + '/rest/system/status', headers={'X-API-Key': khoa})
-        with urllib.request.urlopen(q, timeout=8, context=ssl._create_unverified_context() if goc.startswith('https') else None) as r:
-            ma = json.loads(r.read().decode('utf-8')).get('myID') or ''
-        if not re.fullmatch(r'[A-Z2-7]{7}(?:-[A-Z2-7]{7}){7}', ma):
-            raise ValueError('mã Syncthing máy chủ lạ')
+        ma = stc.ma_may()
+        if not ma:
+            raise ValueError('không hỏi được mã máy chủ')
         os.makedirs(RA, exist_ok=True)
-        with open(p, 'w', encoding='utf-8') as f:
-            f.write(ma + '\n')
+        gat.ghi_de(p, ma + '\n', ma_hoa='utf-8')
         return p
     except Exception as e:
-        print('CANH BAO: khong hoi duoc ma Syncthing may chu (%s): ban dung nay khong noi tu xa duoc (B264).' % type(e).__name__)
+        print('CANH BAO: khong hoi duoc ma dong bo cua may chu (%s): ban dung nay khong noi tu xa duoc (B264).' % type(e).__name__)
         try:
             os.remove(p)
         except OSError:

@@ -12,7 +12,7 @@ HM.dangKy({ten:'khoa',nhan:'Đăng nhập',uu:2,
       +'<form id="k-f" novalidate></form><p class="bv-loi" id="k-loi" role="alert" hidden></p></section></div>';
     const $=id=>goc.querySelector('#'+id);let kieu='';
     const loi=(chu,o)=>{$('k-loi').textContent=chu;$('k-loi').hidden=!chu;if(o)o.focus()};
-    /* B264: bàn chưa có tài khoản trên máy cài bằng tệp cài: mã máy (7 ký tự đầu mã Syncthing) để gửi người điều hành duyệt, máy ở đâu cũng được */
+    /* B264: bàn chưa có tài khoản trên máy cài bằng tệp cài: mã máy (7 ký tự đầu mã đồng bộ của máy) để gửi người điều hành duyệt, máy ở đâu cũng được */
     const xinDuyet=nx=>nx.tt==='da_duyet'?'Người điều hành đã duyệt máy này. Bàn Việc đang nhận tài khoản từ máy chủ, thường trong vài phút. Cứ để cửa sổ này mở.'
       :nx.ma?'Máy này chưa nối với công ty. Gửi mã máy dưới đây cho người điều hành (nhắn Zalo cũng được) để được duyệt. Máy ở đâu cũng được, không cần cùng Wi-Fi với công ty. Được duyệt là màn này tự đổi.'
       :nx.tt==='cho_st'?'Bàn Việc đang chuẩn bị mã máy để xin nối với công ty, chờ một chút.'

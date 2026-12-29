@@ -165,7 +165,7 @@ class NoiXaMayChu(unittest.TestCase):
             shutil.rmtree(os.path.join(KHO, 'Nhan-vien', t), ignore_errors=True)
 
     def test_the_can_de_y(self):
-        ds = mc.noi_xa.can_de_y(time.time())
+        ds = mc.noi_xa.nx_can_de_y(time.time())
         self.assertEqual(len(ds), 1)
         w = ds[0]
         self.assertEqual(w['do'], {'do': 'may_duyet', 'id': TOI})
@@ -219,7 +219,7 @@ class NoiXaMayChu(unittest.TestCase):
 
     def test_syncthing_chet_thi_trang_van_chay(self):
         with mock.patch.object(mc.noi_xa, 'st_goi', side_effect=OSError('khong noi')):
-            self.assertEqual(mc.noi_xa.can_de_y(time.time()), [])
+            self.assertEqual(mc.noi_xa.nx_can_de_y(time.time()), [])
             self.assertIn('error', mc.noi_xa.duyet({'id': TOI, 'ten': 'Moi-b264'}))
 
 

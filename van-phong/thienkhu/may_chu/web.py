@@ -335,7 +335,7 @@ def snapshot(since):
     try:
         s['watch'] += mc.dang_nhap.can_de_y()
         s['watch'] += mc.ban.tdk_can_de_y()
-        s['watch'] += mc.noi_xa.can_de_y(s['now'])
+        s['watch'] += mc.noi_xa.nx_can_de_y(s['now'])
         s['watch'] += mc.ban.gdk_can_de_y()
         s['watch'] += mc.ban.cs_can_de_y()
         s['watch'] += mc.ban.cg_can_de_y(s['now'])

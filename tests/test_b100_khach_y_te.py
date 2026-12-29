@@ -65,6 +65,7 @@ class QuyTacB100(unittest.TestCase):
 
 
 class PhanKhachYTe(unittest.TestCase):
+    @mock.patch.object(pky, 'DAU_LAY', 3650 * 86400)     # khách mẫu tạo ngày 14/12/2026 cố định: mốc lần đầu lùi đủ xa để bài không hỏng theo ngày chạy
     def test_khach_tu_lien_he_vao_danh_sach_va_bao_trong_app(self):
         cong = Cong((200, {'v': 1, 'leads': [LEAD, LIEN_HE]}))
         k, _ = moi(cong)

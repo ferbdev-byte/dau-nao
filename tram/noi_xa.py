@@ -60,7 +60,7 @@ class St:
         gui = ET.parse(self.tep).getroot().find('gui')
         cong = (gui.findtext('address') or '').strip().rsplit(':', 1)[-1]
         if not cong.isdigit():
-            raise OSError('Syncthing đi kèm chưa có cổng giao diện')
+            raise OSError('phần đồng bộ đi kèm chưa có cổng giao diện')
         goc = ('https' if gui.get('tls') == 'true' else 'http') + '://127.0.0.1:' + cong
         q = urllib.request.Request(goc + duong, data=json.dumps(body).encode('utf-8') if body is not None else None,
                                    headers={'X-API-Key': (gui.findtext('apikey') or '').strip(), 'Content-Type': 'application/json'},
@@ -163,7 +163,7 @@ def vong(thu_muc, co_tai_khoan, st=None, mc=None, dung=None, ngu=time.sleep, ghi
         except Exception as e:
             NX['tt'] = tt = 'cho_st'
             if ghi and cu != 'loi-' + type(e).__name__:
-                ghi('noi-xa: chua goi duoc Syncthing di kem (%s)' % type(e).__name__)
+                ghi('noi-xa: chua goi duoc phan dong bo di kem (%s)' % type(e).__name__)
                 cu = 'loi-' + type(e).__name__
         else:
             if tt != cu and ghi:

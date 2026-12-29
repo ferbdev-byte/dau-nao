@@ -67,7 +67,7 @@ def goi_y_ten(ten_may):
     return ''
 
 
-def can_de_y(now=None):
+def nx_can_de_y(now=None):
     """Mục Cần để ý: mỗi máy đang chờ một thẻ, kèm ô gõ tên bàn và nút Duyệt máy này."""
     now = time.time() if now is None else now
     _cho_moi(now)
