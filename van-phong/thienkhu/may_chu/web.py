@@ -201,6 +201,8 @@ def act(b):
             return {'error': 'Syncthing trên máy chủ không làm được việc này. Kiểm tra Syncthing đang chạy.'}
     if do in ('tdk_khoa', 'tdk_mo'):    # B36: gỡ và khoá, hay mở khoá, một bàn tự đăng ký bằng Gmail
         return mc.ban.tdk_act(do, b)
+    if do == 'may_duyet':               # B264: duyệt máy xin nối Bàn Việc từ xa bằng mã máy
+        return mc.noi_xa.duyet(b)
     if do == 'gdk_ok':                  # người điều hành xác nhận Gmail Drive máy chủ ghi lần đầu cho một bàn
         return mc.ban.gdk_act(b)
     if do == 'mo_bang_ns':              # B69: mở bảng nhân sự để điền Gmail cho bàn chưa được chia sẻ thư mục
@@ -333,6 +335,7 @@ def snapshot(since):
     try:
         s['watch'] += mc.dang_nhap.can_de_y()
         s['watch'] += mc.ban.tdk_can_de_y()
+        s['watch'] += mc.noi_xa.nx_can_de_y(s['now'])
         s['watch'] += mc.ban.gdk_can_de_y()
         s['watch'] += mc.ban.cs_can_de_y()
         s['watch'] += mc.ban.cg_can_de_y(s['now'])
@@ -548,7 +551,7 @@ class H(http.server.BaseHTTPRequestHandler):
             try:
                 res = act(body)
                 do = str(body.get('do', ''))[:20]
-                if ghi_lenh(body, res) and do in ('assign', 'task', 'task_lai', 'kn_xoa', 'tk_cap', 'tk_khoa', 'tk_quyen', 'backup', 'backup_thu', 'backup_tu_dong', 'cloud_noi', 'cloud_ngat', 'update', 'report', 'skill_share', 'phong', 'plan_ok', 'plan_drop', 'doc_ok', 'doc_no', 'tdk_khoa', 'tdk_mo', 'gdk_ok', 'mo_bang_ns'):
+                if ghi_lenh(body, res) and do in ('assign', 'task', 'task_lai', 'kn_xoa', 'tk_cap', 'tk_khoa', 'tk_quyen', 'backup', 'backup_thu', 'backup_tu_dong', 'cloud_noi', 'cloud_ngat', 'update', 'report', 'skill_share', 'phong', 'plan_ok', 'plan_drop', 'doc_ok', 'doc_no', 'tdk_khoa', 'tdk_mo', 'may_duyet', 'gdk_ok', 'mo_bang_ns'):
                     emit('act', 'Lệnh từ trang: %s → %s' % (do, str(res.get('msg') or res.get('error') or '')[:160]),
                          do=do, ok='msg' in res, staff=str(body.get('staff', ''))[:40], model=str(body.get('model', ''))[:30])
                 return self._json(200, res)

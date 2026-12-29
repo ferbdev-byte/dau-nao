@@ -8,14 +8,21 @@ HM.dangKy({ten:'khoa',nhan:'Đăng nhập',uu:2,
   chan:t=>!!(t.khoa&&t.khoa.can),
   mount(goc,api){
     goc.innerHTML='<div class="m-khoa"><section class="dna-the"><h1 id="k-ten" tabindex="-1">Bàn Việc</h1><p class="bv-phu" id="k-ban"></p><p id="k-dan"></p>'
+      +'<div class="m-khoa-ma" id="k-ma" hidden><span class="bv-phu">Mã máy</span><b id="k-ma-chu" aria-live="polite"></b><button type="button" class="dna-nut" data-lam="chep-ma">Chép mã</button></div>'
       +'<form id="k-f" novalidate></form><p class="bv-loi" id="k-loi" role="alert" hidden></p></section></div>';
     const $=id=>goc.querySelector('#'+id);let kieu='';
     const loi=(chu,o)=>{$('k-loi').textContent=chu;$('k-loi').hidden=!chu;if(o)o.focus()};
-    const ve=s=>{const t=(s&&s.tram)||{},k=t.khoa||{},doi=!!k.doi,an=!doi&&(!k.co_tk||!!k.bi_khoa),tu=!doi&&!an&&!!k.tu_dat;
+    /* B264: bàn chưa có tài khoản trên máy cài bằng tệp cài: mã máy (7 ký tự đầu mã đồng bộ của máy) để gửi người điều hành duyệt, máy ở đâu cũng được */
+    const xinDuyet=nx=>nx.tt==='da_duyet'?'Người điều hành đã duyệt máy này. Bàn Việc đang nhận tài khoản từ máy chủ, thường trong vài phút. Cứ để cửa sổ này mở.'
+      :nx.ma?'Máy này chưa nối với công ty. Gửi mã máy dưới đây cho người điều hành (nhắn Zalo cũng được) để được duyệt. Máy ở đâu cũng được, không cần cùng Wi-Fi với công ty. Được duyệt là màn này tự đổi.'
+      :nx.tt==='cho_st'?'Bàn Việc đang chuẩn bị mã máy để xin nối với công ty, chờ một chút.'
+      :'Bàn này chưa có tài khoản. Báo người điều hành tên bàn và tên máy ở trên để được cấp mật khẩu.';
+    const ve=s=>{const t=(s&&s.tram)||{},k=t.khoa||{},nx=t.noi_xa||{},doi=!!k.doi,an=!doi&&(!k.co_tk||!!k.bi_khoa),tu=!doi&&!an&&!!k.tu_dat;
       $('k-ten').textContent=doi?'Đặt tên và mật khẩu của bạn':'Bàn Việc'+(k.ten?' của '+k.ten:'');
       $('k-ban').textContent='Bàn: '+(t.ten||'chưa rõ tên')+(t.may?' · Máy tính: '+t.may:'');
+      const ma=!k.co_tk&&nx.ma&&nx.tt!=='da_duyet'?String(nx.ma):'';$('k-ma').hidden=!ma;if($('k-ma-chu').textContent!==ma)$('k-ma-chu').textContent=ma;
       $('k-dan').textContent=doi?'Mật khẩu được cấp chỉ dùng để vào lần đầu. Viết tên của bạn và đặt một mật khẩu mới, ít nhất 8 ký tự.'
-        :!k.co_tk?'Bàn này chưa có tài khoản. Báo người điều hành tên bàn và tên máy ở trên để được cấp mật khẩu.'
+        :!k.co_tk?xinDuyet(nx)
         :k.bi_khoa?'Tài khoản của bàn này đang bị khoá. Hỏi người điều hành.'
         :tu?'Bàn này chưa có mật khẩu. Bấm Vào, rồi viết tên của bạn và đặt mật khẩu.'
         :'Gõ mật khẩu của bạn để vào. Máy này nhớ đăng nhập 30 ngày.';
@@ -27,7 +34,9 @@ HM.dangKy({ten:'khoa',nhan:'Đăng nhập',uu:2,
         +'<button type="submit" class="dna-nut hm-nut-chinh">'+(doi?'Lưu và vào':tu?'Vào':'Đăng nhập')+'</button>'
         +(doi||tu?'':'<p class="bv-phu">Quên mật khẩu? Nhắn người điều hành cấp mật khẩu tạm.</p>');
       const dau=$('k-f').querySelector('input,button');if(dau)dau.focus()};
-    HM.bam(goc,{mat:b=>{const o=$(b.dataset.o),hien=o.type==='password';o.type=hien?'text':'password';b.setAttribute('aria-pressed',String(hien));b.textContent=hien?'Ẩn':'Hiện'}});
+    HM.bam(goc,{'chep-ma':()=>{const m=$('k-ma-chu').textContent;(navigator.clipboard&&m?navigator.clipboard.writeText(m):Promise.reject())
+        .then(()=>HM.bao('Đã chép mã máy '+m+'. Dán vào tin nhắn gửi người điều hành.'),()=>HM.bao('Chưa chép được. Đọc mã '+m+' cho người điều hành.',true))},
+      mat:b=>{const o=$(b.dataset.o),hien=o.type==='password';o.type=hien?'text':'password';b.setAttribute('aria-pressed',String(hien));b.textContent=hien?'Ẩn':'Hiện'}});
     $('k-f').addEventListener('input',()=>loi(''));
     $('k-f').addEventListener('submit',async e=>{e.preventDefault();
       const doi=kieu==='doi',mk=$('k-mk'),nut=$('k-f').querySelector('[type=submit]');let than={mat_khau:mk?mk.value:''};
