@@ -149,6 +149,13 @@ class ZaloCong(unittest.TestCase):
         _, r = self.goi('tim_tep', q='hợp đồng Tuấn Phát')                          # câu đủ từ vẫn gửi như cũ
         self.assertEqual(len(r['gui']), 1)
 
+    def test_cau_nem_mot_nam_khong_tep_nao_co_thi_khong_co(self):
+        _, r = self.goi('tim_tep', q='hợp đồng Tuấn Phát năm 2030')                 # tệp Tuấn Phát mang năm 2026, không có tệp năm 2030
+        self.assertIn('Máy chủ không có tệp nào khớp', r['chu'])
+        self.assertNotIn('gui', r)
+        _, r = self.goi('tim_tep', q='hợp đồng Tuấn Phát năm 2026')
+        self.assertEqual(len(r['gui']), 1)
+
     def test_tep_qua_lon_thi_bao(self):
         _, r = self.goi('tim_tep', q='bản vẽ Minh Châu', toi_da_mb=1)
         self.assertNotIn('gui', r)
@@ -244,3 +251,50 @@ class ZaloCong(unittest.TestCase):
         code, r = post('/api/zalo', {'loai': 'ai', 'uid': UID_A}, dict(h, **{'X-Khoa-Zalo': KHOA}))
         self.assertEqual((code, r['ten'], r['lay_tep']), (200, 'Người A', True))
         self.assertEqual(post('/api/zalo', {'loai': 'ai', 'uid': UID_A}, {'Content-Type': 'application/json', 'X-Khoa-Zalo': KHOA})[0], 403)   # thiếu X-DauNao
+
+
+class TimTep(unittest.TestCase):
+    """tai_lieu.tim_tep: số tháng viết kiểu nào cũng ra; từ không ai có và năm không ai mang thì không có tệp. Dữ liệu giả, sổ tạm."""
+
+    def setUp(self):
+        self.kho = tempfile.mkdtemp(prefix='b265t-', dir=TMP)
+        self.db = os.path.join(self.kho, 'so.db')
+        d = os.path.join(self.kho, tai_lieu.LUU_TRU, tai_lieu.DRIVE_GOC)
+        viet(os.path.join(d, tai_lieu.DRIVE_SO), json.dumps({'v': 1, 'ghim': {}, 'nguon': [{'dich': 'Cong-ty'}]}))
+        for ten, chu in (('BG_BaoBiMau_2026-07-14.txt', 'BÁO GIÁ\nXử lý bao bì mẫu, phiếu số 7.'),
+                         ('BG_BaoBiMau_2026-03-27.txt', 'BÁO GIÁ\nXử lý bao bì mẫu, phiếu số 73.'),
+                         ('BG_BaoBiMau_2026-04-17.txt', 'BÁO GIÁ\nXử lý bao bì mẫu, phiếu số 70.'),
+                         ('KE_CongNo_11-2026.txt', 'CÔNG NỢ KHÁCH HÀNG\nKỳ 11-2026, các khoản phải thu.'),
+                         ('KH_GiaiDoan_2026-2030.txt', 'Quyết toán vốn giai đoạn 2026-2030.'),
+                         ('QT_QuyetToanVon_2026-12-05.txt', 'Quyết toán vốn, kế hoạch đến năm 2030.'),
+                         ('BC_BaoCaoTaiChinhMau_2026-12-01.txt', 'Báo cáo tài chính mẫu năm 2026.')):
+            viet(os.path.join(d, 'Cong-ty', ten), chu)
+        tai_lieu.quet(self.kho, self.db)
+
+    def tim(self, q):
+        ket = {}
+        ds, chac = tai_lieu.tim_tep(self.db, q, 30, ket=ket)
+        return [x['ten'] for x in ds], ket.get('bac')
+
+    def test_so_thang_tran_thanh_thang(self):
+        ten, bac = self.tim('báo giá bao bì mẫu 7')                                # "7" là tháng 7: tệp ngày 2026-07-14 lên đầu và chỉ nó
+        self.assertEqual((ten, bac), (['BG_BaoBiMau_2026-07-14.txt'], 'du-tu'))
+        self.assertGreater(len(tai_lieu.tim(self.db, 'báo giá bao bì mẫu 7')[0]), 1)   # tim như cũ ra cả ba, đúng tệp chỉ là một trong ba
+        self.assertEqual(self.tim('báo giá bao bì mẫu tháng 7')[0], ['BG_BaoBiMau_2026-07-14.txt'])   # gõ đủ chữ tháng vẫn đúng
+
+    def test_chu_thang_thua_thi_bo(self):
+        ten, bac = self.tim('công nợ khách hàng tháng 11')                         # tên tệp ghi 11-2026, không có dấu tháng 11 (ngày sửa là tháng 12)
+        self.assertEqual((ten, bac), (['KE_CongNo_11-2026.txt'], 'du-tu'))
+        self.assertEqual(self.tim('công nợ khách hàng 11')[0], ['KE_CongNo_11-2026.txt'])
+
+    def test_tu_khong_ai_co_thi_khong_co_tep(self):
+        self.assertTrue(tai_lieu.tim(self.db, 'báo giá bao bì mẫu xyz')[0])        # tim vẫn nới câu và ra tệp
+        self.assertEqual(self.tim('báo giá bao bì mẫu xyz'), ([], 'khong-ra'))
+
+    def test_nam_phai_co_trong_ten_hay_ngay_cua_tep(self):
+        # hai tệp có chữ "quyết toán vốn" trong nội dung: một mang năm 2026 trong tên (QT_...2026-12-05, nội dung nhắc 2030), một mang 2030 trong tên (KH_...2026-2030) mà tên không có chữ nào của câu
+        self.assertEqual(sorted(x['ten'] for x in tai_lieu.tim(self.db, 'quyết toán vốn 2030')[0]), ['KH_GiaiDoan_2026-2030.txt', 'QT_QuyetToanVon_2026-12-05.txt'])   # tim ra cả hai
+        self.assertEqual(self.tim('quyết toán vốn 2030'), ([], 'khong-ra'))                               # năm 2030: QT không mang 2030, KH mang nhưng tên không khớp chữ
+        self.assertEqual(self.tim('quyết toán vốn năm 2030'), ([], 'khong-ra'))                          # gõ "năm" cũng vậy
+        self.assertEqual(self.tim('quyết toán vốn năm 2026')[0], ['QT_QuyetToanVon_2026-12-05.txt'])      # năm 2026: chỉ tệp mang 2026 và tên khớp chữ
+        self.assertEqual(self.tim('báo cáo tài chính năm 2026')[0][:1], ['BC_BaoCaoTaiChinhMau_2026-12-01.txt'])

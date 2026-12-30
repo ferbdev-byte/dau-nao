@@ -1227,6 +1227,61 @@ def tim(db, hoi, n=SO_KET_QUA, khu=None, ket=None):
         c.close()
 
 
+def _bien_the_thang(hoi):
+    """Cách viết khác của số tháng trong câu xin tệp: bỏ chữ "tháng" trước số tháng ("công nợ tháng 11" -> "công nợ 11", khớp tên kiểu 11-2026),
+    hay thêm vào trước số tháng trần cuối câu ("báo giá 7" -> "báo giá tháng 7", khớp dấu tháng của tên 2026-07-14)."""
+    bo = re.sub(r'(?i)\b(?:tháng|thang)\s+(\d{1,2})\b', r'\1', hoi)
+    if bo != hoi:
+        return [bo]
+    if re.search(r'(?i)\b(?:tháng|thang)\b', hoi):
+        return []
+    ms = [m for m in re.finditer(r'(?<![\d/.\-])\b(\d{1,2})\b(?![\d/.\-])', hoi) if 1 <= int(m.group(1)) <= 12]
+    return [hoi[:ms[-1].start()] + 'tháng ' + hoi[ms[-1].start():]] if ms else []
+
+
+def tim_tep(db, hoi, n=SO_KET_QUA, khu=None, ket=None):
+    """Tìm tệp cho người xin tệp qua tin nhắn (bot Zalo): như tim, thêm ba việc.
+    1. Số tháng viết kiểu nào cũng ra (_bien_the_thang): thử các cách viết, lấy cách ra gọn nhất ở bậc đủ từ (chắc thì lấy ngay), không thì giữ cách gõ gốc.
+    2. Câu có từ không tài liệu nào có (xyz) mà kết quả chỉ ra nhờ bỏ từ đó (bậc nới) thì không có tệp: người xin hỏi thứ không có.
+    3. Câu nêu một năm (20xx) thì tệp phải mang năm đó trong tên hay ngày, và tên tệp phải có ít nhất nửa số chữ của câu: năm chỉ có trong nội dung
+       ("giai đoạn 2026-2030") không đủ để đưa tệp.
+    Trả về (danh sách, chắc) như tim; ket ghi bậc của cách viết được chọn ('khong-ra' khi các luật trên loại hết)."""
+    ket = {} if ket is None else ket
+    mau = []
+    for q in [hoi] + _bien_the_thang(hoi):
+        for x in (q, re.sub(r'(?i)\b(?:năm|nam)\s+(20\d\d)\b', r'\1', q)):        # "năm 2026" cũng ra như "2026"
+            if x not in mau:
+                mau.append(x)
+    kq = []
+    for q in mau:
+        k = {}
+        ds, chac = tim(db, q, n, khu, k)
+        kq.append((q, ds, chac, k))
+    tot = [x for x in kq if x[1] and x[2]] or sorted((x for x in kq if x[1] and x[3].get('bac') == 'du-tu'), key=lambda x: len(x[1]))
+    q, ds, chac, k = tot[0] if tot else kq[0]
+    ket.clear()
+    ket.update(k)
+
+    def khong():
+        ket['bac'] = 'khong-ra'
+        return [], False
+    if k.get('la') and k.get('bac') not in ('du-tu', 'like', 'dong-nghia'):
+        return khong()
+    nam = [t for t in tu_khoa(q) if re.fullmatch(r'20\d\d', t)]
+    if nam and ds:
+        chu = [t for t in tu_khoa(q) if t.isalpha() and t not in ('nam', 'thang', 'ngay')]      # chữ nối trước số năm không tính
+        def co_ten(d):
+            goc = os.path.splitext(d['ten'])[0]
+            tu = set(re.findall(r'[0-9a-z]+', chuan(' '.join((goc, drive_nhac.tach_chu(goc), d.get('nhan') or '', d.get('loai') or '')))))
+            nam_tep = re.findall(r'20\d\d', chuan(d['ten']) + ' ' + d['ngay'])
+            khop = sum(1 for t in chu if any(x.startswith(t) for x in tu))
+            return all(y in nam_tep for y in nam) and (len(chu) < 2 or khop >= (len(chu) + 1) // 2)
+        ds = [d for d in ds if co_ten(d)]
+        if not ds:
+            return khong()
+    return ds, chac
+
+
 _SO_HIEU = re.compile(r'(?=[^_]*\d)(?=[^_]*[^\W\d_])[^\W_]+(?:[-/.][^\W_]+)+')     # HĐ-2026/0457, BG-2026-0388, 51C-482.17: có chữ, có số, có dấu nối
 
 
