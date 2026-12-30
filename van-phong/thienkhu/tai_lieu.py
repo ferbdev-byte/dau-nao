@@ -1268,14 +1268,18 @@ def tim_tep(db, hoi, n=SO_KET_QUA, khu=None, ket=None):
     if k.get('la') and k.get('bac') not in ('du-tu', 'like', 'dong-nghia'):
         return khong()
     nam = [t for t in tu_khoa(q) if re.fullmatch(r'20\d\d', t)]
-    if nam and ds:
-        chu = [t for t in tu_khoa(q) if t.isalpha() and t not in ('nam', 'thang', 'ngay')]      # chữ nối trước số năm không tính
+    chu = [t for t in tu_khoa(q) if t.isalpha() and t not in ('nam', 'thang', 'ngay')]      # chữ nối trước số năm không tính
+    if ds and (nam or (not chac and chu)):        # chắc (nguyên tên file, số hiệu) thì không xét độ phủ tên
         def co_ten(d):
             goc = os.path.splitext(d['ten'])[0]
             tu = set(re.findall(r'[0-9a-z]+', chuan(' '.join((goc, drive_nhac.tach_chu(goc), d.get('nhan') or '', d.get('loai') or '')))))
             nam_tep = re.findall(r'20\d\d', chuan(d['ten']) + ' ' + d['ngay'])
-            khop = sum(1 for t in chu if any(x.startswith(t) for x in tu))
-            return all(y in nam_tep for y in nam) and (len(chu) < 2 or khop >= (len(chu) + 1) // 2)
+            phu = {i for i, t in enumerate(chu) if any(x.startswith(t) for x in tu)}
+            for i in range(len(chu)):                    # chữ viết tắt trong tên: "giấy phép môi trường" ~ GPMT, "báo giá" ~ BG
+                for j in range(i + 2, min(len(chu), i + 5) + 1):
+                    if ''.join(t[0] for t in chu[i:j]) in tu:
+                        phu.update(range(i, j))
+            return all(y in nam_tep for y in nam) and (not chu or len(phu) >= (len(chu) + 1) // 2)
         ds = [d for d in ds if co_ten(d)]
         if not ds:
             return khong()

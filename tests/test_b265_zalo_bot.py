@@ -267,7 +267,9 @@ class TimTep(unittest.TestCase):
                          ('KE_CongNo_11-2026.txt', 'CÔNG NỢ KHÁCH HÀNG\nKỳ 11-2026, các khoản phải thu.'),
                          ('KH_GiaiDoan_2026-2030.txt', 'Quyết toán vốn giai đoạn 2026-2030.'),
                          ('QT_QuyetToanVon_2026-12-05.txt', 'Quyết toán vốn, kế hoạch đến năm 2030.'),
-                         ('BC_BaoCaoTaiChinhMau_2026-12-01.txt', 'Báo cáo tài chính mẫu năm 2026.')):
+                         ('BC_BaoCaoTaiChinhMau_2026-12-01.txt', 'Báo cáo tài chính mẫu năm 2026.'),
+                         ('TL_HoSoNoiBo_2026-01-02.txt', 'Báo giá thép Kim Long tháng 12 đã gửi. Bảng lương nhân viên.'),     # tên không có chữ nào của câu, chỉ nội dung
+                         ('KHKD_2026-02-01.txt', 'Kế hoạch kinh doanh của năm nay.')):
             viet(os.path.join(d, 'Cong-ty', ten), chu)
         tai_lieu.quet(self.kho, self.db)
 
@@ -290,6 +292,18 @@ class TimTep(unittest.TestCase):
     def test_tu_khong_ai_co_thi_khong_co_tep(self):
         self.assertTrue(tai_lieu.tim(self.db, 'báo giá bao bì mẫu xyz')[0])        # tim vẫn nới câu và ra tệp
         self.assertEqual(self.tim('báo giá bao bì mẫu xyz'), ([], 'khong-ra'))
+
+    def test_chi_co_chu_trong_noi_dung_thi_khong_dua_tep(self):
+        # câu #68 vòng 12: không có tệp tên Kim Long (chỉ bản nháp bị giấu); tệp có đủ chữ trong nội dung nhưng tên chẳng liên quan thì không đưa
+        self.assertEqual([x['ten'] for x in tai_lieu.tim(self.db, 'báo giá kim long tháng 12')[0]], ['TL_HoSoNoiBo_2026-01-02.txt'])   # tim ra nó nhờ nội dung
+        self.assertEqual(self.tim('báo giá kim long tháng 12'), ([], 'khong-ra'))
+        self.assertTrue(tai_lieu.tim(self.db, 'lương')[0])
+        self.assertEqual(self.tim('lương'), ([], 'khong-ra'))                      # một chữ cũng vậy
+
+    def test_chu_viet_tat_trong_ten_tinh_la_khop(self):
+        # "kế hoạch kinh doanh" ~ KHKD trong tên tệp (tên không có chữ nào của câu)
+        self.assertTrue(tai_lieu.tim(self.db, 'kế hoạch kinh doanh')[0])
+        self.assertEqual(self.tim('kế hoạch kinh doanh')[0], ['KHKD_2026-02-01.txt'])
 
     def test_nam_phai_co_trong_ten_hay_ngay_cua_tep(self):
         # hai tệp có chữ "quyết toán vốn" trong nội dung: một mang năm 2026 trong tên (QT_...2026-12-05, nội dung nhắc 2030), một mang 2030 trong tên (KH_...2026-2030) mà tên không có chữ nào của câu
