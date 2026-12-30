@@ -220,6 +220,10 @@ class ZaloCong(unittest.TestCase):
         _, r = self.goi('gui_anh', uid=UID_D, ds=[trong], mo_ta='ảnh nhóm 1')
         self.assertEqual(r['chu'], 'Đã gửi yêu cầu cho người duyệt.')
         self.assertEqual(self.goi('gui_anh', ds=[ngoai])[1]['chu'], 'Không có ảnh nào để gửi.')
+        db = os.path.join(self.anh, 'chi-muc.db')
+        with open(db, 'w') as f:
+            f.write('x')
+        self.assertEqual(self.goi('gui_anh', ds=[db])[1]['chu'], 'Không có ảnh nào để gửi.')
 
     def test_cong_http_that(self):
         h = {'Content-Type': 'application/json', 'X-DauNao': '1'}

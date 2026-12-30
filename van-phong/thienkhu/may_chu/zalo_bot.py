@@ -20,6 +20,7 @@ ZB_ANH = os.path.normcase(os.path.abspath(str(conf('zalo_anh', 'DAUNAO_ZALO_ANH'
 ZB_BO = tuple(zb.kd(x) for x in (conf('zalo_bo_thu_muc', None, None) or ['02_BaoCao_DaDuyet']) if str(x).strip())   # chủ 30/12: không mở thư mục này
 ZB_XIN = os.path.join(LOG_DIR, 'zalo-xin.json')
 ZB_ANH_TOI_DA = 10
+ZB_DUOI_ANH = ('.jpg', '.jpeg', '.png', '.webp')     # thư mục ảnh còn có chỉ mục (toạ độ thật): chỉ tệp ảnh được rời máy
 ZB_DOAN = 1500                  # số chữ mỗi tài liệu đưa cho Claude của bot khi hỏi nội dung
 ZB_HOI_TOI_DA = 4
 zb_lock = threading.RLock()
@@ -217,7 +218,7 @@ def gui_anh(p, b, now):
     """Bot đã tìm được ảnh trong kho ảnh nhóm (B265a-2): máy chủ quyết có gửi không (quyền, giới hạn ngày) và ghi sổ.
     Ảnh chỉ nhận trong thư mục ảnh của bot; mỗi lần xin ảnh tính là một lần gửi."""
     ds = [os.path.abspath(str(x)) for x in (b.get('ds') if isinstance(b.get('ds'), list) else [])][:ZB_ANH_TOI_DA]
-    ds = [x for x in ds if os.path.normcase(x).startswith(ZB_ANH + os.sep) and os.path.isfile(x)]
+    ds = [x for x in ds if os.path.normcase(x).startswith(ZB_ANH + os.sep) and os.path.splitext(x)[1].lower() in ZB_DUOI_ANH and os.path.isfile(x)]
     mo_ta = ' '.join(str(b.get('mo_ta') or '').split())[:120] or 'ảnh nhóm'
     if not ds:
         return {'chu': 'Không có ảnh nào để gửi.'}
