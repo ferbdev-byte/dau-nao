@@ -111,6 +111,8 @@ def _tim(q, ban, kin_duoc=True):
     Bậc nới (bỏ từ, có từ nào hay từ đó) thì không chắc: bot chỉ đưa danh sách cho chọn, không gửi tệp khác thay."""
     ket = {}
     ds, chac = tai_lieu.tim(mc.tai_lieu.TL_DB, q, 30, ket=ket)
+    if ket.get('la') and ket.get('bac') not in ('du-tu', 'like', 'dong-nghia'):
+        ds = []         # câu có từ không tài liệu nào có (xyz, 2030) mà kết quả chỉ ra nhờ bỏ từ đó: người xin hỏi thứ không có, đừng đưa tệp không liên quan
     ds = [dict(d, ten_hien=_ten_hien(d)) for d in ds if _duoc(d, ban, kin_duoc)]
     return ds, bool(ds) and (chac or ket.get('bac') == 'du-tu')
 

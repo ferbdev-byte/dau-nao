@@ -136,6 +136,19 @@ class ZaloCong(unittest.TestCase):
             self.assertNotIn('Thanh ly Kim Long.txt', r['chu'])
         self.assertEqual(self.so()[-1]['viec'], 'khong_co')
 
+    def test_tu_khong_ton_tai_thi_khong_vo_tep_khac(self):
+        # "xyz", "2030" không có ở tài liệu nào: máy nới câu (bỏ từ đó) sẽ ra tệp Tuấn Phát / Hoà Phát không liên quan, bot phải nói không có
+        for q in ('hợp đồng Tuấn Phát xyz', 'báo giá Hoà Phát năm 2030'):
+            _, r = self.goi('tim_tep', q=q)
+            self.assertIn('Máy chủ không có tệp nào khớp', r['chu'], q)
+            self.assertNotIn('gui', r)
+            self.assertNotIn('1. ', r['chu'])
+            self.assertEqual(self.so()[-1]['viec'], 'khong_co')
+        _, r = self.goi('hoi_tai_lieu', q='hợp đồng Tuấn Phát xyz')                  # hỏi nội dung cũng không lấy tệp thay
+        self.assertEqual(r, {'ds': []})
+        _, r = self.goi('tim_tep', q='hợp đồng Tuấn Phát')                          # câu đủ từ vẫn gửi như cũ
+        self.assertEqual(len(r['gui']), 1)
+
     def test_tep_qua_lon_thi_bao(self):
         _, r = self.goi('tim_tep', q='bản vẽ Minh Châu', toi_da_mb=1)
         self.assertNotIn('gui', r)
