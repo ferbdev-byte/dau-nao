@@ -41,6 +41,14 @@ class CanhNgoai(unittest.TestCase):
         self.assertIn('đã chép bản sao', goi_y('da chep .claude.json.backup.2'))
         self.assertIn('bằng tay', goi_y('khong co ban sao doc duoc'))
 
+    def test_tro_ly_zalo_khong_chay_len_muc_cao_voi_gio_mat_va_cach_chay_lai(self):
+        r = mien.canh_ngoai_can_de_y({'muc': {'zalo-khong-chay': {'luc': NAY - 600, 'moi': NAY, 'chi_tiet': 'ngoai: khong co tien trinh chay.mjs'}}}, NAY)
+        self.assertEqual([(x['muc'], x['ma']) for x in r], [(mien.CAO, 'canh-ngoai-zalo-khong-chay')])
+        self.assertRegex(r[0]['text'], r'không chạy từ \d\d:\d\d \d\d/\d\d')
+        self.assertIn('chay-an.vbs', r[0]['goi_y'])
+        self.assertNotIn('tien trinh', r[0]['text'] + r[0]['goi_y'])   # chi tiết là dữ liệu, không lên màn
+        self.assertLessEqual(max(len(c.split()) for c in (r[0]['text'] + ' ' + r[0]['goi_y']).split('. ')), 20)
+
     def test_tro_ly_zalo_dong_phien_hay_cho_quet_qr_len_muc_cao_chi_dan_toi_tep_qr(self):
         ban = {'muc': {'zalo-dong-phien': {'luc': NAY - 600, 'moi': NAY, 'chi_tiet': '3003 KICKOUT_BY_WORKER'},
                        'zalo-can-quet-qr': {'luc': NAY, 'moi': NAY}}}

@@ -1401,6 +1401,9 @@ _CANH_NGOAI = {   # mã: (câu báo có %s là giờ bắt đầu, gợi ý, g�
     # Trợ lý Zalo ghi khi Zalo đóng phiên hay đang chờ quét mã; tự gỡ khi đăng nhập lại được.
     'zalo-dong-phien': ('Zalo đã đóng phiên của trợ lý lúc %s. Trợ lý chưa nhận được tin.', _GOI_Y_QR, None),
     'zalo-can-quet-qr': ('Trợ lý Zalo đang chờ quét mã QR từ %s.', _GOI_Y_QR, None),
+    # Bộ canh ngoài (canh-dang-nhap.mjs, mỗi phút) ghi khi không còn tiến trình trợ lý quá hai phút.
+    'zalo-khong-chay': ('Trợ lý Zalo không chạy từ %s. Trợ lý chưa nhận được tin.',
+                        'Mở tệp chay-an.vbs trong thư mục zalo-ca-nhan trên máy chủ để chạy lại. Vẫn không lên thì xem tệp nhat-ky.log.', None),
 }
 
 
