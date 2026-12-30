@@ -1121,9 +1121,10 @@ def moi_dat_ten(db, loai, sau, khong_cua='', n=5):
     return [dict(_dong(r[:-1]), gan_luc=r[-1], nhay=bool(NHAY.search(chuan(r[2] + ' ' + (r[8] or ''))))) for r in rs]
 
 
-def _tu_hiem(c, tk):
+def _tu_hiem(c, tk, la=None):
     """Hiểu câu hỏi hơn khi gõ đủ từ không ra gì: từ gõ dính liền (yte, hondat) thì tách thành cụm (y tế); từ gặp ở quá nhiều tài liệu
-    (thanh toán, công ty) thì bỏ, giữ từ hiếm (tên xã, tên khách) và bắt chúng đứng liền nhau như một cụm."""
+    (thanh toán, công ty) thì bỏ, giữ từ hiếm (tên xã, tên khách) và bắt chúng đứng liền nhau như một cụm.
+    la (list, tuỳ chọn): máy ghi vào đó những từ không có ở tài liệu nào (xyz, 2030)."""
     def dem(q):
         try:
             return c.execute('SELECT count(*) FROM tim WHERE tim MATCH ?', (q,)).fetchone()[0]
@@ -1143,6 +1144,8 @@ def _tu_hiem(c, tk):
                     break
         ra.append(q)
         df[q] = n
+    if la is not None:
+        la.extend(t for t, q in zip(tk, ra) if not df[q])
     if any(not n for n in df.values()):
         ra = [q for q in ra if df[q]]
         if len(ra) < (len(tk) + 1) // 2:      # quá nửa số từ không có ở đâu: câu hỏi nói về thứ khác, đừng vơ theo vài chữ còn lại
@@ -1169,7 +1172,7 @@ def tim(db, hoi, n=SO_KET_QUA, khu=None, ket=None):
 
     Trả về (danh sách, chắc): chắc là True khi mọi từ đều khớp và chỉ ra đúng một tài liệu."""
     ket = {} if ket is None else ket
-    ket['bac'] = 'khong-ra'
+    ket['bac'], ket['la'] = 'khong-ra', []      # la: từ của câu hỏi không có ở tài liệu nào (máy nới câu thì bỏ chúng)
     du = tu_khoa(hoi)
     if not du:
         return [], False
@@ -1177,7 +1180,7 @@ def tim(db, hoi, n=SO_KET_QUA, khu=None, ket=None):
     loc, them = (' AND tl.khu = ?', (khu,)) if khu else ('', ())
     c = mo(db)
     try:
-        hiem = _tu_hiem(c, gon)
+        hiem = _tu_hiem(c, gon, ket['la'])
         for tk, noi, chat, bac in ((du, ' AND ', True, 'du-tu'), (gon, ' AND ', True, 'noi'), (None, ' AND ', False, 'dong-nghia'), (hiem, ' AND ', True, 'noi'),
                                    (gon, ' OR ', False, 'or')):
             if tk is None:      # B72: chỉ tới đây khi đủ từ không ra gì, nên từ cùng nghĩa không bao giờ đổi kết quả của bậc đủ từ; đứng trước bậc bỏ chữ lạ
