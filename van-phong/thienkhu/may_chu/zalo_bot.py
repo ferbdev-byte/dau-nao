@@ -330,7 +330,7 @@ def viec(now):
 
 
 # ---------- chặn, gỡ chặn ----------
-def can_de_y(now=None):
+def zb_can_de_y(now=None):
     """Mục Cần để ý của trang máy chủ: người đã chạm giới hạn ngày và bị từ chối. Nút gỡ chặn cho người điều hành."""
     now = time.time() if now is None else now
     ds = nguoi()
@@ -354,16 +354,16 @@ def mo_chan(uid, now=None):
 
 
 # ---------- cổng ----------
-LOAI = ('ai', 'tim_tep', 'chon', 'hoi_tai_lieu', 'gui_anh', 'viec', 'xong')
+ZB_LOAI = ('ai', 'tim_tep', 'chon', 'hoi_tai_lieu', 'gui_anh', 'viec', 'xong')
 
 
-def api(khoa, b, now=None):
+def zb_api(khoa, b, now=None):
     """(mã HTTP, dict) cho một lời gọi /api/zalo. Khoá sai: 401, không làm gì. uid không có trong bảng nối: từ chối và ghi sổ."""
     now = time.time() if now is None else now
     if not khoa_dung(khoa):
         return 401, {'error': 'khoa_sai'}
     loai = b.get('loai')
-    if loai not in LOAI:
+    if loai not in ZB_LOAI:
         return 400, {'error': 'loai'}
     try:
         if loai == 'viec':

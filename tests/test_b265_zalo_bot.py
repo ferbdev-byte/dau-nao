@@ -92,7 +92,7 @@ class ZaloCong(unittest.TestCase):
         self.now = luc_an_toan(3600)
 
     def goi(self, loai, uid=UID_A, khoa=KHOA, **k):
-        return mc.zalo_bot.api(khoa, dict(k, loai=loai, uid=uid), self.now)
+        return mc.zalo_bot.zb_api(khoa, dict(k, loai=loai, uid=uid), self.now)
 
     def so(self):
         with open(mc.zalo_bot._tep_so(self.now), encoding='utf-8') as f:
@@ -162,13 +162,13 @@ class ZaloCong(unittest.TestCase):
         _, r = self.goi('tim_tep', q='hợp đồng Tuấn Phát')
         self.assertNotIn('gui', r)
         self.assertIn('đủ %d' % zb.TRAN_NGAY, r['chu'])
-        w = mc.zalo_bot.can_de_y(self.now)
+        w = mc.zalo_bot.zb_can_de_y(self.now)
         self.assertEqual([x['ma'] for x in w], ['zalo-chan-' + UID_A])
         self.assertIn('Người A', w[0]['text'])
         self.assertEqual(w[0]['do'], {'do': 'zalo_mo', 'uid': UID_A})
         self.assertIn('msg', mc.zalo_bot.mo_chan(UID_A, self.now + 1))
-        self.assertEqual(mc.zalo_bot.can_de_y(self.now + 1), [])
-        self.assertIn('gui', mc.zalo_bot.api(KHOA, {'loai': 'tim_tep', 'uid': UID_A, 'q': 'hợp đồng Tuấn Phát'}, self.now + 2)[1])
+        self.assertEqual(mc.zalo_bot.zb_can_de_y(self.now + 1), [])
+        self.assertIn('gui', mc.zalo_bot.zb_api(KHOA, {'loai': 'tim_tep', 'uid': UID_A, 'q': 'hợp đồng Tuấn Phát'}, self.now + 2)[1])
         self.assertIn('error', mc.zalo_bot.mo_chan(UID_LA, self.now))
 
     def test_nguoi_chi_xin_tao_yeu_cau_nguoi_duyet_bam_tren_ban_viec(self):

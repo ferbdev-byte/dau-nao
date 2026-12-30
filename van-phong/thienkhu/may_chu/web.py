@@ -522,7 +522,7 @@ class H(http.server.BaseHTTPRequestHandler):
             body = {}
         if self.path == '/api/zalo':            # B265a: bot Zalo trên cùng máy, xác thực bằng khoá riêng (không phải phiên đăng nhập trang)
             try:
-                code, res = mc.zalo_bot.api(self.headers.get('X-Khoa-Zalo', ''), body)
+                code, res = mc.zalo_bot.zb_api(self.headers.get('X-Khoa-Zalo', ''), body)
             except Exception:
                 logerr()
                 code, res = 200, {'chu': 'Máy chủ công ty đang bận, thử lại sau ít phút.', 'ban': True}

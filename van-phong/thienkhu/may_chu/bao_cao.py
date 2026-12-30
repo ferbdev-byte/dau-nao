@@ -119,7 +119,7 @@ def attention(s):
     except Exception:
         logerr()
     try:     # B265a: bot Zalo ngừng gửi tệp cho người đã chạm giới hạn ngày
-        them = them + mc.zalo_bot.can_de_y(now)
+        them = them + mc.zalo_bot.zb_can_de_y(now)
     except Exception:
         logerr()
     try:     # B236: Syncthing của máy chủ chết hay mất nối quá 15 phút
