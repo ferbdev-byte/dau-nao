@@ -41,6 +41,16 @@ class CanhNgoai(unittest.TestCase):
         self.assertIn('đã chép bản sao', goi_y('da chep .claude.json.backup.2'))
         self.assertIn('bằng tay', goi_y('khong co ban sao doc duoc'))
 
+    def test_tro_ly_zalo_dong_phien_hay_cho_quet_qr_len_muc_cao_chi_dan_toi_tep_qr(self):
+        ban = {'muc': {'zalo-dong-phien': {'luc': NAY - 600, 'moi': NAY, 'chi_tiet': '3003 KICKOUT_BY_WORKER'},
+                       'zalo-can-quet-qr': {'luc': NAY, 'moi': NAY}}}
+        r = mien.canh_ngoai_can_de_y(ban, NAY)
+        self.assertEqual([(x['muc'], x['ma']) for x in r], [(mien.CAO, 'canh-ngoai-zalo-dong-phien'), (mien.CAO, 'canh-ngoai-zalo-can-quet-qr')])
+        for x in r:
+            self.assertIn('qr.png', x['goi_y'])
+            self.assertNotIn('KICKOUT', x['text'] + x['goi_y'])   # chi tiết do trợ lý ghi là dữ liệu, không lên màn
+            self.assertLessEqual(max(len(c.split()) for c in (x['text'] + ' ' + x['goi_y']).split('. ')), 20)
+
     def test_may_chu_doc_tep_canh_ngoai_va_bo_tep_hong_hay_qua_lon(self):
         cu = mc.bao_cao.CANH_NGOAI
         d = tempfile.mkdtemp(dir=TMP)

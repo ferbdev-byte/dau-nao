@@ -1391,12 +1391,16 @@ def _la_gio(x):
 _PH_CHU = {'truoc': ('sach', 'khong-sach', 'khong-ro'), 'windows': ('khoi-dong-lai', 'chi-may-chu', 'khong-ro')}
 
 
+_GOI_Y_QR = 'Mở tệp qr.png trong thư mục zalo-ca-nhan trên máy chủ, quét bằng Zalo trên điện thoại. Mã đổi chừng hai phút một lần.'
 _CANH_NGOAI = {   # mã: (câu báo có %s là giờ bắt đầu, gợi ý, gợi ý khi chi tiết bắt đầu bằng 'da chep')
     'orca-khong-mo': ('Orca trên máy chủ không mở lại được từ %s.', 'Mở Orca bằng tay trên máy chủ. Orca còn đóng thì các phiên Claude không tự chạy tiếp.', None),
     'han-muc-khong-doc-duoc': ('Không đọc được số hạn mức Claude từ %s nên máy không mở phiên mới.',
                                'Mở Orca trên máy chủ để nó ghi lại số hạn mức. Có số rồi máy tự mở phiên lại.', None),
     'claude-json-hong': ('Tệp cài đặt Claude trên máy chủ bị hỏng lúc %s.', 'Máy không có bản sao nào đọc được. Cần người chép lại tệp .claude.json bằng tay.',
                          'Máy đã chép bản sao gần nhất vào thay. Bản hỏng được cất riêng, chưa xoá.'),
+    # Trợ lý Zalo ghi khi Zalo đóng phiên hay đang chờ quét mã; tự gỡ khi đăng nhập lại được.
+    'zalo-dong-phien': ('Zalo đã đóng phiên của trợ lý lúc %s. Trợ lý chưa nhận được tin.', _GOI_Y_QR, None),
+    'zalo-can-quet-qr': ('Trợ lý Zalo đang chờ quét mã QR từ %s.', _GOI_Y_QR, None),
 }
 
 
