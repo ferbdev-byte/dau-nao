@@ -102,6 +102,8 @@ def act(b):
             ma, name, (' cho vai ' + can) if can else '', ('Tác nhân giữ vai %s' % can) if can else 'Claude của ' + name)}
     if do in ('tk_cap', 'tk_khoa', 'tk_quyen'):
         return mc.ban.tk_act(do, b)
+    if do == 'zalo_mo':                       # B265a: gỡ chặn giới hạn ngày của bot Zalo cho một người (nút ở Cần để ý)
+        return mc.zalo_bot.mo_chan(str(b.get('uid', ''))[:30])
     if do == 'task_lai':
         return mc.tro_ly.viec_lam_lai(str(b.get('staff', '')), str(b.get('id', '')), str(b.get('gop_y', '')))
     if do == 'kn_xoa':
@@ -510,7 +512,7 @@ class H(http.server.BaseHTTPRequestHandler):
             raw = self.rfile.read(n)
         except Exception:
             raw = b''
-        if not ok or self.path not in mc.dang_nhap.LENH_CAN_PHIEN + mc.dang_nhap.DUONG_DN:
+        if not ok or self.path not in mc.dang_nhap.LENH_CAN_PHIEN + mc.dang_nhap.DUONG_DN + ('/api/zalo',):
             return self._send(403, b'forbidden', 'text/plain')
         try:
             body = json.loads(raw.decode('utf-8'))
@@ -518,6 +520,13 @@ class H(http.server.BaseHTTPRequestHandler):
                 body = {}
         except Exception:
             body = {}
+        if self.path == '/api/zalo':            # B265a: bot Zalo trên cùng máy, xác thực bằng khoá riêng (không phải phiên đăng nhập trang)
+            try:
+                code, res = mc.zalo_bot.zb_api(self.headers.get('X-Khoa-Zalo', ''), body)
+            except Exception:
+                logerr()
+                code, res = 200, {'chu': 'Máy chủ công ty đang bận, thử lại sau ít phút.', 'ban': True}
+            return self._json(code, res)
         if self.path in mc.dang_nhap.DUONG_DN:
             try:
                 code, res, ck = mc.dang_nhap.xu_ly(self.path, body, self.headers.get('Cookie', ''))
