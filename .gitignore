@@ -14,6 +14,8 @@ ThienKhu.exe
 app/build/
 Nhat-ky/
 /cau-hinh.json
+# bảng nối Zalo uid với người (B265a): uid thật, không vào repo công khai
+/zalo-nguoi.json
 app/ocr-vi/
 # gói tải về của Bàn Việc và mã máy chủ đi kèm: dựng bằng cong-cu/phat-hanh.py, không phải mã nguồn
 app/BanViec-Bao-Long-Scrap.zip
