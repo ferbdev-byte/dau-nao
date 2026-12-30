@@ -196,6 +196,7 @@ def _ds(sd, cf, cn, ban, now):
            for v in yc if gn._n(v['nguoi']) == toi][:50]
     duyet = [_gon(v, cf) for v in yc if bp_quy.duoc_duyet(cf, sd, ban, v['bp'], v['nguoi'], cn)
              and (v['tt'] == 'cho' or now - v.get('luc_xet', 0) < 7 * 86400)][:50]
+    duyet = mc.zalo_bot.can_duyet(p) + duyet          # B265a: yêu cầu xin tệp qua Zalo, chỉ người duyệt trong bảng nối Zalo thấy
     giu = [v for v in yc if v.get('chu') and gn._n(v['chu']) in _cua_nguoi(sd, ban, cn)]
     chia = [dict(_gon(v, cf), tep=v['tep'], gmail=gmail_cua(v['tu'])) for v in giu if v['tt'] == 'dong-y' and not v.get('chia')][:30]
     go = [dict(_gon(v, cf), tep=v['tep'], gmail=gmail_cua(v['tu'])) for v in giu if v['tt'] == 'het-han' and not v.get('go') and v.get('chia')][:30]
@@ -221,6 +222,9 @@ def kenh(ban, loai, d, now=None):
             sd, cf, cn = mc.giao_nguoi.so_do(), cau_hinh(), mc.ban.cung_nguoi()
             if loai == 'xin_tim':
                 return _tim(sd, cf, cn, ban, d, now)
+            if loai == 'xin_bam' and str(d.get('ma') or '').startswith('zl-'):      # B265a: yêu cầu xin qua Zalo có sổ riêng
+                them = mc.zalo_bot.bam(gn.nguoi_cua_ban(sd, ban, cn), d, now)
+                return them if 'error' in them else dict(_ds(sd, cf, cn, ban, now), **them)
             them = _gui(sd, cf, cn, ban, d, now) if loai == 'xin_gui' else _bam(sd, cf, cn, ban, d, now) if loai == 'xin_bam' else {}
             if 'error' in them:
                 return them

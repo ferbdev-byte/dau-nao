@@ -8,7 +8,7 @@
 (function(){
 'use strict';
 const CV=window.HM_CV,h=CV.h;
-const SL_CACH={'tu-dong':'Tự động','duoc-duyet':'Được duyệt','link':'Theo link'};
+const SL_CACH={'tu-dong':'Tự động','duoc-duyet':'Được duyệt','link':'Theo link',zalo:'Qua Zalo'};
 const ngay=t=>{const d=new Date(t*1000);return d.getFullYear()+'-'+CV.p2(d.getMonth()+1)+'-'+CV.p2(d.getDate())};
 let G=null;
 

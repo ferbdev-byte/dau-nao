@@ -2,7 +2,7 @@
 /* ================= Sổ ai lấy tài liệu nào (B35): máy chủ ghi một dòng mỗi lần giao tài liệu cho một bàn; trang chỉ lọc theo bàn, ngày, tên tệp.
    Máy chủ chỉ gửi sổ cho người đã vào trang điều hành, tên giống bí mật đã che sẵn; không có nội dung tệp. ================= */
 var slKey='';
-function slCach(c){return{'tu-dong':'Tự động','duoc-duyet':'Được duyệt','link':'Theo link'}[c]||c}      /* hàm (được kéo lên đầu): updOps gọi renderSl trước khi tệp này chạy, hằng số lúc đó chưa có thì trang chết khi sổ có dòng */
+function slCach(c){return{'tu-dong':'Tự động','duoc-duyet':'Được duyệt','link':'Theo link',zalo:'Qua Zalo'}[c]||c}      /* hàm (được kéo lên đầu): updOps gọi renderSl trước khi tệp này chạy, hằng số lúc đó chưa có thì trang chết khi sổ có dòng */
 function slNgay(t){const d=new Date(t*1000);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 function renderSl(){
   const el=$('sl');if(!el)return;

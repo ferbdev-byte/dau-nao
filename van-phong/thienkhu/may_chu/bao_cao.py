@@ -118,6 +118,10 @@ def attention(s):
         them = them + mien.ban_cu_can_de_y(mien.ban_cu_lau(ban_ke(s.get('staff_base')), ph.get('phien_ban'), ph.get('luc'), now), duoi)   # B171
     except Exception:
         logerr()
+    try:     # B265a: bot Zalo ngừng gửi tệp cho người đã chạm giới hạn ngày
+        them = them + mc.zalo_bot.can_de_y(now)
+    except Exception:
+        logerr()
     try:     # B236: Syncthing của máy chủ chết hay mất nối quá 15 phút
         them = them + mc.canh_syncthing.stc_can_de_y(now)
     except Exception:

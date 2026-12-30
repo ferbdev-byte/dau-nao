@@ -10,7 +10,7 @@ import time
 
 from . import ghi_an_toan as gat
 
-CACH = {'tu-dong': 'Tự động', 'duoc-duyet': 'Được duyệt', 'link': 'Theo link'}
+CACH = {'tu-dong': 'Tự động', 'duoc-duyet': 'Được duyệt', 'link': 'Theo link', 'zalo': 'Qua Zalo'}
 CHE = '•••'
 
 
