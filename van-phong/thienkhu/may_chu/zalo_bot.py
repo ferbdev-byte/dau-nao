@@ -106,11 +106,11 @@ def _ten_hien(d):
     return (d.get('nhan') or goc) + duoi
 
 
-def _tim(q, ban, kin_duoc=True):
+def _tim(q, ban, kin_duoc=True, xin_tep=False):
     """(tệp được lấy, chắc): chắc khi sổ ra nguyên tên hay số hiệu một tệp, hay khi mọi từ của câu đều khớp (bậc 'du-tu').
     Bậc nới (bỏ từ, có từ nào hay từ đó) thì không chắc: bot chỉ đưa danh sách cho chọn, không gửi tệp khác thay."""
     ket = {}
-    ds, chac = tai_lieu.tim(mc.tai_lieu.TL_DB, q, 30, ket=ket)
+    ds, chac = (tai_lieu.tim_tep if xin_tep else tai_lieu.tim)(mc.tai_lieu.TL_DB, q, 30, ket=ket)       # xin_tep: số tháng viết kiểu nào cũng ra, năm không tệp nào có thì không có tệp
     if ket.get('la') and ket.get('bac') not in ('du-tu', 'like', 'dong-nghia'):
         ds = []         # câu có từ không tài liệu nào có (xyz, 2030) mà kết quả chỉ ra nhờ bỏ từ đó: người xin hỏi thứ không có, đừng đưa tệp không liên quan
     ds = [dict(d, ten_hien=_ten_hien(d)) for d in ds if _duoc(d, ban, kin_duoc)]
@@ -166,7 +166,7 @@ def tim_tep(p, b, now):
     q = zb.cau_tim(b.get('q'))
     if len(tai_lieu.tu_khoa(q)) < 1:
         return {'chu': 'Gõ tên tệp cần lấy, ví dụ "gửi hợp đồng Tuấn Phát".'}
-    ds, chac = _tim(q, _ban(p) if p['lay_tep'] else _ban_duyet(), p['lay_tep'])
+    ds, chac = _tim(q, _ban(p) if p['lay_tep'] else _ban_duyet(), p['lay_tep'], xin_tep=True)
     return _ket(p, ds, q, b.get('toi_da_mb'), now, chac)
 
 
