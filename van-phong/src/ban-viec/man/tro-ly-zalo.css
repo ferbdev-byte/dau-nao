@@ -1,0 +1,17 @@
+/* ---------- màn Trợ lý Zalo: hàng thẻ ba phần ở trên, bên dưới là khối của phần đang mở ---------- */
+.bv .m-tro-ly-zalo .bv-khu{margin:0;max-width:none}
+.m-tro-ly-zalo .dna-the{display:grid;gap:12px}
+.m-tro-ly-zalo .tp-tt{margin-left:auto}
+.m-tro-ly-zalo .dna-chip:focus-visible{outline:2px solid var(--dna-chu);outline-offset:2px}
+/* ô hỏi và nút Hỏi trên một hàng; cửa sổ hẹp thì nút xuống dưới */
+.m-tro-ly-zalo-hang{display:flex;gap:12px}
+.m-tro-ly-zalo-hang .bv-o{flex:1;min-width:0}
+.bv.nho .m-tro-ly-zalo-hang{flex-wrap:wrap}
+.m-tro-ly-zalo-luc{flex:none;font-size:16px;color:var(--dna-chu2);font-variant-numeric:tabular-nums}
+/* câu trả lời: câu hỏi in đậm, dưới là lời trợ lý, giữ chỗ xuống dòng */
+.m-tro-ly-zalo-tra{list-style:none;margin:0;padding:0;display:grid;gap:16px}
+.m-tro-ly-zalo-tra li{display:grid;gap:4px}
+.m-tro-ly-zalo-tra p{margin:0;white-space:pre-line}
+.m-tro-ly-zalo-tra small{font-size:16px}
+.m-tro-ly-zalo #tlz-kh-loi:empty,.m-tro-ly-zalo #tlz-kh-rong:empty{display:none}
+.m-tro-ly-zalo #tlz-kh-loi{margin:0}
