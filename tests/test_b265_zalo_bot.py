@@ -297,6 +297,81 @@ class ZaloCong(unittest.TestCase):
             f.write('x')
         self.assertEqual(self.goi('gui_anh', ds=[db])[1]['chu'], 'Không có ảnh nào để gửi.')
 
+    def _anh(self, n, goc='nhom2'):
+        """n ảnh giả trong thư mục ảnh của bot, đường dẫn đã chuẩn."""
+        ra = []
+        for i in range(n):
+            p = os.path.join(self.anh, goc, '2026-12-29', 'b%03d.jpg' % i)
+            viet(p, 'anh')
+            ra.append(p)
+        return ra
+
+    def test_hon_10_anh_gui_du_chia_dot_kem_nghi_va_tin_dau_noi_tong_so(self):
+        ds = self._anh(12)
+        _, r = self.goi('gui_anh', ds=ds, mo_ta='ảnh hiện trường')
+        self.assertEqual([x['duong'] for x in r['gui']], [os.path.abspath(x) for x in ds])          # đủ 12, đúng thứ tự, không cắt
+        self.assertEqual([x['dot'] for x in r['gui']], [1] * 10 + [2] * 2)
+        self.assertEqual({x['so_dot'] for x in r['gui']}, {2})
+        nghi = [x['nghi_truoc'] for x in r['gui']]
+        self.assertEqual(nghi[:10], [0] * 10)                                                        # đợt đầu gửi ngay
+        self.assertTrue(zb.NGHI_DOT[0] <= nghi[10] <= zb.NGHI_DOT[1], nghi)                           # nghỉ trước đợt hai
+        self.assertEqual(nghi[11], 0)
+        self.assertIn('12 ảnh', r['chu'])
+        self.assertIn('2 đợt', r['chu'])
+        d = self.so()[-1]
+        self.assertEqual((d['viec'], d['tep']), ('gui_anh', '12 ảnh: ảnh hiện trường'))             # một lần xin là một lượt
+
+    def test_dung_10_anh_hay_it_hon_gui_mot_dot_khong_nghi_khong_tin_bao(self):
+        for n in (1, 10):
+            _, r = self.goi('gui_anh', ds=self._anh(n), mo_ta='ảnh')
+            self.assertEqual(r['chu'], '')
+            self.assertEqual(len(r['gui']), n)
+            self.assertEqual({(x['dot'], x['so_dot'], x['nghi_truoc']) for x in r['gui']}, {(1, 1, 0)})
+
+    def test_25_anh_ba_dot_moi_dot_co_nghi(self):
+        _, r = self.goi('gui_anh', ds=self._anh(25), mo_ta='ảnh')
+        self.assertEqual(len(r['gui']), 25)
+        self.assertEqual([x['dot'] for x in r['gui']][::10], [1, 2, 3])
+        self.assertIn('3 đợt', r['chu'])
+        co_nghi = [i for i, x in enumerate(r['gui']) if x['nghi_truoc']]
+        self.assertEqual(co_nghi, [10, 20])
+
+    def test_qua_muc_mot_lan_gui_tai_muc_va_bao_con_bao_nhieu(self):
+        _, r = self.goi('gui_anh', ds=self._anh(zb.ANH_TOI_DA_LAN + 7), mo_ta='ảnh')
+        self.assertEqual(len(r['gui']), zb.ANH_TOI_DA_LAN)
+        self.assertIn('còn 7 ảnh chưa gửi', r['chu'])
+        self.assertIn('%d ảnh' % zb.ANH_TOI_DA_LAN, r['chu'])
+
+    def test_anh_khong_con_trong_kho_duoc_bao_khong_bo_im(self):
+        ds = self._anh(12)
+        os.remove(ds[3])
+        os.remove(ds[7])
+        _, r = self.goi('gui_anh', ds=ds, mo_ta='ảnh')
+        self.assertEqual(len(r['gui']), 10)
+        self.assertIn('2 ảnh không còn trong kho', r['chu'])
+        self.assertNotIn('đợt', r['chu'])                                                            # còn 10 thì một đợt
+
+    def test_nguoi_chi_duoc_xin_xin_nhieu_anh_giu_du_cho_nguoi_duyet_roi_gui_theo_dot(self):
+        ds = self._anh(12)
+        _, r = self.goi('gui_anh', uid=UID_D, ds=ds, mo_ta='ảnh hiện trường')
+        self.assertTrue(r['chu'].startswith('Đã gửi yêu cầu cho người duyệt.'))
+        self.assertIn('12 ảnh', r['chu'])
+        ma = next(v['ma'] for v in mc.xin_tai_lieu.kenh('SepB', 'xin_ds', {}, self.now)['can_duyet'] if v['ma'].startswith('zl-'))
+        self.assertEqual(mc.xin_tai_lieu.kenh('SepB', 'xin_bam', {'ma': ma, 'q': 'dong-y'}, self.now).get('tt'), 'dong-y')
+        v = mc.zalo_bot.viec(self.now)['ds']
+        self.assertEqual([(x['uid'], len(x['gui'])) for x in v], [(UID_D, 12)])
+        self.assertEqual([x['dot'] for x in v[0]['gui']], [1] * 10 + [2] * 2)
+        self.assertGreaterEqual(v[0]['gui'][10]['nghi_truoc'], zb.NGHI_DOT[0])
+        self.assertIn('2 đợt', v[0]['chu'])
+
+    def test_quy_tac_thuan_chia_dot_va_tin_bao(self):
+        self.assertEqual([zb.so_dot(n) for n in (1, 10, 11, 20, 21)], [1, 1, 2, 2, 3])
+        g = zb.xep_dot([{'duong': str(i)} for i in range(21)], nghi=lambda a, b: b)
+        self.assertEqual([(x['dot'], x['nghi_truoc']) for x in g if x['nghi_truoc'] or x['dot'] != 1], [(2, zb.NGHI_DOT[1])] + [(2, 0)] * 9 + [(3, zb.NGHI_DOT[1])])
+        self.assertEqual(zb.chu_dot(10), '')
+        self.assertEqual(zb.chu_dot(0), '')
+        self.assertIn('15 ảnh, gửi làm 2 đợt', zb.chu_dot(15))
+
     def test_cong_http_that(self):
         h = {'Content-Type': 'application/json', 'X-DauNao': '1'}
         self.assertEqual(post('/api/zalo', {'loai': 'ai', 'uid': UID_A}, h)[0], 401)
