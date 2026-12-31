@@ -388,7 +388,7 @@ def zb_api(khoa, b, now=None):
             if not p['xem_host']:
                 ghi('tu_choi', p, now, 'host_tom_tat', 'khong_duoc_xem_host', uid=uid)
                 return 200, {'khong_quyen': True}
-            return 200, {'host': zb.host_theo_quyen(mc.host_tom_tat.tom_tat(now), p['xem_host'])}
+            return 200, {'host': zb.host_theo_quyen(mc.host_tom_tat.ht_tom_tat(now), p['xem_host'])}
         if loai == 'xong':
             if b.get('ok') is not True:
                 ghi('gui_loi', p, now, str(b.get('ten') or '')[:200], str(b.get('ly') or 'loi')[:80])

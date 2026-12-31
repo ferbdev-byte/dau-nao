@@ -9,22 +9,22 @@ from thienkhu.may_chu.nen import *  # noqa: F401,F403  (cấu hình, conf, mien,
 from thienkhu import may_chu as mc  # noqa: E402,F401
 from thienkhu import may_tinh, tai_lieu as tl_lo  # noqa: E402
 
-HOME = os.path.expanduser('~')
-QUET_LOG = str(conf('quet_skill_log', 'DAUNAO_QUET_SKILL_LOG', r'C:\Orca\BaoLong\quet-skill\quet-skill.log'))
-ORCA_CLI = str(conf('orca_cli', 'DAUNAO_ORCA_CLI', os.path.join(os.environ.get('LOCALAPPDATA', ''), 'Programs', 'orca', 'resources', 'bin', 'orca.cmd')))
-TEN_TOI_DA = 80          # tên skill đưa ra mỗi nhóm
-DICH_VU = (('Máy chủ điều hành', 'pythonw.exe'), ('Đồng bộ Syncthing', 'syncthing.exe'), ('Tiến trình Node (trợ lý Zalo, công cụ)', 'node.exe'),
+HT_NHA = os.path.expanduser('~')
+HT_QUET_LOG = str(conf('quet_skill_log', 'DAUNAO_QUET_SKILL_LOG', r'C:\Orca\BaoLong\quet-skill\quet-skill.log'))
+HT_ORCA = str(conf('orca_cli', 'DAUNAO_ORCA_CLI', os.path.join(os.environ.get('LOCALAPPDATA', ''), 'Programs', 'orca', 'resources', 'bin', 'orca.cmd')))
+HT_TEN_TOI_DA = 80          # tên skill đưa ra mỗi nhóm
+HT_DICH_VU = (('Máy chủ điều hành', 'pythonw.exe'), ('Tiến trình Node (trợ lý Zalo, công cụ)', 'node.exe'),
            ('Claude', 'claude.exe'), ('Orca', 'orca.exe'))
 _nho = {}
 
 
-NHIP = 300            # giây giữa hai lần làm mới bộ nhớ đệm
-NGUON = (('skill', lambda: skill()), ('tep', lambda: tep()), ('may', lambda: may()), ('orca', lambda: orca()))
+HT_NHIP = 300            # giây giữa hai lần làm mới bộ nhớ đệm
+HT_NGUON = (('skill', lambda: ht_skill()), ('tep', lambda: ht_tep()), ('may', lambda: ht_may()), ('orca', lambda: ht_orca()))
 
 
-def nap():
+def ht_nap():
     """Làm mới cả bốn phần. Phần nào đọc lỗi thì giữ bản cũ (hay None nếu chưa từng có), không làm hỏng phần khác."""
-    for khoa, ham in NGUON:
+    for khoa, ham in HT_NGUON:
         try:
             _nho[khoa] = (time.time(), ham())
         except Exception:
@@ -33,10 +33,10 @@ def nap():
 
 
 def host_loop():
-    """Vòng nền (server.py): làm mới mỗi NHIP giây, để lời gọi của trợ lý chỉ đọc bộ nhớ, không chờ orca hay tasklist."""
+    """Vòng nền (server.py): làm mới mỗi HT_NHIP giây, để lời gọi của trợ lý chỉ đọc bộ nhớ, không chờ orca hay tasklist."""
     while True:
-        nap()
-        time.sleep(NHIP)
+        ht_nap()
+        time.sleep(HT_NHIP)
 
 
 def _ten_skill(thu_muc):
@@ -60,22 +60,22 @@ def _skill_plugin(cache):
     return sorted(ra)
 
 
-def skill():
-    nhom = {'nguoi_dung': _ten_skill(os.path.join(HOME, '.claude', 'skills')), 'plugin': _skill_plugin(os.path.join(HOME, '.claude', 'plugins', 'cache')),
+def ht_skill():
+    nhom = {'nguoi_dung': _ten_skill(os.path.join(HT_NHA, '.claude', 'skills')), 'plugin': _skill_plugin(os.path.join(HT_NHA, '.claude', 'plugins', 'cache')),
             'du_an': _ten_skill(os.path.join(KHO, '_DAU-NAO', '.claude', 'skills'))}
     quet = ''
     try:
-        with open(QUET_LOG, 'rb') as f:
-            f.seek(max(0, os.path.getsize(QUET_LOG) - 2000))
+        with open(HT_QUET_LOG, 'rb') as f:
+            f.seek(max(0, os.path.getsize(HT_QUET_LOG) - 2000))
             dong = [x for x in f.read().decode('utf-8', 'replace').splitlines() if x.strip()]
         quet = dong[-1][:160] if dong else ''
     except OSError:
         pass
     return {'tong': sum(len(v) for v in nhom.values()),
-            'nhom': {k: {'so': len(v), 'ten': v[:TEN_TOI_DA], 'con': max(0, len(v) - TEN_TOI_DA)} for k, v in nhom.items()}, 'quet_gan_nhat': quet}
+            'nhom': {k: {'so': len(v), 'ten': v[:HT_TEN_TOI_DA], 'con': max(0, len(v) - HT_TEN_TOI_DA)} for k, v in nhom.items()}, 'quet_gan_nhat': quet}
 
 
-def tep():
+def ht_tep():
     c = tl_lo.mo(mc.tai_lieu.TL_DB)
     try:
         tong = c.execute('SELECT COUNT(*) FROM tl').fetchone()[0]
@@ -85,29 +85,29 @@ def tep():
     return {'tong': tong, 'theo_khu': {re.sub(r'[\\/]', ' ', str(k or 'khác'))[:40]: n for k, n in khu}}
 
 
-def may():
+def ht_may():
     sk = mc.suc_khoe.api()
     m = sk.get('may') or {}
     xanh = (sk.get('su_kien') or {}).get('xanh') or {}
     txt = may_tinh._lenh(['tasklist', '/fo', 'csv', '/nh'], 15) or ''
-    ds = {ten: len(re.findall(r'^"%s"' % re.escape(exe), txt, re.M | re.I)) for ten, exe in DICH_VU}
+    ds = {ten: len(re.findall(r'^"%s"' % re.escape(exe), txt, re.M | re.I)) for ten, exe in HT_DICH_VU}
     return {'cpu_5_phut_pct': m.get('cpu5'), 'ram_pct': m.get('ram'), 'bat_may_luc': m.get('bat_luc'), 'o_dia': m.get('o') or [],
-            'man_hinh_xanh': {'trong_7_ngay': xanh.get('tuan'), 'gan_nhat': xanh.get('cuoi')}, 'internet': sk.get('internet'), 'dich_vu_dang_chay': ds}
+            'man_hinh_xanh': {'trong_7_ngay': xanh.get('tuan'), 'gan_nhat': xanh.get('cuoi')}, 'internet': sk.get('internet'), 'dich_vu_dang_chay': ds, 'dong_bo': (mc.canh_syncthing.STC.get('loai') or 'tot') if mc.canh_syncthing.STC else 'chua-do'}
 
 
-def orca():
-    out = may_tinh._lenh([ORCA_CLI, 'worktree', 'ps', '--json'], 20)
+def ht_orca():
+    out = may_tinh._lenh([HT_ORCA, 'worktree', 'ps', '--json'], 20)
     ds = json.loads(out)['result']['worktrees']
     chay = [{'kho': w.get('repo'), 'nhanh': str(w.get('displayName') or w.get('branch') or '')[:50]} for w in ds
             if w.get('status') not in (None, 'inactive')]          # Orca: 'inactive' là không có tác tử nào chạy; 'working' và các trạng thái khác là đang chạy
     return {'so_kho': len({w.get('repoId') for w in ds}), 'so_cay_lam_viec': len(ds), 'dang_chay': chay[:40], 'so_dang_chay': len(chay)}
 
 
-def tom_tat(now=None):
+def ht_tom_tat(now=None):
     """Đọc bộ nhớ đệm, không chạy lệnh nào. Chưa có (vòng nền chưa chạy xong lượt đầu) thì làm một lượt ngay."""
     if not _nho:
-        nap()
-    d = {k: _nho.get(k, (0, None))[1] for k, _ in NGUON}
+        ht_nap()
+    d = {k: _nho.get(k, (0, None))[1] for k, _ in HT_NGUON}
     d['luc'] = time.time() if now is None else now
     d['nap_luc'] = min((v[0] for v in _nho.values()), default=0)
     return d

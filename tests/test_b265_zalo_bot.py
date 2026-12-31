@@ -124,7 +124,7 @@ class ZaloCong(unittest.TestCase):
            'skill': {'tong': 3, 'nhom': {'nguoi_dung': {'so': 2, 'ten': ['x1', 'x2'], 'con': 0}, 'plugin': {'so': 1, 'ten': ['p1'], 'con': 0}}, 'quet_gan_nhat': '31/12 06:13 sach: 43'}}
 
     def host(self, uid):
-        with mock.patch.object(mc.host_tom_tat, 'tom_tat', return_value=self.GIA) as m:
+        with mock.patch.object(mc.host_tom_tat, 'ht_tom_tat', return_value=self.GIA) as m:
             r = self.goi('host_tom_tat', uid=uid)
         return r, m
 
@@ -172,14 +172,14 @@ class ZaloCong(unittest.TestCase):
                 'orca': json.dumps({'result': {'worktrees': [{'repoId': 'r1', 'repo': 'dau-nao', 'branch': 'b1', 'status': 'working', 'path': 'C:/x/secret'},
                                                               {'repoId': 'r1', 'repo': 'dau-nao', 'branch': 'main', 'status': 'inactive'},
                                                               {'repoId': 'r2', 'repo': 'web', 'branch': 'b2', 'status': 'inactive'}]}})}
-        with mock.patch.multiple(H, HOME=goc, KHO=self.kho, QUET_LOG=log, ORCA_CLI='orca', _nho={}), \
+        with mock.patch.multiple(H, HT_NHA=goc, KHO=self.kho, HT_QUET_LOG=log, HT_ORCA='orca', _nho={}), \
              mock.patch.object(H.may_tinh, '_lenh', side_effect=lambda a, *_: lenh['tasklist' if a[0] == 'tasklist' else 'orca']), \
              mock.patch.object(mc.suc_khoe, 'api', return_value={'may': {'cpu5': 9.5, 'ram': 30, 'bat_luc': 5, 'o': [{'o': 'C:', 'trong': 100}]},
                                                                   'su_kien': {'xanh': {'tuan': 1, 'cuoi': 7.0}}, 'internet': True}):
-            t = H.tom_tat(self.now)
+            t = H.ht_tom_tat(self.now)
             with mock.patch.object(H.may_tinh, '_lenh', side_effect=AssertionError('lời gọi chỉ đọc bộ nhớ, không chạy lệnh')):
                 t0 = time.time()
-                self.assertEqual(H.tom_tat(self.now)['orca'], t['orca'])        # lần sau chỉ đọc bộ nhớ đệm: nhanh, không chạy lệnh
+                self.assertEqual(H.ht_tom_tat(self.now)['orca'], t['orca'])        # lần sau chỉ đọc bộ nhớ đệm: nhanh, không chạy lệnh
                 self.assertLess(time.time() - t0, 0.3)
         sk = t['skill']
         self.assertEqual((sk['tong'], sk['nhom']['nguoi_dung']['so'], sk['nhom']['plugin']['so'], sk['nhom']['du_an']['so']), (4, 2, 1, 1))
@@ -191,8 +191,8 @@ class ZaloCong(unittest.TestCase):
         self.assertEqual(t['orca'], {'so_kho': 2, 'so_cay_lam_viec': 3, 'dang_chay': [{'kho': 'dau-nao', 'nhanh': 'b1'}], 'so_dang_chay': 1})
         self.assertNotIn('secret', json.dumps(t))                                    # không đường dẫn
         with mock.patch.multiple(H, _nho={}), mock.patch.object(H.may_tinh, '_lenh', return_value=None), mock.patch.object(mc.suc_khoe, 'api', side_effect=OSError):
-            self.assertIsNone(H.tom_tat(self.now)['orca'])                           # nguồn lỗi: phần đó None, các phần khác vẫn có
-            self.assertIsNone(H.tom_tat(self.now)['may'])
+            self.assertIsNone(H.ht_tom_tat(self.now)['orca'])                           # nguồn lỗi: phần đó None, các phần khác vẫn có
+            self.assertIsNone(H.ht_tom_tat(self.now)['may'])
 
     def test_mot_tep_khop_ro_gui_dung_tep_va_ghi_so(self):
         code, r = self.goi('tim_tep', q='gửi anh file hợp đồng Tuấn Phát', toi_da_mb=100)

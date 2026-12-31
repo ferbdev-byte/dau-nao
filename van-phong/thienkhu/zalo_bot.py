@@ -66,7 +66,7 @@ XEM_HOST = ('day_du', 'tom_tat')      # tệp zalo-nguoi.json, trường xem_hos
 
 def host_theo_quyen(d, muc):
     """Bản tóm tắt về Host cắt theo mức xem: 'day_du' giữ nguyên; 'tom_tat' chỉ số lượng và tình trạng chung (không tên skill, không tên
-    kho hay nhánh đang chạy); mức khác thì None. d: kết quả host_tom_tat.tom_tat() (phần nào đọc lỗi thì None)."""
+    kho hay nhánh đang chạy); mức khác thì None. d: kết quả host_tom_tat.ht_tom_tat() (phần nào đọc lỗi thì None)."""
     if muc == 'day_du':
         return dict(d, muc=muc)
     if muc != 'tom_tat':
