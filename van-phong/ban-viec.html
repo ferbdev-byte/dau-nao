@@ -4900,15 +4900,16 @@ const zHoat=(d,now)=>{if(!d)return'';const goi=d.goi_mo_hinh,tran=d.tran_mo_hinh
       co?zThanh(goi/tran,du?'cho':'')+(du?'<small>Hôm nay đã đủ '+tran+' lượt. Câu cần gọi AI được trả lời ngắn.</small>':''):'')
     +zDong('Bị báo “sai rồi”',zDem(d.sai_roi,'câu'))+'</ul>'};
 /* thẻ Hạn mức API: số dư khoá chính chủ và hạn dùng, thanh so với mốc ngừng và mốc báo, tiền hôm nay theo việc, số ngày còn đủ dùng, khoá thử.
-   bac (zTien) đổi màu thẻ; mức công ty báo đổi màu số dư, thanh và câu dưới thanh */
+   bac (zTien) đổi màu thẻ; mức công ty báo đổi màu số dư, thanh và câu dưới thanh.
+   Số dư đã hết hạn mà công ty chưa báo ngừng (het): số dư đỏ, không vẽ thanh và câu về mức báo vì chúng hết nghĩa */
 const zHanMuc=(h,bac,now)=>{if(!h.co)return HM.tp.the('var(--dna-tat)','Hạn mức API','<p class="bv-phu">Chưa có số liệu về tiền API.</p>');
   const bao=+h.bao_duoi||10,ngung=+h.ngung_duoi||3,thang=Math.max(+h.so_du_moc||0,+h.con_lai||0,bao*1.25),con=h.het_han>0?h.het_han-now:Infinity,
-    lop={bao:'cho',ngung_het:'loi'}[h.muc]||'ok',kt=h.khoa_thu,ngay=h.du_bao_het_sau_ngay,viec=(Array.isArray(h.hom_nay_viec)?h.hom_nay_viec:[]).filter(v=>v&&v.usd>0),
+    het=con<=0&&h.muc!=='ngung_het',lop=het?'loi':{bao:'cho',ngung_het:'loi'}[h.muc]||'ok',kt=h.khoa_thu,ngay=h.du_bao_het_sau_ngay,viec=(Array.isArray(h.hom_nay_viec)?h.hom_nay_viec:[]).filter(v=>v&&v.usd>0),
     cau=h.muc==='ngung_het'?'Còn dưới '+zUsd(ngung,1)+' nên trợ lý đã ngừng gọi AI. Có thêm tiền thì trợ lý tự gọi lại.'
       :(h.muc==='bao'?'Còn dưới ':'Báo khi còn dưới ')+zUsd(bao,1)+'. Dưới '+zUsd(ngung,1)+' thì trợ lý ngừng gọi AI.';
   return HM.tp.the('var(--dna-'+['ok','cho','loi'][bac]+')','Hạn mức API','<p class="bv-phu">Khoá chính chủ còn</p><div class="m-tro-ly-zalo-du '+lop+'"><b>'+zUsd(h.con_lai)+'</b>'
     +(con===Infinity?'':con<=0?HM.tp.tt('loi','Đã hết hạn '+zLuc(h.het_han,now)):HM.tp.tt(con<Z_HAN?'cho':'','Hết hạn '+zLuc(h.het_han,now)+(con<Z_HAN?', còn '+zCon(con):'')))+'</div>'
-    +zThanh(h.con_lai/thang,lop,[[ngung/thang,'loi'],[bao/thang,'cho']])+'<p class="'+({cho:'bv-canh',loi:'bv-loi'}[lop]||'bv-phu')+'">'+cau+'</p>'
+    +(het?'':zThanh(h.con_lai/thang,lop,[[ngung/thang,'loi'],[bao/thang,'cho']])+'<p class="'+({cho:'bv-canh',loi:'bv-loi'}[lop]||'bv-phu')+'">'+cau+'</p>')
     +'<ul class="m-tro-ly-zalo-so">'+zDong('Hôm nay đã dùng',zUsd(h.hom_nay))+viec.map(v=>zDong(ZVIEC.indexOf(v.ten)<0?'Khác':v.ten,zUsd(v.usd),'con')).join('')
     +(ngay>=1&&ngay*86400<con&&h.muc!=='ngung_het'?zDong('Đủ dùng khoảng',Math.floor(ngay).toLocaleString('vi-VN')+' ngày'):'')      /* số dư hết hạn trước, hay trợ lý đã ngừng gọi AI, thì không nêu số ngày này */
     +(kt&&typeof kt.con_lai==='number'?zDong('Khoá thử còn',zUsd(kt.con_lai),{bao:'cho',ngung_het:'loi'}[kt.muc]):'')+'</ul>',{phai:h.luc>0?'cập nhật '+zLuc(h.luc,now):''})};

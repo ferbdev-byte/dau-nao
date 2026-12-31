@@ -391,12 +391,16 @@ class TroLyZaloTrinhDuyet(unittest.TestCase):
         self.assertEqual(kq['cau'][1], ['bv-loi', 'Còn dưới 3 USD nên trợ lý đã ngừng gọi AI. Có thêm tiền thì trợ lý tự gọi lại.'])
         self.assertNotIn('Đủ dùng khoảng', [d[0] for d in kq['dong']])            # trợ lý đã ngừng gọi AI: không nêu số ngày còn đủ dùng
         self.do('dưới mức ngừng')
-        # số dư đã hết hạn: chip đỏ, thẻ đỏ dù tiền còn nhiều
+        # số dư đã hết hạn: chip, số dư và thẻ đều đỏ dù tiền còn nhiều; thanh và câu về mức báo hết nghĩa nên không vẽ
         self.dat(zalo(han_muc=han_muc(het_han=luc - 60), hoat_dong=hd))
         self.cho("document.querySelector('#tlz-hm .tp-tt.loi')")
         kq = xem()
         self.assertRegex(kq['han'][1], r'^Đã hết hạn \d\d:\d\d( ngày \d\d/\d\d)?$')
-        self.assertEqual((kq['mau'], kq['du']), ('--mau:var(--dna-loi)', 'm-tro-ly-zalo-du ok'), kq)
+        self.assertEqual((kq['mau'], kq['du'], kq['thanh'], kq['cau']), ('--mau:var(--dna-loi)', 'm-tro-ly-zalo-du loi', None, [['bv-phu', 'Khoá chính chủ còn']]), kq)
+        # đã hết hạn và công ty cũng đã báo ngừng: vẫn có thanh và câu nói trợ lý đã ngừng gọi AI
+        self.dat(zalo(han_muc=han_muc(het_han=luc - 60, con_lai=2.1, muc='ngung_het'), hoat_dong=hd))
+        self.cho("document.querySelector('#tlz-hm .m-tro-ly-zalo-thanh.loi')")
+        self.assertEqual(xem()['cau'][1][0], 'bv-loi')
         # đủ trần lượt gọi AI của ngày: dòng đó màu vàng, có một câu nói rõ; khoá thử dưới mức ngừng thì số của nó màu đỏ
         self.dat(zalo(han_muc=han_muc(khoa_thu={'con_lai': 2.0, 'muc': 'ngung_het'}), hoat_dong=dict(hd, goi_mo_hinh=30)))
         self.cho("document.querySelector('#tlz-tt small')")
