@@ -15,3 +15,40 @@
 .m-tro-ly-zalo-tra small{font-size:16px}
 .m-tro-ly-zalo #tlz-kh-loi:empty,.m-tro-ly-zalo #tlz-kh-rong:empty{display:none}
 .m-tro-ly-zalo #tlz-kh-loi{margin:0}
+/* phần Tình trạng: thẻ Trợ lý Zalo và thẻ Hạn mức API đứng cạnh nhau, cao bằng nhau; cửa sổ hẹp, hay chỉ có một thẻ, thì mỗi thẻ một hàng */
+.m-tro-ly-zalo-hai{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:16px}
+.bv.hep .m-tro-ly-zalo-hai{grid-auto-flow:row}
+.m-tro-ly-zalo-hai>div{display:grid}
+.m-tro-ly-zalo-hai>div:empty{display:none}
+.m-tro-ly-zalo-hai .dna-the{align-content:start}
+.m-tro-ly-zalo-hai h3{margin:4px 0 -6px;font-size:13px}
+/* hai thẻ hiện dần và thanh chạy đầy một lần lúc mở (lớp da gắn sau đó), nên chữ đổi mỗi phút không làm thẻ nháy lại */
+.m-tro-ly-zalo-hai.da .tp-the,.m-tro-ly-zalo-hai.da .m-tro-ly-zalo-thanh>i{animation:none}
+/* số dư: số to, bên phải là hạn dùng; thẻ hẹp thì hạn dùng xuống dòng dưới, sát lề trái */
+.m-tro-ly-zalo-du{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 16px;margin-top:-8px}
+.m-tro-ly-zalo-du>b{font-size:34px;line-height:1.15;font-weight:650;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+.m-tro-ly-zalo-du.cho>b{color:var(--dna-cho)}
+.m-tro-ly-zalo-du.loi>b{color:var(--dna-loi)}
+.m-tro-ly-zalo-du .tp-tt{margin-left:0;white-space:normal}
+/* thanh ngang: phần đầy theo màu của mức; trên thanh số dư có hai vạch mốc (đỏ: mức ngừng, vàng: mức báo) */
+.m-tro-ly-zalo-thanh{position:relative;height:8px;border-radius:999px;background:var(--dna-vien2);--mau:var(--dna-chu2)}
+.m-tro-ly-zalo-thanh.ok{--mau:var(--dna-ok)}
+.m-tro-ly-zalo-thanh.cho{--mau:var(--dna-cho)}
+.m-tro-ly-zalo-thanh.loi{--mau:var(--dna-loi)}
+.m-tro-ly-zalo-thanh>i{display:block;height:100%;border-radius:inherit;background:var(--mau);box-shadow:0 0 12px -3px var(--mau);animation:m-tro-ly-zalo-day .9s var(--dna-em) both}
+.m-tro-ly-zalo-thanh>b{position:absolute;top:-4px;height:16px;width:2px;margin-left:-1px;border-radius:1px;background:var(--dna-cho);box-shadow:0 0 0 1px var(--dna-the)}
+.m-tro-ly-zalo-thanh>b.loi{background:var(--dna-loi)}
+@keyframes m-tro-ly-zalo-day{from{width:0}}
+/* các dòng số: nhãn bên trái, số bên phải, thẳng cột; dòng con (tiền của từng việc) thụt vào, không kẻ vạch */
+.m-tro-ly-zalo-so{list-style:none;margin:0;padding:0}
+.m-tro-ly-zalo-so li{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 16px;padding:8px 0;border-top:1px solid var(--dna-vien)}
+.m-tro-ly-zalo-so li:first-child{border-top:0;padding-top:0}
+.m-tro-ly-zalo-so li:last-child{padding-bottom:0}
+.m-tro-ly-zalo-so li>span{color:var(--dna-chu2)}
+.m-tro-ly-zalo-so li>b{margin-left:auto;font-weight:600;font-variant-numeric:tabular-nums;text-align:right}
+.m-tro-ly-zalo-so li.con{border-top:0;padding:0 0 8px 16px}
+.m-tro-ly-zalo-so li.con>b{font-weight:400}
+.m-tro-ly-zalo-so li.cho>b{color:var(--dna-cho)}
+.m-tro-ly-zalo-so li.loi>b{color:var(--dna-loi)}
+.m-tro-ly-zalo-so .m-tro-ly-zalo-thanh{flex:1 0 100%;margin:6px 0 2px}
+.m-tro-ly-zalo-so small{flex:1 0 100%;font-size:16px;color:var(--dna-cho)}
