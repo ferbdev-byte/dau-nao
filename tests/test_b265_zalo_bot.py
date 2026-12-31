@@ -34,6 +34,19 @@ class ZaloQuyTac(unittest.TestCase):
         self.assertFalse(zb.la_nguoi_duyet(ds, 'Người A'))
         self.assertEqual(zb.doc_nguoi(None), [])
 
+    def test_co_khong_gioi_han_chi_nhan_dung_true_con_nguoi_khac_giu_gioi_han(self):
+        ds = zb.doc_nguoi({'nguoi': [{'uid': UID_A, 'ten': 'Người A', 'khong_gioi_han': True}, {'uid': UID_B, 'ten': 'Người B', 'khong_gioi_han': 'true'},
+                                     {'uid': UID_D, 'ten': 'Người D', 'khong_gioi_han': 1}, {'uid': UID_F, 'ten': 'Người F'}]})
+        self.assertEqual([x['khong_gioi_han'] for x in ds], [True, False, False, False])
+        now = luc_an_toan(3600)
+        so = [{'luc': now - 60 - i, 'uid': u, 'viec': 'gui_tep'} for u in (UID_A, UID_B) for i in range(zb.TRAN_NGAY + 5)]
+        self.assertTrue(zb.con_luot(so, UID_A, now, True))                # có cờ: gửi quá 20 vẫn được
+        self.assertFalse(zb.con_luot(so, UID_B, now, False))              # không cờ: vẫn dừng ở 20
+        self.assertFalse(zb.con_luot(so, UID_B, now))                     # gọi kiểu cũ (không truyền cờ) giữ nguyên giới hạn
+        so += [{'luc': now - 10, 'uid': u, 'viec': 'tu_choi', 'ly': 'qua_han_muc'} for u in (UID_A, UID_B)]
+        self.assertEqual(zb.bi_chan(so, now), {UID_A: zb.TRAN_NGAY + 5, UID_B: zb.TRAN_NGAY + 5})
+        self.assertEqual(zb.bi_chan(so, now, {UID_A}), {UID_B: zb.TRAN_NGAY + 5})   # dòng từ chối cũ của người có cờ không còn báo chặn
+
     def test_gioi_han_ngay_va_go_chan(self):
         now = luc_an_toan(3600)
         so = [{'luc': now - 60 - i, 'uid': UID_A, 'viec': 'gui_tep'} for i in range(zb.TRAN_NGAY)]
@@ -176,6 +189,24 @@ class ZaloCong(unittest.TestCase):
         self.goi('ai', uid=UID_LA, q='gửi hợp đồng Tuấn Phát')
         self.assertEqual((self.so()[-1]['viec'], self.so()[-1]['tep']), ('tu_choi', 'gửi hợp đồng Tuấn Phát'))
 
+    def test_nguoi_co_khong_gioi_han_gui_qua_20_lan_nguoi_khac_van_dung_o_20(self):
+        for _ in range(zb.TRAN_NGAY):                                     # A chạm 20 khi chưa có cờ: bị chặn, báo Cần để ý
+            self.goi('tim_tep', q='hợp đồng Tuấn Phát')
+        self.assertNotIn('gui', self.goi('tim_tep', q='hợp đồng Tuấn Phát')[1])
+        self.assertEqual([x['ma'] for x in mc.zalo_bot.zb_can_de_y(self.now)], ['zalo-chan-' + UID_A])
+        b = json.loads(json.dumps(BANG))
+        b['nguoi'][0]['khong_gioi_han'] = True                            # chủ bật cờ cho A (sửa tệp bảng nối, không cần khởi động lại)
+        viet(os.path.join(self.kho, 'zalo-nguoi.json'), json.dumps(b, ensure_ascii=False))
+        for _ in range(zb.TRAN_NGAY + 5):
+            self.assertIn('gui', self.goi('tim_tep', q='hợp đồng Tuấn Phát')[1])
+        self.assertIn('gui', self.goi('gui_anh', ds=[os.path.join(self.anh, 'nhom1', '2026-12-29', 'a1.jpg')], mo_ta='ảnh nhóm 1')[1])
+        self.assertEqual(mc.zalo_bot.zb_can_de_y(self.now), [])           # dòng từ chối cũ của A không còn báo chặn
+        for _ in range(zb.TRAN_NGAY):                                     # B không cờ: vẫn dừng ở 20
+            self.assertIn('gui', self.goi('tim_tep', uid=UID_B, q='hợp đồng Tuấn Phát')[1])
+        _, r = self.goi('tim_tep', uid=UID_B, q='hợp đồng Tuấn Phát')
+        self.assertNotIn('gui', r)
+        self.assertIn('đủ %d' % zb.TRAN_NGAY, r['chu'])
+
     def test_qua_20_lan_ngung_toi_0h_va_go_chan(self):
         for _ in range(zb.TRAN_NGAY):
             self.assertIn('gui', self.goi('tim_tep', q='hợp đồng Tuấn Phát')[1])
@@ -213,6 +244,27 @@ class ZaloCong(unittest.TestCase):
         self.assertTrue(v[0]['gui'][0]['duong'].endswith('HD_TuanPhat_2026-12-01.txt'))
         self.assertEqual(self.sl[-1][2], 'zalo')
         self.assertEqual(mc.zalo_bot.viec(self.now), {'ds': []})                       # mỗi việc ra một lần
+
+    def _xin_duyet_sau_20_lan(self, co_khong_gioi_han):
+        b = json.loads(json.dumps(BANG))
+        b['nguoi'][2]['khong_gioi_han'] = co_khong_gioi_han                # Người D chỉ được xin
+        viet(os.path.join(self.kho, 'zalo-nguoi.json'), json.dumps(b, ensure_ascii=False))
+        p = zb.tim(mc.zalo_bot.nguoi(), UID_D)
+        for _ in range(zb.TRAN_NGAY):
+            mc.zalo_bot.ghi('gui_tep', p, self.now - 30, 'x')
+        self.goi('tim_tep', uid=UID_D, q='hợp đồng Tuấn Phát')
+        ma = next(v['ma'] for v in mc.xin_tai_lieu.kenh('SepB', 'xin_ds', {}, self.now)['can_duyet'] if v['ma'].startswith('zl-'))
+        self.assertEqual(mc.xin_tai_lieu.kenh('SepB', 'xin_bam', {'ma': ma, 'q': 'dong-y'}, self.now).get('tt'), 'dong-y')
+        return mc.zalo_bot.viec(self.now)['ds']
+
+    def test_yeu_cau_da_duyet_cua_nguoi_co_khong_gioi_han_van_gui_sau_20_lan(self):
+        v = self._xin_duyet_sau_20_lan(True)
+        self.assertEqual([(x['uid'], len(x['gui'])) for x in v], [(UID_D, 1)])
+
+    def test_yeu_cau_da_duyet_cua_nguoi_khong_co_co_dung_o_20_lan(self):
+        v = self._xin_duyet_sau_20_lan(False)
+        self.assertEqual([(x['uid'], x['gui']) for x in v], [(UID_D, [])])
+        self.assertIn('đủ %d' % zb.TRAN_NGAY, v[0]['chu'])
 
     def test_tu_choi_bao_mot_dong(self):
         self.goi('tim_tep', uid=UID_F, q='hợp đồng Tuấn Phát')

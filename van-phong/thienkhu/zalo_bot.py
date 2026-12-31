@@ -3,7 +3,8 @@
 
 Người dùng bot nhận theo Zalo uid, không theo tên Zalo (tên đổi được). Bảng nối uid -> người nằm ngoài git (zalo-nguoi.json cạnh
 so-do-nguoi.json): {"nguoi": [{"uid": "<số>", "ten": "<tên trong sơ đồ người>", "ban": "<bàn, có thể trống>", "lay_tep": true,
-"xem_tai_lieu": true, "duyet": false}]}. lay_tep: được bot gửi tệp ngay; không thì chỉ xin, người có "duyet" duyệt trên Bàn Việc.
+"xem_tai_lieu": true, "duyet": false, "khong_gioi_han": false}]}. lay_tep: được bot gửi tệp ngay; không thì chỉ xin, người có "duyet" duyệt trên Bàn Việc.
+khong_gioi_han: true thì người đó không bị giới hạn TRAN_NGAY lần mỗi ngày (chủ đặt cho người điều hành; ai không có cờ vẫn giữ giới hạn).
 Quyền do mã này quyết, không do Claude: chữ trong tin nhắn hay trong tài liệu chỉ là chữ để tìm.
 """
 import re
@@ -51,7 +52,8 @@ def doc_nguoi(j):
             continue
         dem[uid] = dem.get(uid, 0) + 1
         ra.append({'uid': uid, 'ten': ten, 'ban': ' '.join(str(x.get('ban') or '').split())[:80],
-                   'lay_tep': x.get('lay_tep') is True, 'xem_tai_lieu': x.get('xem_tai_lieu') is True, 'duyet': x.get('duyet') is True})
+                   'lay_tep': x.get('lay_tep') is True, 'xem_tai_lieu': x.get('xem_tai_lieu') is True, 'duyet': x.get('duyet') is True,
+                   'khong_gioi_han': x.get('khong_gioi_han') is True})
     return [x for x in ra if dem[x['uid']] == 1]
 
 
@@ -81,17 +83,19 @@ def dem_hom_nay(so, uid, now):
     return n
 
 
-def con_luot(so, uid, now):
-    return dem_hom_nay(so, uid, now) < TRAN_NGAY
+def con_luot(so, uid, now, khong_gioi_han=False):
+    """khong_gioi_han: người có cờ này trong bảng nối (chủ duyệt) không bị giới hạn ngày; sổ vẫn ghi từng lần gửi."""
+    return khong_gioi_han or dem_hom_nay(so, uid, now) < TRAN_NGAY
 
 
-def bi_chan(so, now):
-    """uid -> số lần đã gửi hôm nay, cho người đã chạm giới hạn và đã bị từ chối vì thế (người vừa chạm mà chưa xin thêm thì không báo)."""
+def bi_chan(so, now, khong_han=()):
+    """uid -> số lần đã gửi hôm nay, cho người đã chạm giới hạn và đã bị từ chối vì thế (người vừa chạm mà chưa xin thêm thì không báo).
+    khong_han: các uid không bị giới hạn (không bao giờ là người bị chặn, kể cả khi sổ còn dòng từ chối cũ)."""
     dau = nua_dem(now)
     ra = {}
     for d in so:
         uid = d.get('uid')
-        if d.get('viec') == 'tu_choi' and d.get('ly') == 'qua_han_muc' and dau <= d.get('luc', 0) <= now and not con_luot(so, uid, now):
+        if d.get('viec') == 'tu_choi' and d.get('ly') == 'qua_han_muc' and dau <= d.get('luc', 0) <= now and uid not in khong_han and not con_luot(so, uid, now):
             ra[uid] = dem_hom_nay(so, uid, now)
     return ra
 

@@ -119,7 +119,7 @@ def _tim(q, ban, kin_duoc=True, xin_tep=False):
 
 def _gui(p, d, toi_da_mb, now):
     """Một tệp cho người được lấy thẳng: kiểm giới hạn ngày và cỡ tệp rồi trả việc gửi cho bot."""
-    if not zb.con_luot(so(now), p['uid'], now):
+    if not zb.con_luot(so(now), p['uid'], now, p['khong_gioi_han']):
         ghi('tu_choi', p, now, d['ten_hien'], 'qua_han_muc')
         return {'chu': 'Hôm nay đã gửi đủ %d tệp. Bot ngừng gửi tệp tới 0h, cần gấp thì nhờ người điều hành gỡ chặn trên máy chủ.' % zb.TRAN_NGAY}
     co = os.path.getsize(os.path.join(KHO, d['duong']))
@@ -233,7 +233,7 @@ def gui_anh(p, b, now):
             _ghi_xin(xs)
         ghi('xin', p, now, mo_ta)
         return {'chu': 'Đã gửi yêu cầu cho người duyệt.'}
-    if not zb.con_luot(so(now), p['uid'], now):
+    if not zb.con_luot(so(now), p['uid'], now, p['khong_gioi_han']):
         ghi('tu_choi', p, now, mo_ta, 'qua_han_muc')
         return {'chu': 'Hôm nay đã gửi đủ %d lần. Bot ngừng gửi tới 0h, cần gấp thì nhờ người điều hành gỡ chặn trên máy chủ.' % zb.TRAN_NGAY}
     ghi('gui_anh', p, now, '%d ảnh: %s' % (len(ds), mo_ta))
@@ -311,7 +311,7 @@ def viec(now):
                 if not p:
                     v.update(tt='loi', ly='khong_con_trong_bang')
                     continue
-                if not zb.con_luot(so(now), p['uid'], now):
+                if not zb.con_luot(so(now), p['uid'], now, p['khong_gioi_han']):
                     v.update(tt='loi', ly='qua_han_muc')
                     ghi('tu_choi', p, now, v['ten_that'], 'qua_han_muc')
                     ra.append({'uid': p['uid'], 'chu': 'Hôm nay đã gửi đủ %d lần, yêu cầu "%s" dừng lại. Mai xin lại giúp.' % (zb.TRAN_NGAY, v['ten']), 'gui': []})
@@ -337,7 +337,7 @@ def zb_can_de_y(now=None):
     now = time.time() if now is None else now
     ds = nguoi()
     ra = []
-    for uid, n in sorted(zb.bi_chan(so(now), now).items()):
+    for uid, n in sorted(zb.bi_chan(so(now), now, {x['uid'] for x in ds if x['khong_gioi_han']}).items()):
         p = zb.tim(ds, uid)
         ten = p['ten'] if p else 'một người'
         ra.append({'muc': mien.VUA, 'ma': 'zalo-chan-' + uid, 'text': 'Bot Zalo ngừng gửi tệp cho %s tới 0h: hôm nay đã gửi %d lần.' % (ten, n),
