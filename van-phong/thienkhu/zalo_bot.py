@@ -57,8 +57,24 @@ def doc_nguoi(j):
         dem[uid] = dem.get(uid, 0) + 1
         ra.append({'uid': uid, 'ten': ten, 'ban': ' '.join(str(x.get('ban') or '').split())[:80],
                    'lay_tep': x.get('lay_tep') is True, 'xem_tai_lieu': x.get('xem_tai_lieu') is True, 'duyet': x.get('duyet') is True,
-                   'khong_gioi_han': x.get('khong_gioi_han') is True})
+                   'khong_gioi_han': x.get('khong_gioi_han') is True, 'xem_host': x.get('xem_host') if x.get('xem_host') in XEM_HOST else ''})
     return [x for x in ra if dem[x['uid']] == 1]
+
+
+XEM_HOST = ('day_du', 'tom_tat')      # tệp zalo-nguoi.json, trường xem_host; thiếu hay sai là không được xem gì về Host
+
+
+def host_theo_quyen(d, muc):
+    """Bản tóm tắt về Host cắt theo mức xem: 'day_du' giữ nguyên; 'tom_tat' chỉ số lượng và tình trạng chung (không tên skill, không tên
+    kho hay nhánh đang chạy); mức khác thì None. d: kết quả host_tom_tat.tom_tat() (phần nào đọc lỗi thì None)."""
+    if muc == 'day_du':
+        return dict(d, muc=muc)
+    if muc != 'tom_tat':
+        return None
+    sk, tep, orca = d.get('skill'), d.get('tep'), d.get('orca')
+    return {'muc': muc, 'luc': d.get('luc'), 'may': d.get('may'),
+            'skill': sk and {'tong': sk['tong'], 'nhom': {k: v['so'] for k, v in sk['nhom'].items()}, 'quet_gan_nhat': sk['quet_gan_nhat']},
+            'tep': tep and {'tong': tep['tong']}, 'orca': orca and {'so_kho': orca['so_kho'], 'so_dang_chay': orca['so_dang_chay']}}
 
 
 def tim(ds, uid):
