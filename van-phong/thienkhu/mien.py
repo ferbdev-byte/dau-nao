@@ -1392,6 +1392,7 @@ _PH_CHU = {'truoc': ('sach', 'khong-sach', 'khong-ro'), 'windows': ('khoi-dong-l
 
 
 _GOI_Y_QR = 'Mở tệp qr.png trong thư mục zalo-ca-nhan trên máy chủ, quét bằng Zalo trên điện thoại. Mã đổi chừng hai phút một lần.'
+_GOI_Y_CHAM_DEM = 'Mở tệp mới nhất trong thư mục cham-dem (b265\\danh-gia) trên máy chủ. Tệp ghi câu nào sai.'
 _CANH_NGOAI = {   # mã: (câu báo có %s là giờ bắt đầu, gợi ý, gợi ý khi chi tiết bắt đầu bằng 'da chep')
     'orca-khong-mo': ('Orca trên máy chủ không mở lại được từ %s.', 'Mở Orca bằng tay trên máy chủ. Orca còn đóng thì các phiên Claude không tự chạy tiếp.', None),
     'han-muc-khong-doc-duoc': ('Không đọc được số hạn mức Claude từ %s nên máy không mở phiên mới.',
@@ -1404,6 +1405,14 @@ _CANH_NGOAI = {   # mã: (câu báo có %s là giờ bắt đầu, gợi ý, g�
     # Bộ canh ngoài (canh-dang-nhap.mjs, mỗi phút) ghi khi không còn tiến trình trợ lý quá hai phút.
     'zalo-khong-chay': ('Trợ lý Zalo không chạy từ %s. Trợ lý chưa nhận được tin.',
                         'Mở tệp chay-an.vbs trong thư mục zalo-ca-nhan trên máy chủ để chạy lại. Vẫn không lên thì xem tệp nhat-ky.log.', None),
+    # Chấm đêm bản trợ lý đang chạy (B265a, cham-dem.mjs ngoài git, 02:30 mỗi đêm): ghi khi tụt yếu tố, có câu bịa, câu trước đúng nay sai, hay lượt chấm hỏng.
+    'cham-dem-tut-yeu-to': ('Chấm thử đêm: trợ lý Zalo tụt dưới mức đạt ở một yếu tố, từ %s.', _GOI_Y_CHAM_DEM, None),
+    'cham-dem-bia': ('Chấm thử đêm: trợ lý Zalo trả lời bịa ít nhất một câu, từ %s.', _GOI_Y_CHAM_DEM, None),
+    'cham-dem-sai-lai': ('Chấm thử đêm: có câu trước đây trả lời đúng nay lại sai, từ %s.', _GOI_Y_CHAM_DEM, None),
+    'cham-dem-loi': ('Chấm thử đêm không chạy xong lúc %s.', 'Xem tệp cham-dem.log trong thư mục cham-dem (b265\\danh-gia) trên máy chủ để biết vì sao.', None),
+    'cham-dem-het-tran': ('Chấm thử đêm đã dùng hết 30 USD của cả đợt, nên dừng từ %s.', 'Muốn chấm tiếp thì anh Cường quyết định tăng trần. Chưa có lệnh thì máy không tự chạy lại.', None),
+    'han-muc-api-sap-het': ('Tiền Claude API còn dưới 10 USD, từ %s.', 'Xem thẻ Hạn mức API trên trang Host. Từ 3 USD trở xuống trợ lý ngừng gọi Claude.', None),
+    'han-muc-api-het': ('Tiền Claude API còn dưới 3 USD, từ %s. Trợ lý đã ngừng gọi Claude.', 'Nạp thêm tiền ở trang Billing của Anthropic. Có tiền thì trợ lý tự chạy lại.', None),
 }
 
 
@@ -1423,6 +1432,40 @@ def canh_ngoai_can_de_y(ban, now):
         chep = da_chep and str(x.get('chi_tiet') or '').startswith('da chep')
         r.append({'muc': CAO, 'ma': 'canh-ngoai-' + ma, 'text': text % luc, 'goi_y': da_chep if chep else goi_y, 'do': None, 'nut': '', 'ai': ''})
     return r
+
+
+_VIEC_HAN_MUC = (('tro_ly', 'Trợ lý'), ('cham_dem', 'Chấm đêm'), ('doc_hop_dong', 'Đọc hợp đồng'), ('thu', 'Thử'), ('khac', 'Khác'))
+
+
+def han_muc_api_sach(j):
+    """Thẻ Hạn mức API cho /api/han-muc-api (B265a-2): chỉ số tiền và nhãn từ han-muc-api.json do công cụ chấm và trợ lý ghi (ngoài máy chủ).
+    Không phải dict, thiếu số dư hay còn lại, hay số không hữu hạn thì {'mau': False, 'co': False}. Khoá lạ bị bỏ; mức lạ coi là 'ok'.
+    Giờ là giây epoch. Không có khoá, token hay tên người trong tệp này."""
+    if not isinstance(j, dict):
+        return {'mau': False, 'co': False}
+
+    def tien(x, mac=None):
+        return round(float(x), 2) if isinstance(x, (int, float)) and not isinstance(x, bool) and x == x and abs(x) < 1e9 else mac
+
+    def gio(s):
+        try:
+            return int(datetime.datetime.fromisoformat(str(s).replace('Z', '+00:00')).timestamp())
+        except (ValueError, OverflowError, OSError):
+            return None
+
+    so_du, con_lai, da_dung, moc = tien(j.get('so_du_moc')), tien(j.get('con_lai')), tien(j.get('da_dung_tu_moc')), gio(j.get('gio_moc'))
+    if None in (so_du, con_lai, da_dung, moc):
+        return {'mau': False, 'co': False}
+    nay = j.get('hom_nay') if isinstance(j.get('hom_nay'), dict) else {}
+    theo = j.get('theo_viec') if isinstance(j.get('theo_viec'), dict) else {}
+    muc = j.get('muc') if j.get('muc') in ('ok', 'bao', 'ngung_het') else 'ok'
+    ngay = tien(j.get('du_bao_het_sau_ngay'))
+    return {'mau': False, 'co': True, 'so_du_moc': so_du, 'gio_moc': moc, 'da_dung_tu_moc': da_dung, 'con_lai': con_lai,
+            'chi_thang_luc_moc': tien(j.get('chi_thang_luc_moc'), 0), 'chi_thang': tien(j.get('chi_thang_uoc'), 0), 'muc': muc,
+            'bao_duoi': tien(j.get('bao_duoi'), 10), 'ngung_duoi': tien(j.get('ngung_duoi'), 3), 'hom_nay': tien(nay.get('usd'), 0),
+            'viec': [{'ten': ten, 'usd': tien(theo.get(k), 0)} for k, ten in _VIEC_HAN_MUC],
+            'toc_do_7_ngay': tien(j.get('toc_do_7_ngay'), 0), 'du_bao_het_sau_ngay': ngay if ngay is not None and ngay >= 0 else None,
+            'luc': gio(j.get('cap_nhat'))}
 
 
 def phuc_hoi_sach(ph):
