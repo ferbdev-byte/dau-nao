@@ -405,7 +405,7 @@ class TroLyZaloTrinhDuyet(unittest.TestCase):
         self.dat(zalo(han_muc=han_muc(khoa_thu={'con_lai': 2.0, 'muc': 'ngung_het'}), hoat_dong=dict(hd, goi_mo_hinh=30)))
         self.cho("document.querySelector('#tlz-tt small')")
         kq = xem()
-        self.assertEqual((kq['tl'][3], kq['goi'], kq['nho']), (['Trả lời có gọi AI', '30 trên 30 lượt', 'cho'], ['100%'], 'Hôm nay đã đủ 30 lượt. Câu cần gọi AI được trả lời ngắn.'), kq)
+        self.assertEqual((kq['tl'][3], kq['goi'], kq['nho']), (['Trả lời có gọi AI', '30 trên 30 lượt', 'cho'], ['100%'], 'Hôm nay đã đủ 30 lượt nên trợ lý không gọi AI thêm. Câu không cần gọi AI vẫn được trả lời.'), kq)
         self.assertEqual(kq['dong'][-1], ['Khoá thử còn', '2,00 USD', 'loi'])
         self.do('đủ trần lượt gọi')
         # công ty chưa có số liệu: thẻ nói rõ, không vẽ số; số của trợ lý thiếu thì ghi chưa có

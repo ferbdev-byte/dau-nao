@@ -4880,7 +4880,8 @@ const zCon=g=>g<86400?HM.dai(g):Math.floor(g/86400)+' ngày'+(g%86400>=3600?' '+
 const zUsd=(x,gon)=>(+x||0).toLocaleString('vi-VN',{minimumFractionDigits:gon?0:2,maximumFractionDigits:2})+' USD';
 const zDem=(x,don)=>typeof x==='number'&&x>=0&&isFinite(x)?x.toLocaleString('vi-VN')+' '+don:'chưa có';
 /* chữ công ty soạn: che chuỗi giống khoá API và số điện thoại (còn ba số cuối), phòng khi phía công ty lọc sót.
-   shortcut: dãy 10, 11 chữ số bắt đầu bằng 0 hay 84 nào cũng bị che; phía công ty lọc chắc rồi thì bỏ hàm này */
+   shortcut: dãy 10, 11 chữ số bắt đầu bằng 0 hay 84 nào cũng bị che, còn số tách kiểu khác nhóm 3 và 4 số (ví dụ từng cặp hai số) thì lọt;
+   phía công ty phải lọc trước, lọc chắc rồi thì bỏ hàm này */
 const zChe=s=>ZE(String(s==null?'':s).replace(/sk-[\w-]{8,}/g,'(khoá đã che)')
   .replace(/(^|[^\d.,])(?:\+?84[ .-]?|0)\d{2,3}[ .-]?\d{3}[ .-]?\d{3,4}(?!\d)/g,(m,a)=>a+'•••• ••• '+m.replace(/\D/g,'').slice(-3)));
 /* tên xã khớp chữ gõ, gõ không dấu cũng ra, không tính chữ Xã, Phường, Đặc khu ở đầu: trùng cả tên thì chỉ lấy tên đó, không thì các tên có chứa chữ gõ */
@@ -4897,7 +4898,7 @@ const zHoat=(d,now)=>{if(!d)return'';const goi=d.goi_mo_hinh,tran=d.tran_mo_hinh
     +zDong('Mất đăng nhập gần nhất',d.vang>0?zLuc(d.vang,now)+(d.vang_dai>0?', trong '+HM.dai(d.vang_dai):''):'chưa có')+'</ul>'
     +'<h3 class="dna-nhan">Hôm nay</h3><ul class="m-tro-ly-zalo-so">'+zDong('Trả lời không gọi AI',zDem(d.tra_ma,'câu'))
     +zDong('Trả lời có gọi AI',co?goi.toLocaleString('vi-VN')+' trên '+tran+' lượt':zDem(goi,'lượt'),du?'cho':'',
-      co?zThanh(goi/tran,du?'cho':'')+(du?'<small>Hôm nay đã đủ '+tran+' lượt. Câu cần gọi AI được trả lời ngắn.</small>':''):'')
+      co?zThanh(goi/tran,du?'cho':'')+(du?'<small>Hôm nay đã đủ '+tran+' lượt nên trợ lý không gọi AI thêm. Câu không cần gọi AI vẫn được trả lời.</small>':''):'')
     +zDong('Bị báo “sai rồi”',zDem(d.sai_roi,'câu'))+'</ul>'};
 /* thẻ Hạn mức API: số dư khoá chính chủ và hạn dùng, thanh so với mốc ngừng và mốc báo, tiền hôm nay theo việc, số ngày còn đủ dùng, khoá thử.
    bac (zTien) đổi màu thẻ; mức công ty báo đổi màu số dư, thanh và câu dưới thanh.
