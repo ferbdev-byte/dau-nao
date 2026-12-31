@@ -11,8 +11,8 @@ from thienkhu import tai_lieu, zalo_bot as zb  # noqa: E402
 
 UID_A, UID_B, UID_D, UID_F, UID_LA = '9000000001', '9000000002', '9000000004', '9000000006', '9000000099'
 BANG = {'nguoi': [
-    {'uid': 'zca:' + UID_A, 'ten': 'Người A', 'ban': 'SepA', 'lay_tep': True, 'xem_tai_lieu': True},
-    {'uid': UID_B, 'ten': 'Người B', 'ban': 'SepB', 'lay_tep': True, 'xem_tai_lieu': True, 'duyet': True},
+    {'uid': 'zca:' + UID_A, 'ten': 'Người A', 'ban': 'SepA', 'lay_tep': True, 'xem_tai_lieu': True, 'xem_host': 'day_du'},
+    {'uid': UID_B, 'ten': 'Người B', 'ban': 'SepB', 'lay_tep': True, 'xem_tai_lieu': True, 'duyet': True, 'xem_host': 'tom_tat'},
     {'uid': UID_D, 'ten': 'Người D', 'lay_tep': False, 'xem_tai_lieu': True},
     {'uid': UID_F, 'ten': 'Người F', 'lay_tep': False, 'xem_tai_lieu': False},
 ]}
@@ -117,6 +117,82 @@ class ZaloCong(unittest.TestCase):
         os.remove(self.khoa)
         self.assertEqual(self.goi('tim_tep', q='hợp đồng Tuấn Phát')[0], 401)
         self.assertEqual(self.sl, [])
+
+    # ---- B265a-3: tóm tắt về Host, chỉ đọc, chia mức xem theo xem_host ----
+    GIA = {'luc': 1.0, 'may': {'cpu_5_phut_pct': 12.0, 'ram_pct': 40}, 'orca': {'so_kho': 3, 'so_cay_lam_viec': 9, 'so_dang_chay': 1, 'dang_nhap': [], 'dang_chay': [{'kho': 'k', 'nhanh': 'b1'}]},
+           'tep': {'tong': 7, 'theo_khu': {'Chung': 7}},
+           'skill': {'tong': 3, 'nhom': {'nguoi_dung': {'so': 2, 'ten': ['x1', 'x2'], 'con': 0}, 'plugin': {'so': 1, 'ten': ['p1'], 'con': 0}}, 'quet_gan_nhat': '31/12 06:13 sach: 43'}}
+
+    def host(self, uid):
+        with mock.patch.object(mc.host_tom_tat, 'ht_tom_tat', return_value=self.GIA) as m:
+            r = self.goi('host_tom_tat', uid=uid)
+        return r, m
+
+    def test_host_tom_tat_theo_muc_xem(self):
+        (code, r), _ = self.host(UID_A)
+        self.assertEqual((code, r['host']['muc']), (200, 'day_du'))
+        self.assertEqual(r['host']['skill']['nhom']['nguoi_dung']['ten'], ['x1', 'x2'])
+        self.assertEqual(r['host']['orca']['dang_chay'], [{'kho': 'k', 'nhanh': 'b1'}])
+        (code, r), _ = self.host(UID_B)                                            # sếp: số lượng và tình trạng chung, không tên skill, không tên nhánh
+        h = r['host']
+        self.assertEqual(h['muc'], 'tom_tat')
+        self.assertEqual(h['skill'], {'tong': 3, 'nhom': {'nguoi_dung': 2, 'plugin': 1}, 'quet_gan_nhat': '31/12 06:13 sach: 43'})
+        self.assertEqual(h['orca'], {'so_kho': 3, 'so_dang_chay': 1})
+        self.assertEqual(h['tep'], {'tong': 7})
+        self.assertEqual(h['may'], self.GIA['may'])
+        self.assertNotIn('b1', json.dumps(h))
+
+    def test_host_tom_tat_nguoi_khac_khong_xem(self):
+        for uid in (UID_D, UID_F, UID_LA):                                          # có tên trong bảng nhưng không có xem_host, hay người lạ
+            (code, r), m = self.host(uid)
+            self.assertEqual((code, r), (200, {'khong_quyen': True}))
+            m.assert_not_called()
+        self.assertEqual(self.goi('host_tom_tat', khoa='sai', uid=UID_A)[0], 401)
+        self.assertEqual([x['ly'] for x in self.so() if x['tep'] == 'host_tom_tat'], ['khong_duoc_xem_host'] * 2)   # Người D và F; người lạ ghi theo luật cũ
+
+    def test_host_tom_tat_quy_tac_thuan(self):
+        d = zb.doc_nguoi({'nguoi': [{'uid': UID_A, 'ten': 'A', 'xem_host': 'day_du'}, {'uid': UID_B, 'ten': 'B', 'xem_host': 'toan_quyen'},
+                                    {'uid': UID_D, 'ten': 'D'}]})
+        self.assertEqual([x['xem_host'] for x in d], ['day_du', '', ''])           # giá trị lạ hay thiếu là không xem được
+        self.assertIsNone(zb.host_theo_quyen(self.GIA, ''))
+        r = zb.host_theo_quyen({'luc': 2, 'skill': None, 'tep': None, 'may': None, 'orca': None}, 'tom_tat')   # nguồn nào đọc lỗi thì phần đó None, không văng
+        self.assertEqual((r['skill'], r['tep'], r['orca']), (None, None, None))
+
+    def test_host_tom_tat_nguon_that(self):
+        H = mc.host_tom_tat
+        goc = os.path.join(self.kho, 'home')
+        for duong in (('.claude', 'skills', 'nd1'), ('.claude', 'skills', 'nd2'), ('.claude', 'plugins', 'cache', 'cho', 'pl', '1.0', 'skills', 'p1'),
+                      ('.claude', 'plugins', 'cache', 'cho', 'pl', '2.0', 'skills', 'p1')):          # hai bản của một plugin: đếm một
+            viet(os.path.join(goc, *duong, 'SKILL.md'), '# x')
+        viet(os.path.join(self.kho, '_DAU-NAO', '.claude', 'skills', 'da1', 'SKILL.md'), '# x')
+        os.makedirs(os.path.join(goc, '.claude', 'skills', 'khong-co-skill-md'))
+        log = os.path.join(self.kho, 'quet.log')
+        viet(log, '30/12 06:13 sach: 42\n31/12 06:13 sach: 43 thu muc skill/plugin\n')
+        lenh = {'tasklist': '"pythonw.exe","1","x"\n"node.exe","2","x"\n"node.exe","3","x"\n',
+                'orca': json.dumps({'result': {'worktrees': [{'repoId': 'r1', 'repo': 'dau-nao', 'branch': 'b1', 'status': 'working', 'path': 'C:/x/secret'},
+                                                              {'repoId': 'r1', 'repo': 'dau-nao', 'branch': 'main', 'status': 'inactive'},
+                                                              {'repoId': 'r2', 'repo': 'web', 'branch': 'b2', 'status': 'inactive'}]}})}
+        with mock.patch.multiple(H, HT_NHA=goc, KHO=self.kho, HT_QUET_LOG=log, HT_ORCA='orca', _nho={}), \
+             mock.patch.object(H.may_tinh, '_lenh', side_effect=lambda a, *_: lenh['tasklist' if a[0] == 'tasklist' else 'orca']), \
+             mock.patch.object(mc.suc_khoe, 'api', return_value={'may': {'cpu5': 9.5, 'ram': 30, 'bat_luc': 5, 'o': [{'o': 'C:', 'trong': 100}]},
+                                                                  'su_kien': {'xanh': {'tuan': 1, 'cuoi': 7.0}}, 'internet': True}):
+            t = H.ht_tom_tat(self.now)
+            with mock.patch.object(H.may_tinh, '_lenh', side_effect=AssertionError('lời gọi chỉ đọc bộ nhớ, không chạy lệnh')):
+                t0 = time.time()
+                self.assertEqual(H.ht_tom_tat(self.now)['orca'], t['orca'])        # lần sau chỉ đọc bộ nhớ đệm: nhanh, không chạy lệnh
+                self.assertLess(time.time() - t0, 0.3)
+        sk = t['skill']
+        self.assertEqual((sk['tong'], sk['nhom']['nguoi_dung']['so'], sk['nhom']['plugin']['so'], sk['nhom']['du_an']['so']), (4, 2, 1, 1))
+        self.assertEqual(sk['quet_gan_nhat'], '31/12 06:13 sach: 43 thu muc skill/plugin')
+        self.assertEqual(t['tep']['tong'], 6)
+        self.assertEqual(t['may']['man_hinh_xanh'], {'trong_7_ngay': 1, 'gan_nhat': 7.0})
+        self.assertEqual((t['may']['dich_vu_dang_chay']['Máy chủ điều hành'], t['may']['dich_vu_dang_chay']['Tiến trình Node (trợ lý Zalo, công cụ)'],
+                          t['may']['dich_vu_dang_chay']['Claude']), (1, 2, 0))
+        self.assertEqual(t['orca'], {'so_kho': 2, 'so_cay_lam_viec': 3, 'dang_chay': [{'kho': 'dau-nao', 'nhanh': 'b1'}], 'so_dang_chay': 1})
+        self.assertNotIn('secret', json.dumps(t))                                    # không đường dẫn
+        with mock.patch.multiple(H, _nho={}), mock.patch.object(H.may_tinh, '_lenh', return_value=None), mock.patch.object(mc.suc_khoe, 'api', side_effect=OSError):
+            self.assertIsNone(H.ht_tom_tat(self.now)['orca'])                           # nguồn lỗi: phần đó None, các phần khác vẫn có
+            self.assertIsNone(H.ht_tom_tat(self.now)['may'])
 
     def test_mot_tep_khop_ro_gui_dung_tep_va_ghi_so(self):
         code, r = self.goi('tim_tep', q='gửi anh file hợp đồng Tuấn Phát', toi_da_mb=100)

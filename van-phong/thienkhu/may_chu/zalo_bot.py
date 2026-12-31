@@ -362,7 +362,7 @@ def mo_chan(uid, now=None):
 
 
 # ---------- cổng ----------
-ZB_LOAI = ('ai', 'tim_tep', 'chon', 'hoi_tai_lieu', 'gui_anh', 'viec', 'xong')
+ZB_LOAI = ('ai', 'tim_tep', 'chon', 'hoi_tai_lieu', 'gui_anh', 'viec', 'xong', 'host_tom_tat')
 
 
 def zb_api(khoa, b, now=None):
@@ -384,6 +384,11 @@ def zb_api(khoa, b, now=None):
             return 200, {'khong_quyen': True}
         if loai == 'ai':
             return 200, {'ten': p['ten'], 'lay_tep': p['lay_tep'], 'xem_tai_lieu': p['xem_tai_lieu']}
+        if loai == 'host_tom_tat':              # chỉ đọc; mức xem do trường xem_host của người này quyết, không có thì từ chối như người lạ
+            if not p['xem_host']:
+                ghi('tu_choi', p, now, 'host_tom_tat', 'khong_duoc_xem_host', uid=uid)
+                return 200, {'khong_quyen': True}
+            return 200, {'host': zb.host_theo_quyen(mc.host_tom_tat.ht_tom_tat(now), p['xem_host'])}
         if loai == 'xong':
             if b.get('ok') is not True:
                 ghi('gui_loi', p, now, str(b.get('ten') or '')[:200], str(b.get('ly') or 'loi')[:80])
