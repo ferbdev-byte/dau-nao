@@ -7,11 +7,15 @@ so-do-nguoi.json): {"nguoi": [{"uid": "<số>", "ten": "<tên trong sơ đồ ng
 khong_gioi_han: true thì người đó không bị giới hạn TRAN_NGAY lần mỗi ngày (chủ đặt cho người điều hành; ai không có cờ vẫn giữ giới hạn).
 Quyền do mã này quyết, không do Claude: chữ trong tin nhắn hay trong tài liệu chỉ là chữ để tìm.
 """
+import random
 import re
 import time
 import unicodedata
 
-TRAN_NGAY = 20                   # mỗi người tối đa chừng này lần gửi (tệp, hay một lần xin ảnh) mỗi ngày; vượt thì ngừng tới 0h hôm sau
+ANH_MOT_DOT = 10                 # ảnh mỗi đợt gửi (Zalo cho tối đa chừng này ảnh một chùm); nhiều hơn thì chia đợt, không cắt
+ANH_TOI_DA_LAN = 300             # ảnh tối đa cho một lần xin; nhiều hơn thì gửi tới mức này và BÁO còn bao nhiêu, không cắt im
+NGHI_DOT = (8, 15)               # giây nghỉ giữa hai đợt, theo QUY-TAC-CHONG-BAN (gửi chậm vừa phải, không dồn dập)
+TRAN_NGAY = 20                  # mỗi người tối đa chừng này lần gửi (tệp, hay một lần xin ảnh) mỗi ngày; vượt thì ngừng tới 0h hôm sau
 CHON_TOI_DA = 5                  # danh sách 1-2-3 cho chọn khi nhiều tệp gần giống
 CHON_SONG = 30 * 60              # giây danh sách chọn còn dùng được
 GIAO = ('gui_tep', 'gui_anh')    # dòng sổ tính vào giới hạn ngày
@@ -125,3 +129,28 @@ def chu_chon(ds, q):
     dau = 'Có %d tệp gần giống "%s"' % (len(ds), q) if len(ds) > 1 else 'Không có tệp khớp đủ "%s". Tệp gần nhất' % q
     return (dau + '. Nhắn số để chọn:\n' + '\n'.join(dong_chon(i + 1, d) for i, d in enumerate(ds))
             + '\nKhông có tệp cần tìm thì gõ tên rõ hơn.')
+
+
+def so_dot(n):
+    """Số đợt để gửi n ảnh, mỗi đợt tối đa ANH_MOT_DOT ảnh."""
+    return -(-int(n) // ANH_MOT_DOT)
+
+
+def xep_dot(gui, nghi=random.randint):
+    """Mỗi ảnh trong danh sách gửi thêm: dot (đợt thứ mấy), so_dot (tổng đợt), nghi_truoc (giây bot chờ trước khi gửi ảnh đầu của đợt;
+    0 ở đợt đầu và ở các ảnh còn lại trong đợt). Máy chủ không tự gửi: bot gửi và giữ nhịp nghỉ này (QUY-TAC-CHONG-BAN, gửi chậm vừa phải)."""
+    d = so_dot(len(gui))
+    return [dict(x, dot=i // ANH_MOT_DOT + 1, so_dot=d, nghi_truoc=nghi(*NGHI_DOT) if i and i % ANH_MOT_DOT == 0 else 0) for i, x in enumerate(gui)]
+
+
+def chu_dot(n, bo_qua=0, con=0):
+    """Tin báo đi kèm danh sách ảnh: tổng số ảnh và số đợt khi n vượt một đợt; ảnh chưa gửi vì quá mức một lần (con) hay không còn
+    trong kho (bo_qua) cũng nói rõ. Rỗng khi n vừa một đợt và không thiếu gì: không bao giờ bớt ảnh mà không báo."""
+    cau = []
+    if n > ANH_MOT_DOT:
+        cau.append('Có %d ảnh, gửi làm %d đợt, mỗi đợt tối đa %d ảnh, nghỉ vài giây giữa các đợt.' % (n, so_dot(n), ANH_MOT_DOT))
+    if con:
+        cau.append('Mỗi lần chỉ gửi tối đa %d ảnh, còn %d ảnh chưa gửi. Hỏi rõ hơn (xã, ngày) để lấy phần còn lại.' % (ANH_TOI_DA_LAN, con))
+    if bo_qua:
+        cau.append('%d ảnh không còn trong kho nên bỏ qua.' % bo_qua)
+    return ' '.join(cau)
