@@ -1402,6 +1402,9 @@ _CANH_NGOAI = {   # mã: (câu báo có %s là giờ bắt đầu, gợi ý, g�
     'zalo-dong-phien': ('Zalo đã đóng phiên của trợ lý lúc %s. Trợ lý chưa nhận được tin.', _GOI_Y_QR, None),
     'zalo-can-quet-qr': ('Trợ lý Zalo đang chờ quét mã QR từ %s.', _GOI_Y_QR, None),
     # Bộ canh ngoài (canh-dang-nhap.mjs, mỗi phút) ghi khi không còn tiến trình trợ lý quá hai phút.
+    # Trợ lý ghi khi số ảnh nói trong tin khác số ảnh đã gửi tới người hỏi, hay máy chủ trả ảnh ngoài danh sách xin.
+    'zalo-lech-anh': ('Trợ lý Zalo gửi số ảnh khác số đã báo lúc %s.',
+                      'Xem dòng "đã báo, đã gửi" trong tệp nhat-ky.log của trợ lý, rồi hỏi người nhận đã đủ ảnh chưa.', None),
     'zalo-khong-chay': ('Trợ lý Zalo không chạy từ %s. Trợ lý chưa nhận được tin.',
                         'Mở tệp chay-an.vbs trong thư mục zalo-ca-nhan trên máy chủ để chạy lại. Vẫn không lên thì xem tệp nhat-ky.log.', None),
 }
@@ -1422,7 +1425,29 @@ def canh_ngoai_can_de_y(ban, now):
             continue
         chep = da_chep and str(x.get('chi_tiet') or '').startswith('da chep')
         r.append({'muc': CAO, 'ma': 'canh-ngoai-' + ma, 'text': text % luc, 'goi_y': da_chep if chep else goi_y, 'do': None, 'nut': '', 'ai': ''})
-    return r
+    bs = _bao_sai_hom_nay(muc.get('zalo-bao-sai') if isinstance(muc, dict) else None, now)
+    return r + ([bs] if bs else [])
+
+
+def _bao_sai_hom_nay(x, now):
+    """Tổng "sai rồi" trong ngày của trợ lý Zalo: trợ lý ghi số đếm, máy chủ soạn chữ. Chỉ nhận số nguyên không âm khớp nhau,
+    lần ghi cuối cùng ngày với bây giờ. Còn câu chờ sửa thì mức vừa, đã sửa hết thì mức thấp."""
+    so = x.get('so') if isinstance(x, dict) and _la_gio(x.get('moi')) else None
+    if not isinstance(so, dict):
+        return None
+    dem = [so.get(k) for k in ('bao', 'da_sua', 'cho')]
+    if not all(isinstance(v, int) and not isinstance(v, bool) and 0 <= v < 100000 for v in dem) or not dem[0] or dem[1] + dem[2] != dem[0]:
+        return None
+    try:
+        if not 0 <= now - x['moi'] <= 86400 or datetime.datetime.fromtimestamp(x['moi']).date() != datetime.datetime.fromtimestamp(now).date():
+            return None
+    except (OverflowError, OSError, ValueError):
+        return None
+    bao, da, cho = dem
+    goi_y = ('Câu còn chờ nằm trong tệp bao-sai.jsonl, thư mục zalo-ca-nhan trên máy chủ. Người sửa mã xem mỗi ngày.' if cho
+             else 'Lỗi dữ liệu đã sửa ngay. Lịch sử sửa và hoàn tác nằm trong tệp anh-sua-tay.jsonl.')
+    return {'muc': VUA if cho else THAP, 'ma': 'canh-ngoai-zalo-bao-sai', 'text': 'Hôm nay có %d lần báo "sai rồi" với trợ lý Zalo: đã sửa %d, còn chờ %d.' % (bao, da, cho),
+            'goi_y': goi_y, 'do': None, 'nut': '', 'ai': ''}
 
 
 def phuc_hoi_sach(ph):
