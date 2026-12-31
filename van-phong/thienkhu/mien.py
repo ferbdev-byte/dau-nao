@@ -1402,6 +1402,9 @@ _CANH_NGOAI = {   # mã: (câu báo có %s là giờ bắt đầu, gợi ý, g�
     'zalo-dong-phien': ('Zalo đã đóng phiên của trợ lý lúc %s. Trợ lý chưa nhận được tin.', _GOI_Y_QR, None),
     'zalo-can-quet-qr': ('Trợ lý Zalo đang chờ quét mã QR từ %s.', _GOI_Y_QR, None),
     # Bộ canh ngoài (canh-dang-nhap.mjs, mỗi phút) ghi khi không còn tiến trình trợ lý quá hai phút.
+    # Trợ lý ghi khi số ảnh nói trong tin khác số ảnh đã gửi tới người hỏi, hay máy chủ trả ảnh ngoài danh sách xin.
+    'zalo-lech-anh': ('Trợ lý Zalo gửi số ảnh khác số đã báo lúc %s.',
+                      'Xem dòng "đã báo, đã gửi" trong tệp nhat-ky.log của trợ lý, rồi hỏi người nhận đã đủ ảnh chưa.', None),
     'zalo-khong-chay': ('Trợ lý Zalo không chạy từ %s. Trợ lý chưa nhận được tin.',
                         'Mở tệp chay-an.vbs trong thư mục zalo-ca-nhan trên máy chủ để chạy lại. Vẫn không lên thì xem tệp nhat-ky.log.', None),
 }

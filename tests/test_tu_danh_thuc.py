@@ -41,6 +41,13 @@ class CanhNgoai(unittest.TestCase):
         self.assertIn('đã chép bản sao', goi_y('da chep .claude.json.backup.2'))
         self.assertIn('bằng tay', goi_y('khong co ban sao doc duoc'))
 
+    def test_tro_ly_zalo_gui_lech_so_anh_len_muc_cao(self):
+        r = mien.canh_ngoai_can_de_y({'muc': {'zalo-lech-anh': {'luc': NAY - 60, 'moi': NAY - 60, 'chi_tiet': 'bao 2 gui 4'}}}, NAY)
+        self.assertEqual([(x['muc'], x['ma']) for x in r], [(mien.CAO, 'canh-ngoai-zalo-lech-anh')])
+        self.assertIn('nhat-ky.log', r[0]['goi_y'])
+        self.assertNotIn('bao 2', r[0]['text'] + r[0]['goi_y'])   # chi tiết là dữ liệu, không lên màn
+        self.assertEqual(mien.canh_ngoai_can_de_y({'muc': {'zalo-lech-anh': {'luc': NAY - 90000, 'moi': NAY - 90000}}}, NAY), [])   # quá 24 giờ thì bỏ
+
     def test_tro_ly_zalo_khong_chay_len_muc_cao_voi_gio_mat_va_cach_chay_lai(self):
         r = mien.canh_ngoai_can_de_y({'muc': {'zalo-khong-chay': {'luc': NAY - 600, 'moi': NAY, 'chi_tiet': 'ngoai: khong co tien trinh chay.mjs'}}}, NAY)
         self.assertEqual([(x['muc'], x['ma']) for x in r], [(mien.CAO, 'canh-ngoai-zalo-khong-chay')])
