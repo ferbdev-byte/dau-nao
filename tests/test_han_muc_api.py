@@ -27,6 +27,18 @@ class LocHanMuc(unittest.TestCase):
         self.assertNotIn('khoa_la', json.dumps(j))                                          # khoá lạ bị bỏ
         self.assertNotIn('usage_trang_api', j)
 
+    def test_khoa_thu_la_so_rieng(self):
+        kt = {'so_du_dau': 500, 'da_dung': 3.456, 'con_lai': 496.54, 'hom_nay': 3.456, 'so_loi_goi': 12, 'muc': 'bao', 'bao_duoi': 50, 'ngung_duoi': 5, 'khoa_la': 'sk-khong-duoc-lot-ra'}
+        j = mien.han_muc_api_sach(dict(MAU, khoa_thu=kt))
+        self.assertEqual(j['khoa_thu'], {'so_du_dau': 500, 'da_dung': 3.46, 'con_lai': 496.54, 'hom_nay': 3.46, 'so_loi_goi': 12, 'muc': 'bao', 'bao_duoi': 50, 'ngung_duoi': 5})
+        self.assertEqual((j['con_lai'], j['da_dung_tu_moc']), (25.27, 1.11))                   # khoá vận hành không đổi
+        self.assertNotIn('sk-khong-duoc-lot-ra', json.dumps(j))
+        self.assertIsNone(mien.han_muc_api_sach(MAU)['khoa_thu'])                              # không có khoá thử
+        for xau in ('x', [], {'con_lai': 1}, {'da_dung': 'nhiều'}, {'da_dung': float('nan')}):
+            self.assertIsNone(mien.han_muc_api_sach(dict(MAU, khoa_thu=xau))['khoa_thu'], xau)
+        cu = mien.han_muc_api_sach(dict(MAU, khoa_thu={'da_dung': 2.73, 'so_loi_goi': -4, 'muc': '<b>'}))['khoa_thu']   # tệp cũ chỉ có vài trường
+        self.assertEqual((cu['da_dung'], cu['so_loi_goi'], cu['muc'], cu['con_lai']), (2.73, 0, 'ok', None))
+
     def test_thieu_hay_sai_thi_khong_co(self):
         trang = {'mau': False, 'co': False}
         for x in (None, [], 'x', {}, dict(MAU, con_lai='25'), dict(MAU, con_lai=float('nan')), dict(MAU, con_lai=True),

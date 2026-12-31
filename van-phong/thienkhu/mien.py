@@ -1460,7 +1460,14 @@ def han_muc_api_sach(j):
     theo = j.get('theo_viec') if isinstance(j.get('theo_viec'), dict) else {}
     muc = j.get('muc') if j.get('muc') in ('ok', 'bao', 'ngung_het') else 'ok'
     ngay = tien(j.get('du_bao_het_sau_ngay'))
-    return {'mau': False, 'co': True, 'so_du_moc': so_du, 'gio_moc': moc, 'da_dung_tu_moc': da_dung, 'con_lai': con_lai,
+    # Khoá thử (B265a-1 31/12): sổ riêng, không trừ vào khoá vận hành. Thiếu hay sai thì None, trang chỉ hiện khoá vận hành.
+    kt = j.get('khoa_thu') if isinstance(j.get('khoa_thu'), dict) else None
+    kt_dung = tien(kt.get('da_dung')) if kt else None
+    khoa_thu = None if kt_dung is None else {
+        'so_du_dau': tien(kt.get('so_du_dau')), 'da_dung': kt_dung, 'con_lai': tien(kt.get('con_lai')), 'hom_nay': tien(kt.get('hom_nay'), 0),
+        'so_loi_goi': kt['so_loi_goi'] if isinstance(kt.get('so_loi_goi'), int) and not isinstance(kt.get('so_loi_goi'), bool) and kt['so_loi_goi'] >= 0 else 0,
+        'muc': kt.get('muc') if kt.get('muc') in ('ok', 'bao', 'ngung_het') else 'ok', 'bao_duoi': tien(kt.get('bao_duoi')), 'ngung_duoi': tien(kt.get('ngung_duoi'))}
+    return {'mau': False, 'co': True, 'khoa_thu': khoa_thu, 'so_du_moc': so_du, 'gio_moc': moc, 'da_dung_tu_moc': da_dung, 'con_lai': con_lai,
             'chi_thang_luc_moc': tien(j.get('chi_thang_luc_moc'), 0), 'chi_thang': tien(j.get('chi_thang_uoc'), 0), 'muc': muc,
             'bao_duoi': tien(j.get('bao_duoi'), 10), 'ngung_duoi': tien(j.get('ngung_duoi'), 3), 'hom_nay': tien(nay.get('usd'), 0),
             'viec': [{'ten': ten, 'usd': tien(theo.get(k), 0)} for k, ten in _VIEC_HAN_MUC],
