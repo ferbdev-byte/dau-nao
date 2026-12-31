@@ -114,13 +114,14 @@ class TroLyZaloMa(unittest.TestCase):
               "tien:[zTien(null,n),zTien({},n),zTien({han_muc:{co:false,muc:'ngung_het'}},n),zTien(h({}),n),zTien(h({muc:'bao'}),n),zTien(h({muc:'ngung_het'}),n),"
               "zTien(h({het_han:n+4*86400}),n),zTien(h({het_han:n+2*86400}),n),zTien(h({het_han:n-1}),n),zTien(h({muc:'bao',het_han:n-1}),n)],"
               "so:[zSo({canh:[1,2],tt:'nghe'},n),zSo(Object.assign({canh:[1,2],tt:'tat'},h({muc:'bao'})),n),zSo(null,n)],"
-              "usd:[zUsd(14),zUsd(0.294),zUsd(1234.5),zUsd(10,1),zUsd(2.5,1),zUsd('x')],"
+              "usd:[zUsd(14),zUsd(0.294),zUsd(1234.5),zUsd(10,1),zUsd(2.5,1),zUsd('x')],con:[zCon(86400),zCon(86400+3599),zCon(2*86400+5*3600+59)],"
               "dem:[zDem(42,'câu'),zDem(0,'câu'),zDem(1234,'câu'),zDem(undefined,'câu'),zDem(null,'câu'),zDem('7','câu'),zDem(-1,'câu')],"
               "che:" + json.dumps(che, ensure_ascii=False) + ".map(zChe)}))")
         kq = node(self, js)
         self.assertEqual(kq['tien'], [0, 0, 0, 0, 1, 2, 0, 1, 2, 2])
         self.assertEqual(kq['so'], [2, 4, 0])
         self.assertEqual(kq['usd'], ['14,00 USD', '0,29 USD', '1.234,50 USD', '10 USD', '2,5 USD', '0,00 USD'])
+        self.assertEqual(kq['con'], ['1 ngày', '1 ngày', '2 ngày 5 giờ'])      # từ một ngày: kể cả giờ lẻ; dưới một ngày thì HM.dai lo
         self.assertEqual(kq['dem'], ['42 câu', '0 câu', '1.234 câu', 'chưa có', 'chưa có', 'chưa có', 'chưa có'])
         self.assertEqual(kq['che'], ['Số •••• ••• 678 nhắn 3 tin.', 'gọi •••• ••• 678 nhé', '(•••• ••• 678)', 'Lỗi (khoá đã che) hết.', che[4], che[5], ''])
 
@@ -370,10 +371,10 @@ class TroLyZaloTrinhDuyet(unittest.TestCase):
         self.do('hạn mức API')
 
         # số dư hết hạn trong ba ngày: chip vàng có thời gian còn lại, thẻ vàng, số trên chip tăng một; không nêu số ngày đủ dùng nữa
-        self.dat(zalo(han_muc=han_muc(het_han=luc + 36 * 3600), hoat_dong=hd, canh=canh))
+        self.dat(zalo(han_muc=han_muc(het_han=luc + 36 * 3600 + 900), hoat_dong=hd, canh=canh))
         self.cho("document.querySelector('#tlz-hm .tp-tt.cho')")
         kq = xem()
-        self.assertRegex(kq['han'][1], '^Hết hạn ' + GIO + ', còn 1 ngày$')
+        self.assertRegex(kq['han'][1], '^Hết hạn ' + GIO + ', còn 1 ngày 12 giờ$')
         self.assertEqual((kq['mau'], kq['du'], kq['dem']), ('--mau:var(--dna-cho)', 'm-tro-ly-zalo-du ok', '4'), kq)
         self.assertNotIn('Đủ dùng khoảng', [d[0] for d in kq['dong']])
         # công ty báo sắp hết: số dư, thanh và câu dưới thanh màu vàng
@@ -388,6 +389,7 @@ class TroLyZaloTrinhDuyet(unittest.TestCase):
         kq = xem()
         self.assertEqual((kq['mau'], kq['so'], kq['thanh'][:2]), ('--mau:var(--dna-loi)', '2,10 USD', ['m-tro-ly-zalo-thanh loi', '10.5%']), kq)
         self.assertEqual(kq['cau'][1], ['bv-loi', 'Còn dưới 3 USD nên trợ lý đã ngừng gọi AI. Có thêm tiền thì trợ lý tự gọi lại.'])
+        self.assertNotIn('Đủ dùng khoảng', [d[0] for d in kq['dong']])            # trợ lý đã ngừng gọi AI: không nêu số ngày còn đủ dùng
         self.do('dưới mức ngừng')
         # số dư đã hết hạn: chip đỏ, thẻ đỏ dù tiền còn nhiều
         self.dat(zalo(han_muc=han_muc(het_han=luc - 60), hoat_dong=hd))

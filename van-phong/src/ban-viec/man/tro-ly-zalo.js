@@ -22,6 +22,8 @@ const zTien=(z,now)=>{const h=z&&z.han_muc;if(!h||!h.co)return 0;const con=h.het
   return h.muc==='ngung_het'||con<=0?2:h.muc==='bao'||con<Z_HAN?1:0};
 const zSo=(z,now)=>z?(z.canh||[]).length+(z.tt==='nghe'?0:1)+(zTien(z,now)?1:0):0;
 const zLuc=(s,now)=>HM.gio(s)+(HM.ngay(s)===HM.ngay(now)?'':' ngày '+HM.ngay(s));
+/* thời gian còn lại tới hạn: từ một ngày thì kể cả giờ lẻ (HM.dai bỏ giờ lẻ, "còn 1 ngày" có khi là gần hai ngày) */
+const zCon=g=>g<86400?HM.dai(g):Math.floor(g/86400)+' ngày'+(g%86400>=3600?' '+Math.floor(g%86400/3600)+' giờ':'');
 const zUsd=(x,gon)=>(+x||0).toLocaleString('vi-VN',{minimumFractionDigits:gon?0:2,maximumFractionDigits:2})+' USD';
 const zDem=(x,don)=>typeof x==='number'&&x>=0&&isFinite(x)?x.toLocaleString('vi-VN')+' '+don:'chưa có';
 /* chữ công ty soạn: che chuỗi giống khoá API và số điện thoại (còn ba số cuối), phòng khi phía công ty lọc sót.
@@ -52,10 +54,10 @@ const zHanMuc=(h,bac,now)=>{if(!h.co)return HM.tp.the('var(--dna-tat)','Hạn m�
     cau=h.muc==='ngung_het'?'Còn dưới '+zUsd(ngung,1)+' nên trợ lý đã ngừng gọi AI. Có thêm tiền thì trợ lý tự gọi lại.'
       :(h.muc==='bao'?'Còn dưới ':'Báo khi còn dưới ')+zUsd(bao,1)+'. Dưới '+zUsd(ngung,1)+' thì trợ lý ngừng gọi AI.';
   return HM.tp.the('var(--dna-'+['ok','cho','loi'][bac]+')','Hạn mức API','<p class="bv-phu">Khoá chính chủ còn</p><div class="m-tro-ly-zalo-du '+lop+'"><b>'+zUsd(h.con_lai)+'</b>'
-    +(con===Infinity?'':con<=0?HM.tp.tt('loi','Đã hết hạn '+zLuc(h.het_han,now)):HM.tp.tt(con<Z_HAN?'cho':'','Hết hạn '+zLuc(h.het_han,now)+(con<Z_HAN?', còn '+HM.dai(con):'')))+'</div>'
+    +(con===Infinity?'':con<=0?HM.tp.tt('loi','Đã hết hạn '+zLuc(h.het_han,now)):HM.tp.tt(con<Z_HAN?'cho':'','Hết hạn '+zLuc(h.het_han,now)+(con<Z_HAN?', còn '+zCon(con):'')))+'</div>'
     +zThanh(h.con_lai/thang,lop,[[ngung/thang,'loi'],[bao/thang,'cho']])+'<p class="'+({cho:'bv-canh',loi:'bv-loi'}[lop]||'bv-phu')+'">'+cau+'</p>'
     +'<ul class="m-tro-ly-zalo-so">'+zDong('Hôm nay đã dùng',zUsd(h.hom_nay))+viec.map(v=>zDong(ZVIEC.indexOf(v.ten)<0?'Khác':v.ten,zUsd(v.usd),'con')).join('')
-    +(ngay>=1&&ngay*86400<con?zDong('Đủ dùng khoảng',Math.floor(ngay).toLocaleString('vi-VN')+' ngày'):'')      /* số dư hết hạn trước thì không nêu số ngày này */
+    +(ngay>=1&&ngay*86400<con&&h.muc!=='ngung_het'?zDong('Đủ dùng khoảng',Math.floor(ngay).toLocaleString('vi-VN')+' ngày'):'')      /* số dư hết hạn trước, hay trợ lý đã ngừng gọi AI, thì không nêu số ngày này */
     +(kt&&typeof kt.con_lai==='number'?zDong('Khoá thử còn',zUsd(kt.con_lai),{bao:'cho',ngung_het:'loi'}[kt.muc]):'')+'</ul>',{phai:h.luc>0?'cập nhật '+zLuc(h.luc,now):''})};
 const KHUNG={
   '':'<div class="m-tro-ly-zalo-hai" id="tlz-hai"><div id="tlz-tt"></div><div id="tlz-hm"></div></div><section class="dna-the" aria-labelledby="tlz-canh-t"><h2 class="dna-nhan" id="tlz-canh-t">Cần để ý</h2><ul class="bv-ds" id="tlz-canh"></ul></section>',
