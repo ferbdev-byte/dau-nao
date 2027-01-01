@@ -1,17 +1,20 @@
 # -*- coding: utf-8 -*-
-"""B265b (bản demo, chưa có phía máy chủ): màn Trợ lý Zalo của Bàn Việc cho người điều hành (van-phong/src/ban-viec/man/tro-ly-zalo.js).
+"""B265b: màn Trợ lý Zalo của Bàn Việc cho người điều hành (van-phong/src/ban-viec/man/tro-ly-zalo.js). Bài này kiểm màn; số liệu thật đi từ
+máy chủ tới bàn thì ở tests/test_b265b_tro_ly_zalo_that.py.
 
 TroLyZaloMa không cần trình duyệt: màn nằm ở nút Thêm và chỉ bàn được công ty cho phép mới thấy, cổng nằm trong danh sách, màn chỉ gửi hai
 lệnh (hỏi, kích hoạt; không gửi tin vào nhóm, không duyệt tiền), chữ gọi là trợ lý, kiểu chữ nằm dưới .m-tro-ly-zalo, tên xã khớp cả khi gõ
-không dấu.
-TroLyZaloTrinhDuyet mở trang thật trên bàn mẫu tạm của khung.ban_viec_thu. Bàn mẫu chưa kể phần này nên bài chèn tram.tro_ly_zalo ngay trong
-trình duyệt và giả cổng /api/tro-ly-zalo: ba phần mỗi phần nhiều nhất một nút chính, chữ từ 16 px, chỗ bấm từ 44 px, hỏi một câu, kích hoạt
-một nhóm có hỏi lại, dòng báo khi trợ lý mất đăng nhập hay tắt. Bài không gọi Zalo. Không có trình duyệt thì bỏ qua phần sau.
-Demo 2 (cũng chưa có phía máy chủ): thẻ Hạn mức API và các số của trợ lý ở phần Tình trạng, đọc tram.tro_ly_zalo.han_muc và .hoat_dong. Kiểm mức của
-tiền, cách viết số tiền, việc che khoá và số điện thoại (test_muc_tien_so_tien_va_che_chu), rồi thẻ trên trang thật ở từng mức và dòng báo ở trang
-chính (test_the_han_muc_api_va_so_trong_ngay). Bài không gọi API nào tốn tiền.
-Demo 3 (cũng chưa có phía máy chủ): thẻ Chất lượng trợ lý theo ngày và theo tuần, đọc tram.tro_ly_zalo.chat_luong. Bấm một mục thì danh sách mở
-trong thẻ; mỗi dòng chỉ có điều kiện đã che và mã mục, không có nguyên văn câu hỏi (test_the_chat_luong_tro_ly)."""
+không dấu, phần gửi lệnh chỉ có khi công ty kể tên nó.
+TroLyZaloTrinhDuyet mở trang thật trên bàn mẫu tạm của khung.ban_viec_thu. Bàn mẫu là bàn nhân viên, không có màn này, nên bài chèn
+tram.tro_ly_zalo ngay trong trình duyệt và giả cổng /api/tro-ly-zalo: ba phần mỗi phần nhiều nhất một nút chính, chữ từ 16 px, chỗ bấm từ 44 px,
+hỏi một câu, kích hoạt một nhóm có hỏi lại, dòng báo khi trợ lý mất đăng nhập hay tắt. Bài không gọi Zalo. Không có trình duyệt thì bỏ qua phần sau.
+Thẻ Hạn mức API và các số của trợ lý ở phần Tình trạng đọc tram.tro_ly_zalo.han_muc và .hoat_dong. Kiểm mức của tiền, cách viết số tiền, việc che
+khoá và số điện thoại (test_muc_tien_so_tien_va_che_chu), rồi thẻ trên trang thật ở từng mức và dòng báo ở trang chính
+(test_the_han_muc_api_va_so_trong_ngay). Bài không gọi API nào tốn tiền.
+Thẻ Chất lượng trợ lý theo ngày và theo tuần đọc tram.tro_ly_zalo.chat_luong. Bấm một mục thì danh sách mở trong thẻ; mỗi dòng chỉ có điều kiện
+đã che và mã mục, không có nguyên văn câu hỏi (test_the_chat_luong_tro_ly).
+Bản thật (test_du_lieu_that_chi_ve_so_do_duoc): trạng thái đúng hình tram/tro_ly_zalo.py đưa lên. Màn chỉ có phần Tình trạng, không có nút gửi lệnh
+và mục Cần để ý; thẻ Hạn mức API có số lần gọi và tiền hôm nay của từng khoá; số nào công ty chưa đo được thì ghi chưa có, không ghi số 0."""
 import re
 
 from khung import *  # noqa: F401,F403
@@ -35,9 +38,30 @@ GUI = 'JSON.stringify(window.__gui)'
 
 
 def zalo(**doi):
+    """Dữ liệu mẫu đủ ba phần: công ty kể tên hai phần gửi lệnh (lenh), có mục Cần để ý (canh) và danh sách nhóm."""
     luc = time.time()
-    z = {'duoc': True, 'mau': True, 'tt': 'nghe', 'tu': 0, 'kiem': luc - 40, 'lam': '',
+    z = {'duoc': True, 'mau': True, 'tt': 'nghe', 'tu': 0, 'kiem': luc - 40, 'lam': '', 'lenh': ['hoi', 'kich-hoat'],
          'canh': [dict(c, luc=luc - 600 * (i + 1)) for i, c in enumerate(CANH)], 'nhom': [dict(n) for n in NHOM]}
+    z.update(doi)
+    return {'tro_ly_zalo': z}
+
+
+def that(**doi):
+    """tram.tro_ly_zalo đúng hình tram/tro_ly_zalo.py đưa lên từ tệp công ty ghi (số bịa): không có mau, lenh, canh, nhom, hoat_dong; số dư chưa có
+    ngày hết hạn; thẻ Chất lượng không có số câu hỏi, số trả đúng, số trả "chưa có" vì trợ lý chưa ghi từng câu trả lời."""
+    luc = time.time()
+    ky = {'so': {'nghi_sot': 1, 'sai_roi': 1, 'loi_mo': 1, 'loi_sua': 1, 'may_sap': 1, 'phut_tat': 13},
+          'cau': [{'luc': luc - 600, 'kq': 'nghi_sot', 'dk': ['Xã Mẫu Đông', 'loại phiếu cân', 'ngày 30/12/2026'], 'ma': 'anh:a1, giay:g2 và 4 mục nữa'},
+                  {'luc': luc - 3 * 3600, 'kq': 'sai_roi', 'dk': ['Trợ lý hiểu sai câu hỏi'], 'ma': '1798790000000'}],
+          'loi': [{'ma': '1798790000000', 'dk': ['Trợ lý hiểu sai câu hỏi'], 'mo': luc - 3 * 3600, 'sua': 0},
+                  {'ma': '1798540000000', 'dk': ['Dữ liệu ghi sai'], 'mo': luc - 3 * 86400, 'sua': luc - 3600}],
+          'sap': [{'luc': luc - 5 * 3600, 'phut': 13}]}
+    z = {'duoc': True, 'luc': luc - 20, 'tt': 'nghe', 'tu': 0, 'kiem': luc - 40, 'lam': '',
+         'han_muc': {'co': True, 'con_lai': 14.0, 'so_du_moc': 20.0, 'muc': 'ok', 'bao_duoi': 10.0, 'ngung_duoi': 3.0, 'hom_nay': 0.21,
+                     'hom_nay_viec': [{'ten': 'Trợ lý', 'usd': 0.2}, {'ten': 'Chấm đêm', 'usd': 0}, {'ten': 'Đọc hợp đồng', 'usd': 0.01}, {'ten': 'Thử', 'usd': 0}, {'ten': 'Khác', 'usd': 0}],
+                     'du_bao_het_sau_ngay': 12.7, 'het_han': None, 'luc': luc - 120, 'khoa_thu': {'con_lai': 487.6, 'muc': 'ok'},
+                     'hom_nay_khoa': [{'ten': 'Khoá chính chủ', 'lan': 1234, 'usd': 0.21}, {'ten': 'Khoá thử', 'lan': 0, 'usd': 0}]},
+         'chat_luong': {'luc': luc - 20, 'ngay': ky, 'tuan': ky}}
     z.update(doi)
     return {'tro_ly_zalo': z}
 
@@ -131,6 +155,15 @@ class TroLyZaloMa(unittest.TestCase):
         for l in luat:
             for s in l.split(','):
                 self.assertIn('.m-tro-ly-zalo', s, s)                           # README: kiểu của một màn nằm dưới lớp .m-<tên màn>
+
+    def test_phan_gui_lenh_chi_co_khi_cong_ty_ke_ten(self):
+        """Bản thật: công ty chưa gửi lenh nên bàn chỉ có phần Tình trạng; địa chỉ trỏ vào phần bàn không có thì màn vẽ phần Tình trạng."""
+        m = doc('man', 'tro-ly-zalo.js')
+        js = (m[m.index('const ZE=HM.esc,PHAN='):m.index('const ZTT=')].replace('HM.esc', 'String') + m[m.index('const zPhan='):m.index('/* mức của tiền API')]
+              + "console.log(JSON.stringify([null,{},{lenh:'hoi'},{lenh:['hoi']},{lenh:['kich-hoat','hoi','la']}].map(z=>zPhan(z).map(p=>p[0]))))")
+        self.assertEqual(node(self, js), [[''], [''], [''], ['', 'hoi'], ['', 'hoi', 'kich-hoat']])
+        self.assertIn("ds=zPhan(z),phan=ds.some(p=>p[0]===Z.phan)?Z.phan:''", m)
+        self.assertIn('VE[phan](q,z,now)', m)
 
     def test_ten_xa_khop_ca_khi_go_khong_dau(self):
         """Trùng cả tên thì chỉ lấy tên đó, không thì các tên có chứa chữ gõ; chữ Xã, Phường, Đặc khu ở đầu không tính."""
@@ -605,6 +638,84 @@ class TroLyZaloTrinhDuyet(unittest.TestCase):
         self.dat(zalo())
         self.cho("getComputedStyle(document.getElementById('tlz-cl')).display==='none'")
         self.assertEqual(T("document.getElementById('tlz-canh-t').textContent"), 'Cần để ý (2)')
+        self.assertEqual(json.loads(T(GUI)), [])                                  # cả bài không gửi lệnh nào về công ty
+        self.assertEqual(self.td.loi, [], self.td.loi)
+
+    def test_du_lieu_that_chi_ve_so_do_duoc(self):
+        """Bản thật: công ty chỉ gửi số đo được. Màn chỉ có phần Tình trạng với ba thẻ, không có hàng chọn phần, mục Cần để ý hay nút gửi lệnh.
+        Thẻ Hạn mức API có số lần gọi và tiền hôm nay của từng khoá. Thẻ Chất lượng nói rõ số nào chưa có, không ghi số 0."""
+        T = self.mo()
+        VAO = "document.querySelector('#bv-them-bang a[href=\"#/man/tro-ly-zalo\"]')"
+        bam = lambda k: T("document.querySelector('#tlz-cl [data-khoa=\"%s\"]').click()" % k)      # noqa: E731
+        xem = lambda: json.loads(T(CL))      # noqa: E731
+        self.dat(that())
+        T("document.getElementById('bv-them').click()")
+        self.assertEqual(json.loads(T("JSON.stringify([%s.firstChild.textContent,!!%s.querySelector('.bv-dem')])" % (VAO, VAO))), ['Trợ lý Zalo', False])      # mọi thứ ổn: không có số
+        T(VAO + '.click()')
+        self.cho("document.querySelector('#tlz-cl .tp-the')")
+        kq = json.loads(T("JSON.stringify({the:document.getElementById('tlz-the').hidden,chip:document.querySelectorAll('#tlz-the a').length,"
+                          "canh:document.getElementById('tlz-canh-t').parentNode.hidden,tt:document.querySelector('#tlz-tt .bv-t').textContent,"
+                          "p:document.querySelectorAll('#tlz-tt p').length,so:!!document.querySelector('#tlz-tt .m-tro-ly-zalo-so'),chu:document.getElementById('hm-man').innerText})"))
+        self.assertEqual((kq['the'], kq['chip'], kq['canh'], kq['tt'], kq['p'], kq['so']), (True, 0, True, 'Đang nghe tin nhắn', 1, False), kq)
+        for x in ('Dữ liệu mẫu', 'Cần để ý', 'Hỏi về các nhóm', 'Kích hoạt'):
+            self.assertNotIn(x, kq['chu'], x)
+        self.assertEqual(json.loads(T(CHINH)), [])
+        # thẻ Hạn mức API: công ty chưa ghi ngày hết hạn nên không có chip hạn dùng; dưới tiền theo việc là số lần gọi và tiền của từng khoá
+        hm = json.loads(T(THE))
+        self.assertEqual((hm['mau'], hm['so'], hm['han']), ('--mau:var(--dna-ok)', '14,00 USD', None), hm)
+        self.assertEqual(hm['dong'], [['Hôm nay đã dùng', '0,21 USD', ''], ['Trợ lý', '0,20 USD', 'con'], ['Đọc hợp đồng', '0,01 USD', 'con'],
+                                      ['Khoá chính chủ hôm nay', '1.234 lần gọi, 0,21 USD', ''], ['Khoá thử hôm nay', '0 lần gọi, 0,00 USD', ''],
+                                      ['Đủ dùng khoảng', '12 ngày', ''], ['Khoá thử còn', '487,60 USD', '']])
+        # thẻ Chất lượng: ba số trợ lý chưa ghi thì "chưa có", không có số to và thanh; số đo được thì như bản đã duyệt
+        kq = xem()
+        self.assertEqual((kq['mau'], kq['cau'], kq['so'], kq['thanh']),
+                         ('--mau:var(--dna-loi)', ['Trợ lý chưa ghi lại từng câu trả lời nên chưa có số câu hỏi, số câu trả đúng.'], '', None), kq)
+        self.assertEqual(kq['chip'], ['Câu hỏi chưa có', 'Trả đúng chưa có', 'Trả “chưa có” chưa có', 'Nghi sót 1', 'Bị báo “sai rồi” 1',
+                                      'Máy công ty sập 1 lần, trợ lý tắt 13 phút', 'Lỗi đang mở 1', 'Lỗi đã sửa 1'])
+        bam('cl-cau_hoi')      # mục chưa có số: danh sách nói rõ, không liệt kê câu của mục khác
+        kq = xem()
+        self.assertEqual((kq['tieu'], kq['giai'], kq['dong'], kq['them']), ('Câu hỏi', 'Chưa có số liệu cho mục này.', [], ''), kq)
+        bam('cl-chua_co')
+        self.assertEqual(xem()['dong'], [])
+        bam('cl-nghi_sot')
+        self.assertEqual([d[:2] for d in xem()['dong']], [['Xã Mẫu Đông, loại phiếu cân, ngày 30/12/2026', 'Nghi sót · mục anh:a1, giay:g2 và 4 mục nữa']])
+        bam('cl-sai_roi')
+        self.assertEqual([d[:2] for d in xem()['dong']], [['Trợ lý hiểu sai câu hỏi', 'Bị báo “sai rồi” · mục 1798790000000']])
+        bam('cl-may_sap')
+        self.assertEqual([d[0] for d in xem()['dong']], ['Trợ lý tắt 13 phút'])
+        bam('cl-loi_mo')
+        kq = xem()
+        self.assertEqual(kq['dong'][0][0], 'Trợ lý hiểu sai câu hỏi')
+        self.assertRegex(kq['dong'][0][1], r'^Mã 1798790000000, mở \d\d:\d\d( ngày \d\d/\d\d)?$')
+        self.do('bản thật')
+        # công ty không đọc được số lần máy sập: mục đó ghi chưa có, không kể số phút
+        ky = that()['tro_ly_zalo']['chat_luong']['ngay']
+        ky = dict(ky, so={k: v for k, v in ky['so'].items() if k not in ('may_sap', 'phut_tat')})
+        self.dat(that(chat_luong={'luc': time.time(), 'ngay': ky, 'tuan': ky}))
+        self.cho("document.querySelector('#tlz-cl [data-khoa=cl-may_sap]').textContent.indexOf('chưa có')>0")
+        self.assertEqual(xem()['chip'][5], 'Máy công ty sập chưa có')
+        # tình trạng chưa rõ: thẻ chỉ nói điều công ty báo, không nói trợ lý chưa nhận được tin
+        self.dat(that(tt='', lam='Máy công ty chưa kiểm được trợ lý.'))
+        self.cho("document.querySelector('#tlz-tt .bv-t').textContent==='Chưa rõ tình trạng'")
+        chu = T("document.getElementById('tlz-tt').innerText")
+        self.assertIn('Máy công ty chưa kiểm được trợ lý.', chu)
+        self.assertNotIn('chưa nhận được tin', chu)
+        self.do('tình trạng chưa rõ')
+        # địa chỉ của một phần gửi lệnh: bàn này không có phần đó nên vẫn là phần Tình trạng, không có ô nhập hay nút chính
+        T("location.hash='#/man/tro-ly-zalo/kich-hoat'")
+        self.cho("document.querySelector('#tlz-tt .bv-t')")
+        self.assertEqual(json.loads(T("JSON.stringify([!!document.getElementById('tlz-kh-f'),!!document.getElementById('tlz-q'),document.getElementById('tlz-the').hidden])")),
+                         [False, False, True])
+        self.assertEqual(json.loads(T(CHINH)), [])
+        # ở trang chính: tình trạng chưa rõ không có dòng báo (chưa ai kiểm được nên không nói mất đăng nhập), nhưng vẫn là một điều cần để ý
+        T("location.hash='#/'")
+        T("HM.bao('')")
+        self.dat(that())
+        self.dat(that(tt='', lam='Máy công ty chưa gửi tình trạng mới.'))
+        self.assertEqual(T(BAO), '')
+        self.assertIn('Trợ lý Zalo: 1', T("document.getElementById('bv-them').title"))
+        self.dat(that(tt='mat', tu=time.time() - 600, lam='Cần quét mã QR bằng Zalo trên điện thoại của trợ lý.'))
+        self.assertEqual(T(BAO), 'Trợ lý Zalo mất đăng nhập. Bấm Thêm, chọn Trợ lý Zalo để xem.')
         self.assertEqual(json.loads(T(GUI)), [])                                  # cả bài không gửi lệnh nào về công ty
         self.assertEqual(self.td.loi, [], self.td.loi)
 

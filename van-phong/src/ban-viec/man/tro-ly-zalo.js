@@ -1,19 +1,24 @@
-/* ================= man/tro-ly-zalo.js: màn Trợ lý Zalo của bàn người điều hành (B265b, bản demo) =================
-   Ba phần, mỗi phần một địa chỉ và nhiều nhất một nút chính: tình trạng và điều cần để ý (#/man/tro-ly-zalo), hỏi về các nhóm (/hoi),
-   kích hoạt xã (/kich-hoat). Chỉ bàn công ty cho phép mới thấy (tram.tro_ly_zalo.duoc).
-   Dữ liệu từ /api/state: tram.tro_ly_zalo = {duoc, mau (đúng khi là dữ liệu mẫu), tt: nghe | mat | tat, tu, kiem (giây), lam (câu chỉ việc cần làm),
-   canh: [{muc: loi | canh, text, goi_y, luc}], nhom: [{ma, ten, xa}]} (xa rỗng: nhóm chưa kích hoạt). Chữ của từng mục do công ty soạn, màn chỉ vẽ.
-   Gửi: cổng tro-ly-zalo {lenh: 'hoi', q} -> {ok, tl, nguon}; {lenh: 'kich-hoat', nhom, xa} -> {ok}. Tên xã gợi ý từ api.doc('an-giang'), tải một lần.
-   Màn không gửi tin vào nhóm và không có phần duyệt tiền.
-   Demo 2, cũng trong tram.tro_ly_zalo (thiếu trường nào thì phần đó không vẽ, hay ghi "chưa có"):
-   han_muc (thẻ Hạn mức API), cùng hình với cổng /api/han-muc-api của công ty: {co, con_lai, so_du_moc, muc: ok | bao | ngung_het, bao_duoi, ngung_duoi,
-   hom_nay (USD), du_bao_het_sau_ngay, luc, khoa_thu: {con_lai, muc}}, thêm hai trường cổng chưa có: het_han (giây) và hom_nay_viec: [{ten, usd}].
+/* ================= man/tro-ly-zalo.js: màn Trợ lý Zalo của bàn người điều hành (B265b) =================
+   Phần Tình trạng (#/man/tro-ly-zalo) có ở mọi bàn được xem. Hai phần có nút chính, hỏi về các nhóm (/hoi) và kích hoạt xã (/kich-hoat), chỉ có khi
+   công ty kể tên phần đó trong tram.tro_ly_zalo.lenh. Chỉ bàn công ty cho phép mới thấy màn (tram.tro_ly_zalo.duoc).
+   Dữ liệu thật: công ty ghi tro-ly-zalo.json vào hộp thư của bàn, Bàn Việc lọc rồi đưa vào /api/state (tram/tro_ly_zalo.py, docs/GIAO-THUC.md mục 32):
+   tram.tro_ly_zalo = {duoc, luc, tt: nghe | mat | tat | '' (chưa rõ), tu, kiem (giây), lam (câu chỉ việc cần làm), han_muc, chat_luong}.
+   Công ty chưa gửi lenh, canh, nhom, hoat_dong, nên với dữ liệu thật màn chỉ có phần Tình trạng với ba thẻ, không có mục Cần để ý và không gửi lệnh nào.
+   Dữ liệu mẫu của bài kiểm có thêm: mau (đúng khi là dữ liệu mẫu), lenh: ['hoi', 'kich-hoat'], canh: [{muc: loi | canh, text, goi_y, luc}],
+   nhom: [{ma, ten, xa}] (xa rỗng: nhóm chưa kích hoạt). Chữ của từng mục do công ty soạn, màn chỉ vẽ.
+   Gửi, khi bàn có phần đó: cổng tro-ly-zalo {lenh: 'hoi', q} -> {ok, tl, nguon}; {lenh: 'kich-hoat', nhom, xa} -> {ok}. Tên xã gợi ý từ api.doc('an-giang'),
+   tải một lần. Màn không gửi tin vào nhóm và không có phần duyệt tiền.
+   Thiếu trường nào thì phần đó không vẽ, hay ghi "chưa có":
+   han_muc (thẻ Hạn mức API): {co, con_lai, so_du_moc, muc: ok | bao | ngung_het, bao_duoi, ngung_duoi, hom_nay (USD), hom_nay_viec: [{ten, usd}],
+   hom_nay_khoa: [{ten, lan, usd}] (số lần gọi và tiền hôm nay của từng khoá), du_bao_het_sau_ngay, het_han (giây; công ty chưa ghi thì không có), luc,
+   khoa_thu: {con_lai, muc}}.
    hoat_dong (số của trợ lý): {tra_ma (câu trả lời không gọi AI), goi_mo_hinh, tran_mo_hinh, sai_roi (ba số trong ngày), chay_lai, vang, vang_dai (giây)}.
-   Hai thẻ chỉ vẽ số, giờ và tên việc có trong ZVIEC, nên khoá API và số điện thoại không có đường lên thẻ; chữ công ty soạn thì qua zChe.
-   Demo 3: chat_luong (thẻ Chất lượng trợ lý) = {luc, ngay, tuan}; mỗi kỳ: so: {cau_hoi, tra_dung, chua_co, nghi_sot, sai_roi, may_sap, phut_tat, loi_mo,
+   Hai thẻ chỉ vẽ số, giờ và tên việc có trong ZVIEC, nên khoá API và số điện thoại không có đường lên thẻ; tên khoá và chữ công ty soạn thì qua zChe.
+   chat_luong (thẻ Chất lượng trợ lý) = {luc, ngay, tuan}; mỗi kỳ: so: {cau_hoi, tra_dung, chua_co, nghi_sot, sai_roi, may_sap, phut_tat, loi_mo,
    loi_sua}, cau: [{luc, kq: tra_dung | chua_co | nghi_sot | sai_roi, dk, ma}] mới nhất trước, sap: [{luc, phut}], loi: [{ma, dk, mo, sua}] (sua lớn hơn 0:
-   đã sửa). Câu nghi sót nằm trong số câu trả "chưa có". Danh sách chỉ đọc các trường vừa kể: dk là điều kiện (một chuỗi hay mảng chuỗi), ma là mã mục;
-   nguyên văn câu hỏi không có đường lên màn, còn dk và ma là chữ công ty soạn nên qua zChe. */
+   đã sửa). Câu nghi sót nằm trong số câu trả "chưa có". Trợ lý chưa ghi từng câu trả lời nên dữ liệu thật chưa có cau_hoi, tra_dung, chua_co.
+   Danh sách chỉ đọc các trường vừa kể: dk là điều kiện (một chuỗi hay mảng chuỗi), ma là mã mục; nguyên văn câu hỏi không có đường lên màn,
+   còn dk và ma là chữ công ty soạn nên qua zChe. */
 const ZE=HM.esc,PHAN=[['','Tình trạng'],['hoi','Hỏi về các nhóm'],['kich-hoat','Kích hoạt xã']];
 const ZTT={nghe:['ok','Đang nghe tin nhắn'],mat:['loi','Mất đăng nhập'],tat:['loi','Đang tắt']};
 const ZMAU=['Hôm nay các nhóm báo bao nhiêu kg?','Hôm nay nhóm nào đã báo?','Xã nào còn ấp chưa kích hoạt?'];
@@ -28,6 +33,8 @@ const ZCL=[['cau_hoi','Câu hỏi',null,'Mọi câu người dùng hỏi trợ l
 /* hoi: các câu vừa hỏi, mới nhất đứng đầu; xa: tên xã để gợi ý; ky, muc, gioi: kỳ (ngay | tuan), mục đang mở danh sách và số dòng đang hiện của thẻ Chất lượng */
 const Z={goc:null,phan:'',ve:null,hoi:[],xa:null,ky:'ngay',muc:'',gioi:ZMOI};
 const zl=t=>t&&t.tro_ly_zalo&&t.tro_ly_zalo.duoc?t.tro_ly_zalo:null;
+/* các phần bàn này có: Tình trạng luôn có, phần gửi lệnh chỉ có khi công ty kể tên nó trong lenh */
+const zPhan=z=>PHAN.filter(p=>!p[0]||z&&Array.isArray(z.lenh)&&z.lenh.indexOf(p[0])>=0);
 /* mức của tiền API: 0 ổn; 1 còn dưới mức báo hay sắp hết hạn; 2 đã dưới mức ngừng hay đã hết hạn. Chưa có số liệu thì 0 */
 const zTien=(z,now)=>{const h=z&&z.han_muc;if(!h||!h.co)return 0;const con=h.het_han>0?h.het_han-now:Infinity;
   return h.muc==='ngung_het'||con<=0?2:h.muc==='bao'||con<Z_HAN?1:0};
@@ -71,6 +78,7 @@ const zHanMuc=(h,bac,now)=>{if(!h.co)return HM.tp.the('var(--dna-tat)','Hạn m�
     +(con===Infinity?'':con<=0?HM.tp.tt('loi','Đã hết hạn '+zLuc(h.het_han,now)):HM.tp.tt(con<Z_HAN?'cho':'','Hết hạn '+zLuc(h.het_han,now)+(con<Z_HAN?', còn '+zCon(con):'')))+'</div>'
     +(het?'':zThanh(h.con_lai/thang,lop,[[ngung/thang,'loi'],[bao/thang,'cho']])+'<p class="'+({cho:'bv-canh',loi:'bv-loi'}[lop]||'bv-phu')+'">'+cau+'</p>')
     +'<ul class="m-tro-ly-zalo-so">'+zDong('Hôm nay đã dùng',zUsd(h.hom_nay))+viec.map(v=>zDong(ZVIEC.indexOf(v.ten)<0?'Khác':v.ten,zUsd(v.usd),'con')).join('')
+    +(Array.isArray(h.hom_nay_khoa)?h.hom_nay_khoa:[]).filter(k=>k&&k.ten).map(k=>zDong(zChe(k.ten)+' hôm nay',zDem(k.lan,'lần gọi')+', '+zUsd(k.usd))).join('')      /* số lần gọi và tiền hôm nay của từng khoá */
     +(ngay>=1&&ngay*86400<con&&h.muc!=='ngung_het'?zDong('Đủ dùng khoảng',Math.floor(ngay).toLocaleString('vi-VN')+' ngày'):'')      /* số dư hết hạn trước, hay trợ lý đã ngừng gọi AI, thì không nêu số ngày này */
     +(kt&&typeof kt.con_lai==='number'?zDong('Khoá thử còn',zUsd(kt.con_lai),{bao:'cho',ngung_het:'loi'}[kt.muc]):'')+'</ul>',{phai:h.luc>0?'cập nhật '+zLuc(h.luc,now):''})};
 /* một dòng của danh sách trong thẻ Chất lượng. Máy sập: số phút trợ lý tắt và giờ sập. Lỗi: điều kiện, mã lỗi, lúc mở, lúc sửa.
@@ -88,22 +96,25 @@ const zChatLuong=(c,now)=>{const k=c[Z.ky]||{},s=k.so,tuan=Z.ky==='tuan',vn=x=>x
     nut=(lam,ma,chon,chu)=>'<button type="button" class="dna-chip" data-lam="'+lam+'" data-ma="'+ma+'" data-khoa="'+lam+'-'+ma+'" aria-pressed="'+chon+'">'+chu+'</button>',
     ky='<div class="bv-hang" role="group" aria-label="Khoảng thời gian">'+nut('ky','ngay',!tuan,'Hôm nay')+nut('ky','tuan',tuan,'7 ngày')+'</div>';
   if(!s)return HM.tp.the('var(--dna-tat)','Chất lượng trợ lý',ky+'<p class="bv-phu">Chưa có số liệu cho khoảng này.</p>');
-  const n=ma=>typeof s[ma]==='number'&&s[ma]>0&&isFinite(s[ma])?s[ma]:0,hoi=n('cau_hoi'),dung=Math.min(n('tra_dung'),hoi),sot=n('nghi_sot'),
+  /* co: công ty có gửi số đếm của mục này không. Không gửi thì mục ghi "chưa có" và danh sách của nó nói rõ là chưa có số liệu */
+  const co=ma=>typeof s[ma]==='number'&&s[ma]>=0&&isFinite(s[ma]),n=ma=>co(ma)?s[ma]:0,hoi=n('cau_hoi'),dung=Math.min(n('tra_dung'),hoi),sot=n('nghi_sot'),
     doan=[[dung,'ok'],[Math.max(0,n('chua_co')-sot),''],[sot,'cho'],[n('sai_roi'),'loi']].filter(d=>d[0]>0).map(d=>[d[0]/hoi,d[1]]),
     dau=hoi?'<p class="bv-phu">Trả đúng '+(tuan?'trong 7 ngày qua':'hôm nay')+'</p><div class="m-tro-ly-zalo-du"><b>'+vn(dung)+' trên '+vn(hoi)+' câu</b>'+HM.tp.tt('',Math.round(dung/hoi*100)+'%')+'</div>'+zThanh(doan,'chia')
-      :'<p class="bv-phu">'+(tuan?'Trong 7 ngày qua':'Hôm nay')+' chưa có câu hỏi nào.</p>',
+      :'<p class="bv-phu">'+(co('cau_hoi')?(tuan?'Trong 7 ngày qua':'Hôm nay')+' chưa có câu hỏi nào.':'Trợ lý chưa ghi lại từng câu trả lời nên chưa có số câu hỏi, số câu trả đúng.')+'</p>',
     xau=ma=>n(ma)?{may_sap:' class="bv-canh"',loi_mo:' class="bv-loi"'}[ma]||'':'',
-    /* chữ và số của mục nằm chung một span: ô là flex, để rời thì khoảng cách của ô tách dấu phẩy khỏi số lần. Máy sập 0 lần và trợ lý tắt 0 phút thì không kể số phút */
+    /* chữ và số của mục nằm chung một span: ô là flex, để rời thì khoảng cách của ô tách dấu phẩy khỏi số lần. Máy sập 0 lần và trợ lý tắt 0 phút,
+       hay chưa có số lần máy sập, thì không kể số phút */
     chip=m=>nut('cl',m[0],Z.muc===m[0],(m[2]==null?'':'<i class="dna-cham '+m[2]+'" aria-hidden="true"></i>')+'<span>'+m[1]+' <b'+xau(m[0])+'>'
-      +(m[0]==='may_sap'?zDem(s.may_sap,'lần')+(s.may_sap===0&&!n('phut_tat')?'':'</b>, trợ lý tắt <b>'+zDem(s.phut_tat,'phút')):zDem(s[m[0]],'').trim())+'</b></span>'),
+      +(m[0]==='may_sap'?zDem(s.may_sap,'lần')+(!co('may_sap')||s.may_sap===0&&!n('phut_tat')?'':'</b>, trợ lý tắt <b>'+zDem(s.phut_tat,'phút')):zDem(s[m[0]],'').trim())+'</b></span>'),
     hang=(tu,den,nhan)=>'<div class="bv-hang" role="group" aria-label="'+nhan+'">'+ZCL.slice(tu,den).map(chip).join('')+'</div>',
     m=ZCL.find(x=>x[0]===Z.muc);let ds='';
   if(m){const cau=m[2]!=null||m[0]==='cau_hoi',tat=m[0]==='may_sap'?mang(k.sap):cau?mang(k.cau).filter(r=>r&&(m[0]==='cau_hoi'||r.kq===m[0]||m[0]==='chua_co'&&r.kq==='nghi_sot'))
         :mang(k.loi).filter(r=>r&&(r.sua>0)===(m[0]==='loi_sua')),hien=tat.slice(0,Z.gioi);
-    ds='<div class="m-tro-ly-zalo-cl-ds"><h3 class="dna-nhan">'+m[1]+'</h3><p class="bv-phu">'+m[3]+(cau?' Mỗi dòng chỉ ghi điều kiện và mã mục.':'')
+    ds='<div class="m-tro-ly-zalo-cl-ds"><h3 class="dna-nhan">'+m[1]+'</h3>'+(!co(m[0])?'<p class="bv-phu">Chưa có số liệu cho mục này.</p>'
+      :'<p class="bv-phu">'+m[3]+(cau?' Mỗi dòng chỉ ghi điều kiện và mã mục.':'')
       +(tat.length<n(m[0])?' Danh sách có '+vn(tat.length)+' mục mới nhất trên '+vn(n(m[0]))+'.':'')+'</p><ul class="bv-ds">'
       +(hien.map(r=>zClDong(r,m[0],now)).join('')||'<li><span class="bv-phu">Không có mục nào.</span></li>')+'</ul>'
-      +(tat.length>hien.length?'<button type="button" class="dna-nut" data-lam="cl-them" data-khoa="cl-them">Xem thêm '+vn(tat.length-hien.length)+' mục</button>':'')+'</div>'}
+      +(tat.length>hien.length?'<button type="button" class="dna-nut" data-lam="cl-them" data-khoa="cl-them">Xem thêm '+vn(tat.length-hien.length)+' mục</button>':''))+'</div>'}
   return HM.tp.the('var(--dna-'+(n('sai_roi')||n('loi_mo')?'loi':sot||n('may_sap')?'cho':'ok')+')','Chất lượng trợ lý',ky+dau+hang(0,5,'Câu hỏi và kết quả trả lời')+hang(5,8,'Máy và lỗi')+ds,
     {phai:c.luc>0?'cập nhật '+zLuc(c.luc,now):''})};
 const KHUNG={
@@ -118,11 +129,14 @@ const KHUNG={
     +'<div class="bv-hang"><button type="submit" class="dna-nut hm-nut-chinh">Kích hoạt</button></div></form>'
     +'<p class="bv-phu" id="tlz-da"></p>'};
 const VE={
-  ''(q,z,now){const tt=ZTT[z.tt]||['cho','Chưa rõ tình trạng'],mat=z.tt!=='nghe',ds=z.canh||[],h=z.han_muc;
+  /* tình trạng chưa rõ (công ty chưa kiểm được, hay chưa gửi tình trạng mới): chỉ nói điều đó, không nói trợ lý chưa nhận được tin.
+     Công ty không gửi canh thì cả mục Cần để ý ẩn đi, không ghi "Không có gì cần để ý" khi chưa ai xét */
+  ''(q,z,now){const biet=ZTT[z.tt],tt=biet||['cho','Chưa rõ tình trạng'],mat=z.tt!=='nghe',co=Array.isArray(z.canh),ds=co?z.canh:[],h=z.han_muc,lam=zChe(z.lam);
     HM.dat(q('tlz-tt'),HM.tp.the('var(--dna-'+tt[0]+')','Trợ lý Zalo','<p class="bv-t">'+tt[1]+(mat&&z.tu?' từ '+zLuc(z.tu,now)+', đã '+HM.dai(now-z.tu):'')+'</p>'
-      +(mat?'<p>Trợ lý chưa nhận được tin. '+zChe(z.lam)+'</p>':'')+zHoat(z.hoat_dong,now),{song:!mat,phai:z.kiem?'kiểm lúc '+HM.gio(z.kiem):''}));
+      +(mat&&(biet||lam)?'<p>'+(biet?'Trợ lý chưa nhận được tin. ':'')+lam+'</p>':'')+zHoat(z.hoat_dong,now),{song:!mat,phai:z.kiem?'kiểm lúc '+HM.gio(z.kiem):''}));
     HM.dat(q('tlz-hm'),h?zHanMuc(h,zTien(z,now),now):'');
     HM.dat(q('tlz-cl'),z.chat_luong?zChatLuong(z.chat_luong,now):'');
+    q('tlz-canh-t').parentNode.hidden=!co;
     HM.dat(q('tlz-canh-t'),'Cần để ý'+(ds.length?' ('+ds.length+')':''));
     HM.dat(q('tlz-canh'),ds.length?ds.map(c=>'<li><i class="dna-cham '+(c.muc==='loi'?'loi':'cho')+'" aria-hidden="true"></i><span>'+zChe(c.text)+(c.goi_y?'<small>'+zChe(c.goi_y)+'</small>':'')+'</span>'
       +(c.luc?'<small class="m-tro-ly-zalo-luc">'+zLuc(c.luc,now)+'</small>':'')+'</li>').join(''):'<li><span class="bv-phu">Không có gì cần để ý.</span></li>')},
@@ -133,13 +147,15 @@ const VE={
     HM.dat(q('tlz-kh-rong'),cho.length?'':HM.tp.rong('nguoi','Không có nhóm nào chờ kích hoạt. Trợ lý vào nhóm mới thì nhóm hiện ở đây.'));
     HM.dat(q('tlz-nhom'),cho.map(n=>'<option value="'+ZE(n.ma)+'">'+ZE(n.ten)+'</option>').join(''));
     HM.dat(q('tlz-da'),da?'Đã kích hoạt '+da+' nhóm.':'')}};
-function zVe(){const g=Z.goc;if(!g||!g.isConnected)return;const t=HM.api.ban(),z=zl(t),now=t&&t.now||Date.now()/1000,so=zSo(z,now),q=id=>g.querySelector('#'+id),than=q('tlz-than');
-  HM.dat(q('tlz-the'),PHAN.map(p=>'<a class="dna-chip" href="#/man/tro-ly-zalo'+(p[0]?'/'+p[0]:'')+'"'+(p[0]===Z.phan?' aria-current="page"':'')+'>'+p[1]
+function zVe(){const g=Z.goc;if(!g||!g.isConnected)return;const t=HM.api.ban(),z=zl(t),now=t&&t.now||Date.now()/1000,so=zSo(z,now),q=id=>g.querySelector('#'+id),than=q('tlz-than'),
+    ds=zPhan(z),phan=ds.some(p=>p[0]===Z.phan)?Z.phan:'',mot=ds.length<2&&!(z&&z.mau);      /* địa chỉ trỏ vào phần bàn này không có thì vẽ phần Tình trạng; chỉ có một phần thì không cần hàng chọn phần */
+  q('tlz-the').hidden=mot;
+  HM.dat(q('tlz-the'),mot?'':ds.map(p=>'<a class="dna-chip" href="#/man/tro-ly-zalo'+(p[0]?'/'+p[0]:'')+'"'+(p[0]===phan?' aria-current="page"':'')+'>'+p[1]
     +(!p[0]&&so?'<b class="bv-dem">'+so+'</b><span class="bv-vh"> điều cần để ý</span>':'')+'</a>').join('')+(z&&z.mau?HM.tp.tt('cho','Dữ liệu mẫu'):''));
   than.hidden=!z;q('tlz-mat').hidden=!!z;if(!z)return;
-  if(Z.ve!==Z.phan){Z.ve=Z.phan;than.innerHTML=KHUNG[Z.phan];      /* khung của một phần dựng một lần, nên chữ đang gõ không mất khi trạng thái về */
+  if(Z.ve!==phan){Z.ve=phan;than.innerHTML=KHUNG[phan];      /* khung của một phần dựng một lần, nên chữ đang gõ không mất khi trạng thái về */
     setTimeout(()=>than.querySelectorAll('#tlz-hai,#tlz-cl').forEach(e=>e.classList.add('da')),1200)}      /* các thẻ hiện dần một lần lúc mở; chữ đổi về sau (mỗi phút, mỗi lần bấm một mục) không làm thẻ nháy lại */
-  VE[Z.phan](q,z,now)}
+  VE[phan](q,z,now)}
 async function zHoi(mau){const g=Z.goc,o=g.querySelector('#tlz-q'),nut=g.querySelector('#tlz-hoi-f [type=submit]');
   if(nut.disabled)return;      /* đang chờ câu trước: bấm câu mẫu không gửi thêm câu thứ hai, không đổi chữ đang gõ */
   if(mau)o.value=mau;const c=o.value.trim();if(!c)return o.focus();
@@ -175,10 +191,11 @@ HM.dangKy({ten:'tro-ly-zalo',nhan:'Trợ lý Zalo',them:true,thu:8,duoc:t=>!!zl(
   unmount(){this.bo&&this.bo();Z.goc=null}
 });
 /* ở mọi màn: trợ lý mất đăng nhập hay tắt, tiền API xuống mức xấu hơn (zTien) thì báo một dòng, kể cả lúc vừa mở trang, trừ khi đang mở màn này
-   (xét địa chỉ: lần báo đầu về trước khi vỏ mở màn, nên HM.dh.hien() lúc đó còn rỗng). Chỉ tiền ở mức 1 thì dòng báo màu vàng, còn lại màu đỏ */
+   (xét địa chỉ: lần báo đầu về trước khi vỏ mở màn, nên HM.dh.hien() lúc đó còn rỗng). Chỉ tiền ở mức 1 thì dòng báo màu vàng, còn lại màu đỏ.
+   Tình trạng chưa rõ thì không báo: chưa ai kiểm được nên không nói trợ lý mất đăng nhập */
 let zTruoc='nghe',zBac=0;
 HM.api.nghe(s=>{const t=s&&s.tram,z=zl(t);if(!z)return;
-  const now=t.now||Date.now()/1000,h=z.han_muc,bac=zTien(z,now),mat=z.tt!=='nghe'&&z.tt!==zTruoc,cau=mat?['Trợ lý Zalo '+(z.tt==='tat'?'đang tắt':'mất đăng nhập')+'.']:[];
+  const now=t.now||Date.now()/1000,h=z.han_muc,bac=zTien(z,now),mat=(z.tt==='mat'||z.tt==='tat')&&z.tt!==zTruoc,cau=mat?['Trợ lý Zalo '+(z.tt==='tat'?'đang tắt':'mất đăng nhập')+'.']:[];
   if(bac>zBac)cau.push('Tiền API của trợ lý Zalo '+(h.muc==='ngung_het'?'còn dưới '+zUsd(+h.ngung_duoi||3,1):h.het_han>0&&h.het_han<=now?'đã hết hạn'
     :h.muc==='bao'?'còn dưới '+zUsd(+h.bao_duoi||10,1):'hết hạn lúc '+zLuc(h.het_han,now))+'.');
   if(cau.length&&!/^#\/man\/tro-ly-zalo/.test(location.hash))HM.bao(cau.join(' ')+' Bấm Thêm, chọn Trợ lý Zalo để xem.',mat||bac>1||'cho',9000);
