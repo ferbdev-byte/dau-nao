@@ -100,6 +100,9 @@ class CanhNgoai(unittest.TestCase):
             self.assertNotIn('lenh la', x['text'] + x['goi_y'])   # chi tiết do công cụ ngoài ghi là dữ liệu, không lên màn
             self.assertLessEqual(max(len(c.split()) for c in (x['text'] + ' ' + x['goi_y']).split('. ')), 20)
         self.assertEqual(mien.canh_ngoai_can_de_y({'muc': {'cham-dem-bia': {'luc': NAY - 200000, 'moi': NAY - 100000}}}, NAY), [])   # cũ quá 24 giờ thì bỏ
+        tien = ('cham-dem-het-tran', 'han-muc-api-sap-het', 'han-muc-api-het')   # luật chủ 01/01: dòng nói về tiền API chỉ anh Cường xem
+        r = mien.canh_ngoai_can_de_y({'muc': {m: {'luc': NAY - 600, 'moi': NAY} for m in ma + tien}}, NAY)
+        self.assertEqual({x['ma']: mien.la_muc_chi_phi(x) for x in r}, {'canh-ngoai-' + m: m in tien for m in ma + tien})
 
     def test_may_chu_doc_tep_canh_ngoai_va_bo_tep_hong_hay_qua_lon(self):
         cu = mc.bao_cao.CANH_NGOAI

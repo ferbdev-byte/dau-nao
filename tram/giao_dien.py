@@ -45,6 +45,7 @@ import lay_lai
 import thu_muc_chung
 import ngan_hang
 import tram
+import tro_ly_zalo
 
 CONG = 8766
 COOKIE = 'banviec'
@@ -543,6 +544,12 @@ def trang_thai_chung(tk=None, doi=False):
                                       if lam and os.path.isdir(lam) else None)      # B59: file gửi duyệt luôn nằm ở Chờ duyệt, không phải đã mất
         t['ten_chuan'] = _ten_chuan()
         t['theo_doi'] = S['theo_doi'].xem() if S.get('theo_doi') else None     # B87: tệp của bàn này máy chủ đã nhận, tới bước nào
+        try:      # B265b: màn Trợ lý Zalo; chỉ bàn máy chủ gửi tệp và ghi duoc mới có khoá này, bàn khác không có khoá nên không có màn
+            tz = tro_ly_zalo.xem(S['thu_muc'], t['now'])
+        except Exception:
+            tz = None
+        if tz:
+            t['tro_ly_zalo'] = tz
         for ten in gui_duyet.da_sua():          # B59: file bị trả lại vừa được sửa và lưu: báo máy chủ kéo ngay để người duyệt thấy bản mới
             bo_file.bao(S['thu_muc'], ten)
     else:

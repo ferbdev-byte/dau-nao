@@ -27,6 +27,7 @@ with open(os.path.join(KHO, 'Nhan-vien', 'An', 'Mật khẩu ngân hàng.txt'), 
     f.write('bi mat')
 _s = socket.socket(); _s.bind(('127.0.0.1', 0)); PORT = _s.getsockname()[1]; _s.close()  # noqa: E702
 os.environ.update(DAUNAO_KHO=KHO, DAUNAO_PORT=str(PORT), APPDATA=TMP, LOCALAPPDATA=TMP, TRAM_LOG_KIEM=TMP)   # LOCALAPPDATA: máy chủ thử không thấy Syncthing thật của máy host; TRAM_LOG_KIEM: tram.log của bài vào chỗ tạm (B152)
+os.environ.update(DAUNAO_TRO_LY_ZALO=os.path.join(TMP, 'zalo-ca-nhan'), DAUNAO_HAN_MUC_API=os.path.join(TMP, 'zalo-ca-nhan', 'han-muc-api.json'))   # B265b: máy chủ thử không đọc thư mục thật của trợ lý Zalo trên máy host
 spec = importlib.util.spec_from_file_location('server', os.path.join(HERE, 'server.py'))
 _server = importlib.util.module_from_spec(spec); spec.loader.exec_module(_server)  # noqa: E702
 from thienkhu import may_chu as mc  # noqa: E402  (các phần của máy chủ)

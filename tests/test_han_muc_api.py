@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
-"""B265a-2: thẻ Hạn mức API. Quy tắc lọc (mien.han_muc_api_sach), cổng chỉ đọc GET /api/han-muc-api (may_chu/han_muc_api.py), và ba mã
-"Cần để ý" của tệp canh ngoài (han-muc-api-sap-het, han-muc-api-het, cham-dem-het-tran). Số tiền trong tệp mẫu là giả.
+"""B265a-2: thẻ Hạn mức API. Quy tắc lọc (mien.han_muc_api_sach) và phần đọc tệp (may_chu/han_muc_api.py). Máy chủ không có cổng web nào trả số
+tiền API (luật chủ 01/01/2027); số chỉ tới bàn được xem chi phí qua tro-ly-zalo.json (test_b265b_tro_ly_zalo_that). Số tiền trong tệp mẫu là giả. Ba mã "Cần để ý" của tệp canh ngoài (PR #470) chưa vào nhánh này nên bài của chúng cũng chưa có ở đây.
+B265b thêm hai trường cho màn Trợ lý Zalo của Bàn Việc: hom_nay_viec và het_han.
 Chạy: python van-phong/test_server.py test_han_muc_api"""
 from khung import *  # noqa: F401,F403
 import tempfile
@@ -52,6 +53,16 @@ class LocHanMuc(unittest.TestCase):
         for muc in ('bao', 'ngung_het'):
             self.assertEqual(mien.han_muc_api_sach(dict(MAU, muc=muc))['muc'], muc)
 
+    def test_tien_hom_nay_theo_viec_va_ngay_het_han(self):
+        j = mien.han_muc_api_sach(MAU)
+        self.assertEqual([(x['ten'], x['usd']) for x in j['hom_nay_viec']], [('Trợ lý', 0), ('Chấm đêm', 0), ('Đọc hợp đồng', 0), ('Thử', 1.11), ('Khác', 0)])
+        self.assertIsNone(j['het_han'])                                                     # tệp chưa ghi ngày hết hạn: không bịa
+        self.assertEqual(mien.han_muc_api_sach(dict(MAU, het_han='2027-01-31T00:00:00.000Z'))['het_han'], 1801353600)
+        self.assertEqual(mien.han_muc_api_sach(dict(MAU, het_han=1801353600))['het_han'], 1801353600)
+        for xau in ('sắp hết', -5, float('nan'), True, ['2027-01-31'], {'ngay': 1}):
+            self.assertIsNone(mien.han_muc_api_sach(dict(MAU, het_han=xau))['het_han'], xau)
+        self.assertEqual([x['usd'] for x in mien.han_muc_api_sach(dict(MAU, hom_nay={'usd': 1, 'theo_viec': 'x'}))['hom_nay_viec']], [0] * 5)
+
 
 class CongHanMuc(unittest.TestCase):
     def dat_tep(self, noi_dung):
@@ -67,39 +78,20 @@ class CongHanMuc(unittest.TestCase):
 
     def test_doc_tep_thieu_hong_to(self):
         self.dat_tep(None)
-        self.assertEqual(HM.doc_han_muc(), {'mau': False, 'co': False})
+        self.assertEqual(HM.hm_api(), {'mau': False, 'co': False})
         self.dat_tep(b'{hong')
-        self.assertEqual(HM.doc_han_muc(), {'mau': False, 'co': False})
+        self.assertEqual(HM.hm_api(), {'mau': False, 'co': False})
         self.dat_tep(b' ' * (HM.HM_TOI_DA + 10))
-        self.assertEqual(HM.doc_han_muc(), {'mau': False, 'co': False})
+        self.assertEqual(HM.hm_api(), {'mau': False, 'co': False})
         self.dat_tep(b'\xef\xbb\xbf' + json.dumps(MAU).encode('utf-8'))                      # PowerShell hay ghi BOM
-        self.assertEqual(HM.doc_han_muc()['con_lai'], 25.27)
+        self.assertEqual(HM.hm_api()['con_lai'], 25.27)
 
-    def test_cong_can_dang_nhap_va_chi_doc(self):
+    def test_khong_co_cong_web_nao_tra_so_tien(self):
+        # luật chủ 01/01/2027: chỉ chủ xem chi phí. Phiên đăng nhập trang điều hành không cho biết ai đang xem, nên cổng GET /api/han-muc-api đã bỏ:
+        # có phiên hay không cũng không lấy được số tiền
         self.dat_tep(json.dumps(MAU).encode('utf-8'))
         dang_nhap_quan_tri(self)
-        try:
-            urllib.request.urlopen(BASE + '/api/han-muc-api', timeout=10)
-            self.fail('phải cần đăng nhập')
-        except urllib.error.HTTPError as e:
-            self.assertEqual((e.code, e.headers.get('X-Can-Dang-Nhap')), (401, '1'))
-        req = urllib.request.Request(BASE + '/api/han-muc-api', headers={'Cookie': PHIEN['Cookie']})
-        with urllib.request.urlopen(req, timeout=30) as r:
-            j = json.loads(r.read().decode('utf-8'))
-        self.assertEqual((j['co'], j['con_lai'], j['muc']), (True, 25.27, 'ok'))
-        ghi = urllib.request.Request(BASE + '/api/han-muc-api', data=b'{}', headers={'Cookie': PHIEN['Cookie'], 'Content-Type': 'application/json', 'X-DauNao': '1'})
-        with self.assertRaises(urllib.error.HTTPError):                                      # không có đường ghi
-            urllib.request.urlopen(ghi, timeout=10)
-
-
-class CanhHanMuc(unittest.TestCase):
-    def test_ba_ma_moi_len_muc_cao_cau_ngan_va_het_han_sau_24_gio(self):
-        now = luc_an_toan(3600)
-        for ma in ('han-muc-api-sap-het', 'han-muc-api-het', 'cham-dem-het-tran'):
-            ds = mien.canh_ngoai_can_de_y({'muc': {ma: {'luc': now - 60, 'moi': now - 60, 'chi_tiet': 'sk-bi-mat'}}}, now)
-            self.assertEqual(len(ds), 1, ma)
-            self.assertEqual((ds[0]['muc'], ds[0]['ma']), (mien.CAO, 'canh-ngoai-' + ma))
-            self.assertNotIn('sk-bi-mat', json.dumps(ds, ensure_ascii=False))                # chi tiết không bao giờ lên trang
-            for cau in re.split(r'(?<=[.!?])\s+', ds[0]['text'] + ' ' + ds[0]['goi_y']):
-                self.assertLessEqual(len(cau.split()), 20, cau)
-            self.assertEqual(mien.canh_ngoai_can_de_y({'muc': {ma: {'luc': now - 90000, 'moi': now - 90000}}}, now), [], ma)
+        for dau in ({}, {'Cookie': PHIEN['Cookie']}):
+            with self.assertRaises(urllib.error.HTTPError) as e:
+                urllib.request.urlopen(urllib.request.Request(BASE + '/api/han-muc-api', headers=dau), timeout=10)
+            self.assertEqual(e.exception.code, 404, dau)
