@@ -22,5 +22,6 @@ Máy chủ (`van-phong/thienkhu`) và Bàn Việc (`tram`) không dùng chung m�
 | `da-xoa/*.json`, `lay-lai/*.json`, `lay-lai-tra/*.json` | Trung tâm báo file đã xoá, Bàn Việc xin lấy lại, trung tâm trả lời | Bên kia |
 | `ban-nay.json` | Trung tâm (`may_chu/ban.py` `tt_ghi`): phần riêng của bàn NhanvienD, có `drive` và `thu_muc_drive` (mã và tên thư mục bàn trên Drive, mục 17c) | Bàn Việc (bản 63 đọc `thu_muc_drive` để tự tìm thư mục bàn trên ổ Google Drive) |
 | `duyet.json`, `duyet-gui/*.json`, `duyet-tra/*.json` | Trung tâm ghi danh sách chờ duyệt và sổ lấy tài liệu (chỉ bàn có quyền), Bàn Việc gửi phiếu duyệt, trung tâm trả lời (mục 17f) | Bên kia |
+| `tro-ly-zalo-duoc-xem.json` | Trung tâm (`may_chu/tro_ly_zalo.py` `tlz_ghi`): số liệu màn Trợ lý Zalo cho bàn người điều hành được xem chi phí (`docs/GIAO-THUC.md` mục 32; bàn quyền cao nhất khác nhận tệp không có `han_muc`). Trong hộp thư thật tên là `tro-ly-zalo.json`; NhanvienD là bàn nhân viên nên không có tệp tên đó | Bàn Việc (`tram/tro_ly_zalo.py`) |
 
 Mật khẩu trong `tai-khoan` và `mat-khau` là mật khẩu mẫu chỉ dùng trong kiểm thử. File `cap-nhat/Tram.exe` không nằm ở đây: kiểm thử tự viết nó từ một hằng số mà mã băm trong `phien-ban.json` khớp.

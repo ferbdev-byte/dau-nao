@@ -4,6 +4,7 @@ Mỗi dòng là một việc làm xong trong một lần ngồi. Làm xong thì 
 
 ## Đang chờ chủ (máy không làm thay được)
 
+- [ ] Màn Trợ lý Zalo (B265b), sau khi Bàn Việc 163 phát hành: trên bàn người điều hành bấm **Thêm**, chọn **Trợ lý Zalo**, xem ba thẻ. Ba mục Câu hỏi, Trả đúng, Trả "chưa có" ghi "chưa có" cho tới khi trợ lý ghi kết quả từng câu trả lời: chủ quyết có giao việc ghi sổ đó cho người giữ mã trợ lý không (dạng sổ phải thống nhất trước, rồi thêm vào `docs/GIAO-THUC.md` mục 32). — Ai: chủ
 - [ ] Bật giám sát hệ thống (B249), sau khi chủ xem xong đợt này và bản kế toán có cổng `app-errors` đã lên Render: thêm `"giam_sat_he_thong": "1"` và `"so_buoc_tep": "<đường dẫn sổ bước của người điều phối>"` vào `_DAU-NAO\cau-hinh.json`, khởi động lại máy chủ. Tắt: bỏ khoá hay đặt `"0"`, rồi khởi động lại. Hỏng 3 lần đo liền thì có tin báo; 07:30 có bản tin một dòng; sổ lỗi ở `Nhat-ky\loi-app\` (`docs/KET-NOI-KE-TOAN.md`, mục 5). — Ai: chủ
 
 - [ ] Sau khi bảng sức khoẻ Host (B85) lên máy: mở màn **Sức khoẻ máy chủ** trên trang điều hành. Thẻ Claude đỏ (hỏng 3 lần liền) thì trên máy host mở cmd, chạy `claude auth login` (hay `claude setup-token` để có mã đăng nhập dài hạn). Số 12/12: việc tóm tắt cuối ngày hỏng 148/154 lượt trong 7 ngày, lính canh bật lại máy chủ 54 lần, 6 lần màn hình xanh. — Ai: chủ
