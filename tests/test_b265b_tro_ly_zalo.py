@@ -66,7 +66,7 @@ def that(**doi):
     return {'tro_ly_zalo': z}
 
 
-# Demo 2: số bịa cho thẻ Hạn mức API (cùng hình với cổng /api/han-muc-api của công ty, thêm het_han và hom_nay_viec) và số của trợ lý trong ngày.
+# Demo 2: số bịa cho thẻ Hạn mức API (cùng hình với số công ty đọc từ han-muc-api.json, thêm het_han và hom_nay_viec) và số của trợ lý trong ngày.
 # Chuỗi giống khoá và số điện thoại (đầu số 010 không còn dùng) cũng là chữ bịa, ghép lúc chạy, để thấy màn không đưa chúng lên.
 KHOA_GIA = 'sk-' + 'ant-' + 'khongphaikhoathat0000'
 SDT_GIA = '0100000678'
@@ -708,6 +708,20 @@ class TroLyZaloTrinhDuyet(unittest.TestCase):
         self.assertIn('Máy công ty chưa kiểm được trợ lý.', chu)
         self.assertNotIn('chưa nhận được tin', chu)
         self.do('tình trạng chưa rõ')
+        # luật chủ 01/01/2027: bàn không được xem chi phí thì công ty không gửi han_muc. Thẻ Hạn mức API không có trên màn (không vẽ, không chỉ làm mờ),
+        # thẻ Trợ lý Zalo rộng hết hàng, cả màn không còn chữ nào về tiền
+        khong = that()
+        del khong['tro_ly_zalo']['han_muc']
+        self.dat(khong)
+        self.cho("!document.querySelector('#tlz-hm .tp-the')")
+        kq = json.loads(T("JSON.stringify((function(){var hm=document.getElementById('tlz-hm'),tt=document.getElementById('tlz-tt'),hai=document.getElementById('tlz-hai');"
+                          "return {con:hm.children.length,an:getComputedStyle(hm).display,rong:[tt.offsetWidth,hai.clientWidth],cl:!!document.querySelector('#tlz-cl .tp-the'),"
+                          "chu:document.getElementById('hm-man').innerText}})())"))
+        self.assertEqual((kq['con'], kq['an'], kq['cl']), (0, 'none', True), kq)
+        self.assertLessEqual(abs(kq['rong'][0] - kq['rong'][1]), 1, kq)
+        for x in ('Hạn mức', 'USD', 'Khoá', 'lần gọi', 'Đủ dùng', 'tiền', 'Tiền'):
+            self.assertNotIn(x, kq['chu'], x)
+        self.do('bàn không xem chi phí')
         # địa chỉ của một phần gửi lệnh: bàn này không có phần đó nên vẫn là phần Tình trạng, không có ô nhập hay nút chính
         T("location.hash='#/man/tro-ly-zalo/kich-hoat'")
         self.cho("document.querySelector('#tlz-tt .bv-t')")

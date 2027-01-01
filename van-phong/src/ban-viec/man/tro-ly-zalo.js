@@ -11,7 +11,8 @@
    Thiếu trường nào thì phần đó không vẽ, hay ghi "chưa có":
    han_muc (thẻ Hạn mức API): {co, con_lai, so_du_moc, muc: ok | bao | ngung_het, bao_duoi, ngung_duoi, hom_nay (USD), hom_nay_viec: [{ten, usd}],
    hom_nay_khoa: [{ten, lan, usd}] (số lần gọi và tiền hôm nay của từng khoá), du_bao_het_sau_ngay, het_han (giây; công ty chưa ghi thì không có), luc,
-   khoa_thu: {con_lai, muc}}.
+   khoa_thu: {con_lai, muc}}. Công ty chỉ gửi han_muc cho bàn được xem chi phí (GIAO-THUC mục 32): bàn khác không có thẻ này, không có dòng báo tiền,
+   và thẻ Trợ lý Zalo rộng hết hàng.
    hoat_dong (số của trợ lý): {tra_ma (câu trả lời không gọi AI), goi_mo_hinh, tran_mo_hinh, sai_roi (ba số trong ngày), chay_lai, vang, vang_dai (giây)}.
    Hai thẻ chỉ vẽ số, giờ và tên việc có trong ZVIEC, nên khoá API và số điện thoại không có đường lên thẻ; tên khoá và chữ công ty soạn thì qua zChe.
    chat_luong (thẻ Chất lượng trợ lý) = {luc, ngay, tuan}; mỗi kỳ: so: {cau_hoi, tra_dung, chua_co, nghi_sot, sai_roi, may_sap, phut_tat, loi_mo,

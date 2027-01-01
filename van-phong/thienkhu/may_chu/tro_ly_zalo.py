@@ -4,6 +4,8 @@
 Máy chủ chỉ ĐỌC các tệp trợ lý Zalo và phần canh của nó ghi trong thư mục zalo-ca-nhan (tình trạng đăng nhập, sổ tiền API, sổ nghi sót, sổ báo sai,
 nhật ký) và sổ sự kiện Windows, tính bằng quy tắc thuần mien.tlz_*, rồi ghi _hop-thu\\tro-ly-zalo.json cho bàn của người quyền cao nhất
 (tai_lieu.la_sep, bàn phụ theo bàn chính). Bàn khác không có tệp; bàn vừa mất quyền thì tệp bị đè bằng {duoc: false}.
+Luật chủ 01/01/2027: số tiền API (han_muc) chỉ có trong tệp của bàn ghi ở khoá chi_phi_ban của cau-hinh.json; bàn quyền cao nhất khác nhận tệp
+không có han_muc, và máy chủ không có cổng nào trả số tiền này.
 Không đọc khoá API, không gọi mạng, không gọi Zalo, không ghi gì vào thư mục của trợ lý. Câu hỏi, câu trả lời, tên người và uid trong các sổ
 không đi ra khỏi lượt đọc: mien.tlz_chat_luong chỉ lấy điều kiện đã tách, loại lỗi, mã mục và giờ."""
 import json
@@ -58,7 +60,7 @@ def _khoa_hom_nay(now):
 
 
 def _han_muc(now):
-    """Thẻ Hạn mức API của bàn: các số của cổng /api/han-muc-api mà màn vẽ, thêm số lần gọi và tiền hôm nay theo từng khoá."""
+    """Thẻ Hạn mức API của bàn: các số của han-muc-api.json mà màn vẽ, thêm số lần gọi và tiền hôm nay theo từng khoá."""
     h = mc.han_muc_api.hm_api()
     if not h.get('co'):
         return {'co': False}
@@ -103,15 +105,24 @@ def noi_dung(now):
     return nd
 
 
+def _chi_phi_ban():
+    """Luật chủ 01/01/2027: số tiền API chỉ tới bàn ghi trong khoá chi_phi_ban của cau-hinh.json (danh sách tên bàn, đọc lại mỗi lượt: sửa là có
+    hiệu lực). Chưa đặt hay sai dạng thì không bàn nào nhận. So đúng tên bàn: không suy từ họ tên, từ quyền hay từ bàn phụ."""
+    ds = dict(load_conf(CONF_KHO), **load_conf()).get('chi_phi_ban')
+    return {x.strip().casefold() for x in ds if isinstance(x, str) and x.strip()} if isinstance(ds, list) else set()
+
+
 def tlz_ghi(now=None, names=None):
     """Mỗi lượt: bàn được xem thì ghi tro-ly-zalo.json khi nội dung đổi hay đã quá TLZ_GIU giây (giờ kiểm của phần canh đổi mỗi phút, không tính là đổi);
-    bàn không được xem mà đang có tệp thì đè {duoc: false} một lần."""
+    bàn không được xem mà đang có tệp thì đè {duoc: false} một lần. Bàn không có trong chi_phi_ban nhận bản không có han_muc."""
     now = time.time() if now is None else now
     if names is None:
         with lock:
             names = [u['name'] for u in snap['staff_base']]
     nd = noi_dung(now)
-    khoa = json.dumps({k: v for k, v in (nd or {}).items() if k != 'kiem'}, sort_keys=True, ensure_ascii=False)
+    tien = _chi_phi_ban()
+    ban_nd = {True: nd or {}, False: {k: v for k, v in (nd or {}).items() if k != 'han_muc'}}      # bàn được xem chi phí; bàn khác: không có số tiền nào
+    khoa = {c: json.dumps({k: v for k, v in x.items() if k != 'kiem'}, sort_keys=True, ensure_ascii=False) for c, x in ban_nd.items()}
     for n in names:
         hop = os.path.join(KHO, 'Nhan-vien', n, hop_thu.TEN)
         p = os.path.join(hop, mien.TLZ_TEN)
@@ -124,10 +135,11 @@ def tlz_ghi(now=None, names=None):
                     gat.ghi_json(p, {'v': 1, 'luc': int(now), 'duoc': False}, ma_hoa='utf-8')
                     TLZ['ghi'][n] = 0
                 continue
-            if cu and cu[0] == khoa and now - cu[1] < TLZ_GIU and os.path.exists(p):
+            c = n.strip().casefold() in tien
+            if cu and cu[0] == khoa[c] and now - cu[1] < TLZ_GIU and os.path.exists(p):
                 continue
-            gat.ghi_json(p, dict(nd, v=1, luc=int(now)), ma_hoa='utf-8', ensure_ascii=False)
-            TLZ['ghi'][n] = (khoa, now)
+            gat.ghi_json(p, dict(ban_nd[c], v=1, luc=int(now)), ma_hoa='utf-8', ensure_ascii=False)
+            TLZ['ghi'][n] = (khoa[c], now)
         except Exception:
             logerr()
 

@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
-"""B265a-2: cổng chỉ đọc /api/han-muc-api cho thẻ "Hạn mức API" của Bàn Việc và trang Host. Máy chủ không tính tiền: chỉ đọc han-muc-api.json do
-công cụ chấm và trợ lý Zalo ghi (C:\\Orca\\zalo-ca-nhan), lọc qua mien.han_muc_api_sach rồi trả. Tệp thiếu hay hỏng thì {'mau': False, 'co': False}.
-Gọi từ web.py (do_GET), chỉ cho người đã vào được trang điều hành."""
+"""B265a-2: số của thẻ "Hạn mức API". Máy chủ không tính tiền: chỉ đọc han-muc-api.json do công cụ chấm và trợ lý Zalo ghi
+(C:\\Orca\\zalo-ca-nhan), lọc qua mien.han_muc_api_sach rồi trả. Tệp thiếu hay hỏng thì {'mau': False, 'co': False}.
+Luật chủ 01/01/2027 (chỉ chủ xem chi phí): không có cổng web nào trả số này. Chỉ may_chu/tro_ly_zalo.py gọi, để ghi vào tệp của bàn được xem chi phí."""
 import json
 
 from thienkhu.may_chu.nen import *  # noqa: F401,F403  (cấu hình, conf, mien)

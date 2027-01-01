@@ -3,7 +3,7 @@
 
 TlzQuyTac: quy tắc thuần mien.tlz_* (che chữ, số lần gọi và tiền hôm nay theo từng khoá, tình trạng, máy sập, thẻ Chất lượng).
 TlzMayChu: may_chu/tro_ly_zalo.py trên một thư mục trợ lý tạm. Chỉ bàn được xem có tệp; không đổi thì không ghi lại; mất quyền thì tệp bị đè;
-phần nào hỏng thì phần đó vắng; thư mục của trợ lý không bị ghi gì.
+phần nào hỏng thì phần đó vắng; thư mục của trợ lý không bị ghi gì. Số tiền API chỉ tới bàn ghi trong chi_phi_ban (luật chủ 01/01/2027).
 TlzBan: tram/tro_ly_zalo.py lọc tệp trước khi đưa lên trang; tệp cũ thì tình trạng là chưa rõ; bàn không có tệp thì /api/state không có khoá.
 TlzHaiBen: máy chủ ghi đúng mẫu tests/mau-hop-thu/_hop-thu/tro-ly-zalo-duoc-xem.json, bàn đọc mẫu ra đúng những gì máy chủ ghi.
 Mọi số, tên nơi, mã và câu hỏi trong bài là bịa. Bài không gọi Zalo, không gọi API, không đọc thư mục thật của trợ lý.
@@ -95,6 +95,11 @@ RA_BAN = dict({k: v for k, v in TEP.items() if k != 'v'}, chat_luong=dict(CL_RA,
 
 def jsonl(ds):
     return ''.join(json.dumps(d, ensure_ascii=False) + '\n' for d in ds) + '{dòng hỏng\n'
+
+
+def khong_tien(j):
+    """Tệp của bàn được xem màn mà không được xem chi phí: không có han_muc."""
+    return {k: v for k, v in j.items() if k != 'han_muc'}
 
 
 class TlzQuyTac(unittest.TestCase):
@@ -189,11 +194,13 @@ class TlzMayChu(unittest.TestCase):
     def setUp(self):
         self.goc = tempfile.mkdtemp(dir=TMP)
         self.zalo, self.kho, self.lenh = os.path.join(self.goc, 'zalo'), os.path.join(self.goc, 'Kho'), []
+        self.conf = {'chi_phi_ban': ['SepMau']}                  # cau-hinh.json của máy chủ: bàn được xem chi phí
         os.makedirs(self.zalo)
         for ban in ('SepMau', 'NvMau'):
             os.makedirs(os.path.join(self.kho, 'Nhan-vien', ban, '_hop-thu'))
         os.makedirs(os.path.join(self.kho, 'Nhan-vien', 'ChuaCoHop'))
         for vat, ten, moi in ((TZ, 'TLZ_THU_MUC', self.zalo), (TZ, 'KHO', self.kho), (mc.han_muc_api, 'HM_TEP', os.path.join(self.zalo, 'han-muc-api.json')),
+                              (TZ, 'load_conf', lambda *a, **k: self.conf),
                               (TZ.tai_lieu, 'SEP', lambda ban: ban == 'SepMau'), (TZ.may_tinh, 'WIN', True),
                               (TZ.may_tinh, '_lenh', lambda a, **k: self.lenh.append(a) or XML)):
             self.addCleanup(setattr, vat, ten, getattr(vat, ten))
@@ -277,7 +284,7 @@ class TlzMayChu(unittest.TestCase):
         TZ.tai_lieu.SEP = lambda ban: ban == 'NvMau'             # sơ đồ người đổi: người quyền cao nhất là bàn khác
         TZ.tlz_ghi(NOW + 60, ['SepMau', 'NvMau'])
         self.assertEqual(self.tep('SepMau'), {'v': 1, 'luc': NOW + 60, 'duoc': False})
-        self.assertEqual(self.tep('NvMau'), dict(TEP, luc=NOW + 60))
+        self.assertEqual(self.tep('NvMau'), khong_tien(dict(TEP, luc=NOW + 60)))      # bàn mới có quyền cao nhất không tự được xem chi phí
         TZ.tlz_ghi(NOW + 120, ['SepMau', 'NvMau'])
         self.assertEqual(self.tep('SepMau')['luc'], NOW + 60)    # chỉ đè một lần
         TZ.tai_lieu.SEP = lambda ban: 1 / 0                      # không xét được quyền: coi như không bàn nào được xem
@@ -286,6 +293,34 @@ class TlzMayChu(unittest.TestCase):
         TZ.tai_lieu.SEP = lambda ban: ban == 'SepMau'            # có quyền lại: tệp đủ nội dung lại
         TZ.tlz_ghi(NOW + 240, ['SepMau', 'NvMau'])
         self.assertEqual(self.tep('SepMau'), dict(TEP, luc=NOW + 240))
+
+    def test_so_tien_chi_toi_ban_ghi_trong_chi_phi_ban(self):
+        """Luật chủ 01/01/2027: chỉ chủ xem chi phí. Hai bàn cùng quyền cao nhất: bàn ghi trong chi_phi_ban có han_muc, bàn kia có tệp mà không có số tiền nào."""
+        self.dat_du()
+        TZ.tai_lieu.SEP = lambda ban: ban in ('SepMau', 'NvMau')
+        TZ.tlz_ghi(NOW, ['SepMau', 'NvMau'])
+        self.assertEqual((self.tep('SepMau'), self.tep('NvMau')), (TEP, khong_tien(TEP)))
+        with open(self.duong('NvMau'), encoding='utf-8') as f:
+            chu = f.read()
+        for x in ('han_muc', 'usd', 'con_lai', 'so_du', 'hom_nay', 'khoa_thu', 'Khoá', '487.6', '0.21', '1.61'):
+            self.assertNotIn(x, chu, x)
+        # chưa đặt khoá, khoá sai dạng, ghi họ tên hay tên gần giống tên bàn: không bàn nào có số tiền, tệp đang có số tiền bị ghi lại không có ngay lượt đó
+        for i, xau in enumerate(({}, {'chi_phi_ban': 'SepMau'}, {'chi_phi_ban': None}, {'chi_phi_ban': {'SepMau': True}},
+                                 {'chi_phi_ban': [['SepMau'], 5, True, '', ' ', 'Sep', 'SepMau-2', 'Sep Mau', TEN_GIA]}), 1):
+            self.conf = {'chi_phi_ban': ['SepMau']}
+            TZ.tlz_ghi(NOW + 10 * i, ['SepMau', 'NvMau'])
+            self.assertEqual(self.tep('SepMau')['han_muc'], HM_RA)
+            self.conf = xau
+            TZ.tlz_ghi(NOW + 10 * i + 1, ['SepMau', 'NvMau'])
+            self.assertEqual((self.tep('SepMau'), self.tep('NvMau')), (khong_tien(dict(TEP, luc=NOW + 10 * i + 1)), khong_tien(TEP)), xau)
+        # sửa khoá là có hiệu lực ngay lượt sau; chữ hoa thường và khoảng trắng thừa quanh tên bàn không tính
+        self.conf = {'chi_phi_ban': [' nvmau ']}
+        TZ.tlz_ghi(NOW + 100, ['SepMau', 'NvMau'])
+        self.assertEqual((self.tep('SepMau'), self.tep('NvMau')), (khong_tien(dict(TEP, luc=NOW + 51)), dict(TEP, luc=NOW + 100)))
+        # có tên trong chi_phi_ban mà không có quyền xem màn: tệp bị đè, không mang số tiền
+        TZ.tai_lieu.SEP = lambda ban: ban == 'SepMau'
+        TZ.tlz_ghi(NOW + 110, ['SepMau', 'NvMau'])
+        self.assertEqual(self.tep('NvMau'), {'v': 1, 'luc': NOW + 110, 'duoc': False})
 
     def test_may_khong_co_thu_muc_tro_ly(self):
         TZ.TLZ_THU_MUC = os.path.join(self.goc, 'khong-co')
@@ -388,6 +423,9 @@ class TlzBan(unittest.TestCase):
         viet(p, json.dumps(dict(TEP, luc=luc, kiem=luc - 30), ensure_ascii=False))
         z = tram_cua_ban()['tro_ly_zalo']
         self.assertEqual((z['duoc'], z['tt'], z['han_muc']['con_lai'], z['chat_luong']['luc'], z['chat_luong']['ngay']['so']['nghi_sot']), (True, 'nghe', 14.0, luc, 1))
+        viet(p, json.dumps(khong_tien(dict(TEP, luc=luc, kiem=luc - 30)), ensure_ascii=False))      # bàn không được xem chi phí: trạng thái không có số tiền nào
+        z = tram_cua_ban()['tro_ly_zalo']
+        self.assertEqual((z['tt'], 'han_muc' in z, 'usd' in json.dumps(z), z['chat_luong']['ngay']['so']['nghi_sot']), ('nghe', False, False, 1))
         viet(p, json.dumps({'v': 1, 'luc': luc, 'duoc': False}))
         self.assertNotIn('tro_ly_zalo', tram_cua_ban())
 

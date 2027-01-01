@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
-"""B265a-2: thẻ Hạn mức API. Quy tắc lọc (mien.han_muc_api_sach) và cổng chỉ đọc GET /api/han-muc-api (may_chu/han_muc_api.py).
-Số tiền trong tệp mẫu là giả. Ba mã "Cần để ý" của tệp canh ngoài (PR #470) chưa vào nhánh này nên bài của chúng cũng chưa có ở đây.
+"""B265a-2: thẻ Hạn mức API. Quy tắc lọc (mien.han_muc_api_sach) và phần đọc tệp (may_chu/han_muc_api.py). Máy chủ không có cổng web nào trả số
+tiền API (luật chủ 01/01/2027); số chỉ tới bàn được xem chi phí qua tro-ly-zalo.json (test_b265b_tro_ly_zalo_that). Số tiền trong tệp mẫu là giả. Ba mã "Cần để ý" của tệp canh ngoài (PR #470) chưa vào nhánh này nên bài của chúng cũng chưa có ở đây.
 B265b thêm hai trường cho màn Trợ lý Zalo của Bàn Việc: hom_nay_viec và het_han.
 Chạy: python van-phong/test_server.py test_han_muc_api"""
 from khung import *  # noqa: F401,F403
@@ -86,18 +86,12 @@ class CongHanMuc(unittest.TestCase):
         self.dat_tep(b'\xef\xbb\xbf' + json.dumps(MAU).encode('utf-8'))                      # PowerShell hay ghi BOM
         self.assertEqual(HM.hm_api()['con_lai'], 25.27)
 
-    def test_cong_can_dang_nhap_va_chi_doc(self):
+    def test_khong_co_cong_web_nao_tra_so_tien(self):
+        # luật chủ 01/01/2027: chỉ chủ xem chi phí. Phiên đăng nhập trang điều hành không cho biết ai đang xem, nên cổng GET /api/han-muc-api đã bỏ:
+        # có phiên hay không cũng không lấy được số tiền
         self.dat_tep(json.dumps(MAU).encode('utf-8'))
         dang_nhap_quan_tri(self)
-        try:
-            urllib.request.urlopen(BASE + '/api/han-muc-api', timeout=10)
-            self.fail('phải cần đăng nhập')
-        except urllib.error.HTTPError as e:
-            self.assertEqual((e.code, e.headers.get('X-Can-Dang-Nhap')), (401, '1'))
-        req = urllib.request.Request(BASE + '/api/han-muc-api', headers={'Cookie': PHIEN['Cookie']})
-        with urllib.request.urlopen(req, timeout=30) as r:
-            j = json.loads(r.read().decode('utf-8'))
-        self.assertEqual((j['co'], j['con_lai'], j['muc']), (True, 25.27, 'ok'))
-        ghi = urllib.request.Request(BASE + '/api/han-muc-api', data=b'{}', headers={'Cookie': PHIEN['Cookie'], 'Content-Type': 'application/json', 'X-DauNao': '1'})
-        with self.assertRaises(urllib.error.HTTPError):                                      # không có đường ghi
-            urllib.request.urlopen(ghi, timeout=10)
+        for dau in ({}, {'Cookie': PHIEN['Cookie']}):
+            with self.assertRaises(urllib.error.HTTPError) as e:
+                urllib.request.urlopen(urllib.request.Request(BASE + '/api/han-muc-api', headers=dau), timeout=10)
+            self.assertEqual(e.exception.code, 404, dau)

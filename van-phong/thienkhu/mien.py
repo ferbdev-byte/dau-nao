@@ -1466,7 +1466,7 @@ def _gio_iso(s):
 
 
 def han_muc_api_sach(j):
-    """Thẻ Hạn mức API cho /api/han-muc-api (B265a-2): chỉ số tiền và nhãn từ han-muc-api.json do công cụ chấm và trợ lý ghi (ngoài máy chủ).
+    """Thẻ Hạn mức API (B265a-2): chỉ số tiền và nhãn từ han-muc-api.json do công cụ chấm và trợ lý ghi (ngoài máy chủ).
     Không phải dict, thiếu số dư hay còn lại, hay số không hữu hạn thì {'mau': False, 'co': False}. Khoá lạ bị bỏ; mức lạ coi là 'ok'.
     Giờ là giây epoch. Không có khoá, token hay tên người trong tệp này.
     B265b thêm hom_nay_viec (tiền hôm nay theo việc) và het_han (ngày số dư hết hạn; tệp chưa ghi thì None)."""
