@@ -373,6 +373,7 @@ def mo_chan(uid, now=None):
 
 # ---------- cổng ----------
 ZB_LOAI = ('ai', 'tim_tep', 'chon', 'hoi_tai_lieu', 'gui_anh', 'viec', 'xong', 'host_tom_tat')
+ZB_LOAI_HOI = ('tim_tep', 'chon', 'hoi_tai_lieu', 'gui_anh')       # lời gọi mang câu của người dùng: câu hỏi chi phí chỉ chủ được hỏi (zb.la_hoi_chi_phi)
 
 
 def zb_api(khoa, b, now=None):
@@ -393,7 +394,10 @@ def zb_api(khoa, b, now=None):
                 ghi('tu_choi', None, now, str(b.get('q') or '')[:120], 'khong_trong_bang', uid=uid)
             return 200, {'khong_quyen': True}
         if loai == 'ai':
-            return 200, {'ten': p['ten'], 'lay_tep': p['lay_tep'], 'xem_tai_lieu': p['xem_tai_lieu']}
+            return 200, {'ten': p['ten'], 'lay_tep': p['lay_tep'], 'xem_tai_lieu': p['xem_tai_lieu'], 'la_chu': p['chu']}
+        if not p['chu'] and loai in ZB_LOAI_HOI and zb.la_hoi_chi_phi(' '.join(str(b.get(k) or '') for k in ('q', 'mo_ta'))):
+            ghi('tu_choi', p, now, '', 'chi_phi')       # không ghi câu hỏi vào sổ, chỉ ghi lý do
+            return 200, {'chu': zb.CHI_PHI_TRA_LOI, 'ds': []}
         if loai == 'host_tom_tat':              # chỉ đọc; mức xem do trường xem_host của người này quyết, không có thì từ chối như người lạ
             if not p['xem_host']:
                 ghi('tu_choi', p, now, 'host_tom_tat', 'khong_duoc_xem_host', uid=uid)

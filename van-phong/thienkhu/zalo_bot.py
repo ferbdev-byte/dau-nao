@@ -57,7 +57,8 @@ def doc_nguoi(j):
         dem[uid] = dem.get(uid, 0) + 1
         ra.append({'uid': uid, 'ten': ten, 'ban': ' '.join(str(x.get('ban') or '').split())[:80],
                    'lay_tep': x.get('lay_tep') is True, 'xem_tai_lieu': x.get('xem_tai_lieu') is True, 'duyet': x.get('duyet') is True,
-                   'khong_gioi_han': x.get('khong_gioi_han') is True, 'xem_host': x.get('xem_host') if x.get('xem_host') in XEM_HOST else ''})
+                   'khong_gioi_han': x.get('khong_gioi_han') is True, 'xem_host': x.get('xem_host') if x.get('xem_host') in XEM_HOST else '',
+                   'chu': x.get('chu') is True})
     return [x for x in ra if dem[x['uid']] == 1]
 
 
@@ -75,6 +76,28 @@ def host_theo_quyen(d, muc):
     return {'muc': muc, 'luc': d.get('luc'), 'may': d.get('may'),
             'skill': sk and {'tong': sk['tong'], 'nhom': {k: v['so'] for k, v in sk['nhom'].items()}, 'quet_gan_nhat': sk['quet_gan_nhat']},
             'tep': tep and {'tong': tep['tong']}, 'orca': orca and {'so_kho': orca['so_kho'], 'so_dang_chay': orca['so_dang_chay']}}
+
+
+# ---------- chi phí AI: chỉ chủ (chủ 01/01 22:11) ----------
+CHI_PHI_TRA_LOI = 'Dạ, phần chi phí em không trả lời ạ.'
+# Chi phí = tiền API/AI/Claude, token, credit, hạn mức, ngân sách API, gói Claude/Ultra, USD, chi phí trợ lý/máy chủ/vận hành. Tiền phiếu ứng, tiền chi cho ấp KHÔNG thuộc luật này.
+_CP_RIENG = re.compile(r'\b(tokens?|credits?|usd|dollars?|do la|ultra|ai[- ]chi[- ]phi|han[- ]muc[- ]api|ngan[- ]sach[- ]\w+|goi claude|claude (max|pro)|tien (api|ai|claude))\b')
+_CP_AI_MANH = re.compile(r'\b(claude|anthropic|openai|gpt|chatgpt|haiku|sonnet|opus|fable|gemini|llm|api)\b')
+_CP_AI_YEU = re.compile(r'\b(tro ly|may chu|van hanh|host|bot|model|mo hinh)\b')
+_CP_TIEN_MANH = re.compile(r'\b(chi phi|ngan sach|han muc|quota|billing|thanh toan|nap tien)\b')
+_CP_TIEN_YEU = re.compile(r'\b(tien|gia|phi|ton|het bao nhieu|mat bao nhieu|bao nhieu tien)\b')
+_CP_TON = re.compile(r'\b(tro ly|may chu|van hanh|bot|host)\b.{0,40}\b(ton|het|mat|toi)\b.{0,20}\b(bao nhieu|tien)\b|\b(ton|het|mat)\b.{0,20}\b(bao nhieu|tien)\b.{0,40}\b(tro ly|may chu|van hanh|bot|host)\b')
+
+
+def la_hoi_chi_phi(q):
+    """Câu hỏi về chi phí AI/vận hành (nghĩa rộng, không theo chữ "chi phí" trơn: "chi phí chi cho ấp" không có chữ AI thì qua). Quy tắc thuần, đọc chữ bỏ dấu.
+    Chặn khi: chữ riêng của chi phí AI (token, credit, usd, đô la, ultra...), hay chữ tiền đi cùng chữ AI mạnh (Claude, API...), hay chữ tiền mạnh
+    (chi phí, ngân sách, hạn mức) đi cùng chữ AI yếu (trợ lý, máy chủ, vận hành), hay "trợ lý/máy chủ tốn bao nhiêu"."""
+    t = kd(q)
+    if not t:
+        return False
+    return bool(_CP_RIENG.search(t) or (_CP_AI_MANH.search(t) and (_CP_TIEN_MANH.search(t) or _CP_TIEN_YEU.search(t)))
+                or (_CP_AI_YEU.search(t) and _CP_TIEN_MANH.search(t)) or _CP_TON.search(t))
 
 
 def tim(ds, uid):
