@@ -13,7 +13,7 @@ Hai loại kiểm khác nhau, báo riêng, không suy cái này ra cái kia:
      sửa dù một ký tự thì không nối được; hai file độc lập mà trùng hệt nội dung thì vẫn bị nối. Bản sao "đã duyệt" chỉ vì nằm trong 02.
      Nhóm B chỉ kiểm khi chạy với --co-02; không có --co-02 thì B là CHƯA TỚI, không bao giờ ĐẠT.
 
-Kịch bản (mọi người làm trên Google Drive như thường ngày; Host tự kéo mỗi 15 phút trong giờ làm, hay bấm "Kéo về ngay" ở toà Tài Liệu Drive):
+Kịch bản (mọi người làm trên Google Drive như thường ngày; Host tự kéo mỗi 3 phút trong giờ làm, hay bấm "Kéo về ngay" ở toà Tài Liệu Drive):
   Giai đoạn 1, chỉ thư mục bàn Cuong:
   1. Cuong tạo Google Docs "BG_NGHIEM-THU_01" trong 01_LamViec_NhanSu/Cuong/1_DangLam với nội dung MAU_100 (bên dưới). Chờ một lượt kéo.
   2. Người duyệt tạo bản sao file đó vào chỗ riêng của mình (ví dụ Drive của tôi), NGOÀI 01_LamViec_NhanSu và 02_BaoCao_DaDuyet; không sửa bản sao.
