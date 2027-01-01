@@ -698,7 +698,7 @@ class TroLyZaloTrinhDuyet(unittest.TestCase):
         ky = dict(ky, so={'may_sap': 2}, sap=ky['sap'] + [{'luc': time.time() - 7200}])
         self.dat(that(chat_luong={'luc': time.time(), 'ngay': ky, 'tuan': ky}))
         self.cho("document.querySelector('#tlz-cl [data-khoa=cl-may_sap]').textContent.indexOf('2 lần')>0")
-        self.assertEqual(xem()['chip'][3:], ['Nghi sót chưa có', 'Bị báo “sai rồi” chưa có', 'Máy công ty sập 2 lần', 'Lỗi đang mở chưa có', 'Lỗi đã sửa chưa có'])
+        self.assertEqual(xem()['chip'][3:], ['Nghi sót chưa có', 'Bị báo “sai rồi” chưa có', 'Máy công ty sập 2 lần', 'Lỗi đang mở chưa có*', 'Lỗi đã sửa chưa có'])      # * là mục đang chọn
         bam('cl-may_sap')
         self.assertEqual([d[0] for d in xem()['dong']], ['Trợ lý tắt 13 phút', 'Chưa rõ trợ lý tắt bao lâu'])
         # tình trạng chưa rõ: thẻ chỉ nói điều công ty báo, không nói trợ lý chưa nhận được tin
