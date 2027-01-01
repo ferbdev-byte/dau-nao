@@ -1560,23 +1560,35 @@ def tlz_tinh_trang(j, now):
 
 def tlz_sap(moc, dong, now):
     """Những lần máy công ty sập và trợ lý tắt bao lâu -> [{luc, phut}] mới nhất trước.
-    moc: mốc giây các sự kiện 41 và 6008 của Windows, ghi lúc máy bật lại sau một lần tắt không sạch (hai sự kiện của một lần cách nhau vài giây,
-    gộp trong 10 phút). dong: các dòng nhat-ky.log của trợ lý. Trợ lý tắt từ dòng nhật ký cuối trước lúc máy bật lại tới mốc DANG_NGHE đầu tiên sau đó
-    (chưa có thì tới bây giờ), nên số phút dài hơn thật nhiều nhất một quãng giữa hai dòng nhật ký. Không có dòng nào trước đó thì không ghi phut."""
+    moc: đầu ra tlz_su_kien, [(mốc giây máy bật lại, giây Windows ghi là máy còn chạy lần cuối hay None)] của các sự kiện 41 và 6008 (hai sự kiện
+    của một lần cách nhau vài giây, gộp trong 10 phút). dong: các dòng nhat-ky.log của trợ lý.
+    Trợ lý tắt từ lúc muộn nhất còn biết chắc máy chạy trước lần sập (dòng nhật ký cuối của trợ lý, dấu của Windows, lúc máy bật lại sau lần sập
+    trước) tới mốc DANG_NGHE đầu tiên sau khi máy bật lại. Chưa nghe lại mà máy đã sập tiếp thì tới lần sập đó, chưa có gì thì tới bây giờ:
+    hai lần sập không tính chung phút nào. Máy sập sau lúc biết chắc ấy một quãng, nên số phút dài hơn thật nhiều nhất một quãng giữa hai dấu
+    của Windows. Nhật ký không còn dòng nào trước lần sập (nhật ký không phủ tới đó) thì không ghi phut."""
     gio = []
     for d in dong:
         m = _TLZ_DONG.match(d)
         t = _gio_iso(m.group(1)) if m else None
         if t is not None:
             gio.append((t, m.group(2).startswith('DANG_NGHE')))
-    ra, truoc = [], None
-    for b in sorted(moc):
-        if truoc is not None and b - truoc < 600:
+    lan = []      # từng lần sập, cũ trước: [mốc máy bật lại, lúc muộn nhất Windows cho biết máy còn chạy trước đó (0: không biết)]
+    for b, song in sorted(moc, key=lambda x: x[0]):
+        if not lan or b - lan[-1][0] >= 600:
+            lan.append([b, lan[-1][0] if lan else 0])      # máy còn chạy lúc nó bật lại sau lần sập trước
+        if song is not None and lan[-1][1] < song < lan[-1][0]:
+            lan[-1][1] = song
+    tat = []      # lúc trợ lý bắt đầu tắt ở mỗi lần; None: nhật ký của trợ lý không phủ tới lần đó
+    for b, song in lan:
+        truoc = [t for t, _ in gio if t < b]
+        tat.append(max(truoc + [song]) if truoc else None)
+    ra = []
+    for i, (b, _) in enumerate(lan):
+        if tat[i] is None:
+            ra.append({'luc': int(b)})
             continue
-        truoc = b
-        tat = max((t for t, _ in gio if t < b), default=None)
-        len_lai = min((t for t, nghe in gio if nghe and t >= b), default=now)
-        ra.append({'luc': int(b)} if tat is None else {'luc': tat, 'phut': max(0, round((len_lai - tat) / 60))})
+        het = min([t for t, nghe in gio if nghe and t >= b] + [now] + tat[i + 1:i + 2])
+        ra.append({'luc': int(tat[i]), 'phut': max(0, round((het - tat[i]) / 60))})
     return ra[::-1]
 
 
@@ -1599,20 +1611,22 @@ def _tlz_dk(dk):
 
 def tlz_chat_luong(nghi_sot, bao_sai, sap, now):
     """Thẻ Chất lượng trợ lý -> {ngay, tuan}; mỗi kỳ {so, cau, loi, sap} (ngay: từ 0 giờ hôm nay giờ Việt Nam; tuan: 7 ngày qua).
-    nghi_sot: dòng nghi-sot.jsonl; bao_sai: dòng bao-sai.jsonl; sap: đầu ra tlz_sap, hay None khi không đọc được sổ sự kiện Windows.
-    Chỉ có số đo được. Trợ lý chưa ghi từng câu trả lời nên không có cau_hoi, tra_dung, chua_co; sap là None thì không có may_sap, phut_tat.
+    nghi_sot: dòng nghi-sot.jsonl; bao_sai: dòng bao-sai.jsonl; sap: đầu ra tlz_sap. Mỗi cái là None khi không có nguồn: trợ lý chưa tạo sổ đó,
+    hay không đọc được sổ sự kiện Windows.
+    Chỉ có số đo được: nguồn nào là None thì số đếm lấy từ nguồn đó vắng, không ghi 0 (nghi_sot; sai_roi, loi_mo, loi_sua; may_sap, phut_tat).
+    Có lần sập không rõ số phút thì phut_tat cũng vắng. Trợ lý chưa ghi từng câu trả lời nên không có cau_hoi, tra_dung, chua_co.
     loi_mo là mọi lần báo sai chưa sửa xong, kể cả báo từ trước kỳ; loi_sua là số lần sửa xong trong kỳ.
     Danh sách chỉ mang điều kiện đã tách, loại lỗi, mã mục và giờ. uid, tên người, câu hỏi, câu trả lời, đáp án trong hai sổ không được đọc ra;
     mã một lần báo sai là phần giờ của id, bỏ bốn số cuối uid."""
     cau, bs = [], {}
-    for d in nghi_sot:
+    for d in nghi_sot or ():
         t = _gio_iso(d.get('luc')) if isinstance(d, dict) else None
         if t is None:
             continue
         ma = [m for m in d['ma'] if isinstance(m, str) and _TLZ_MUC.match(m)] if isinstance(d.get('ma'), list) else []
         them = max(len(ma), d['so_ung_vien'] if isinstance(d.get('so_ung_vien'), int) and not isinstance(d.get('so_ung_vien'), bool) else 0) - 5
         cau.append({'luc': t, 'kq': 'nghi_sot', 'dk': _tlz_dk(d.get('dk')), 'ma': ', '.join(ma[:5]) + (' và %d mục nữa' % them if them > 0 else '')})
-    for d in bao_sai:
+    for d in bao_sai or ():
         if not isinstance(d, dict) or not isinstance(d.get('id'), str):
             continue
         t = _gio_iso(d.get('luc'))
@@ -1633,12 +1647,17 @@ def tlz_chat_luong(nghi_sot, bao_sai, sap, now):
 
     def ky(tu):
         c = [r for r in cau if r['luc'] >= tu]
-        so = {'nghi_sot': sum(r['kq'] == 'nghi_sot' for r in c), 'sai_roi': sum(r['kq'] == 'sai_roi' for r in c),
-              'loi_mo': sum(not r['sua'] for r in loi), 'loi_sua': sum(r['sua'] >= tu for r in loi if r['sua'])}
+        so = {}
+        if nghi_sot is not None:
+            so['nghi_sot'] = sum(r['kq'] == 'nghi_sot' for r in c)
+        if bao_sai is not None:
+            so.update(sai_roi=sum(r['kq'] == 'sai_roi' for r in c), loi_mo=sum(not r['sua'] for r in loi), loi_sua=sum(r['sua'] >= tu for r in loi if r['sua']))
         ra = {'so': so, 'cau': c[:TLZ_DS], 'loi': [r for r in loi if not r['sua'] or r['sua'] >= tu][:TLZ_DS]}
         if sap is not None:
             s = [x for x in sap if x['luc'] >= tu]
-            so.update(may_sap=len(s), phut_tat=sum(x.get('phut', 0) for x in s))
+            so['may_sap'] = len(s)
+            if all('phut' in x for x in s):      # có lần không rõ số phút thì không có tổng: không cộng thiếu
+                so['phut_tat'] = sum(x['phut'] for x in s)
             ra['sap'] = s[:TLZ_DS]
         return ra
     return {'ngay': ky(_ngay_vn(now) * 86400 - _VN), 'tuan': ky(now - 7 * 86400)}
@@ -2008,6 +2027,30 @@ def su_kien_xml(chu, can=''):
         if m and (not can or can.lower() in e.lower()):
             ra.append(datetime.datetime.strptime(m.group(1), '%Y-%m-%dT%H:%M:%S').replace(tzinfo=datetime.timezone.utc).timestamp())
     return sorted(ra)
+
+
+_BIN_SK = re.compile(r'<Binary>([0-9A-Fa-f]{64})')
+
+
+def tlz_su_kien(chu):
+    """Đầu ra 'wevtutil qe ... /f:xml' của các sự kiện 41 và 6008 -> [(mốc giây máy bật lại, giây Windows ghi là máy còn chạy lần cuối hay None)].
+    Sự kiện 6008 mang trong <Binary> hai giờ dạng SYSTEMTIME, mỗi giờ tám số 16 bit byte thấp trước (năm, tháng, thứ, ngày, giờ, phút, giây,
+    mili giây): giờ máy rồi giờ UTC của dấu "còn chạy" Windows ghi lần cuối trước khi máy tắt không sạch. Hàm lấy giờ UTC. Sự kiện 41 không có
+    dữ liệu này; dữ liệu thiếu hay không phải một giờ hợp lệ thì None."""
+    ra = []
+    for e in _SU_KIEN.findall(chu or ''):
+        m, h = _GIO_SK.search(e), _BIN_SK.search(e)
+        if not m:
+            continue
+        song = None
+        if h:
+            w = [int(h.group(1)[i + 2:i + 4] + h.group(1)[i:i + 2], 16) for i in range(32, 64, 4)]
+            try:
+                song = datetime.datetime(w[0], w[1], w[3], w[4], w[5], w[6], tzinfo=datetime.timezone.utc).timestamp()
+            except ValueError:
+                pass
+        ra.append((datetime.datetime.strptime(m.group(1), '%Y-%m-%dT%H:%M:%S').replace(tzinfo=datetime.timezone.utc).timestamp(), song))
+    return ra
 
 
 def canh_bat_lai(dong):

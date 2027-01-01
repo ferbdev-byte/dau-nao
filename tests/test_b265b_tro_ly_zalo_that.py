@@ -9,6 +9,7 @@ TlzHaiBen: máy chủ ghi đúng mẫu tests/mau-hop-thu/_hop-thu/tro-ly-zalo-du
 Mọi số, tên nơi, mã và câu hỏi trong bài là bịa. Bài không gọi Zalo, không gọi API, không đọc thư mục thật của trợ lý.
 Chạy: python van-phong/test_server.py test_b265b_tro_ly_zalo_that"""
 from khung import *  # noqa: F401,F403
+import struct
 import tempfile
 
 import tro_ly_zalo as tzb      # tram/tro_ly_zalo.py: phía Bàn Việc
@@ -17,6 +18,7 @@ TZ = mc.tro_ly_zalo            # phía máy chủ
 NOW = 1798801200               # 18:00 ngày 01/01/2027 giờ Việt Nam
 DAU_NGAY = NOW - 18 * 3600     # 0 giờ hôm đó giờ Việt Nam
 SAP_LUC = NOW - 5 * 3600       # lúc máy bật lại sau một lần sập
+SONG = SAP_LUC - 300           # dấu "còn chạy" cuối cùng Windows ghi trước lần sập đó: muộn hơn dòng nhật ký cuối của trợ lý
 KHOA_GIA = 'sk-' + 'ant-' + 'khongphaikhoathat0000'
 SDT_GIA = '0100000678'
 CAU_GIA = 'Nguyên văn câu hỏi của người dùng không được ra khỏi lượt đọc'
@@ -59,11 +61,22 @@ BAO_SAI = [{'loai': 'bao_sai', 'id': '1798790000000-7391', 'luc': iso(NOW - 3 * 
            {'loai': 'dap_an', 'id': 'khong-co-lan-bao', 'luc': iso(NOW - 60), 'trang_thai': 'da_sua'},
            {'loai': 'bao_sai', 'id': 5, 'luc': iso(NOW - 60)}, {'loai': 'bao_sai', 'id': 'gio-hong', 'luc': 'hỏng'}, 'không phải dict']
 NHAT_KY = [iso(SAP_LUC - 1200) + ' DANG_NGHE', iso(SAP_LUC - 600) + ' Tin nhóm mẫu ' + CAU_GIA, iso(SAP_LUC + 120) + ' DANG_NHAP_OK', iso(SAP_LUC + 180) + ' DANG_NGHE']
-# hai sự kiện của cùng một lần sập (41 và 6008), như wevtutil in ra
+
+
+def hai_gio(t):
+    """Dữ liệu <Binary> của sự kiện 6008 như Windows ghi: hai giờ SYSTEMTIME (giờ máy rồi giờ UTC), mỗi giờ tám số 16 bit byte thấp trước."""
+    def st(d):
+        return struct.pack('<8H', d.year, d.month, d.isoweekday() % 7, d.day, d.hour, d.minute, d.second, 0).hex().upper()
+    u = datetime.datetime.fromtimestamp(t, datetime.timezone.utc)
+    return st(u + datetime.timedelta(hours=7)) + st(u)
+
+
+# hai sự kiện của cùng một lần sập (41 và 6008), như wevtutil in ra; chỉ 6008 mang dấu "còn chạy"
 XML = ''.join("<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='%s'/><EventID>%d</EventID>"
-              "<TimeCreated SystemTime='%s'/></System></Event>" % (ten, ma, iso(t).replace('.000Z', '.1234567Z'))
-              for ten, ma, t in (('Microsoft-Windows-Kernel-Power', 41, SAP_LUC), ('EventLog', 6008, SAP_LUC + 3)))
-SAP_RA = [{'luc': SAP_LUC - 600, 'phut': 13}]      # tắt từ dòng nhật ký cuối trước lúc bật lại tới mốc DANG_NGHE kế tiếp: 780 giây
+              "<TimeCreated SystemTime='%s'/></System>%s</Event>" % (ten, ma, iso(t).replace('.000Z', '.1234567Z'), them)
+              for ten, ma, t, them in (('Microsoft-Windows-Kernel-Power', 41, SAP_LUC, ''),
+                                       ('EventLog', 6008, SAP_LUC + 3, '<EventData><Data>12:55:00</Data><Data>01/01/2027</Data><Binary>%s</Binary></EventData>' % hai_gio(SONG))))
+SAP_RA = [{'luc': SONG, 'phut': 8}]      # tắt từ dấu "còn chạy" của Windows tới mốc DANG_NGHE kế tiếp: 480 giây
 # ---- thẻ Chất lượng phải ra từ các sổ trên ----
 C1 = {'luc': NOW - 600, 'kq': 'nghi_sot', 'dk': ['Xã Mẫu Đông', 'Ấp Mẫu 3', 'loại phiếu cân, ảnh', 'ngày 30/12/2026', 'số 145, ••• 678'],
       'ma': 'anh:a1, giay:g2, anh:a3, giay:g4, anh:a5 và 4 mục nữa'}
@@ -73,8 +86,8 @@ C4 = {'luc': NOW - 3 * 86400, 'kq': 'sai_roi', 'dk': ['Dữ liệu ghi sai'], 'm
 L1 = {'ma': '1798790000000', 'dk': ['Trợ lý hiểu sai câu hỏi'], 'mo': NOW - 3 * 3600, 'sua': 0}
 L2 = {'ma': '1798540000000', 'dk': ['Dữ liệu ghi sai'], 'mo': NOW - 3 * 86400, 'sua': NOW - 3600}
 L3 = {'ma': 'ma la ••• 678', 'dk': ['Chưa phân loại'], 'mo': NOW - 10 * 86400, 'sua': 0}
-CL_RA = {'ngay': {'so': {'nghi_sot': 1, 'sai_roi': 1, 'loi_mo': 2, 'loi_sua': 1, 'may_sap': 1, 'phut_tat': 13}, 'cau': [C1, C2], 'loi': [L1, L2, L3], 'sap': SAP_RA},
-         'tuan': {'so': {'nghi_sot': 2, 'sai_roi': 2, 'loi_mo': 2, 'loi_sua': 1, 'may_sap': 1, 'phut_tat': 13}, 'cau': [C1, C2, C3, C4], 'loi': [L1, L2, L3], 'sap': SAP_RA}}
+CL_RA = {'ngay': {'so': {'nghi_sot': 1, 'sai_roi': 1, 'loi_mo': 2, 'loi_sua': 1, 'may_sap': 1, 'phut_tat': 8}, 'cau': [C1, C2], 'loi': [L1, L2, L3], 'sap': SAP_RA},
+         'tuan': {'so': {'nghi_sot': 2, 'sai_roi': 2, 'loi_mo': 2, 'loi_sua': 1, 'may_sap': 1, 'phut_tat': 8}, 'cau': [C1, C2, C3, C4], 'loi': [L1, L2, L3], 'sap': SAP_RA}}
 # tệp máy chủ ghi cho bàn được xem, và bản bàn đưa lên trang sau khi lọc (bỏ v, thêm giờ ghi vào thẻ Chất lượng)
 TEP = {'v': 1, 'luc': NOW, 'duoc': True, 'tt': 'nghe', 'tu': 0, 'kiem': NOW - 30, 'lam': '', 'han_muc': HM_RA, 'chat_luong': CL_RA}
 RA_BAN = dict({k: v for k, v in TEP.items() if k != 'v'}, chat_luong=dict(CL_RA, luc=NOW))
@@ -119,15 +132,34 @@ class TlzQuyTac(unittest.TestCase):
         for xau in (None, [], {}, 'x', {'kiem_luc': 'hôm qua', 'dang_nghe': True}):
             self.assertEqual(mien.tlz_tinh_trang(xau, NOW), dict(chua_ro, kiem=0), xau)
 
+    def test_su_kien_windows_va_dau_con_chay_trong_6008(self):
+        self.assertEqual(mien.tlz_su_kien(XML), [(SAP_LUC, None), (SAP_LUC + 3, SONG)])
+        hong = XML.replace(hai_gio(SONG), hai_gio(SONG)[:32] + 'FFFF' * 8)      # giờ thứ hai không phải một giờ hợp lệ
+        for xau in (hong, XML.replace(hai_gio(SONG), hai_gio(SONG)[:40]), XML.replace('<Binary>', '<Binary>zz')):
+            self.assertEqual(mien.tlz_su_kien(xau), [(SAP_LUC, None), (SAP_LUC + 3, None)])
+        self.assertEqual((mien.tlz_su_kien(''), mien.tlz_su_kien(None), mien.tlz_su_kien('<Event >không có giờ</Event>')), ([], [], []))
+
     def test_may_sap_va_so_phut_tro_ly_tat(self):
         b1, b2, b0 = SAP_LUC, NOW - 1800, NOW - 9 * 86400
         dong = ['rác không có giờ'] + NHAT_KY + [iso(b2 - 240) + ' Tin nhóm mẫu']
-        self.assertEqual(mien.tlz_sap([b2, b1 + 3, b1, b0], dong, NOW),
+        k = lambda *b: [(x, None) for x in b]      # noqa: E731  (sự kiện không kèm dấu "còn chạy" của Windows)
+        self.assertEqual(mien.tlz_sap(k(b2, b1 + 3, b1, b0), dong, NOW),
                          [{'luc': b2 - 240, 'phut': 34},      # chưa nghe lại: tính tới bây giờ
-                          {'luc': b1 - 600, 'phut': 13},      # hai sự kiện cách nhau 3 giây là một lần sập
+                          {'luc': b1 - 600, 'phut': 13},      # hai sự kiện cách nhau 3 giây là một lần sập; tắt từ dòng nhật ký cuối trước đó
                           {'luc': b0}])                       # không còn dòng nhật ký nào trước lần này: không ghi số phút
         self.assertEqual(mien.tlz_sap([], dong, NOW), [])
-        self.assertEqual(mien.tlz_sap([b1], [], NOW), [{'luc': b1}])
+        self.assertEqual(mien.tlz_sap(k(b1), [], NOW), [{'luc': b1}])
+        self.assertEqual(mien.tlz_sap([(b1, SONG)], [], NOW), [{'luc': b1}])      # nhật ký của trợ lý không phủ tới: có dấu của Windows cũng không ghi số phút
+        # dấu "còn chạy" của Windows muộn hơn dòng nhật ký cuối thì tính từ dấu đó; dấu sớm hơn, hay không trước lúc máy bật lại, thì không dùng
+        self.assertEqual(mien.tlz_sap(mien.tlz_su_kien(XML), NHAT_KY, NOW), SAP_RA)
+        for bo in (b1 - 900, b1, b1 + 1):
+            self.assertEqual(mien.tlz_sap([(b1, None), (b1 + 3, bo)], NHAT_KY, NOW), [{'luc': b1 - 600, 'phut': 13}], bo)
+        # máy sập hai lần liền mà trợ lý chưa nghe lại: lần trước tính tới lúc lần sau bắt đầu tắt, không phút nào tính hai lần (cả hai lần là 72 phút)
+        c1, c2 = NOW - 7200, NOW - 3600
+        nk = [iso(c1 - 600) + ' DANG_NGHE', iso(c2 + 600) + ' DANG_NGHE']
+        self.assertEqual(mien.tlz_sap([(c1, c1 - 120), (c2, c2 - 300)], nk, NOW), [{'luc': c2 - 300, 'phut': 15}, {'luc': c1 - 120, 'phut': 57}])
+        # lần sau không có dấu của Windows: máy còn chạy lúc nó bật lại sau lần trước, nên tính từ đó
+        self.assertEqual(mien.tlz_sap([(c1, c1 - 120), (c2, None)], nk, NOW), [{'luc': c1, 'phut': 70}, {'luc': c1 - 120, 'phut': 2}])
 
     def test_the_chat_luong_chi_co_so_do_duoc_va_khong_lo_cau_hoi(self):
         kq = mien.tlz_chat_luong(NGHI_SOT, BAO_SAI, SAP_RA, NOW)
@@ -142,6 +174,12 @@ class TlzQuyTac(unittest.TestCase):
         self.assertEqual((set(khong['ngay']), set(khong['ngay']['so'])), ({'so', 'cau', 'loi'}, {'nghi_sot', 'sai_roi', 'loi_mo', 'loi_sua'}))
         rong = {'so': {'nghi_sot': 0, 'sai_roi': 0, 'loi_mo': 0, 'loi_sua': 0, 'may_sap': 0, 'phut_tat': 0}, 'cau': [], 'loi': [], 'sap': []}
         self.assertEqual(mien.tlz_chat_luong([], [], [], NOW), {'ngay': rong, 'tuan': rong})
+        # sổ nào trợ lý chưa tạo thì số đếm lấy từ sổ đó vắng, không ghi số 0; các số khác vẫn đủ
+        self.assertEqual(mien.tlz_chat_luong(None, None, SAP_RA, NOW)['ngay'], {'so': {'may_sap': 1, 'phut_tat': 8}, 'cau': [], 'loi': [], 'sap': SAP_RA})
+        self.assertEqual(mien.tlz_chat_luong(NGHI_SOT, None, None, NOW)['tuan']['so'], {'nghi_sot': 2})
+        self.assertEqual(mien.tlz_chat_luong(None, BAO_SAI, None, NOW)['tuan']['so'], {'sai_roi': 2, 'loi_mo': 2, 'loi_sua': 1})
+        # có lần sập không rõ trợ lý tắt bao lâu: còn số lần, không có tổng số phút
+        self.assertEqual(mien.tlz_chat_luong(None, None, SAP_RA + [{'luc': NOW - 7200}], NOW)['ngay']['so'], {'may_sap': 2})
         # danh sách gửi sang bàn có trần, số đếm thì đủ
         nhieu = mien.tlz_chat_luong([dict(NGHI_SOT[0], luc=iso(NOW - 60 * i)) for i in range(1, 71)], [], [], NOW)['ngay']
         self.assertEqual((nhieu['so']['nghi_sot'], len(nhieu['cau']), nhieu['cau'][0]['luc']), (70, mien.TLZ_DS, NOW - 60))
@@ -259,17 +297,21 @@ class TlzMayChu(unittest.TestCase):
         self.assertEqual(self.tep('SepMau'), {'v': 1, 'luc': NOW + 60, 'duoc': False})
 
     def test_phan_nao_thieu_hay_hong_thi_phan_do_vang(self):
-        # thư mục của trợ lý chưa có sổ nào: tình trạng chưa rõ, chưa có số tiền, thẻ Chất lượng chỉ có lần máy sập đọc từ Windows
+        # thư mục của trợ lý chưa có sổ nào: tình trạng chưa rõ, chưa có số tiền, thẻ Chất lượng chỉ có số lần máy sập đọc từ Windows.
+        # Sổ nghi sót, sổ báo sai chưa có thì không có số đếm, không ghi 0; chưa có nhật ký thì không rõ trợ lý tắt bao lâu, không có tổng số phút
         nd = TZ.noi_dung(NOW)
         self.assertEqual({k: nd[k] for k in ('duoc', 'tt', 'tu', 'kiem', 'lam', 'han_muc')},
                          {'duoc': True, 'tt': '', 'tu': 0, 'kiem': 0, 'lam': 'Máy công ty chưa kiểm được trợ lý.', 'han_muc': {'co': False}})
-        self.assertEqual(nd['chat_luong']['ngay'], {'so': {'nghi_sot': 0, 'sai_roi': 0, 'loi_mo': 0, 'loi_sua': 0, 'may_sap': 1, 'phut_tat': 0}, 'cau': [], 'loi': [],
-                                                    'sap': [{'luc': SAP_LUC}]})
+        self.assertEqual(nd['chat_luong']['ngay'], {'so': {'may_sap': 1}, 'cau': [], 'loi': [], 'sap': [{'luc': SAP_LUC}]})
         # không hỏi được sổ sự kiện, hay không phải Windows: không có số máy sập
         for win, tra in ((True, None), (False, XML)):
             TZ.TLZ['sk'] = (0, None)
             TZ.may_tinh.WIN, TZ.may_tinh._lenh = win, lambda a, **k: tra
-            self.assertEqual(set(TZ.noi_dung(NOW)['chat_luong']['ngay']['so']), {'nghi_sot', 'sai_roi', 'loi_mo', 'loi_sua'}, win)
+            self.assertEqual(TZ.noi_dung(NOW)['chat_luong']['ngay']['so'], {}, win)
+        # trợ lý đã tạo sổ mà sổ còn trống: số 0 là số đo được
+        self.dat('nghi-sot.jsonl', '')
+        self.dat('bao-sai.jsonl', '')
+        self.assertEqual(TZ.noi_dung(NOW)['chat_luong']['ngay']['so'], {'nghi_sot': 0, 'sai_roi': 0, 'loi_mo': 0, 'loi_sua': 0})
         # tệp canh hỏng hay quá to: chưa rõ; có số tiền mà chưa có sổ tiền: không có số theo khoá
         self.dat('han-muc-api.json', HAN_MUC)
         for xau in ('{hỏng', '[1, 2]', ' ' * (TZ.TLZ_JSON + 10)):
@@ -278,8 +320,8 @@ class TlzMayChu(unittest.TestCase):
             self.assertEqual((nd['tt'], nd['han_muc']['con_lai'], nd['han_muc']['hom_nay_khoa']), ('', 14.0, None), xau[:10])
         # một phần ném lỗi: phần đó vắng, hai phần kia còn
         self.dat_du()
-        self.addCleanup(setattr, mc.han_muc_api, 'api', mc.han_muc_api.api)
-        mc.han_muc_api.api = lambda: 1 / 0
+        self.addCleanup(setattr, mc.han_muc_api, 'hm_api', mc.han_muc_api.hm_api)
+        mc.han_muc_api.hm_api = lambda: 1 / 0
         nd = TZ.noi_dung(NOW)
         self.assertEqual((nd['tt'], 'han_muc' in nd, nd['chat_luong']['ngay']['so']['nghi_sot']), ('nghe', False, 1))
 

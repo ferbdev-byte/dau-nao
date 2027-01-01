@@ -59,7 +59,7 @@ def _khoa_hom_nay(now):
 
 def _han_muc(now):
     """Thẻ Hạn mức API của bàn: các số của cổng /api/han-muc-api mà màn vẽ, thêm số lần gọi và tiền hôm nay theo từng khoá."""
-    h = mc.han_muc_api.api()
+    h = mc.han_muc_api.hm_api()
     if not h.get('co'):
         return {'co': False}
     ra = {k: h.get(k) for k in ('co', 'con_lai', 'so_du_moc', 'muc', 'bao_duoi', 'ngung_duoi', 'hom_nay', 'hom_nay_viec', 'du_bao_het_sau_ngay', 'het_han', 'luc')}
@@ -67,19 +67,25 @@ def _han_muc(now):
     return dict(ra, khoa_thu={'con_lai': kt.get('con_lai'), 'muc': kt.get('muc')} if kt else None, hom_nay_khoa=_khoa_hom_nay(now))
 
 
+def _so(ten):
+    """Các dòng một sổ jsonl của trợ lý, hay None khi trợ lý chưa tạo sổ đó: chưa có sổ thì không có số đếm lấy từ nó, không ghi là 0."""
+    return _jsonl(ten) if os.path.exists(os.path.join(TLZ_THU_MUC, ten)) else None
+
+
 def _su_kien(now):
-    """Mốc giây các sự kiện 41 (Kernel-Power) và 6008 (EventLog) của 8 ngày qua: Windows ghi lúc máy bật lại sau một lần tắt không sạch.
-    Không phải Windows hay không hỏi được sổ sự kiện thì None."""
+    """Các sự kiện 41 (Kernel-Power) và 6008 (EventLog) của 8 ngày qua, Windows ghi lúc máy bật lại sau một lần tắt không sạch:
+    [(mốc giây, giây máy còn chạy lần cuối hay None)]. Không phải Windows hay không hỏi được sổ sự kiện thì None."""
     if now - TLZ['sk'][0] >= TLZ_SK_NHIP:
         chu = may_tinh._lenh(['wevtutil', 'qe', 'System', '/q:' + TLZ_SK_HOI, '/f:xml', '/c:200']) if may_tinh.WIN else None
-        TLZ['sk'] = (now, None if chu is None else mien.su_kien_xml(chu))
+        TLZ['sk'] = (now, None if chu is None else mien.tlz_su_kien(chu))
     return TLZ['sk'][1]
 
 
 def _chat_luong(now):
+    """shortcut: chỉ đọc TLZ_LOG byte cuối nhật ký; nhật ký 7 ngày dài hơn thế thì lần sập cũ không có số phút, lúc đó tăng trần."""
     moc = _su_kien(now)
     sap = None if moc is None else mien.tlz_sap(moc, gat.doc_dong(os.path.join(TLZ_THU_MUC, 'nhat-ky.log'), TLZ_LOG), now)
-    return mien.tlz_chat_luong(_jsonl('nghi-sot.jsonl'), _jsonl('bao-sai.jsonl'), sap, now)
+    return mien.tlz_chat_luong(_so('nghi-sot.jsonl'), _so('bao-sai.jsonl'), sap, now)
 
 
 def noi_dung(now):
