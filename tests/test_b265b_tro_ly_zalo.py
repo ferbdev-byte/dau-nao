@@ -96,7 +96,7 @@ def chat_luong(so=None, **doi):
             'sap': [{'luc': luc - 5 * 3600, 'phut': 4}, {'luc': luc - 8 * 3600, 'phut': 15}],
             'loi': [{'ma': 'L-07', 'dk': ['Hỏi số cân theo tuần'], 'mo': luc - 3 * 3600, 'sua': 0}]
                    + [{'ma': 'L-0%d' % i, 'dk': ['Hỏi ảnh của hai xã trong một câu'], 'mo': luc - 30 * 3600, 'sua': luc - i * 3600} for i in (1, 2, 3)]}
-    tuan = {'so': {'cau_hoi': 312, 'tra_dung': 280, 'chua_co': 22, 'nghi_sot': 6, 'sai_roi': 4, 'may_sap': 5, 'phut_tat': 74, 'loi_mo': 1, 'loi_sua': 5},
+    tuan = {'so': {'cau_hoi': 312, 'tra_dung': 280, 'chua_co': 22, 'nghi_sot': 6, 'sai_roi': 4, 'may_sap': 3, 'phut_tat': 41, 'loi_mo': 1, 'loi_sua': 5},
             'cau': [{'luc': luc - 2 * 86400 - 60 * i, 'kq': 'tra_dung', 'dk': ['Xã Mẫu Đông', 'số cân'], 'ma': 'SC-1%03d' % i} for i in range(3)], 'sap': [], 'loi': []}
     c = {'luc': luc - 180, 'ngay': ngay, 'tuan': tuan}
     c.update(doi)
@@ -542,7 +542,7 @@ class TroLyZaloTrinhDuyet(unittest.TestCase):
         bam('ky-tuan')
         kq = xem()
         self.assertEqual((kq['ky'], kq['cau'], kq['so'], kq['pt'], kq['chip'][0]), (['Hôm nay', '7 ngày*'], ['Trả đúng trong 7 ngày qua'], '280 trên 312 câu', '90%', 'Câu hỏi 312*'), kq)
-        self.assertEqual(kq['chip'][5], 'Máy công ty sập 5 lần, trợ lý tắt 74 phút')
+        self.assertEqual(kq['chip'][5], 'Máy công ty sập 3 lần, trợ lý tắt 41 phút')
         self.assertEqual(len(kq['dong']), 3)
         self.assertRegex(kq['dong'][0][2], r'^\d\d:\d\d ngày \d\d/\d\d$')
         self.assertTrue(kq['giai'].endswith(' Danh sách có 3 mục mới nhất trên 312.'), kq['giai'])
