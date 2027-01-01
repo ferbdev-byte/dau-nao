@@ -90,6 +90,20 @@ class CanhNgoai(unittest.TestCase):
             self.assertEqual(mot(hong), [], hong)
         self.assertEqual(mot({'bao': 1, 'da_sua': 0, 'cho': 1}, moi=NAY - 90000), [])
 
+    def test_cham_dem_tro_ly_zalo_len_muc_cao_voi_cau_ngan_va_chi_dan_toi_tep_ket_qua(self):
+        ma = ('cham-dem-tut-yeu-to', 'cham-dem-bia', 'cham-dem-sai-lai', 'cham-dem-loi')
+        r = mien.canh_ngoai_can_de_y({'muc': {m: {'luc': NAY - 600, 'moi': NAY, 'chi_tiet': 'yeu to 2 <b>lenh la</b>'} for m in ma}}, NAY)
+        self.assertEqual([(x['muc'], x['ma']) for x in r], [(mien.CAO, 'canh-ngoai-' + m) for m in ma])
+        for x in r:
+            self.assertRegex(x['text'], r'\d\d:\d\d \d\d/\d\d')
+            self.assertIn('cham-dem', x['goi_y'])
+            self.assertNotIn('lenh la', x['text'] + x['goi_y'])   # chi tiết do công cụ ngoài ghi là dữ liệu, không lên màn
+            self.assertLessEqual(max(len(c.split()) for c in (x['text'] + ' ' + x['goi_y']).split('. ')), 20)
+        self.assertEqual(mien.canh_ngoai_can_de_y({'muc': {'cham-dem-bia': {'luc': NAY - 200000, 'moi': NAY - 100000}}}, NAY), [])   # cũ quá 24 giờ thì bỏ
+        tien = ('cham-dem-het-tran', 'han-muc-api-sap-het', 'han-muc-api-het')   # luật chủ 01/01: dòng nói về tiền API chỉ anh Cường xem
+        r = mien.canh_ngoai_can_de_y({'muc': {m: {'luc': NAY - 600, 'moi': NAY} for m in ma + tien}}, NAY)
+        self.assertEqual({x['ma']: mien.la_muc_chi_phi(x) for x in r}, {'canh-ngoai-' + m: m in tien for m in ma + tien})
+
     def test_may_chu_doc_tep_canh_ngoai_va_bo_tep_hong_hay_qua_lon(self):
         cu = mc.bao_cao.CANH_NGOAI
         d = tempfile.mkdtemp(dir=TMP)

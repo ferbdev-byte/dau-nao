@@ -1392,6 +1392,7 @@ _PH_CHU = {'truoc': ('sach', 'khong-sach', 'khong-ro'), 'windows': ('khoi-dong-l
 
 
 _GOI_Y_QR = 'Mở tệp qr.png trong thư mục zalo-ca-nhan trên máy chủ, quét bằng Zalo trên điện thoại. Mã đổi chừng hai phút một lần.'
+_GOI_Y_CHAM_DEM = 'Mở tệp mới nhất trong thư mục cham-dem (b265\\danh-gia) trên máy chủ. Tệp ghi câu nào sai.'
 _CANH_NGOAI = {   # mã: (câu báo có %s là giờ bắt đầu, gợi ý, gợi ý khi chi tiết bắt đầu bằng 'da chep')
     'orca-khong-mo': ('Orca trên máy chủ không mở lại được từ %s.', 'Mở Orca bằng tay trên máy chủ. Orca còn đóng thì các phiên Claude không tự chạy tiếp.', None),
     'han-muc-khong-doc-duoc': ('Không đọc được số hạn mức Claude từ %s nên máy không mở phiên mới.',
@@ -1410,6 +1411,15 @@ _CANH_NGOAI = {   # mã: (câu báo có %s là giờ bắt đầu, gợi ý, g�
     # Kiểm đêm của trợ lý (kiem-dem.mjs ngoài git, 02:40): tin có tệp / ảnh Zalo đã gửi tới mà chỉ mục chưa có, lấy lại không được, hay không đối chiếu được.
     'zalo-nhan-thieu': ('Kiểm đêm thấy trợ lý Zalo chưa lưu đủ tệp, ảnh đã nhận, hoặc chưa kiểm được, từ %s.',
                         'Máy đã tự lấy lại những tệp lấy được. Xem tệp kiem-dem.log trong thư mục _tam trên máy chủ.', None),
+    # Chấm đêm bản trợ lý đang chạy (B265a, cham-dem.mjs ngoài git, 02:30 mỗi đêm): ghi khi tụt yếu tố, có câu bịa, câu trước đúng nay sai, hay lượt chấm hỏng.
+    'cham-dem-tut-yeu-to': ('Chấm thử đêm: trợ lý Zalo tụt dưới mức đạt ở một yếu tố, từ %s.', _GOI_Y_CHAM_DEM, None),
+    'cham-dem-bia': ('Chấm thử đêm: trợ lý Zalo trả lời bịa ít nhất một câu, từ %s.', _GOI_Y_CHAM_DEM, None),
+    'cham-dem-sai-lai': ('Chấm thử đêm: có câu trước đây trả lời đúng nay lại sai, từ %s.', _GOI_Y_CHAM_DEM, None),
+    'cham-dem-loi': ('Chấm thử đêm không chạy xong lúc %s.', 'Xem tệp cham-dem.log trong thư mục cham-dem (b265\\danh-gia) trên máy chủ để biết vì sao.', None),
+    # Hai mã dưới nói về tiền: mien.la_muc_chi_phi bỏ chúng khỏi /api/state cho người chưa đăng nhập (chủ 01/01 22:11).
+    'cham-dem-het-tran': ('Chấm thử đêm đã dùng hết 30 USD của cả đợt, nên dừng từ %s.', 'Muốn chấm tiếp thì anh Cường quyết định tăng trần. Chưa có lệnh thì máy không tự chạy lại.', None),
+    'han-muc-api-sap-het': ('Tiền Claude API còn dưới 10 USD, từ %s.', 'Xem thẻ Hạn mức API ở màn Bàn Việc của anh Cường. Từ 3 USD trở xuống trợ lý ngừng gọi Claude.', None),
+    'han-muc-api-het': ('Tiền Claude API còn dưới 3 USD, từ %s. Trợ lý đã ngừng gọi Claude.', 'Nạp thêm tiền ở trang Billing của Anthropic. Có tiền thì trợ lý tự chạy lại.', None),
 }
 
 
