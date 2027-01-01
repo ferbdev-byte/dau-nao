@@ -211,6 +211,9 @@ def tim(db, y, n=30, khu=None, ket=None, now=None):
             cum = qua[i:i + 400]
             ds += [tl._dong(r) for r in c.execute('SELECT ' + tl.COT + ' FROM tl WHERE tl.id IN (%s)' % ','.join('?' * len(cum)), cum)]
         ds = tl.bo_trung(sorted(ds, key=lambda d: qua.index(d['id'])))
+        ds = [d for d in ds if not la_tep_thu(d['ten'])]        # lọc trước khi tính "chắc": tệp thử mà đứng đầu thì "chắc" sai
+        if not ds:
+            return [], False
         for d in ds:
             dau_chu = dau.get(d['id'], '')
             x, nguon = ngay_giay_to(d['ten'], dau_chu, _mtime(c, d['id']), today)
@@ -228,6 +231,15 @@ def tim(db, y, n=30, khu=None, ket=None, now=None):
         return ds[:n], chac
     finally:
         c.close()
+
+
+TEP_THU = re.compile(r'^(thu_|thunghiem\.|(finalcheck|recheck\d*)-\d+\.png$)')
+
+
+def la_tep_thu(ten):
+    """Tệp thử của người làm (THU_*, thunghiem, ảnh finalcheck/recheck) nằm lẫn trong Drive: không phải giấy tờ thật, trợ lý không đưa ra.
+    Tệp vẫn ở nguyên trên Drive và trong sổ; chỉ bỏ khỏi câu trả lời của trợ lý."""
+    return bool(TEP_THU.match(tl.chuan(ten).replace(' ', '')))
 
 
 def _mtime(c, rid):
