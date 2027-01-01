@@ -122,7 +122,7 @@ def _tim(q, ban, kin_duoc=True, xin_tep=False):
         ds2, chac2 = tim_y.tim(mc.tai_lieu.TL_DB, y, 30)
         if ds2 or ((y['loai'] or y['moi']) and (xin_tep or len(y['sach'].split()) <= 8)):       # câu hỏi dài hỏi về nội dung: tim_y không ra thì giữ đường cũ
             ds, chac = ds2, chac2
-    ds = [dict(d, ten_hien=_ten_hien(d)) for d in ds if _duoc(d, ban, kin_duoc)]
+    ds = [dict(d, ten_hien=_ten_hien(d)) for d in ds if not tim_y.la_tep_thu(d['ten']) and _duoc(d, ban, kin_duoc)]
     return ds, bool(ds) and chac
 
 

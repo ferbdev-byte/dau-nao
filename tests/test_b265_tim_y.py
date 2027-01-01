@@ -118,6 +118,31 @@ class TimY(unittest.TestCase):
         self.assertEqual(ten[0], 'HD_CungCapDichVuHoaPhat_2026-10-05.txt')
 
 
+class LocTepThu(unittest.TestCase):
+    """Tệp thử của người làm nằm lẫn trong Drive (THU_*, thunghiem, ảnh finalcheck/recheck): trợ lý không đưa ra, công văn mới nhất là công văn thật."""
+
+    def test_nhan_ra_tep_thu(self):
+        for ten in ('THU_Cong-van-12-2026.docx', 'thu_bg_x.xlsx', 'THU_HD_Xyz.docx', 'thunghiem.docx', 'finalcheck-03.png', 'recheck2-11.png'):
+            self.assertTrue(tim_y.la_tep_thu(ten), ten)
+        for ten in ('Thu moi 2026.docx', 'CV_Thu_Moi.docx', 'Thư mời họp.docx', 'BB_NghiemThu_2026.docx', 'thunghiem-khach.docx'):
+            self.assertFalse(tim_y.la_tep_thu(ten), ten)
+
+    def test_cong_van_moi_nhat_bo_qua_tep_thu(self):
+        kho = tempfile.mkdtemp(prefix='b265y-thu-', dir=TMP)
+        db = os.path.join(kho, 'so.db')
+        d = os.path.join(kho, tai_lieu.LUU_TRU, tai_lieu.DRIVE_GOC)
+        viet(os.path.join(d, tai_lieu.DRIVE_SO), json.dumps({'v': 1, 'ghim': {}, 'nguon': [{'dich': 'Cong-ty'}]}))
+        for ten, chu in (('THU_Cong-van-12-2026.docx', 'CÔNG VĂN\nThử nghiệm.'),
+                         ('CV_ThongBaoThat_2026-11-20.txt', 'CÔNG VĂN\nV/v thông báo lịch nghỉ cuối năm.'),
+                         ('THU_HD_Xyz_2026-11-05.txt', 'HỢP ĐỒNG\nThử nghiệm.')):
+            viet(os.path.join(d, 'Cong-ty', ten), chu)
+        tai_lieu.quet(kho, db)
+        ds, chac = tim_y.tim(db, tim_y.hieu('công văn mới nhất'), 30, now=NOW)
+        self.assertEqual([x['ten'] for x in ds], ['CV_ThongBaoThat_2026-11-20.txt'])
+        self.assertTrue(chac)
+        self.assertEqual(tim_y.tim(db, tim_y.hieu('hợp đồng'), 30, now=NOW), ([], False))      # chỉ còn tệp thử: nói không có
+
+
 class ChuBotTrongCauTraLoi(unittest.TestCase):
     def test_cau_may_chu_tra_xung_em_khong_co_chu_bot(self):
         goc = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'van-phong', 'thienkhu', 'may_chu', 'zalo_bot.py')
