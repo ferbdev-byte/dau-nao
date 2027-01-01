@@ -12,7 +12,7 @@ import sqlite3
 
 from thienkhu.may_chu.nen import *  # noqa: F401,F403  (cấu hình, trạng thái chung, emit, logerr và các mô-đun dùng chung)
 from thienkhu import may_chu as mc  # noqa: E402
-from thienkhu import tai_lieu, zalo_bot as zb  # noqa: E402
+from thienkhu import tai_lieu, tim_y, zalo_bot as zb  # noqa: E402
 
 ZB_NGUOI = str(conf('zalo_nguoi', None, os.path.join(KHO, '_DAU-NAO', 'zalo-nguoi.json')))
 ZB_KHOA = str(conf('zalo_khoa_tep', 'DAUNAO_ZALO_KHOA', r'C:\Orca\bi-mat\host-zalo.khoa'))
@@ -107,24 +107,34 @@ def _ten_hien(d):
 
 def _tim(q, ban, kin_duoc=True, xin_tep=False):
     """(tệp được lấy, chắc): chắc khi sổ ra nguyên tên hay số hiệu một tệp, hay khi mọi từ của câu đều khớp (bậc 'du-tu').
-    Bậc nới (bỏ từ, có từ nào hay từ đó) thì không chắc: bot chỉ đưa danh sách cho chọn, không gửi tệp khác thay."""
+    Bậc nới (bỏ từ, có từ nào hay từ đó) thì không chắc: trợ lý chỉ đưa danh sách cho chọn, không gửi tệp khác thay.
+    B265a-3: nguyên tên hay số hiệu một tệp thì đường cũ lo (chắc). Còn lại hiểu câu kiểu người dùng (tim_y): loại giấy tờ, "mới nhất", chữ đệm
+    ("có", "gửi", "ko"), khoá theo tên, tiêu đề, nội dung. Câu có nêu loại hay "mới nhất" thì tim_y quyết, không ra thì nói không có (đường cũ hay
+    đưa tệp lạc đề); câu chỉ có khoá mà tim_y không ra gì thì đường cũ thử."""
     ket = {}
     ds, chac = (tai_lieu.tim_tep if xin_tep else tai_lieu.tim)(mc.tai_lieu.TL_DB, q, 30, ket=ket)       # xin_tep: số tháng viết kiểu nào cũng ra, năm không tệp nào có thì không có tệp
     if ket.get('la') and ket.get('bac') not in ('du-tu', 'like', 'dong-nghia'):
         ds = []         # câu có từ không tài liệu nào có (xyz, 2030) mà kết quả chỉ ra nhờ bỏ từ đó: người xin hỏi thứ không có, đừng đưa tệp không liên quan
+    chac_that = bool(ds) and chac                  # nguyên tên hay số hiệu một tệp: giữ. 'du-tu' chỉ là đủ từ, còn có thể lạc đề
+    chac = chac_that or (bool(ds) and ket.get('bac') == 'du-tu')
+    y = None if chac_that else tim_y.hieu(q)
+    if y:
+        ds2, chac2 = tim_y.tim(mc.tai_lieu.TL_DB, y, 30)
+        if ds2 or ((y['loai'] or y['moi']) and (xin_tep or len(y['sach'].split()) <= 8)):       # câu hỏi dài hỏi về nội dung: tim_y không ra thì giữ đường cũ
+            ds, chac = ds2, chac2
     ds = [dict(d, ten_hien=_ten_hien(d)) for d in ds if _duoc(d, ban, kin_duoc)]
-    return ds, bool(ds) and (chac or ket.get('bac') == 'du-tu')
+    return ds, bool(ds) and chac
 
 
 def _gui(p, d, toi_da_mb, now):
     """Một tệp cho người được lấy thẳng: kiểm giới hạn ngày và cỡ tệp rồi trả việc gửi cho bot."""
     if not zb.con_luot(so(now), p['uid'], now, p['khong_gioi_han']):
         ghi('tu_choi', p, now, d['ten_hien'], 'qua_han_muc')
-        return {'chu': 'Hôm nay đã gửi đủ %d tệp. Bot ngừng gửi tệp tới 0h, cần gấp thì nhờ người điều hành gỡ chặn trên máy chủ.' % zb.TRAN_NGAY}
-    co = os.path.getsize(os.path.join(KHO, d['duong']))
+        return {'chu': 'Hôm nay đã gửi đủ %d tệp. Em ngừng gửi tệp tới 0h, cần gấp thì nhờ người điều hành gỡ chặn trên máy chủ.' % zb.TRAN_NGAY}
+    co =os.path.getsize(os.path.join(KHO, d['duong']))
     if isinstance(toi_da_mb, (int, float)) and not isinstance(toi_da_mb, bool) and 0 < toi_da_mb and co > toi_da_mb * 1024 * 1024:
         ghi('tu_choi', p, now, d['ten_hien'], 'qua_lon')
-        return {'chu': 'Tệp "%s" nặng %.1f MB, quá giới hạn %g MB của Zalo nên bot không gửi được. Lấy trên máy tính công ty giúp.'
+        return {'chu': 'Tệp "%s" nặng %.1f MB, quá giới hạn %g MB của Zalo nên em không gửi được. Lấy trên máy tính công ty giúp.'
                 % (d['ten_hien'], co / 1048576, toi_da_mb)}
     ma = 'zg-%s' % secrets.token_hex(4)
     ghi('gui_tep', p, now, d['ten_hien'])
@@ -150,7 +160,7 @@ def _ket(p, ds, q, toi_da_mb, now, chac=True):
     """Sau khi tìm: một tệp khớp rõ thì gửi (hay xin), nhiều tệp hay khớp không rõ thì danh sách để chọn, không có thì nói không có."""
     if not ds:
         ghi('khong_co', p, now, q)
-        return {'chu': 'Máy chủ không có tệp nào khớp "%s". Bot không gửi tệp khác thay.' % q}
+        return {'chu': 'Máy chủ không có tệp nào khớp "%s". Em không gửi tệp khác thay.' % q}
     if len(ds) == 1 and chac:
         return _gui(p, ds[0], toi_da_mb, now) if p['lay_tep'] else _xin(p, ds[0], now)
     ds = ds[:zb.CHON_TOI_DA]
@@ -238,7 +248,7 @@ def gui_anh(p, b, now):
         return {'chu': ('Đã gửi yêu cầu cho người duyệt. ' + zb.chu_dot(len(ds), bo_qua, con)).strip()}
     if not zb.con_luot(so(now), p['uid'], now, p['khong_gioi_han']):
         ghi('tu_choi', p, now, mo_ta, 'qua_han_muc')
-        return {'chu': 'Hôm nay đã gửi đủ %d lần. Bot ngừng gửi tới 0h, cần gấp thì nhờ người điều hành gỡ chặn trên máy chủ.' % zb.TRAN_NGAY}
+        return {'chu': 'Hôm nay đã gửi đủ %d lần. Em ngừng gửi tới 0h, cần gấp thì nhờ người điều hành gỡ chặn trên máy chủ.' % zb.TRAN_NGAY}
     ghi('gui_anh', p, now, '%d ảnh: %s' % (len(ds), mo_ta))
     return {'chu': zb.chu_dot(len(ds), bo_qua, con),
             'gui': zb.xep_dot([{'ma': 'zg-%s' % secrets.token_hex(4), 'duong': x, 'ten': os.path.basename(x)} for x in ds])}
@@ -346,7 +356,7 @@ def zb_can_de_y(now=None):
     for uid, n in sorted(zb.bi_chan(so(now), now, {x['uid'] for x in ds if x['khong_gioi_han']}).items()):
         p = zb.tim(ds, uid)
         ten = p['ten'] if p else 'một người'
-        ra.append({'muc': mien.VUA, 'ma': 'zalo-chan-' + uid, 'text': 'Bot Zalo ngừng gửi tệp cho %s tới 0h: hôm nay đã gửi %d lần.' % (ten, n),
+        ra.append({'muc': mien.VUA, 'ma': 'zalo-chan-' + uid, 'text': 'Trợ lý Zalo ngừng gửi tệp cho %s tới 0h: hôm nay đã gửi %d lần.' % (ten, n),
                    'goi_y': 'Mỗi người lấy tối đa %d lần một ngày. Bấm Gỡ chặn nếu người đó cần lấy thêm hôm nay.' % zb.TRAN_NGAY,
                    'do': {'do': 'zalo_mo', 'uid': uid}, 'nut': 'Gỡ chặn', 'ai': ''})
     return ra
@@ -358,7 +368,7 @@ def mo_chan(uid, now=None):
     if not p:
         return {'error': 'Không có người này trong bảng nối Zalo.'}
     ghi('mo_chan', p, now)
-    return {'msg': 'Đã gỡ chặn: bot gửi tiếp tệp cho %s, thêm tối đa %d lần hôm nay.' % (p['ten'], zb.TRAN_NGAY)}
+    return {'msg': 'Đã gỡ chặn: trợ lý gửi tiếp tệp cho %s, thêm tối đa %d lần hôm nay.' % (p['ten'], zb.TRAN_NGAY)}
 
 
 # ---------- cổng ----------
