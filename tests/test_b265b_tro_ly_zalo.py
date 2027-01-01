@@ -9,7 +9,9 @@ trình duyệt và giả cổng /api/tro-ly-zalo: ba phần mỗi phần nhiều
 một nhóm có hỏi lại, dòng báo khi trợ lý mất đăng nhập hay tắt. Bài không gọi Zalo. Không có trình duyệt thì bỏ qua phần sau.
 Demo 2 (cũng chưa có phía máy chủ): thẻ Hạn mức API và các số của trợ lý ở phần Tình trạng, đọc tram.tro_ly_zalo.han_muc và .hoat_dong. Kiểm mức của
 tiền, cách viết số tiền, việc che khoá và số điện thoại (test_muc_tien_so_tien_va_che_chu), rồi thẻ trên trang thật ở từng mức và dòng báo ở trang
-chính (test_the_han_muc_api_va_so_trong_ngay). Bài không gọi API nào tốn tiền."""
+chính (test_the_han_muc_api_va_so_trong_ngay). Bài không gọi API nào tốn tiền.
+Demo 3 (cũng chưa có phía máy chủ): thẻ Chất lượng trợ lý theo ngày và theo tuần, đọc tram.tro_ly_zalo.chat_luong. Bấm một mục thì danh sách mở
+trong thẻ; mỗi dòng chỉ có điều kiện đã che và mã mục, không có nguyên văn câu hỏi (test_the_chat_luong_tro_ly)."""
 import re
 
 from khung import *  # noqa: F401,F403
@@ -64,6 +66,41 @@ def han_muc(**doi):
          'khoa': KHOA_GIA, 'sdt': SDT_GIA}      # hai trường lạ: màn không được vẽ
     h.update(doi)
     return h
+
+
+# Demo 3: số bịa cho thẻ Chất lượng trợ lý (tram.tro_ly_zalo.chat_luong = {luc, ngay, tuan}; mỗi kỳ: so, cau, sap, loi). Dòng đầu mang nguyên văn câu hỏi
+# ở ba trường lạ, một số điện thoại và chữ có dấu < trong điều kiện; một mã mục là chuỗi giống khoá. Màn chỉ được vẽ điều kiện đã che và mã mục.
+CAU_GIA = 'Nguyên văn câu hỏi của người dùng không được lên màn'
+# đọc thẻ: màu, câu và số to, thanh chia đoạn [lớp, rộng], hai nút kỳ, các mục (dấu * là đang chọn), danh sách đang mở [điều kiện, dòng phụ, giờ]
+CL = """JSON.stringify((function(){var q=function(s,g){return [].slice.call((g||document).querySelectorAll(s))},c=document.getElementById('tlz-cl'),the=c.querySelector('.tp-the'),
+  o=function(e){return e?e.textContent:''},du=c.querySelector('.m-tro-ly-zalo-du'),th=c.querySelector('.m-tro-ly-zalo-thanh'),f=document.activeElement,
+  nut=function(s){return q(s,c).map(function(b){return b.textContent.replace(/\\s+/g,' ').trim()+(b.getAttribute('aria-pressed')==='true'?'*':'')})};
+  return {mau:the?the.getAttribute('style'):'',an:getComputedStyle(c).display,so:du?o(du.querySelector('b')):'',pt:du?o(du.querySelector('.tp-tt')):'',
+    thanh:th?q('i',th).map(function(i){return [i.className,i.style.width]}):null,cau:q('.tp-the>p',c).map(function(p){return p.textContent}),
+    ky:nut('[data-lam=ky]'),chip:nut('[data-lam=cl]'),tieu:o(c.querySelector('.m-tro-ly-zalo-cl-ds h3')),giai:o(c.querySelector('.m-tro-ly-zalo-cl-ds p')),
+    dong:q('.m-tro-ly-zalo-cl-ds li',c).map(function(li){var s=li.querySelector('span');return [o(s.firstChild),o(s.querySelector('small')),o(li.querySelector('.m-tro-ly-zalo-luc'))]}),
+    cham:q('.m-tro-ly-zalo-cl-ds li .dna-cham',c).map(function(e){return e.className}),b:q('.m-tro-ly-zalo-cl-ds li>span>b',c).length,
+    them:o(c.querySelector('[data-lam=cl-them]')),phai:o(c.querySelector('.bd-pb-dau em')),tieu_diem:f&&f.dataset?f.dataset.khoa||'':'',
+    chu:document.getElementById('hm-man').innerText}})())"""
+
+
+def chat_luong(so=None, **doi):
+    luc = time.time()
+    cau = ([{'kq': 'nghi_sot', 'dk': ['Xã Mẫu Đông', 'ngày 30/12', 'phiếu cân của số ' + SDT_GIA, '<b>đậm'], 'ma': 'PC-0412', 'hoi': CAU_GIA, 'cau': CAU_GIA, 'text': CAU_GIA},
+            {'kq': 'sai_roi', 'dk': ['Ấp Mẫu 3', 'ảnh hiện trường'], 'ma': 'AH-0733'},
+            {'kq': 'nghi_sot', 'dk': 'Xã Mẫu Tây', 'ma': KHOA_GIA},                 # điều kiện là một chuỗi, không phải mảng: vẫn vẽ
+            {'kq': 'chua_co', 'dk': ['Xã Mẫu Tây', 'bảng kê tháng 11']}]
+           + [{'kq': 'tra_dung', 'dk': ['Xã Mẫu Đông', 'số cân hôm nay'], 'ma': 'SC-%04d' % i} for i in range(21)])
+    ngay = {'so': dict({'cau_hoi': 48, 'tra_dung': 41, 'chua_co': 6, 'nghi_sot': 2, 'sai_roi': 1, 'may_sap': 2, 'phut_tat': 19, 'loi_mo': 1, 'loi_sua': 3}, **(so or {})),
+            'cau': [dict(c, luc=luc - 300 * (i + 1)) for i, c in enumerate(cau)],      # công ty chỉ gửi 25 dòng mới nhất trên 48 câu
+            'sap': [{'luc': luc - 5 * 3600, 'phut': 4}, {'luc': luc - 8 * 3600, 'phut': 15}],
+            'loi': [{'ma': 'L-07', 'dk': ['Hỏi số cân theo tuần'], 'mo': luc - 3 * 3600, 'sua': 0}]
+                   + [{'ma': 'L-0%d' % i, 'dk': ['Hỏi ảnh của hai xã trong một câu'], 'mo': luc - 30 * 3600, 'sua': luc - i * 3600} for i in (1, 2, 3)]}
+    tuan = {'so': {'cau_hoi': 312, 'tra_dung': 280, 'chua_co': 22, 'nghi_sot': 6, 'sai_roi': 4, 'may_sap': 5, 'phut_tat': 74, 'loi_mo': 1, 'loi_sua': 5},
+            'cau': [{'luc': luc - 2 * 86400 - 60 * i, 'kq': 'tra_dung', 'dk': ['Xã Mẫu Đông', 'số cân'], 'ma': 'SC-1%03d' % i} for i in range(3)], 'sap': [], 'loi': []}
+    c = {'luc': luc - 180, 'ngay': ngay, 'tuan': tuan}
+    c.update(doi)
+    return c
 
 
 class TroLyZaloMa(unittest.TestCase):
@@ -445,6 +482,121 @@ class TroLyZaloTrinhDuyet(unittest.TestCase):
         self.dat(zalo(han_muc=han_muc(het_han=luc - 60)))
         self.assertEqual(T(BAO), 'Tiền API của trợ lý Zalo đã hết hạn.' + CUOI)
         self.assertRegex(T(LOP), r'\bloi\b')
+        self.assertEqual(self.td.loi, [], self.td.loi)
+
+    def test_the_chat_luong_tro_ly(self):
+        """Demo 3: dưới hai thẻ của phần Tình trạng có thẻ Chất lượng trợ lý theo ngày và theo tuần. Bấm một mục thì danh sách của mục đó mở ngay
+        trong thẻ; mỗi dòng chỉ có điều kiện đã che và mã mục, không có nguyên văn câu hỏi. Thẻ chỉ để xem, không gửi lệnh nào."""
+        T = self.mo()
+        xem = lambda: json.loads(T(CL))      # noqa: E731
+        bam = lambda k: T("document.querySelector('#tlz-cl [data-khoa=\"%s\"]').click()" % k)      # noqa: E731
+        GIO = r'\d\d:\d\d( ngày \d\d/\d\d)?'
+        CUOI = ' Mỗi dòng chỉ ghi điều kiện và mã mục.'
+        self.dat(zalo(han_muc=han_muc(), hoat_dong=HOAT, chat_luong=chat_luong()))
+        T("location.hash='#/man/tro-ly-zalo'")
+        self.cho("document.querySelector('#tlz-cl .tp-the')")
+        kq = xem()
+        # hôm nay: 41 trên 48 câu trả đúng; thanh chia bốn đoạn (đúng, chưa có, nghi sót, sai rồi); có câu bị báo sai nên thẻ đỏ; chưa mở danh sách nào
+        self.assertEqual((kq['mau'], kq['cau'], kq['so'], kq['pt']), ('--mau:var(--dna-loi)', ['Trả đúng hôm nay'], '41 trên 48 câu', '85%'), kq)
+        self.assertEqual(kq['thanh'], [['ok', '85.4%'], ['', '8.3%'], ['cho', '4.2%'], ['loi', '2.1%']])
+        self.assertEqual(kq['ky'], ['Hôm nay*', '7 ngày'])
+        self.assertEqual(kq['chip'], ['Câu hỏi 48', 'Trả đúng 41', 'Trả “chưa có” 6', 'Nghi sót 2', 'Bị báo “sai rồi” 1',
+                                      'Máy công ty sập 2 lần, trợ lý tắt 19 phút', 'Lỗi đang mở 1', 'Lỗi đã sửa 3'])
+        self.assertEqual((kq['tieu'], kq['dong'], kq['them']), ('', [], ''))
+        self.assertRegex(kq['phai'], r'^cập nhật \d\d:\d\d')
+        self.assertEqual(json.loads(T(CHINH)), [])                                # thẻ chỉ để xem
+        self.do('chất lượng, chưa mở danh sách')
+
+        # bấm Nghi sót: danh sách mở trong thẻ. Mỗi dòng: điều kiện (số điện thoại bị che, chữ có dấu < vẫn là chữ), kết quả và mã mục, giờ hỏi
+        bam('cl-nghi_sot')
+        kq = xem()
+        self.assertEqual((kq['tieu'], kq['giai']), ('Nghi sót', 'Trợ lý đã trả “chưa có”, rồi tự tìm lại rộng hơn và thấy mục có thể khớp.' + CUOI))
+        self.assertEqual([d[:2] for d in kq['dong']], [['Xã Mẫu Đông, ngày 30/12, phiếu cân của số •••• ••• 678, <b>đậm', 'Nghi sót · mục PC-0412'],
+                                                       ['Xã Mẫu Tây', 'Nghi sót · mục (khoá đã che)']])
+        for d in kq['dong']:
+            self.assertRegex(d[2], '^' + GIO + '$')
+        self.assertEqual((kq['cham'], kq['b'], kq['them']), (['dna-cham cho', 'dna-cham cho'], 0, ''), kq)
+        self.assertIn('Nghi sót 2*', kq['chip'])
+        for x in (CAU_GIA, 'Nguyên văn', SDT_GIA, KHOA_GIA, 'sk-'):
+            self.assertNotIn(x, kq['chu'], x)                                     # nguyên văn câu hỏi, số điện thoại và khoá không lên màn
+        self.do('nghi sót')
+        # Trả "chưa có" gồm cả câu nghi sót; công ty gửi ít dòng hơn số đếm thì thẻ nói rõ
+        bam('cl-chua_co')
+        kq = xem()
+        self.assertEqual(kq['giai'], 'Câu trợ lý trả lời là chưa có dữ liệu, gồm cả câu nghi sót.' + CUOI + ' Danh sách có 3 mục mới nhất trên 6.')
+        self.assertEqual([d[1] for d in kq['dong']], ['Nghi sót · mục PC-0412', 'Nghi sót · mục (khoá đã che)', 'Trả “chưa có”'])
+        self.assertEqual(kq['cham'], ['dna-cham cho', 'dna-cham cho', 'dna-cham '])
+        # Câu hỏi: 20 dòng đầu, nút Xem thêm mở phần còn lại rồi biến mất, con trỏ bàn phím về mục đang chọn
+        bam('cl-cau_hoi')
+        kq = xem()
+        self.assertEqual((len(kq['dong']), kq['them'], kq['tieu']), (20, 'Xem thêm 5 mục', 'Câu hỏi'), kq)
+        self.assertEqual(kq['giai'], 'Mọi câu người dùng hỏi trợ lý.' + CUOI + ' Danh sách có 25 mục mới nhất trên 48.')
+        self.assertEqual(kq['dong'][1][:2], ['Ấp Mẫu 3, ảnh hiện trường', 'Bị báo “sai rồi” · mục AH-0733'])
+        self.assertEqual(kq['dong'][4][:2], ['Xã Mẫu Đông, số cân hôm nay', 'Trả đúng · mục SC-0000'])
+        T("var b=document.querySelector('#tlz-cl [data-lam=cl-them]');b.focus();b.click()")
+        kq = xem()
+        self.assertEqual((len(kq['dong']), kq['them'], kq['tieu_diem']), (25, '', 'cl-cau_hoi'), kq)
+        self.do('câu hỏi, đã xem thêm')
+
+        # 7 ngày: số của tuần, mục đang chọn giữ nguyên, giờ có kèm ngày
+        bam('ky-tuan')
+        kq = xem()
+        self.assertEqual((kq['ky'], kq['cau'], kq['so'], kq['pt'], kq['chip'][0]), (['Hôm nay', '7 ngày*'], ['Trả đúng trong 7 ngày qua'], '280 trên 312 câu', '90%', 'Câu hỏi 312*'), kq)
+        self.assertEqual(kq['chip'][5], 'Máy công ty sập 5 lần, trợ lý tắt 74 phút')
+        self.assertEqual(len(kq['dong']), 3)
+        self.assertRegex(kq['dong'][0][2], r'^\d\d:\d\d ngày \d\d/\d\d$')
+        self.assertTrue(kq['giai'].endswith(' Danh sách có 3 mục mới nhất trên 312.'), kq['giai'])
+        bam('ky-ngay')
+        # máy công ty sập: mỗi lần một dòng, có số phút trợ lý tắt; lỗi đang mở và lỗi đã sửa: điều kiện, mã, ngày mở, ngày sửa
+        bam('cl-may_sap')
+        kq = xem()
+        self.assertEqual((kq['tieu'], kq['giai'], [d[0] for d in kq['dong']], kq['cham']),
+                         ('Máy công ty sập', 'Mỗi dòng là một lần máy công ty sập.', ['Trợ lý tắt 4 phút', 'Trợ lý tắt 15 phút'], ['dna-cham cho'] * 2), kq)
+        bam('cl-loi_mo')
+        kq = xem()
+        self.assertEqual((kq['giai'], kq['dong'][0][0], kq['cham']), ('Lỗi của trợ lý đã ghi nhận, chưa sửa xong.', 'Hỏi số cân theo tuần', ['dna-cham loi']), kq)
+        self.assertRegex(kq['dong'][0][1], '^Mã L-07, mở ' + GIO + '$')
+        bam('cl-loi_sua')
+        kq = xem()
+        self.assertEqual(([d[0] for d in kq['dong']], kq['cham']), (['Hỏi ảnh của hai xã trong một câu'] * 3, ['dna-cham ok'] * 3), kq)
+        self.assertRegex(kq['dong'][0][1], r'^Mã L-01, mở \d\d:\d\d ngày \d\d/\d\d, sửa ' + GIO + '$')
+        self.do('lỗi đã sửa')
+        # bấm lại mục đang chọn: danh sách đóng. Bấm bằng bàn phím thì con trỏ ở lại đúng mục vừa bấm
+        bam('cl-loi_sua')
+        kq = xem()
+        self.assertEqual((kq['tieu'], kq['dong'], [c for c in kq['chip'] if c.endswith('*')]), ('', [], []), kq)
+        T("var b=document.querySelector('#tlz-cl [data-khoa=cl-sai_roi]');b.focus();b.click()")
+        kq = xem()
+        self.assertEqual((kq['tieu_diem'], kq['dong'][0][:2]), ('cl-sai_roi', ['Ấp Mẫu 3, ảnh hiện trường', 'Bị báo “sai rồi” · mục AH-0733']), kq)
+        bam('cl-sai_roi')
+
+        # không có câu sai rồi và lỗi đang mở, còn nghi sót và máy sập: thẻ vàng, thanh không còn đoạn đỏ; không còn gì xấu: thẻ xanh
+        self.dat(zalo(chat_luong=chat_luong(so={'sai_roi': 0, 'loi_mo': 0})))
+        self.cho("document.querySelector('#tlz-cl .tp-the').getAttribute('style').indexOf('dna-cho')>0")
+        self.assertEqual(xem()['thanh'], [['ok', '85.4%'], ['', '8.3%'], ['cho', '4.2%']])
+        self.dat(zalo(chat_luong=chat_luong(so={'sai_roi': 0, 'loi_mo': 0, 'nghi_sot': 0, 'may_sap': 0})))
+        self.cho("document.querySelector('#tlz-cl .tp-the').getAttribute('style').indexOf('dna-ok')>0")
+        # công ty không gửi một số đếm: mục đó ghi chưa có, không ghi số 0
+        self.dat(zalo(chat_luong=chat_luong(so={'nghi_sot': None})))
+        self.cho("document.querySelector('#tlz-cl [data-khoa=cl-nghi_sot]').textContent.indexOf('chưa có')>0")
+        self.assertEqual(xem()['chip'][3], 'Nghi sót chưa có')
+        # chưa có câu hỏi nào: một câu nói rõ, không vẽ số to và thanh
+        self.dat(zalo(chat_luong=chat_luong(so=dict.fromkeys(('cau_hoi', 'tra_dung', 'chua_co', 'nghi_sot', 'sai_roi', 'may_sap', 'phut_tat', 'loi_mo', 'loi_sua'), 0))))
+        self.cho("!document.querySelector('#tlz-cl .m-tro-ly-zalo-du')")
+        kq = xem()
+        self.assertEqual((kq['cau'], kq['thanh'], kq['mau'], kq['chip'][5]), (['Hôm nay chưa có câu hỏi nào.'], None, '--mau:var(--dna-ok)', 'Máy công ty sập 0 lần, trợ lý tắt 0 phút'), kq)
+        self.do('chưa có câu hỏi')
+        # công ty chưa có số của tuần: bấm 7 ngày thì thẻ nói rõ, không vẽ mục nào
+        self.dat(zalo(chat_luong=chat_luong(tuan={})))
+        bam('ky-tuan')
+        kq = xem()
+        self.assertEqual((kq['cau'], kq['chip'], kq['mau'], kq['ky']), (['Chưa có số liệu cho khoảng này.'], [], '--mau:var(--dna-tat)', ['Hôm nay', '7 ngày*']), kq)
+        bam('ky-ngay')
+        # công ty không gửi phần này: thẻ không chiếm chỗ, phần còn lại của màn như bản trước
+        self.dat(zalo())
+        self.cho("getComputedStyle(document.getElementById('tlz-cl')).display==='none'")
+        self.assertEqual(T("document.getElementById('tlz-canh-t').textContent"), 'Cần để ý (2)')
+        self.assertEqual(json.loads(T(GUI)), [])                                  # cả bài không gửi lệnh nào về công ty
         self.assertEqual(self.td.loi, [], self.td.loi)
 
 

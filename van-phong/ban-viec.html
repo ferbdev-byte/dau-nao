@@ -1471,7 +1471,7 @@ div.m-ql-hd-mo{cursor:default}
 .m-tro-ly-zalo-hai .dna-the{align-content:start}
 .m-tro-ly-zalo-hai h3{margin:4px 0 -6px;font-size:13px}
 /* hai thẻ hiện dần và thanh chạy đầy một lần lúc mở (lớp da gắn sau đó), nên chữ đổi mỗi phút không làm thẻ nháy lại */
-.m-tro-ly-zalo-hai.da .tp-the,.m-tro-ly-zalo-hai.da .m-tro-ly-zalo-thanh>i{animation:none}
+.m-tro-ly-zalo-hai.da .tp-the,.m-tro-ly-zalo-hai.da .m-tro-ly-zalo-thanh>i,.m-tro-ly-zalo-cl.da .tp-the,.m-tro-ly-zalo-cl.da .m-tro-ly-zalo-thanh>i{animation:none}
 /* số dư: số to, bên phải là hạn dùng; thẻ hẹp thì hạn dùng xuống dòng dưới, sát lề trái */
 .m-tro-ly-zalo-du{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 16px;margin-top:-8px}
 .m-tro-ly-zalo-du>b{font-size:34px;line-height:1.15;font-weight:650;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
@@ -1500,6 +1500,22 @@ div.m-ql-hd-mo{cursor:default}
 .m-tro-ly-zalo-so li.loi>b{color:var(--dna-loi)}
 .m-tro-ly-zalo-so .m-tro-ly-zalo-thanh{flex:1 0 100%;margin:6px 0 2px}
 .m-tro-ly-zalo-so small{flex:1 0 100%;font-size:16px;color:var(--dna-cho)}
+/* thẻ Chất lượng trợ lý (demo 3): rộng hết hàng, dưới hai thẻ. Từ trên xuống: hai nút kỳ, số câu trả đúng và thanh chia đoạn, các mục bấm được có số,
+   rồi danh sách của mục đang chọn. Công ty không gửi phần này thì khối rỗng, không chiếm chỗ */
+.m-tro-ly-zalo-cl:empty{display:none}
+.m-tro-ly-zalo-cl .dna-chip[aria-pressed="true"]{border-color:var(--dna-chu);background:var(--dna-the2)}
+.m-tro-ly-zalo-cl .dna-chip b{font-variant-numeric:tabular-nums}
+.m-tro-ly-zalo-cl .m-tro-ly-zalo-du{justify-content:flex-start}
+/* thanh chia đoạn: mỗi đoạn một màu (đoạn không có lớp: xám), cách nhau 2 px; đoạn rất nhỏ vẫn rộng 4 px để còn thấy */
+.m-tro-ly-zalo-thanh.chia{display:flex;gap:2px;overflow:hidden}
+.m-tro-ly-zalo-thanh.chia>i{min-width:4px;border-radius:0;box-shadow:none}
+.m-tro-ly-zalo-thanh>i.ok{--mau:var(--dna-ok)}
+.m-tro-ly-zalo-thanh>i.cho{--mau:var(--dna-cho)}
+.m-tro-ly-zalo-thanh>i.loi{--mau:var(--dna-loi)}
+/* danh sách của mục đang chọn: một vạch ngăn với các mục ở trên; nút Xem thêm chỉ rộng bằng chữ của nó */
+.m-tro-ly-zalo-cl-ds{display:grid;gap:8px;padding-top:12px;border-top:1px solid var(--dna-vien)}
+.m-tro-ly-zalo-cl-ds h3{margin:0}
+.m-tro-ly-zalo-cl-ds .dna-nut{justify-self:start}
 /* ================= man/video.css: màn Video hướng dẫn và thẻ mời xem lần đầu (B74) =================
    Video là phần chính của màn: rộng hết cột, giữ tỉ lệ 16:9. Dưới nó là các đoạn, đánh số theo thứ tự trong video, mỗi đoạn một nút từ 44 px.
    Thẻ mời nổi ở cuối trang chính, không phủ nền, không giữ con trỏ: trang phía sau vẫn bấm được. */
@@ -4862,13 +4878,24 @@ HM.api.nghe(s=>{const t=(s&&s.tram&&s.tram.tin)||null;if(!t)return;
    han_muc (thẻ Hạn mức API), cùng hình với cổng /api/han-muc-api của công ty: {co, con_lai, so_du_moc, muc: ok | bao | ngung_het, bao_duoi, ngung_duoi,
    hom_nay (USD), du_bao_het_sau_ngay, luc, khoa_thu: {con_lai, muc}}, thêm hai trường cổng chưa có: het_han (giây) và hom_nay_viec: [{ten, usd}].
    hoat_dong (số của trợ lý): {tra_ma (câu trả lời không gọi AI), goi_mo_hinh, tran_mo_hinh, sai_roi (ba số trong ngày), chay_lai, vang, vang_dai (giây)}.
-   Hai thẻ chỉ vẽ số, giờ và tên việc có trong ZVIEC, nên khoá API và số điện thoại không có đường lên thẻ; chữ công ty soạn thì qua zChe. */
+   Hai thẻ chỉ vẽ số, giờ và tên việc có trong ZVIEC, nên khoá API và số điện thoại không có đường lên thẻ; chữ công ty soạn thì qua zChe.
+   Demo 3: chat_luong (thẻ Chất lượng trợ lý) = {luc, ngay, tuan}; mỗi kỳ: so: {cau_hoi, tra_dung, chua_co, nghi_sot, sai_roi, may_sap, phut_tat, loi_mo,
+   loi_sua}, cau: [{luc, kq: tra_dung | chua_co | nghi_sot | sai_roi, dk, ma}] mới nhất trước, sap: [{luc, phut}], loi: [{ma, dk, mo, sua}] (sua lớn hơn 0:
+   đã sửa). Câu nghi sót nằm trong số câu trả "chưa có". Danh sách chỉ đọc các trường vừa kể: dk là điều kiện (một chuỗi hay mảng chuỗi), ma là mã mục;
+   nguyên văn câu hỏi không có đường lên màn, còn dk và ma là chữ công ty soạn nên qua zChe. */
 const ZE=HM.esc,PHAN=[['','Tình trạng'],['hoi','Hỏi về các nhóm'],['kich-hoat','Kích hoạt xã']];
 const ZTT={nghe:['ok','Đang nghe tin nhắn'],mat:['loi','Mất đăng nhập'],tat:['loi','Đang tắt']};
 const ZMAU=['Hôm nay các nhóm báo bao nhiêu kg?','Hôm nay nhóm nào đã báo?','Xã nào còn ấp chưa kích hoạt?'];
 const ZVIEC=['Trợ lý','Chấm đêm','Đọc hợp đồng','Thử'];      /* tên việc cổng công ty phát; tên nào khác đều ghi là Khác */
 const Z_HAN=3*86400;      /* số dư hết hạn trong ba ngày tới: thẻ đổi màu và có dòng báo, như lúc tiền sắp hết */
-const Z={goc:null,phan:'',ve:null,hoi:[],xa:null};      /* hoi: các câu vừa hỏi, mới nhất đứng đầu; xa: tên xã để gợi ý */
+const ZMOI=20;      /* số dòng danh sách của thẻ Chất lượng dựng mỗi lần; còn nữa thì có nút Xem thêm */
+/* các mục của thẻ Chất lượng: [mã (cũng là tên số đếm và giá trị kq), nhãn, lớp chấm (màu đoạn của mục trên thanh; null: không có chấm), câu nói danh sách là gì] */
+const ZCL=[['cau_hoi','Câu hỏi',null,'Mọi câu người dùng hỏi trợ lý.'],['tra_dung','Trả đúng','ok','Câu có trả dữ liệu và chưa ai báo sai.'],
+  ['chua_co','Trả “chưa có”','','Câu trợ lý trả lời là chưa có dữ liệu, gồm cả câu nghi sót.'],
+  ['nghi_sot','Nghi sót','cho','Trợ lý đã trả “chưa có”, rồi tự tìm lại rộng hơn và thấy mục có thể khớp.'],['sai_roi','Bị báo “sai rồi”','loi','Câu người hỏi nhắn lại là “sai rồi”.'],
+  ['may_sap','Máy công ty sập',null,'Mỗi dòng là một lần máy công ty sập.'],['loi_mo','Lỗi đang mở',null,'Lỗi của trợ lý đã ghi nhận, chưa sửa xong.'],['loi_sua','Lỗi đã sửa',null,'Lỗi của trợ lý đã sửa xong.']];
+/* hoi: các câu vừa hỏi, mới nhất đứng đầu; xa: tên xã để gợi ý; ky, muc, gioi: kỳ (ngay | tuan), mục đang mở danh sách và số dòng đang hiện của thẻ Chất lượng */
+const Z={goc:null,phan:'',ve:null,hoi:[],xa:null,ky:'ngay',muc:'',gioi:ZMOI};
 const zl=t=>t&&t.tro_ly_zalo&&t.tro_ly_zalo.duoc?t.tro_ly_zalo:null;
 /* mức của tiền API: 0 ổn; 1 còn dưới mức báo hay sắp hết hạn; 2 đã dưới mức ngừng hay đã hết hạn. Chưa có số liệu thì 0 */
 const zTien=(z,now)=>{const h=z&&z.han_muc;if(!h||!h.co)return 0;const con=h.het_han>0?h.het_han-now:Infinity;
@@ -4887,9 +4914,10 @@ const zChe=s=>ZE(String(s==null?'':s).replace(/sk-[\w-]{8,}/g,'(khoá đã che)'
 /* tên xã khớp chữ gõ, gõ không dấu cũng ra, không tính chữ Xã, Phường, Đặc khu ở đầu: trùng cả tên thì chỉ lấy tên đó, không thì các tên có chứa chữ gõ */
 const zBo=x=>HM.bv.kd(x).replace(/^(xa|phuong|dac khu) /,'');
 const zXa=chu=>{const k=zBo(chu),ds=Z.xa||[],dung=ds.filter(x=>zBo(x)===k);return!k?[]:dung.length?dung:ds.filter(x=>zBo(x).indexOf(k)>=0)};
-/* thanh ngang chỉ để nhìn, số đã có bằng chữ ngay cạnh: ti 0..1 là phần đầy, moc là các vạch mốc [tỉ lệ, lớp màu] */
+/* thanh ngang chỉ để nhìn, số đã có bằng chữ ngay cạnh: ti 0..1 là phần đầy, hay các đoạn nối nhau [[tỉ lệ, lớp màu]]; moc là các vạch mốc [tỉ lệ, lớp màu] */
 const zThanh=(ti,lop,moc)=>{const pt=x=>Math.round(Math.max(0,Math.min(1,+x||0))*1000)/10+'%';
-  return'<div class="m-tro-ly-zalo-thanh '+lop+'" aria-hidden="true"><i style="width:'+pt(ti)+'"></i>'+(moc||[]).map(m=>'<b class="'+m[1]+'" style="left:'+pt(m[0])+'"></b>').join('')+'</div>'};
+  return'<div class="m-tro-ly-zalo-thanh '+lop+'" aria-hidden="true">'+(Array.isArray(ti)?ti:[[ti]]).map(d=>'<i'+(d[1]?' class="'+d[1]+'"':'')+' style="width:'+pt(d[0])+'"></i>').join('')
+    +(moc||[]).map(m=>'<b class="'+m[1]+'" style="left:'+pt(m[0])+'"></b>').join('')+'</div>'};
 /* một dòng số: nhãn bên trái, số bên phải; lop: cho | loi (màu của số), con (dòng con, thụt vào); them: thanh hay câu ghi dưới dòng */
 const zDong=(nhan,gt,lop,them)=>'<li'+(lop?' class="'+lop+'"':'')+'><span>'+nhan+'</span><b>'+gt+'</b>'+(them||'')+'</li>';
 /* trong thẻ Trợ lý Zalo: lần khởi động lại và lần mất đăng nhập gần nhất, rồi ba số trong ngày (lượt gọi AI có thanh so với trần của ngày) */
@@ -4914,8 +4942,40 @@ const zHanMuc=(h,bac,now)=>{if(!h.co)return HM.tp.the('var(--dna-tat)','Hạn m�
     +'<ul class="m-tro-ly-zalo-so">'+zDong('Hôm nay đã dùng',zUsd(h.hom_nay))+viec.map(v=>zDong(ZVIEC.indexOf(v.ten)<0?'Khác':v.ten,zUsd(v.usd),'con')).join('')
     +(ngay>=1&&ngay*86400<con&&h.muc!=='ngung_het'?zDong('Đủ dùng khoảng',Math.floor(ngay).toLocaleString('vi-VN')+' ngày'):'')      /* số dư hết hạn trước, hay trợ lý đã ngừng gọi AI, thì không nêu số ngày này */
     +(kt&&typeof kt.con_lai==='number'?zDong('Khoá thử còn',zUsd(kt.con_lai),{bao:'cho',ngung_het:'loi'}[kt.muc]):'')+'</ul>',{phai:h.luc>0?'cập nhật '+zLuc(h.luc,now):''})};
+/* một dòng của danh sách trong thẻ Chất lượng. Máy sập: số phút trợ lý tắt và giờ sập. Lỗi: điều kiện, mã lỗi, lúc mở, lúc sửa.
+   Câu hỏi: điều kiện, kết quả và mã mục, giờ hỏi; không trường nào khác của dòng được đọc */
+const zClDong=(r,muc,now)=>{r=r||{};const dk=[].concat(r.dk||[]).map(zChe).join(', ')||'Không ghi điều kiện',gio=r.luc>0?'<small class="m-tro-ly-zalo-luc">'+zLuc(r.luc,now)+'</small>':'',
+    cham=l=>'<li><i class="dna-cham '+l+'" aria-hidden="true"></i><span>';
+  if(muc==='may_sap')return cham('cho')+(typeof r.phut==='number'?'Trợ lý tắt '+zDem(r.phut,'phút'):'Chưa rõ trợ lý tắt bao lâu')+'</span>'+gio+'</li>';
+  if(muc==='loi_mo'||muc==='loi_sua')return cham(r.sua>0?'ok':'loi')+dk+'<small>Mã '+zChe(r.ma)+(r.mo>0?', mở '+zLuc(r.mo,now):'')+(r.sua>0?', sửa '+zLuc(r.sua,now):'')+'</small></span></li>';
+  const m=ZCL.find(x=>x[0]===r.kq&&x[2]!=null),lop=m?m[2]:'';
+  return cham(lop)+dk+'<small>'+(m?'<b class="'+({ok:'bv-tot',cho:'bv-canh',loi:'bv-loi'}[lop]||'bv-phu')+'">'+m[1]+'</b>':'')+(r.ma?(m?' · ':'')+'mục '+zChe(r.ma):'')+'</small></span>'+gio+'</li>'};
+/* thẻ Chất lượng trợ lý: hai nút kỳ, số câu trả đúng trên số câu hỏi và thanh chia đoạn (đúng, chưa có, nghi sót, sai rồi), các mục bấm được có số,
+   rồi danh sách của mục đang chọn (Z.muc). Màu thẻ: đỏ khi có câu bị báo sai hay lỗi đang mở, vàng khi có câu nghi sót hay máy sập, còn lại xanh.
+   Số đếm công ty không gửi thì ghi "chưa có"; danh sách công ty gửi ít dòng hơn số đếm thì thẻ nói rõ */
+const zChatLuong=(c,now)=>{const k=c[Z.ky]||{},s=k.so,tuan=Z.ky==='tuan',vn=x=>x.toLocaleString('vi-VN'),mang=a=>Array.isArray(a)?a:[],
+    nut=(lam,ma,chon,chu)=>'<button type="button" class="dna-chip" data-lam="'+lam+'" data-ma="'+ma+'" data-khoa="'+lam+'-'+ma+'" aria-pressed="'+chon+'">'+chu+'</button>',
+    ky='<div class="bv-hang" role="group" aria-label="Khoảng thời gian">'+nut('ky','ngay',!tuan,'Hôm nay')+nut('ky','tuan',tuan,'7 ngày')+'</div>';
+  if(!s)return HM.tp.the('var(--dna-tat)','Chất lượng trợ lý',ky+'<p class="bv-phu">Chưa có số liệu cho khoảng này.</p>');
+  const n=ma=>typeof s[ma]==='number'&&s[ma]>0&&isFinite(s[ma])?s[ma]:0,hoi=n('cau_hoi'),dung=Math.min(n('tra_dung'),hoi),sot=n('nghi_sot'),
+    doan=[[dung,'ok'],[Math.max(0,n('chua_co')-sot),''],[sot,'cho'],[n('sai_roi'),'loi']].filter(d=>d[0]>0).map(d=>[d[0]/hoi,d[1]]),
+    dau=hoi?'<p class="bv-phu">Trả đúng '+(tuan?'trong 7 ngày qua':'hôm nay')+'</p><div class="m-tro-ly-zalo-du"><b>'+vn(dung)+' trên '+vn(hoi)+' câu</b>'+HM.tp.tt('',Math.round(dung/hoi*100)+'%')+'</div>'+zThanh(doan,'chia')
+      :'<p class="bv-phu">'+(tuan?'Trong 7 ngày qua':'Hôm nay')+' chưa có câu hỏi nào.</p>',
+    xau=ma=>n(ma)?{may_sap:' class="bv-canh"',loi_mo:' class="bv-loi"'}[ma]||'':'',
+    chip=m=>nut('cl',m[0],Z.muc===m[0],(m[2]==null?'':'<i class="dna-cham '+m[2]+'" aria-hidden="true"></i>')+m[1]+' <b'+xau(m[0])+'>'
+      +(m[0]==='may_sap'?zDem(s.may_sap,'lần')+'</b>, trợ lý tắt <b>'+zDem(s.phut_tat,'phút'):zDem(s[m[0]],'').trim())+'</b>'),
+    hang=(tu,den,nhan)=>'<div class="bv-hang" role="group" aria-label="'+nhan+'">'+ZCL.slice(tu,den).map(chip).join('')+'</div>',
+    m=ZCL.find(x=>x[0]===Z.muc);let ds='';
+  if(m){const cau=m[2]!=null||m[0]==='cau_hoi',tat=m[0]==='may_sap'?mang(k.sap):cau?mang(k.cau).filter(r=>r&&(m[0]==='cau_hoi'||r.kq===m[0]||m[0]==='chua_co'&&r.kq==='nghi_sot'))
+        :mang(k.loi).filter(r=>r&&(r.sua>0)===(m[0]==='loi_sua')),hien=tat.slice(0,Z.gioi);
+    ds='<div class="m-tro-ly-zalo-cl-ds"><h3 class="dna-nhan">'+m[1]+'</h3><p class="bv-phu">'+m[3]+(cau?' Mỗi dòng chỉ ghi điều kiện và mã mục.':'')
+      +(tat.length<n(m[0])?' Danh sách có '+vn(tat.length)+' mục mới nhất trên '+vn(n(m[0]))+'.':'')+'</p><ul class="bv-ds">'
+      +(hien.map(r=>zClDong(r,m[0],now)).join('')||'<li><span class="bv-phu">Không có mục nào.</span></li>')+'</ul>'
+      +(tat.length>hien.length?'<button type="button" class="dna-nut" data-lam="cl-them" data-khoa="cl-them">Xem thêm '+vn(tat.length-hien.length)+' mục</button>':'')+'</div>'}
+  return HM.tp.the('var(--dna-'+(n('sai_roi')||n('loi_mo')?'loi':sot||n('may_sap')?'cho':'ok')+')','Chất lượng trợ lý',ky+dau+hang(0,5,'Câu hỏi và kết quả trả lời')+hang(5,8,'Máy và lỗi')+ds,
+    {phai:c.luc>0?'cập nhật '+zLuc(c.luc,now):''})};
 const KHUNG={
-  '':'<div class="m-tro-ly-zalo-hai" id="tlz-hai"><div id="tlz-tt"></div><div id="tlz-hm"></div></div><section class="dna-the" aria-labelledby="tlz-canh-t"><h2 class="dna-nhan" id="tlz-canh-t">Cần để ý</h2><ul class="bv-ds" id="tlz-canh"></ul></section>',
+  '':'<div class="m-tro-ly-zalo-hai" id="tlz-hai"><div id="tlz-tt"></div><div id="tlz-hm"></div></div><div class="m-tro-ly-zalo-cl" id="tlz-cl"></div><section class="dna-the" aria-labelledby="tlz-canh-t"><h2 class="dna-nhan" id="tlz-canh-t">Cần để ý</h2><ul class="bv-ds" id="tlz-canh"></ul></section>',
   hoi:'<form class="dna-the" id="tlz-hoi-f">'
     +'<div class="m-tro-ly-zalo-hang"><input class="bv-o" id="tlz-q" type="text" maxlength="300" autocomplete="off" aria-label="Câu hỏi về các nhóm Zalo" placeholder="Gõ câu hỏi về các nhóm"><button type="submit" class="dna-nut hm-nut-chinh">Hỏi</button></div>'
     +'<div class="bv-hang" role="group" aria-label="Câu hỏi hay dùng">'+ZMAU.map(c=>'<button type="button" class="dna-chip" data-lam="mau">'+c+'</button>').join('')+'</div></form>'
@@ -4930,6 +4990,7 @@ const VE={
     HM.dat(q('tlz-tt'),HM.tp.the('var(--dna-'+tt[0]+')','Trợ lý Zalo','<p class="bv-t">'+tt[1]+(mat&&z.tu?' từ '+zLuc(z.tu,now)+', đã '+HM.dai(now-z.tu):'')+'</p>'
       +(mat?'<p>Trợ lý chưa nhận được tin. '+zChe(z.lam)+'</p>':'')+zHoat(z.hoat_dong,now),{song:!mat,phai:z.kiem?'kiểm lúc '+HM.gio(z.kiem):''}));
     HM.dat(q('tlz-hm'),h?zHanMuc(h,zTien(z,now),now):'');
+    HM.dat(q('tlz-cl'),z.chat_luong?zChatLuong(z.chat_luong,now):'');
     HM.dat(q('tlz-canh-t'),'Cần để ý'+(ds.length?' ('+ds.length+')':''));
     HM.dat(q('tlz-canh'),ds.length?ds.map(c=>'<li><i class="dna-cham '+(c.muc==='loi'?'loi':'cho')+'" aria-hidden="true"></i><span>'+zChe(c.text)+(c.goi_y?'<small>'+zChe(c.goi_y)+'</small>':'')+'</span>'
       +(c.luc?'<small class="m-tro-ly-zalo-luc">'+zLuc(c.luc,now)+'</small>':'')+'</li>').join(''):'<li><span class="bv-phu">Không có gì cần để ý.</span></li>')},
@@ -4945,7 +5006,7 @@ function zVe(){const g=Z.goc;if(!g||!g.isConnected)return;const t=HM.api.ban(),z
     +(!p[0]&&so?'<b class="bv-dem">'+so+'</b><span class="bv-vh"> điều cần để ý</span>':'')+'</a>').join('')+(z&&z.mau?HM.tp.tt('cho','Dữ liệu mẫu'):''));
   than.hidden=!z;q('tlz-mat').hidden=!!z;if(!z)return;
   if(Z.ve!==Z.phan){Z.ve=Z.phan;than.innerHTML=KHUNG[Z.phan];      /* khung của một phần dựng một lần, nên chữ đang gõ không mất khi trạng thái về */
-    setTimeout(()=>{const e=than.querySelector('#tlz-hai');e&&e.classList.add('da')},1200)}      /* hai thẻ hiện dần một lần lúc mở; chữ đổi về sau (mỗi phút) không làm thẻ nháy lại */
+    setTimeout(()=>than.querySelectorAll('#tlz-hai,#tlz-cl').forEach(e=>e.classList.add('da')),1200)}      /* các thẻ hiện dần một lần lúc mở; chữ đổi về sau (mỗi phút, mỗi lần bấm một mục) không làm thẻ nháy lại */
   VE[Z.phan](q,z,now)}
 async function zHoi(mau){const g=Z.goc,o=g.querySelector('#tlz-q'),nut=g.querySelector('#tlz-hoi-f [type=submit]');
   if(nut.disabled)return;      /* đang chờ câu trước: bấm câu mẫu không gửi thêm câu thứ hai, không đổi chữ đang gõ */
@@ -4971,7 +5032,10 @@ HM.dangKy({ten:'tro-ly-zalo',nhan:'Trợ lý Zalo',them:true,thu:8,duoc:t=>!!zl(
       +'<p class="bv-phu" id="tlz-mat" hidden>Máy này chưa được mở phần Trợ lý Zalo.</p></div>';
     goc.addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='tlz-hoi-f')zHoi();else zKichHoat()});
     goc.addEventListener('input',e=>{if(e.target.id==='tlz-xa')zGoi()});
-    HM.bam(goc,{mau:b=>zHoi(b.textContent),
+    /* thẻ Chất lượng: đổi kỳ, mở hay đóng danh sách của một mục (bấm lại mục đang mở thì đóng), xem thêm dòng; nút Xem thêm hết thì con trỏ về mục đang mở */
+    HM.bam(goc,{ky:b=>{Z.ky=b.dataset.ma;Z.gioi=ZMOI;zVe()},cl:b=>{Z.muc=Z.muc===b.dataset.ma?'':b.dataset.ma;Z.gioi=ZMOI;zVe()},
+      'cl-them':()=>{Z.gioi+=ZMOI;zVe();const b=goc.querySelector('[data-khoa="cl-them"]')||goc.querySelector('[data-khoa="cl-'+Z.muc+'"]');if(b)b.focus()},
+      mau:b=>zHoi(b.textContent),
       xa:b=>{goc.querySelector('#tlz-xa').value=b.textContent;zGoi();goc.querySelector('#tlz-kh-loi').textContent='';goc.querySelector('#tlz-kh-f [type=submit]').focus()}});
     if(!Z.xa)api.doc('an-giang').then(j=>{if(j&&Array.isArray(j.xa)){Z.xa=j.xa.map(x=>String(x.ten||'')).filter(Boolean);if(Z.goc&&Z.goc.querySelector('#tlz-xa'))zGoi()}});
     this.doi(tham);this.bo=api.nghe(zVe)},
