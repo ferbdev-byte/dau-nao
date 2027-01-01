@@ -2096,3 +2096,14 @@ def can_de_y_claude_host(lien_hong, loi, thu_lai):
              'goi_y': 'Trên máy host mở cửa sổ cmd, chạy claude auth login (hay claude setup-token để có mã đăng nhập dài hạn). '
                       'Máy chủ tự gọi lại lúc %s; gọi được là mục này tự hết.' % datetime.datetime.fromtimestamp(thu_lai).strftime('%H:%M'),
              'do': None, 'nut': '', 'ai': ''}]
+
+
+MA_CHI_PHI = ('han-muc-', 'ai-chi-phi', 'ngan-sach')      # mã dòng Cần để ý nói về tiền API/AI (chủ 01/01 22:11: chỉ anh Cường được xem chi phí)
+_TIEN_AI = re.compile(r'\b(usd|token|credit)\b|đô la|tiền (claude|api|ai)\b', re.I)
+
+
+def la_muc_chi_phi(w):
+    """Dòng Cần để ý nói về chi phí AI/API (hạn mức, USD, token): bản /api/state cho người chưa đăng nhập bỏ các dòng này."""
+    if not isinstance(w, dict):
+        return False
+    return str(w.get('ma') or '').startswith(MA_CHI_PHI) or bool(_TIEN_AI.search('%s %s' % (w.get('text') or '', w.get('goi_y') or '')))
