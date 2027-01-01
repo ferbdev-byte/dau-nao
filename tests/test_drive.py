@@ -780,7 +780,7 @@ class TaiLieuGoogleDrive(unittest.TestCase):
         self.assertEqual((ph.the(tt, self.T0)['pill'], ph.lenh(tt), ph.can_de_y(tt, self.T0), ph.lam('keo', tt)), ('Chưa cài', [], [], {'error': 'Máy chủ chưa có rclone.'}))
         self.assertIn('drive', [p.ma for p in srv.PHONG])
         self.assertTrue(srv.REMOTE_TL != srv.REMOTE and {'_Drive', '_Drive-cu'} <= srv.SKIP_DIRS)   # lần đăng nhập đọc tài liệu không dùng chung tên với lần đăng nhập sao lưu
-        self.assertEqual((srv.DRIVE_LAP, srv.DRIVE_GIO_LAM), (900, ((7, 0), (19, 0))))
+        self.assertEqual((srv.DRIVE_LAP, srv.DRIVE_GIO_LAM), (180, ((7, 0), (19, 0))))
 
 
 class DriveTrongMucLuc(unittest.TestCase):
