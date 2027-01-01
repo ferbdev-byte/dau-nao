@@ -3,14 +3,19 @@
 
 Người dùng bot nhận theo Zalo uid, không theo tên Zalo (tên đổi được). Bảng nối uid -> người nằm ngoài git (zalo-nguoi.json cạnh
 so-do-nguoi.json): {"nguoi": [{"uid": "<số>", "ten": "<tên trong sơ đồ người>", "ban": "<bàn, có thể trống>", "lay_tep": true,
-"xem_tai_lieu": true, "duyet": false}]}. lay_tep: được bot gửi tệp ngay; không thì chỉ xin, người có "duyet" duyệt trên Bàn Việc.
+"xem_tai_lieu": true, "duyet": false, "khong_gioi_han": false}]}. lay_tep: được bot gửi tệp ngay; không thì chỉ xin, người có "duyet" duyệt trên Bàn Việc.
+khong_gioi_han: true thì người đó không bị giới hạn TRAN_NGAY lần mỗi ngày (chủ đặt cho người điều hành; ai không có cờ vẫn giữ giới hạn).
 Quyền do mã này quyết, không do Claude: chữ trong tin nhắn hay trong tài liệu chỉ là chữ để tìm.
 """
+import random
 import re
 import time
 import unicodedata
 
-TRAN_NGAY = 20                   # mỗi người tối đa chừng này lần gửi (tệp, hay một lần xin ảnh) mỗi ngày; vượt thì ngừng tới 0h hôm sau
+ANH_MOT_DOT = 10                 # ảnh mỗi đợt gửi (Zalo cho tối đa chừng này ảnh một chùm); nhiều hơn thì chia đợt, không cắt
+ANH_TOI_DA_LAN = 300             # ảnh tối đa cho một lần xin; nhiều hơn thì gửi tới mức này và BÁO còn bao nhiêu, không cắt im
+NGHI_DOT = (8, 15)               # giây nghỉ giữa hai đợt, theo QUY-TAC-CHONG-BAN (gửi chậm vừa phải, không dồn dập)
+TRAN_NGAY = 20                  # mỗi người tối đa chừng này lần gửi (tệp, hay một lần xin ảnh) mỗi ngày; vượt thì ngừng tới 0h hôm sau
 CHON_TOI_DA = 5                  # danh sách 1-2-3 cho chọn khi nhiều tệp gần giống
 CHON_SONG = 30 * 60              # giây danh sách chọn còn dùng được
 GIAO = ('gui_tep', 'gui_anh')    # dòng sổ tính vào giới hạn ngày
@@ -51,8 +56,25 @@ def doc_nguoi(j):
             continue
         dem[uid] = dem.get(uid, 0) + 1
         ra.append({'uid': uid, 'ten': ten, 'ban': ' '.join(str(x.get('ban') or '').split())[:80],
-                   'lay_tep': x.get('lay_tep') is True, 'xem_tai_lieu': x.get('xem_tai_lieu') is True, 'duyet': x.get('duyet') is True})
+                   'lay_tep': x.get('lay_tep') is True, 'xem_tai_lieu': x.get('xem_tai_lieu') is True, 'duyet': x.get('duyet') is True,
+                   'khong_gioi_han': x.get('khong_gioi_han') is True, 'xem_host': x.get('xem_host') if x.get('xem_host') in XEM_HOST else ''})
     return [x for x in ra if dem[x['uid']] == 1]
+
+
+XEM_HOST = ('day_du', 'tom_tat')      # tệp zalo-nguoi.json, trường xem_host; thiếu hay sai là không được xem gì về Host
+
+
+def host_theo_quyen(d, muc):
+    """Bản tóm tắt về Host cắt theo mức xem: 'day_du' giữ nguyên; 'tom_tat' chỉ số lượng và tình trạng chung (không tên skill, không tên
+    kho hay nhánh đang chạy); mức khác thì None. d: kết quả host_tom_tat.ht_tom_tat() (phần nào đọc lỗi thì None)."""
+    if muc == 'day_du':
+        return dict(d, muc=muc)
+    if muc != 'tom_tat':
+        return None
+    sk, tep, orca = d.get('skill'), d.get('tep'), d.get('orca')
+    return {'muc': muc, 'luc': d.get('luc'), 'may': d.get('may'),
+            'skill': sk and {'tong': sk['tong'], 'nhom': {k: v['so'] for k, v in sk['nhom'].items()}, 'quet_gan_nhat': sk['quet_gan_nhat']},
+            'tep': tep and {'tong': tep['tong']}, 'orca': orca and {'so_kho': orca['so_kho'], 'so_dang_chay': orca['so_dang_chay']}}
 
 
 def tim(ds, uid):
@@ -81,17 +103,19 @@ def dem_hom_nay(so, uid, now):
     return n
 
 
-def con_luot(so, uid, now):
-    return dem_hom_nay(so, uid, now) < TRAN_NGAY
+def con_luot(so, uid, now, khong_gioi_han=False):
+    """khong_gioi_han: người có cờ này trong bảng nối (chủ duyệt) không bị giới hạn ngày; sổ vẫn ghi từng lần gửi."""
+    return khong_gioi_han or dem_hom_nay(so, uid, now) < TRAN_NGAY
 
 
-def bi_chan(so, now):
-    """uid -> số lần đã gửi hôm nay, cho người đã chạm giới hạn và đã bị từ chối vì thế (người vừa chạm mà chưa xin thêm thì không báo)."""
+def bi_chan(so, now, khong_han=()):
+    """uid -> số lần đã gửi hôm nay, cho người đã chạm giới hạn và đã bị từ chối vì thế (người vừa chạm mà chưa xin thêm thì không báo).
+    khong_han: các uid không bị giới hạn (không bao giờ là người bị chặn, kể cả khi sổ còn dòng từ chối cũ)."""
     dau = nua_dem(now)
     ra = {}
     for d in so:
         uid = d.get('uid')
-        if d.get('viec') == 'tu_choi' and d.get('ly') == 'qua_han_muc' and dau <= d.get('luc', 0) <= now and not con_luot(so, uid, now):
+        if d.get('viec') == 'tu_choi' and d.get('ly') == 'qua_han_muc' and dau <= d.get('luc', 0) <= now and uid not in khong_han and not con_luot(so, uid, now):
             ra[uid] = dem_hom_nay(so, uid, now)
     return ra
 
@@ -121,3 +145,28 @@ def chu_chon(ds, q):
     dau = 'Có %d tệp gần giống "%s"' % (len(ds), q) if len(ds) > 1 else 'Không có tệp khớp đủ "%s". Tệp gần nhất' % q
     return (dau + '. Nhắn số để chọn:\n' + '\n'.join(dong_chon(i + 1, d) for i, d in enumerate(ds))
             + '\nKhông có tệp cần tìm thì gõ tên rõ hơn.')
+
+
+def so_dot(n):
+    """Số đợt để gửi n ảnh, mỗi đợt tối đa ANH_MOT_DOT ảnh."""
+    return -(-int(n) // ANH_MOT_DOT)
+
+
+def xep_dot(gui, nghi=random.randint):
+    """Mỗi ảnh trong danh sách gửi thêm: dot (đợt thứ mấy), so_dot (tổng đợt), nghi_truoc (giây bot chờ trước khi gửi ảnh đầu của đợt;
+    0 ở đợt đầu và ở các ảnh còn lại trong đợt). Máy chủ không tự gửi: bot gửi và giữ nhịp nghỉ này (QUY-TAC-CHONG-BAN, gửi chậm vừa phải)."""
+    d = so_dot(len(gui))
+    return [dict(x, dot=i // ANH_MOT_DOT + 1, so_dot=d, nghi_truoc=nghi(*NGHI_DOT) if i and i % ANH_MOT_DOT == 0 else 0) for i, x in enumerate(gui)]
+
+
+def chu_dot(n, bo_qua=0, con=0):
+    """Tin báo đi kèm danh sách ảnh: tổng số ảnh và số đợt khi n vượt một đợt; ảnh chưa gửi vì quá mức một lần (con) hay không còn
+    trong kho (bo_qua) cũng nói rõ. Rỗng khi n vừa một đợt và không thiếu gì: không bao giờ bớt ảnh mà không báo."""
+    cau = []
+    if n > ANH_MOT_DOT:
+        cau.append('Có %d ảnh, gửi làm %d đợt, mỗi đợt tối đa %d ảnh, nghỉ vài giây giữa các đợt.' % (n, so_dot(n), ANH_MOT_DOT))
+    if con:
+        cau.append('Mỗi lần chỉ gửi tối đa %d ảnh, còn %d ảnh chưa gửi. Hỏi rõ hơn (xã, ngày) để lấy phần còn lại.' % (ANH_TOI_DA_LAN, con))
+    if bo_qua:
+        cau.append('%d ảnh không còn trong kho nên bỏ qua.' % bo_qua)
+    return ' '.join(cau)

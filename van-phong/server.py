@@ -63,6 +63,7 @@ if __name__ == '__main__':
     nap('cp_nap', mc.duyet.cp_nap)            # B35: đợt sửa xoá hàng loạt đã báo khẩn, để khởi động lại không báo lại
     vong.chay('nhip', mc.phuc_hoi.nhip_loop)
     vong.chay('stignore', mc.stignore.stignore_loop)   # B49: Syncthing chỉ chở tin nhắn; đặt bộ lọc trước các vòng khác
+    vong.chay('host_tom_tat', mc.host_tom_tat.host_loop)   # B265a-3: bản tóm tắt về Host cho trợ lý Zalo, làm mới mỗi 5 phút
     first = {}
     try:
         first = mc.quet.walk()

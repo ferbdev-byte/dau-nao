@@ -19,7 +19,6 @@ ZB_KHOA = str(conf('zalo_khoa_tep', 'DAUNAO_ZALO_KHOA', r'C:\Orca\bi-mat\host-za
 ZB_ANH = os.path.normcase(os.path.abspath(str(conf('zalo_anh', 'DAUNAO_ZALO_ANH', r'C:\Orca\zalo-ca-nhan\anh'))))
 ZB_BO = tuple(zb.kd(x) for x in (conf('zalo_bo_thu_muc', None, None) or ['02_BaoCao_DaDuyet']) if str(x).strip())   # chủ 30/12: không mở thư mục này
 ZB_XIN = os.path.join(LOG_DIR, 'zalo-xin.json')
-ZB_ANH_TOI_DA = 10
 ZB_DUOI_ANH = ('.jpg', '.jpeg', '.png', '.webp')     # thư mục ảnh còn có chỉ mục (toạ độ thật): chỉ tệp ảnh được rời máy
 ZB_DOAN = 1500                  # số chữ mỗi tài liệu đưa cho Claude của bot khi hỏi nội dung
 ZB_HOI_TOI_DA = 4
@@ -119,7 +118,7 @@ def _tim(q, ban, kin_duoc=True, xin_tep=False):
 
 def _gui(p, d, toi_da_mb, now):
     """Một tệp cho người được lấy thẳng: kiểm giới hạn ngày và cỡ tệp rồi trả việc gửi cho bot."""
-    if not zb.con_luot(so(now), p['uid'], now):
+    if not zb.con_luot(so(now), p['uid'], now, p['khong_gioi_han']):
         ghi('tu_choi', p, now, d['ten_hien'], 'qua_han_muc')
         return {'chu': 'Hôm nay đã gửi đủ %d tệp. Bot ngừng gửi tệp tới 0h, cần gấp thì nhờ người điều hành gỡ chặn trên máy chủ.' % zb.TRAN_NGAY}
     co = os.path.getsize(os.path.join(KHO, d['duong']))
@@ -218,9 +217,13 @@ def hoi_tai_lieu(p, b, now):
 # ---------- ảnh ----------
 def gui_anh(p, b, now):
     """Bot đã tìm được ảnh trong kho ảnh nhóm (B265a-2): máy chủ quyết có gửi không (quyền, giới hạn ngày) và ghi sổ.
-    Ảnh chỉ nhận trong thư mục ảnh của bot; mỗi lần xin ảnh tính là một lần gửi."""
-    ds = [os.path.abspath(str(x)) for x in (b.get('ds') if isinstance(b.get('ds'), list) else [])][:ZB_ANH_TOI_DA]
-    ds = [x for x in ds if os.path.normcase(x).startswith(ZB_ANH + os.sep) and os.path.splitext(x)[1].lower() in ZB_DUOI_ANH and os.path.isfile(x)]
+    Ảnh chỉ nhận trong thư mục ảnh của bot; mỗi lần xin ảnh tính là một lần gửi, bao nhiêu ảnh cũng vậy.
+    Gửi ĐỦ ảnh hợp lệ (tới ANH_TOI_DA_LAN), chia đợt ANH_MOT_DOT ảnh kèm giây nghỉ giữa đợt; tin đầu nêu tổng số và số đợt.
+    Ảnh nào không gửi (quá mức một lần, không còn trong kho) thì nói trong tin, không bớt im."""
+    xin = [os.path.abspath(str(x)) for x in (b.get('ds') if isinstance(b.get('ds'), list) else [])]
+    ds = [x for x in xin if os.path.normcase(x).startswith(ZB_ANH + os.sep) and os.path.splitext(x)[1].lower() in ZB_DUOI_ANH and os.path.isfile(x)]
+    bo_qua, con = len(xin) - len(ds), max(0, len(ds) - zb.ANH_TOI_DA_LAN)
+    ds = ds[:zb.ANH_TOI_DA_LAN]
     mo_ta = ' '.join(str(b.get('mo_ta') or '').split())[:120] or 'ảnh nhóm'
     if not ds:
         return {'chu': 'Không có ảnh nào để gửi.'}
@@ -232,12 +235,13 @@ def gui_anh(p, b, now):
                       'duong': ds, 'luc': int(now), 'tt': 'cho'}
             _ghi_xin(xs)
         ghi('xin', p, now, mo_ta)
-        return {'chu': 'Đã gửi yêu cầu cho người duyệt.'}
-    if not zb.con_luot(so(now), p['uid'], now):
+        return {'chu': ('Đã gửi yêu cầu cho người duyệt. ' + zb.chu_dot(len(ds), bo_qua, con)).strip()}
+    if not zb.con_luot(so(now), p['uid'], now, p['khong_gioi_han']):
         ghi('tu_choi', p, now, mo_ta, 'qua_han_muc')
         return {'chu': 'Hôm nay đã gửi đủ %d lần. Bot ngừng gửi tới 0h, cần gấp thì nhờ người điều hành gỡ chặn trên máy chủ.' % zb.TRAN_NGAY}
     ghi('gui_anh', p, now, '%d ảnh: %s' % (len(ds), mo_ta))
-    return {'chu': '', 'gui': [{'ma': 'zg-%s' % secrets.token_hex(4), 'duong': x, 'ten': os.path.basename(x)} for x in ds]}
+    return {'chu': zb.chu_dot(len(ds), bo_qua, con),
+            'gui': zb.xep_dot([{'ma': 'zg-%s' % secrets.token_hex(4), 'duong': x, 'ten': os.path.basename(x)} for x in ds])}
 
 
 # ---------- yêu cầu xin, người duyệt bấm trên Bàn Việc ----------
@@ -311,7 +315,7 @@ def viec(now):
                 if not p:
                     v.update(tt='loi', ly='khong_con_trong_bang')
                     continue
-                if not zb.con_luot(so(now), p['uid'], now):
+                if not zb.con_luot(so(now), p['uid'], now, p['khong_gioi_han']):
                     v.update(tt='loi', ly='qua_han_muc')
                     ghi('tu_choi', p, now, v['ten_that'], 'qua_han_muc')
                     ra.append({'uid': p['uid'], 'chu': 'Hôm nay đã gửi đủ %d lần, yêu cầu "%s" dừng lại. Mai xin lại giúp.' % (zb.TRAN_NGAY, v['ten']), 'gui': []})
@@ -323,9 +327,11 @@ def viec(now):
                     ra.append({'uid': p['uid'], 'chu': 'Yêu cầu "%s" đã được duyệt nhưng tệp không còn trên máy chủ.' % v['ten'], 'gui': []})
                     continue
                 v.update(tt='da-gui', luc_gui=int(now))
-                ghi('gui_anh' if v.get('loai') == 'anh' else 'gui_tep', p, now, v['ten_that'])
-                ra.append({'uid': p['uid'], 'chu': 'Yêu cầu "%s" đã được duyệt.' % v['ten'],
-                           'gui': [{'ma': v['ma'], 'duong': x, 'ten': os.path.basename(x) if v.get('loai') == 'anh' else v['ten_that']} for x in cac]})
+                la_anh = v.get('loai') == 'anh'
+                ghi('gui_anh' if la_anh else 'gui_tep', p, now, v['ten_that'])
+                gui = [{'ma': v['ma'], 'duong': x, 'ten': os.path.basename(x) if la_anh else v['ten_that']} for x in cac]
+                ra.append({'uid': p['uid'], 'chu': ('Yêu cầu "%s" đã được duyệt. ' % v['ten'] + (zb.chu_dot(len(cac), len(v['duong']) - len(cac)) if la_anh else '')).strip(),
+                           'gui': zb.xep_dot(gui) if la_anh else gui})
         if doi:
             _ghi_xin(xs)
     return {'ds': ra}
@@ -337,7 +343,7 @@ def zb_can_de_y(now=None):
     now = time.time() if now is None else now
     ds = nguoi()
     ra = []
-    for uid, n in sorted(zb.bi_chan(so(now), now).items()):
+    for uid, n in sorted(zb.bi_chan(so(now), now, {x['uid'] for x in ds if x['khong_gioi_han']}).items()):
         p = zb.tim(ds, uid)
         ten = p['ten'] if p else 'một người'
         ra.append({'muc': mien.VUA, 'ma': 'zalo-chan-' + uid, 'text': 'Bot Zalo ngừng gửi tệp cho %s tới 0h: hôm nay đã gửi %d lần.' % (ten, n),
@@ -356,7 +362,7 @@ def mo_chan(uid, now=None):
 
 
 # ---------- cổng ----------
-ZB_LOAI = ('ai', 'tim_tep', 'chon', 'hoi_tai_lieu', 'gui_anh', 'viec', 'xong')
+ZB_LOAI = ('ai', 'tim_tep', 'chon', 'hoi_tai_lieu', 'gui_anh', 'viec', 'xong', 'host_tom_tat')
 
 
 def zb_api(khoa, b, now=None):
@@ -378,6 +384,11 @@ def zb_api(khoa, b, now=None):
             return 200, {'khong_quyen': True}
         if loai == 'ai':
             return 200, {'ten': p['ten'], 'lay_tep': p['lay_tep'], 'xem_tai_lieu': p['xem_tai_lieu']}
+        if loai == 'host_tom_tat':              # chỉ đọc; mức xem do trường xem_host của người này quyết, không có thì từ chối như người lạ
+            if not p['xem_host']:
+                ghi('tu_choi', p, now, 'host_tom_tat', 'khong_duoc_xem_host', uid=uid)
+                return 200, {'khong_quyen': True}
+            return 200, {'host': zb.host_theo_quyen(mc.host_tom_tat.ht_tom_tat(now), p['xem_host'])}
         if loai == 'xong':
             if b.get('ok') is not True:
                 ghi('gui_loi', p, now, str(b.get('ten') or '')[:200], str(b.get('ly') or 'loi')[:80])

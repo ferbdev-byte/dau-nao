@@ -31,7 +31,7 @@ Bấm vào vòng tròn, dòng chữ dưới vòng hay thẻ bên cạnh đều �
   1. Ở trang chính bấm **Mở Drive của tôi** (thẻ Bỏ file vào Drive). Bàn Việc mở đúng thư mục Drive của bàn bạn trong trình duyệt; chưa biết thư mục thì mở trang Google Drive.
   2. Kéo file vào thư mục đó (hay bấm **Mới**, **Tải tệp lên**).
 
-Không phải bấm gì thêm: trong giờ làm, cứ khoảng 15 phút công ty lấy file mới trên Drive một lần, đọc nội dung, đặt tên rõ ràng và xếp một bản vào đúng mục (Hợp đồng, Báo giá, Hoá đơn, Phiếu cân...). File trên Drive của bạn giữ nguyên tên và nội dung. File để ở Desktop, Tài liệu hay Tải về thì không ai lấy.
+Không phải bấm gì thêm: trong giờ làm, cứ khoảng 3 phút công ty lấy file mới trên Drive một lần, đọc nội dung, đặt tên rõ ràng và xếp một bản vào đúng mục (Hợp đồng, Báo giá, Hoá đơn, Phiếu cân...). File trên Drive của bạn giữ nguyên tên và nội dung. File để ở Desktop, Tài liệu hay Tải về thì không ai lấy.
 
 Tên file để sao cũng được, nhưng đặt đúng tên chuẩn của công ty (loại giấy tờ, tên khách, ngày, ví dụ `HD_ThepTuanPhat_2026-11-05`) thì tìm lại nhanh hơn: bấm dòng **Cách đặt tên file** ngay dưới nút Mở Drive của tôi để xem bảng mã loại, ba ví dụ sai và đúng, và nút **Chép mẫu** cho từng loại. Khi bạn bỏ một file tên chưa đúng chuẩn vào Drive, Bàn Việc hỏi có dùng tên gợi ý không: bấm **Dùng tên này** thì file lên Drive với tên mới, bấm **Giữ tên cũ** thì giữ nguyên. Bàn Việc không tự đổi tên file nào.
 
@@ -56,7 +56,7 @@ Người điều hành cấp cho bạn tài khoản loại Kế toán thì khi b
 ## Tài liệu đang nằm trên Google Drive
 Làm trên Drive bằng đúng Gmail của bàn bạn, dạng `bls.<họ và tên>@gmail.com` (họ và tên viết liền, không dấu, chữ thường; ví dụ `bls.vongoccuong@gmail.com`). Thư mục của bạn trên Drive công ty chỉ chia sẻ cho đúng Gmail này; dùng Gmail khác sẽ không thấy thư mục. Máy đang đăng nhập Drive bằng Gmail khác thì Bàn Việc hiện màn **Chuẩn bị máy** và nói rõ phải đăng nhập bằng tài khoản nào; chưa có Gmail đó thì báo người điều hành.
 
-Tài liệu nằm trong thư mục Drive của công ty thì **không cần gửi**: công ty tự lấy về, trong giờ làm cứ 15 phút một lần. Muốn tìm lại file của bạn thì gõ tên vào ô **Tìm tài liệu** ở trang chính.
+Tài liệu nằm trong thư mục Drive của công ty thì **không cần gửi**: công ty tự lấy về, trong giờ làm cứ 3 phút một lần. Muốn tìm lại file của bạn thì gõ tên vào ô **Tìm tài liệu** ở trang chính.
 
 File Word, Excel, PDF thì kéo thả vào thư mục Drive bình thường. Tài liệu Google Docs, Sheets thì tạo thẳng trong thư mục đó.
 

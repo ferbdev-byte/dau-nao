@@ -41,6 +41,13 @@ class CanhNgoai(unittest.TestCase):
         self.assertIn('đã chép bản sao', goi_y('da chep .claude.json.backup.2'))
         self.assertIn('bằng tay', goi_y('khong co ban sao doc duoc'))
 
+    def test_tro_ly_zalo_gui_lech_so_anh_len_muc_cao(self):
+        r = mien.canh_ngoai_can_de_y({'muc': {'zalo-lech-anh': {'luc': NAY - 60, 'moi': NAY - 60, 'chi_tiet': 'bao 2 gui 4'}}}, NAY)
+        self.assertEqual([(x['muc'], x['ma']) for x in r], [(mien.CAO, 'canh-ngoai-zalo-lech-anh')])
+        self.assertIn('nhat-ky.log', r[0]['goi_y'])
+        self.assertNotIn('bao 2', r[0]['text'] + r[0]['goi_y'])   # chi tiết là dữ liệu, không lên màn
+        self.assertEqual(mien.canh_ngoai_can_de_y({'muc': {'zalo-lech-anh': {'luc': NAY - 90000, 'moi': NAY - 90000}}}, NAY), [])   # quá 24 giờ thì bỏ
+
     def test_tro_ly_zalo_khong_chay_len_muc_cao_voi_gio_mat_va_cach_chay_lai(self):
         r = mien.canh_ngoai_can_de_y({'muc': {'zalo-khong-chay': {'luc': NAY - 600, 'moi': NAY, 'chi_tiet': 'ngoai: khong co tien trinh chay.mjs'}}}, NAY)
         self.assertEqual([(x['muc'], x['ma']) for x in r], [(mien.CAO, 'canh-ngoai-zalo-khong-chay')])
@@ -48,6 +55,14 @@ class CanhNgoai(unittest.TestCase):
         self.assertIn('chay-an.vbs', r[0]['goi_y'])
         self.assertNotIn('tien trinh', r[0]['text'] + r[0]['goi_y'])   # chi tiết là dữ liệu, không lên màn
         self.assertLessEqual(max(len(c.split()) for c in (r[0]['text'] + ' ' + r[0]['goi_y']).split('. ')), 20)
+
+    def test_kiem_dem_tro_ly_zalo_nhan_thieu_tep_len_muc_cao(self):
+        r = mien.canh_ngoai_can_de_y({'muc': {'zalo-nhan-thieu': {'luc': NAY - 60, 'moi': NAY, 'chi_tiet': 'con thieu 2/40 tep anh, da lay lai 3'}}}, NAY)
+        self.assertEqual([(x['muc'], x['ma']) for x in r], [(mien.CAO, 'canh-ngoai-zalo-nhan-thieu')])
+        self.assertIn('kiem-dem.log', r[0]['goi_y'])
+        self.assertNotIn('con thieu', r[0]['text'] + r[0]['goi_y'])   # chi tiết là dữ liệu, không lên màn
+        self.assertLessEqual(max(len(c.split()) for c in (r[0]['text'] + ' ' + r[0]['goi_y']).split('. ')), 20)
+        self.assertEqual(mien.canh_ngoai_can_de_y({'muc': {'zalo-nhan-thieu': {'luc': NAY - 90000, 'moi': NAY - 90000}}}, NAY), [])   # quá 24 giờ thì bỏ
 
     def test_tro_ly_zalo_dong_phien_hay_cho_quet_qr_len_muc_cao_chi_dan_toi_tep_qr(self):
         ban = {'muc': {'zalo-dong-phien': {'luc': NAY - 600, 'moi': NAY, 'chi_tiet': '3003 KICKOUT_BY_WORKER'},
@@ -58,6 +73,22 @@ class CanhNgoai(unittest.TestCase):
             self.assertIn('qr.png', x['goi_y'])
             self.assertNotIn('KICKOUT', x['text'] + x['goi_y'])   # chi tiết do trợ lý ghi là dữ liệu, không lên màn
             self.assertLessEqual(max(len(c.split()) for c in (x['text'] + ' ' + x['goi_y']).split('. ')), 20)
+
+    def test_tong_sai_roi_trong_ngay_cua_tro_ly_zalo(self):
+        def mot(so, moi=NAY):
+            return [x for x in mien.canh_ngoai_can_de_y({'muc': {'zalo-bao-sai': {'luc': NAY - 3600, 'moi': moi, 'so': so}}}, NAY) if x['ma'] == 'canh-ngoai-zalo-bao-sai']
+        r = mot({'bao': 3, 'da_sua': 1, 'cho': 2})
+        self.assertEqual([(x['muc'], x['text']) for x in r], [(mien.VUA, 'Hôm nay có 3 lần báo "sai rồi" với trợ lý Zalo: đã sửa 1, còn chờ 2.')])
+        self.assertIn('bao-sai.jsonl', r[0]['goi_y'])
+        xong = mot({'bao': 2, 'da_sua': 2, 'cho': 0})
+        self.assertEqual(xong[0]['muc'], mien.THAP)
+        for x in r + xong:
+            self.assertLessEqual(max(len(c.split()) for c in (x['text'] + ' ' + x['goi_y']).split('. ')), 20)
+        # Số không khớp, số không, chữ thay số, số âm, lần ghi từ hôm trước: không có mục.
+        for hong in ({'bao': 3, 'da_sua': 1, 'cho': 1}, {'bao': 0, 'da_sua': 0, 'cho': 0}, {'bao': '3', 'da_sua': 1, 'cho': 2}, {'bao': True, 'da_sua': 1, 'cho': 0},
+                     {'bao': -1, 'da_sua': 0, 'cho': -1}, None, 'x'):
+            self.assertEqual(mot(hong), [], hong)
+        self.assertEqual(mot({'bao': 1, 'da_sua': 0, 'cho': 1}, moi=NAY - 90000), [])
 
     def test_may_chu_doc_tep_canh_ngoai_va_bo_tep_hong_hay_qua_lon(self):
         cu = mc.bao_cao.CANH_NGOAI
