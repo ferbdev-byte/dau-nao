@@ -458,6 +458,10 @@ class H(http.server.BaseHTTPRequestHandler):
             except Exception:
                 logerr()
                 return self._json(200, {'error': 'Máy host gặp lỗi khi đọc số sức khoẻ.'})
+        if u.path == '/api/han-muc-api':                                     # B265a-2: thẻ Hạn mức API, chỉ đọc, chỉ cho người vào được trang điều hành
+            if not mc.dang_nhap.duoc_vao(self.headers.get('Cookie', '')):
+                return self._send(401, b'', 'text/plain', [('X-Can-Dang-Nhap', '1')])
+            return self._json(200, mc.han_muc_api.api())
         if u.path == '/api/state':
             try:
                 since = int(urllib.parse.parse_qs(u.query).get('since', ['0'])[0])

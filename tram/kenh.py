@@ -29,7 +29,7 @@ NGHI_TOI_DA = 120            # giây nghỉ tối đa khi không thông
 HOI_LAI = 20                 # B155: thông lâu thì cứ chừng ấy lượt (5 phút) hỏi dừng Syncthing đi kèm lần nữa (lúc mở có thể bật nó sau lượt đầu)
 GOC = ('hop', 'chung', 'nhan')
 HOP_H = ('viec-moi', 'huy', 'ban-nay.json', 'tai-khoan', 'cap-nhat', 'video', 'gop-y-tra', 'ngan-hang', 'quy-trinh', 'duyet.json', 'duyet-tra',
-         'an-giang-tt.json', 'tra', 'sep-day.json', 'giao-ds.json', 'giao-ql.json', 'tin-nhan.json', 'kn-ds.json', 'kn-muc', 'xin-tl.json', 'theo-doi.json')
+         'an-giang-tt.json', 'tra', 'sep-day.json', 'giao-ds.json', 'giao-ql.json', 'tin-nhan.json', 'kn-ds.json', 'kn-muc', 'xin-tl.json', 'theo-doi.json', 'tro-ly-zalo.json')
 HOP_B = ('dang-lam', 'viec-xong', 'trang-thai', 'may-nay.json', 'mat-khau', 'gop-y', 'giai-trinh', 'duyet-gui', 'an-giang', 'xin', 'bo-file', 'sep-day', 'giao-hoi', 'kn-hoi',
          'tin-gui', 'tim', 'xin-tl-gui', 'keo-ngay')
 HOP_HAI = ('viec-moi',)

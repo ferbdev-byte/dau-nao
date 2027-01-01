@@ -1453,6 +1453,197 @@ def _bao_sai_hom_nay(x, now):
             'goi_y': goi_y, 'do': None, 'nut': '', 'ai': ''}
 
 
+# ---------- thẻ Hạn mức API (B265a-2) và màn Trợ lý Zalo của Bàn Việc (B265b): quy tắc thuần. Đọc tệp ở may_chu/han_muc_api.py, may_chu/tro_ly_zalo.py ----------
+_VIEC_HAN_MUC = (('tro_ly', 'Trợ lý'), ('cham_dem', 'Chấm đêm'), ('doc_hop_dong', 'Đọc hợp đồng'), ('thu', 'Thử'), ('khac', 'Khác'))
+
+
+def _gio_iso(s):
+    """Giờ ISO (đuôi Z hay lệch múi) -> giây epoch; không đọc được thì None."""
+    try:
+        return int(datetime.datetime.fromisoformat(str(s).replace('Z', '+00:00')).timestamp())
+    except (ValueError, OverflowError, OSError):
+        return None
+
+
+def han_muc_api_sach(j):
+    """Thẻ Hạn mức API cho /api/han-muc-api (B265a-2): chỉ số tiền và nhãn từ han-muc-api.json do công cụ chấm và trợ lý ghi (ngoài máy chủ).
+    Không phải dict, thiếu số dư hay còn lại, hay số không hữu hạn thì {'mau': False, 'co': False}. Khoá lạ bị bỏ; mức lạ coi là 'ok'.
+    Giờ là giây epoch. Không có khoá, token hay tên người trong tệp này.
+    B265b thêm hom_nay_viec (tiền hôm nay theo việc) và het_han (ngày số dư hết hạn; tệp chưa ghi thì None)."""
+    if not isinstance(j, dict):
+        return {'mau': False, 'co': False}
+
+    def tien(x, mac=None):
+        return round(float(x), 2) if isinstance(x, (int, float)) and not isinstance(x, bool) and x == x and abs(x) < 1e9 else mac
+
+    so_du, con_lai, da_dung, moc = tien(j.get('so_du_moc')), tien(j.get('con_lai')), tien(j.get('da_dung_tu_moc')), _gio_iso(j.get('gio_moc'))
+    if None in (so_du, con_lai, da_dung, moc):
+        return {'mau': False, 'co': False}
+    nay = j.get('hom_nay') if isinstance(j.get('hom_nay'), dict) else {}
+    nay_viec = nay.get('theo_viec') if isinstance(nay.get('theo_viec'), dict) else {}
+    theo = j.get('theo_viec') if isinstance(j.get('theo_viec'), dict) else {}
+    muc = j.get('muc') if j.get('muc') in ('ok', 'bao', 'ngung_het') else 'ok'
+    ngay, het = tien(j.get('du_bao_het_sau_ngay')), j.get('het_han')
+    # Khoá thử (B265a-1 31/12): sổ riêng, không trừ vào khoá vận hành. Thiếu hay sai thì None, trang chỉ hiện khoá vận hành.
+    kt = j.get('khoa_thu') if isinstance(j.get('khoa_thu'), dict) else None
+    kt_dung = tien(kt.get('da_dung')) if kt else None
+    khoa_thu = None if kt_dung is None else {
+        'so_du_dau': tien(kt.get('so_du_dau')), 'da_dung': kt_dung, 'con_lai': tien(kt.get('con_lai')), 'hom_nay': tien(kt.get('hom_nay'), 0),
+        'so_loi_goi': kt['so_loi_goi'] if isinstance(kt.get('so_loi_goi'), int) and not isinstance(kt.get('so_loi_goi'), bool) and kt['so_loi_goi'] >= 0 else 0,
+        'muc': kt.get('muc') if kt.get('muc') in ('ok', 'bao', 'ngung_het') else 'ok', 'bao_duoi': tien(kt.get('bao_duoi')), 'ngung_duoi': tien(kt.get('ngung_duoi'))}
+    return {'mau': False, 'co': True, 'khoa_thu': khoa_thu, 'so_du_moc': so_du, 'gio_moc': moc, 'da_dung_tu_moc': da_dung, 'con_lai': con_lai,
+            'chi_thang_luc_moc': tien(j.get('chi_thang_luc_moc'), 0), 'chi_thang': tien(j.get('chi_thang_uoc'), 0), 'muc': muc,
+            'bao_duoi': tien(j.get('bao_duoi'), 10), 'ngung_duoi': tien(j.get('ngung_duoi'), 3), 'hom_nay': tien(nay.get('usd'), 0),
+            'viec': [{'ten': ten, 'usd': tien(theo.get(k), 0)} for k, ten in _VIEC_HAN_MUC],
+            'hom_nay_viec': [{'ten': ten, 'usd': tien(nay_viec.get(k), 0)} for k, ten in _VIEC_HAN_MUC],
+            'toc_do_7_ngay': tien(j.get('toc_do_7_ngay'), 0), 'du_bao_het_sau_ngay': ngay if ngay is not None and ngay >= 0 else None,
+            'het_han': int(het) if _la_gio(het) and 0 < het < 1e11 else _gio_iso(het) if isinstance(het, str) else None,
+            'luc': _gio_iso(j.get('cap_nhat'))}
+
+
+TLZ_TEN = 'tro-ly-zalo.json'     # tệp máy chủ ghi vào hộp thư của bàn người điều hành (GIAO-THUC mục 32)
+TLZ_KHOA = (('chinh', 'Khoá chính chủ'), ('thu', 'Khoá thử'))
+TLZ_LOI = {'du_lieu': 'Dữ liệu ghi sai', 'thieu_du_lieu': 'Kho thiếu dữ liệu', 'cach_hieu': 'Trợ lý hiểu sai câu hỏi'}
+TLZ_LAM = {'mat': 'Cần quét mã QR bằng Zalo trên điện thoại của trợ lý.', 'tat': 'Cần chạy lại trợ lý trên máy của công ty.', '': 'Máy công ty chưa kiểm được trợ lý.'}
+TLZ_CANH_CU = 300                # phần canh trợ lý chạy mỗi phút; bản ghi cũ hơn chừng này thì không kết luận gì
+TLZ_DS = 60                      # số dòng mới nhất của mỗi danh sách gửi sang bàn
+_VN = 7 * 3600                   # trợ lý tính ngày theo giờ Việt Nam, không theo giờ máy
+_TLZ_DONG = re.compile(r'^(\d{4}-\d\d-\d\dT[\d:.]+Z)\s+(.*)$')
+_TLZ_MUC = re.compile(r'^(?:anh|giay):[\w-]{1,24}$')
+
+
+def _ngay_vn(t):
+    return int((t + _VN) // 86400)
+
+
+def tlz_che(s, dai=60):
+    """Chữ máy chủ đưa sang màn Trợ lý Zalo: bỏ ký tự điều khiển, che chuỗi giống khoá API và dãy từ 9 chữ số (số điện thoại, số định danh;
+    chỉ còn ba số cuối), rồi cắt ngắn. Ngày viết dd/mm/yyyy và số cân ngắn hơn nên còn nguyên."""
+    s = re.sub(r'sk-[\w-]{8,}', '(khoá đã che)', re.sub(r'[\x00-\x1f\x7f]+', ' ', str(s)))
+    return re.sub(r'\d(?:[ .-]?\d){8,}', lambda m: '••• ' + re.sub(r'\D', '', m.group(0))[-3:], s).strip()[:dai]
+
+
+def tlz_khoa_hom_nay(dong, now):
+    """Dòng sổ ai-chi-phi.jsonl (dict) -> [{ten, lan, usd}] của hôm nay theo giờ Việt Nam: khoá chính chủ rồi khoá thử.
+    Cùng luật với sổ của trợ lý: dòng ước lượng (uoc), dòng thiếu giờ hay tiền không hữu hạn thì bỏ; khoá 'thu', 'test' là khoá thử,
+    còn lại (kể cả dòng cũ không ghi khoá) là khoá chính chủ. Dòng có 'lan' là một dòng gộp nhiều lần gọi."""
+    nay, ra = _ngay_vn(now), {'chinh': [0, 0.0], 'thu': [0, 0.0]}
+    for d in dong:
+        if not isinstance(d, dict) or d.get('uoc'):
+            continue
+        t, usd, lan = _gio_iso(d.get('t')), d.get('usd'), d.get('lan')
+        if t is None or _ngay_vn(t) != nay or not _la_gio(usd) or usd != usd or abs(usd) >= 1e9:
+            continue
+        x = ra['thu' if d.get('khoa') in ('thu', 'test') else 'chinh']
+        x[0] += lan if isinstance(lan, int) and not isinstance(lan, bool) and 0 < lan < 10 ** 7 else 1
+        x[1] += usd
+    return [{'ten': ten, 'lan': ra[k][0], 'usd': round(ra[k][1], 2)} for k, ten in TLZ_KHOA]
+
+
+def tlz_tinh_trang(j, now):
+    """trang-thai-dang-nhap.json của phần canh trợ lý -> {tt: nghe | mat | tat | '' (chưa rõ), tu (giây, 0: không rõ), kiem, lam}.
+    Bản ghi thiếu, sai dạng hay cũ hơn TLZ_CANH_CU giây thì chưa rõ: không nói trợ lý đang nghe khi không ai vừa kiểm."""
+    kiem = _gio_iso(j.get('kiem_luc')) if isinstance(j, dict) else None
+    if kiem is None or abs(now - kiem) > TLZ_CANH_CU:
+        return {'tt': '', 'tu': 0, 'kiem': kiem or 0, 'lam': TLZ_LAM['']}
+
+    def tu(x):
+        return int(x) if _la_gio(x) and 0 < x <= now else 0
+    if j.get('dang_nghe') is True:
+        return {'tt': 'nghe', 'tu': 0, 'kiem': kiem, 'lam': ''}
+    if j.get('trang_thai') == 'KHONG_CHAY':
+        return {'tt': 'tat', 'tu': tu(j.get('khong_chay_tu')), 'kiem': kiem, 'lam': TLZ_LAM['tat']}
+    if j.get('dang_mat') is True:
+        return {'tt': 'mat', 'tu': tu(j.get('mat_tu_giay')), 'kiem': kiem, 'lam': TLZ_LAM['mat']}
+    return {'tt': '', 'tu': 0, 'kiem': kiem, 'lam': TLZ_LAM['']}
+
+
+def tlz_sap(moc, dong, now):
+    """Những lần máy công ty sập và trợ lý tắt bao lâu -> [{luc, phut}] mới nhất trước.
+    moc: mốc giây các sự kiện 41 và 6008 của Windows, ghi lúc máy bật lại sau một lần tắt không sạch (hai sự kiện của một lần cách nhau vài giây,
+    gộp trong 10 phút). dong: các dòng nhat-ky.log của trợ lý. Trợ lý tắt từ dòng nhật ký cuối trước lúc máy bật lại tới mốc DANG_NGHE đầu tiên sau đó
+    (chưa có thì tới bây giờ), nên số phút dài hơn thật nhiều nhất một quãng giữa hai dòng nhật ký. Không có dòng nào trước đó thì không ghi phut."""
+    gio = []
+    for d in dong:
+        m = _TLZ_DONG.match(d)
+        t = _gio_iso(m.group(1)) if m else None
+        if t is not None:
+            gio.append((t, m.group(2).startswith('DANG_NGHE')))
+    ra, truoc = [], None
+    for b in sorted(moc):
+        if truoc is not None and b - truoc < 600:
+            continue
+        truoc = b
+        tat = max((t for t, _ in gio if t < b), default=None)
+        len_lai = min((t for t, nghe in gio if nghe and t >= b), default=now)
+        ra.append({'luc': int(b)} if tat is None else {'luc': tat, 'phut': max(0, round((len_lai - tat) / 60))})
+    return ra[::-1]
+
+
+def _tlz_dk(dk):
+    """Điều kiện trợ lý đã tách từ một câu hỏi (dk của một dòng nghi-sot.jsonl) -> vài chuỗi ngắn đã che: nơi, loại, ngày, số.
+    Chữ người hỏi gõ cho tên nơi (go) chỉ lấy khi không khớp được xã nào; không có trường nào là nguyên văn câu hỏi."""
+    if not isinstance(dk, dict):
+        return []
+
+    def chu(k):
+        return tlz_che(dk[k], 40) if isinstance(dk.get(k), str) else ''
+
+    def ds(k):
+        return ', '.join(x for x in (tlz_che(v, 24) for v in dk[k][:4] if isinstance(v, (str, int)) and not isinstance(v, bool)) if x) if isinstance(dk.get(k), list) else ''
+    ngay = re.fullmatch(r'(\d{4})-(\d\d)-(\d\d)', dk['ngay']) if isinstance(dk.get('ngay'), str) else None
+    ra = [chu('xa') or (chu('go') and 'nơi gõ “%s”' % chu('go')), chu('ap'), ds('loai') and 'loại ' + ds('loai'),
+          ngay and 'ngày %s/%s/%s' % ngay.group(3, 2, 1), ds('so') and 'số ' + ds('so')]
+    return [x for x in ra if x]
+
+
+def tlz_chat_luong(nghi_sot, bao_sai, sap, now):
+    """Thẻ Chất lượng trợ lý -> {ngay, tuan}; mỗi kỳ {so, cau, loi, sap} (ngay: từ 0 giờ hôm nay giờ Việt Nam; tuan: 7 ngày qua).
+    nghi_sot: dòng nghi-sot.jsonl; bao_sai: dòng bao-sai.jsonl; sap: đầu ra tlz_sap, hay None khi không đọc được sổ sự kiện Windows.
+    Chỉ có số đo được. Trợ lý chưa ghi từng câu trả lời nên không có cau_hoi, tra_dung, chua_co; sap là None thì không có may_sap, phut_tat.
+    loi_mo là mọi lần báo sai chưa sửa xong, kể cả báo từ trước kỳ; loi_sua là số lần sửa xong trong kỳ.
+    Danh sách chỉ mang điều kiện đã tách, loại lỗi, mã mục và giờ. uid, tên người, câu hỏi, câu trả lời, đáp án trong hai sổ không được đọc ra;
+    mã một lần báo sai là phần giờ của id, bỏ bốn số cuối uid."""
+    cau, bs = [], {}
+    for d in nghi_sot:
+        t = _gio_iso(d.get('luc')) if isinstance(d, dict) else None
+        if t is None:
+            continue
+        ma = [m for m in d['ma'] if isinstance(m, str) and _TLZ_MUC.match(m)] if isinstance(d.get('ma'), list) else []
+        them = max(len(ma), d['so_ung_vien'] if isinstance(d.get('so_ung_vien'), int) and not isinstance(d.get('so_ung_vien'), bool) else 0) - 5
+        cau.append({'luc': t, 'kq': 'nghi_sot', 'dk': _tlz_dk(d.get('dk')), 'ma': ', '.join(ma[:5]) + (' và %d mục nữa' % them if them > 0 else '')})
+    for d in bao_sai:
+        if not isinstance(d, dict) or not isinstance(d.get('id'), str):
+            continue
+        t = _gio_iso(d.get('luc'))
+        if d.get('loai') == 'bao_sai' and t is not None:
+            bs[d['id']] = {'mo': t, 'loai': '', 'sua': t if d.get('trang_thai') == 'da_sua' else 0}
+        elif d.get('loai') == 'dap_an' and d['id'] in bs:
+            x = bs[d['id']]
+            if isinstance(d.get('loai_loi'), str) and d['loai_loi'] in TLZ_LOI:
+                x['loai'] = d['loai_loi']
+            if d.get('trang_thai'):
+                x['sua'] = (t or x['mo']) if d['trang_thai'] == 'da_sua' else 0
+    loi = []
+    for i, x in bs.items():
+        m = re.fullmatch(r'(\d{10,16})-\w{1,12}', i)
+        loi.append({'ma': m.group(1) if m else tlz_che(i, 24), 'dk': [TLZ_LOI.get(x['loai'], 'Chưa phân loại')], 'mo': x['mo'], 'sua': x['sua']})
+    loi.sort(key=lambda r: -r['mo'])
+    cau = sorted(cau + [{'luc': r['mo'], 'kq': 'sai_roi', 'dk': r['dk'], 'ma': r['ma']} for r in loi], key=lambda r: -r['luc'])
+
+    def ky(tu):
+        c = [r for r in cau if r['luc'] >= tu]
+        so = {'nghi_sot': sum(r['kq'] == 'nghi_sot' for r in c), 'sai_roi': sum(r['kq'] == 'sai_roi' for r in c),
+              'loi_mo': sum(not r['sua'] for r in loi), 'loi_sua': sum(r['sua'] >= tu for r in loi if r['sua'])}
+        ra = {'so': so, 'cau': c[:TLZ_DS], 'loi': [r for r in loi if not r['sua'] or r['sua'] >= tu][:TLZ_DS]}
+        if sap is not None:
+            s = [x for x in sap if x['luc'] >= tu]
+            so.update(may_sap=len(s), phut_tat=sum(x.get('phut', 0) for x in s))
+            ra['sap'] = s[:TLZ_DS]
+        return ra
+    return {'ngay': ky(_ngay_vn(now) * 86400 - _VN), 'tuan': ky(now - 7 * 86400)}
+
+
 def phuc_hoi_sach(ph):
     """Khoá phuc_hoi cho /api/state: chỉ các trường của contracts/dau-chay.md, đúng kiểu (Codex gói 1 mục 12). Khoá lạ, dữ liệu lồng bị bỏ;
     sai kiểu thì None, rỗng hay 0. Không phải dict thì None."""
@@ -1582,7 +1773,7 @@ KENH_TOC = (240, 60)             # mỗi địa chỉ: tối đa 240 yêu cầu 
 KENH_SAI = (5, 300)              # mỗi địa chỉ: tối đa 5 lần vào sai mỗi 300 giây
 KENH_GOC = ('hop', 'chung', 'nhan')      # hộp thư của bàn; Chung\Claude; Tai-lieu-nhan của bàn
 KENH_HOP_H = ('viec-moi', 'huy', 'ban-nay.json', 'tai-khoan', 'cap-nhat', 'video', 'gop-y-tra', 'ngan-hang', 'quy-trinh', 'duyet.json', 'duyet-tra',
-              'an-giang-tt.json', 'tra', 'sep-day.json', 'giao-ds.json', 'giao-ql.json', 'tin-nhan.json', 'kn-ds.json', 'kn-muc', 'xin-tl.json', 'theo-doi.json')                 # trong hộp thư: máy chủ ghi, bàn nhận
+              'an-giang-tt.json', 'tra', 'sep-day.json', 'giao-ds.json', 'giao-ql.json', 'tin-nhan.json', 'kn-ds.json', 'kn-muc', 'xin-tl.json', 'theo-doi.json', 'tro-ly-zalo.json')                 # trong hộp thư: máy chủ ghi, bàn nhận
 KENH_HOP_B = ('dang-lam', 'viec-xong', 'trang-thai', 'may-nay.json', 'mat-khau', 'gop-y', 'giai-trinh', 'duyet-gui', 'an-giang', 'xin', 'bo-file', 'sep-day', 'giao-hoi', 'kn-hoi',
               'tin-gui', 'tim', 'xin-tl-gui', 'keo-ngay')   # bàn ghi
 KENH_HOP_HAI = ('viec-moi',)     # của máy chủ, nhưng bàn được trả việc về đây (tram.tra_lai)

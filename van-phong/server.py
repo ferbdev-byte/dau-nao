@@ -92,6 +92,7 @@ if __name__ == '__main__':
     vong.chay('xin_tai_lieu', mc.xin_tai_lieu.xl_loop)   # B80: xin xem tài liệu của bộ phận khác qua hộp thư đồng bộ
     vong.chay('giam_sat', mc.giam_sat.gs_loop)      # B249: giám sát hệ thống 5 phút, gom lỗi app, bản tin sáng; tắt sẵn (giam_sat_he_thong)
     vong.chay('theo_doi', mc.nhat_ky_nhan.td_loop)      # B87: theo dõi tài liệu đã đẩy lên cho từng bàn, kéo ngay theo yêu cầu bàn
+    vong.chay('tro_ly_zalo', mc.tro_ly_zalo.tlz_loop)   # B265b: tình trạng, tiền API và chất lượng của trợ lý Zalo cho bàn người điều hành
     vong.chay('chong_pha', mc.duyet.cp_loop)      # B35: sửa xoá hàng loạt
     vong.chay('hang_ban', mc.duyet.hang_loop)     # B35: hàng chờ tệp lớn của sổ phiên bản
     vong.chay('ql', mc.quan_ly.ql_loop)

@@ -1,0 +1,136 @@
+# -*- coding: utf-8 -*-
+"""B265b: màn Trợ lý Zalo của Bàn Việc, bản thật (GIAO-THUC mục 32).
+
+Máy chủ chỉ ĐỌC các tệp trợ lý Zalo và phần canh của nó ghi trong thư mục zalo-ca-nhan (tình trạng đăng nhập, sổ tiền API, sổ nghi sót, sổ báo sai,
+nhật ký) và sổ sự kiện Windows, tính bằng quy tắc thuần mien.tlz_*, rồi ghi _hop-thu\\tro-ly-zalo.json cho bàn của người quyền cao nhất
+(tai_lieu.la_sep, bàn phụ theo bàn chính). Bàn khác không có tệp; bàn vừa mất quyền thì tệp bị đè bằng {duoc: false}.
+Không đọc khoá API, không gọi mạng, không gọi Zalo, không ghi gì vào thư mục của trợ lý. Câu hỏi, câu trả lời, tên người và uid trong các sổ
+không đi ra khỏi lượt đọc: mien.tlz_chat_luong chỉ lấy điều kiện đã tách, loại lỗi, mã mục và giờ."""
+import json
+
+from thienkhu.may_chu.nen import *  # noqa: F401,F403  (cấu hình, conf, mien, gat, hop_thu, tai_lieu, lock, snap, logerr)
+from thienkhu import may_chu as mc  # noqa: E402
+from thienkhu import may_tinh  # noqa: E402
+
+TLZ_THU_MUC = str(conf('tro_ly_zalo_thu_muc', 'DAUNAO_TRO_LY_ZALO', r'C:\Orca\zalo-ca-nhan'))
+TLZ_NHIP, TLZ_GIU = 60, 300              # giây giữa hai lượt xét; không có gì đổi vẫn ghi lại sau chừng này, để bàn biết số liệu còn mới
+TLZ_JSON, TLZ_SO, TLZ_LOG = 64 * 1024, 4 * 1024 * 1024, 1024 * 1024      # trần đọc: một tệp json; đuôi một sổ jsonl; đuôi nhật ký
+TLZ_SK_NHIP = 3600                       # hỏi sổ sự kiện Windows mỗi giờ: máy sập thì máy chủ cũng chạy lại và hỏi lại ngay
+TLZ_SK_HOI = ("*[System[((Provider[@Name='Microsoft-Windows-Kernel-Power'] and (EventID=41)) or (Provider[@Name='EventLog'] and (EventID=6008)))"
+              " and TimeCreated[timediff(@SystemTime) <= %d]]]" % (8 * 86400 * 1000))
+TLZ = {'ghi': {}, 'sk': (0, None), 'khoa': (None, None)}      # bàn -> (khoá nội dung, lúc ghi), hay 0 khi đã đè {duoc: false}; sổ sự kiện; số theo khoá
+
+
+def _json(ten):
+    """Một tệp json nhỏ do trợ lý ghi; thiếu, hỏng, quá to hay không phải dict thì None."""
+    try:
+        with open(os.path.join(TLZ_THU_MUC, ten), 'rb') as f:
+            b = f.read(TLZ_JSON + 1)
+        j = json.loads(b.decode('utf-8-sig')) if len(b) <= TLZ_JSON else None
+    except (OSError, ValueError):
+        return None
+    return j if isinstance(j, dict) else None
+
+
+def _jsonl(ten):
+    """Các dòng (dict) ở đuôi một sổ jsonl của trợ lý. Sổ chưa có thì không có dòng nào; dòng hỏng hay bị cắt thì bỏ."""
+    for d in gat.doc_dong(os.path.join(TLZ_THU_MUC, ten), TLZ_SO):
+        try:
+            o = json.loads(d)
+        except ValueError:
+            continue
+        if isinstance(o, dict):
+            yield o
+
+
+def _khoa_hom_nay(now):
+    """Số lần gọi và tiền hôm nay theo từng khoá, từ sổ ai-chi-phi.jsonl. Nhớ theo cỡ, giờ sửa của sổ và giờ hiện tại: sổ không đổi thì không đọc lại
+    (ngày mới theo giờ Việt Nam bắt đầu đúng đầu giờ). Sổ chưa có thì None.
+    shortcut: chỉ đọc TLZ_SO byte cuối sổ (chừng 25 nghìn lần gọi); một ngày gọi nhiều hơn thì số lần bị thiếu, lúc đó đổi sang đọc nối theo vị trí."""
+    try:
+        st = os.stat(os.path.join(TLZ_THU_MUC, 'ai-chi-phi.jsonl'))
+    except OSError:
+        return None
+    khoa = (st.st_size, st.st_mtime_ns, int(now // 3600))
+    if TLZ['khoa'][0] != khoa:
+        TLZ['khoa'] = (khoa, mien.tlz_khoa_hom_nay(_jsonl('ai-chi-phi.jsonl'), now))
+    return TLZ['khoa'][1]
+
+
+def _han_muc(now):
+    """Thẻ Hạn mức API của bàn: các số của cổng /api/han-muc-api mà màn vẽ, thêm số lần gọi và tiền hôm nay theo từng khoá."""
+    h = mc.han_muc_api.api()
+    if not h.get('co'):
+        return {'co': False}
+    ra = {k: h.get(k) for k in ('co', 'con_lai', 'so_du_moc', 'muc', 'bao_duoi', 'ngung_duoi', 'hom_nay', 'hom_nay_viec', 'du_bao_het_sau_ngay', 'het_han', 'luc')}
+    kt = h.get('khoa_thu')
+    return dict(ra, khoa_thu={'con_lai': kt.get('con_lai'), 'muc': kt.get('muc')} if kt else None, hom_nay_khoa=_khoa_hom_nay(now))
+
+
+def _su_kien(now):
+    """Mốc giây các sự kiện 41 (Kernel-Power) và 6008 (EventLog) của 8 ngày qua: Windows ghi lúc máy bật lại sau một lần tắt không sạch.
+    Không phải Windows hay không hỏi được sổ sự kiện thì None."""
+    if now - TLZ['sk'][0] >= TLZ_SK_NHIP:
+        chu = may_tinh._lenh(['wevtutil', 'qe', 'System', '/q:' + TLZ_SK_HOI, '/f:xml', '/c:200']) if may_tinh.WIN else None
+        TLZ['sk'] = (now, None if chu is None else mien.su_kien_xml(chu))
+    return TLZ['sk'][1]
+
+
+def _chat_luong(now):
+    moc = _su_kien(now)
+    sap = None if moc is None else mien.tlz_sap(moc, gat.doc_dong(os.path.join(TLZ_THU_MUC, 'nhat-ky.log'), TLZ_LOG), now)
+    return mien.tlz_chat_luong(_jsonl('nghi-sot.jsonl'), _jsonl('bao-sai.jsonl'), sap, now)
+
+
+def noi_dung(now):
+    """Nội dung tro-ly-zalo.json (chưa có v, luc). Phần nào đọc lỗi thì phần đó vắng, không làm hỏng phần khác.
+    Máy này không có thư mục của trợ lý thì None: không bàn nào nhận tệp."""
+    if not os.path.isdir(TLZ_THU_MUC):
+        return None
+    nd = {'duoc': True}
+    for ten, ham in (('', lambda: mien.tlz_tinh_trang(_json('trang-thai-dang-nhap.json'), now)), ('han_muc', lambda: _han_muc(now)),
+                     ('chat_luong', lambda: _chat_luong(now))):
+        try:
+            nd.update(ham() if not ten else {ten: ham()})
+        except Exception:
+            logerr()
+    return nd
+
+
+def tlz_ghi(now=None, names=None):
+    """Mỗi lượt: bàn được xem thì ghi tro-ly-zalo.json khi nội dung đổi hay đã quá TLZ_GIU giây (giờ kiểm của phần canh đổi mỗi phút, không tính là đổi);
+    bàn không được xem mà đang có tệp thì đè {duoc: false} một lần."""
+    now = time.time() if now is None else now
+    if names is None:
+        with lock:
+            names = [u['name'] for u in snap['staff_base']]
+    nd = noi_dung(now)
+    khoa = json.dumps({k: v for k, v in (nd or {}).items() if k != 'kiem'}, sort_keys=True, ensure_ascii=False)
+    for n in names:
+        hop = os.path.join(KHO, 'Nhan-vien', n, hop_thu.TEN)
+        p = os.path.join(hop, mien.TLZ_TEN)
+        try:
+            if not os.path.isdir(hop):
+                continue
+            cu = TLZ['ghi'].get(n)
+            if nd is None or not tai_lieu.la_sep(n):
+                if cu != 0 and os.path.exists(p):
+                    gat.ghi_json(p, {'v': 1, 'luc': int(now), 'duoc': False}, ma_hoa='utf-8')
+                    TLZ['ghi'][n] = 0
+                continue
+            if cu and cu[0] == khoa and now - cu[1] < TLZ_GIU and os.path.exists(p):
+                continue
+            gat.ghi_json(p, dict(nd, v=1, luc=int(now)), ma_hoa='utf-8', ensure_ascii=False)
+            TLZ['ghi'][n] = (khoa, now)
+        except Exception:
+            logerr()
+
+
+def tlz_loop():
+    time.sleep(20)
+    while True:
+        try:
+            tlz_ghi()
+        except Exception:
+            logerr()
+        time.sleep(TLZ_NHIP)
