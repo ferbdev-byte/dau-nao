@@ -292,6 +292,7 @@ class TlzMayChu(unittest.TestCase):
 
     def test_ban_mat_quyen_thi_tep_bi_de_mot_lan(self):
         self.dat_du()
+        self.noi([KHAC])      # không bàn nào là của chủ: bàn của chủ luôn được xem, bài ở test_so_tien_chi_toi_ban_cua_chu_theo_bang_noi
         TZ.tlz_ghi(NOW, ['SepMau', 'NvMau'])
         TZ.tai_lieu.SEP = lambda ban: ban == 'NvMau'             # sơ đồ người đổi: người quyền cao nhất là bàn khác
         TZ.tlz_ghi(NOW + 60, ['SepMau', 'NvMau'])
@@ -304,7 +305,7 @@ class TlzMayChu(unittest.TestCase):
         self.assertEqual(self.tep('NvMau'), {'v': 1, 'luc': NOW + 180, 'duoc': False})
         TZ.tai_lieu.SEP = lambda ban: ban == 'SepMau'            # có quyền lại: tệp đủ nội dung lại
         TZ.tlz_ghi(NOW + 240, ['SepMau', 'NvMau'])
-        self.assertEqual(self.tep('SepMau'), dict(TEP, luc=NOW + 240))
+        self.assertEqual(self.tep('SepMau'), khong_tien(dict(TEP, luc=NOW + 240)))
 
     def test_so_tien_chi_toi_ban_cua_chu_theo_bang_noi(self):
         """Luật chủ 01/01/2027: chỉ chủ xem chi phí, theo tài khoản đã xác minh. Hai bàn cùng quyền cao nhất: bàn ghi ở dòng có chu: true của bảng nối
@@ -344,10 +345,18 @@ class TlzMayChu(unittest.TestCase):
         self.noi([CHU])
         TZ.tlz_ghi(NOW + 220, ['SepMau', 'NvMau'])
         self.assertEqual((self.tep('SepMau'), self.tep('NvMau')), (dict(TEP, luc=NOW + 210), dict(TEP, luc=NOW + 200)))
-        # bàn của chủ mà không có quyền xem màn: tệp bị đè, không mang số tiền
+        # bàn của chủ mà sơ đồ người không ghi là quyền cao nhất (máy thật 02/01/2027: chủ ngồi bàn thường): vẫn có tệp đủ, có số tiền
         TZ.tai_lieu.SEP = lambda ban: ban == 'SepMau'
         TZ.tlz_ghi(NOW + 230, ['SepMau', 'NvMau'])
-        self.assertEqual(self.tep('NvMau'), {'v': 1, 'luc': NOW + 230, 'duoc': False})
+        self.assertEqual(self.tep('NvMau'), dict(TEP, luc=NOW + 200))
+        TZ.tai_lieu.SEP = lambda ban: 1 / 0                      # không xét được quyền: bàn của chủ vẫn xem, bàn khác bị đè
+        self.noi([dict(CHU, ban='NvMau')])
+        self.phu = {}
+        TZ.tlz_ghi(NOW + 240, ['SepMau', 'NvMau'])
+        self.assertEqual((self.tep('SepMau'), self.tep('NvMau')), ({'v': 1, 'luc': NOW + 240, 'duoc': False}, dict(TEP, luc=NOW + 200)))
+        self.noi([KHAC])                                          # bỏ cờ chủ: bàn không có quyền mất màn ngay lượt sau
+        TZ.tlz_ghi(NOW + 250, ['SepMau', 'NvMau'])
+        self.assertEqual(self.tep('NvMau'), {'v': 1, 'luc': NOW + 250, 'duoc': False})
 
     def test_may_khong_co_thu_muc_tro_ly(self):
         TZ.TLZ_THU_MUC = os.path.join(self.goc, 'khong-co')

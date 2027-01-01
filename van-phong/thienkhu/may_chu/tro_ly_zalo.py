@@ -3,7 +3,7 @@
 
 Máy chủ chỉ ĐỌC các tệp trợ lý Zalo và phần canh của nó ghi trong thư mục zalo-ca-nhan (tình trạng đăng nhập, sổ tiền API, sổ nghi sót, sổ báo sai,
 nhật ký) và sổ sự kiện Windows, tính bằng quy tắc thuần mien.tlz_*, rồi ghi _hop-thu\\tro-ly-zalo.json cho bàn của người quyền cao nhất
-(tai_lieu.la_sep, bàn phụ theo bàn chính). Bàn khác không có tệp; bàn vừa mất quyền thì tệp bị đè bằng {duoc: false}.
+(tai_lieu.la_sep, bàn phụ theo bàn chính) và cho bàn của chủ dù sơ đồ người không ghi chủ là quyền cao nhất. Bàn khác không có tệp; bàn vừa mất quyền thì tệp bị đè bằng {duoc: false}.
 Luật chủ 01/01/2027: số tiền API (han_muc) chỉ có trong tệp của bàn của chủ, là bàn ghi ở dòng có chu: true trong bảng nối zalo-nguoi.json;
 bàn quyền cao nhất khác nhận tệp không có han_muc, và máy chủ không có cổng nào trả số tiền này.
 Không đọc khoá API, không gọi mạng, không gọi Zalo, không ghi gì vào thư mục của trợ lý. Câu hỏi, câu trả lời, tên người và uid trong các sổ
@@ -135,12 +135,12 @@ def tlz_ghi(now=None, names=None):
             if not os.path.isdir(hop):
                 continue
             cu = TLZ['ghi'].get(n)
-            if nd is None or not tai_lieu.la_sep(n):
+            c = _chinh(n) in tien
+            if nd is None or not (c or tai_lieu.la_sep(n)):      # bàn của chủ luôn được xem: thẻ Hạn mức API chỉ ở đó
                 if cu != 0 and os.path.exists(p):
                     gat.ghi_json(p, {'v': 1, 'luc': int(now), 'duoc': False}, ma_hoa='utf-8')
                     TLZ['ghi'][n] = 0
                 continue
-            c = _chinh(n) in tien
             if cu and cu[0] == khoa[c] and now - cu[1] < TLZ_GIU and os.path.exists(p):
                 continue
             gat.ghi_json(p, dict(ban_nd[c], v=1, luc=int(now)), ma_hoa='utf-8', ensure_ascii=False)
