@@ -3,7 +3,7 @@
 
 TlzQuyTac: quy tắc thuần mien.tlz_* (che chữ, số lần gọi và tiền hôm nay theo từng khoá, tình trạng, máy sập, thẻ Chất lượng).
 TlzMayChu: may_chu/tro_ly_zalo.py trên một thư mục trợ lý tạm. Chỉ bàn được xem có tệp; không đổi thì không ghi lại; mất quyền thì tệp bị đè;
-phần nào hỏng thì phần đó vắng; thư mục của trợ lý không bị ghi gì. Số tiền API chỉ tới bàn ghi trong chi_phi_ban (luật chủ 01/01/2027).
+phần nào hỏng thì phần đó vắng; thư mục của trợ lý không bị ghi gì. Số tiền API chỉ tới bàn của chủ theo bảng nối (luật chủ 01/01/2027).
 TlzBan: tram/tro_ly_zalo.py lọc tệp trước khi đưa lên trang; tệp cũ thì tình trạng là chưa rõ; bàn không có tệp thì /api/state không có khoá.
 TlzHaiBen: máy chủ ghi đúng mẫu tests/mau-hop-thu/_hop-thu/tro-ly-zalo-duoc-xem.json, bàn đọc mẫu ra đúng những gì máy chủ ghi.
 Mọi số, tên nơi, mã và câu hỏi trong bài là bịa. Bài không gọi Zalo, không gọi API, không đọc thư mục thật của trợ lý.
@@ -24,6 +24,10 @@ SDT_GIA = '0100000678'
 CAU_GIA = 'Nguyên văn câu hỏi của người dùng không được ra khỏi lượt đọc'
 TEN_GIA = 'Người Báo Mẫu'
 KIN = (CAU_GIA, 'Nguyên văn', TEN_GIA, SDT_GIA, KHOA_GIA, 'sk-', '7391', '8264')      # hai số cuối là đuôi uid bịa
+UID_CHU, UID_KHAC = '9000000011', '9000000012'
+CHU = {'uid': UID_CHU, 'ten': TEN_GIA, 'ban': 'SepMau', 'chu': True}      # dòng của chủ trong bảng nối zalo-nguoi.json bịa
+# người khác: trùng tên với chủ, đủ mọi quyền khác, cờ chu ghi dạng chữ. Không phải chủ
+KHAC = {'uid': UID_KHAC, 'ten': TEN_GIA, 'ban': 'NvMau', 'chu': 'true', 'lay_tep': True, 'xem_tai_lieu': True, 'duyet': True, 'khong_gioi_han': True, 'xem_host': 'day_du'}
 MAU = os.path.join(GOC, 'tests', 'mau-hop-thu', '_hop-thu', 'tro-ly-zalo-duoc-xem.json')
 
 
@@ -194,19 +198,27 @@ class TlzMayChu(unittest.TestCase):
     def setUp(self):
         self.goc = tempfile.mkdtemp(dir=TMP)
         self.zalo, self.kho, self.lenh = os.path.join(self.goc, 'zalo'), os.path.join(self.goc, 'Kho'), []
-        self.conf = {'chi_phi_ban': ['SepMau']}                  # cau-hinh.json của máy chủ: bàn được xem chi phí
+        self.bang, self.phu = os.path.join(self.goc, 'zalo-nguoi.json'), {}      # bảng nối của máy chủ; cung_nguoi: bàn phụ -> bàn chính
+        self.noi([CHU])
         os.makedirs(self.zalo)
         for ban in ('SepMau', 'NvMau'):
             os.makedirs(os.path.join(self.kho, 'Nhan-vien', ban, '_hop-thu'))
         os.makedirs(os.path.join(self.kho, 'Nhan-vien', 'ChuaCoHop'))
         for vat, ten, moi in ((TZ, 'TLZ_THU_MUC', self.zalo), (TZ, 'KHO', self.kho), (mc.han_muc_api, 'HM_TEP', os.path.join(self.zalo, 'han-muc-api.json')),
-                              (TZ, 'load_conf', lambda *a, **k: self.conf),
+                              (mc.zalo_bot, 'ZB_NGUOI', self.bang), (TZ.tai_lieu, 'CHINH', lambda ban: self.phu.get(ban, ban)),
                               (TZ.tai_lieu, 'SEP', lambda ban: ban == 'SepMau'), (TZ.may_tinh, 'WIN', True),
                               (TZ.may_tinh, '_lenh', lambda a, **k: self.lenh.append(a) or XML)):
             self.addCleanup(setattr, vat, ten, getattr(vat, ten))
             setattr(vat, ten, moi)
         self.addCleanup(lambda cu=dict(TZ.TLZ): (TZ.TLZ.clear(), TZ.TLZ.update(cu)))
         TZ.TLZ.update(ghi={}, sk=(0, None), khoa=(None, None))
+
+    def noi(self, ds):
+        """Ghi bảng nối zalo-nguoi.json của máy chủ; None: bảng không còn."""
+        if ds is None:
+            os.remove(self.bang)
+        else:
+            viet(self.bang, json.dumps({'nguoi': ds}, ensure_ascii=False))
 
     def dat(self, ten, nd):
         viet(os.path.join(self.zalo, ten), nd if isinstance(nd, str) else json.dumps(nd, ensure_ascii=False))
@@ -294,33 +306,48 @@ class TlzMayChu(unittest.TestCase):
         TZ.tlz_ghi(NOW + 240, ['SepMau', 'NvMau'])
         self.assertEqual(self.tep('SepMau'), dict(TEP, luc=NOW + 240))
 
-    def test_so_tien_chi_toi_ban_ghi_trong_chi_phi_ban(self):
-        """Luật chủ 01/01/2027: chỉ chủ xem chi phí. Hai bàn cùng quyền cao nhất: bàn ghi trong chi_phi_ban có han_muc, bàn kia có tệp mà không có số tiền nào."""
+    def test_so_tien_chi_toi_ban_cua_chu_theo_bang_noi(self):
+        """Luật chủ 01/01/2027: chỉ chủ xem chi phí, theo tài khoản đã xác minh. Hai bàn cùng quyền cao nhất: bàn ghi ở dòng có chu: true của bảng nối
+        có han_muc, bàn kia có tệp mà không có số tiền nào."""
         self.dat_du()
         TZ.tai_lieu.SEP = lambda ban: ban in ('SepMau', 'NvMau')
+        self.noi([CHU, KHAC])
         TZ.tlz_ghi(NOW, ['SepMau', 'NvMau'])
         self.assertEqual((self.tep('SepMau'), self.tep('NvMau')), (TEP, khong_tien(TEP)))
         with open(self.duong('NvMau'), encoding='utf-8') as f:
             chu = f.read()
         for x in ('han_muc', 'usd', 'con_lai', 'so_du', 'hom_nay', 'khoa_thu', 'Khoá', '487.6', '0.21', '1.61'):
             self.assertNotIn(x, chu, x)
-        # chưa đặt khoá, khoá sai dạng, ghi họ tên hay tên gần giống tên bàn: không bàn nào có số tiền, tệp đang có số tiền bị ghi lại không có ngay lượt đó
-        for i, xau in enumerate(({}, {'chi_phi_ban': 'SepMau'}, {'chi_phi_ban': None}, {'chi_phi_ban': {'SepMau': True}},
-                                 {'chi_phi_ban': [['SepMau'], 5, True, '', ' ', 'Sep', 'SepMau-2', 'Sep Mau', TEN_GIA]}), 1):
-            self.conf = {'chi_phi_ban': ['SepMau']}
+        with open(self.duong('SepMau'), encoding='utf-8') as f:      # uid và tên trong bảng nối không vào tệp của bàn nào
+            chu += f.read()
+        for x in (UID_CHU, UID_KHAC, TEN_GIA):
+            self.assertNotIn(x, chu, x)
+        # không có dòng chủ, dòng chủ không ghi bàn, cờ không đúng là true, bàn ghi gần giống tên bàn, uid trùng hay không phải số, bảng không còn:
+        # không bàn nào có số tiền, tệp đang có số tiền bị ghi lại không có ngay lượt đó
+        xau = ([], [KHAC], [dict(CHU, ban='')], [{k: v for k, v in CHU.items() if k != 'ban'}], [dict(CHU, chu=1)], [dict(CHU, chu='true')],
+               [dict(CHU, ban='Sep')], [dict(CHU, ban='SepMau-2')], [dict(CHU, ban='Sep Mau')], [CHU, dict(KHAC, uid=UID_CHU)], [dict(CHU, uid='chu')], None)
+        for i, bang in enumerate(xau, 1):
+            self.noi([CHU, KHAC])
             TZ.tlz_ghi(NOW + 10 * i, ['SepMau', 'NvMau'])
             self.assertEqual(self.tep('SepMau')['han_muc'], HM_RA)
-            self.conf = xau
+            self.noi(bang)
             TZ.tlz_ghi(NOW + 10 * i + 1, ['SepMau', 'NvMau'])
-            self.assertEqual((self.tep('SepMau'), self.tep('NvMau')), (khong_tien(dict(TEP, luc=NOW + 10 * i + 1)), khong_tien(TEP)), xau)
-        # sửa khoá là có hiệu lực ngay lượt sau; chữ hoa thường và khoảng trắng thừa quanh tên bàn không tính
-        self.conf = {'chi_phi_ban': [' nvmau ']}
-        TZ.tlz_ghi(NOW + 100, ['SepMau', 'NvMau'])
-        self.assertEqual((self.tep('SepMau'), self.tep('NvMau')), (khong_tien(dict(TEP, luc=NOW + 51)), dict(TEP, luc=NOW + 100)))
-        # có tên trong chi_phi_ban mà không có quyền xem màn: tệp bị đè, không mang số tiền
+            self.assertEqual((self.tep('SepMau'), self.tep('NvMau')), (khong_tien(dict(TEP, luc=NOW + 10 * i + 1)), khong_tien(TEP)), bang)
+        # sửa bảng là có hiệu lực ngay lượt sau; chữ hoa thường và khoảng trắng thừa quanh tên bàn không tính
+        self.noi([dict(CHU, ban=' nvmau ')])
+        TZ.tlz_ghi(NOW + 200, ['SepMau', 'NvMau'])
+        self.assertEqual((self.tep('SepMau'), self.tep('NvMau')), (khong_tien(dict(TEP, luc=NOW + 121)), dict(TEP, luc=NOW + 200)))
+        # máy thứ hai của chính chủ (cung_nguoi) cũng là bàn của chủ, dù bảng nối ghi bàn chính hay bàn phụ
+        self.phu = {'SepMau': 'NvMau'}
+        TZ.tlz_ghi(NOW + 210, ['SepMau', 'NvMau'])
+        self.assertEqual((self.tep('SepMau'), self.tep('NvMau')), (dict(TEP, luc=NOW + 210), dict(TEP, luc=NOW + 200)))
+        self.noi([CHU])
+        TZ.tlz_ghi(NOW + 220, ['SepMau', 'NvMau'])
+        self.assertEqual((self.tep('SepMau'), self.tep('NvMau')), (dict(TEP, luc=NOW + 210), dict(TEP, luc=NOW + 200)))
+        # bàn của chủ mà không có quyền xem màn: tệp bị đè, không mang số tiền
         TZ.tai_lieu.SEP = lambda ban: ban == 'SepMau'
-        TZ.tlz_ghi(NOW + 110, ['SepMau', 'NvMau'])
-        self.assertEqual(self.tep('NvMau'), {'v': 1, 'luc': NOW + 110, 'duoc': False})
+        TZ.tlz_ghi(NOW + 230, ['SepMau', 'NvMau'])
+        self.assertEqual(self.tep('NvMau'), {'v': 1, 'luc': NOW + 230, 'duoc': False})
 
     def test_may_khong_co_thu_muc_tro_ly(self):
         TZ.TLZ_THU_MUC = os.path.join(self.goc, 'khong-co')
