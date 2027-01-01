@@ -56,6 +56,14 @@ class CanhNgoai(unittest.TestCase):
         self.assertNotIn('tien trinh', r[0]['text'] + r[0]['goi_y'])   # chi tiết là dữ liệu, không lên màn
         self.assertLessEqual(max(len(c.split()) for c in (r[0]['text'] + ' ' + r[0]['goi_y']).split('. ')), 20)
 
+    def test_kiem_dem_tro_ly_zalo_nhan_thieu_tep_len_muc_cao(self):
+        r = mien.canh_ngoai_can_de_y({'muc': {'zalo-nhan-thieu': {'luc': NAY - 60, 'moi': NAY, 'chi_tiet': 'con thieu 2/40 tep anh, da lay lai 3'}}}, NAY)
+        self.assertEqual([(x['muc'], x['ma']) for x in r], [(mien.CAO, 'canh-ngoai-zalo-nhan-thieu')])
+        self.assertIn('kiem-dem.log', r[0]['goi_y'])
+        self.assertNotIn('con thieu', r[0]['text'] + r[0]['goi_y'])   # chi tiết là dữ liệu, không lên màn
+        self.assertLessEqual(max(len(c.split()) for c in (r[0]['text'] + ' ' + r[0]['goi_y']).split('. ')), 20)
+        self.assertEqual(mien.canh_ngoai_can_de_y({'muc': {'zalo-nhan-thieu': {'luc': NAY - 90000, 'moi': NAY - 90000}}}, NAY), [])   # quá 24 giờ thì bỏ
+
     def test_tro_ly_zalo_dong_phien_hay_cho_quet_qr_len_muc_cao_chi_dan_toi_tep_qr(self):
         ban = {'muc': {'zalo-dong-phien': {'luc': NAY - 600, 'moi': NAY, 'chi_tiet': '3003 KICKOUT_BY_WORKER'},
                        'zalo-can-quet-qr': {'luc': NAY, 'moi': NAY}}}

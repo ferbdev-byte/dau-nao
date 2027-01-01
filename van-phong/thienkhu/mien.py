@@ -1407,6 +1407,9 @@ _CANH_NGOAI = {   # mã: (câu báo có %s là giờ bắt đầu, gợi ý, g�
                       'Xem dòng "đã báo, đã gửi" trong tệp nhat-ky.log của trợ lý, rồi hỏi người nhận đã đủ ảnh chưa.', None),
     'zalo-khong-chay': ('Trợ lý Zalo không chạy từ %s. Trợ lý chưa nhận được tin.',
                         'Mở tệp chay-an.vbs trong thư mục zalo-ca-nhan trên máy chủ để chạy lại. Vẫn không lên thì xem tệp nhat-ky.log.', None),
+    # Kiểm đêm của trợ lý (kiem-dem.mjs ngoài git, 02:40): tin có tệp / ảnh Zalo đã gửi tới mà chỉ mục chưa có, lấy lại không được, hay không đối chiếu được.
+    'zalo-nhan-thieu': ('Kiểm đêm thấy trợ lý Zalo chưa lưu đủ tệp, ảnh đã nhận, hoặc chưa kiểm được, từ %s.',
+                        'Máy đã tự lấy lại những tệp lấy được. Xem tệp kiem-dem.log trong thư mục _tam trên máy chủ.', None),
 }
 
 
