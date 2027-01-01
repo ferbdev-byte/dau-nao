@@ -591,7 +591,8 @@ class ViecDinhKy(unittest.TestCase):
         cu, srv.kh_act = srv.kh_act, lambda do, b: (goi.append((do, b['muc_tieu'])) or {'msg': 'ok'})
         self.addCleanup(setattr, srv, 'kh_act', cu)
         post('/api/act', {'do': 'lich_add', 'ten': 'Báo cáo tháng', 'viec': 'Tổng hợp mua bán cả tháng thành báo cáo', 'kieu': 'lon', 'nhip': 'thang', 'ngay': 1, 'gio': '08:00'})
-        srv.lich_tick(datetime.datetime(2027, 1, 1, 8, 5))
+        # Mốc xa về sau: lần chạy kế tiếp tính từ giờ thật, mốc cứng 01/01/2027 08:05 hỏng từ sáng chính ngày đó.
+        srv.lich_tick(datetime.datetime(2099, 1, 1, 8, 5))
         self.assertEqual((len(goi), goi[0][0]), (1, 'plan'))            # chỉ đưa đầu não lập kế hoạch, không tự giao bước nào
         self.assertIn('Tổng hợp mua bán cả tháng', goi[0][1])
 
