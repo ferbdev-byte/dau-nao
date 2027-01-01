@@ -4962,8 +4962,9 @@ const zChatLuong=(c,now)=>{const k=c[Z.ky]||{},s=k.so,tuan=Z.ky==='tuan',vn=x=>x
     dau=hoi?'<p class="bv-phu">Trả đúng '+(tuan?'trong 7 ngày qua':'hôm nay')+'</p><div class="m-tro-ly-zalo-du"><b>'+vn(dung)+' trên '+vn(hoi)+' câu</b>'+HM.tp.tt('',Math.round(dung/hoi*100)+'%')+'</div>'+zThanh(doan,'chia')
       :'<p class="bv-phu">'+(tuan?'Trong 7 ngày qua':'Hôm nay')+' chưa có câu hỏi nào.</p>',
     xau=ma=>n(ma)?{may_sap:' class="bv-canh"',loi_mo:' class="bv-loi"'}[ma]||'':'',
-    chip=m=>nut('cl',m[0],Z.muc===m[0],(m[2]==null?'':'<i class="dna-cham '+m[2]+'" aria-hidden="true"></i>')+m[1]+' <b'+xau(m[0])+'>'
-      +(m[0]==='may_sap'?zDem(s.may_sap,'lần')+'</b>, trợ lý tắt <b>'+zDem(s.phut_tat,'phút'):zDem(s[m[0]],'').trim())+'</b>'),
+    /* chữ và số của mục nằm chung một span: ô là flex, để rời thì khoảng cách của ô tách dấu phẩy khỏi số lần. Máy sập 0 lần và trợ lý tắt 0 phút thì không kể số phút */
+    chip=m=>nut('cl',m[0],Z.muc===m[0],(m[2]==null?'':'<i class="dna-cham '+m[2]+'" aria-hidden="true"></i>')+'<span>'+m[1]+' <b'+xau(m[0])+'>'
+      +(m[0]==='may_sap'?zDem(s.may_sap,'lần')+(s.may_sap===0&&!n('phut_tat')?'':'</b>, trợ lý tắt <b>'+zDem(s.phut_tat,'phút')):zDem(s[m[0]],'').trim())+'</b></span>'),
     hang=(tu,den,nhan)=>'<div class="bv-hang" role="group" aria-label="'+nhan+'">'+ZCL.slice(tu,den).map(chip).join('')+'</div>',
     m=ZCL.find(x=>x[0]===Z.muc);let ds='';
   if(m){const cau=m[2]!=null||m[0]==='cau_hoi',tat=m[0]==='may_sap'?mang(k.sap):cau?mang(k.cau).filter(r=>r&&(m[0]==='cau_hoi'||r.kq===m[0]||m[0]==='chua_co'&&r.kq==='nghi_sot'))

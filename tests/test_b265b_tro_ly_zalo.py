@@ -503,6 +503,9 @@ class TroLyZaloTrinhDuyet(unittest.TestCase):
         self.assertEqual(kq['chip'], ['Câu hỏi 48', 'Trả đúng 41', 'Trả “chưa có” 6', 'Nghi sót 2', 'Bị báo “sai rồi” 1',
                                       'Máy công ty sập 2 lần, trợ lý tắt 19 phút', 'Lỗi đang mở 1', 'Lỗi đã sửa 3'])
         self.assertEqual((kq['tieu'], kq['dong'], kq['them']), ('', [], ''))
+        # chữ và số của mỗi mục nằm chung một span: ô là flex, để rời thì khoảng cách của ô tách dấu phẩy của mục máy sập khỏi số lần
+        self.assertEqual(json.loads(T("JSON.stringify([].map.call(document.querySelectorAll('#tlz-cl [data-lam=cl]'),function(b){return [].map.call(b.children,function(e){return e.tagName}).join('')}))")),
+                         ['SPAN', 'ISPAN', 'ISPAN', 'ISPAN', 'ISPAN', 'SPAN', 'SPAN', 'SPAN'])
         self.assertRegex(kq['phai'], r'^cập nhật \d\d:\d\d')
         self.assertEqual(json.loads(T(CHINH)), [])                                # thẻ chỉ để xem
         self.do('chất lượng, chưa mở danh sách')
@@ -576,15 +579,21 @@ class TroLyZaloTrinhDuyet(unittest.TestCase):
         self.assertEqual(xem()['thanh'], [['ok', '85.4%'], ['', '8.3%'], ['cho', '4.2%']])
         self.dat(zalo(chat_luong=chat_luong(so={'sai_roi': 0, 'loi_mo': 0, 'nghi_sot': 0, 'may_sap': 0})))
         self.cho("document.querySelector('#tlz-cl .tp-the').getAttribute('style').indexOf('dna-ok')>0")
+        self.assertEqual(xem()['chip'][5], 'Máy công ty sập 0 lần, trợ lý tắt 19 phút')      # máy không sập mà trợ lý vẫn tắt: số phút vẫn hiện
+        # mỗi thứ xấu một mình cũng đủ đổi màu: chỉ còn lỗi đang mở thì đỏ, chỉ còn máy sập thì vàng
+        self.dat(zalo(chat_luong=chat_luong(so={'sai_roi': 0})))
+        self.cho("document.querySelector('#tlz-cl .tp-the').getAttribute('style').indexOf('dna-loi')>0")
+        self.dat(zalo(chat_luong=chat_luong(so={'sai_roi': 0, 'loi_mo': 0, 'nghi_sot': 0})))
+        self.cho("document.querySelector('#tlz-cl .tp-the').getAttribute('style').indexOf('dna-cho')>0")
         # công ty không gửi một số đếm: mục đó ghi chưa có, không ghi số 0
         self.dat(zalo(chat_luong=chat_luong(so={'nghi_sot': None})))
         self.cho("document.querySelector('#tlz-cl [data-khoa=cl-nghi_sot]').textContent.indexOf('chưa có')>0")
         self.assertEqual(xem()['chip'][3], 'Nghi sót chưa có')
-        # chưa có câu hỏi nào: một câu nói rõ, không vẽ số to và thanh
+        # chưa có câu hỏi nào: một câu nói rõ, không vẽ số to và thanh; máy sập 0 lần thì mục đó không kể số phút
         self.dat(zalo(chat_luong=chat_luong(so=dict.fromkeys(('cau_hoi', 'tra_dung', 'chua_co', 'nghi_sot', 'sai_roi', 'may_sap', 'phut_tat', 'loi_mo', 'loi_sua'), 0))))
         self.cho("!document.querySelector('#tlz-cl .m-tro-ly-zalo-du')")
         kq = xem()
-        self.assertEqual((kq['cau'], kq['thanh'], kq['mau'], kq['chip'][5]), (['Hôm nay chưa có câu hỏi nào.'], None, '--mau:var(--dna-ok)', 'Máy công ty sập 0 lần, trợ lý tắt 0 phút'), kq)
+        self.assertEqual((kq['cau'], kq['thanh'], kq['mau'], kq['chip'][5]), (['Hôm nay chưa có câu hỏi nào.'], None, '--mau:var(--dna-ok)', 'Máy công ty sập 0 lần'), kq)
         self.do('chưa có câu hỏi')
         # công ty chưa có số của tuần: bấm 7 ngày thì thẻ nói rõ, không vẽ mục nào
         self.dat(zalo(chat_luong=chat_luong(tuan={})))
