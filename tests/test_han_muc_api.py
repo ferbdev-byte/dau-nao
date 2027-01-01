@@ -67,13 +67,13 @@ class CongHanMuc(unittest.TestCase):
 
     def test_doc_tep_thieu_hong_to(self):
         self.dat_tep(None)
-        self.assertEqual(HM.api(), {'mau': False, 'co': False})
+        self.assertEqual(HM.doc_han_muc(), {'mau': False, 'co': False})
         self.dat_tep(b'{hong')
-        self.assertEqual(HM.api(), {'mau': False, 'co': False})
+        self.assertEqual(HM.doc_han_muc(), {'mau': False, 'co': False})
         self.dat_tep(b' ' * (HM.HM_TOI_DA + 10))
-        self.assertEqual(HM.api(), {'mau': False, 'co': False})
+        self.assertEqual(HM.doc_han_muc(), {'mau': False, 'co': False})
         self.dat_tep(b'\xef\xbb\xbf' + json.dumps(MAU).encode('utf-8'))                      # PowerShell hay ghi BOM
-        self.assertEqual(HM.api()['con_lai'], 25.27)
+        self.assertEqual(HM.doc_han_muc()['con_lai'], 25.27)
 
     def test_cong_can_dang_nhap_va_chi_doc(self):
         self.dat_tep(json.dumps(MAU).encode('utf-8'))

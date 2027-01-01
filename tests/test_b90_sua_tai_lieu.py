@@ -165,7 +165,8 @@ class LichKeo(unittest.TestCase):
                          'Giờ làm từ 07:00 đến 19:00, thứ Hai tới thứ Bảy: máy chủ kéo mỗi 15 phút. Ngoài giờ: mỗi 60 phút.')
         self.assertEqual(self.phong(lap=900)._nhip(), 'Giờ làm từ 07:00 đến 19:00, thứ Hai tới thứ Bảy: máy chủ kéo mỗi 15 phút. Ngoài giờ: lúc 21:30 mỗi đêm.')
         self.assertEqual(self.phong()._nhip(), 'Mỗi đêm lúc 21:30 máy tự kéo.')
-        self.assertEqual(mc.nen.DRIVE_LAP_NGOAI, 3600)
+        self.assertEqual(mc.nen.DRIVE_LAP_NGOAI, 300)
+        self.assertLessEqual(mc.nen.DRIVE_LAP + 60 + 60, 300)      # B265a-3: nhịp + lượt kiểm mỗi phút + kéo và quét: file mới trên Drive có trong danh mục dưới 5 phút
 
     def test_lui_khi_google_bao_qua_tai_va_dem_luot_goi(self):
         ph = self.phong(lap=900, lap_ngoai=3600)

@@ -165,7 +165,7 @@ Nhân viên để tài liệu ở Drive riêng của mình thì có hai cách: c
 
 | Chuyện xảy ra trên Drive | Ở kho của công ty |
 |---|---|
-| Thêm file | Lượt kéo kế (giờ làm thì trong 15 phút) có trong `Luu-tru\_Drive\<tên thư mục>` |
+| Thêm file | Lượt kéo kế (giờ làm thì trong 5 phút) có trong `Luu-tru\_Drive\<tên thư mục>` |
 | Sửa file | Bản mới thay vào; bản cũ chuyển sang `Luu-tru\_Drive-cu\<ngày>\<tên thư mục>` |
 | Xoá file | Không đổi gì: file vẫn còn trong kho |
 

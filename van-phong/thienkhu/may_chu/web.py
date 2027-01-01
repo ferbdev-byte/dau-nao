@@ -461,7 +461,7 @@ class H(http.server.BaseHTTPRequestHandler):
         if u.path == '/api/han-muc-api':                                     # B265a-2: thẻ Hạn mức API, chỉ đọc, chỉ cho người vào được trang điều hành
             if not mc.dang_nhap.duoc_vao(self.headers.get('Cookie', '')):
                 return self._send(401, b'', 'text/plain', [('X-Can-Dang-Nhap', '1')])
-            return self._json(200, mc.han_muc_api.api())
+            return self._json(200, mc.han_muc_api.doc_han_muc())
         if u.path == '/api/state':
             try:
                 since = int(urllib.parse.parse_qs(u.query).get('since', ['0'])[0])
@@ -475,6 +475,7 @@ class H(http.server.BaseHTTPRequestHandler):
                 s['nk_duyet'] = []                                            # B59: nhật ký duyệt cũng vậy
                 s['hoc_tim'] = {}                                             # B72: câu các bàn đã tìm là dữ liệu nội bộ
                 s['su_dung'] = {}                                             # B124: nhật ký sử dụng Bàn Việc cũng vậy
+                s['watch'] = [w for w in s['watch'] if not mien.la_muc_chi_phi(w)]      # chủ 01/01 22:11: chi phí AI/API (hạn mức, USD, token) chỉ anh Cường xem
             return self._json(200, s)
         if u.path in STATIC:
             name, ctype = STATIC[u.path]

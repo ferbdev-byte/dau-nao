@@ -10,7 +10,7 @@ HM_TEP = str(conf('han_muc_api_tep', 'DAUNAO_HAN_MUC_API', r'C:\Orca\zalo-ca-nha
 HM_TOI_DA = 64 * 1024
 
 
-def api():
+def doc_han_muc():   # tên riêng: tên công khai không được trùng giữa các phần (suc_khoe.api, test_b78)
     try:
         with open(HM_TEP, 'rb') as f:
             b = f.read(HM_TOI_DA + 1)
