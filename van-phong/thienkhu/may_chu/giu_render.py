@@ -25,8 +25,7 @@ def gr_ghi(d, thu_muc=None):
             with open(p, encoding='utf-8', errors='replace') as f:
                 cuoi = ''.join(f.readlines()[-GR_GIU:])
             gat.ghi_de(p, cuoi, ma_hoa='utf-8', xuong_dong='')
-        with open(p, 'a', encoding='utf-8') as f:
-            f.write(json.dumps(dict({'luc': int(time.time()), 'gio': time.strftime('%d/%m/%Y %H:%M:%S')}, **d), ensure_ascii=False) + '\n')
+        gat.noi_dong(p, json.dumps(dict({'luc': int(time.time()), 'gio': time.strftime('%d/%m/%Y %H:%M:%S')}, **d), ensure_ascii=False), ma_hoa='utf-8')
     except OSError:
         logerr()
 
