@@ -59,5 +59,62 @@ class ThayThuLaiGianCach(unittest.TestCase):
             self.assertEqual(f.read(), b'{"a": 1}')
 
 
+class GiuRender(unittest.TestCase):
+    """Vòng giữ Render: mỗi lượt một GET /health, một dòng sổ; lỗi liền 6 lượt thì tự tắt; có cấu hình tắt thì không gọi gì."""
+    def setUp(self):
+        self.d = tempfile.mkdtemp(prefix='b274r-', dir=TMP)
+        self.gr = mc.giu_render
+        for p in (mock.patch.object(self.gr, 'LOG_DIR', self.d), mock.patch.object(self.gr.time, 'sleep')):
+            p.start()
+            self.addCleanup(p.stop)
+
+    def so_dong(self):
+        with open(os.path.join(self.d, self.gr.GR_SO), encoding='utf-8') as f:
+            return [json.loads(x) for x in f]
+
+    def test_thanh_cong_ghi_mot_dong_va_dat_lai_dem(self):
+        with mock.patch.object(self.gr._kt, 'song', return_value={'ok': True, 'ms': 120, 'code': 200}) as s:
+            self.assertEqual(self.gr.gr_mot_luot('https://x.example', 3), 0)
+        s.assert_called_once_with('https://x.example/health', self.gr.GR_HET_GIO)
+        d = self.so_dong()
+        self.assertEqual((len(d), d[0]['ok'], d[0]['ma'], d[0]['loi_lien']), (1, True, 200, 0))
+
+    def test_loi_lien_6_luot_thi_tu_tat(self):
+        with mock.patch.object(self.gr._kt, 'song', return_value={'ok': False, 'ms': 5, 'code': None}) as s:
+            self.gr.gr_loop('https://x.example', 1)
+        self.assertEqual(s.call_count, self.gr.GR_TAT_SAU)
+        d = self.so_dong()
+        self.assertEqual((len(d), d[-1].get('tu_tat')), (self.gr.GR_TAT_SAU + 1, True))
+
+    def test_chua_cau_hinh_thi_khong_goi(self):
+        with mock.patch.object(self.gr._kt, 'song') as s:
+            self.gr.gr_loop('', 1)
+        s.assert_not_called()
+
+    def test_so_qua_lon_thi_cat_con_300_dong(self):
+        p = os.path.join(self.d, self.gr.GR_SO)
+        with open(p, 'w', encoding='utf-8') as f:
+            f.write(''.join(json.dumps({'luc': i, 'x': 'y' * 100}) + '\n' for i in range(1000)))
+        self.gr.gr_ghi({'ok': True})
+        d = self.so_dong()
+        self.assertEqual((len(d), d[0]['luc'], d[-1]['ok']), (self.gr.GR_GIU + 1, 700, True))
+
+
+class NenSuKienCu(unittest.TestCase):
+    def test_chi_nen_thang_cu_va_giu_noi_dung(self):
+        import gzip
+        d = tempfile.mkdtemp(prefix='b274n-', dir=TMP)
+        ten = ('su-kien-2026-10.jsonl', 'su-kien-2026-11.jsonl', 'su-kien-2026-12.jsonl', 'su-kien-2027-01.jsonl')
+        for t in ten:
+            with open(os.path.join(d, t), 'wb') as f:
+                f.write(('{"id": 1, "text": "%s"}' % t).encode('utf-8') + bytes([10]))
+        with mock.patch.object(mc.nen, 'LOG_DIR', d):
+            self.assertEqual(mc.nen.nen_su_kien_cu(), 2)
+            self.assertEqual(mc.nen.nen_su_kien_cu(), 0)                   # lần hai không còn gì để nén
+        self.assertEqual(sorted(os.listdir(d)), ['su-kien-2026-10.jsonl.gz', 'su-kien-2026-11.jsonl.gz', 'su-kien-2026-12.jsonl', 'su-kien-2027-01.jsonl'])
+        with gzip.open(os.path.join(d, 'su-kien-2026-10.jsonl.gz'), 'rb') as f:
+            self.assertIn(b'su-kien-2026-10.jsonl', f.read())
+
+
 if __name__ == '__main__':
     unittest.main()
