@@ -50,6 +50,7 @@ if __name__ == '__main__':
     nap('tbv_tick', mc.tai_ban_viec.tbv_tick)    # link tải Bàn Việc cho máy mới (qua kênh bàn, B51)
     nap('sl_nap', mc.sao_luu.sl_nap)          # sổ sao lưu: đọc sau bước phục hồi, không đọc lúc nạp mô-đun
     nap('restore_events', mc.nen.restore_events)
+    nap('nen_su_kien_cu', mc.nen.nen_su_kien_cu)   # B274: nhật ký sự kiện cũ hơn hai tháng nén thành .gz, bản thô chỉ bỏ khi giải ra khớp
     nap('kh_nap', mc.ke_hoach.kh_nap)
     nap('tl_nap', mc.tai_lieu.tl_nap)
     nap('ll_nap', mc.lay_lai.ll_nap)
@@ -64,6 +65,7 @@ if __name__ == '__main__':
     vong.chay('nhip', mc.phuc_hoi.nhip_loop)
     vong.chay('stignore', mc.stignore.stignore_loop)   # B49: Syncthing chỉ chở tin nhắn; đặt bộ lọc trước các vòng khác
     vong.chay('host_tom_tat', mc.host_tom_tat.host_loop)   # B265a-3: bản tóm tắt về Host cho trợ lý Zalo, làm mới mỗi 5 phút
+    vong.chay('giu_render', mc.giu_render.gr_loop)   # B274: GET /health tới API kế toán mỗi 10 phút để Render gói miễn phí không ngủ; lỗi 6 lượt liền thì tự tắt
     first = {}
     try:
         first = mc.quet.walk()

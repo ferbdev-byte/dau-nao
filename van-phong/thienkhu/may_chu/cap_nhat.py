@@ -107,7 +107,11 @@ def ghi_luot(**d):
         os.makedirs(LOG_DIR, exist_ok=True)
         if os.path.exists(p) and os.path.getsize(p) > 512 * 1024:
             with open(p, encoding='utf-8', errors='replace') as f:
-                gat.ghi_de(p, ''.join(f.readlines()[-1000:]), ma_hoa='utf-8', xuong_dong='')
+                cuoi = ''.join(f.readlines()[-1000:])
+            try:
+                gat.ghi_de(p, cuoi, ma_hoa='utf-8', xuong_dong='')   # B274: thay SAU khi đóng tệp đọc (Windows từ chối thay tệp còn mở: sổ đứng từ 27/12)
+            except OSError:
+                logerr()                                              # cắt gọn không được thì vẫn nối dòng mới, không mất lượt
         with open(p, 'a', encoding='utf-8') as f:
             f.write(json.dumps(dict({'luc': int(time.time()), 'gio': time.strftime('%d/%m/%Y %H:%M:%S')}, **d), ensure_ascii=False) + '\n')
     except OSError:

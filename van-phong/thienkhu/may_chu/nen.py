@@ -441,6 +441,34 @@ def restore_events():
         _ev = max(_ev, i)
 
 
+def nen_su_kien_cu(giu=2):
+    """B274: nhật ký sự kiện theo tháng (su-kien-AAAA-TT.jsonl) cũ hơn `giu` tháng gần nhất thì nén thành .jsonl.gz; bản thô chỉ bỏ khi bản nén
+    giải ra khớp từng byte và đã ghi an toàn. restore_events chỉ đọc hai tháng gần nhất nên không ai cần bản thô. Trả số tệp đã nén."""
+    import gzip
+    try:
+        cu = sorted(f for f in os.listdir(LOG_DIR) if re.fullmatch(r'su-kien-\d{4}-\d{2}\.jsonl', f))[:-giu]
+    except OSError:
+        return 0
+    n = 0
+    for fn in cu:
+        p = os.path.join(LOG_DIR, fn)
+        try:
+            with open(p, 'rb') as f:
+                raw = f.read()
+            z = gzip.compress(raw, 9)
+            if gzip.decompress(z) != raw:
+                continue
+            gat.ghi_de(p + '.gz', z)
+            with open(p + '.gz', 'rb') as f:
+                if gzip.decompress(f.read()) != raw:         # đọc lại từ đĩa trước khi bỏ bản thô
+                    continue
+            os.remove(p)
+            n += 1
+        except (OSError, ValueError, EOFError):
+            logerr()
+    return n
+
+
 def human(n):
     for unit in ('B', 'KB', 'MB', 'GB'):
         if n < 1024 or unit == 'GB':
