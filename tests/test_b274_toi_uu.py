@@ -116,5 +116,21 @@ class NenSuKienCu(unittest.TestCase):
             self.assertIn(b'su-kien-2026-10.jsonl', f.read())
 
 
+class ThuTuKhoiDong(unittest.TestCase):
+    """Máy sập rồi lính canh dựng lại server.py: nạp lại sự kiện trước khi chạy vòng nền nào; bộ lọc Syncthing và nhịp tim lên trước
+    các vòng khác; vòng giữ Render đứng sau bộ lọc Syncthing (và tự chờ 60 giây)."""
+    def test_nap_truoc_vong_va_vong_dung_thu_tu(self):
+        with open(os.path.join(HERE, 'server.py'), encoding='utf-8') as f:
+            dong = f.read().split(chr(10))
+
+        def dau(mau):
+            return next(i for i, x in enumerate(dong) if x.strip().startswith(mau))
+        self.assertLess(dau("nap('restore_events'"), dau('vong.chay('))       # nạp lại sự kiện trước mọi vòng nền
+        ten = [dau("vong.chay('%s'" % t) for t in ('nhip', 'stignore', 'scan')]
+        self.assertEqual(ten, sorted(ten))
+        self.assertLess(dau("vong.chay('stignore'"), dau("vong.chay('giu_render'"))
+        self.assertLess(dau("nap('restore_events'"), dau("nap('nen_su_kien_cu'"))
+
+
 if __name__ == '__main__':
     unittest.main()
