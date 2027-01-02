@@ -22,7 +22,7 @@ import weakref
 
 MAU_TAM = re.compile(r'^.+\.\d+\.\d+\.dang-ghi\.tmp$')   # mẫu duy nhất bước dọn của máy chủ dùng để nhận tệp tạm
 BAK_TOI_DA = 20 * 1024 * 1024                            # bản cũ lớn hơn thì không làm .bak lần đó (báo một lần)
-THU_THAY = 5                                             # Windows từ chối thay (tệp đang bị mở): thử lại, cách 0,1 giây
+THU_THAY = 6                                             # Windows từ chối thay (tệp đang bị mở): thử lại, giãn cách 0,1 0,2 0,4 0,8 1,6 giây (B274)
 
 _dem = itertools.count(1)
 _khoa_dem = threading.Lock()
@@ -257,7 +257,7 @@ def _thay(tam, dich, con_dung=None):
                 _xoa(tam)
                 _bao_loi(dich, e)
                 raise
-            time.sleep(0.1)
+            time.sleep(0.1 * 2 ** i)
         except OSError as e:
             _xoa(tam)
             _bao_loi(dich, e)
